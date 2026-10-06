@@ -280,11 +280,12 @@
         "note": "The file here was the Gonzo portrait. Claude moved it to portrait_gonzo for you. Please make this card's asphalt texture with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T16:46:48.680Z",
-        "verdict": "redo",
-        "note": "The file here was the Gonzo portrait. Claude moved it to portrait_gonzo for you. Please make this card's asphalt texture with the prompt below.",
-        "ingestedAt": null,
-        "removed": false
+        "at": "2026-10-06T17:18:57.632Z",
+        "verdict": "ok",
+        "note": "Correct subject now, dark grainy asphalt with grit, seam 0.059.",
+        "ingestedAt": "2026-10-06T16:59:06.846Z",
+        "fit": "ok",
+        "fitNote": "test_street shot at rat height: reads as wet gritty asphalt under the wet shader, no visible tiling."
       }
     },
     {
@@ -421,11 +422,12 @@
         "note": "The file here was the Karasu portrait. Claude moved it to portrait_karasu for you. Please make this card's carpet texture with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T16:46:48.721Z",
-        "verdict": "redo",
-        "note": "The file here was the Karasu portrait. Claude moved it to portrait_karasu for you. Please make this card's carpet texture with the prompt below.",
-        "ingestedAt": null,
-        "removed": false
+        "at": "2026-10-06T17:18:57.672Z",
+        "verdict": "ok",
+        "note": "Correct subject now. Loud red, gold and purple swirls, seamless.",
+        "ingestedAt": "2026-10-06T16:59:11.825Z",
+        "fit": "pending",
+        "fitNote": "Check in pachinko region at rat height: swirl scale should not look huge next to the rat."
       }
     },
     {
@@ -487,7 +489,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.711Z",
+        "verdict": "ok",
+        "note": "Paving grid repeats visibly in 2x2, fine for paving.",
+        "ingestedAt": "2026-10-06T17:01:46.048Z",
+        "fit": "pending",
+        "fitNote": "Check in inari_shrine: use a larger repeat or vary UVs so the slab grid does not read as a checkerboard."
+      }
     },
     {
       "id": "tex_gravel_shrine",
@@ -513,7 +523,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.751Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:00:03.020Z",
+        "fit": "pending",
+        "fitNote": "Check in inari_shrine: pebble size should look like gravel stones at rat scale, not sand."
+      }
     },
     {
       "id": "tex_red_lacquer",
@@ -540,7 +558,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.792Z",
+        "verdict": "ok",
+        "note": "Shows planks as well as lacquer, still works for shrine wood.",
+        "ingestedAt": "2026-10-06T17:00:07.185Z",
+        "fit": "pending",
+        "fitNote": "Used on the test_course book, but it sits in deep shadow there. Judge it on inari_shrine torii and railings."
+      }
     },
     {
       "id": "tex_tile_bathhouse",
@@ -566,7 +592,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.832Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:02:07.849Z",
+        "fit": "pending",
+        "fitNote": "Check in the bathhouse region: tile size at rat scale and wet sheen."
+      }
     },
     {
       "id": "tex_drain_slime",
@@ -593,7 +627,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.872Z",
+        "verdict": "ok",
+        "note": "Horizontal bands repeat, fine for a drain wall.",
+        "ingestedAt": "2026-10-06T16:59:48.585Z",
+        "fit": "pending",
+        "fitNote": "Check on storm drain walls in chapter 4: banding should follow the water line, not stack in obvious rows."
+      }
     },
     {
       "id": "tex_container_steel",
@@ -619,7 +661,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.913Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T16:59:34.300Z",
+        "fit": "pending",
+        "fitNote": "Check on harbor containers: corrugation should run vertically."
+      }
     },
     {
       "id": "tex_dock_planks_wet",
@@ -646,7 +696,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.953Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T16:59:41.771Z",
+        "fit": "pending",
+        "fitNote": "Check on harbor dock: plank width at rat scale."
+      }
     },
     {
       "id": "tex_styrofoam",
@@ -672,7 +730,15 @@
       ],
       "priority": 3,
       "batch": "B3 textures: chapter 3 to 5",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:57.991Z",
+        "verdict": "ok",
+        "note": "Reads more like crate panels than beads, but fine.",
+        "ingestedAt": "2026-10-06T17:02:03.465Z",
+        "fit": "pending",
+        "fitNote": "Check on fish market crates: panel lines should line up with the crate faces."
+      }
     },
     {
       "id": "decal_puddle_oil",
@@ -1979,7 +2045,15 @@
       ],
       "priority": 3,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.079Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:40.346Z",
+        "fit": "pending",
+        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+      }
     },
     {
       "id": "icon_pepper_pellet",
@@ -2006,7 +2080,15 @@
       ],
       "priority": 3,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.119Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:36.729Z",
+        "fit": "pending",
+        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+      }
     },
     {
       "id": "icon_firecracker",
@@ -2033,7 +2115,15 @@
       ],
       "priority": 3,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.159Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:24.117Z",
+        "fit": "pending",
+        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+      }
     },
     {
       "id": "icon_bottlecap_shield",
@@ -2060,7 +2150,15 @@
       ],
       "priority": 3,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.200Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:19.592Z",
+        "fit": "pending",
+        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+      }
     },
     {
       "id": "icon_magnet_charm",
@@ -2087,7 +2185,15 @@
       ],
       "priority": 3,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.243Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:28.675Z",
+        "fit": "pending",
+        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+      }
     },
     {
       "id": "icon_dish_cheese_rind_ramen",
@@ -2113,7 +2219,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.284Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:19.331Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_menma_crunch",
@@ -2139,7 +2253,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.325Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:54.786Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_sake_rice_ball",
@@ -2165,7 +2287,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.366Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:11.300Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_onigiri_bite",
@@ -2191,7 +2321,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.408Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:06.139Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_yakitori_tsukune",
@@ -2217,7 +2355,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.450Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:08:15.150Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_bonito_flakes",
@@ -2243,7 +2389,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.493Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:14.390Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_inari_broth",
@@ -2269,7 +2423,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.535Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:50.586Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_eel_skewer",
@@ -2295,7 +2457,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.580Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:23.703Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_antidote_stew",
@@ -2321,7 +2491,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.636Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:07.108Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "icon_dish_oath_feast",
@@ -2347,7 +2525,15 @@
       ],
       "priority": 2,
       "batch": "B7 icons: gadgets and dishes",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.692Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:04:59.270Z",
+        "fit": "pending",
+        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+      }
     },
     {
       "id": "portrait_haru",
@@ -2646,7 +2832,15 @@
       "priority": 3,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
-      "promptAt": "2026-10-06T16:52:39.514Z"
+      "promptAt": "2026-10-06T16:52:39.514Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.736Z",
+        "verdict": "ok",
+        "note": "Matches STORY: pure white, notched ear, red collar, brass bell stuffed with paper, pale cold eyes. The kimono is extra but fits the noir look.",
+        "ingestedAt": "2026-10-06T17:09:48.083Z",
+        "fit": "pending",
+        "fitNote": "When the Shiro 3D cat exists, check white fur, notched ear, and red collar with brass bell match the portrait. Also check the dialogue box crop."
+      }
     },
     {
       "id": "portrait_young_tetsu",
@@ -2673,7 +2867,15 @@
       "priority": 3,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
-      "promptAt": "2026-10-06T16:52:39.558Z"
+      "promptAt": "2026-10-06T16:52:39.558Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.780Z",
+        "verdict": "ok",
+        "note": "Sleek dark grey, both ears whole, sepia tone as asked. The rope coil is a nice touch.",
+        "ingestedAt": "2026-10-06T17:10:16.444Z",
+        "fit": "pending",
+        "fitNote": "When the young_tetsu variant lands in src/actors/rat/params.ts, check dark grey fur, whole ears, no scar or torn ear."
+      }
     },
     {
       "id": "keyart_title",
@@ -2705,11 +2907,12 @@
         "note": "The file here was the Denki portrait. Claude moved it to portrait_denki for you. Please make this card's title key art with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T16:46:48.758Z",
-        "verdict": "redo",
-        "note": "The file here was the Denki portrait. Claude moved it to portrait_denki for you. Please make this card's title key art with the prompt below.",
-        "ingestedAt": null,
-        "removed": false
+        "at": "2026-10-06T17:18:58.844Z",
+        "verdict": "ok",
+        "note": "Correct subject now. A few faint fake-kanji banners on the far right edge are small enough to sit under the title logo or a vignette.",
+        "ingestedAt": "2026-10-06T17:11:49.317Z",
+        "fit": "pending",
+        "fitNote": "Check on the title screen: logo and menu should not cover the rat, and the far-right banners with fake glyphs should be darkened or cropped."
       }
     },
     {
@@ -2737,7 +2940,15 @@
       ],
       "priority": 2,
       "batch": "B9 key art",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.888Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:11:54.050Z",
+        "fit": "pending",
+        "fitNote": "Check on the chapter 1 card: the rat at lower left should stay clear of the title text."
+      }
     },
     {
       "id": "keyart_chapter2",
@@ -2764,7 +2975,15 @@
       ],
       "priority": 2,
       "batch": "B9 key art",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.929Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:12:58.659Z",
+        "fit": "pending",
+        "fitNote": "Check on the chapter 2 card: the rat on the crate at top left should stay visible."
+      }
     },
     {
       "id": "keyart_chapter3",
@@ -2791,7 +3010,15 @@
       ],
       "priority": 2,
       "batch": "B9 key art",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.969Z",
+        "verdict": "ok",
+        "note": "Tiny glyph-like marks on the shrine plaque at right, not noticeable.",
+        "ingestedAt": "2026-10-06T17:13:02.667Z",
+        "fit": "pending",
+        "fitNote": "Check on the chapter 3 card: the cat on the fox statue should stay clear of the text."
+      }
     },
     {
       "id": "keyart_chapter4",
@@ -2818,7 +3045,15 @@
       ],
       "priority": 2,
       "batch": "B9 key art",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:59.009Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:13:06.974Z",
+        "fit": "pending",
+        "fitNote": "Check on the chapter 4 card: the big rat silhouette on top of the junk tower should stay clear of the text."
+      }
     },
     {
       "id": "keyart_chapter5",
@@ -2845,7 +3080,15 @@
       ],
       "priority": 2,
       "batch": "B9 key art",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:59.052Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:13:09.907Z",
+        "fit": "pending",
+        "fitNote": "Check on the chapter 5 card: the rat and cat facing each other should stay clear of the text."
+      }
     },
     {
       "id": "backdrop_city_night",
@@ -2879,11 +3122,12 @@
         "note": "The file here was the Kobu portrait. Claude moved it to portrait_kobu for you. Please make this card's night city backdrop with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T16:46:48.797Z",
-        "verdict": "redo",
-        "note": "The file here was the Kobu portrait. Claude moved it to portrait_kobu for you. Please make this card's night city backdrop with the prompt below.",
-        "ingestedAt": null,
-        "removed": false
+        "at": "2026-10-06T17:18:59.095Z",
+        "verdict": "ok",
+        "note": "Correct subject now. The skyline, cranes, neon and orange-lit clouds all work.",
+        "ingestedAt": "2026-10-06T17:14:47.987Z",
+        "fit": "pending",
+        "fitNote": "When the sky backdrop lands, check the horizon line sits at rooftop and harbor eye level and the water band is hidden or matches the scene."
       }
     },
     {
@@ -2912,7 +3156,15 @@
       ],
       "priority": 3,
       "batch": "B10 backdrops",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:59.138Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:14:52.301Z",
+        "fit": "pending",
+        "fitNote": "When the sky backdrop lands, check the horizon height and the harbor water band against the region. Also check the time-of-day crossfade with backdrop_city_night."
+      }
     },
     {
       "id": "backdrop_city_day",
@@ -2940,7 +3192,15 @@
       ],
       "priority": 3,
       "batch": "B10 backdrops",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:59.179Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:14:56.793Z",
+        "fit": "pending",
+        "fitNote": "When the sky backdrop lands, check the horizon height and the harbor water band against the region. Also check the time-of-day crossfade with backdrop_city_night."
+      }
     },
     {
       "id": "backdrop_city_storm",
@@ -2968,7 +3228,15 @@
       ],
       "priority": 3,
       "batch": "B10 backdrops",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T17:18:59.219Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-06T17:15:01.904Z",
+        "fit": "pending",
+        "fitNote": "When the sky backdrop lands, check the horizon height and the harbor water band against the region. Also check the time-of-day crossfade with backdrop_city_night."
+      }
     },
     {
       "id": "tex_burlap_climb",
@@ -2995,7 +3263,15 @@
       "priority": 2,
       "batch": null,
       "created": "2026-10-06T16:32:10.987Z",
-      "promptAt": "2026-10-06T16:52:39.601Z"
+      "promptAt": "2026-10-06T16:52:39.601Z",
+      "review": {
+        "at": "2026-10-06T17:18:58.038Z",
+        "verdict": "ok",
+        "note": "Good woven burlap, seamless.",
+        "ingestedAt": "2026-10-06T17:15:11.487Z",
+        "fit": "ok",
+        "fitNote": "test_course shot: the strip renders as flat orange because the material tint 0xf0d6a8 and emissive 0x4a3820 wash out the weave. This is a code material issue, not the art."
+      }
     }
   ]
 }

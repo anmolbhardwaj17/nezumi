@@ -463,6 +463,294 @@
       "normal": "assets/textures/tex_carpet_pachinko_n.webp",
       "kind": "texture",
       "ingestedAt": "2026-10-06T16:59:11.825Z"
+    },
+    "tex_container_steel": {
+      "path": "assets/textures/tex_container_steel.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_container_steel_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T16:59:34.300Z"
+    },
+    "tex_dock_planks_wet": {
+      "path": "assets/textures/tex_dock_planks_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_dock_planks_wet_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T16:59:41.771Z"
+    },
+    "tex_drain_slime": {
+      "path": "assets/textures/tex_drain_slime.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_drain_slime_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T16:59:48.585Z"
+    },
+    "tex_gravel_shrine": {
+      "path": "assets/textures/tex_gravel_shrine.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_gravel_shrine_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T17:00:03.020Z"
+    },
+    "tex_red_lacquer": {
+      "path": "assets/textures/tex_red_lacquer.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_red_lacquer_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T17:00:07.185Z"
+    },
+    "tex_stone_shrine": {
+      "path": "assets/textures/tex_stone_shrine.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_stone_shrine_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T17:01:46.048Z"
+    },
+    "tex_styrofoam": {
+      "path": "assets/textures/tex_styrofoam.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_styrofoam_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T17:02:03.465Z"
+    },
+    "tex_tile_bathhouse": {
+      "path": "assets/textures/tex_tile_bathhouse.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_tile_bathhouse_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T17:02:07.849Z"
+    },
+    "icon_dish_antidote_stew": {
+      "path": "assets/icons/icon_dish_antidote_stew.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:07.108Z"
+    },
+    "icon_dish_bonito_flakes": {
+      "path": "assets/icons/icon_dish_bonito_flakes.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:14.390Z"
+    },
+    "icon_dish_cheese_rind_ramen": {
+      "path": "assets/icons/icon_dish_cheese_rind_ramen.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:19.331Z"
+    },
+    "icon_dish_eel_skewer": {
+      "path": "assets/icons/icon_dish_eel_skewer.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:23.703Z"
+    },
+    "icon_dish_inari_broth": {
+      "path": "assets/icons/icon_dish_inari_broth.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:50.586Z"
+    },
+    "icon_dish_menma_crunch": {
+      "path": "assets/icons/icon_dish_menma_crunch.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:54.786Z"
+    },
+    "icon_dish_oath_feast": {
+      "path": "assets/icons/icon_dish_oath_feast.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:04:59.270Z"
+    },
+    "icon_dish_onigiri_bite": {
+      "path": "assets/icons/icon_dish_onigiri_bite.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:06.139Z"
+    },
+    "icon_dish_sake_rice_ball": {
+      "path": "assets/icons/icon_dish_sake_rice_ball.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:11.300Z"
+    },
+    "icon_dish_yakitori_tsukune": {
+      "path": "assets/icons/icon_dish_yakitori_tsukune.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:15.150Z"
+    },
+    "icon_bottlecap_shield": {
+      "path": "assets/icons/icon_bottlecap_shield.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:19.592Z"
+    },
+    "icon_firecracker": {
+      "path": "assets/icons/icon_firecracker.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:24.117Z"
+    },
+    "icon_magnet_charm": {
+      "path": "assets/icons/icon_magnet_charm.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:28.675Z"
+    },
+    "icon_pepper_pellet": {
+      "path": "assets/icons/icon_pepper_pellet.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:36.729Z"
+    },
+    "icon_thread_line": {
+      "path": "assets/icons/icon_thread_line.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T17:08:40.346Z"
+    },
+    "portrait_shiro": {
+      "path": "assets/portraits/portrait_shiro.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T17:09:48.083Z"
+    },
+    "portrait_young_tetsu": {
+      "path": "assets/portraits/portrait_young_tetsu.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T17:10:16.444Z"
+    },
+    "keyart_title": {
+      "path": "assets/keyart/keyart_title.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T17:11:49.317Z"
+    },
+    "keyart_chapter1": {
+      "path": "assets/keyart/keyart_chapter1.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T17:11:54.050Z"
+    },
+    "keyart_chapter2": {
+      "path": "assets/keyart/keyart_chapter2.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T17:12:58.659Z"
+    },
+    "keyart_chapter3": {
+      "path": "assets/keyart/keyart_chapter3.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T17:13:02.667Z"
+    },
+    "keyart_chapter4": {
+      "path": "assets/keyart/keyart_chapter4.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T17:13:06.974Z"
+    },
+    "keyart_chapter5": {
+      "path": "assets/keyart/keyart_chapter5.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T17:13:09.907Z"
+    },
+    "backdrop_city_night": {
+      "path": "assets/backdrops/backdrop_city_night.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "backdrop",
+      "ingestedAt": "2026-10-06T17:14:47.987Z"
+    },
+    "backdrop_city_dawn": {
+      "path": "assets/backdrops/backdrop_city_dawn.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "backdrop",
+      "ingestedAt": "2026-10-06T17:14:52.301Z"
+    },
+    "backdrop_city_day": {
+      "path": "assets/backdrops/backdrop_city_day.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "backdrop",
+      "ingestedAt": "2026-10-06T17:14:56.793Z"
+    },
+    "backdrop_city_storm": {
+      "path": "assets/backdrops/backdrop_city_storm.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "backdrop",
+      "ingestedAt": "2026-10-06T17:15:01.904Z"
+    },
+    "tex_burlap_climb": {
+      "path": "assets/textures/tex_burlap_climb.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_burlap_climb_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T17:15:11.487Z"
     }
   },
   "audio": {}
