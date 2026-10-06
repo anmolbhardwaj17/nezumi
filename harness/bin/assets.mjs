@@ -14,7 +14,9 @@ Images (textures, decals, icons, portraits, keyart, backdrops, ui):
   set-prompt --id <id> --prompt "..." [--priority n] [--batch name]     (works for sfx/music ids too)
   revise --id <id> --note "what to change" [--prompt "new prompt"] [--remove]
                                                  ask Anmol for a new version (--remove: take the bad file out of the game)
-  review --id <id> --ok [--note "..."]           mark a delivered file as checked and good enough
+  review --id <id> --ok [--note "..."] [--fit ok|pending|mismatch] [--fit-note "..."]
+                                                 mark a delivered file as checked; fit = works where the game uses it
+  fit-pending [--json]                           approved images whose in-game fit is not confirmed yet
   unreviewed [--json]                            delivered images not reviewed yet
   pending [--sfx|--music]                        requests that still need a final prompt
   list [--status waiting|received|ready|redo] [--kind texture]
@@ -159,14 +161,26 @@ switch (cmd) {
   case 'review': {
     // Record that a delivered file was checked and is good enough. --note keeps a minor remark without asking for a redo.
     const id = str(args.id);
-    if (!id || !args.ok) { console.error('review --id <id> --ok [--note "..."]   (to reject use: revise --id <id> --note "..." [--prompt "..."] [--remove])'); process.exit(2); }
+    if (!id || !args.ok) { console.error('review --id <id> --ok [--note "..."] [--fit ok|pending|mismatch] [--fit-note "..."]   (to reject use: revise --id <id> --note "..." [--prompt "..."] [--remove])'); process.exit(2); }
     withLock(() => {
       const hit = findAny(id); if (!hit) { console.error(`no request ${id}`); process.exit(2); }
       const man = manifest(); const inMan = man.images?.[id] || man.audio?.[id];
       if (!inMan) { console.error(`${id} has no file in the game yet`); process.exit(2); }
-      hit.req.review = { at: nowISO(), verdict: 'ok', note: str(args.note) || '', ingestedAt: inMan.ingestedAt || null };
-      writeJSON(hit.file, hit.data); print(`reviewed ok: ${id}`);
+      // fit: does it work where the game uses it? ok = checked in game, pending = its game feature is not built yet, mismatch = the game side must change (a task was added).
+      const fit = str(args.fit) || 'pending';
+      if (!['ok', 'pending', 'mismatch'].includes(fit)) { console.error('--fit must be ok, pending or mismatch'); process.exit(2); }
+      hit.req.review = { at: nowISO(), verdict: 'ok', note: str(args.note) || '', ingestedAt: inMan.ingestedAt || null, fit, fitNote: str(args['fit-note']) || '' };
+      writeJSON(hit.file, hit.data); print(`reviewed ok: ${id} (fit ${fit})`);
     });
+    break;
+  }
+
+  case 'fit-pending': {
+    // Approved images whose fit in the game is not confirmed yet (their feature was not built at review time, or a mismatch task is open).
+    const man = manifest();
+    const rows = files.assets().requests.filter((r) => man.images?.[r.id] && r.review?.verdict === 'ok' && r.review.fit !== 'ok')
+      .map((r) => args.json ? r.id : `${r.id} [${r.kind}] fit ${r.review.fit || 'pending'}${r.review.fitNote ? ': ' + r.review.fitNote : ''}`);
+    print(args.json ? JSON.stringify(rows) : (rows.join('\n') || 'none'));
     break;
   }
 

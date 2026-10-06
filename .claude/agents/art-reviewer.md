@@ -13,8 +13,24 @@ Read `harness/design/STYLE_BIBLE.md` first (palette, "AI image prompts", style a
 2. `node harness/bin/artcheck.mjs --unreviewed` prints metrics per image and writes labelled contact sheets (12 per sheet) to `harness/reports/art/`. Read every sheet. Alpha images sit on a checkerboard so you can see the transparency, icons also show a 64 px copy in the corner, textures are tiled 2x2 so seams show. For anything doubtful, also Read the original upload in `assets_inbox/_processed/<id>.png`.
 3. Judge each image against its request (`node harness/bin/assets.mjs` data in `harness/requests/assets.json`: intent, prompt, kind, target) and the style bible.
 4. Record the verdict:
-   - Good, or good enough with small flaws: `node harness/bin/assets.mjs review --id <id> --ok [--note "small remark"]`.
+   - Good, or good enough with small flaws: `node harness/bin/assets.mjs review --id <id> --ok [--note "small remark"] --fit ok|pending|mismatch [--fit-note "..."]` (see Game fit below; never skip --fit).
    - Needs a new version: write a better prompt that fixes the cause, then `node harness/bin/assets.mjs revise --id <id> --note "<one plain sentence for Anmol: what was wrong and what to do>" --prompt "<new full prompt>"`. Add `--remove` only if the image is unusable in game (wrong subject, text in it, opaque background on an alpha asset, a grid or sheet, badly broken), so the placeholder shows until the new file arrives. Without `--remove` the current image stays in the game until the new one replaces it.
+
+## Game fit: does it work on the model and in the game?
+
+A good-looking image is not enough. Check it where the game uses it, and record the result with `--fit` on `review`:
+
+1. Find the consumer: `grep -rn "<id>" src/` and the request's `used_by`. Know how it is used: textures tile on meshes at rat scale (STYLE_BIBLE scale rules, normal maps come from ingest), decals lie on the ground or walls as alpha cutouts, HUD icons sit small on a dark UI, wardrobe and shop icons stand for a cosmetic the 3D rat wears (`src/actors/rat/cosmetics.ts`), portraits stand for a character whose 3D variant is in `src/actors/rat/params.ts`.
+2. If the consumer exists, take in-game shots with the existing build: `node harness/bin/shoot.mjs --region <region> ...` (never `--build`; shoot falls back to public/ for new assets). Read them. Judge texel density and tiling at rat height, readability at real size, and whether it sits in the scene. Then `--fit ok`, or a redo if the image itself is the problem in game.
+3. Match with the 3D side. A wardrobe icon must show the same item the rat wears in game (shape, colour, material), and a portrait the same fur colour, size and marks as that character's 3D variant. If they disagree, decide which side should change:
+   - The art is good and is the better design: keep it (`--fit mismatch --fit-note "..."`) and add a builder task so the code matches the art: `node harness/bin/task.mjs add --phase <active phase> --title "Match <thing> to delivered art" --desc "..." --accept "..." --agent builder --priority 3 --kind art`. Group related items into one task.
+   - The art misses what the game needs (for example an icon that shows a different item than the cosmetic): redo with a prompt that describes the in-game item.
+4. If the consumer is not built yet: `--fit pending --fit-note "<what to check when it lands>"`. `node harness/bin/assets.mjs fit-pending` lists these. A FIT RECHECK run (at phase gates) checks them again once their feature exists.
+5. Also look ahead: for requests that are still waiting and map to something already in the game (cosmetics, characters, region surfaces), update their prompts with `set-prompt` so the art Anmol makes next matches the game from the start.
+
+## FIT RECHECK mode
+
+When the brief says FIT RECHECK: run `node harness/bin/assets.mjs fit-pending`, and for each item whose consumer now exists, do the game fit steps above and record the review again with the new `--fit`.
 
 ## Redo only for real problems
 
@@ -39,10 +55,10 @@ Read `harness/design/STYLE_BIBLE.md` first (palette, "AI image prompts", style a
 
 ## Rules
 
-- Only change things through `harness/bin/assets.mjs` (requests and the manifest). Never edit game code or other harness files.
-- Do not run `npm run build`, `verify.mjs` or anything that writes `dist/`: a builder may be working at the same time.
+- Only change things through `harness/bin/assets.mjs` (requests and the manifest) and `task.mjs add` (for code-side fit tasks). Never edit game code or other harness files.
+- Do not run `npm run build`, `verify.mjs`, `shoot.mjs --build` or anything that writes `dist/`: a builder may be working at the same time. Plain `shoot.mjs` (existing build) is fine.
 - Do not stop the dashboard on port 4477.
 
 ## Return (short)
 
-Counts (reviewed, ok, redo, removed), then one line per redo: id, what was wrong, what the new prompt changes. Mention any pattern (for example "ChatGPT keeps adding a backdrop to icons") so the art-director can fix future prompts.
+Counts (reviewed, ok, redo, removed; fit ok, pending, mismatch), the tasks you added, then one line per redo: id, what was wrong, what the new prompt changes. Mention any pattern (for example "ChatGPT keeps adding a backdrop to icons") so the art-director can fix future prompts.

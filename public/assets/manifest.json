@@ -184,38 +184,6 @@
       "kind": "portrait",
       "ingestedAt": "2026-10-06T15:56:09.939Z"
     },
-    "keyart_title": {
-      "path": "assets/keyart/keyart_title.webp",
-      "w": 1536,
-      "h": 1024,
-      "normal": null,
-      "kind": "keyart",
-      "ingestedAt": "2026-10-06T15:56:16.368Z"
-    },
-    "backdrop_city_night": {
-      "path": "assets/backdrops/backdrop_city_night.webp",
-      "w": 1536,
-      "h": 1024,
-      "normal": null,
-      "kind": "backdrop",
-      "ingestedAt": "2026-10-06T15:56:21.243Z"
-    },
-    "tex_asphalt_wet": {
-      "path": "assets/textures/tex_asphalt_wet.webp",
-      "w": 1024,
-      "h": 1024,
-      "normal": "assets/textures/tex_asphalt_wet_n.webp",
-      "kind": "texture",
-      "ingestedAt": "2026-10-06T15:56:26.208Z"
-    },
-    "tex_carpet_pachinko": {
-      "path": "assets/textures/tex_carpet_pachinko.webp",
-      "w": 1024,
-      "h": 1024,
-      "normal": "assets/textures/tex_carpet_pachinko_n.webp",
-      "kind": "texture",
-      "ingestedAt": "2026-10-06T15:56:30.351Z"
-    },
     "tex_corrugated_metal": {
       "path": "assets/textures/tex_corrugated_metal.webp",
       "w": 1024,
@@ -335,6 +303,150 @@
       "normal": null,
       "kind": "decal",
       "ingestedAt": "2026-10-06T16:32:28.581Z"
+    },
+    "icon_aviators_gold": {
+      "path": "assets/icons/icon_aviators_gold.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:38:53.833Z"
+    },
+    "icon_bandana_red": {
+      "path": "assets/icons/icon_bandana_red.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:38:59.430Z"
+    },
+    "icon_cigarette": {
+      "path": "assets/icons/icon_cigarette.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:03.903Z"
+    },
+    "icon_eye_patch": {
+      "path": "assets/icons/icon_eye_patch.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:08.700Z"
+    },
+    "icon_fedora": {
+      "path": "assets/icons/icon_fedora.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:13.568Z"
+    },
+    "icon_foil_tooth": {
+      "path": "assets/icons/icon_foil_tooth.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:18.731Z"
+    },
+    "icon_gold_chain": {
+      "path": "assets/icons/icon_gold_chain.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:24.245Z"
+    },
+    "icon_hachimaki": {
+      "path": "assets/icons/icon_hachimaki.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:30.917Z"
+    },
+    "icon_haori_mini": {
+      "path": "assets/icons/icon_haori_mini.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:35.848Z"
+    },
+    "icon_leather_vest": {
+      "path": "assets/icons/icon_leather_vest.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:40.314Z"
+    },
+    "icon_scarf_knit": {
+      "path": "assets/icons/icon_scarf_knit.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:45.121Z"
+    },
+    "icon_silent_bell": {
+      "path": "assets/icons/icon_silent_bell.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:51.139Z"
+    },
+    "icon_sunglasses": {
+      "path": "assets/icons/icon_sunglasses.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:39:56.683Z"
+    },
+    "icon_toothpick": {
+      "path": "assets/icons/icon_toothpick.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T16:40:00.738Z"
+    },
+    "portrait_gonzo": {
+      "path": "assets/portraits/portrait_gonzo.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T16:46:40.514Z"
+    },
+    "portrait_karasu": {
+      "path": "assets/portraits/portrait_karasu.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T16:46:40.705Z"
+    },
+    "portrait_denki": {
+      "path": "assets/portraits/portrait_denki.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T16:46:40.921Z"
+    },
+    "portrait_kobu": {
+      "path": "assets/portraits/portrait_kobu.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T16:46:41.135Z"
     }
   },
   "audio": {}

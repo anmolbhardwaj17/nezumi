@@ -158,6 +158,7 @@ switch (cmd) {
       art_intents_pending: intents,
       art_review_due: unreviewed > 0,
       art_unreviewed: unreviewed,
+      art_fit_pending: assets.filter((a) => man.images?.[a.id] && a.review?.verdict === 'ok' && a.review.fit !== 'ok').length,
     };
     if (args.json) print(JSON.stringify(out, null, 2));
     else print([
@@ -168,7 +169,7 @@ switch (cmd) {
       `blocked: ${out.blocked.length ? out.blocked.join('; ') : 'none'}`,
       `last verify: ${out.last_verify}`,
       `art pass due: ${out.art_pass_due ? 'YES (' + intents + ' intents waiting for prompts)' : 'no'}`,
-      `art review due: ${out.art_review_due ? 'YES (' + unreviewed + ' delivered images not reviewed)' : 'no'}`,
+      `art review due: ${out.art_review_due ? 'YES (' + unreviewed + ' delivered images not reviewed)' : 'no'}${out.art_fit_pending ? `  (in-game fit not confirmed yet: ${out.art_fit_pending})` : ''}`,
     ].join('\n'));
     break;
   }

@@ -59,3 +59,7 @@ Why: Anmol asked that every uploaded image be validated, bad ones removed and re
 ## 2026-10-06: Needs badge counts every open card
 Decision: the Needs you badge shows every open request that has a prompt (images, sfx, music) plus voice lines, so it drops with each upload.
 Why: Anmol saw it not change. It only counted priority-1 items, and those were all done.
+
+## 2026-10-06: Art review checks game fit, not only the picture
+Decision: every approval records --fit ok|pending|mismatch. The art-reviewer checks each image where the game uses it (in-game shots with the existing build), compares wardrobe icons with the 3D cosmetics and portraits with the 3D character variants, adds builder tasks when the code should change to match good art, and updates waiting prompts to match the game. FIT RECHECK runs at each phase gate for items whose feature was not built yet. The dashboard warns before an upload whose shape does not match the card.
+Why: Anmol asked whether approved art is actually usable on his model and in the game. Four portraits had also landed on texture, key art and backdrop cards; Claude moved them to the right portrait cards (gonzo, karasu, denki, kobu).
