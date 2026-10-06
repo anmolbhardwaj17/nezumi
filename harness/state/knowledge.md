@@ -18,3 +18,7 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - `shoot.mjs --eval "<expr>"` prints `eval <expr> => <json>`; separate several with `;;`. Scenario steps `{waitFor, timeout}` poll a JS expression (used by test_scene to wait for the scene change).
 - Textures from `getTexture(id)` are shared and ref-counted; `repeat` is texture-level, so set it only for single-use ids (or scale UVs in geometry). Always pair with `releaseTexture(id)`.
 - Placeholder pixels come from `makePlaceholderPixels` (pure, no DOM); after `assets.mjs add` run `npm run assets:sync` or the ids.generated sync test fails.
+- Gameplay reads actions via `InputManager` (`down/pressed/released/axis`), never raw keys; `pressed` and accumulated `look` persist until `endStep()` (late system), so read them in fixed steps. Use `onPress` for UI and pause (fires in `poll`, works while paused).
+- `debug.input(action, value)` values are held until released; a set-then-release between frames still registers one press (SourceLatch). `look` injected is a rate in rad/s. Axis conventions: move.y +1 forward, look.y +1 down.
+- Headless Chromium denies pointer lock silently; `attachPointerLock` swallows it. Mouse look only counts while `document.pointerLockElement` is set.
+

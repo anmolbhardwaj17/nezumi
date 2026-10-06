@@ -28,3 +28,7 @@ Pure accumulator (no DOM) so vitest covers it. `__nezumi.ready` is set after fon
 
 ## 2026-10-06: Placeholder hints are baked into ids.generated.ts
 sync-ids now emits `PLACEHOLDER_HINTS` per image id, so the registry needs no runtime fetch of requests JSON and stays type-checked. Placeholders are pure pixel generators (DataTexture), tileable and deterministic per id, graded 14% desaturated and 16% toward the night tint.
+
+## 2026-10-06: Input is source frames resolved through bindings; debug.input is just another device
+Devices publish flat `SourceId -> number` frames (`key:KeyW`, `pad:b0`, `act:jump`); pure `bindings.ts` resolves actions, so rebinding and tests need no DOM. The injected device publishes `act:*` sources and every action carries an always-on injected binding, so the autopilot uses the same resolution as players. Polling is per render frame with latched edges cleared by a late fixed-step system (`Game.addLateSystem`), so fixed steps neither miss nor repeat an edge and the pause key works while the sim is paused.
+

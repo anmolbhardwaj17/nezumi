@@ -10,3 +10,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:12 [P0-003] start (attempt 1): Get the verification pipeline green on this machine
 - 2026-10-06 18:14 [P0-003] done: Added test_scene scenario, shoot.mjs --eval prints results, GL backend (hardware Metal, M2 Pro) in knowledge.md; verify.mjs unchanged. Verifier: fresh verify --quick ok:true, gl.renderer filled, title.png and test_scene.png read and correct.
 - 2026-10-06 18:14 [P0-004] start (attempt 1): Asset registry, procedural placeholders and assets:sync
+- 2026-10-06 18:21 [P0-004] done: AssetRegistry with manifest lookup, ref-counted textures, audio URL lookup; palette-graded procedural placeholders (6 patterns); assets:sync emits id unions plus hints. Verifier: sync stable, 29 tests pass incl. every texture id from assets.json, verify --quick OK, test_scene shots read and on-palette.
+- 2026-10-06 18:21 [P0-009] added: shoot.mjs: --keys and --camera work together
+- 2026-10-06 18:21 [P0-005] start (attempt 1): Input action layer

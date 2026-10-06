@@ -9,11 +9,13 @@ export class Game {
   readonly bus = new EventBus();
   readonly loop: FixedStepLoop;
   private systems: StepSystem[] = [];
+  private lateSystems: StepSystem[] = [];
   private sceneName: SceneName = 'boot';
 
   constructor() {
     this.loop = new FixedStepLoop((dt) => {
       for (const s of this.systems) s(dt);
+      for (const s of this.lateSystems) s(dt);
     });
   }
 
@@ -32,6 +34,14 @@ export class Game {
     this.systems.push(fn);
     return () => {
       this.systems = this.systems.filter((s) => s !== fn);
+    };
+  }
+
+  /** Runs after every normal system in each fixed step (e.g. clearing input edges). */
+  addLateSystem(fn: StepSystem): () => void {
+    this.lateSystems.push(fn);
+    return () => {
+      this.lateSystems = this.lateSystems.filter((s) => s !== fn);
     };
   }
 

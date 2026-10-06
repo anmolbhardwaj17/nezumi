@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { assets } from './assets/registry';
 import { Game } from './core/game';
+import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice } from './core/input';
 import { frameStats, installDebugApi } from './debug/api';
+import { createInputOverlay, type InputOverlay } from './debug/inputOverlay';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
 import { buildTestScene } from './world/testScene';
@@ -11,6 +13,11 @@ async function boot(): Promise<void> {
   const hudRoot = document.getElementById('hud-root') as HTMLElement;
   const uiRoot = document.getElementById('ui-root') as HTMLElement;
   const game = new Game();
+  const input = new InputManager();
+  input.addDevice(new KeyboardMouseDevice());
+  input.addDevice(new GamepadDevice());
+  game.addLateSystem(() => input.endStep());
+  attachPointerLock(gameRoot, () => game.scene === 'test');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -27,9 +34,10 @@ async function boot(): Promise<void> {
   });
 
   game.addSystem(() => world.update(game.loop.simTime));
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyP' && game.scene === 'test') game.setPaused(!game.loop.paused);
+  input.onPress('pause', () => {
+    if (game.scene === 'test') game.setPaused(!game.loop.paused);
   });
+  let overlay: InputOverlay | null = null;
 
   let last = performance.now();
   renderer.setAnimationLoop(() => {
@@ -38,6 +46,8 @@ async function boot(): Promise<void> {
     last = now;
     frameStats.lastFrameMs = dtMs;
     frameStats.fps += (1000 / Math.max(1, dtMs) - frameStats.fps) * 0.1;
+    input.poll(dtMs / 1000);
+    overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
     renderer.render(world.scene, world.camera);
@@ -52,10 +62,11 @@ async function boot(): Promise<void> {
     void title?.hide();
     title = null;
   };
-  title = createTitleScreen(uiRoot, { version: __BUILD_ID__, onStart: startGame });
+  title = createTitleScreen(uiRoot, { version: __BUILD_ID__, input, onStart: startGame });
   game.setScene('title');
 
   if (new URLSearchParams(location.search).has('debug')) {
+    overlay = createInputOverlay(input);
     const api = installDebugApi(
       {
         renderer,
@@ -68,6 +79,8 @@ async function boot(): Promise<void> {
         },
         setHudVisible: (v) => hudRoot.classList.toggle('hud-hidden', !v),
         onAnyEvent: (fn) => game.bus.onAny(fn),
+        injectInput: (action, value) => input.inject(action, value as Parameters<InputManager['inject']>[1]),
+        activeActions: () => input.snapshot().active,
         now: () => game.loop.simTime,
       },
       __BUILD_ID__,

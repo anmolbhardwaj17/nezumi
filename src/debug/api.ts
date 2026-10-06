@@ -13,6 +13,10 @@ export interface DebugHost {
   setHudVisible(v: boolean): void;
   /** Subscribe to every game event; used to fill the events() log. Returns unsubscribe. */
   onAnyEvent(fn: (type: string, data: unknown) => void): () => void;
+  /** Injects input through the action layer (same path as physical devices). Throws on an unknown action. */
+  injectInput(action: string, value: unknown): void;
+  /** Currently active actions, for state(). */
+  activeActions(): string[];
   /** Simulated seconds, for event timestamps. */
   now(): number;
 }
@@ -24,6 +28,8 @@ export interface NezumiDebugState {
   objective?: string;
   player?: { pos: [number, number, number]; hidden: boolean; detected: boolean };
   fps: number;
+  /** Actions currently down or non-zero (from the action layer). */
+  input?: string[];
 }
 
 export interface PerfResult {
@@ -46,6 +52,12 @@ export interface NezumiApi {
     perf(ms: number): Promise<PerfResult>;
     events(): Array<{ t: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
+    /**
+     * Sets an action's value through the action layer, exactly like a device would. Buttons: true/false.
+     * Axes (move, look): [x, y]. Values stay held until set to false / 0 / null, so release explicitly.
+     * Setting then releasing between two frames is still seen as one press.
+     */
+    input(action: string, value: boolean | number | null | [number, number] | { x: number; y: number }): void;
     screenshotPoses(): string[];
     startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
@@ -80,7 +92,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
     ready: false,
     version,
     debug: {
-      state: () => ({ scene: host.getScene(), fps: Math.round(frameStats.fps) }),
+      state: () => ({ scene: host.getScene(), fps: Math.round(frameStats.fps), input: host.activeActions() }),
       setCamera: (pose) => {
         if (typeof pose === 'string') return; // named poses arrive with regions
         host.setCamera(pose);
@@ -110,6 +122,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
         }),
       events: () => log.map((e) => ({ ...e })),
       hud: (v) => host.setHudVisible(v),
+      input: (action, value) => host.injectInput(action, value),
       screenshotPoses: () => [],
       startMission: (id) => notYet(`startMission(${id})`),
       loadRegion: (id) => notYet(`loadRegion(${id})`),

@@ -1,4 +1,5 @@
 import './styles.css';
+import type { InputManager } from '../core/input';
 
 export interface TitleScreen {
   readonly root: HTMLElement;
@@ -9,6 +10,8 @@ export interface TitleScreen {
 
 export interface TitleOptions {
   version: string;
+  /** Menu navigation and confirm go through the action layer (ui_up, ui_down, ui_confirm). */
+  input: InputManager;
   onStart(): void;
 }
 
@@ -61,17 +64,25 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
   root.append(panel);
   parent.append(root);
 
+  const focusIndex = (): number => buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const move = (d: number): void => {
+    buttons[(Math.max(focusIndex(), 0) + d + buttons.length) % buttons.length]?.focus();
+  };
+  const confirm = (): void => {
+    const idx = focusIndex();
+    const item = items[idx < 0 ? 0 : idx];
+    if (item?.enabled) item.action?.();
+  };
+  // Native Enter/Space on a focused button would also click it; the action layer does the activation.
   const onKey = (e: KeyboardEvent): void => {
-    const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
-      e.preventDefault();
-      const d = e.code === 'ArrowDown' ? 1 : -1;
-      buttons[(Math.max(idx, 0) + d + buttons.length) % buttons.length]?.focus();
-    } else if ((e.code === 'Enter' || e.code === 'Space') && idx < 0) {
-      items[0]?.action?.();
-    }
+    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'ArrowUp') e.preventDefault();
   };
   window.addEventListener('keydown', onKey);
+  const offs = [
+    opts.input.onPress('ui_down', () => move(1)),
+    opts.input.onPress('ui_up', () => move(-1)),
+    opts.input.onPress('ui_confirm', confirm),
+  ];
   buttons[0]?.focus({ preventScroll: true });
 
   let destroyed = false;
@@ -79,6 +90,7 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
     if (destroyed) return;
     destroyed = true;
     window.removeEventListener('keydown', onKey);
+    for (const off of offs) off();
     root.remove();
   };
   return {

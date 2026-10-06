@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T12:44:35.812Z",
+  "updated": "2026-10-06T12:56:41.002Z",
   "phases": [
     {
       "id": "P0",
@@ -215,7 +215,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -228,7 +228,10 @@
         "a unit test builds a placeholder for every texture id in harness/requests/assets.json without throwing",
         "a test scene with 4 placeholder materials looks on-palette in a screenshot"
       ],
-      "started": "2026-10-06T12:44:35.812Z"
+      "started": "2026-10-06T12:44:35.812Z",
+      "done": "2026-10-06T12:51:16.623Z",
+      "summary": "AssetRegistry with manifest lookup, ref-counted textures, audio URL lookup; palette-graded procedural placeholders (6 patterns); assets:sync emits id unions plus hints. Verifier: sync stable, 29 tests pass incl. every texture id from assets.json, verify --quick OK, test_scene shots read and on-palette.",
+      "commit": "697eb62"
     },
     {
       "id": "P0-005",
@@ -237,8 +240,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -249,7 +252,8 @@
         "unit tests for binding resolution and axis combination",
         "debug.input goes through the same path as real devices (verifier reads the code)",
         "zero console errors in verify --quick"
-      ]
+      ],
+      "started": "2026-10-06T12:51:19.225Z"
     },
     {
       "id": "P0-006",
@@ -324,7 +328,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-005: read move/sprint etc. via InputManager in fixed steps; edges persist until endStep."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
       "desc": "Rapier (compat) init before world creation, physics world wrapper stepped by the core loop, collision groups (world, player, ai, trigger, item), kinematic character controller sized for a 0.2 m rat (step offset about 2 cm, max slope 45 degrees, snap to ground, gravity), debug collider draw toggle. Real-world meters per STYLE_BIBLE scale rules.",
@@ -363,7 +369,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-005: camera consumes 'look' (accumulated rate, cleared at endStep) via InputManager. Real pointer lock only checked no-throw headless."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-001",
@@ -470,7 +478,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
       "desc": "src/ui: objective tracker and world marker, interact prompts, stamina arc, noise ring, light gem (stub value until stealth exists), dialogue/subtitle box with portrait slot (uses portrait asset ids), pause menu, settings (volumes, quality preset, sensitivity, invert Y, subtitles size, toggle sneak), title menu (New Game, Continue, Chapter Select stub, Settings, Credits stub). Style per STYLE_BIBLE UI section.",
@@ -568,6 +578,24 @@
         "screenshots at each beat pass the visual rubric",
         "task.mjs mission M01 playable has been run"
       ]
+    },
+    {
+      "id": "P0-009",
+      "phase": "P0",
+      "title": "shoot.mjs: --keys and --camera work together",
+      "desc": "Verifier on P0-004: shoot.mjs --keys Enter --camera ... leaves the title overlay up or frames a far default view, so verifiers write their own Playwright scripts. Make keys run first, wait for the scene change, then apply the camera pose. Test scene is rat scale, poses about 1 unit away.",
+      "accept": [
+        "shoot.mjs --keys Enter --camera <pose> screenshots the test scene from that pose with no title overlay",
+        "verifier Reads the PNG"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T12:51:16.681Z"
     }
   ]
 }
