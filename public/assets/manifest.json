@@ -247,6 +247,94 @@
       "normal": "assets/textures/tex_shutter_painted_n.webp",
       "kind": "texture",
       "ingestedAt": "2026-10-06T15:59:23.540Z"
+    },
+    "decal_cigarette_butts": {
+      "path": "assets/decals/decal_cigarette_butts.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:27:47.875Z"
+    },
+    "decal_graffiti_shapes": {
+      "path": "assets/decals/decal_graffiti_shapes.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:27:54.060Z"
+    },
+    "decal_grime_smudge": {
+      "path": "assets/decals/decal_grime_smudge.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:27:59.708Z"
+    },
+    "decal_puddle_oil": {
+      "path": "assets/decals/decal_puddle_oil.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:28:04.651Z"
+    },
+    "decal_receipt_crumpled": {
+      "path": "assets/decals/decal_receipt_crumpled.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:28:09.775Z"
+    },
+    "decal_rust_streak": {
+      "path": "assets/decals/decal_rust_streak.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:28:14.277Z"
+    },
+    "decal_sticker_cat": {
+      "path": "assets/decals/decal_sticker_cat.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:31:51.579Z"
+    },
+    "decal_sakura_petals": {
+      "path": "assets/decals/decal_sakura_petals.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:31:55.654Z"
+    },
+    "decal_muddy_footprint": {
+      "path": "assets/decals/decal_muddy_footprint.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:31:59.650Z"
+    },
+    "decal_ginkgo_leaves": {
+      "path": "assets/decals/decal_ginkgo_leaves.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:32:04.840Z"
+    },
+    "decal_water_ring": {
+      "path": "assets/decals/decal_water_ring.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-06T16:32:28.581Z"
     }
   },
   "audio": {}
