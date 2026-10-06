@@ -7,7 +7,7 @@ import type { Interactable } from '../../systems/interact';
 import type { PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { BuildContext, BuiltRegion, CheckpointZone, RegionModule, RegionPhysicsApi } from '../region';
-import { SurfaceKit, tiledBox, tiledPlane } from '../prefabs/geom';
+import { SurfaceKit, tileForMaterial, tileOf, tiledBox, tiledPlane } from '../prefabs/geom';
 import { wallSconce } from '../prefabs/lamp';
 import type { Practical } from '../../render/materials';
 
@@ -70,15 +70,15 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const practicals: Practical[] = [];
   const meshesByTag = new Map<string, THREE.Object3D>();
 
-  const floorMat = kit.surface({ texture: 'tex_tile_kitchen_grimy', roughness: 0.85 });
+  const floorMat = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false });
   const wallMat = kit.surface({ color: 0x8d949c, roughness: 0.92 });
   // Plain tinted materials for the big obstacles so each reads clearly from rat height (the textured ones are dark).
   const shelfMat = kit.surface({ color: 0xa27a4e, roughness: 0.8 });
   const gateMat = kit.surface({ color: 0xc2a06a, roughness: 0.85 });
   const doorMat = kit.surface({ color: 0x6f8397, roughness: 0.85 });
-  const cardboardMat = kit.surface({ texture: 'tex_cardboard', roughness: 0.95 });
-  const lacquerMat = kit.surface({ texture: 'tex_red_lacquer', roughness: 0.4 });
-  const burlapMat = kit.surface({ texture: 'tex_burlap_climb', roughness: 1, color: 0xf0d6a8, emissive: 0x4a3820 });
+  const cardboardMat = kit.surface({ texture: 'tex_cardboard', wet: false });
+  const lacquerMat = kit.surface({ texture: 'tex_red_lacquer', wet: false });
+  const burlapMat = kit.surface({ texture: 'tex_burlap_climb', color: 0xf0d6a8, emissive: 0x4a3820 });
   const metalMat = kit.surface({ color: 0xb8bcc4, roughness: 0.4, metalness: 0.6 });
   const cyanMat = kit.surface({ color: 0x0b2f2c, emissive: 0x2ee6d6, emissiveIntensity: 1.6, roughness: 0.5 });
 
@@ -113,7 +113,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   addBox([-X, 0, C.finish.z[0]], [X, C.finish.h, C.finish.z[1]], metalMat, 'finish_gate', 'metal');
 
   for (const v of visuals) {
-    const geo = tiledBox(v.size[0], v.size[1], v.size[2], 0.5);
+    const geo = tiledBox(v.size[0], v.size[1], v.size[2], tileForMaterial(v.mat));
     geos.push(geo);
     const m = new THREE.Mesh(geo, v.mat);
     m.position.set(...v.pos);
@@ -126,7 +126,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   // ---- Climbable: a burlap strip hung down the shelf face (face at z = 5.0, normal -z).
   const climbables: Climbable[] = [{ id: 'burlap', kind: 'cloth', base: [0, 0, C.shelf.z[0]], normal: [0, -1], halfWidth: 0.07, height: C.shelf.h }];
   {
-    const geo = tiledPlane(0.14, C.shelf.h, 0.2);
+    const geo = tiledPlane(0.14, C.shelf.h, tileOf('tex_burlap_climb'));
     geos.push(geo);
     const strip = new THREE.Mesh(geo, burlapMat);
     strip.rotation.y = Math.PI; // faces -z

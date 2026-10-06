@@ -27,6 +27,8 @@ const FALLBACK_HINT: PlaceholderHint = { color: '#1f2533', pattern: 'noise', sca
 
 interface TextureEntry {
   texture: THREE.Texture;
+  /** The ingested normal map, when the manifest lists one. Lives and dies with the entry. */
+  normal?: THREE.Texture;
   refs: number;
 }
 
@@ -73,7 +75,7 @@ export class AssetRegistry {
   }
 
   /** Acquires a texture (ref-count +1). Pair with `releaseTexture`. Repeat/tiling is set by the caller per material. */
-  getTexture(id: TextureId): THREE.Texture {
+  getTexture(id: TextureId | ImageId): THREE.Texture {
     const hit = this.textures.get(id);
     if (hit) {
       hit.refs++;
@@ -81,28 +83,44 @@ export class AssetRegistry {
     }
     const file = this.manifest.images[id];
     const texture = file ? this.fromFile(id, file) : this.placeholderTexture(id);
-    this.textures.set(id, { texture, refs: 1 });
+    const entry: TextureEntry = { texture, refs: 1 };
+    if (file?.normal) entry.normal = this.normalFromFile(id, file.normal);
+    this.textures.set(id, entry);
     return texture;
   }
 
+  /** The normal map of a texture that is currently acquired (null for placeholders and ids without one). No ref-count of its own. */
+  getNormalTexture(id: TextureId | ImageId): THREE.Texture | null {
+    return this.textures.get(id)?.normal ?? null;
+  }
+
   /** Ref-count -1; disposes at zero. Releasing an unknown id is a no-op. */
-  releaseTexture(id: TextureId): void {
+  releaseTexture(id: TextureId | ImageId): void {
     const e = this.textures.get(id);
     if (!e) return;
     e.refs--;
     if (e.refs <= 0) {
       e.texture.dispose();
+      e.normal?.dispose();
       this.textures.delete(id);
     }
   }
 
   /** True when the registry hands out and will dispose this texture (regions must not dispose it themselves). */
   owns(tex: THREE.Texture): boolean {
-    for (const e of this.textures.values()) if (e.texture === tex) return true;
+    for (const e of this.textures.values()) if (e.texture === tex || e.normal === tex) return true;
     return false;
   }
 
-  refCount(id: TextureId): number {
+  /** Ids with a delivered file in the manifest (not placeholders), optionally one kind (`texture`, `decal`, `icon`, `portrait`, `keyart`, `backdrop`). */
+  deliveredImages(kind?: string): Array<{ id: string; kind: string }> {
+    return Object.entries(this.manifest.images)
+      .filter(([, e]) => !kind || e.kind === kind)
+      .map(([id, e]) => ({ id, kind: e.kind ?? '' }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  refCount(id: TextureId | ImageId): number {
     return this.textures.get(id)?.refs ?? 0;
   }
 
@@ -164,6 +182,20 @@ export class AssetRegistry {
     return tex;
   }
 
+  private normalFromFile(id: string, path: string): THREE.Texture {
+    const tex = new THREE.Texture();
+    tex.name = `${id}:normal`;
+    const img = new Image();
+    img.onload = () => {
+      tex.image = img;
+      tex.needsUpdate = true;
+    };
+    img.src = this.resolve(path);
+    this.configure(tex);
+    tex.colorSpace = THREE.NoColorSpace;
+    return tex;
+  }
+
   private configure(tex: THREE.Texture): void {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -176,6 +208,7 @@ export class AssetRegistry {
 
 /** Shared registry instance used by the game. Tests may construct their own `AssetRegistry`. */
 export const assets = new AssetRegistry();
-export const getTexture = (id: TextureId): THREE.Texture => assets.getTexture(id);
-export const releaseTexture = (id: TextureId): void => assets.releaseTexture(id);
+export const getTexture = (id: TextureId | ImageId): THREE.Texture => assets.getTexture(id);
+export const getNormalTexture = (id: TextureId | ImageId): THREE.Texture | null => assets.getNormalTexture(id);
+export const releaseTexture = (id: TextureId | ImageId): void => assets.releaseTexture(id);
 export const getAudioUrl = (id: AudioId): string | null => assets.getAudioUrl(id);

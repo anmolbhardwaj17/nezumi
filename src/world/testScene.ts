@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { getTexture } from '../assets/registry';
 import type { TextureId } from '../assets/ids.generated';
 import { createRng } from '../core/rng';
+import { tileMeters } from '../data/materials';
+import { tiledBox, tiledPlane } from './prefabs/geom';
 
 /** P0 scaffold: a small lit test scene (a rat-scale alley with a few props). Replaced by real regions later. */
 export interface TestScene {
@@ -25,13 +27,11 @@ export function buildTestScene(aspect: number): TestScene {
   camera.position.set(0.2, 0.38, 1.05);
   camera.lookAt(0, 0.08, 0);
 
-  const textured = (id: TextureId, repeat: number, roughness = 0.85): THREE.MeshStandardMaterial => {
-    const map = getTexture(id); // shared and ref-counted; repeat is texture-level, so only set it for single-use ids
-    map.repeat.set(repeat, repeat);
-    return new THREE.MeshStandardMaterial({ map, roughness });
-  };
+  // Texture repeat is texture-level and the registry texture is shared with every region, so the scale lives in the
+  // geometry UVs (tiledPlane, tiledBox) and the material never touches `repeat`.
+  const textured = (id: TextureId, roughness = 0.85): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map: getTexture(id), roughness });
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), textured('tex_concrete_wet', 40, 0.8));
+  const floor = new THREE.Mesh(tiledPlane(20, 20, tileMeters('tex_concrete_wet')), textured('tex_concrete_wet', 0.8));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
@@ -39,7 +39,7 @@ export function buildTestScene(aspect: number): TestScene {
   // Four placeholder-material samples in a row (registry placeholders: tiles, planks, bricks, stripes).
   const samples: TextureId[] = ['tex_tile_kitchen_grimy', 'tex_wood_old', 'tex_sewer_brick_wet', 'tex_corrugated_metal'];
   samples.forEach((id, i) => {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), textured(id, 1));
+    const slab = new THREE.Mesh(tiledBox(0.22, 0.22, 0.22, tileMeters(id)), textured(id));
     slab.position.set(-0.42 + i * 0.28, 0.11, 0.1);
     slab.rotation.y = -0.25;
     slab.castShadow = true;

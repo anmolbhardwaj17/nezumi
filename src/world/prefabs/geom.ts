@@ -1,7 +1,11 @@
 import * as THREE from 'three';
-import { getTexture, releaseTexture } from '../../assets/registry';
+import { getNormalTexture, getTexture, releaseTexture } from '../../assets/registry';
 import type { TextureId } from '../../assets/ids.generated';
 import { makeWettable, type WetSpec } from '../../render/materials';
+import { materialFor, tileMeters, wetSpecFor } from '../../data/materials';
+
+/** Meters per texture repeat for a texture id, from src/data/materials.json. Use it for every tiledBox and tiledPlane. */
+export const tileOf = (id: TextureId): number => tileMeters(id);
 
 /** Scales a geometry's UVs so one texture tile spans `tileMeters` of world surface (box faces use their own size). */
 export function tileBoxUVs(geo: THREE.BoxGeometry, w: number, h: number, d: number, tileMeters: number): THREE.BoxGeometry {
@@ -33,11 +37,16 @@ export function tiledPlane(w: number, h: number, tileMeters: number): THREE.Plan
   return g;
 }
 
+/** Meters per texture repeat of a material made by `SurfaceKit.surface` (plain colour materials get `fallback`). */
+export const tileForMaterial = (mat: THREE.Material, fallback = 0.5): number => (mat.userData['tileMeters'] as number | undefined) ?? fallback;
+
 export interface SurfaceOpts {
+  /** A texture id. Roughness, metalness, wetness and the normal map default to the entry in src/data/materials.json. */
   texture?: TextureId;
   color?: THREE.ColorRepresentation;
   roughness?: number;
   metalness?: number;
+  /** Rain behaviour. Default: the table entry for `texture`. `false` keeps the surface dry (indoor regions); an object overrides parts. */
   wet?: boolean | Partial<WetSpec>;
   emissive?: THREE.ColorRepresentation;
   emissiveIntensity?: number;
@@ -51,18 +60,31 @@ export class SurfaceKit {
   readonly materials: THREE.Material[] = [];
 
   surface(o: SurfaceOpts): THREE.MeshStandardMaterial {
+    const spec = o.texture ? materialFor(o.texture) : null;
     const mat = new THREE.MeshStandardMaterial({
       color: o.tint ?? o.color ?? 0xffffff,
-      roughness: o.roughness ?? 0.85,
-      metalness: o.metalness ?? 0,
+      roughness: o.roughness ?? spec?.roughness ?? 0.85,
+      metalness: o.metalness ?? spec?.metalness ?? 0,
       emissive: o.emissive ?? 0x000000,
       emissiveIntensity: o.emissiveIntensity ?? 1,
     });
     if (o.texture) {
       mat.map = getTexture(o.texture);
       this.ids.push(o.texture);
+      mat.userData['tileMeters'] = tileMeters(o.texture);
+      const normal = getNormalTexture(o.texture);
+      if (normal) {
+        mat.normalMap = normal;
+        mat.normalScale.set(spec?.normalScale ?? 0.6, spec?.normalScale ?? 0.6);
+      }
     }
-    if (o.wet) makeWettable(mat, o.wet === true ? {} : o.wet);
+    const table = o.texture ? wetSpecFor(o.texture) : null;
+    let wet: Partial<WetSpec> | null;
+    if (o.wet === false) wet = null;
+    else if (o.wet === undefined) wet = table;
+    else if (o.wet === true) wet = table ?? {};
+    else wet = { ...table, ...o.wet };
+    if (wet) makeWettable(mat, wet);
     this.materials.push(mat);
     return mat;
   }

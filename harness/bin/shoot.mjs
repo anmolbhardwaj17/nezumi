@@ -22,6 +22,9 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
          --camera, --hud, --eval, --wait, --input. So "--keys Enter --camera 'x,y,z;tx,ty,tz'" shoots the test scene from that pose.
   --eval "<js expression>"                     run in the page (repeatable by separating with ';;')
   --script harness/verify/scripts/x.js         run a page-side script file (async function body, returns {ok, reason, log}); it may call await window.__shot(name)
+  Art bench (every delivered image in a real scene, see VERIFY.md):
+    --region art_bench --eval "window.__nezumi.debug.region('artBench', {id: 'tex_concrete_wet', view: 'wall_rat_night'})"
+    (id: any texture, decal, icon, portrait, keyart or backdrop id; view optional, e.g. floor_high_day; {id, look: 'day'}; {id, normal: 0} flattens normal maps)
   --frames 4 --every 500  take a sequence of shots (animation checks)
   --out name              file name (default shot_<time>) -> harness/reports/shots/<name>.png
   --size 1280x720 | --headed

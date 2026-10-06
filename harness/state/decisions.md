@@ -104,3 +104,14 @@ Why: Anmol showed a near-black TEST mission shot. Verifiers had written "very da
 ## 2026-10-07: Readability is a shared look-level mechanism (P1-019)
 Decision: night preset gets a real ambient floor (hemi 1.0 mid blue, key 0.9, lifted sky dome) and every lit look gets two non-shadow follow lights in `LightingRig` (warm fill toward the camera, cool rim behind the rat), driven by `fillIntensity` and `rimIntensity` in the preset (0 for day and flashback). Regions still add motivated practicals via `prefabs/lamp.ts`. verify.mjs fails runs with FAIL shots unless the scenario has `darkOk`.
 Why: the test regions had no practicals, so night meant a near-black frame. A shared mechanism means future story regions inherit a playable floor and only add mood lights. Cost: two point lights (no shadows), well inside the TECH.md budgets.
+
+## 2026-10-07: World scale lives in one table, and the art bench shows every image in the real renderer (P1-018)
+Decision: `src/data/materials.json` holds the meters per tile, roughness, metalness, wetness and normal strength of every texture (and the real size of every decal). `SurfaceKit` reads it and regions size UVs with `tileOf(id)`; `materials.test.ts` fails on a texture without an entry. The art bench is a debug region plus one page-side script, so it is the same renderer, lights and materials as the game, with a shot per asset and view. Normal maps now load for textures that have one (scale 0.3; the ingested maps are grainy and 0.7 looked like fabric).
+Why: tile sizes were guesses spread over four regions, and a shared texture got a stray 40x repeat from the P0 scene, so a picture that looked fine could be wrong in the world. One table plus a bench means a new image is judged at the scale the game will use, and a scale fix is one number.
+
+
+## 2026-10-07: Run content and art agents in parallel with the builder
+Decision: content-writer and art-reviewer tasks that do not touch shared source files now run at the same time as the builder or verifier, instead of waiting their turn. Only one builder at a time remains the rule.
+Why: Anmol asked whether the flow slowed down. Per-task time grew from 5 to 20 minutes in P0 to 20 to 45 minutes in P1 (bigger systems, a 4 minute full verify run, five extra tasks from mentor feedback). Running independent work in parallel wins time back without loosening checks.
+
+- 2026-10-07 (P1-011): M01.json follows the runtime DialogueFile shape (`dialogues` map keyed M01_<name>, lines with speaker/text/voice/note) and adds extra fields `emotion`, `trigger`, `id` per line, a top-level `triggers` map (dialogue id to trigger) and a `barks` array. Why: dialogueData.ts ignores extra fields, and this keeps all the writer info. Tutorial lines name actions in words (climb, sneak, sprint), no key names, so rebinding is safe. Pup speakers are `pup1`/`pup2` (voice profile for a shared pup voice may be needed).

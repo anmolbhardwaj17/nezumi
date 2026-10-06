@@ -81,6 +81,27 @@ For each screenshot the verifier reads, check:
 
 Verifier output: `PASS` or `FAIL` with a numbered list of concrete problems and the screenshot paths that show them.
 
+## Art bench (every delivered image in a real scene)
+
+A check that an image works in the game, not only as a picture. The debug region `art_bench` (not part of the story) is a room corner: a 4 x 4 m floor patch with a wall along its back edge, lit by the normal lighting rig plus two wall sconces and a hanging bulb. Everything is drawn through the same registry, `SurfaceKit` and `src/data/materials.json` the real regions use, so a wrong tile size or a texture that stamps out a grid shows up here.
+
+Run it: `node harness/bin/verify.mjs --only art_bench --no-build` (about 75 s, 317 shots plus 2 decal sheets, one page load) or as part of `--all` (scenario `art_bench` is `allOnly`, so `--quick` stays fast). `verify.mjs` fails if any ready image id (`assets.mjs stats`) has no shot and prints `art bench: N shots for X of Y ready ids`. All shots go through the light check like every other shot.
+
+Shots are `harness/reports/shots/art_<id>_<view>.png`, labelled with the id, view and look in the top right corner:
+
+| Kind | Views (look in the name) | What to judge |
+|---|---|---|
+| texture | `floor_rat`, `floor_high`, `wall_rat`, `wall_high`, each under `night` (night rain) and `day`; plus `prop` (on a cardboard box, crate, pipe, tatami mat, sack ...) when `materials.json` lists a prop | Obvious repeat or a stain that stamps a grid, tile size against the rat, texel density from rat height (camera 0.1 m) and from 1.5 m, normal map under the lamps, wet look |
+| decal | `asphalt_night`, `concrete_night`, `asphalt_day`, and `wall_night`, `wall_day` for wall decals; `art_decals_sheet_night/day` shows all of them | Real size next to a rat, edges blend, not a sticker floating on top |
+| icon | `hud` (HUD icons and gadgets: 40 px chip in a mock strip with a 4x zoom), `grid` (gadgets and dishes: 72 px slots), `wardrobe` (card next to the 3D cosmetic on the rat, note says "no 3D item yet" when there is none) | Readable at real size, wardrobe icon shows the same item as the 3D cosmetic |
+| portrait | `subtitle` (the real subtitle box over a game frame), `vs3d` (portrait card beside that character's 3D rat) | Face survives the 64 px square crop, matches the 3D variant |
+| keyart | `title_panel` (the real title panel over the art), `card` (chapter card) | Nothing fights the UI text |
+| backdrop | `sky_rat`, `sky_high`, under the look that matches (night, dawn, day, storm) | Reads as a sky behind a parapet |
+
+Frame one asset yourself (for an art review or a fix): `node harness/bin/shoot.mjs --region art_bench --eval "window.__nezumi.debug.region('artBench', {id: 'tex_concrete_wet', view: 'wall_rat_night'})" --out mine`. `view` is the framing plus the look (`floor_rat_day`), or only the framing with `look: 'day'`; without a view the asset's first view is used. `normal: 0` flattens the normal maps (what does the normal map add?), `{cmd: 'plan'}` lists every view. To run only part of the bench: `node harness/bin/shoot.mjs --url "index.html?debug=1&bench=tex_" --script harness/verify/scripts/art_bench.js` (the filter is an id prefix). Scales live in `src/data/materials.json`: if only the tile size is wrong, fix that number, not the image.
+
+UI sizes are CSS pixels at the 1280 x 720 shot size (`UI_SIZES` in `src/world/artBench/plan.ts`): HUD icon 40, inventory slot 72 with a 64 icon, wardrobe card 176.
+
 ## Perf probes
 
 `verify.mjs --all` runs `__nezumi.debug.perf(5000)` in each region's heaviest scenario (listed in `harness/verify/scenarios.json` with `"perf": true`). If the browser fell back to software WebGL (SwiftShader), perf numbers are recorded but not judged (`perfJudged: false`). Budgets come from TECH.md.

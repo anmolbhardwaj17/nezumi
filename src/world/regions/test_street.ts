@@ -5,7 +5,7 @@ import { practicalLevel, type Practical } from '../../render/materials';
 import { createPuddle } from '../../render/puddle';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { wallSconce } from '../prefabs/lamp';
-import { SurfaceKit, tiledBox, tiledPlane } from '../prefabs/geom';
+import { SurfaceKit, tileOf, tiledBox, tiledPlane } from '../prefabs/geom';
 import { buildSign, type SignBuild } from '../prefabs/sign';
 import { ensureSignageFonts } from '../signage/draw';
 import { TEST_STREET_SIGNS } from './test_street.signs';
@@ -126,29 +126,29 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   };
 
   // Ground: wet asphalt road, concrete sidewalk with a 14 cm curb, brick back wall.
-  const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0xb4bac4, roughness: 0.92, wet: { wetRoughness: 0.6, darken: 0.5, envBoost: 1.1 } });
-  const road = new THREE.Mesh(tiledPlane(16, 14, 0.6), asphalt);
+  const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0xb4bac4 });
+  const road = new THREE.Mesh(tiledPlane(16, 14, tileOf('tex_asphalt_wet')), asphalt);
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0, 0.6);
   add(road, false, true);
 
-  const concrete = kit.surface({ texture: 'tex_concrete_wet', roughness: 0.9, wet: { wetRoughness: 0.5, darken: 0.6, envBoost: 1.3 } });
-  add(box(16, 0.14, 1.1, concrete, 0, 0.07, -2.85, 0.9));
+  const concrete = kit.surface({ texture: 'tex_concrete_wet' });
+  add(box(16, 0.14, 1.1, concrete, 0, 0.07, -2.85, tileOf('tex_concrete_wet')));
   // Curb face lip, slightly lighter, so the step reads from rat height.
-  const lip = kit.surface({ texture: 'tex_concrete_wet', roughness: 0.8, tint: 0xb4b8bf, wet: { wetRoughness: 0.35, darken: 0.65, envBoost: 1.8 } });
-  add(box(16, 0.04, 0.07, lip, 0, 0.12, -2.265, 0.4));
+  const lip = kit.surface({ texture: 'tex_concrete_wet', tint: 0xb4b8bf, wet: { wetRoughness: 0.35, darken: 0.65, envBoost: 1.8 } });
+  add(box(16, 0.04, 0.07, lip, 0, 0.12, -2.265, tileOf('tex_concrete_wet')));
 
-  const brick = kit.surface({ texture: 'tex_sewer_brick_wet', roughness: 0.88, wet: { wetRoughness: 0.7, darken: 0.7, envBoost: 0.7 } });
-  add(box(16, 5, 0.3, brick, 0, 2.5, -3.55, 1.1));
-  add(box(0.3, 5, 14, brick, -6.2, 2.5, 0.6, 1.1));
-  add(box(0.3, 5, 14, brick, 6.2, 2.5, 0.6, 1.1));
+  const brick = kit.surface({ texture: 'tex_sewer_brick_wet' });
+  add(box(16, 5, 0.3, brick, 0, 2.5, -3.55, tileOf('tex_sewer_brick_wet')));
+  add(box(0.3, 5, 14, brick, -6.2, 2.5, 0.6, tileOf('tex_sewer_brick_wet')));
+  add(box(0.3, 5, 14, brick, 6.2, 2.5, 0.6, tileOf('tex_sewer_brick_wet')));
 
   // Shutter section on the wall.
-  const shutter = kit.surface({ texture: 'tex_corrugated_metal', roughness: 0.55, metalness: 0.5, wet: { wetRoughness: 0.3, darken: 0.7, envBoost: 1.5 } });
-  add(box(2.4, 2.6, 0.06, shutter, -3.1, 1.44, -3.37, 0.6));
+  const shutter = kit.surface({ texture: 'tex_corrugated_metal' });
+  add(box(2.4, 2.6, 0.06, shutter, -3.1, 1.44, -3.37, tileOf('tex_corrugated_metal')));
 
   // Rusty drain pipe up the wall.
-  const rust = kit.surface({ texture: 'tex_metal_rust', roughness: 0.7, metalness: 0.4, wet: { wetRoughness: 0.4, darken: 0.65, envBoost: 1.4 } });
+  const rust = kit.surface({ texture: 'tex_metal_rust' });
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.6, 14), rust);
   pipe.position.set(2.15, 2.45, -3.33);
   add(pipe);
@@ -254,10 +254,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   }
 
   // Cardboard boxes stacked on the sidewalk.
-  const card = kit.surface({ texture: 'tex_cardboard', roughness: 0.95, wet: { wetRoughness: 0.7, darken: 0.65, envBoost: 1.1 } });
-  add(box(0.5, 0.4, 0.4, card, 2.9, 0.34, -3.0, 0.4));
-  add(box(0.4, 0.3, 0.35, card, 2.85, 0.69, -3.02, 0.4));
-  const bx = box(0.35, 0.28, 0.3, card, 3.55, 0.28, -2.9, 0.4);
+  const card = kit.surface({ texture: 'tex_cardboard' });
+  add(box(0.5, 0.4, 0.4, card, 2.9, 0.34, -3.0, tileOf('tex_cardboard')));
+  add(box(0.4, 0.3, 0.35, card, 2.85, 0.69, -3.02, tileOf('tex_cardboard')));
+  const bx = box(0.35, 0.28, 0.3, card, 3.55, 0.28, -2.9, tileOf('tex_cardboard'));
   bx.rotation.y = 0.3;
   add(bx);
 
@@ -329,7 +329,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   coinMesh.position.set(0.22, 0.0035, 0.75);
   add(coinMesh, false, true);
   // A snapped chopstick pair.
-  const wood = kit.surface({ texture: 'tex_wood_old', roughness: 0.8 });
+  const wood = kit.surface({ texture: 'tex_wood_old' });
   for (let i = 0; i < 2; i++) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.006, 0.006), wood);
     s.position.set(0.55 + i * 0.03, 0.004, 0.55 + i * 0.02);

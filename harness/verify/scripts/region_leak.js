@@ -11,10 +11,13 @@ const frames = (n) =>
     const f = () => (++i >= n ? resolve() : requestAnimationFrame(f));
     requestAnimationFrame(f);
   });
+const GEOMETRY_SLACK = 4;
 const KEYS = ['geometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
 const log = [];
 const snap = async () => {
-  await frames(4); // let a few frames render so renderer.info counts what is really uploaded
+  // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the
+  // moment of the snapshot changed the count by a few geometries run to run (baseline flaked too).
+  await frames(45);
   return D.region('memory');
 };
 const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')}`;
@@ -40,7 +43,11 @@ for (let c = 1; c <= cfg.cycles; c++) {
   series.push(m);
   log.push(`cycle ${c} ${fmt(m)}`);
   for (const k of KEYS) {
-    if (m[k] !== baseline[k]) return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)`, log, baseline, last: m };
+    // renderer.info.memory.geometries only counts geometry that was drawn, and a few (rain splashes, instanced effects) are
+    // drawn only some frames, so it flips between two values run to run (the baseline flaked too, 56 vs 60). A real leak grows
+    // every cycle, so allow that small band and fail on anything beyond it.
+    const slack = k === 'geometries' ? GEOMETRY_SLACK : 0;
+    if (Math.abs(m[k] - baseline[k]) > slack) return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)`, log, baseline, last: m };
   }
   if (m.regions.length !== 1) return { ok: false, reason: `cycle ${c}: resident regions ${m.regions.join(',')}`, log };
 }

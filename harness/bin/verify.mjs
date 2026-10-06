@@ -8,7 +8,7 @@
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git } from './lib.mjs';
+import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
@@ -48,11 +48,25 @@ function absorb(log) {
   report.failedRequests.push(...log.failedRequests.slice(0, 20));
 }
 
+// Art bench (P1-018): every delivered image id (the ones `assets.mjs stats` counts as ready) must have at least one
+// art_<id>_<view>.png shot. Skipped when the scenario was filtered out.
+function artBenchCheck(res, ms) {
+  const reqs = readJSON(PATHS.reqAssets, { requests: [] }).requests || [];
+  const man = manifest().images || {};
+  const ready = reqs.filter((r) => man[r.id]).map((r) => r.id);
+  const files = (res.shots || []).map((f) => path.basename(f));
+  const missing = ready.filter((id) => !files.some((f) => f.startsWith(`art_${id}_`)));
+  report.artBench = { ready: ready.length, ids: ready.length - missing.length, shots: files.length, missing, ms };
+  console.log(`  art bench: ${files.length} shots for ${ready.length - missing.length} of ${ready.length} ready ids in ${Math.round(ms / 1000)} s${missing.length ? ` (missing: ${missing.slice(0, 5).join(', ')})` : ''}`);
+  if (missing.length) { res.ok = false; res.errors.push(`art bench has no shot for ${missing.length} ready id(s), first: ${missing[0]}`); }
+}
+
 async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
   const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
   for (const sc of list) {
+    const scT0 = Date.now();
     const { page, log, ready } = await freshPage(browser, base, sc.quality);
     const ctx = { page, shotsDir, shots: [], perf: null };
     const res = { ok: true, shots: ctx.shots, errors: [] };
@@ -69,12 +83,18 @@ async function runScenarios(browser, base) {
       }
     }
     if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
+    if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
     absorb(log);
     report.scenarios[sc.name] = res;
     if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
     console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${Math.round(res.perf.avgFps)} fps)` : ''}`);
     await page.close();
   }
+}
+
+// A shot taken in the middle of a region transition is a black frame (the fade overlay), not a lighting problem: wait it out.
+async function settleFade(page) {
+  await page.waitForFunction(() => { const f = document.getElementById('fade-overlay'); return !f || parseFloat(getComputedStyle(f).opacity) < 0.04; }, null, { timeout: 3000, polling: 50 }).catch(() => {});
 }
 
 async function runMission(browser, base, id) {
@@ -87,6 +107,7 @@ async function runMission(browser, base, id) {
     const st = await debugCall(page, 'startMission', [id], 90000);
     if (!st.ok) throw new Error(`startMission: ${st.error}`);
     await page.waitForTimeout(1200);
+    await settleFade(page);
     await runStep(ctx, { shot: `${id}_start` });
     const timeoutMs = missionTimeout(id);
     let done = false; let seen = 0; let shotsTaken = 0;
@@ -99,7 +120,7 @@ async function runMission(browser, base, id) {
           const fresh = ev.value.slice(seen); seen = ev.value.length;
           for (const e of fresh) {
             if (['checkpoint', 'objective_complete'].includes(e.type) && shotsTaken < 8) {
-              shotsTaken++; await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
+              shotsTaken++; await settleFade(page); await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
             }
           }
         }
@@ -111,6 +132,7 @@ async function runMission(browser, base, id) {
     const v = ap.value || {};
     res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null;
     await page.waitForTimeout(800);
+    await settleFade(page);
     await runStep(ctx, { shot: `${id}_end` });
   } catch (e) {
     res.ok = false; res.reason = String(e.message || e);

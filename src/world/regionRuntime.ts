@@ -63,7 +63,11 @@ export class RegionRuntime {
     private readonly fade?: FadeApi,
     private readonly saveStore?: SaveStore,
   ) {
-    this.manager = new RegionManager(REGION_LOADERS, () => ({ quality: this.render.quality }));
+    this.manager = new RegionManager(REGION_LOADERS, () => ({ quality: this.render.quality, setLook: (v) => {
+        this.render.setVariant(v);
+        this.lastVariant = this.render.variant;
+      },
+    }));
     // Wardrobe: whatever the save says is equipped shows on the rat, now and whenever the save changes.
     this.saveStore?.subscribe(() => this.applyCosmetics());
   }
@@ -252,6 +256,8 @@ export class RegionRuntime {
   /** Per render frame: interpolate the player, follow it with the camera unless a pose was set, refresh debug lines. */
   private pose(world: World, simTime: number): void {
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
+      const focus = this.built.lightFocus?.();
+      if (focus) this.render.setFocus(focus.feet, focus.toCamera);
       this.debugDraw?.update();
       return;
     }

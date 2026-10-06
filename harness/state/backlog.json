@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T20:42:53.898Z",
+  "updated": "2026-10-06T21:34:22.253Z",
   "phases": [
     {
       "id": "P0",
@@ -520,7 +520,8 @@
         "From P0-006: era-aware props needed (hide modern items like the vending machine in flashback/past).",
         "From P1-006: rerun the region leak check with den in place of the test_room stand-in (den -> test_course -> den 10 times).",
         "From P1-006: in the region_leak scenario eval step change 'test_room' to 'den' (ids[0] is home). Add den to REGION_LOADERS so the anchor tests guard it.",
-        "From P1-019: every story region needs motivated practicals, one near the start and one per objective (reuse src/world/prefabs/lamp.ts wallSconce). The follow fill and rim lights come from the night look; lightcheck in verify fails shots below the readability floor."
+        "From P1-019: every story region needs motivated practicals, one near the start and one per objective (reuse src/world/prefabs/lamp.ts wallSconce). The follow fill and rim lights come from the night look; lightcheck in verify fails shots below the readability floor.",
+        "From P1-019 verifier: test_room and test_course night look bright and flat (pale cream tile, beige walls, mean 0.25 to 0.65). In story regions keep contrast: darker albedo, floor falls off away from the rat and practicals; do not lift ambient further."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -626,8 +627,8 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also review the title tagline placeholder 'One small rat. One long night.' in src/ui/title.ts (from P0-002) against STORY.md."
       ],
@@ -638,7 +639,8 @@
         "M01.json exists and validates against the dialogue format",
         "every line has a voice request with speaker, line and direction",
         "no em dashes in any line"
-      ]
+      ],
+      "started": "2026-10-06T21:34:22.252Z"
     },
     {
       "id": "P1-012",
@@ -814,7 +816,8 @@
       "attempts": 0,
       "notes": [
         "From P1-010: also a first-run flake in verify --mission TEST: 'step 4 interact: timed out waiting for focus talk_talk' on the very first run after a build, then 11/11 ok. test_room_walk also flaked under load (waitFor timeout then 5 console errors on a re-run). Suspect cold start (shader compile, first physics steps, region warm-up) racing timed steps. Look for one shared cause: e.g. a ready-to-play signal after the first rendered frames and physics warm step that scenarios and the autopilot wait for.",
-        "From P1-010 verifier: TEST flake is always step 4 interact({focus:'talk_talk'}) with focus none at (-0.28,0,0.08) after goto('talk_spot',{tol:0.08}): likely just outside the focus range or cone. Fix: re-steer toward the interactable until focused, or tighter tolerance; confirm with about 20 --mission TEST runs. Also harden guard.test.ts strip(): string-aware comment stripping, add BAD_SNIPPETS for a '//' inside a string before a forbidden call and string-concatenated region command names."
+        "From P1-010 verifier: TEST flake is always step 4 interact({focus:'talk_talk'}) with focus none at (-0.28,0,0.08) after goto('talk_spot',{tol:0.08}): likely just outside the focus range or cone. Fix: re-steer toward the interactable until focused, or tighter tolerance; confirm with about 20 --mission TEST runs. Also harden guard.test.ts strip(): string-aware comment stripping, add BAD_SNIPPETS for a '//' inside a string before a forbidden call and string-concatenated region command names.",
+        "From P1-019 verifier: lightPass in verify.mjs should also fail on an ERROR verdict (unreadable PNG); add a unit test for the 6 cm facing exemption in pickFocus (src/systems/interact.ts INTERACT.alwaysReach)."
       ],
       "created": "2026-10-06T17:28:36.647Z"
     },
@@ -833,12 +836,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "When this task is done, the orchestrator spawns art-reviewer with FIT RECHECK over all delivered images using the bench shots (Anmol asked for a proper in-scene check of every image, redo where needed)."
       ],
-      "created": "2026-10-06T20:02:19.358Z"
+      "created": "2026-10-06T20:02:19.358Z",
+      "started": "2026-10-06T20:47:40.135Z"
     },
     {
       "id": "P1-019",
@@ -855,11 +859,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T20:14:09.259Z",
-      "started": "2026-10-06T20:24:57.576Z"
+      "started": "2026-10-06T20:24:57.576Z",
+      "done": "2026-10-06T20:47:35.836Z",
+      "summary": "verify.mjs fails runs with too-dark shots (lightcheck, visibility per shot, darkOk only opt-out); night look raised (hemi, key, sky), warm fill and cool rim lights follow the rat at night, wall sconces in test regions; readability floor in STYLE_BIBLE; interact facing skipped within 6 cm (fixes talk flake). Verifier: verify --all OK, lightcheck OK 68/68, all TEST shots read with rat, floor and goal clear while still night; 224 draw calls, 60 fps.",
+      "commit": "9af1022"
     }
   ]
 }

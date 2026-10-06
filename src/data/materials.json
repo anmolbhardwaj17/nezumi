@@ -1,0 +1,289 @@
+{
+ "_doc": "World size and surface parameters per image id. tile = meters of world surface covered by one repeat of the texture (rat is about 0.2 m long). roughness and metalness are dry values. wet = how it changes in rain (null = not wettable). normalScale is the strength of the ingested normal map. prop = a typical object this surface belongs to (the art bench puts it on one). decals: size = meters across the square image, surface = where it lies. Regions read this through src/data/materials.ts; change a number here, not in a region.",
+ "textures": {
+  "tex_asphalt_wet": {
+   "tile": 1.2,
+   "roughness": 0.92,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.6, "darken": 0.5, "envBoost": 1.1 },
+   "normalScale": 0.3,
+   "note": "fine road grit, one tile spans about a road patch"
+  },
+  "tex_burlap_climb": {
+   "tile": 0.2,
+   "roughness": 1.0,
+   "metalness": 0,
+   "wet": null,
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "sack",
+    "size": [0.28, 0.5, 0.2],
+    "label": "burlap sack"
+   },
+   "note": "coarse weave, threads about 1 cm"
+  },
+  "tex_cardboard": {
+   "tile": 0.5,
+   "roughness": 0.95,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.7, "darken": 0.65, "envBoost": 1.1 },
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "box",
+    "size": [0.45, 0.35, 0.35],
+    "label": "cardboard box"
+   },
+   "note": "one flattened sheet panel"
+  },
+  "tex_carpet_pachinko": {
+   "tile": 1.0,
+   "roughness": 1.0,
+   "metalness": 0,
+   "wet": null,
+   "normalScale": 0.3,
+   "note": "swirl repeat about 25 cm each"
+  },
+  "tex_concrete_wet": {
+   "tile": 1.4,
+   "roughness": 0.9,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.5, "darken": 0.6, "envBoost": 1.3 },
+   "normalScale": 0.3,
+   "note": "ground concrete, 1 to 1.5 m so cracks and stains read from rat height"
+  },
+  "tex_container_steel": {
+   "tile": 0.9,
+   "roughness": 0.5,
+   "metalness": 0.5,
+   "wet": { "wetRoughness": 0.3, "darken": 0.7, "envBoost": 1.5 },
+   "normalScale": 0.3,
+   "note": "corrugation pitch about 8 cm"
+  },
+  "tex_corrugated_metal": {
+   "tile": 1.0,
+   "roughness": 0.55,
+   "metalness": 0.5,
+   "wet": { "wetRoughness": 0.3, "darken": 0.7, "envBoost": 1.5 },
+   "normalScale": 0.3,
+   "note": "roof and fence sheet, ridge pitch about 7 cm"
+  },
+  "tex_dock_planks_wet": {
+   "tile": 1.0,
+   "roughness": 0.75,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.4, "darken": 0.6, "envBoost": 1.2 },
+   "normalScale": 0.3,
+   "note": "planks about 14 cm wide"
+  },
+  "tex_drain_slime": {
+   "tile": 1.2,
+   "roughness": 0.6,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.25, "darken": 0.7, "envBoost": 1.6 },
+   "normalScale": 0.3,
+   "note": "poured tunnel blocks about 60 x 30 cm"
+  },
+  "tex_gravel_shrine": {
+   "tile": 0.7,
+   "roughness": 0.95,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.8, "darken": 0.65, "envBoost": 0.8 },
+   "normalScale": 0.3,
+   "note": "shrine gravel, stones 1 to 3 cm"
+  },
+  "tex_linoleum_konbini": {
+   "tile": 1.2,
+   "roughness": 0.45,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.35, "darken": 0.8, "envBoost": 1.2 },
+   "normalScale": 0.3,
+   "note": "floor squares about 30 cm"
+  },
+  "tex_metal_rust": {
+   "tile": 1.0,
+   "roughness": 0.7,
+   "metalness": 0.4,
+   "wet": { "wetRoughness": 0.4, "darken": 0.65, "envBoost": 1.4 },
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "pipe",
+    "size": [0.09, 0.9, 0.09],
+    "label": "rusty drain pipe"
+   },
+   "note": "steel plates about 50 cm"
+  },
+  "tex_red_lacquer": {
+   "tile": 0.8,
+   "roughness": 0.4,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.25, "darken": 0.85, "envBoost": 1.4 },
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "box",
+    "size": [0.3, 0.1, 0.3],
+    "label": "lacquered box"
+   },
+   "note": "boards about 11 cm wide"
+  },
+  "tex_sewer_brick_wet": {
+   "tile": 0.9,
+   "roughness": 0.88,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.7, "darken": 0.7, "envBoost": 0.7 },
+   "normalScale": 0.3,
+   "note": "brick 21 x 6.5 cm plus mortar, about 12 courses per tile"
+  },
+  "tex_shutter_painted": {
+   "tile": 1.5,
+   "roughness": 0.6,
+   "metalness": 0.3,
+   "wet": { "wetRoughness": 0.3, "darken": 0.75, "envBoost": 1.4 },
+   "normalScale": 0.3,
+   "note": "roll-up shutter slats about 6.5 cm"
+  },
+  "tex_steel_brushed": {
+   "tile": 1.0,
+   "roughness": 0.35,
+   "metalness": 0.8,
+   "wet": { "wetRoughness": 0.25, "darken": 0.9, "envBoost": 1.3 },
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "pipe",
+    "size": [0.07, 0.9, 0.07],
+    "label": "steel pipe"
+   },
+   "note": "brushed sheet, no scale features"
+  },
+  "tex_stone_shrine": {
+   "tile": 1.2,
+   "roughness": 0.9,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.6, "darken": 0.65, "envBoost": 1.0 },
+   "normalScale": 0.3,
+   "note": "paving slabs about 60 cm"
+  },
+  "tex_styrofoam": {
+   "tile": 0.8,
+   "roughness": 0.9,
+   "metalness": 0,
+   "wet": null,
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "box",
+    "size": [0.5, 0.25, 0.35],
+    "label": "styrofoam fish box"
+   },
+   "note": "one box side"
+  },
+  "tex_tatami": {
+   "tile": 0.9,
+   "roughness": 1.0,
+   "metalness": 0,
+   "wet": null,
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "mat",
+    "size": [0.9, 0.05, 1.8],
+    "label": "tatami mat"
+   },
+   "note": "one tile is the width of a mat"
+  },
+  "tex_tile_bathhouse": {
+   "tile": 0.4,
+   "roughness": 0.35,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.25, "darken": 0.8, "envBoost": 1.3 },
+   "normalScale": 0.3,
+   "note": "mosaic tiles about 3 cm"
+  },
+  "tex_tile_kitchen_grimy": {
+   "tile": 1.0,
+   "roughness": 0.85,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.5, "darken": 0.8, "envBoost": 1.0 },
+   "normalScale": 0.3,
+   "note": "wall tiles 10 x 10 cm"
+  },
+  "tex_wood_old": {
+   "tile": 1.0,
+   "roughness": 0.8,
+   "metalness": 0,
+   "wet": { "wetRoughness": 0.6, "darken": 0.75, "envBoost": 0.9 },
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "box",
+    "size": [0.4, 0.3, 0.4],
+    "label": "wooden crate"
+   },
+   "note": "boards about 12 cm wide"
+  }
+ },
+ "decals": {
+  "decal_puddle_oil": {
+   "size": 0.5,
+   "surface": "ground",
+   "roughness": 0.15,
+   "note": "oil sheen on wet ground"
+  },
+  "decal_grime_smudge": {
+   "size": 0.6,
+   "surface": "ground",
+   "roughness": 0.95,
+   "note": ""
+  },
+  "decal_rust_streak": {
+   "size": 0.35,
+   "surface": "wall",
+   "roughness": 0.8,
+   "note": "hangs down a wall under a joint"
+  },
+  "decal_water_ring": {
+   "size": 0.09,
+   "surface": "ground",
+   "roughness": 0.5,
+   "note": "a cup ring"
+  },
+  "decal_graffiti_shapes": {
+   "size": 0.8,
+   "surface": "wall",
+   "roughness": 0.8,
+   "note": ""
+  },
+  "decal_sticker_cat": {
+   "size": 0.09,
+   "surface": "wall",
+   "roughness": 0.6,
+   "note": "an 8 cm sticker"
+  },
+  "decal_cigarette_butts": {
+   "size": 0.15,
+   "surface": "ground",
+   "roughness": 0.9,
+   "note": "butts about 5 to 7 cm"
+  },
+  "decal_receipt_crumpled": {
+   "size": 0.1,
+   "surface": "ground",
+   "roughness": 0.8,
+   "note": "a crumpled till receipt"
+  },
+  "decal_ginkgo_leaves": {
+   "size": 0.25,
+   "surface": "ground",
+   "roughness": 0.7,
+   "note": "leaves 6 to 8 cm"
+  },
+  "decal_sakura_petals": {
+   "size": 0.3,
+   "surface": "ground",
+   "roughness": 0.75,
+   "note": "petals 2 to 3 cm"
+  },
+  "decal_muddy_footprint": {
+   "size": 0.32,
+   "surface": "ground",
+   "roughness": 0.9,
+   "note": "a human shoe print, 30 cm long"
+  }
+ }
+}

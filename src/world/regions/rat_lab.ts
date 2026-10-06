@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANT_IDS, RAT_VARIANTS, isRatVariantId, RAT_STATES, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
-import { SurfaceKit, tiledBox } from '../prefabs/geom';
+import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 
 /**
  * rat_lab: a staging floor for the procedural rat. Not a game region. A hero rat (any variant, any state) can circle
@@ -65,9 +65,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const geos: THREE.BufferGeometry[] = [];
   const shadowsOn = ctx.quality.shadowMapSize > 0;
 
-  const floorGeo = tiledBox(8, 0.2, 8, 0.6);
+  const floorGeo = tiledBox(8, 0.2, 8, tileOf('tex_concrete_wet'));
   geos.push(floorGeo);
-  const floor = new THREE.Mesh(floorGeo, kit.surface({ texture: 'tex_concrete_wet', roughness: 0.9, tint: 0xb8bcc2 }));
+  const floor = new THREE.Mesh(floorGeo, kit.surface({ texture: 'tex_concrete_wet', tint: 0xb8bcc2, wet: false }));
   floor.position.y = -0.1;
   floor.receiveShadow = true;
   root.add(floor);

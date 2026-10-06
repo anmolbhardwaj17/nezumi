@@ -16,7 +16,8 @@ function mtime(file) { try { return fs.statSync(file).mtimeMs; } catch { return 
 
 function shotsList() {
   if (!fs.existsSync(PATHS.shots)) return [];
-  return fs.readdirSync(PATHS.shots).filter((f) => f.endsWith('.png'))
+  // art_* shots are the art bench (hundreds per run, read by the art reviewer); they stay out of the newest list.
+  return fs.readdirSync(PATHS.shots).filter((f) => f.endsWith('.png') && !f.startsWith('art_'))
     // Sorted by when a shot first appeared (birth time), so the regression set that every verify run re-takes under the same names
     // does not keep pushing itself back to the top. t is the last update, used for cache busting and "ago".
     .map((f) => { const st = fs.statSync(path.join(PATHS.shots, f)); return { name: f, t: st.mtimeMs, first: st.birthtimeMs || st.mtimeMs }; })

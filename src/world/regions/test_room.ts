@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
-import { SurfaceKit, tiledBox } from '../prefabs/geom';
+import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
 import { wallSconce } from '../prefabs/lamp';
 import type { Practical } from '../../render/materials';
 
@@ -71,7 +71,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const visuals: Visual[] = [];
   const R = TEST_ROOM;
 
-  const floorMat = kit.surface({ texture: 'tex_tile_kitchen_grimy', roughness: 0.85 });
+  const floorMat = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false });
   const wallMat = kit.surface({ color: 0x8d949c, roughness: 0.92 });
 
   // Floor (top at y = 0) and four walls.
@@ -133,7 +133,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     geos.push(...l.geos);
   }
   for (const v of visuals) {
-    const g = tiledBox(v.size[0], v.size[1], v.size[2], 0.5);
+    const g = tiledBox(v.size[0], v.size[1], v.size[2], tileForMaterial(v.mat));
     geos.push(g);
     const m = new THREE.Mesh(g, v.mat);
     m.position.set(...v.pos);

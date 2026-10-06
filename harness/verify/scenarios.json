@@ -1410,6 +1410,19 @@
      "timeout": 120000
     }
    ]
+  },
+  {
+   "name": "art_bench",
+   "allOnly": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/art_bench.js",
+     "timeout": 900000
+    }
+   ]
   }
  ]
 }

@@ -20,6 +20,8 @@ export interface CameraPose {
 
 export interface BuildContext {
   quality: QualityPreset;
+  /** Switches the look (time, weather, era) of the running game. Only staging and debug regions use it (the art bench). */
+  setLook?(partial: Partial<RegionVariant>): void;
 }
 
 /** A portal to another region: standing on the `via` anchor of this region leads to region `to` (a pipe, a door gap, a drain). */
@@ -72,6 +74,11 @@ export interface BuiltRegion {
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */
   cameraRig?(camera: THREE.PerspectiveCamera, simTime: number): boolean;
+  /**
+   * Staging regions without a player: the point the readability lights (fill and rim) follow, and the world direction
+   * from it toward the camera. Called after `cameraRig` each frame; return null to leave the lights where they are.
+   */
+  lightFocus?(): { feet: THREE.Vector3; toCamera: THREE.Vector3 } | null;
   /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */
   debugCommand?(cmd: string, args: unknown): unknown;
   /** Per-frame hook (flicker, wind sway). */
