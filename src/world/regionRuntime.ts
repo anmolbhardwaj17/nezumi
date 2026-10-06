@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
+import type { CameraShot } from '../actors/player/cameraRig';
+import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, RAT_STATES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
@@ -73,6 +75,7 @@ export class RegionRuntime {
 
   private world: World | null = null;
   private lastPoseSim = -1;
+  private lastPoseWall = -1;
 
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene): void {
     const physics = new PhysicsWorld();
@@ -122,7 +125,10 @@ export class RegionRuntime {
       const animDt = this.lastPoseSim < 0 ? 0 : Math.min(0.1, Math.max(0, simTime - this.lastPoseSim));
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
-      if (!world.manualCamera) p.updateCamera(world.camera, feet);
+      const now = performance.now();
+      const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
+      this.lastPoseWall = now;
+      if (!world.manualCamera) p.updateCamera(world.camera, feet, frameDt);
     }
     this.debugDraw?.update();
   }
@@ -140,6 +146,38 @@ export class RegionRuntime {
       this.player.forcedState = typeof st === 'string' && (RAT_STATES as readonly string[]).includes(st) ? (st as RatState) : null;
       return { state: this.player.forcedState };
     }
+    if (cmd === 'cameraSettings') {
+      // Reads or patches the camera settings (sensitivity, invertX, invertY); the settings UI uses the same store.
+      const patch: Partial<CameraSettings> = {};
+      if (typeof a['sensitivity'] === 'number') patch.sensitivity = a['sensitivity'];
+      if (typeof a['invertX'] === 'boolean') patch.invertX = a['invertX'];
+      if (typeof a['invertY'] === 'boolean') patch.invertY = a['invertY'];
+      return Object.keys(patch).length > 0 ? settings.setCamera(patch).camera : { ...settings.camera };
+    }
+    if (cmd === 'cameraPlace' && this.player && this.world) {
+      // Debug: puts the rat at `feet` facing `yaw`, sets the camera pitch and lets the spring arm settle (stills and clip checks).
+      const feet = a['feet'] as [number, number, number] | undefined;
+      const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : this.player.snapshot().yaw;
+      if (feet) this.player.place(feet, yaw);
+      else this.player.rig.snap(yaw);
+      if (typeof a['pitch'] === 'number') this.player.rig.snap(yaw, a['pitch']);
+      this.world.manualCamera = false;
+      const f = this.player.sync(1, 0);
+      this.player.rig.settle({ feet: f }, 40);
+      this.player.rig.applyTo(this.world.camera);
+      return this.cameraInfo();
+    }
+    if (cmd === 'cameraAim' && this.player) {
+      // Debug: sets the target yaw and pitch directly (no smoothing jump); returns camera info.
+      this.player.rig.snap(typeof a['yaw'] === 'number' ? a['yaw'] : this.player.rig.yaw, typeof a['pitch'] === 'number' ? a['pitch'] : this.player.rig.pitch);
+      return this.cameraInfo();
+    }
+    if (cmd === 'cameraShot' && this.player) {
+      // Cutscene hook: `{pivotOffset, lookAt, weight, distance}` or `{clear: true}`.
+      this.player.rig.setShot(a['clear'] ? null : (a as CameraShot));
+      return { ok: true };
+    }
+    if (cmd === 'cameraInfo') return this.cameraInfo();
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
       for (const [slot, id] of Object.entries(ids) as Array<[SocketName, CosmeticId | null]>) {
@@ -148,6 +186,39 @@ export class RegionRuntime {
       return { ok: true };
     }
     return undefined;
+  }
+
+  /** Debug: where the follow camera is and whether it touches world geometry (it must never). */
+  cameraInfo(): Record<string, unknown> | undefined {
+    const p = this.player;
+    const w = this.world;
+    if (!p || !w || !this.physics) return undefined;
+    const c = w.camera.position;
+    const st = p.rig.last;
+    const feet = p.snapshot().pos;
+    const pivot = { x: feet[0], y: feet[1] + 0.08, z: feet[2] };
+    const dx = c.x - pivot.x;
+    const dy = c.y - pivot.y;
+    const dz = c.z - pivot.z;
+    const len = Math.hypot(dx, dy, dz);
+    // The camera sphere (2 cm, the near plane is at 2 cm) must be free, and so must the line from the rat to the camera.
+    const inside = this.physics.sphereTouchesWorld(c, 0.02);
+    const lineHit = len > 0.01 ? this.physics.castSphere(pivot, { x: dx / len, y: dy / len, z: dz / len }, len, 0.005) : null;
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(w.camera.quaternion);
+    return {
+      pos: [c.x, c.y, c.z],
+      dir: [dir.x, dir.y, dir.z],
+      yaw: p.rig.yaw,
+      pitch: p.rig.pitch,
+      length: len,
+      desired: st.desired,
+      lift: st.lift,
+      fov: w.camera.fov,
+      inside,
+      lineBlocked: lineHit !== null,
+      clear: !inside && lineHit === null,
+      manual: w.manualCamera,
+    };
   }
 
   /** Debug: show or hide the Rapier collider lines. Returns the new state. */

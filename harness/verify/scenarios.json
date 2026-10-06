@@ -1006,6 +1006,285 @@
      "shot": "player_rat_gnaw"
     }
    ]
+  },
+  {
+   "name": "camera_poses",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_room",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 10000
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -0.4,
+        0,
+        -1.5
+       ],
+       "yaw": 0,
+       "pitch": 0.16
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_back_wall"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.9,
+        0,
+        1.5
+       ],
+       "yaw": 2.356,
+       "pitch": 0.3
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_corner"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.5,
+        0,
+        -1.0
+       ],
+       "yaw": 0,
+       "pitch": 0.5
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_under_table"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.5,
+        0,
+        -1.0
+       ],
+       "yaw": 1.5708,
+       "pitch": 0.16
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_table_side"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.5,
+        0,
+        1.05
+       ],
+       "yaw": 3.1416,
+       "pitch": 0.3
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_under_chair"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        1.45,
+        0,
+        -1.25
+       ],
+       "yaw": -1.5708,
+       "pitch": 0.1
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_fridge_face"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        1.72,
+        0,
+        -0.5
+       ],
+       "yaw": 3.1416,
+       "pitch": 0.02
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').clear === true",
+     "timeout": 3000
+    },
+    {
+     "shot": "camera_towering"
+    }
+   ]
+  },
+  {
+   "name": "camera_settings",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_room",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 10000
+    },
+    {
+     "eval": "(() => { window.__t = {}; const r = window.__nezumi.debug.region; r('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); r('cameraAim',{yaw:0,pitch:0.3}); window.__t.y0 = r('cameraInfo').yaw; window.__t.p0 = r('cameraInfo').pitch; })()"
+    },
+    {
+     "input": "look",
+     "value": [
+      0.5,
+      0.5
+     ],
+     "ms": 300
+    },
+    {
+     "wait": 150
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); window.__t.dy1 = i.yaw - window.__t.y0; window.__t.dp1 = i.pitch - window.__t.p0; })()"
+    },
+    {
+     "eval": "(() => { const r = window.__nezumi.debug.region; r('cameraSettings',{sensitivity:2}); r('cameraAim',{yaw:0,pitch:0.3}); })()"
+    },
+    {
+     "input": "look",
+     "value": [
+      0.5,
+      0.5
+     ],
+     "ms": 300
+    },
+    {
+     "wait": 150
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); window.__t.dy2 = i.yaw; window.__t.dp2 = i.pitch - 0.3; })()"
+    },
+    {
+     "eval": "(() => { const r = window.__nezumi.debug.region; r('cameraSettings',{sensitivity:1,invertX:true,invertY:true}); r('cameraAim',{yaw:0,pitch:0.3}); })()"
+    },
+    {
+     "input": "look",
+     "value": [
+      0.5,
+      0.5
+     ],
+     "ms": 300
+    },
+    {
+     "wait": 150
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); window.__t.dy3 = i.yaw; window.__t.dp3 = i.pitch - 0.3; window.__nezumi.debug.region('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); })()"
+    },
+    {
+     "waitFor": "(() => { const t = window.__t; const r = (a,b) => Math.abs(a/b); return t.dy1 < 0 && t.dp1 > 0 && Math.abs(r(t.dy2,t.dy1)-2) < 0.5 && Math.abs(r(t.dp2,t.dp1)-2) < 0.5 && t.dy3 > 0 && t.dp3 < 0; })()",
+     "timeout": 2000
+    },
+    {
+     "shot": "camera_settings"
+    }
+   ]
   }
  ]
 }

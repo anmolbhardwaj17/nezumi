@@ -1,0 +1,189 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
+import { initRapier } from '../../physics/rapier';
+import { PhysicsWorld } from '../../physics/world';
+import { TEST_ROOM, TEST_ROOM_FURNITURE } from '../../world/regions/test_room';
+import { CAMERA, CameraRig, armDirection } from './cameraRig';
+import { defaultSettings } from '../../core/settings';
+
+beforeAll(async () => {
+  await initRapier();
+});
+
+/** The same colliders test_room builds (floor, four walls, lane slabs, furniture), without needing a renderer. */
+function roomColliders(): ColliderDesc[] {
+  const R = TEST_ROOM;
+  const out: ColliderDesc[] = [
+    boxFromBounds([-R.halfX, -0.3, -R.halfZ], [R.halfX, 0, R.halfZ]),
+    boxFromBounds([-R.halfX - 0.1, 0, -R.halfZ - 0.1], [R.halfX + 0.1, R.wallHeight, -R.halfZ]),
+    boxFromBounds([-R.halfX - 0.1, 0, R.halfZ], [R.halfX + 0.1, R.wallHeight, R.halfZ + 0.1]),
+    boxFromBounds([-R.halfX - 0.1, 0, -R.halfZ], [-R.halfX, R.wallHeight, R.halfZ]),
+    boxFromBounds([R.halfX, 0, -R.halfZ], [R.halfX + 0.1, R.wallHeight, R.halfZ]),
+  ];
+  for (const lane of R.lanes) out.push(boxFromBounds([R.slabX[0], 0, lane.z - R.laneHalfWidth], [R.slabX[1], lane.height, lane.z + R.laneHalfWidth]));
+  for (const f of TEST_ROOM_FURNITURE) out.push(boxFromBounds(f.min, f.max));
+  return out;
+}
+
+function makeWorld(): PhysicsWorld {
+  const w = new PhysicsWorld();
+  w.addStatics(roomColliders());
+  w.step();
+  return w;
+}
+
+const feetAt = (x: number, z: number) => ({ x, y: 0, z });
+
+describe('armDirection', () => {
+  it('yaw 0 puts the camera behind a rat facing +z, pitch lifts it', () => {
+    const d = armDirection(0, 0);
+    expect(d.z).toBeCloseTo(-1);
+    expect(armDirection(0, Math.PI / 2).y).toBeCloseTo(1);
+  });
+});
+
+describe('spring arm in open space', () => {
+  it('sits low behind the rat at about 0.7 m, looking slightly up', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    const s = rig.settle({ feet: feetAt(-1.5, 0) });
+    expect(s.length).toBeCloseTo(CAMERA.distance.walk, 2);
+    const height = s.position.y;
+    expect(height).toBeGreaterThan(0.15);
+    expect(height).toBeLessThan(0.35);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(s.quaternion);
+    expect(fwd.z).toBeGreaterThan(0.9); // looks toward +z, the rat's heading
+    expect(Math.asin(fwd.y)).toBeGreaterThan(0.1); // upward tilt
+  });
+
+  it('stays inside the STYLE_BIBLE distance range for sneak and sprint', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    const sneak = rig.settle({ feet: feetAt(-1.5, 0), sneak: true }).length;
+    const sprint = rig.settle({ feet: feetAt(-1.5, 0), sprint: true }).length;
+    expect(sneak).toBeGreaterThanOrEqual(0.6 - 1e-3);
+    expect(sprint).toBeLessThanOrEqual(1.2);
+    expect(sprint).toBeGreaterThan(sneak);
+  });
+});
+
+describe('collision avoidance', () => {
+  it('pulls in against a wall behind the rat and does not clip', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0); // arm points to -z
+    const s = rig.settle({ feet: feetAt(-1.0, -1.3) }); // wall at z = -1.6, 0.3 m behind
+    // The arm either shortens or lifts to find room, and the camera stays on the room side of the wall (z > -1.6).
+    expect(s.length < CAMERA.distance.walk - 0.1 || s.lift > 0.1).toBe(true);
+    expect(s.position.z).toBeGreaterThan(-1.6);
+    expect(w.sphereTouchesWorld(s.position, 0.02)).toBe(false);
+  });
+
+  it('lifts the camera when hemmed in by a wall', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    const s = rig.settle({ feet: feetAt(-1.0, -1.55) }); // almost touching the wall behind
+    expect(s.lift).toBeGreaterThan(0.3);
+    expect(w.sphereTouchesWorld(s.position, 0.02)).toBe(false);
+  });
+
+  it('never reports a hit for a start that is a few mm from a wall when the arm points away', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, Math.PI); // arm points to +z, rat at the back wall
+    const s = rig.settle({ feet: feetAt(-1.0, -1.565) });
+    expect(s.length).toBeCloseTo(CAMERA.distance.walk, 2);
+  });
+
+  it('pull-in is instant, release is gradual', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    rig.settle({ feet: feetAt(-1.0, -0.5) });
+    const near = rig.update(1 / 60, { feet: feetAt(-1.0, -1.45) });
+    expect(w.sphereTouchesWorld(near.position, 0.02)).toBe(false);
+    expect(near.length).toBeLessThan(0.3);
+    const out = rig.update(1 / 60, { feet: feetAt(-1.0, -0.5) });
+    expect(out.length).toBeLessThan(CAMERA.distance.walk - 0.05);
+  });
+
+  it('never clips: six scripted spots next to walls and under furniture, all headings and pitches', () => {
+    const w = makeWorld();
+    const spots: Array<[string, number, number]> = [
+      ['back wall', -0.4, -1.5],
+      ['left-front corner', -1.9, 1.5],
+      ['under the table', -1.5, -1.0],
+      ['table leg gap', -1.12, -1.0],
+      ['under the chair', -1.5, 1.05],
+      ['fridge face', 1.45, -1.25],
+      ['crate nook', 1.4, 1.3],
+    ];
+    for (const [name, x, z] of spots) {
+      const rig = new CameraRig(w, 0);
+      for (let k = 0; k < 24; k++) {
+        const yaw = (k / 24) * Math.PI * 2;
+        for (const pitch of [CAMERA.pitch.min, CAMERA.pitch.default, 0.5, CAMERA.pitch.max]) {
+          rig.snap(yaw, pitch);
+          const s = rig.settle({ feet: feetAt(x, z) }, 30);
+          expect(w.sphereTouchesWorld(s.position, 0.02), `${name} yaw ${yaw.toFixed(2)} pitch ${pitch}`).toBe(false);
+          // and the line from the rat to the camera is free
+          const pivot = new THREE.Vector3(x, CAMERA.pivotHeight, z);
+          const len = pivot.distanceTo(s.position);
+          if (len > 0.01) {
+            const dir = s.position.clone().sub(pivot).normalize();
+            expect(w.castSphere(pivot, dir, len, 0.005), `${name} line yaw ${yaw.toFixed(2)}`).toBeNull();
+          }
+        }
+      }
+    }
+  });
+
+  it('never clips while the rat walks a path through the table and the crates', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0.3);
+    for (let i = 0; i <= 300; i++) {
+      const t = i / 300;
+      const x = -1.95 + t * 3.9;
+      const z = -1.0 + Math.sin(t * 9) * 0.4;
+      rig.yaw = t * 12;
+      const s = rig.update(1 / 60, { feet: feetAt(x, z) });
+      // Walking through furniture is not physical, but the camera must still not sit in a collider.
+      expect(w.sphereTouchesWorld(s.position, 0.02) && !w.sphereTouchesWorld(new THREE.Vector3(x, 0.08, z), 0.02)).toBe(false);
+    }
+  });
+});
+
+describe('look input', () => {
+  it('sensitivity scales and invert flips yaw and pitch, pitch is clamped', () => {
+    const w = makeWorld();
+    const a = new CameraRig(w, 0);
+    const b = new CameraRig(w, 0);
+    const base = defaultSettings().camera;
+    a.applyLook({ x: 0.05, y: 0.05 }, base);
+    b.applyLook({ x: 0.05, y: 0.05 }, { ...base, sensitivity: 2 });
+    expect(b.yaw).toBeCloseTo(a.yaw * 2);
+    expect(b.pitch - CAMERA.pitch.default).toBeCloseTo((a.pitch - CAMERA.pitch.default) * 2);
+    const c = new CameraRig(w, 0);
+    c.applyLook({ x: 0.05, y: 0.05 }, { ...base, invertX: true, invertY: true });
+    expect(c.yaw).toBeCloseTo(-a.yaw);
+    expect(c.pitch - CAMERA.pitch.default).toBeCloseTo(-(a.pitch - CAMERA.pitch.default));
+    c.applyLook({ x: 0, y: 99 }, base);
+    expect(c.pitch).toBe(CAMERA.pitch.max);
+    c.applyLook({ x: 0, y: -99 }, base);
+    expect(c.pitch).toBe(CAMERA.pitch.min);
+  });
+});
+
+describe('cutscene shots', () => {
+  it('shifts the pivot and aims at a point', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    rig.settle({ feet: feetAt(0.5, 0.5) });
+    rig.setShot({ lookAt: [1.7, 1.4, -1.2], weight: 1, pivotOffset: [0, 0.05, 0] });
+    const s = rig.settle({ feet: feetAt(0.5, 0.5) }, 60);
+    const want = new THREE.Vector3(1.7, 1.4, -1.2).sub(s.position).normalize();
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(s.quaternion);
+    expect(fwd.dot(want)).toBeGreaterThan(0.995);
+    rig.setShot(null);
+    const back = rig.settle({ feet: feetAt(0.5, 0.5) }, 60);
+    expect(new THREE.Vector3(0, 0, -1).applyQuaternion(back.quaternion).dot(want)).toBeLessThan(0.9);
+  });
+});

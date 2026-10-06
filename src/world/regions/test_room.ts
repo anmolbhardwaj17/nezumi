@@ -23,6 +23,38 @@ export const TEST_ROOM = {
   laneHalfWidth: 0.25,
 } as const;
 
+/** A piece of furniture or a prop at human scale, a box in world meters. Same table feeds colliders and visuals. */
+interface FurnitureBox {
+  tag: string;
+  min: [number, number, number];
+  max: [number, number, number];
+  color: number;
+  roughness?: number;
+}
+
+const legs = (tag: string, x0: number, z0: number, x1: number, z1: number, h: number, w: number, color: number): FurnitureBox[] =>
+  [
+    [x0, z0],
+    [x1 - w, z0],
+    [x0, z1 - w],
+    [x1 - w, z1 - w],
+  ].map(([x, z], i) => ({ tag: `${tag}_leg${i}`, min: [x as number, 0, z as number], max: [(x as number) + w, h, (z as number) + w], color }));
+
+/**
+ * Human scale furniture for camera work (P1-003): a dining table the rat walks under (top at 0.72 m), a chair, a fridge
+ * (1.8 m, the "tower" for low-angle shots) and stacked crates in a corner. Kept clear of the start and the four lanes.
+ */
+export const TEST_ROOM_FURNITURE: FurnitureBox[] = [
+  { tag: 'table_top', min: [-1.9, 0.68, -1.3], max: [-1.1, 0.72, -0.7], color: 0x8a5a36, roughness: 0.6 },
+  ...legs('table', -1.9, -1.3, -1.1, -0.7, 0.68, 0.05, 0x6e4528),
+  { tag: 'chair_seat', min: [-1.7, 0.42, 0.85], max: [-1.3, 0.46, 1.25], color: 0x5b6f86, roughness: 0.7 },
+  { tag: 'chair_back', min: [-1.7, 0.46, 1.21], max: [-1.3, 0.9, 1.25], color: 0x5b6f86, roughness: 0.7 },
+  ...legs('chair', -1.7, 0.85, -1.3, 1.25, 0.42, 0.03, 0x3d4652),
+  { tag: 'fridge', min: [1.5, 0, -1.55], max: [1.95, 1.8, -0.95], color: 0xd9dde0, roughness: 0.35 },
+  { tag: 'crate_low', min: [1.45, 0, 1.05], max: [1.95, 0.4, 1.55], color: 0xa6804f, roughness: 0.85 },
+  { tag: 'crate_top', min: [1.55, 0.4, 1.15], max: [1.9, 0.75, 1.5], color: 0x96703f, roughness: 0.85 },
+];
+
 interface Visual {
   size: [number, number, number];
   pos: [number, number, number];
@@ -54,6 +86,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   addBox([-R.halfX - 0.1, 0, R.halfZ], [R.halfX + 0.1, R.wallHeight, R.halfZ + 0.1], wallMat, 'wall_front');
   addBox([-R.halfX - 0.1, 0, -R.halfZ], [-R.halfX, R.wallHeight, R.halfZ], wallMat, 'wall_left');
   addBox([R.halfX, 0, -R.halfZ], [R.halfX + 0.1, R.wallHeight, R.halfZ], wallMat, 'wall_right');
+
+  for (const f of TEST_ROOM_FURNITURE) addBox(f.min, f.max, kit.surface({ color: f.color, roughness: f.roughness ?? 0.8 }), f.tag);
 
   const anchors: BuiltRegion['anchors'] = { start: { pos: new THREE.Vector3(-1.5, 0, 0), yaw: Math.PI / 2 } };
   for (const lane of R.lanes) {
@@ -93,6 +127,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     cameraPoses: {
       overview: { pos: [-1.85, 1.3, 1.45], target: [0.4, 0, -0.2] },
       lanes: { pos: [-1.0, 0.16, 1.4], target: [0.5, 0.03, -0.2] },
+      under_table: { pos: [-1.0, 0.14, -0.2], target: [-1.5, 0.08, -1.0] },
+      towering: { pos: [0.6, 0.05, 0.2], target: [1.7, 0.9, -1.2] },
       steps: { pos: [-0.35, 0.12, -0.2], target: [0.35, 0.01, -0.7] },
     },
     practicals: [],

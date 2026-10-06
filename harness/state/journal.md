@@ -30,3 +30,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 20:56 [P1-001] start (attempt 1): Physics world and rat character controller
 - 2026-10-06 21:10 [P1-001] done: Rapier compat physics world on the fixed loop, collision groups, kinematic rat controller (2 cm step, 45 deg slope, snap, gravity), debug collider draw, test_room region, player reading InputManager. Verifier: real-Rapier tests pass (1.5 cm step climbed, 5 cm wall blocks), own collider shots read, verify --all OK 0 errors.
 - 2026-10-06 21:10 [P1-002] start (attempt 1): Procedural rat model and animation
+- 2026-10-06 21:37 [P1-002] done: Code-built skinned rat (head, ears, eyes, whiskers, legs, verlet tail), procedural gait (idle, walk, run, sneak, climb, carry, gnaw), 5 character variants, cosmetic sockets; rat_lab region and 8 scenarios; player uses the rat. Verifier: 101 tests, verify --all OK 0 errors, builder and own shots read: clearly a rat from all angles, verlet tail tested, lineup of 5 distinct, sockets attach.
+- 2026-10-06 21:37 [P1-014] added: Rat polish: run stride, tail whip, lineup framing, face shading
+- 2026-10-06 21:37 [P1-003] start (attempt 1): Low third-person camera

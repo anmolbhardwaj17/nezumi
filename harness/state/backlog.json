@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T16:03:55.198Z",
+  "updated": "2026-10-06T16:18:33.447Z",
   "phases": [
     {
       "id": "P0",
@@ -379,7 +379,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -391,7 +391,10 @@
         "5 variants rendered side by side in one screenshot",
         "cosmetic sockets attach correctly"
       ],
-      "started": "2026-10-06T15:40:27.361Z"
+      "started": "2026-10-06T15:40:27.361Z",
+      "done": "2026-10-06T16:07:07.204Z",
+      "summary": "Code-built skinned rat (head, ears, eyes, whiskers, legs, verlet tail), procedural gait (idle, walk, run, sneak, climb, carry, gnaw), 5 character variants, cosmetic sockets; rat_lab region and 8 scenarios; player uses the rat. Verifier: 101 tests, verify --all OK 0 errors, builder and own shots read: clearly a rat from all angles, verlet tail tested, lineup of 5 distinct, sockets attach.",
+      "commit": "380bee3"
     },
     {
       "id": "P1-003",
@@ -400,8 +403,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-005: camera consumes 'look' (accumulated rate, cleared at endStep) via InputManager. Real pointer lock only checked no-throw headless.",
         "From P0-006: shadow box should follow the player (rat scale, about 5 m box).",
@@ -417,7 +420,8 @@
         "six scripted poses next to walls and under furniture never clip into geometry (screenshots)",
         "low-angle screenshot makes the human world tower",
         "sensitivity and invert settings work"
-      ]
+      ],
+      "started": "2026-10-06T16:07:10.310Z"
     },
     {
       "id": "P1-004",
@@ -477,7 +481,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P1-001: test_street has colliders [] and no player; regions must ship colliders (ground, curb, walls) to be walkable."
+        "From P1-001: test_street has colliders [] and no player; regions must ship colliders (ground, curb, walls) to be walkable.",
+        "From P0-006/P1-003: shadow box should follow the player (rat scale, about 5 m box); not done in P1-003, do it with streaming."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -526,7 +531,8 @@
       "attempts": 0,
       "notes": [
         "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet.",
-        "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists)."
+        "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists).",
+        "From P1-003: settings UI should call settings.setCamera (sensitivity, invertX, invertY) in src/core/settings.ts."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -701,6 +707,29 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-06T15:25:17.430Z"
+    },
+    {
+      "id": "P1-014",
+      "phase": "P1",
+      "title": "Rat polish: run stride, tail whip, lineup framing, face shading",
+      "desc": "From P1-002 verifier. (1) Run gait is subtle: idle and run side stills look similar, stiff block legs, no gather/extend phase. Exaggerate stride and spine flex. (2) Tail lag is only about 1 cm; lower stiffness or raise lag for visible whip on turns and runs. (3) rat_lineup camera in src/world/regions/rat_lab.ts (0, 0.24, 1.3) is too far and crops Dobu at the right edge; Tetsu's torn ear and scar do not read, his haori reads as a blob. (4) Front view chin and belly go near-black; lift those vertex colours. (5) Sunglasses oversized with eye glint visible beside the lens; chain is blocky.",
+      "accept": [
+        "rat_run_side clearly differs from rat_idle_side with a visible stride (verifier reads both)",
+        "tail visibly whips on a turn in a screenshot",
+        "lineup shows all 5 uncropped with Tetsu's torn ear and scar readable",
+        "front view mouth area readable",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "From P1-003: fade or hide the rat model when the camera arm is shorter than about 0.15 m (rat pressed to a wall)."
+      ],
+      "created": "2026-10-06T16:07:07.263Z"
     }
   ]
 }

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { InputManager } from '../../core/input';
 import type { PhysicsWorld } from '../../physics/world';
 import type { RatController } from '../../physics/ratController';
+import { settings } from '../../core/settings';
+import { CameraRig, type CameraFrameState } from './cameraRig';
 import { RatAnimator, RatModel, type RatState, type RatVariantId } from '../rat';
 
 /** Movement tunables in m/s. A running rat is fast for its size, so these feel big on a 0.2 m body. */
@@ -36,9 +38,8 @@ export function angleDelta(a: number, b: number): number {
 export class PlayerSystem {
   readonly object = new THREE.Group();
   readonly controller: RatController;
-  /** Camera yaw (radians); look.x turns it. Movement is relative to it. */
-  camYaw: number;
-  camPitch = 0.12;
+  /** Spring arm camera. Its target yaw is what movement is relative to. */
+  readonly rig: CameraRig;
   private facing: number;
   private prev: THREE.Vector3;
   private cur: THREE.Vector3;
@@ -62,7 +63,7 @@ export class PlayerSystem {
     variant: RatVariantId = 'haru',
   ) {
     this.controller = physics.createRat(feet, 'player');
-    this.camYaw = yaw;
+    this.rig = new CameraRig(physics, yaw);
     this.facing = yaw;
     this.cur = new THREE.Vector3(...feet);
     this.prev = this.cur.clone();
@@ -75,16 +76,14 @@ export class PlayerSystem {
 
   /** Fixed step, before `physics.step`: reads input and queues the controller move. */
   preStep(dt: number): void {
-    const look = this.input.axis('look');
-    this.camYaw -= look.x;
-    this.camPitch = Math.min(0.9, Math.max(-0.35, this.camPitch + look.y * 0.6));
+    this.rig.applyLook(this.input.axis('look'), settings.camera);
 
     const mv = this.input.axis('move');
     this.sneaking = this.input.down('sneak');
     this.sprinting = this.input.down('sprint');
     const speed = this.input.down('sprint') ? PLAYER_SPEED.sprint : this.input.down('sneak') ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
-    const [fx, fz] = forwardOf(this.camYaw);
-    const [rx, rz] = rightOf(this.camYaw);
+    const [fx, fz] = forwardOf(this.rig.yaw);
+    const [rx, rz] = rightOf(this.rig.yaw);
     const dx = fx * mv.y + rx * mv.x;
     const dz = fz * mv.y + rz * mv.x;
     const len = Math.hypot(dx, dz);
@@ -130,13 +129,11 @@ export class PlayerSystem {
     return this.tmp;
   }
 
-  /** Places the camera behind the rat. */
-  updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3): void {
-    const dist = 0.55;
-    const [fx, fz] = forwardOf(this.camYaw);
-    const cp = Math.cos(this.camPitch);
-    camera.position.set(feet.x - fx * dist * cp, feet.y + 0.08 + Math.sin(this.camPitch) * dist, feet.z - fz * dist * cp);
-    camera.lookAt(feet.x + fx * 0.15, feet.y + 0.07, feet.z + fz * 0.15);
+  /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
+  updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, dt: number): CameraFrameState {
+    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting });
+    this.rig.applyTo(camera);
+    return st;
   }
 
   /** Respawn or checkpoint: moves the rat and its camera without interpolation. */
@@ -144,7 +141,7 @@ export class PlayerSystem {
     this.controller.setFeet(...feet);
     this.cur.set(...feet);
     this.prev.copy(this.cur);
-    this.camYaw = yaw;
+    this.rig.snap(yaw);
     this.facing = yaw;
     this.velocity = 0;
     this.model.resetTail();

@@ -38,3 +38,11 @@ export function groupsInteract(a: GroupName, b: GroupName): boolean {
   const gb = interactionGroups(b);
   return ((ga >>> 16) & (gb & 0xffff)) !== 0 && ((gb >>> 16) & (ga & 0xffff)) !== 0;
 }
+
+/**
+ * Query filter for the camera: hits only `world` colliders (not the player, AI, items or triggers). Membership is the
+ * player bit, which every world collider lists in its filter, and the filter is the world bit.
+ */
+export function cameraQueryGroups(): number {
+  return ((GROUP_BITS.player << 16) | GROUP_BITS.world) >>> 0;
+}

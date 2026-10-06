@@ -1,10 +1,16 @@
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { rapier, type Rapier } from './rapier';
 import type { ColliderDesc } from './colliders';
-import { interactionGroups } from './groups';
+import { cameraQueryGroups, interactionGroups } from './groups';
 import { RatController } from './ratController';
 
 export const FIXED_DT = 1 / 60;
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
 
 /**
  * Thin wrapper over a Rapier world: static colliders from region descriptions, rat controllers, a fixed step and
@@ -61,6 +67,25 @@ export class PhysicsWorld {
     const ray = new this.R.Ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 });
     const hit = this.world.castRay(ray, fromY + 10, true, undefined, interactionGroups('player'));
     return hit ? fromY - hit.timeOfImpact : null;
+  }
+
+  /**
+   * Camera spring arm query: sweeps a sphere from `origin` along the unit vector `dir` and returns the distance to the
+   * first `world` collider, or null when the way is clear for `maxDist`. A sphere that starts inside geometry but is
+   * moving out of it is not reported (the rat can stand a few mm from a wall, closer than the camera sphere is wide).
+   */
+  castSphere(origin: Vec3, dir: Vec3, maxDist: number, radius: number): number | null {
+    const { R } = this;
+    const shape = new R.Ball(radius);
+    const hit = this.world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, dir, shape, 0, maxDist, false, R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
+    return hit ? hit.time_of_impact : null;
+  }
+
+  /** True when a sphere at `pos` overlaps any `world` collider (used to prove the camera never clips). */
+  sphereTouchesWorld(pos: Vec3, radius: number): boolean {
+    const { R } = this;
+    const shape = new R.Ball(radius);
+    return this.world.intersectionWithShape(pos, { x: 0, y: 0, z: 0, w: 1 }, shape, R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups()) !== null;
   }
 
   colliderCount(): number {
