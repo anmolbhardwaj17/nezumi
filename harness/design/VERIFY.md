@@ -10,7 +10,7 @@ Nothing is "done" without evidence. Evidence is produced by `harness/bin/verify.
 | L1 boot | `node harness/bin/verify.mjs --quick` | `npm run build` succeeds, the build boots in a browser, `__nezumi.ready` becomes true, zero console errors, screenshots of the title screen and of every scenario in `harness/verify/scenarios.json`. |
 | L2 mission | `node harness/bin/verify.mjs --mission M07` | The autopilot beats the mission under real rules within its time limit; screenshots at start, each checkpoint and the results screen. |
 | L3 full | `node harness/bin/verify.mjs --all` | L1 + every implemented mission + perf probes. Required for every phase gate and the final gate. |
-- `node harness/bin/verify.mjs --only <name,prefix*>`: typecheck, tests, build, boot and only the named scenarios. For builders iterating on one feature. Its report has mode "only" and never counts for a gate.
+| L1 focused | `node harness/bin/verify.mjs --only <name,prefix*>` | Typecheck, tests, build, boot and only the named scenarios. For builders iterating on one feature. Its report has mode "only" and never counts for a gate. |
 | Ad hoc | `node harness/bin/shoot.mjs ...` | Any view, any input sequence, any eval. Use it freely while building. |
 
 ### shoot.mjs behaviour
