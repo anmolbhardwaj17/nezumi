@@ -228,17 +228,19 @@ function renderSide() {
     + `<div class="count"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">tasks done</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
   $('#lanterns').innerHTML = S.phases.map((ph) => `<li class="${esc(ph.status)}"><span class="orb"></span>${esc(ph.id)} ${esc(ph.name)}</li>`).join('');
   $('#play').classList.toggle('off', !S.playUrl);
-  const need = needsCount();
+  const need = needsCount(true);
   $('#needsBadge').hidden = !need; $('#needsBadge').textContent = need;
   const unread = S.inbox.filter((m) => !m.ack).length;
   $('#msgBadge').hidden = !unread; $('#msgBadge').textContent = unread;
 }
 
-// Badge = what helps most right now: priority-1 images and sounds, plus every voice line written so far.
+// Badge = every open card Anmol can make right now (has a prompt, not uploaded yet, or asked for again), so it drops with each upload.
+// needsCount(false) narrows that to the most useful ones: priority 1, redo requests and voice lines.
 function needsCount(all) {
   const r = S.requests; const open = (x) => x.status === 'waiting' || x.status === 'redo';
   const now = (x) => all || x.priority === 1 || x.status === 'redo';
-  return r.images.filter((x) => x.prompt && open(x) && now(x)).length + r.lines.filter(open).length + r.sfx.filter((x) => open(x) && now(x)).length + r.music.filter((x) => open(x) && now(x)).length;
+  const make = (x) => x.prompt && open(x) && now(x);
+  return r.images.filter(make).length + r.lines.filter(open).length + r.sfx.filter(make).length + r.music.filter(make).length;
 }
 
 function renderOverview() {
@@ -290,7 +292,7 @@ function renderNeeds() {
   const filters = ['todo', 'received', 'ready', 'all'].map((f) => `<button data-filter="${f}" class="${needsFilter === f ? 'on' : ''}">${{ todo: 'To make', received: 'Processing', ready: 'In the game', all: 'All' }[f]}</button>`).join('');
   return `${pts.map((p) => `<div class="playtest" data-pt="${esc(p.id)}"><h3 style="margin-top:0">Play ${esc(p.id)}: ${esc(p.name)}</h3><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></div>`).join('')}
     <div class="howto"><strong>How this works.</strong> Keep one ChatGPT chat per batch so the style stays consistent. Paste the prompt, download the PNG, then press Upload file on the same card. Claude turns it into game-ready files (resizing, seamless tiling, normal maps) and uses it on its next build. Voice lines and sounds work the same way with ElevenLabs. Nothing here blocks Claude: the game uses placeholders until your file arrives.</div>
-    <p><strong>${needsCount(false)} to make now</strong> <span class="muted">(priority 1 and redo requests, plus voice lines), ${needsCount(true) - needsCount(false)} for later chapters. Batches stay in order. Uploaded cards stay in their batch and show as done.</span></p>
+    <p><strong>${needsCount(true)} to make</strong> <span class="muted">(${needsCount(false)} most useful now: priority 1, redo requests and voice lines). Batches stay in order. Uploaded cards stay in their batch and show as done.</span></p>
     <div class="filters">${filters}</div>
     <h2>Images</h2>${Object.keys(batches).length ? Object.entries(batches).map(([b, list]) => `<h3>${esc(b)} <span class="muted small">${batchCount(list)}</span></h3>${list.map((x) => reqCard(x, 'image')).join('')}`).join('') : '<div class="empty">No images in this view.</div>'}
     <h2>Voices</h2>${S.requests.voices.length ? S.requests.voices.map((v) => `<div class="req"><div class="thumb">voice</div><div><div class="id">${esc(v.name)} <span class="muted small">${esc(v.speaker)}</span></div><pre>${esc(v.profile)}</pre></div><div class="actions"><button data-copy="${esc(v.profile)}">Copy voice design</button></div></div>`).join('') : ''}

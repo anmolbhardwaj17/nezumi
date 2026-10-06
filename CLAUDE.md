@@ -38,6 +38,7 @@ Repeat until `node harness/bin/task.mjs gate --final` prints `ALL GATES PASSED`:
    - question: answer it in the reply.
    Then `task.mjs inbox-ack <id> --reply "<one or two lines>" --tasks <ids>`. Finish or cleanly stop the in-flight task before acting on a direction change.
 3. **Art pass.** If status says `art pass due: YES`, spawn `art-director` (it only touches `harness/requests/`, so it may run while a builder works).
+   **Art review.** If status says `art review due: YES`, spawn `art-reviewer` (one at a time). It checks every new upload, keeps what works, and for real problems rewrites the prompt and puts the card back as a redo (removing unusable files from the game). It never blocks tasks and may run while a builder works. When it returns, commit `harness/requests/` and `public/assets/` only.
 4. **Next.** `task.mjs next` and act on what it prints:
    - a TASK: `task.mjs start <id>`, then spawn the agent named in the task with the brief below and wait for its result.
    - `RESUME <id>`: look at `git status --short`; spawn the builder with "continue this task from the current working tree" plus the task text.

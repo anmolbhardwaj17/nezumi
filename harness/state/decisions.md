@@ -51,3 +51,11 @@ Yaw, pitch, desired length and lift are smoothed, then the final arm is swept ev
 ## 2026-10-06: Needs tab keeps batches in fixed order
 Decision: the dashboard Needs tab orders image batches by batch number (B1 to B10) and, in "To make", shows a batch's finished cards next to its open ones with a "N to make, M done" count.
 Why: Anmol uploaded 6 of 11 decals and the other 5 seemed to vanish. They were priority 3, so the old priority-first sort moved the decals section far down the page once the priority-2 cards were done.
+
+## 2026-10-06: Art review agent for every upload
+Decision: new art-reviewer agent (.claude/agents/art-reviewer.md) runs whenever task.mjs status shows "art review due: YES" (delivered images with no review of their current file). It uses harness/bin/artcheck.mjs (metrics plus contact sheets) and records verdicts with assets.mjs review (ok) or revise --prompt [--remove] (redo with a new prompt; --remove takes an unusable file out of the manifest so the placeholder returns). Fair, not harsh: redo only for wrong subject, text, missing transparency, seams, grids, unreadable icons, far off style or broken character features. It runs in parallel with builders and never blocks tasks.
+Why: Anmol asked that every uploaded image be validated, bad ones removed and re-prompted automatically, without slowing the goal tasks.
+
+## 2026-10-06: Needs badge counts every open card
+Decision: the Needs you badge shows every open request that has a prompt (images, sfx, music) plus voice lines, so it drops with each upload.
+Why: Anmol saw it not change. It only counted priority-1 items, and those were all done.

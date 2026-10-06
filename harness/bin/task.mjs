@@ -144,6 +144,9 @@ switch (cmd) {
     const assets = readJSON(PATHS.reqAssets, { requests: [] }).requests || [];
     const intents = assets.filter((a) => !a.prompt).length;
     const sinceArt = st.tasksDoneSinceArtPass || 0;
+    // Delivered images whose current file has no review yet (new upload or a replacement after a review).
+    const man = readJSON(PATHS.manifest, { images: {} });
+    const unreviewed = assets.filter((a) => { const m = man.images?.[a.id]; return m && (!a.review?.ingestedAt || Date.parse(a.review.ingestedAt) < Date.parse(m.ingestedAt || 0)); }).length;
     const out = {
       phase: ap ? `${ap.id} ${ap.name}` : 'ALL DONE',
       tasks: { todo: count('todo'), doing: count('doing'), done: count('done'), blocked: count('blocked'), skipped: count('skipped') },
@@ -153,6 +156,8 @@ switch (cmd) {
       last_verify: rep ? `${rep.mode} ${rep.ok ? 'OK' : 'FAIL'} at ${rep.finishedAt}` : 'none',
       art_pass_due: intents >= 8 || (sinceArt >= 6 && intents > 0),
       art_intents_pending: intents,
+      art_review_due: unreviewed > 0,
+      art_unreviewed: unreviewed,
     };
     if (args.json) print(JSON.stringify(out, null, 2));
     else print([
@@ -163,6 +168,7 @@ switch (cmd) {
       `blocked: ${out.blocked.length ? out.blocked.join('; ') : 'none'}`,
       `last verify: ${out.last_verify}`,
       `art pass due: ${out.art_pass_due ? 'YES (' + intents + ' intents waiting for prompts)' : 'no'}`,
+      `art review due: ${out.art_review_due ? 'YES (' + unreviewed + ' delivered images not reviewed)' : 'no'}`,
     ].join('\n'));
     break;
   }

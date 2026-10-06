@@ -12,7 +12,10 @@ Images (textures, decals, icons, portraits, keyart, backdrops, ui):
       [--prompt "final ChatGPT prompt"] [--placeholder "color=#1f2533,pattern=noise,scale=1"]
       [--used-by M07,ramen_kitchen] [--priority 1-3] [--batch B1-textures] [--w 1024 --h 1024]
   set-prompt --id <id> --prompt "..." [--priority n] [--batch name]     (works for sfx/music ids too)
-  revise --id <id> --note "what to change"       ask Anmol for a new version
+  revise --id <id> --note "what to change" [--prompt "new prompt"] [--remove]
+                                                 ask Anmol for a new version (--remove: take the bad file out of the game)
+  review --id <id> --ok [--note "..."]           mark a delivered file as checked and good enough
+  unreviewed [--json]                            delivered images not reviewed yet
   pending [--sfx|--music]                        requests that still need a final prompt
   list [--status waiting|received|ready|redo] [--kind texture]
 Sound:
@@ -134,12 +137,47 @@ switch (cmd) {
   }
 
   case 'revise': {
+    // Ask Anmol for a new version. --prompt replaces the prompt (fix the cause, not just the symptom).
+    // --remove also takes the current file out of the game manifest so the placeholder shows until the new file arrives.
     const id = str(args.id); const note = str(args.note) || 'needs a new version';
     withLock(() => {
       const hit = findAny(id); if (!hit) { console.error(`no request ${id}`); process.exit(2); }
+      const man = manifest(); const inMan = man.images?.[id] || man.audio?.[id];
       hit.req.redo = { at: nowISO(), note };
-      writeJSON(hit.file, hit.data); print(`marked for redo: ${id}`);
+      if (str(args.prompt)) { hit.req.prompt = str(args.prompt); hit.req.promptAt = nowISO(); }
+      hit.req.review = { at: nowISO(), verdict: 'redo', note, ingestedAt: inMan?.ingestedAt || null, removed: !!args.remove };
+      writeJSON(hit.file, hit.data);
+      if (args.remove && inMan) {
+        if (man.images?.[id]) delete man.images[id]; else delete man.audio[id];
+        writeJSON(PATHS.manifest, man);
+      }
+      print(`marked for redo: ${id}${args.remove && inMan ? ' (removed from game, placeholder until the new file)' : ''}`);
     });
+    break;
+  }
+
+  case 'review': {
+    // Record that a delivered file was checked and is good enough. --note keeps a minor remark without asking for a redo.
+    const id = str(args.id);
+    if (!id || !args.ok) { console.error('review --id <id> --ok [--note "..."]   (to reject use: revise --id <id> --note "..." [--prompt "..."] [--remove])'); process.exit(2); }
+    withLock(() => {
+      const hit = findAny(id); if (!hit) { console.error(`no request ${id}`); process.exit(2); }
+      const man = manifest(); const inMan = man.images?.[id] || man.audio?.[id];
+      if (!inMan) { console.error(`${id} has no file in the game yet`); process.exit(2); }
+      hit.req.review = { at: nowISO(), verdict: 'ok', note: str(args.note) || '', ingestedAt: inMan.ingestedAt || null };
+      writeJSON(hit.file, hit.data); print(`reviewed ok: ${id}`);
+    });
+    break;
+  }
+
+  case 'unreviewed': {
+    // Delivered images whose current file has not been reviewed yet (new upload, or replaced after a review).
+    const man = manifest();
+    const rows = files.assets().requests.filter((r) => {
+      const m = man.images?.[r.id]; if (!m) return false;
+      return !r.review || !r.review.ingestedAt || Date.parse(r.review.ingestedAt) < Date.parse(m.ingestedAt || 0);
+    }).map((r) => args.json ? r.id : `${r.id} [${r.kind} ${r.target.w}x${r.target.h}${r.target.tileable ? ' tileable' : ''}${r.target.alpha ? ' alpha' : ''}] ${r.batch || ''}\n    file: public/${man.images[r.id].path}\n    intent: ${r.intent}`);
+    print(args.json ? JSON.stringify(rows) : (rows.join('\n') || 'none'));
     break;
   }
 
