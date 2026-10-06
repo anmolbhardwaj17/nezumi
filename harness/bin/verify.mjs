@@ -56,6 +56,7 @@ async function runScenarios(browser, base) {
         const r = await runStep(ctx, step);
         if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
       }
+      if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null };
       if (sc.perf && mode === 'all') {
         const r = await runStep(ctx, { perf: 5000 });
         if (r.ok) res.perf = ctx.perf; else res.errors.push(`perf: ${r.error}`);

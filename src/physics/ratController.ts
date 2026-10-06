@@ -20,6 +20,8 @@ export const RAT_BODY = {
   minSlopeSlide: (50 * Math.PI) / 180,
   snapDistance: 0.02,
   gravity: 9.81,
+  /** Mass the controller pushes props with (kg). A real rat is about 0.3 kg. */
+  mass: 0.3,
   maxFallSpeed: 6,
 } as const;
 
@@ -60,6 +62,7 @@ export class RatController {
     this.kcc.enableAutostep(RAT_BODY.stepHeight, RAT_BODY.stepMinWidth, false);
     this.kcc.enableSnapToGround(RAT_BODY.snapDistance);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
+    this.kcc.setCharacterMass(RAT_BODY.mass);
   }
 
   get grounded(): boolean {
@@ -82,9 +85,25 @@ export class RatController {
     this.vy = 0;
   }
 
-  /** Launches a jump if grounded. Returns true when it started. */
-  jump(speed: number): boolean {
-    if (!this.groundedNow) return false;
+  /**
+   * Moves the body to `feet` through the next kinematic translation (committed by `world.step()`), ignoring collisions.
+   * Used by driven verbs (climb, hang, mantle, squeeze) so they keep the same step order as normal movement.
+   */
+  driveTo(x: number, y: number, z: number): void {
+    this.body.setNextKinematicTranslation({ x, y: y + RAT_BODY.halfHeight + RAT_BODY.skin, z });
+    this.vy = 0;
+    this.groundedNow = false;
+  }
+
+  /** Sets the vertical speed (jump off a wall, drop from a hang). */
+  setVerticalSpeed(vy: number): void {
+    this.vy = vy;
+    this.groundedNow = false;
+  }
+
+  /** Launches a jump if grounded (or `force`, for coyote time and wall kicks). Returns true when it started. */
+  jump(speed: number, force = false): boolean {
+    if (!this.groundedNow && !force) return false;
     this.vy = speed;
     this.groundedNow = false;
     return true;
@@ -108,7 +127,9 @@ export class RatController {
     // Rapier's computedGrounded() reports true up to about 5 cm above a surface, far too generous for a 9 cm rat.
     // Grounded here means the vertical move was changed by the world: blocked by a floor or ceiling, snapped onto
     // the ground, or lifted by an auto-step.
-    const changed = Math.abs(m.y - desired.y) > 1e-6;
+    // The tolerance must be well above solver noise (sliding along a wall alters y by about 1e-5 and used to zero a
+    // jump), and below a real block, which removes at least a quarter of the move.
+    const changed = Math.abs(m.y - desired.y) > Math.max(2e-4, Math.abs(desired.y) * 0.25);
     const grounded = changed && this.vy <= 0;
     if (changed) this.vy = 0; // landed or hit a ceiling
     this.groundedNow = grounded;

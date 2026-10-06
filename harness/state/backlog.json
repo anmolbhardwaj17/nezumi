@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T16:18:33.447Z",
+  "updated": "2026-10-06T16:53:23.688Z",
   "phases": [
     {
       "id": "P0",
@@ -403,7 +403,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P0-005: camera consumes 'look' (accumulated rate, cleared at endStep) via InputManager. Real pointer lock only checked no-throw headless.",
@@ -421,7 +421,10 @@
         "low-angle screenshot makes the human world tower",
         "sensitivity and invert settings work"
       ],
-      "started": "2026-10-06T16:07:10.310Z"
+      "started": "2026-10-06T16:07:10.310Z",
+      "done": "2026-10-06T16:21:33.875Z",
+      "summary": "Spring-arm camera with sphere sweep against world colliders, tight-space pull-in and lift, smoothing, look via InputManager, sensitivity/invert settings, cutscene setShot API; test_room furniture. Verifier: 117 tests incl. real-Rapier no-clip sweep, verify --all OK 0 errors, 6 pose shots plus 5 own tight-spot shots read with no clipping, towering shot read, settings scenario asserts scaling and flips.",
+      "commit": "4eb567d"
     },
     {
       "id": "P1-004",
@@ -430,8 +433,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P1-002: climb/carry/gnaw verbs should set PlayerSystem.forcedState (not the debug playerState command). Visual rat with ears is about 11 cm tall vs the 9 cm collider capsule; check overhead clearance. Footstep SFX hook point needed."
       ],
@@ -445,7 +448,8 @@
         "vitest covers the state machine transitions",
         "a scripted run through test_course using only debug.input succeeds",
         "screenshots of climb, squeeze and carry look right"
-      ]
+      ],
+      "started": "2026-10-06T16:21:37.047Z"
     },
     {
       "id": "P1-005",
@@ -460,7 +464,8 @@
         "From P0-006: merge static clutter/prop meshes. test_street is 200 draw calls on medium, 275 on high (budget 250).",
         "From P0-007: sign prefab lacks wall-mount variants (blade/perpendicular signs, lantern, noren); add with real regions. Consider a vending machine header using 自動販売機. Neon flicker/buzz and sodium-lamp flicker not done.",
         "From P0-010 verifier: paper receipts in test_street.ts (~lines 281-287) read as large flat untextured quads near the camera at rat height. Scatter debris should be textured or crumpled, not flat planes.",
-        "From P1-001: colliders are boxes/cylinders only; prefabs need trimesh or convex colliders and non-yaw rotation. Dynamic (pushable) bodies untested; applyImpulses is on."
+        "From P1-001: colliders are boxes/cylinders only; prefabs need trimesh or convex colliders and non-yaw rotation. Dynamic (pushable) bodies untested; applyImpulses is on.",
+        "From art fit pass: tex_concrete_wet tiles every 0.6 m, so from rat height it reads as fine grit and the cracks are lost. Use about 1 to 1.5 m per tile for ground textures; set texture world scale per material."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -532,7 +537,8 @@
       "notes": [
         "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet.",
         "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists).",
-        "From P1-003: settings UI should call settings.setCamera (sensitivity, invertX, invertY) in src/core/settings.ts."
+        "From P1-003: settings UI should call settings.setCamera (sensitivity, invertX, invertY) in src/core/settings.ts.",
+        "From P1-004: HUD reads snapshot stamina/focus fields and events interact:focus and stamina:exhausted for the stamina arc and prompts."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -577,7 +583,8 @@
       "attempts": 0,
       "notes": [
         "From P0-005: state().input may omit injected 'look' between frames (accumulating axis cleared at endStep). Fix if the autopilot needs to read it.",
-        "From P1-001 verifier: add a test or grep guard that the autopilot never calls debug.respawn. Physics body is a 9 cm upright capsule (RAT_BODY), not the 20 cm visual length."
+        "From P1-001 verifier: add a test or grep guard that the autopilot never calls debug.respawn. Physics body is a 9 cm upright capsule (RAT_BODY), not the 20 cm visual length.",
+        "From P1-004: reuse helpers in harness/verify/scripts/test_course.js (goto, until, press, driveTo) for the autopilot."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -727,9 +734,29 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P1-003: fade or hide the rat model when the camera arm is shorter than about 0.15 m (rat pressed to a wall)."
+        "From P1-003: fade or hide the rat model when the camera arm is shorter than about 0.15 m (rat pressed to a wall).",
+        "From P1-004: rat tail looks noisy inside the squeeze gap (verlet on the floor)."
       ],
       "created": "2026-10-06T16:07:07.263Z"
+    },
+    {
+      "id": "P1-015",
+      "phase": "P1",
+      "title": "Match 3D cosmetics to the delivered wardrobe icons",
+      "desc": "Anmol's wardrobe and shop icons (public/assets/icons/icon_*.webp, batch B6) are approved and are the better design. The P1-002 code cosmetics in src/actors/rat/cosmetics.ts do not match them: the gold chain is 16 separate orange boxes (icon: chunky gold curb chain with round interlocking links), the sunglasses are flat black boxes (icon: thick black wayfarer frame with trapezoid lenses and a cyan glint), the bandana maker defaults to Dobu olive and sits as a thin band (icon: red kerchief with a white paisley pattern and a knot), and the haori is only Tetsu's tan tea-bag version (shop icon_haori_mini: black haori with red lining). The capsule carried in the mouth is plain red (icon_capsule: brass tube with end caps and a red string tie). Gonzo's chain should be pull-tab rings in mixed silver and gold like portrait_gonzo, not box links. Do: (1) rebuild chain (rounded torus links that interlock, gold 0xd9a82a metal), sunglasses (rounded thick frame, dark glossy lenses with a slight cyan sheen), red bandana variant, black/red shop haori variant, brass capsule with red tie, and a pull-tab chain for Gonzo and Dobu grunts; (2) build the missing shop cosmetics as small low-poly models on the right sockets: cigarette (unlit, mouth), hachimaki (white band with red disc, head), knit scarf (mustard, neck), fedora (dark grey with black band, head), eye patch (black leather with strap, eyes), leather vest (black, body), gold aviators (eyes), foil tooth (gold cap, mouth), silent bell collar (red collar with brass bell, neck); register each in COSMETIC_MAKERS with ids matching the icon ids without the icon_ prefix. Keep them at rat scale and readable from the 0.6 to 1.2 m camera. Compare each against its icon side by side.",
+      "accept": [
+        "rat_lab hero shots (three_quarter and front) of Haru wearing each cosmetic, read next to the matching icon in public/assets/icons: same shape, colour and material for all 14 items; chain reads as linked rings, not blocks; sunglasses read as framed glasses; lineup shows Gonzo with a pull-tab chain; no console errors; existing cosmetics tests still pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Optional: Ginko's portrait has a small red string bracelet the 3D variant lacks."
+      ],
+      "created": "2026-10-06T16:50:59.857Z"
     }
   ]
 }

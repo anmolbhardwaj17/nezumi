@@ -1,3 +1,4 @@
+import type { Surface } from '../systems/noise';
 import type { GroupName } from './groups';
 
 /** Static collider description a region hands the physics world. Meters, world space. */
@@ -12,8 +13,10 @@ export interface BoxColliderDesc {
   group?: GroupName;
   sensor?: boolean;
   friction?: number;
-  /** Free-form name for debugging and tests. */
+  /** Free-form name for debugging and tests. Colliders sharing a tag can be removed together (a gate that drops). */
   tag?: string;
+  /** What the top of it is made of, for footstep noise. Default concrete. */
+  surface?: Surface;
 }
 
 export interface CylinderColliderDesc {
@@ -26,6 +29,7 @@ export interface CylinderColliderDesc {
   sensor?: boolean;
   friction?: number;
   tag?: string;
+  surface?: Surface;
 }
 
 export type ColliderDesc = BoxColliderDesc | CylinderColliderDesc;

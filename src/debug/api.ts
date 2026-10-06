@@ -22,7 +22,7 @@ export interface DebugHost {
   setColliderDebug(on: boolean): boolean;
   colliderDebug(): boolean;
   colliderCount(): number;
-  playerSnapshot(): { pos: [number, number, number]; yaw: number; grounded: boolean; ratState?: string } | undefined;
+  playerSnapshot(): PlayerFacts | undefined;
   /** Puts the player on a named anchor (default 'start'); false if there is no player or anchor. */
   respawn(anchor?: string): boolean;
   /** Region and player specific debug command (rat lab, forced rat states). Returns undefined for an unknown command. */
@@ -37,12 +37,42 @@ export interface DebugHost {
   now(): number;
 }
 
+/** What the player system tells the debug API (a subset of PlayerSnapshot). */
+export interface PlayerFacts {
+  pos: [number, number, number];
+  yaw: number;
+  grounded: boolean;
+  ratState?: string;
+  mode?: string;
+  stamina?: number;
+  exhausted?: boolean;
+  carrying?: string | null;
+  carryingBulky?: boolean;
+  squeakCooldown?: number;
+  focus?: string | null;
+}
+
 export interface NezumiDebugState {
   scene: string;
   mission?: string;
   region?: string;
   objective?: string;
-  player?: { pos: [number, number, number]; hidden: boolean; detected: boolean; grounded?: boolean; yaw?: number; ratState?: string };
+  player?: {
+    pos: [number, number, number];
+    hidden: boolean;
+    detected: boolean;
+    grounded?: boolean;
+    yaw?: number;
+    ratState?: string;
+    /** Verb mode: ground, air, hang, mantle, climb, squeeze, gnaw. */
+    mode?: string;
+    stamina?: number;
+    exhausted?: boolean;
+    carrying?: string | null;
+    carryingBulky?: boolean;
+    squeakCooldown?: number;
+    focus?: string | null;
+  };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
   colliderCount?: number;
@@ -101,11 +131,14 @@ declare global {
 
 export const frameStats = { fps: 60, lastFrameMs: 16.6 };
 
-const MAX_EVENTS = 200;
+const MAX_EVENTS = 600;
+/** Too chatty for the log: sound requests (the noise events carry the same facts). */
+const UNLOGGED_EVENTS = new Set(['sfx:play']);
 
 export function installDebugApi(host: DebugHost, version: string): NezumiApi {
   const log: Array<{ t: number; type: string; data?: unknown }> = [];
   host.onAnyEvent((type, data) => {
+    if (UNLOGGED_EVENTS.has(type)) return;
     log.push(data === undefined ? { t: host.now(), type } : { t: host.now(), type, data });
     if (log.length > MAX_EVENTS) log.shift();
   });
@@ -126,7 +159,23 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
           input: host.activeActions(),
           colliders: host.colliderDebug(),
           colliderCount: host.colliderCount(),
-          ...(p ? { player: { pos: p.pos, hidden: false, detected: false, grounded: p.grounded, yaw: p.yaw, ...(p.ratState ? { ratState: p.ratState } : {}) } } : {}),
+          ...(p
+            ? {
+                player: {
+                  pos: p.pos,
+                  hidden: false,
+                  detected: false,
+                  grounded: p.grounded,
+                  yaw: p.yaw,
+                  ...(p.ratState ? { ratState: p.ratState } : {}),
+                  ...(p.mode ? { mode: p.mode } : {}),
+                  ...(p.stamina !== undefined ? { stamina: p.stamina, exhausted: p.exhausted ?? false } : {}),
+                  ...(p.carrying !== undefined ? { carrying: p.carrying, carryingBulky: p.carryingBulky ?? false } : {}),
+                  ...(p.squeakCooldown !== undefined ? { squeakCooldown: p.squeakCooldown } : {}),
+                  ...(p.focus !== undefined ? { focus: p.focus } : {}),
+                },
+              }
+            : {}),
         };
       },
       setCamera: (pose) => {

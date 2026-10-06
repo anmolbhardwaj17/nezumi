@@ -7,6 +7,8 @@ import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
+import { PropWorld } from '../systems/props';
+import type { VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { REGION_LOADERS } from './regions';
@@ -23,6 +25,8 @@ export class RegionRuntime {
   private physics: PhysicsWorld | null = null;
   private player: PlayerSystem | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
+  private props: PropWorld | null = null;
+  private checkpointsSeen = new Set<string>();
   private stopStep: (() => void) | null = null;
   /** Collider debug draw state survives region loads. */
   private colliderDebugOn = false;
@@ -85,11 +89,24 @@ export class RegionRuntime {
     draw.setEnabled(this.colliderDebugOn);
     this.physics = physics;
     this.debugDraw = draw;
+    const props = new PropWorld(physics, this.game.bus, built.root);
+    this.props = props;
+    const ctx: VerbContext = {
+      bus: this.game.bus,
+      climbables: built.climbables ?? [],
+      squeezeGaps: built.squeezeGaps ?? [],
+      gnawables: built.gnawables ?? [],
+      interactables: built.interactables ?? [],
+      props,
+    };
+    for (const spec of built.props ?? []) props.add(spec);
+    built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag) });
+    this.checkpointsSeen = new Set();
     const start = built.anchors['start'];
     if (built.colliders.length > 0 && start) {
       const pos = 'pos' in start ? start.pos : start;
       const yaw = 'pos' in start ? start.yaw : 0;
-      const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw);
+      const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
       scene.add(player.object);
       this.player = player;
     }
@@ -97,8 +114,25 @@ export class RegionRuntime {
     this.stopStep = this.game.addSystem((dt) => {
       this.player?.preStep(dt);
       physics.step(dt);
+      props.step(dt);
       this.player?.postStep(dt);
+      this.checkCheckpoints(built);
     });
+  }
+
+  /** Emits `mission:event` checkpoint once per zone the player enters. */
+  private checkCheckpoints(built: BuiltRegion): void {
+    const zones = built.checkpoints;
+    const p = this.player;
+    if (!zones || !p) return;
+    const [x, y, z] = p.snapshot().pos;
+    for (const c of zones) {
+      if (this.checkpointsSeen.has(c.id)) continue;
+      if (x >= c.min[0] && x <= c.max[0] && y >= c.min[1] && y <= c.max[1] && z >= c.min[2] && z <= c.max[2]) {
+        this.checkpointsSeen.add(c.id);
+        this.game.bus.emit('mission:event', { type: 'checkpoint', data: { id: c.id } });
+      }
+    }
   }
 
   private teardownPhysics(): void {
@@ -106,6 +140,8 @@ export class RegionRuntime {
     this.stopStep = null;
     this.player?.dispose();
     this.player = null;
+    this.props?.dispose();
+    this.props = null;
     this.debugDraw?.dispose();
     this.debugDraw = null;
     this.physics?.dispose();
@@ -145,6 +181,19 @@ export class RegionRuntime {
       const st = a['state'];
       this.player.forcedState = typeof st === 'string' && (RAT_STATES as readonly string[]).includes(st) ? (st as RatState) : null;
       return { state: this.player.forcedState };
+    }
+    if (cmd === 'playerInfo' && this.player) {
+      // Verb state for scripts and screenshots: the snapshot plus gnaw progress and where the loose props are.
+      const props = [...(this.props?.all() ?? [])].map((p) => {
+        const t = p.body.translation();
+        return { id: p.spec.id, pos: [t.x, t.y, t.z], carried: p.carried, delivered: p.delivered };
+      });
+      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props };
+    }
+    if (cmd === 'playerTuning' && this.player) {
+      // Reads or patches the tuning (speedMul, noiseMul, gnawSpeedMul, staminaMaxMul, scale).
+      for (const k of Object.keys(this.player.tuning) as Array<keyof typeof this.player.tuning>) if (typeof a[k] === 'number') this.player.tuning[k] = a[k] as number;
+      return { ...this.player.tuning };
     }
     if (cmd === 'cameraSettings') {
       // Reads or patches the camera settings (sensitivity, invertX, invertY); the settings UI uses the same store.
@@ -195,8 +244,8 @@ export class RegionRuntime {
     if (!p || !w || !this.physics) return undefined;
     const c = w.camera.position;
     const st = p.rig.last;
-    const feet = p.snapshot().pos;
-    const pivot = { x: feet[0], y: feet[1] + 0.08, z: feet[2] };
+    const pv = p.rig.pivotPoint;
+    const pivot = { x: pv.x, y: pv.y, z: pv.z };
     const dx = c.x - pivot.x;
     const dy = c.y - pivot.y;
     const dz = c.z - pivot.z;

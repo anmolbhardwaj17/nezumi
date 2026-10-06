@@ -3,6 +3,7 @@ import { rapier, type Rapier } from './rapier';
 import type { ColliderDesc } from './colliders';
 import { cameraQueryGroups, interactionGroups } from './groups';
 import { RatController } from './ratController';
+import type { Surface } from '../systems/noise';
 
 export const FIXED_DT = 1 / 60;
 
@@ -10,6 +11,14 @@ export interface Vec3 {
   x: number;
   y: number;
   z: number;
+}
+
+export interface RayHit {
+  toi: number;
+  point: Vec3;
+  normal: Vec3;
+  surface: Surface;
+  tag?: string;
 }
 
 /**
@@ -20,6 +29,8 @@ export class PhysicsWorld {
   readonly R: Rapier;
   readonly world: RAPIERNS.World;
   private readonly statics: RAPIERNS.Collider[] = [];
+  private readonly staticTags = new Map<string, RAPIERNS.Collider[]>();
+  private readonly staticInfo = new Map<number, { surface: Surface; tag?: string }>();
   private readonly controllers: RatController[] = [];
 
   constructor(R: Rapier = rapier()) {
@@ -38,10 +49,57 @@ export class PhysicsWorld {
       cd.setCollisionGroups(interactionGroups(d.group ?? 'world'));
       cd.setFriction(d.friction ?? 0.8);
       if (d.sensor) cd.setSensor(true);
-      out.push(this.world.createCollider(cd));
+      const col = this.world.createCollider(cd);
+      out.push(col);
+      this.staticInfo.set(col.handle, d.tag === undefined ? { surface: d.surface ?? 'concrete' } : { surface: d.surface ?? 'concrete', tag: d.tag });
+      if (d.tag) {
+        const list = this.staticTags.get(d.tag) ?? [];
+        list.push(col);
+        this.staticTags.set(d.tag, list);
+      }
     }
     this.statics.push(...out);
     return out;
+  }
+
+  /** Removes every static collider with this tag (a gate that drops, a door that opens). Returns how many were removed. */
+  removeStatics(tag: string): number {
+    const list = this.staticTags.get(tag) ?? [];
+    for (const c of list) {
+      this.staticInfo.delete(c.handle);
+      this.world.removeCollider(c, true);
+      const i = this.statics.indexOf(c);
+      if (i >= 0) this.statics.splice(i, 1);
+    }
+    this.staticTags.delete(tag);
+    return list.length;
+  }
+
+  hasStatics(tag: string): boolean {
+    return (this.staticTags.get(tag)?.length ?? 0) > 0;
+  }
+
+  /**
+   * Ray against `world` colliders only (not the player, AI, items or triggers). `solid` true reports a ray that starts
+   * inside a collider as a hit at distance 0. Returns the hit distance, point, surface normal and what it hit.
+   */
+  raycastWorld(origin: Vec3, dir: Vec3, maxDist: number, solid = true): RayHit | null {
+    const ray = new this.R.Ray(origin, dir);
+    const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
+    if (!hit) return null;
+    const info = this.staticInfo.get(hit.collider.handle);
+    return {
+      toi: hit.timeOfImpact,
+      point: { x: origin.x + dir.x * hit.timeOfImpact, y: origin.y + dir.y * hit.timeOfImpact, z: origin.z + dir.z * hit.timeOfImpact },
+      normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z },
+      surface: info?.surface ?? 'concrete',
+      ...(info?.tag ? { tag: info.tag } : {}),
+    };
+  }
+
+  /** What the ground under (x, y, z) is made of (looks 0.15 m down), or 'concrete' when nothing is there. */
+  surfaceBelow(x: number, y: number, z: number): Surface {
+    return this.raycastWorld({ x, y: y + 0.03, z }, { x: 0, y: -1, z: 0 }, 0.2, false)?.surface ?? 'concrete';
   }
 
   createRat(feet: [number, number, number], group: 'player' | 'ai' = 'player'): RatController {

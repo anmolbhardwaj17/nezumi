@@ -3,13 +3,33 @@ import type { InputManager } from '../../core/input';
 import type { PhysicsWorld } from '../../physics/world';
 import type { RatController } from '../../physics/ratController';
 import { settings } from '../../core/settings';
+import type { SfxId } from '../../assets/ids.generated';
+import type { NoiseKind, Vec3Tuple } from '../../core/events';
+import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
+import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
+import { pickFocus, type Interactable } from '../../systems/interact';
+import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
+import type { Prop } from '../../systems/props';
+import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
+import { findSqueeze, SQUEEZE, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CameraRig, type CameraFrameState } from './cameraRig';
+import { senseLedge, type LedgeHit } from './ledge';
+import { nextMode, noSense, type ModeResult, type PlayerMode } from './playerMode';
+import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
 import { RatAnimator, RatModel, type RatState, type RatVariantId } from '../rat';
 
 /** Movement tunables in m/s. A running rat is fast for its size, so these feel big on a 0.2 m body. */
 export const PLAYER_SPEED = { walk: 0.9, sneak: 0.4, sprint: 1.8 } as const;
 export const PLAYER_JUMP_SPEED = 1.9; // about 18 cm peak
+/** Speed factor while a bulky or any item is held in the mouth. */
+export const CARRY_SPEED_MUL = 0.8;
 const TURN_RATE = 14; // rad/s the body turns toward its movement direction
+/** Seconds after leaving the ground in which a jump still works and the ground mode holds. */
+const COYOTE = 0.08;
+const MANTLE_TIME = 0.34;
+/** Hang: forward held this long pulls up on its own. */
+const HANG_AUTO_PULL = 0.18;
+const SQUEAK_COOLDOWN = 1.6;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -17,6 +37,18 @@ export interface PlayerSnapshot {
   grounded: boolean;
   /** Current gait state of the rat model. */
   ratState: RatState;
+  /** Verb state machine mode. */
+  mode: PlayerMode;
+  /** 0 to 1 (more with a dish buff). */
+  stamina: number;
+  exhausted: boolean;
+  /** Prop id in the mouth, or null. */
+  carrying: string | null;
+  carryingBulky: boolean;
+  /** Seconds until the next squeak is allowed. */
+  squeakCooldown: number;
+  /** Interact prompt target id, or null. */
+  focus: string | null;
 }
 
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
@@ -31,9 +63,21 @@ export function angleDelta(a: number, b: number): number {
   return d;
 }
 
+const smooth = (t: number): number => t * t * (3 - 2 * t);
+
+interface Mantle {
+  from: Vec3Tuple;
+  to: Vec3Tuple;
+  t: number;
+}
+
 /**
- * The player rat: the procedural rat model driven by the kinematic controller (gait follows velocity and intent), plus
- * a simple follow camera that a later task replaces. Reads actions from the InputManager inside fixed steps only.
+ * The player rat: the procedural rat model driven by the kinematic controller, the verb state machine (see
+ * playerMode.ts) and a follow camera. Reads actions from the InputManager inside fixed steps only.
+ *
+ * Step order each fixed step: `preStep` (sense, decide the mode, move or drive the body), `physics.step`, `postStep`
+ * (latch the position, footstep cadence). Verbs that need the world (climb, squeeze, gnaw, carry, interact) get it
+ * through the optional `VerbContext`; without one the rat only walks and jumps.
  */
 export class PlayerSystem {
   readonly object = new THREE.Group();
@@ -49,11 +93,40 @@ export class PlayerSystem {
   readonly animator: RatAnimator;
   /** Horizontal velocity from the last fixed step (m/s), what the gait follows. */
   private velocity = 0;
+  /** Full 3D speed of the last step (used for climb and squeeze gait). */
+  private speed3 = 0;
   private turnRate = 0;
   private sneaking = false;
   private sprinting = false;
-  /** Debug and verbs: a state that overrides the one picked from velocity (climb, carry, gnaw ...). */
+  /** Debug: a state that overrides the one picked by the verbs (`debug.region('playerState', {state})`). */
   forcedState: RatState | null = null;
+
+  readonly tuning: PlayerTuning = defaultTuning();
+  readonly stamina: StaminaState = newStamina();
+  mode: PlayerMode = 'ground';
+  private coyote = 0;
+  private fallSpeed = 0;
+  private airSprint = false;
+  /** Horizontal speed added by a wall kick, fading out (m/s along x, z). */
+  private kick: [number, number] = [0, 0];
+  private climbLock = 0;
+  private ledgeLock = 0;
+  private climbing: { c: Climbable; s: ClimbState } | null = null;
+  private hanging: { ledge: LedgeHit; hold: number } | null = null;
+  private mantle: Mantle | null = null;
+  private squeezing: { entry: SqueezeEntry; p: SqueezeProgress } | null = null;
+  private gnawing: Gnawable | null = null;
+  private readonly gnawProgress = new Map<string, GnawProgress>();
+  private carried: Prop | null = null;
+  private squeakCooldown = 0;
+  private focusId: string | null = null;
+  private readonly steps = new StepCounter();
+  private style: MoveStyle = 'walk';
+  /** Smoothed 0..1 flatten amount while squeezing. */
+  private flatten = 0;
+  /** Smoothed climb tilt 0..1. */
+  private tilt = 0;
+  private surface: Surface = 'concrete';
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -61,6 +134,7 @@ export class PlayerSystem {
     feet: [number, number, number],
     yaw: number,
     variant: RatVariantId = 'haru',
+    private ctx: VerbContext | null = null,
   ) {
     this.controller = physics.createRat(feet, 'player');
     this.rig = new CameraRig(physics, yaw);
@@ -70,24 +144,154 @@ export class PlayerSystem {
     this.model = new RatModel(variant);
     this.animator = new RatAnimator(this.model);
     this.object.add(this.model.object);
+    this.object.rotation.order = 'YXZ';
     this.object.position.copy(this.cur);
     this.object.rotation.y = yaw;
   }
 
-  /** Fixed step, before `physics.step`: reads input and queues the controller move. */
+  /** Swaps the world the verbs act on (region reload keeps the player object). */
+  setContext(ctx: VerbContext | null): void {
+    this.ctx = ctx;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Events
+
+  private pos3(): Vec3Tuple {
+    const f = this.controller.feetPosition();
+    return [f[0], f[1], f[2]];
+  }
+
+  private sfx(id: SfxId, loop?: 'start' | 'stop'): void {
+    this.ctx?.bus.emit('sfx:play', loop ? { id, pos: this.pos3(), loop } : { id, pos: this.pos3() });
+  }
+
+  private noise(kind: NoiseKind, radius: number, extra: { lure?: boolean } = {}): void {
+    this.ctx?.bus.emit('noise:emit', { kind, pos: this.pos3(), radius, surface: this.surface, ...(extra.lure ? { lure: true } : {}), source: 'player' });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Fixed step
+
+  /** Fixed step, before `physics.step`: reads input, decides the verb mode and queues the controller move. */
   preStep(dt: number): void {
     this.rig.applyLook(this.input.axis('look'), settings.camera);
+    this.squeakCooldown = Math.max(0, this.squeakCooldown - dt);
+    this.climbLock = Math.max(0, this.climbLock - dt);
+    this.ledgeLock = Math.max(0, this.ledgeLock - dt);
 
     const mv = this.input.axis('move');
-    this.sneaking = this.input.down('sneak');
-    this.sprinting = this.input.down('sprint');
-    const speed = this.input.down('sprint') ? PLAYER_SPEED.sprint : this.input.down('sneak') ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
     const [fx, fz] = forwardOf(this.rig.yaw);
     const [rx, rz] = rightOf(this.rig.yaw);
     const dx = fx * mv.y + rx * mv.x;
     const dz = fz * mv.y + rz * mv.x;
     const len = Math.hypot(dx, dz);
     const mag = Math.min(1, len);
+    const moveDir: [number, number] = len > 0.3 ? [dx / len, dz / len] : [0, 0];
+    const jumpPressed = this.input.pressed('jump');
+    const feet = this.pos3();
+
+    // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
+    const wantsSprint = this.input.down('sprint') && !this.input.down('sneak') && len > 0.1 && this.mode === 'ground';
+    const wasExhausted = this.stamina.exhausted;
+    const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul });
+    if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
+    this.sneaking = this.input.down('sneak') && this.mode === 'ground';
+    this.sprinting = sprintActive;
+
+    // Coyote time: the ground mode and the jump survive a few frames after leaving a ledge.
+    if (this.controller.grounded) this.coyote = COYOTE;
+    else this.coyote = Math.max(0, this.coyote - dt);
+
+    // ---- Sense, then decide.
+    const sense = noSense();
+    sense.jumpPressed = jumpPressed;
+    sense.grounded = this.mode === 'ground' ? this.controller.grounded || this.coyote > 0 : this.controller.grounded;
+    sense.carrying = this.carried !== null;
+    sense.gnawHeld = this.input.down('gnaw');
+    const world = this.ctx;
+    let gnawTarget: Gnawable | null = null;
+    let climbTarget: Climbable | null = null;
+    let squeezeEntry: SqueezeEntry | null = null;
+    let ledge: LedgeHit | null = null;
+    if (world) {
+      if (this.mode === 'ground' || this.mode === 'gnaw') {
+        gnawTarget = findGnawable(world.gnawables, this.gnawProgress, feet);
+        sense.gnawTarget = gnawTarget !== null;
+      }
+      if (this.mode === 'ground' || this.mode === 'air') {
+        if (this.climbLock <= 0) climbTarget = findClimbable(world.climbables, feet, moveDir);
+        sense.climbEntry = climbTarget !== null;
+      }
+      if (this.mode === 'ground') {
+        const f = findSqueeze(world.squeezeGaps, feet, moveDir, { carryingBulky: this.carried?.spec.carry?.bulky === true, scale: this.tuning.scale });
+        squeezeEntry = f.entry;
+        sense.squeezeEntry = f.entry !== null;
+        if (f.blocked && jumpPressed === false && this.blockedTimer <= 0) {
+          world.bus.emit('player:blocked', { verb: 'squeeze', reason: f.blocked });
+          this.blockedTimer = 1;
+        }
+      }
+    }
+    this.blockedTimer = Math.max(0, this.blockedTimer - dt);
+    const facingVec = forwardOf(this.facing);
+    if (this.mode === 'air' && this.ledgeLock <= 0 && world && len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5) {
+      ledge = senseLedge(this.physics, feet, facingVec);
+      sense.ledge = ledge !== null;
+    }
+    if (this.mode === 'hang' && this.hanging) {
+      const n = this.hanging.ledge.normal;
+      const into = len > 0.3 ? -(moveDir[0] * n[0] + moveDir[1] * n[1]) : 0;
+      this.hanging.hold = into > 0.3 ? this.hanging.hold + dt : 0;
+      sense.hangPull = jumpPressed || this.hanging.hold >= HANG_AUTO_PULL;
+      sense.hangDrop = this.input.pressed('sneak') || into < -0.5;
+    }
+    if (this.mode === 'mantle') sense.mantleDone = (this.mantle?.t ?? 1) >= 1;
+    if (this.mode === 'climb' && this.climbing) {
+      sense.climbTop = atTop(this.climbing.c, this.climbing.s, mv.y);
+      sense.climbBottom = atBottom(this.climbing.s, mv.y);
+    }
+    if (this.mode === 'squeeze') sense.squeezeDone = this.squeezing?.p.done != null;
+
+    const r = nextMode(this.mode, sense);
+    if (r.mode !== this.mode) this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
+
+    // ---- Act in the (possibly new) mode.
+    switch (this.mode) {
+      case 'ground':
+      case 'air':
+        this.moveFree(dt, dx, dz, len, mag, sprintActive);
+        break;
+      case 'hang':
+        this.holdHang();
+        break;
+      case 'mantle':
+        this.runMantle(dt);
+        break;
+      case 'climb':
+        this.runClimb(dt, mv.y, mv.x * (this.climbing ? rx * tangentOf(this.climbing.c)[0] + rz * tangentOf(this.climbing.c)[1] : 0));
+        break;
+      case 'squeeze':
+        this.runSqueeze(dt, dx, dz);
+        break;
+      case 'gnaw':
+        this.runGnaw(dt);
+        break;
+    }
+
+    if (this.mode === 'ground') this.interactAndSqueak(feet);
+    else if (this.focusId !== null) this.setFocus(null);
+  }
+
+  private blockedTimer = 0;
+
+  /** Walking, sprinting, sneaking, jumping and falling: the normal controller move. */
+  private moveFree(dt: number, dx: number, dz: number, len: number, mag: number, sprintActive: boolean): void {
+    const air = this.mode === 'air';
+    const sprint = air ? this.airSprint : sprintActive;
+    let speed = sprint ? PLAYER_SPEED.sprint : this.input.down('sneak') && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
+    speed *= this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
+    this.style = sprint ? 'sprint' : this.input.down('sneak') ? 'sneak' : 'walk';
     if (len > 1e-4) {
       const target = Math.atan2(dx, dz);
       const d = angleDelta(this.facing, target);
@@ -97,17 +301,312 @@ export class PlayerSystem {
     } else {
       this.turnRate = 0;
     }
-    if (this.input.pressed('jump')) this.controller.jump(PLAYER_JUMP_SPEED);
     const k = len > 1e-4 ? (speed * mag) / len : 0;
-    this.controller.step(dt, dx * k, dz * k);
+    this.kick[0] *= Math.exp(-3 * dt);
+    this.kick[1] *= Math.exp(-3 * dt);
+    if (air) this.fallSpeed = Math.max(this.fallSpeed, -this.controller.verticalSpeed);
+    this.controller.step(dt, dx * k + this.kick[0], dz * k + this.kick[1]);
   }
 
-  /** Fixed step, after `physics.step`: latches the committed position for render interpolation. */
+  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple }): void {
+    const from = this.mode;
+    const bus = this.ctx?.bus;
+    // Leaving a mode.
+    if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
+    if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
+    if (from === 'air' && r.mode === 'ground') this.land();
+    this.mode = r.mode;
+    bus?.emit('player:mode', { from, to: r.mode, reason: r.reason });
+
+    switch (r.reason) {
+      case 'jump':
+        this.controller.jump(PLAYER_JUMP_SPEED, true);
+        this.coyote = 0;
+        this.fallSpeed = 0;
+        this.airSprint = this.sprinting;
+        this.sfx('sfx_rat_jump');
+        this.noise('jump', actionRadius('jump', this.surface, this.tuning.noiseMul));
+        break;
+      case 'fall':
+        this.fallSpeed = 0;
+        this.airSprint = this.sprinting;
+        break;
+      case 'grab_ledge':
+        if (s.ledge) this.hanging = { ledge: s.ledge, hold: 0 };
+        this.fallSpeed = 0;
+        if (s.ledge) this.facing = Math.atan2(-s.ledge.normal[0], -s.ledge.normal[1]);
+        break;
+      case 'pull_up':
+        if (this.hanging) this.mantle = { from: this.hanging.ledge.hang, to: this.hanging.ledge.land, t: 0 };
+        this.hanging = null;
+        break;
+      case 'let_go':
+        this.hanging = null;
+        this.ledgeLock = 0.4;
+        this.controller.setVerticalSpeed(0);
+        break;
+      case 'mantle_done':
+        this.mantle = null;
+        this.fallSpeed = 0;
+        break;
+      case 'climb_start':
+        if (s.climbTarget) {
+          const l = toLocal(s.climbTarget, s.feet);
+          this.climbing = { c: s.climbTarget, s: { u: l.u, h: Math.max(0, l.h) } };
+          this.facing = Math.atan2(-s.climbTarget.normal[0], -s.climbTarget.normal[1]);
+          this.sfx('sfx_rat_climb_loop', 'start');
+          this.noise('climb', actionRadius('climb', this.surface, this.tuning.noiseMul));
+        }
+        this.fallSpeed = 0;
+        break;
+      case 'climb_top':
+        if (this.climbing) this.mantle = { from: climbFeet(this.climbing.c, this.climbing.s.u, this.climbing.s.h), to: climbTopExit(this.climbing.c, this.climbing.s.u), t: 0 };
+        this.climbing = null;
+        break;
+      case 'climb_bottom':
+        this.climbing = null;
+        break;
+      case 'climb_jump': {
+        const n = this.climbing?.c.normal ?? [0, 0];
+        this.kick = [n[0] * CLIMB.kickOff, n[1] * CLIMB.kickOff];
+        this.controller.setVerticalSpeed(CLIMB.kickUp);
+        this.climbing = null;
+        this.climbLock = 0.35;
+        this.fallSpeed = 0;
+        this.airSprint = false;
+        this.sfx('sfx_rat_jump');
+        break;
+      }
+      case 'squeeze_in':
+        if (s.squeezeEntry) {
+          this.squeezing = { entry: s.squeezeEntry, p: { s: 0, done: null } };
+          this.facing = Math.atan2(s.squeezeEntry.dir[0], s.squeezeEntry.dir[1]);
+          this.sfx('sfx_rat_squeeze');
+          this.noise('squeeze', actionRadius('squeeze', this.surface, this.tuning.noiseMul));
+        }
+        break;
+      case 'squeeze_out':
+        this.squeezing = null;
+        break;
+      case 'gnaw_start':
+        this.gnawing = s.gnawTarget;
+        if (s.gnawTarget) this.sfx('sfx_rat_gnaw_loop', 'start');
+        break;
+      case 'gnaw_end':
+        this.gnawing = null;
+        break;
+      default:
+        break;
+    }
+  }
+
+  private land(): void {
+    const v = this.fallSpeed;
+    this.surface = this.physics.surfaceBelow(...this.pos3());
+    if (v > 0.8) {
+      this.sfx('sfx_rat_land');
+      this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul));
+    }
+    this.fallSpeed = 0;
+    this.kick = [0, 0];
+  }
+
+  private holdHang(): void {
+    const h = this.hanging;
+    if (!h) return;
+    this.controller.driveTo(...h.ledge.hang);
+    this.turnRate = 0;
+  }
+
+  private runMantle(dt: number): void {
+    const m = this.mantle;
+    if (!m) return;
+    m.t = Math.min(1, m.t + dt / MANTLE_TIME);
+    // Up first, then over the edge.
+    const up = smooth(Math.min(1, m.t * 1.6));
+    const over = smooth(Math.max(0, (m.t - 0.35) / 0.65));
+    this.controller.driveTo(m.from[0] + (m.to[0] - m.from[0]) * over, m.from[1] + (m.to[1] - m.from[1]) * up, m.from[2] + (m.to[2] - m.from[2]) * over);
+    this.turnRate = 0;
+  }
+
+  /** `up` is the forward axis (up the wall), `sideRaw` the right axis already projected on the surface tangent. */
+  private runClimb(dt: number, up: number, sideRaw: number): void {
+    const cl = this.climbing;
+    if (!cl) return;
+    const side = Math.max(-1, Math.min(1, sideRaw));
+    cl.s = stepClimb(cl.c, cl.s, { up: Math.abs(up) > 0.15 ? Math.max(-1, Math.min(1, up)) : 0, side }, dt);
+    this.controller.driveTo(...climbFeet(cl.c, cl.s.u, cl.s.h));
+    this.turnRate = 0;
+  }
+
+  private runSqueeze(dt: number, dx: number, dz: number): void {
+    const sq = this.squeezing;
+    if (!sq) return;
+    const along = Math.max(-1, Math.min(1, dx * sq.entry.dir[0] + dz * sq.entry.dir[1]));
+    sq.p = stepSqueeze(sq.p, sq.entry, along, dt);
+    this.controller.driveTo(...squeezePoint(sq.entry, sq.p.s));
+    this.turnRate = 0;
+  }
+
+  private runGnaw(dt: number): void {
+    const g = this.gnawing;
+    this.controller.step(dt, 0, 0);
+    this.turnRate = 0;
+    if (!g) return;
+    // Face the bite point.
+    const f = this.controller.feetPosition();
+    const want = Math.atan2(g.pos[0] - f[0], g.pos[2] - f[2]);
+    this.facing += Math.sign(angleDelta(this.facing, want)) * Math.min(Math.abs(angleDelta(this.facing, want)), TURN_RATE * dt);
+    let p = this.gnawProgress.get(g.id);
+    if (!p) {
+      p = newGnaw();
+      this.gnawProgress.set(g.id, p);
+    }
+    const res = stepGnaw(g, p, dt, this.tuning.gnawSpeedMul);
+    if (res.pulse) {
+      this.noise('gnaw', actionRadius('gnaw', this.surface, this.tuning.noiseMul));
+      this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: p.amount });
+    }
+    if (res.finished) {
+      this.sfx('sfx_rat_gnaw_snap');
+      this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: 1 });
+      this.ctx?.bus.emit('gnaw:done', { id: g.id });
+      g.onDone?.();
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Interact, carry, squeak (ground only)
+
+  private interactables(): Interactable[] {
+    const w = this.ctx;
+    if (!w) return [];
+    return [...w.interactables, ...(w.props?.interactables() ?? [])];
+  }
+
+  private setFocus(f: Interactable | null): void {
+    const id = f?.id ?? null;
+    if (id === this.focusId) return;
+    this.focusId = id;
+    this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : this.carried ? null : null });
+  }
+
+  private interactAndSqueak(feet: Vec3Tuple): void {
+    const w = this.ctx;
+    if (!w) return;
+    const focus = pickFocus(this.interactables(), feet, forwardOf(this.facing), this.carried !== null);
+    // While carrying, the prompt for dropping shows when nothing else is in reach.
+    this.setFocus(focus);
+    if (this.input.pressed('interact')) this.useInteract(focus, feet);
+    if (this.input.pressed('squeak')) this.squeak(feet);
+  }
+
+  private useInteract(focus: Interactable | null, feet: Vec3Tuple): void {
+    const w = this.ctx;
+    if (!w) return;
+    if (focus?.kind === 'pickup') {
+      const prop = w.props?.pickup(focus.id) ?? null;
+      if (prop) this.carry(prop);
+      return;
+    }
+    if (focus && this.carried && focus.acceptsCarry) {
+      const id = this.carried.spec.id;
+      w.props?.deliver(id);
+      this.model.sockets.mouth.remove(this.carried.spec.mesh);
+      this.carried = null;
+      w.bus.emit('item:deliver', { id, at: focus.id });
+      w.bus.emit('interact:use', { id: focus.id, kind: focus.kind });
+      this.sfx('sfx_capsule_drop');
+      focus.use?.();
+      return;
+    }
+    if (focus) {
+      w.bus.emit('interact:use', { id: focus.id, kind: focus.kind });
+      this.noise('interact', actionRadius('interact', this.surface, this.tuning.noiseMul));
+      focus.use?.();
+      return;
+    }
+    if (this.carried) this.drop(feet);
+  }
+
+  private carry(prop: Prop): void {
+    this.carried = prop;
+    const c = prop.spec.carry;
+    const mesh = prop.spec.mesh;
+    mesh.position.set(...(c?.mouthPos ?? [0, -0.004, 0.004]));
+    mesh.quaternion.setFromEuler(new THREE.Euler(...(c?.mouthRot ?? [0, 0, 0])));
+    this.model.sockets.mouth.add(mesh);
+    this.ctx?.bus.emit('item:pickup', { id: prop.spec.id, ...(c?.itemId ? { itemId: c.itemId } : {}), bulky: c?.bulky === true });
+    this.sfx('sfx_rat_pickup');
+  }
+
+  private drop(feet: Vec3Tuple): void {
+    const p = this.carried;
+    if (!p) return;
+    const f = forwardOf(this.facing);
+    const at: Vec3Tuple = [feet[0] + f[0] * 0.09, feet[1] + p.halfHeight + 0.012, feet[2] + f[1] * 0.09];
+    this.carried = null;
+    this.ctx?.props?.drop(p.spec.id, at, this.facing);
+    this.ctx?.bus.emit('item:drop', { id: p.spec.id, pos: at });
+    this.sfx('sfx_capsule_drop');
+    this.noise('drop', actionRadius('drop', this.surface, this.tuning.noiseMul));
+  }
+
+  private squeak(feet: Vec3Tuple): void {
+    if (this.carried) {
+      this.ctx?.bus.emit('player:blocked', { verb: 'squeak', reason: 'mouth_full' });
+      return;
+    }
+    if (this.squeakCooldown > 0) {
+      this.ctx?.bus.emit('player:blocked', { verb: 'squeak', reason: 'cooldown' });
+      return;
+    }
+    this.squeakCooldown = SQUEAK_COOLDOWN;
+    this.sfx('sfx_rat_squeak_short');
+    this.ctx?.bus.emit('noise:emit', { kind: 'squeak', pos: feet, radius: actionRadius('squeak', this.surface, this.tuning.noiseMul), surface: this.surface, lure: true, source: 'player' });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // After the physics step
+
+  /** Fixed step, after `physics.step`: latches the committed position for render interpolation and the footstep cadence. */
   postStep(dt = 1 / 60): void {
     this.prev.copy(this.cur);
     const f = this.controller.feetPosition();
     this.cur.set(f[0], f[1], f[2]);
-    this.velocity = Math.hypot(this.cur.x - this.prev.x, this.cur.z - this.prev.z) / dt;
+    const moved = Math.hypot(this.cur.x - this.prev.x, this.cur.z - this.prev.z);
+    this.velocity = moved / dt;
+    this.speed3 = Math.hypot(moved, this.cur.y - this.prev.y) / dt;
+    if (this.mode === 'ground' && this.controller.grounded && this.ctx) {
+      const n = this.steps.advance(moved, this.style);
+      if (n > 0) {
+        this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
+        for (let i = 0; i < n; i++) {
+          this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul));
+          this.sfx(SURFACE_INFO[this.surface].step);
+        }
+      }
+    } else if (this.mode !== 'ground') {
+      this.steps.reset();
+    }
+  }
+
+  /** The gait state the animator should show for the current verb mode (null lets velocity decide). */
+  private verbState(): RatState | null {
+    switch (this.mode) {
+      case 'hang':
+      case 'mantle':
+      case 'climb':
+        return 'climb';
+      case 'squeeze':
+        return 'sneak';
+      case 'gnaw':
+        return 'gnaw';
+      case 'ground':
+        return this.carried && this.velocity > 0.06 ? 'carry' : null;
+      default:
+        return null;
+    }
   }
 
   /** Per render frame. `alpha` is the fraction of the next step already elapsed. Returns the interpolated feet position. */
@@ -115,15 +614,22 @@ export class PlayerSystem {
     this.tmp.lerpVectors(this.prev, this.cur, Math.min(1, Math.max(0, alpha)));
     this.object.position.copy(this.tmp);
     this.object.rotation.y = this.facing;
+    const driven = this.mode === 'climb' || this.mode === 'squeeze' || this.mode === 'hang' || this.mode === 'mantle';
+    // Flatten while squeezing, tilt the body onto the wall while climbing.
+    const dtv = animDt > 0 ? animDt : 1 / 60;
+    this.flatten += ((this.mode === 'squeeze' ? 1 : 0) - this.flatten) * (1 - Math.exp(-14 * dtv));
+    this.tilt += ((this.mode === 'climb' || this.mode === 'hang' || this.mode === 'mantle' ? 1 : 0) - this.tilt) * (1 - Math.exp(-10 * dtv));
+    this.model.object.scale.set(1 + 0.12 * this.flatten, 1 - (1 - SQUEEZE.flatten) * this.flatten, 1);
+    this.object.rotation.x = 0;
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.animator.update(animDt, {
-        speed: this.velocity,
+        speed: driven ? this.speed3 : this.velocity,
         sneak: this.sneaking,
         sprint: this.sprinting,
-        airborne: !this.controller.grounded,
+        airborne: !this.controller.grounded && this.mode === 'air',
         turn: this.turnRate,
-        forced: this.forcedState,
+        forced: this.forcedState ?? this.verbState(),
       });
     }
     return this.tmp;
@@ -131,13 +637,19 @@ export class PlayerSystem {
 
   /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
   updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, dt: number): CameraFrameState {
-    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting });
+    // Inside a squeeze gap the rig drops its pivot to the flattened body and levels the arm.
+    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten });
     this.rig.applyTo(camera);
     return st;
   }
 
   /** Respawn or checkpoint: moves the rat and its camera without interpolation. */
   place(feet: [number, number, number], yaw: number): void {
+    if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
+    if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
+    this.mode = 'ground';
+    this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
+    this.kick = [0, 0];
     this.controller.setFeet(...feet);
     this.cur.set(...feet);
     this.prev.copy(this.cur);
@@ -149,7 +661,26 @@ export class PlayerSystem {
 
   snapshot(): PlayerSnapshot {
     const f = this.controller.feetPosition();
-    return { pos: f, yaw: this.facing, grounded: this.controller.grounded, ratState: this.animator.state };
+    return {
+      pos: f,
+      yaw: this.facing,
+      grounded: this.controller.grounded,
+      ratState: this.animator.state,
+      mode: this.mode,
+      stamina: this.stamina.value,
+      exhausted: this.stamina.exhausted || !canSprint(this.stamina),
+      carrying: this.carried?.spec.id ?? null,
+      carryingBulky: this.carried?.spec.carry?.bulky === true,
+      squeakCooldown: this.squeakCooldown,
+      focus: this.focusId,
+    };
+  }
+
+  /** Gnaw progress per gnawable id (0 to 1), for debug and the HUD. */
+  gnawAmounts(): Record<string, number> {
+    const o: Record<string, number> = {};
+    for (const [id, p] of this.gnawProgress) o[id] = p.amount;
+    return o;
   }
 
   dispose(): void {

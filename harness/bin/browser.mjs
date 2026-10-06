@@ -145,6 +145,26 @@ export async function runStep(ctx, step) {
     if (step.ms) { await page.waitForTimeout(step.ms); await debugCall(page, 'input', [step.input, 0]); }
     return r;
   }
+  if (step.script) {
+    // Page-side script (harness/verify/scripts/*.js): the body of an async function that uses window.__nezumi only and
+    // returns {ok, reason?, log?}. It may call `await window.__shot(name)` to take a screenshot mid-run.
+    try {
+      if (!ctx.shotExposed) {
+        await page.exposeFunction('__shot', async (name) => { await runStep(ctx, { shot: String(name) }); return true; });
+        ctx.shotExposed = true;
+      }
+      const src = fs.readFileSync(path.resolve(ROOT, step.script), 'utf8');
+      const limit = step.timeout || 180000;
+      let handle;
+      const timer = new Promise((r) => { handle = setTimeout(() => r({ ok: false, reason: `script timed out after ${limit} ms` }), limit); });
+      const run = page.evaluate(`(async () => {\n${src}\n})()`).catch((e) => ({ ok: false, reason: String(e.message || e).split('\n')[0] }));
+      const v = await Promise.race([run, timer]);
+      clearTimeout(handle);
+      ctx.scriptResult = v;
+      if (!v || v.ok !== true) return { ok: false, error: `script ${step.script}: ${(v && v.reason) || 'returned no ok'}`, value: v };
+      return { ok: true, value: v };
+    } catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
+  }
   if (step.click) { await page.mouse.click(step.click[0], step.click[1]); return { ok: true }; }
   if (step.perf) { const r = await debugCall(page, 'perf', [step.perf], step.perf + 30000); if (r.ok) ctx.perf = r.value; return r; }
   if (step.shot) {

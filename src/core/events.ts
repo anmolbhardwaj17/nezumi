@@ -1,3 +1,10 @@
+import type { SfxId } from '../assets/ids.generated';
+
+export type Vec3Tuple = [number, number, number];
+
+/** What made a noise. The AI (P2) picks reactions by kind. */
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact';
+
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {
   'scene:change': { scene: string; from: string };
@@ -5,6 +12,27 @@ export interface GameEvents {
   'timescale:change': { timeScale: number };
   /** Mission runtime events (objective_complete, detected, checkpoint, fail, complete). Used by the debug API. */
   'mission:event': { type: string; data?: unknown };
+  /**
+   * Something the player or a prop did that AI can hear. `radius` is the hearing distance in meters before ambient
+   * masking; `lure` marks a deliberate squeak the player uses to pull attention to `pos`.
+   */
+  'noise:emit': { kind: NoiseKind; pos: Vec3Tuple; radius: number; surface?: string; lure?: boolean; source?: string };
+  /** Sound request for the future AudioBus. `loop` start/stop is used by gnaw and climb. No playback exists yet. */
+  'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop' };
+  /** Player verb state machine transition (see actors/player/playerMode.ts). */
+  'player:mode': { from: string; to: string; reason: string };
+  /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
+  'player:blocked': { verb: string; reason: string };
+  /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */
+  'interact:focus': { id: string | null; prompt: string | null };
+  'interact:use': { id: string; kind: string };
+  'item:pickup': { id: string; itemId?: string; bulky: boolean };
+  'item:drop': { id: string; pos: Vec3Tuple };
+  'item:deliver': { id: string; at: string };
+  'gnaw:progress': { id: string; progress: number };
+  'gnaw:done': { id: string };
+  /** Stamina ran out (sprint is locked until it recovers) or recovered. The HUD arc reads `PlayerSnapshot.stamina` every frame. */
+  'stamina:exhausted': { exhausted: boolean };
 }
 
 type Handler<T> = (payload: T) => void;

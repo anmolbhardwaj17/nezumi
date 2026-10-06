@@ -63,3 +63,12 @@ Why: Anmol saw it not change. It only counted priority-1 items, and those were a
 ## 2026-10-06: Art review checks game fit, not only the picture
 Decision: every approval records --fit ok|pending|mismatch. The art-reviewer checks each image where the game uses it (in-game shots with the existing build), compares wardrobe icons with the 3D cosmetics and portraits with the 3D character variants, adds builder tasks when the code should change to match good art, and updates waiting prompts to match the game. FIT RECHECK runs at each phase gate for items whose feature was not built yet. The dashboard warns before an upload whose shape does not match the card.
 Why: Anmol asked whether approved art is actually usable on his model and in the game. Four portraits had also landed on texture, key art and backdrop cards; Claude moved them to the right portrait cards (gonzo, karasu, denki, kobu).
+
+## 2026-10-06: Player verbs are one pure mode machine plus driven motion for climb, hang, mantle and squeeze
+`nextMode(mode, sense)` decides, the player system senses (rays, input) and executes. Free movement uses the kinematic controller with gravity; the climb, hang, mantle and squeeze modes drive the body along a path through `driveTo` and ignore collisions, because a rat that must pass a 6.5 cm gap or follow a wall plane is not a physics problem. Squeeze flattens the model (scale y 0.5) instead of swapping colliders, and the camera rig has a squeeze input. Carry is a flag, not a mode, so it composes with walking, jumping and climbing (but not gnawing or squeaking).
+
+## 2026-10-06: Noise and sound requests are bus events, not calls
+Every footstep, jump, land, gnaw pulse, knock, squeak, squeeze and drop emits `noise:emit` with a hearing radius (surface and move style based), and the matching sound id goes out as `sfx:play`. P2 AI subscribes to `noise:emit`, the AudioBus subscribes to `sfx:play`. A squeak carries `lure: true` so guards can tell it from an accident.
+
+## 2026-10-06: The test course proof is a page-side script using debug.input only
+`harness/verify/scripts/test_course.js` follows the VERIFY.md anti-cheat rules (no respawn, no camera hacks, no teleports) and asserts ten ordered checkpoints and the verb events. The P1-010 autopilot DSL can reuse its helpers (`goto`, `until`, `press`). Region trigger zones emit `mission:event` checkpoint events, which is the same event the mission runtime will use.

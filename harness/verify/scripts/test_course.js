@@ -1,0 +1,262 @@
+// Scripted run of the test_course region (P1-004). Page-side: the body of an async function.
+// Rules (VERIFY.md autopilot): it drives the game ONLY through window.__nezumi.debug.input and reads state and events.
+// No respawn, no camera hacks, no teleports. It asserts progress through the course checkpoints and the verb events.
+// Returns { ok, reason?, log[], checkpoints[] }.
+const D = window.__nezumi.debug;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const note = (s) => log.push(`${(performance.now() / 1000).toFixed(1)}s ${s}`);
+const SCALE = 2; // sim speed (allowed: up to 4)
+const player = () => D.state().player;
+const pos = () => player().pos;
+const info = () => D.region('playerInfo');
+const events = () => D.events();
+const fail = (reason) => ({ ok: false, reason, log, checkpoints: checkpoints() });
+const checkpoints = () => events().filter((e) => e.type === 'mission:event' && e.data && e.data.type === 'checkpoint').map((e) => e.data.data.id);
+const hasCp = (id) => checkpoints().includes(id);
+
+// The camera yaw never changes in this run (no look input), so world directions map to the move axis once.
+const yaw = D.region('cameraInfo').yaw;
+const FWD = [Math.sin(yaw), Math.cos(yaw)];
+const RIGHT = [-Math.cos(yaw), Math.sin(yaw)];
+const move = (dx, dz) => {
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-6) return D.input('move', [0, 0]);
+  const wx = dx / len;
+  const wz = dz / len;
+  D.input('move', [wx * RIGHT[0] + wz * RIGHT[1], wx * FWD[0] + wz * FWD[1]]);
+};
+const stop = () => D.input('move', [0, 0]);
+const press = async (action, ms = 80) => {
+  D.input(action, true);
+  await sleep(ms);
+  D.input(action, false);
+  await sleep(40);
+};
+const until = async (what, fn, timeoutMs = 12000, every = 25) => {
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeoutMs) {
+    const v = fn();
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`timeout waiting for ${what} (pos ${JSON.stringify(pos().map((n) => +n.toFixed(3)))}, mode ${player().mode})`);
+};
+const shot = async (name) => {
+  if (typeof window.__shot !== 'function') return;
+  D.timeScale(0.25);
+  await sleep(120);
+  await window.__shot(name);
+  D.timeScale(SCALE);
+};
+
+// Walks to (x, z) in the world plane. `slow` sneaks for the last 0.2 m so the stop is precise.
+const goto = async (x, z, o = {}) => {
+  const tol = o.tol ?? 0.05;
+  const t0 = performance.now();
+  for (;;) {
+    const p = pos();
+    const dx = x - p[0];
+    const dz = z - p[2];
+    const d = Math.hypot(dx, dz);
+    if (d <= tol) break;
+    if (performance.now() - t0 > (o.timeout ?? 20000)) throw new Error(`goto (${x}, ${z}) timed out at ${JSON.stringify(p.map((n) => +n.toFixed(3)))} mode ${player().mode}`);
+    D.input('sneak', !!o.sneak || (!!o.slow && d < 0.2));
+    D.input('sprint', !!o.sprint && d > 0.15);
+    move(dx, dz);
+    await sleep(20);
+  }
+  stop();
+  D.input('sneak', false);
+  D.input('sprint', false);
+  await sleep(o.settle ?? 120);
+};
+
+const stepRadii = (from, to) => events().slice(from, to).filter((e) => e.type === 'noise:emit' && e.data.kind === 'step').map((e) => e.data.radius);
+const avg = (a) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
+const modes = () => events().filter((e) => e.type === 'player:mode').map((e) => `${e.data.from}>${e.data.to}:${e.data.reason}`);
+
+try {
+  D.timeScale(SCALE);
+  await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 8000);
+  if (D.state().region !== 'test_course') return fail('region is not test_course');
+  note('start');
+
+  // ---- 1. Sneak, walk, sprint: noise radius rises, stamina drains.
+  let e0 = events().length;
+  await goto(0, 0.5, { sneak: true, tol: 0.06, settle: 0 });
+  const sneakR = avg(stepRadii(e0, events().length));
+  e0 = events().length;
+  await goto(0, 1.0, { tol: 0.08, settle: 0 });
+  const walkR = avg(stepRadii(e0, events().length));
+  e0 = events().length;
+  D.input('sprint', true);
+  await goto(0, 2.45, { sprint: true, tol: 0.12, settle: 0 });
+  const sprintR = avg(stepRadii(e0, events().length));
+  const staminaAfter = player().stamina;
+  D.input('sprint', false);
+  note(`step radius sneak ${sneakR.toFixed(2)} walk ${walkR.toFixed(2)} sprint ${sprintR.toFixed(2)}, stamina ${staminaAfter.toFixed(2)}`);
+  if (!(sneakR > 0 && sneakR < walkR && walkR < sprintR)) return fail(`noise radius should rise sneak < walk < sprint: ${sneakR} ${walkR} ${sprintR}`);
+  if (!(staminaAfter < 0.95)) return fail(`sprint did not drain stamina (${staminaAfter})`);
+  await until('cp_sprint', () => hasCp('cp_sprint'), 3000);
+
+  // ---- 2. Hop over the 6 cm book with a running jump.
+  await goto(0, 2.5, { tol: 0.04 });
+  const hopStart = modes().length;
+  D.input('sprint', true);
+  move(0, 1);
+  await press('jump', 50);
+  await until('landed past the book', () => player().mode === 'ground' && pos()[2] > 3.1, 3000);
+  if (!modes().slice(hopStart).some((m) => m === 'ground>air:jump')) return fail('the hop did not go through the jump mode');
+  D.input('sprint', false);
+  stop();
+  await until('cp_hop', () => hasCp('cp_hop'), 2000);
+  note('hop ok');
+
+  // ---- 3. Jump at the 22 cm crate, grab the ledge, mantle up.
+  await goto(0, 3.42, { tol: 0.03 });
+  move(0, 1);
+  await sleep(150);
+  await press('jump', 60);
+  await until('hang', () => player().mode === 'hang', 1500, 10);
+  await shot('course_hang');
+  move(0, 1);
+  await until('on top of the crate', () => player().mode === 'ground' && pos()[1] > 0.2, 3000);
+  stop();
+  const m1 = modes();
+  if (!m1.some((m) => m.endsWith('grab_ledge')) || !m1.some((m) => m.endsWith('pull_up'))) return fail(`ledge verbs missing: ${m1.join(' ')}`);
+  await until('cp_ledge', () => hasCp('cp_ledge'), 2000);
+  note('ledge ok');
+
+  // ---- 4. Push the can off the far edge (knock noise).
+  e0 = events().length;
+  await goto(0, 4.45, { tol: 0.1, timeout: 15000 });
+  await until('knock noise', () => events().slice(e0).some((e) => e.type === 'noise:emit' && e.data.kind === 'knock'), 6000);
+  const knock = events().slice(e0).find((e) => e.type === 'noise:emit' && e.data.kind === 'knock');
+  note(`knock radius ${knock.data.radius.toFixed(2)} from ${knock.data.source}`);
+  await until('back on the floor', () => player().mode === 'ground' && pos()[1] < 0.01, 4000);
+  stop();
+
+  // ---- 5. Climb the burlap strip on the shelf, mantle, walk off the far end.
+  await goto(0, 4.8, { tol: 0.02, slow: true });
+  move(0, 1);
+  await until('climb', () => player().mode === 'climb', 3000);
+  await sleep(500);
+  await shot('course_climb');
+  await until('mantle over the top', () => player().mode === 'mantle', 6000);
+  await shot('course_mantle');
+  await until('on the shelf', () => player().mode === 'ground' && pos()[1] > 0.55, 3000);
+  await until('cp_climb', () => hasCp('cp_climb'), 2000);
+  e0 = events().length;
+  await goto(0, 5.85, { tol: 0.1, timeout: 8000 });
+  await until('down on the floor', () => player().mode === 'ground' && pos()[1] < 0.01, 4000);
+  stop();
+  const landed = events().slice(e0).find((e) => e.type === 'noise:emit' && e.data.kind === 'land');
+  if (!landed) return fail('no landing noise after dropping off the shelf');
+  note(`climb ok, landing radius ${landed.data.radius.toFixed(2)}`);
+
+  // ---- 6. Gnaw the rope: noise pulses, then the gate drops.
+  await goto(0, 6.2, { tol: 0.03, slow: true });
+  e0 = events().length;
+  D.input('gnaw', true);
+  await until('gnaw mode', () => player().mode === 'gnaw', 2000);
+  await shot('course_gnaw');
+  await until('rope chewed through', () => events().some((e) => e.type === 'gnaw:done'), 8000);
+  D.input('gnaw', false);
+  const pulses = events().slice(e0).filter((e) => e.type === 'noise:emit' && e.data.kind === 'gnaw').length;
+  if (pulses < 3) return fail(`expected gnaw noise pulses, saw ${pulses}`);
+  await until('gate open', () => D.region('courseState').gateOpen === true, 2000);
+  note(`gnaw ok, ${pulses} pulses`);
+  await goto(0, 6.5, { tol: 0.06 });
+  await until('cp_gnaw', () => hasCp('cp_gnaw'), 2000);
+
+  // ---- 7. Carry the bulky matchbox to the squeeze gap: refused. Drop it.
+  await goto(0.3, 6.5, { tol: 0.03, slow: true });
+  await until('matchbox in reach', () => player().focus === 'matchbox', 2000);
+  await press('interact');
+  await until('carrying the matchbox', () => player().carrying === 'matchbox' && player().carryingBulky === true, 2000);
+  await goto(0, 6.92, { tol: 0.03, slow: true });
+  e0 = events().length;
+  move(0, 1);
+  await until('squeeze refused', () => events().slice(e0).some((e) => e.type === 'player:blocked' && e.data.verb === 'squeeze' && e.data.reason === 'bulky'), 3000);
+  await sleep(400);
+  stop();
+  if (player().mode !== 'ground' || pos()[2] > 7.0) return fail(`bulky carry squeezed through (mode ${player().mode}, z ${pos()[2]})`);
+  note('bulky squeeze refused');
+  await goto(0.3, 6.65, { tol: 0.04 });
+  await press('interact');
+  await until('matchbox dropped', () => player().carrying === null, 2000);
+
+  // ---- 8. Squeeze through the 4.5 cm gap under the door.
+  await goto(0, 6.9, { tol: 0.03, slow: true });
+  move(0, 1);
+  await until('squeeze', () => player().mode === 'squeeze', 3000);
+  await sleep(250);
+  await shot('course_squeeze');
+  await until('through the gap', () => player().mode === 'ground' && pos()[2] > 7.25, 5000);
+  stop();
+  await goto(0, 7.5, { tol: 0.08 });
+  await until('cp_squeeze', () => hasCp('cp_squeeze'), 2000);
+  note('squeeze ok');
+
+  // ---- 9. Carry the message capsule to the delivery spot (interact twice), with a squeak refused while the mouth is full.
+  await goto(-0.2, 7.68, { tol: 0.03, slow: true });
+  await until('capsule in reach', () => player().focus === 'capsule', 2000);
+  await press('interact');
+  await until('carrying the capsule', () => player().carrying === 'capsule' && player().carryingBulky === false, 2000);
+  e0 = events().length;
+  await press('squeak');
+  await until('squeak refused with a full mouth', () => events().slice(e0).some((e) => e.type === 'player:blocked' && e.data.verb === 'squeak' && e.data.reason === 'mouth_full'), 1500);
+  let sawCarryPose = false;
+  const walkTo = (async () => goto(0, 8.74, { tol: 0.05, timeout: 12000 }))();
+  let shotCarry = false;
+  while (!(await Promise.race([walkTo.then(() => true), sleep(100).then(() => false)]))) {
+    if (player().ratState === 'carry') {
+      sawCarryPose = true;
+      if (!shotCarry && pos()[2] > 8.0) {
+        shotCarry = true;
+        await shot('course_carry');
+      }
+    }
+  }
+  if (!sawCarryPose) return fail('the rat never showed the carry pose while carrying');
+  await until('delivery spot in reach', () => player().focus === 'deliver_spot', 2000);
+  await press('interact');
+  await until('delivered', () => events().some((e) => e.type === 'item:deliver'), 2000);
+  await until('cp_deliver', () => hasCp('cp_deliver'), 2000);
+  if (player().carrying !== null) return fail('still carrying after delivery');
+  note('carry and deliver ok');
+
+  // ---- 10. Squeak lure: one noise event, then the cooldown refuses the second.
+  e0 = events().length;
+  await press('squeak');
+  await press('squeak');
+  await sleep(200);
+  const squeaks = events().slice(e0).filter((e) => e.type === 'noise:emit' && e.data.kind === 'squeak');
+  const refused = events().slice(e0).filter((e) => e.type === 'player:blocked' && e.data.verb === 'squeak' && e.data.reason === 'cooldown');
+  if (squeaks.length !== 1 || !squeaks[0].data.lure || refused.length < 1) return fail(`squeak lure: ${squeaks.length} noise events, ${refused.length} cooldown refusals`);
+  note(`squeak radius ${squeaks[0].data.radius}`);
+
+  // ---- 11. Pull the lever, walk through the finish gate.
+  await goto(0.4, 9.45, { tol: 0.03, slow: true });
+  await until('lever in reach', () => player().focus === 'lever', 2000);
+  await press('interact');
+  await until('lever pulled', () => D.region('courseState').leverPulled === true, 2000);
+  await sleep(900);
+  await goto(0, 10.2, { tol: 0.1 });
+  await goto(0, 11.0, { tol: 0.1, timeout: 8000 });
+  await until('cp_finish', () => hasCp('cp_finish'), 2000);
+  await shot('course_finish');
+
+  const order = ['cp_sprint', 'cp_hop', 'cp_ledge', 'cp_climb', 'cp_gate', 'cp_gnaw', 'cp_squeeze', 'cp_deliver', 'cp_lever', 'cp_finish'];
+  const got = checkpoints();
+  if (JSON.stringify(got) !== JSON.stringify(order)) return fail(`checkpoints out of order: ${got.join(',')}`);
+  note('finish');
+  return { ok: true, log, checkpoints: got };
+} catch (e) {
+  return fail(String(e && e.message ? e.message : e));
+} finally {
+  for (const a of ['sprint', 'sneak', 'gnaw', 'jump', 'interact', 'squeak']) D.input(a, false);
+  D.input('move', [0, 0]);
+  D.timeScale(1);
+}

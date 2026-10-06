@@ -1,0 +1,295 @@
+import * as THREE from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { EventBus, type GameEvents } from '../../core/events';
+import { InputManager } from '../../core/input';
+import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
+import { initRapier } from '../../physics/rapier';
+import { PhysicsWorld } from '../../physics/world';
+import type { Climbable } from '../../systems/climb';
+import type { Gnawable } from '../../systems/gnaw';
+import type { Interactable } from '../../systems/interact';
+import { PropWorld, type PropSpec } from '../../systems/props';
+import type { SqueezeGap } from '../../systems/squeeze';
+import { PlayerSystem } from './player';
+import type { VerbContext } from './verbs';
+
+beforeAll(async () => {
+  await initRapier();
+});
+
+/**
+ * Headless integration of the player verbs: real Rapier, the real input layer (injected actions), the real player
+ * system. A small course along +z: floor, a 22 cm crate (ledge), a 60 cm shelf with a climbable face, a door with a gap.
+ */
+const floor = (): ColliderDesc => boxFromBounds([-1, -0.3, -1], [1, 0, 9], { tag: 'floor', surface: 'tile' });
+const crate = (): ColliderDesc => boxFromBounds([-1, 0, 1], [1, 0.22, 1.7], { tag: 'crate', surface: 'cardboard' });
+const shelf = (): ColliderDesc => boxFromBounds([-1, 0, 3], [1, 0.6, 3.6], { tag: 'shelf', surface: 'wood' });
+const doorLeft = (): ColliderDesc => boxFromBounds([-1, 0, 5], [-0.06, 1, 5.2], { tag: 'door' });
+const doorRight = (): ColliderDesc => boxFromBounds([0.06, 0, 5], [1, 1, 5.2], { tag: 'door' });
+const lintel = (): ColliderDesc => boxFromBounds([-0.06, 0.065, 5], [0.06, 1, 5.2], { tag: 'door' });
+
+const cloth: Climbable = { id: 'cloth', kind: 'cloth', base: [0, 0, 3], normal: [0, -1], halfWidth: 0.07, height: 0.6 };
+const gap: SqueezeGap = { id: 'gap', a: [0, 0, 4.96], b: [0, 0, 5.24], height: 0.065, width: 0.12 };
+
+interface Rig {
+  phys: PhysicsWorld;
+  input: InputManager;
+  bus: EventBus<GameEvents>;
+  player: PlayerSystem;
+  props: PropWorld;
+  events: Array<{ type: string; data: unknown }>;
+  tick(n: number): void;
+  modes(): string[];
+}
+
+function makeRig(opts: { statics?: ColliderDesc[]; start?: [number, number, number]; gnawables?: Gnawable[]; interactables?: Interactable[]; props?: PropSpec[] } = {}): Rig {
+  const phys = new PhysicsWorld();
+  phys.addStatics(opts.statics ?? [floor()]);
+  const input = new InputManager();
+  const bus = new EventBus<GameEvents>();
+  const events: Rig['events'] = [];
+  bus.onAny((type, data) => events.push({ type, data }));
+  const root = new THREE.Group();
+  const props = new PropWorld(phys, bus, root);
+  for (const p of opts.props ?? []) props.add(p);
+  const ctx: VerbContext = { bus, climbables: [cloth], squeezeGaps: [gap], gnawables: opts.gnawables ?? [], interactables: opts.interactables ?? [], props };
+  const player = new PlayerSystem(phys, input, opts.start ?? [0, 0, 0], 0, 'haru', ctx);
+  const rig: Rig = {
+    phys,
+    input,
+    bus,
+    player,
+    props,
+    events,
+    tick(n) {
+      for (let i = 0; i < n; i++) {
+        input.poll(1 / 60);
+        player.preStep(1 / 60);
+        phys.step(1 / 60);
+        props.step(1 / 60);
+        player.postStep(1 / 60);
+        input.endStep();
+      }
+    },
+    modes: () => events.filter((e) => e.type === 'player:mode').map((e) => `${(e.data as { to: string }).to}:${(e.data as { reason: string }).reason}`),
+  };
+  rig.tick(30); // settle on the floor
+  return rig;
+}
+
+const press = (r: Rig, action: 'jump' | 'interact' | 'squeak'): void => {
+  r.input.inject(action, true);
+  r.tick(2);
+  r.input.inject(action, false);
+  r.tick(2); // a release must reach a frame before the next press can register
+};
+
+describe('player verbs (headless, real physics)', () => {
+  it('jump into a ledge: grab, auto pull up, stand on top', () => {
+    const r = makeRig({ statics: [floor(), crate()], start: [0, 0, 0.9] });
+    r.input.inject('move', [0, 1]);
+    r.tick(20); // walk into the crate face
+    press(r, 'jump');
+    for (let i = 0; i < 90 && !r.modes().includes('ground:mantle_done'); i++) r.tick(1);
+    r.input.inject('move', [0, 0]);
+    r.tick(30);
+    expect(r.modes()).toEqual(expect.arrayContaining(['air:jump', 'hang:grab_ledge', 'mantle:pull_up', 'ground:mantle_done']));
+    const s = r.player.snapshot();
+    expect(s.mode).toBe('ground');
+    expect(s.pos[1]).toBeCloseTo(0.22, 2);
+    expect(s.pos[2]).toBeGreaterThan(1.0);
+  });
+
+  it('a 6 cm hop is just a jump (no grab)', () => {
+    const r = makeRig({ statics: [floor(), boxFromBounds([-1, 0, 1], [1, 0.06, 1.2])], start: [0, 0, 0.5] });
+    r.input.inject('sprint', true);
+    r.input.inject('move', [0, 1]);
+    r.tick(10);
+    press(r, 'jump');
+    r.tick(60);
+    expect(r.modes()).not.toContain('hang:grab_ledge');
+    expect(r.player.snapshot().pos[2]).toBeGreaterThan(1.25);
+  });
+
+  it('climbs a tagged surface, mantles over the top and stands on the shelf', () => {
+    const r = makeRig({ statics: [floor(), shelf()], start: [0, 0, 2.9] });
+    r.input.inject('move', [0, 1]);
+    for (let i = 0; i < 400 && !r.modes().includes('ground:mantle_done'); i++) r.tick(1);
+    const m = r.modes();
+    expect(m).toEqual(expect.arrayContaining(['climb:climb_start', 'mantle:climb_top', 'ground:mantle_done']));
+    r.input.inject('move', [0, 0]);
+    r.tick(20);
+    const s = r.player.snapshot();
+    expect(s.mode).toBe('ground');
+    expect(s.pos[1]).toBeCloseTo(0.6, 2);
+    expect(s.pos[2]).toBeGreaterThan(3.0);
+  });
+
+  it('jumping off the wall while climbing lets go', () => {
+    const r = makeRig({ statics: [floor(), shelf()], start: [0, 0, 2.9] });
+    r.input.inject('move', [0, 1]);
+    r.tick(60);
+    expect(r.player.snapshot().mode).toBe('climb');
+    press(r, 'jump');
+    r.tick(5);
+    expect(r.modes()).toContain('air:climb_jump');
+  });
+
+  it('does not climb untagged walls', () => {
+    const r = makeRig({ statics: [floor(), boxFromBounds([-1, 0, 3], [1, 0.6, 3.6])], start: [0.5, 0, 2.9] });
+    r.input.inject('move', [0, 1]);
+    r.tick(60);
+    expect(r.player.snapshot().mode).toBe('ground');
+  });
+
+  it('squeezes through a gap, flattened, and is refused when carrying a bulky item', () => {
+    const matchbox: PropSpec = {
+      id: 'matchbox',
+      shape: 'box',
+      half: [0.025, 0.0075, 0.0175],
+      pos: [0, 0.0075, 4.5],
+      mass: 0.02,
+      mesh: new THREE.Group(),
+      carry: { bulky: true },
+    };
+    const r = makeRig({ statics: [floor(), doorLeft(), doorRight(), lintel()], start: [0, 0, 4.4], props: [matchbox] });
+    // Pick up the bulky box, then push into the gap: refused.
+    press(r, 'interact');
+    expect(r.player.snapshot().carrying).toBe('matchbox');
+    r.input.inject('move', [0, 1]);
+    r.tick(60);
+    expect(r.events.some((e) => e.type === 'player:blocked' && (e.data as { reason: string }).reason === 'bulky')).toBe(true);
+    expect(r.player.snapshot().mode).toBe('ground');
+    expect(r.player.snapshot().pos[2]).toBeLessThan(5.0);
+    // Drop it behind (turn around), then squeeze.
+    r.input.inject('move', [0, 0]);
+    press(r, 'interact');
+    expect(r.player.snapshot().carrying).toBeNull();
+    r.input.inject('move', [0, 1]);
+    r.tick(20);
+    expect(r.player.snapshot().mode).toBe('squeeze');
+    r.tick(240);
+    expect(r.player.snapshot().mode).toBe('ground');
+    expect(r.player.snapshot().pos[2]).toBeGreaterThan(5.2);
+  });
+
+  it('gnaws a rope: noise pulses, progress events, onDone once, and not with a full mouth', () => {
+    let done = 0;
+    const rope: Gnawable = { id: 'rope', kind: 'rope', pos: [0, 0.05, 0.1], time: 1, onDone: () => done++ };
+    const r = makeRig({ gnawables: [rope], start: [0, 0, 0] });
+    r.input.inject('gnaw', true);
+    r.tick(20);
+    expect(r.player.snapshot().mode).toBe('gnaw');
+    r.tick(80);
+    r.input.inject('gnaw', false);
+    r.tick(5);
+    expect(done).toBe(1);
+    expect(r.events.filter((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'gnaw').length).toBeGreaterThanOrEqual(2);
+    expect(r.events.some((e) => e.type === 'gnaw:done')).toBe(true);
+    expect(r.player.snapshot().mode).toBe('ground');
+    expect(r.player.gnawAmounts()['rope']).toBe(1);
+  });
+
+  it('carries, drops and delivers; interact focus is announced', () => {
+    const capsule: PropSpec = { id: 'capsule', shape: 'box', half: [0.0165, 0.0055, 0.0055], pos: [0, 0.0055, 0.1], mass: 0.015, mesh: new THREE.Group(), carry: { bulky: false } };
+    let used = 0;
+    const spot: Interactable = { id: 'spot', kind: 'deliver', pos: [0, 0, 0.8], radius: 0.2, prompt: 'Deliver', acceptsCarry: true, use: () => used++ };
+    const r = makeRig({ props: [capsule], interactables: [spot], start: [0, 0, 0] });
+    expect(r.player.snapshot().focus).toBe('capsule');
+    press(r, 'interact');
+    expect(r.player.snapshot().carrying).toBe('capsule');
+    r.tick(5);
+    expect(r.player.snapshot().carrying).toBe('capsule');
+    // Walk to the delivery spot with the capsule in the mouth: the carry gait shows and speed is reduced.
+    r.input.inject('move', [0, 1]);
+    r.tick(30);
+    expect(r.player.snapshot().pos[2]).toBeLessThan(0.9 * 0.5 + 0.2);
+    r.input.inject('move', [0, 0]);
+    r.tick(60);
+    // Drop it with nothing in reach would put it down; here the spot is in reach so it is delivered.
+    r.input.inject('move', [0, 1]);
+    r.tick(40);
+    r.input.inject('move', [0, 0]);
+    r.tick(5);
+    expect(r.player.snapshot().focus).toBe('spot');
+    press(r, 'interact');
+    expect(r.events.some((e) => e.type === 'item:deliver')).toBe(true);
+    expect(used).toBe(1);
+    expect(r.player.snapshot().carrying).toBeNull();
+  });
+
+  it('drops a carried item when interact is pressed with nothing in reach', () => {
+    const capsule: PropSpec = { id: 'capsule', shape: 'box', half: [0.0165, 0.0055, 0.0055], pos: [0, 0.0055, 0.1], mass: 0.015, mesh: new THREE.Group(), carry: {} };
+    const r = makeRig({ props: [capsule] });
+    press(r, 'interact');
+    expect(r.player.snapshot().carrying).toBe('capsule');
+    press(r, 'interact');
+    r.tick(30);
+    expect(r.player.snapshot().carrying).toBeNull();
+    expect(r.events.some((e) => e.type === 'item:drop')).toBe(true);
+    const p = r.props.get('capsule');
+    expect(p?.carried).toBe(false);
+    expect(p?.body.translation().y).toBeLessThan(0.03);
+  });
+
+  it('squeak is a lure noise with a cooldown, and is refused with a full mouth', () => {
+    const r = makeRig();
+    press(r, 'squeak');
+    const first = r.events.filter((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'squeak');
+    expect(first).toHaveLength(1);
+    expect((first[0]?.data as { lure?: boolean }).lure).toBe(true);
+    press(r, 'squeak');
+    expect(r.events.filter((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'squeak')).toHaveLength(1);
+    expect(r.events.some((e) => e.type === 'player:blocked' && (e.data as { reason: string }).reason === 'cooldown')).toBe(true);
+    r.tick(120);
+    press(r, 'squeak');
+    expect(r.events.filter((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'squeak')).toHaveLength(2);
+  });
+
+  it('sprint drains stamina until exhausted, then falls back to walking speed', () => {
+    const r = makeRig({ statics: [{ ...floor(), half: [20, 0.15, 20], pos: [0, -0.15, 0] } as ColliderDesc] });
+    r.input.inject('sprint', true);
+    r.input.inject('move', [0, 1]);
+    r.tick(60);
+    expect(r.player.snapshot().stamina).toBeLessThan(0.85);
+    const before = r.player.snapshot().pos[2];
+    r.tick(60);
+    const sprintSpeed = r.player.snapshot().pos[2] - before;
+    expect(sprintSpeed).toBeGreaterThan(1.6);
+    r.tick(300);
+    expect(r.player.snapshot().exhausted).toBe(true);
+    const b2 = r.player.snapshot().pos[2];
+    r.tick(60);
+    expect(r.player.snapshot().pos[2] - b2).toBeLessThan(1.0);
+  });
+
+  it('footsteps follow the surface: cardboard is quieter than tile, sneak quieter than walk', () => {
+    const radii = (statics: ColliderDesc[], sneak: boolean): number => {
+      const r = makeRig({ statics, start: [0, 0, 0] });
+      r.input.inject('sneak', sneak);
+      r.input.inject('move', [0, 1]);
+      r.tick(60);
+      const steps = r.events.filter((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'step').map((e) => (e.data as { radius: number }).radius);
+      expect(steps.length).toBeGreaterThan(0);
+      return steps.reduce((a, b) => a + b, 0) / steps.length;
+    };
+    const tile = radii([floor()], false);
+    const card = radii([boxFromBounds([-1, -0.3, -1], [1, 0, 9], { surface: 'cardboard' })], false);
+    const sneak = radii([floor()], true);
+    expect(card).toBeLessThan(tile * 0.5);
+    expect(sneak).toBeLessThan(tile * 0.5);
+  });
+
+  it('a pushed can that falls off a ledge makes a knock noise', () => {
+    const can: PropSpec = { id: 'can', shape: 'cylinder', half: [0.03, 0.04, 0.03], pos: [0, 0.22 + 0.042, 1.45], mass: 0.05, mesh: new THREE.Group() };
+    const r = makeRig({ statics: [floor(), crate()], start: [0, 0.22, 1.2], props: [can] });
+    r.player.controller.setFeet(0, 0.22, 1.2);
+    r.tick(20);
+    r.input.inject('move', [0, 1]);
+    r.tick(120);
+    const knock = r.events.find((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'knock');
+    expect(knock).toBeDefined();
+    expect((knock?.data as { radius: number }).radius).toBeGreaterThan(1.5);
+    expect(r.props.get('can')?.body.translation().y).toBeLessThan(0.1);
+  });
+});

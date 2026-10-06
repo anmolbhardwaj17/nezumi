@@ -1,5 +1,5 @@
 {
- "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}. Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium).",
+ "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}, {script: 'harness/verify/scripts/x.js', timeout: ms} (page-side async function body that uses window.__nezumi only and returns {ok, reason, log, checkpoints}; it may call await window.__shot(name); the verify report keeps its result under scenarios.<name>.script). Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium).",
  "scenarios": [
   {
    "name": "title",
@@ -1283,6 +1283,80 @@
     },
     {
      "shot": "camera_settings"
+    }
+   ]
+  },
+  {
+   "name": "test_course_run",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_course",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "shot": "test_course_start"
+    },
+    {
+     "script": "harness/verify/scripts/test_course.js",
+     "timeout": 120000
+    },
+    {
+     "shot": "test_course_end"
+    }
+   ]
+  },
+  {
+   "name": "test_course_verbs",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_course",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/test_course_shots.js",
+     "timeout": 90000
     }
    ]
   }

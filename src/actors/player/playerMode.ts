@@ -1,0 +1,120 @@
+/**
+ * Player verb state machine. Pure: `nextMode(mode, sense)` returns the next mode and why, from a flat set of facts the
+ * player system senses each fixed step (physics queries, input). All geometry lives elsewhere; this file only decides.
+ *
+ * Modes:
+ *  - ground:  walking, sneaking, sprinting, standing (carry is a flag, not a mode)
+ *  - air:     jumping or falling
+ *  - hang:    holding a ledge by the forepaws after a jump
+ *  - mantle:  pulling up over a ledge or the top of a climbable (timed)
+ *  - climb:   on a tagged climbable surface
+ *  - squeeze: moving through a tagged gap (flattened, driven along the gap)
+ *  - gnaw:    sat up, chewing a gnawable (held)
+ */
+export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw';
+
+export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw'];
+
+export interface ModeSense {
+  /** Standing on something (with coyote time already folded in by the caller). */
+  grounded: boolean;
+  jumpPressed: boolean;
+  gnawHeld: boolean;
+  /** A gnawable is within reach and not yet chewed through. */
+  gnawTarget: boolean;
+  /** The mouth is full, so no gnawing. */
+  carrying: boolean;
+  /** A squeeze gap mouth is right here, the rat is pushing into it, and the rat fits (not a bulky carry, not too big). */
+  squeezeEntry: boolean;
+  /** A climbable is within reach and the rat is pushing into it. */
+  climbEntry: boolean;
+  /** Airborne with a ledge in the hands' reach and pushing toward it. */
+  ledge: boolean;
+  /** hang: the player wants up (jump or forward held a moment). */
+  hangPull: boolean;
+  /** hang: the player lets go (back or sneak). */
+  hangDrop: boolean;
+  mantleDone: boolean;
+  /** climb: at the top edge and pushing up. */
+  climbTop: boolean;
+  /** climb: at the bottom and pushing down. */
+  climbBottom: boolean;
+  squeezeDone: boolean;
+}
+
+export type ModeReason =
+  | 'stay'
+  | 'jump'
+  | 'fall'
+  | 'land'
+  | 'grab_ledge'
+  | 'pull_up'
+  | 'let_go'
+  | 'mantle_done'
+  | 'climb_start'
+  | 'climb_top'
+  | 'climb_bottom'
+  | 'climb_jump'
+  | 'squeeze_in'
+  | 'squeeze_out'
+  | 'gnaw_start'
+  | 'gnaw_end';
+
+export interface ModeResult {
+  mode: PlayerMode;
+  reason: ModeReason;
+}
+
+export const noSense = (): ModeSense => ({
+  grounded: false,
+  jumpPressed: false,
+  gnawHeld: false,
+  gnawTarget: false,
+  carrying: false,
+  squeezeEntry: false,
+  climbEntry: false,
+  ledge: false,
+  hangPull: false,
+  hangDrop: false,
+  mantleDone: false,
+  climbTop: false,
+  climbBottom: false,
+  squeezeDone: false,
+});
+
+const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason });
+
+/** One decision. Priorities inside a mode are the order of the `if`s. */
+export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
+  switch (mode) {
+    case 'ground':
+      if (s.grounded && s.gnawHeld && s.gnawTarget && !s.carrying) return to('gnaw', 'gnaw_start');
+      if (s.grounded && s.squeezeEntry) return to('squeeze', 'squeeze_in');
+      if (s.climbEntry) return to('climb', 'climb_start');
+      if (s.grounded && s.jumpPressed) return to('air', 'jump');
+      if (!s.grounded) return to('air', 'fall');
+      return to('ground', 'stay');
+    case 'air':
+      if (s.climbEntry) return to('climb', 'climb_start');
+      if (s.ledge) return to('hang', 'grab_ledge');
+      if (s.grounded) return to('ground', 'land');
+      return to('air', 'stay');
+    case 'hang':
+      if (s.hangPull) return to('mantle', 'pull_up');
+      if (s.hangDrop) return to('air', 'let_go');
+      return to('hang', 'stay');
+    case 'mantle':
+      return s.mantleDone ? to('ground', 'mantle_done') : to('mantle', 'stay');
+    case 'climb':
+      if (s.jumpPressed) return to('air', 'climb_jump');
+      if (s.climbTop) return to('mantle', 'climb_top');
+      if (s.climbBottom) return to('ground', 'climb_bottom');
+      return to('climb', 'stay');
+    case 'squeeze':
+      return s.squeezeDone ? to('ground', 'squeeze_out') : to('squeeze', 'stay');
+    case 'gnaw':
+      if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
+      if (!s.grounded) return to('air', 'fall');
+      return to('gnaw', 'stay');
+  }
+}

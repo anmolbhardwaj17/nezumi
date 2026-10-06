@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { actionRadius, isSurface, knockRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, SURFACES } from './noise';
+
+describe('noise model', () => {
+  it('sneak is much quieter than walk, and sprint louder', () => {
+    expect(stepRadius('tile', 'sneak')).toBeLessThan(stepRadius('tile', 'walk') * 0.4);
+    expect(stepRadius('tile', 'sprint')).toBeGreaterThan(stepRadius('tile', 'walk') * 1.5);
+  });
+
+  it('tile and metal are loud, cloth and cardboard quiet', () => {
+    expect(stepRadius('metal', 'walk')).toBeGreaterThan(stepRadius('tile', 'walk'));
+    expect(stepRadius('cloth', 'walk')).toBeLessThan(stepRadius('tile', 'walk') * 0.5);
+    expect(stepRadius('cardboard', 'walk')).toBeLessThan(stepRadius('tile', 'walk') * 0.5);
+  });
+
+  it('a dish buff multiplier scales the radius', () => {
+    expect(stepRadius('tile', 'walk', 0.7)).toBeCloseTo(stepRadius('tile', 'walk') * 0.7);
+  });
+
+  it('landing noise grows with fall speed', () => {
+    expect(landRadius('tile', 3)).toBeGreaterThan(landRadius('tile', 0.5));
+    expect(landRadius('tile', -2)).toBe(landRadius('tile', 0));
+  });
+
+  it('a squeak ignores the surface; a knock grows with impact speed', () => {
+    expect(actionRadius('squeak', 'cloth')).toBe(actionRadius('squeak', 'metal'));
+    expect(knockRadius(2)).toBeGreaterThan(knockRadius(0.5));
+  });
+
+  it('every surface has a step sound id and isSurface agrees', () => {
+    for (const s of SURFACES) {
+      expect(SURFACE_INFO[s].step).toMatch(/^sfx_rat_step_/);
+      expect(isSurface(s)).toBe(true);
+    }
+    expect(isSurface('lava')).toBe(false);
+  });
+
+  it('step cadence follows distance and keeps the remainder', () => {
+    const c = new StepCounter();
+    let n = 0;
+    for (let i = 0; i < 60; i++) n += c.advance(0.9 / 60, 'walk'); // one second of walking
+    expect(n).toBe(4); // 0.9 m / 0.22 m
+    expect(c.advance(0.001, 'walk')).toBe(0);
+  });
+});

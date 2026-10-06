@@ -4,6 +4,12 @@ import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionVariant, ResolvedLook } from '../render/look';
 import type { ColliderDesc } from '../physics/colliders';
+import type { EventBus, GameEvents } from '../core/events';
+import type { Climbable } from '../systems/climb';
+import type { Gnawable } from '../systems/gnaw';
+import type { Interactable } from '../systems/interact';
+import type { PropSpec } from '../systems/props';
+import type { SqueezeGap } from '../systems/squeeze';
 
 export type { RegionVariant } from '../render/look';
 
@@ -14,6 +20,20 @@ export interface CameraPose {
 
 export interface BuildContext {
   quality: QualityPreset;
+}
+
+/** An axis aligned trigger box. Entering it once emits `mission:event` type `checkpoint` with `{id}`. */
+export interface CheckpointZone {
+  id: string;
+  min: [number, number, number];
+  max: [number, number, number];
+}
+
+/** What the runtime hands a region once its physics world exists (so gates can open and levers can act). */
+export interface RegionPhysicsApi {
+  bus: EventBus<GameEvents>;
+  /** Removes every static collider with this tag; returns how many. */
+  removeStatics(tag: string): number;
 }
 
 /**
@@ -33,6 +53,15 @@ export interface BuiltRegion {
   shadow: ShadowBounds;
   /** Ground height for rain splashes. */
   groundY: number;
+  /** Tagged climbable surfaces, squeeze gaps, gnawables, fixed interactables (levers, delivery spots) and loose props. */
+  climbables?: Climbable[];
+  squeezeGaps?: SqueezeGap[];
+  gnawables?: Gnawable[];
+  interactables?: Interactable[];
+  props?: PropSpec[];
+  checkpoints?: CheckpointZone[];
+  /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
+  onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */
   cameraRig?(camera: THREE.PerspectiveCamera, simTime: number): boolean;
   /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */

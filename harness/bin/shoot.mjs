@@ -21,6 +21,7 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
   Order: --region, --mission, --keys (then waits up to 10 s for state().scene to change if it will, e.g. Enter on the title),
          --camera, --hud, --eval, --wait, --input. So "--keys Enter --camera 'x,y,z;tx,ty,tz'" shoots the test scene from that pose.
   --eval "<js expression>"                     run in the page (repeatable by separating with ';;')
+  --script harness/verify/scripts/x.js         run a page-side script file (async function body, returns {ok, reason, log}); it may call await window.__shot(name)
   --frames 4 --every 500  take a sequence of shots (animation checks)
   --out name              file name (default shot_<time>) -> harness/reports/shots/<name>.png
   --size 1280x720 | --headed
@@ -77,6 +78,10 @@ async function main() {
         await step({ call: 'setCamera', args: [pose] });
       }
       if (args.hud === 'off') await step({ call: 'hud', args: [false] });
+      if (args.script) {
+        const r = await step({ script: String(args.script), timeout: Number(args.scriptTimeout || 180000) });
+        console.log(`script ${args.script}: ${r.ok ? 'ok' : 'FAIL ' + r.error}${r.value && r.value.log ? '\n' + r.value.log.join('\n') : ''}`);
+      }
       if (args.eval) for (const e of String(args.eval).split(';;')) await step({ eval: e });
       await page.waitForTimeout(Number(args.wait || 1200));
       if (args.input) for (const tok of String(args.input).split(/\s+/).filter(Boolean)) {

@@ -86,6 +86,35 @@ describe('rat character controller (real Rapier)', () => {
     expect(rat.grounded).toBe(true);
   });
 
+  it('a jump pressed against a wall keeps its full height (wall sliding must not zero vy)', () => {
+    const phys = new PhysicsWorld();
+    phys.addStatics([floor(), boxFromBounds([0.5, 0, -1], [4, 0.5, 1])]);
+    const rat = phys.createRat([0.4, 0, 0]);
+    for (let i = 0; i < 20; i++) {
+      rat.step(FIXED_DT, 0, 0);
+      phys.step();
+    }
+    expect(rat.jump(1.9)).toBe(true);
+    let peak = 0;
+    for (let i = 0; i < 40; i++) {
+      rat.step(FIXED_DT, 0.9, 0);
+      phys.step();
+      peak = Math.max(peak, rat.feetPosition()[1]);
+    }
+    expect(peak).toBeGreaterThan(0.16);
+  });
+
+  it('driveTo moves the body through the next step and ignores collisions', () => {
+    const phys = new PhysicsWorld();
+    phys.addStatics([floor(), boxFromBounds([0.5, 0, -1], [4, 0.5, 1])]);
+    const rat = phys.createRat([0, 0, 0]);
+    rat.driveTo(1, 0.6, 0);
+    phys.step();
+    const f = rat.feetPosition();
+    expect(f[0]).toBeCloseTo(1, 5);
+    expect(f[1]).toBeCloseTo(0.6, 5);
+  });
+
   it('cannot jump in mid air', () => {
     const phys = new PhysicsWorld();
     phys.addStatics([floor()]);

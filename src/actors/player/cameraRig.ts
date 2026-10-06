@@ -18,9 +18,12 @@ export interface CameraProbe {
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
   pivotHeight: 0.08,
-  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85 },
+  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.3 },
   /** Sphere radius swept along the arm. Must exceed the near-plane corner distance (about 0.035 at near 0.02). */
   probeRadius: 0.04,
+  /** Inside a squeeze gap: the pivot drops by this much and the orbit pitch levels to `squeezePitch`. */
+  squeezeDrop: 0.045,
+  squeezePitch: 0.0,
   /** Hemmed in (best arm shorter than `tightBelow`): sweep a smaller sphere and use a closer near plane (corner distance 0.0175 at near 0.01). */
   tight: { radius: 0.022, near: 0.01, below: 0.25 },
   near: 0.02,
@@ -51,6 +54,11 @@ export interface CameraFrameInput {
   feet: { x: number; y: number; z: number };
   sneak?: boolean;
   sprint?: boolean;
+  /**
+   * 0 to 1: the rat is flattened inside a squeeze gap. The pivot drops to the flattened body and the arm levels out
+   * (a rising arm would hit the lintel), so the camera backs straight out of the slot.
+   */
+  squeeze?: number;
 }
 
 export interface CameraFrameState {
@@ -150,12 +158,14 @@ export class CameraRig {
   update(dt: number, input: CameraFrameInput): CameraFrameState {
     const step = Math.min(0.1, Math.max(0, dt));
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
-    this.sPitch = approach(this.sPitch, this.pitch, step, CAMERA.tau.orbit);
+    const sq = Math.min(1, Math.max(0, input.squeeze ?? 0));
+    this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.squeezePitch * sq, step, CAMERA.tau.orbit);
 
     const off = this.shot?.pivotOffset;
-    this.pivot.set(input.feet.x + (off?.[0] ?? 0), input.feet.y + CAMERA.pivotHeight + (off?.[1] ?? 0), input.feet.z + (off?.[2] ?? 0));
+    this.pivot.set(input.feet.x + (off?.[0] ?? 0), input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + (off?.[1] ?? 0), input.feet.z + (off?.[2] ?? 0));
 
-    const want = this.shot?.distance ?? (input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk);
+    const normal = input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk;
+    const want = this.shot?.distance ?? normal + (CAMERA.distance.squeeze - normal) * sq;
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const desired = this.desiredS;
 
@@ -199,7 +209,7 @@ export class CameraRig {
     s.position.copy(this.pivot).addScaledVector(this.dir, this.length);
 
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
-    this.euler.set(CAMERA.lookUp - elevation, this.sYaw + Math.PI, 0, 'YXZ');
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation, this.sYaw + Math.PI, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     const la = this.shot?.lookAt;
     this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);
@@ -234,6 +244,11 @@ export class CameraRig {
       camera.near = this.state.near;
       camera.updateProjectionMatrix();
     }
+  }
+
+  /** The orbit pivot of the last update (world meters). */
+  get pivotPoint(): THREE.Vector3 {
+    return this.pivot;
   }
 
   get last(): CameraFrameState {

@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { nextMode, noSense, PLAYER_MODES, type ModeSense, type PlayerMode } from './playerMode';
+
+const sense = (p: Partial<ModeSense> = {}): ModeSense => ({ ...noSense(), ...p });
+const step = (m: PlayerMode, p: Partial<ModeSense>): string => {
+  const r = nextMode(m, sense(p));
+  return `${r.mode}:${r.reason}`;
+};
+
+describe('player mode: ground', () => {
+  it('stays on the ground when nothing happens', () => {
+    expect(step('ground', { grounded: true })).toBe('ground:stay');
+  });
+  it('jumps only while grounded', () => {
+    expect(step('ground', { grounded: true, jumpPressed: true })).toBe('air:jump');
+    expect(step('ground', { grounded: false, jumpPressed: true })).toBe('air:fall');
+  });
+  it('walking off an edge becomes air', () => {
+    expect(step('ground', { grounded: false })).toBe('air:fall');
+  });
+  it('gnaws when held next to a target, but not with a full mouth', () => {
+    expect(step('ground', { grounded: true, gnawHeld: true, gnawTarget: true })).toBe('gnaw:gnaw_start');
+    expect(step('ground', { grounded: true, gnawHeld: true, gnawTarget: true, carrying: true })).toBe('ground:stay');
+    expect(step('ground', { grounded: true, gnawHeld: true, gnawTarget: false })).toBe('ground:stay');
+  });
+  it('squeezes into a gap mouth, which beats climbing and jumping', () => {
+    expect(step('ground', { grounded: true, squeezeEntry: true, climbEntry: true, jumpPressed: true })).toBe('squeeze:squeeze_in');
+  });
+  it('a refused squeeze (entry false, for example bulky carry) does nothing', () => {
+    expect(step('ground', { grounded: true, squeezeEntry: false })).toBe('ground:stay');
+  });
+  it('attaches to a climbable', () => {
+    expect(step('ground', { grounded: true, climbEntry: true })).toBe('climb:climb_start');
+  });
+  it('gnaw beats squeeze and climb', () => {
+    expect(step('ground', { grounded: true, gnawHeld: true, gnawTarget: true, squeezeEntry: true, climbEntry: true })).toBe('gnaw:gnaw_start');
+  });
+});
+
+describe('player mode: air, ledge and mantle', () => {
+  it('lands', () => {
+    expect(step('air', { grounded: true })).toBe('ground:land');
+    expect(step('air', {})).toBe('air:stay');
+  });
+  it('grabs a ledge in reach, which beats landing', () => {
+    expect(step('air', { ledge: true })).toBe('hang:grab_ledge');
+    expect(step('air', { ledge: true, grounded: true })).toBe('hang:grab_ledge');
+  });
+  it('a climbable in reach wins over a ledge', () => {
+    expect(step('air', { ledge: true, climbEntry: true })).toBe('climb:climb_start');
+  });
+  it('hang: pull up becomes mantle, drop becomes air, otherwise hold', () => {
+    expect(step('hang', { hangPull: true })).toBe('mantle:pull_up');
+    expect(step('hang', { hangDrop: true })).toBe('air:let_go');
+    expect(step('hang', {})).toBe('hang:stay');
+    expect(step('hang', { hangPull: true, hangDrop: true })).toBe('mantle:pull_up');
+  });
+  it('mantle finishes on the ground', () => {
+    expect(step('mantle', {})).toBe('mantle:stay');
+    expect(step('mantle', { mantleDone: true })).toBe('ground:mantle_done');
+  });
+});
+
+describe('player mode: climb', () => {
+  it('stays on the wall', () => {
+    expect(step('climb', { climbEntry: true })).toBe('climb:stay');
+  });
+  it('jumping lets go', () => {
+    expect(step('climb', { jumpPressed: true })).toBe('air:climb_jump');
+  });
+  it('top becomes a mantle, bottom becomes ground', () => {
+    expect(step('climb', { climbTop: true })).toBe('mantle:climb_top');
+    expect(step('climb', { climbBottom: true })).toBe('ground:climb_bottom');
+  });
+});
+
+describe('player mode: squeeze and gnaw', () => {
+  it('squeeze continues until done, ignoring jump and gnaw', () => {
+    expect(step('squeeze', { jumpPressed: true, gnawHeld: true })).toBe('squeeze:stay');
+    expect(step('squeeze', { squeezeDone: true })).toBe('ground:squeeze_out');
+  });
+  it('gnaw continues while held on a target, ends on release or loss of target', () => {
+    expect(step('gnaw', { grounded: true, gnawHeld: true, gnawTarget: true })).toBe('gnaw:stay');
+    expect(step('gnaw', { grounded: true, gnawHeld: false, gnawTarget: true })).toBe('ground:gnaw_end');
+    expect(step('gnaw', { grounded: true, gnawHeld: true, gnawTarget: false })).toBe('ground:gnaw_end');
+  });
+});
+
+describe('player mode: totality', () => {
+  it('every mode returns a valid mode for random senses and never throws', () => {
+    let seed = 12345;
+    const rnd = (): number => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    const keys = Object.keys(noSense()) as Array<keyof ModeSense>;
+    for (let n = 0; n < 2000; n++) {
+      const s = noSense();
+      for (const k of keys) s[k] = rnd() < 0.4;
+      for (const m of PLAYER_MODES) expect(PLAYER_MODES).toContain(nextMode(m, s).mode);
+    }
+  });
+
+  it('a scripted course walk visits the modes in order', () => {
+    const seq: Array<[Partial<ModeSense>, string]> = [
+      [{ grounded: true }, 'ground'],
+      [{ grounded: true, jumpPressed: true }, 'air'],
+      [{ ledge: true }, 'hang'],
+      [{ hangPull: true }, 'mantle'],
+      [{ mantleDone: true }, 'ground'],
+      [{ grounded: true, climbEntry: true }, 'climb'],
+      [{ climbTop: true }, 'mantle'],
+      [{ mantleDone: true }, 'ground'],
+      [{ grounded: true, gnawHeld: true, gnawTarget: true }, 'gnaw'],
+      [{ grounded: true }, 'ground'],
+      [{ grounded: true, squeezeEntry: true }, 'squeeze'],
+      [{ squeezeDone: true }, 'ground'],
+    ];
+    let m: PlayerMode = 'ground';
+    for (const [p, expected] of seq) {
+      m = nextMode(m, sense(p)).mode;
+      expect(m).toBe(expected);
+    }
+  });
+});
