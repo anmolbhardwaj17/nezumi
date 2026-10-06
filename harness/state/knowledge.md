@@ -14,3 +14,5 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Import only `@fontsource/noto-sans-jp/japanese-<weight>.css` (one file); the plain `<weight>.css` pulls 124 slices into dist.
 - Game state changes go through `Game` (src/core/game.ts); fixed-step logic must use `game.addSystem`, never read `performance.now()` for gameplay.
 - `debug.setCamera` sets `world.manualCamera` so the scene stops driving the camera; clear it when real camera rigs land.
+- GL backend on this Mac: hardware Metal via ANGLE (Apple M2 Pro, `gl.software: false`), so fps/perf numbers from verify --all are meaningful. If a report ever shows `software: true` (SwiftShader), perf is not judged.
+- `shoot.mjs --eval "<expr>"` prints `eval <expr> => <json>`; separate several with `;;`. Scenario steps `{waitFor, timeout}` poll a JS expression (used by test_scene to wait for the scene change).

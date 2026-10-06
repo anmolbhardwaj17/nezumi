@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T12:41:50.005Z",
+  "updated": "2026-10-06T12:42:55.729Z",
   "phases": [
     {
       "id": "P0",
@@ -162,7 +162,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -175,7 +175,10 @@
         "title screenshot is readable and on-style",
         "vitest covers the loop accumulator and RNG"
       ],
-      "started": "2026-10-06T12:38:41.096Z"
+      "started": "2026-10-06T12:38:41.096Z",
+      "done": "2026-10-06T12:42:53.140Z",
+      "summary": "Fixed 60 Hz loop with timeScale and pause, typed event bus, seeded RNG, ?debug=1 window.__nezumi API with quiet not-implemented stubs, DOM title screen with bundled fonts. Verifier: 20 tests pass, verify --quick OK with 0 console errors, title screenshots at 3 sizes read and on-style.",
+      "commit": "17bff59"
     },
     {
       "id": "P0-003",
@@ -184,9 +187,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Verifier on P0-002: shoot.mjs --eval does not print the expression result. Fix as part of the pipeline work."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P0-002"
@@ -197,7 +202,8 @@
         "report.gl.renderer is filled",
         "verifier views the screenshots and they are correct",
         "knowledge.md records the GL backend"
-      ]
+      ],
+      "started": "2026-10-06T12:42:55.729Z"
     },
     {
       "id": "P0-004",

@@ -6,3 +6,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:05 [P0-001] start (attempt 1): Scaffold the game project
 - 2026-10-06 18:08 [P0-001] done: Vite + strict TS scaffold, TECH.md stack installed, lit test scene, vitest sanity test, sync-ids script. Verifier: typecheck, test, build all exit 0; playwright and sharp kept; verify --quick OK, boot.png read.
 - 2026-10-06 18:08 [P0-002] start (attempt 1): Core loop, debug API skeleton and title screen
+- 2026-10-06 18:12 [P0-002] done: Fixed 60 Hz loop with timeScale and pause, typed event bus, seeded RNG, ?debug=1 window.__nezumi API with quiet not-implemented stubs, DOM title screen with bundled fonts. Verifier: 20 tests pass, verify --quick OK with 0 console errors, title screenshots at 3 sizes read and on-style.
+- 2026-10-06 18:12 [P0-003] start (attempt 1): Get the verification pipeline green on this machine

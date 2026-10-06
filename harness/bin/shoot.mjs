@@ -41,7 +41,12 @@ async function main() {
   const { page, log } = await openPage(browser, url, { width: w, height: h });
   const ctx = { page, shotsDir: PATHS.shots, shots: [], perf: null };
   const problems = [];
-  const step = async (s) => { const r = await runStep(ctx, s); if (!r.ok) problems.push(r.error); return r; };
+  const step = async (s) => {
+    const r = await runStep(ctx, s);
+    if (!r.ok) problems.push(r.error);
+    else if (s.eval) console.log(`eval ${s.eval} => ${JSON.stringify(r.value) ?? 'undefined'}`);
+    return r;
+  };
   try {
     const ready = await waitReady(page);
     if (!ready.ok) problems.push(ready.reason);
