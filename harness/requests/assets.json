@@ -64,11 +64,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:05.494Z",
-        "verdict": "redo",
-        "note": "In the game scene the dark T-shaped stains repeat as an obvious grid on every floor and wall. Please make a new one with small, even detail spread all over and no single big stain or crack.",
-        "ingestedAt": "2026-10-06T15:42:30.854Z",
-        "removed": false
+        "at": "2026-10-06T21:54:40.747Z",
+        "verdict": "ok",
+        "note": "Redo fixed: the T-shaped stains are gone. Even mottled wet concrete, only a faint repeat from 1.5 m.",
+        "ingestedAt": "2026-10-06T21:44:15.265Z",
+        "fit": "ok",
+        "fitNote": "Art bench floor and wall, rat height and high, night and day: no stamped grid at tile 1.4 m, wet sheen and normal map read well under the lamps."
       },
       "redo": {
         "at": "2026-10-06T21:41:05.494Z",
@@ -137,11 +138,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:05.536Z",
-        "verdict": "redo",
-        "note": "The picture has bright vertical light bands painted in, so in the game every counter and wall gets glowing stripes every meter. Please make a new one with even brightness and no reflections.",
-        "ingestedAt": "2026-10-06T15:42:41.904Z",
-        "removed": false
+        "at": "2026-10-06T21:54:40.782Z",
+        "verdict": "ok",
+        "note": "Redo fixed: no painted highlight bands, just fine even brushing.",
+        "ingestedAt": "2026-10-06T21:44:29.601Z",
+        "fit": "ok",
+        "fitNote": "Art bench floor, wall and steel pipe prop, night and day: uniform brushing at tile 1 m, lamp highlights come from the lighting, not the texture."
       },
       "redo": {
         "at": "2026-10-06T21:41:05.536Z",
@@ -706,11 +708,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:05.578Z",
-        "verdict": "redo",
-        "note": "In the game the planks show stacked light and dark bands and rope pieces at the edges that repeat every meter. Please make a new one with only planks, evenly weathered, no rope.",
-        "ingestedAt": "2026-10-06T16:59:41.771Z",
-        "removed": false
+        "at": "2026-10-06T21:54:40.816Z",
+        "verdict": "ok",
+        "note": "Redo fixed: no light and dark bands every 1 m, no rope. Even dark wet planks.",
+        "ingestedAt": "2026-10-06T21:45:55.231Z",
+        "fit": "ok",
+        "fitNote": "Art bench floor and wall, night and day: no band grid. Planks come out about 10 cm wide at tile 1 m, a bit narrow for harbour boards; builder task raises the tile size."
       },
       "redo": {
         "at": "2026-10-06T21:41:05.577Z",
@@ -3289,7 +3292,7 @@
       "id": "tex_bamboo_mat",
       "kind": "texture",
       "intent": "split bamboo slats of a sushi rolling mat (makisu), pale straw yellow, thin slats about 6 mm wide with fine dark gaps, light wear, a little grime; tile spans about 12 cm",
-      "prompt": null,
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, split bamboo slats of a sushi rolling mat (makisu) laid side by side, pale straw yellow, thin slats about 6 mm wide with fine dark gaps between them, all slats running in one direction, light even wear and a little grime spread across every slat, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, knot, cord or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -3309,8 +3312,17 @@
         "prefab_gallery"
       ],
       "priority": 2,
-      "batch": null,
-      "created": "2026-10-06T21:41:12.305Z"
+      "batch": "B-textures",
+      "created": "2026-10-06T21:41:12.305Z",
+      "promptAt": "2026-10-06T21:46:32.071Z",
+      "review": {
+        "at": "2026-10-06T21:54:40.850Z",
+        "verdict": "ok",
+        "note": "Clean, even, seamless bamboo slats. Good first delivery.",
+        "ingestedAt": "2026-10-06T21:47:51.686Z",
+        "fit": "ok",
+        "fitNote": "Art bench floor, wall and sushi rolling mat prop, night and day: no visible repeat, reads as a pale slatted mat at 24 cm. Painted slats are about 4 mm at tile 0.12 m while the modelled makisu slats are 10 mm; builder task aligns the tile."
+      }
     }
   ]
 }

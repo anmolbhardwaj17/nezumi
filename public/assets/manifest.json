@@ -14,7 +14,7 @@
       "h": 1024,
       "normal": "assets/textures/tex_concrete_wet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:30.854Z"
+      "ingestedAt": "2026-10-06T21:44:15.265Z"
     },
     "tex_sewer_brick_wet": {
       "path": "assets/textures/tex_sewer_brick_wet.webp",
@@ -30,7 +30,7 @@
       "h": 1024,
       "normal": "assets/textures/tex_steel_brushed_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:41.904Z"
+      "ingestedAt": "2026-10-06T21:44:29.601Z"
     },
     "tex_tatami": {
       "path": "assets/textures/tex_tatami.webp",
@@ -478,7 +478,7 @@
       "h": 1024,
       "normal": "assets/textures/tex_dock_planks_wet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T16:59:41.771Z"
+      "ingestedAt": "2026-10-06T21:45:55.231Z"
     },
     "tex_drain_slime": {
       "path": "assets/textures/tex_drain_slime.webp",
@@ -751,6 +751,14 @@
       "normal": "assets/textures/tex_burlap_climb_n.webp",
       "kind": "texture",
       "ingestedAt": "2026-10-06T17:15:11.487Z"
+    },
+    "tex_bamboo_mat": {
+      "path": "assets/textures/tex_bamboo_mat.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_bamboo_mat_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T21:47:51.686Z"
     }
   },
   "audio": {}
