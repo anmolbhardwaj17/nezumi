@@ -28,3 +28,4 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Rat scale lights: a wide shadow box makes can-sized shadows blocky; keep `shadow.halfSize` near 5 m or follow the player.
 - Bash gotcha for builders: never run `cat > file` without a heredoc (it blocks on stdin and hangs the tool); zsh does not word-split `$var` in `set -- $var`.
 
+- shoot.mjs runs --keys before --camera and waits for a scene change; scenarios.json accepts "quality" (URL param). Perf scenarios should stay on medium.

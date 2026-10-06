@@ -31,8 +31,8 @@ function missionTimeout(id) {
   return Math.round((maxMin * 60000 * 2) / timeScale) + 60000;
 }
 
-async function freshPage(browser, base) {
-  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1`);
+async function freshPage(browser, base, quality) {
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}`);
   const ready = await waitReady(page);
   return { page, log, ready };
 }
@@ -47,7 +47,7 @@ async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
   const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => mode === 'all' || !s.allOnly);
   for (const sc of list) {
-    const { page, log, ready } = await freshPage(browser, base);
+    const { page, log, ready } = await freshPage(browser, base, sc.quality);
     const ctx = { page, shotsDir, shots: [], perf: null };
     const res = { ok: true, shots: ctx.shots, errors: [] };
     if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }

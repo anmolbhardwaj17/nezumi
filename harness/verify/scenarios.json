@@ -1,5 +1,5 @@
 {
- "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}. Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick.",
+ "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}. Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium).",
  "scenarios": [
   {
    "name": "title",
@@ -182,6 +182,32 @@
     },
     {
      "shot": "test_street_rain_toggle"
+    }
+   ]
+  },
+  {
+   "name": "test_scene_high",
+   "allOnly": true,
+   "quality": "high",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "key": "Enter"
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().scene === 'test'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "new URLSearchParams(location.search).get('quality') === 'high'"
+    },
+    {
+     "shot": "test_scene_high"
     }
    ]
   }

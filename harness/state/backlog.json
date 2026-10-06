@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T13:15:13.630Z",
+  "updated": "2026-10-06T13:18:28.707Z",
   "phases": [
     {
       "id": "P0",
@@ -265,7 +265,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -279,7 +279,10 @@
         "perf probe recorded in the report",
         "rain on and off without errors"
       ],
-      "started": "2026-10-06T12:58:21.097Z"
+      "started": "2026-10-06T12:58:21.097Z",
+      "done": "2026-10-06T13:18:25.452Z",
+      "summary": "src/render: ACES+sRGB renderer, low/medium/high presets, bloom/vignette/SMAA/grain/sepia post, night/dusk/dawn/day/flashback looks, fog, wet materials, instanced rain; test_street region via loadRegion. Verifier: own shots of night+rain, day, flashback at medium and high read and on-style; perf in latest.json (60 fps, 200 calls medium); rain toggled 6x with 0 errors; verify --all OK.",
+      "commit": "8adbb4c"
     },
     {
       "id": "P0-007",
@@ -606,13 +609,35 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also from P0-005 verifier: shoot.mjs --input should accept true/false values (now Number() gives NaN).",
         "From P0-006: allow a per-scenario quality param in verify scenarios (verify runs medium only)."
       ],
-      "created": "2026-10-06T12:51:16.681Z"
+      "created": "2026-10-06T12:51:16.681Z",
+      "started": "2026-10-06T13:18:28.707Z"
+    },
+    {
+      "id": "P0-010",
+      "phase": "P0",
+      "title": "Puddle and day-look polish",
+      "desc": "From P0-006 verifier. Medium-quality env puddle: magenta sign becomes a flat hot-pink smear (about 25% of frame) and the vending machine a blown-out white column on the ground, also in day and flashback when practicals are off (src/render/puddle.ts roughness 0.2, envBoost 1.5 plus point-light specular). Puddle polygon edge is hard with a tan strip (also at high). Fix: clamp specular/envBoost, soften puddle edge (alpha fade or wet-ring), cheap dim fake reflection at medium, no ground streak when practicals are off. Also set shadowMap.type to PCFShadowMap to silence the PCFSoftShadowMap warning, and optionally raise day exposure or desaturate brick for an 'exposed' overcast look.",
+      "accept": [
+        "test_street night+rain medium screenshot shows a dim tinted reflection, no flat clipped colour wash (verifier reads PNG)",
+        "day and flashback medium shots show no white ground column",
+        "puddle edge reads as water, not a hard polygon, at the puddle pose",
+        "no PCFSoftShadowMap warning in verify --all",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T13:18:25.517Z"
     }
   ]
 }

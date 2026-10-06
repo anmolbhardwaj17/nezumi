@@ -15,3 +15,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:21 [P0-005] start (attempt 1): Input action layer
 - 2026-10-06 18:28 [P0-005] done: Action layer in src/core/input: keyboard/mouse, standard gamepad, injected device, rebinding model, pointer lock, ?debug=1 overlay; title uses ui_* actions. Verifier: 50 tests pass, code read confirms debug.input shares the same poll/resolve path, verify --quick 0 errors, overlay shots read.
 - 2026-10-06 18:28 [P0-006] start (attempt 1): Render baseline: lighting presets, post stack, rain, quality
+- 2026-10-06 18:48 [P0-006] done: src/render: ACES+sRGB renderer, low/medium/high presets, bloom/vignette/SMAA/grain/sepia post, night/dusk/dawn/day/flashback looks, fog, wet materials, instanced rain; test_street region via loadRegion. Verifier: own shots of night+rain, day, flashback at medium and high read and on-style; perf in latest.json (60 fps, 200 calls medium); rain toggled 6x with 0 errors; verify --all OK.
+- 2026-10-06 18:48 [P0-010] added: Puddle and day-look polish
+- 2026-10-06 18:48 [P0-009] start (attempt 1): shoot.mjs: --keys and --camera work together

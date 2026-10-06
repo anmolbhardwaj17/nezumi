@@ -12,11 +12,14 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
   --play                  open /play/ on the dashboard instead (http://localhost:4477/play/)
   --region den [--time night] [--weather rain] [--era past]   __nezumi.debug.loadRegion
   --mission M07 [--checkpoint 1]                              __nezumi.debug.startMission
-  --camera den.shrine | "x,y,z;tx,ty,tz"                      __nezumi.debug.setCamera
+  --camera den.shrine | "x,y,z;tx,ty,tz"                      __nezumi.debug.setCamera (applied AFTER --keys, see below)
+  --quality low|medium|high   adds &quality=<q> to the page URL
   --hud off                                                   hide the HUD
   --wait 1500             ms to wait before the first shot (default 1200)
-  --input "move:0,1:1500 sneak:1 jump:1:100"   action:value[:holdMs] via __nezumi.debug.input (space-separated)
+  --input "move:0,1:1500 sneak:true jump:1:100"   action:value[:holdMs] via __nezumi.debug.input (space-separated; value is a number, true/false or "x,y")
   --keys "KeyW:1500 Space ShiftLeft:800"       raw keyboard: key[:holdMs] (space-separated)
+  Order: --region, --mission, --keys (then waits up to 10 s for state().scene to change if it will, e.g. Enter on the title),
+         --camera, --hud, --eval, --wait, --input. So "--keys Enter --camera 'x,y,z;tx,ty,tz'" shoots the test scene from that pose.
   --eval "<js expression>"                     run in the page (repeatable by separating with ';;')
   --frames 4 --every 500  take a sequence of shots (animation checks)
   --out name              file name (default shot_<time>) -> harness/reports/shots/<name>.png
@@ -37,7 +40,8 @@ async function main() {
   const server = args.play ? null : await startServer();
   const { browser, gl } = await launch({ headed: !!args.headed });
   const base = args.play ? 'http://localhost:4477/play/' : server.url;
-  const url = base + (args.url && args.url !== true ? String(args.url).replace(/^\//, '') : 'index.html?debug=1');
+  let url = base + (args.url && args.url !== true ? String(args.url).replace(/^\//, '') : 'index.html?debug=1');
+  if (args.quality && args.quality !== true) url += `${url.includes('?') ? '&' : '?'}quality=${encodeURIComponent(String(args.quality))}`;
   const { page, log } = await openPage(browser, url, { width: w, height: h });
   const ctx = { page, shotsDir: PATHS.shots, shots: [], perf: null };
   const problems = [];
@@ -53,6 +57,20 @@ async function main() {
     else {
       if (args.region) await step({ call: 'loadRegion', args: [String(args.region), Object.fromEntries(['time', 'weather', 'era'].filter((k) => args[k]).map((k) => [k, String(args[k])]))] });
       if (args.mission) await step({ call: 'startMission', args: [String(args.mission), args.checkpoint ? { checkpoint: Number(args.checkpoint) } : {}], timeout: 90000 });
+      if (args.keys) {
+        const before = await debugCall(page, 'state', [], 5000);
+        const sceneBefore = before.ok ? before.value?.scene : null;
+        for (const tok of String(args.keys).split(/\s+/).filter(Boolean)) {
+          const [key, ms] = tok.split(':');
+          await step(ms ? { hold: key, ms: Number(ms) } : { key });
+        }
+        // A key may switch scene (Enter on the title). Wait for it so the camera pose lands on the new scene.
+        // Not an error if the scene never changes (e.g. movement keys); waits up to 10 s from the title, 1 s elsewhere.
+        if (sceneBefore != null) {
+          try { await page.waitForFunction((b) => window.__nezumi.debug.state().scene !== b, sceneBefore, { timeout: sceneBefore === 'title' ? 10000 : 1000, polling: 100 }); await page.waitForTimeout(600); }
+          catch { /* scene unchanged: fine */ }
+        }
+      }
       if (args.camera) {
         const c = String(args.camera);
         const pose = c.includes(';') ? (() => { const [p, t] = c.split(';').map((v) => v.split(',').map(Number)); return { pos: p, target: t }; })() : c;
@@ -63,12 +81,9 @@ async function main() {
       await page.waitForTimeout(Number(args.wait || 1200));
       if (args.input) for (const tok of String(args.input).split(/\s+/).filter(Boolean)) {
         const [action, value, ms] = tok.split(':');
-        const v = value && value.includes(',') ? value.split(',').map(Number) : Number(value ?? 1);
+        const v = value === undefined ? 1 : value === 'true' ? true : value === 'false' ? false : value.includes(',') ? value.split(',').map(Number) : Number(value);
+        if (typeof v === 'number' && Number.isNaN(v) || Array.isArray(v) && v.some(Number.isNaN)) { problems.push(`bad --input value in "${tok}"`); continue; }
         await step({ input: action, value: v, ms: ms ? Number(ms) : 0 });
-      }
-      if (args.keys) for (const tok of String(args.keys).split(/\s+/).filter(Boolean)) {
-        const [key, ms] = tok.split(':');
-        await step(ms ? { hold: key, ms: Number(ms) } : { key });
       }
     }
     const name = args.out && args.out !== true ? String(args.out) : `shot_${new Date().toISOString().replace(/[:.]/g, '-')}`;

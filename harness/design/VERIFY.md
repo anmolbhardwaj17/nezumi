@@ -12,6 +12,18 @@ Nothing is "done" without evidence. Evidence is produced by `harness/bin/verify.
 | L3 full | `node harness/bin/verify.mjs --all` | L1 + every implemented mission + perf probes. Required for every phase gate and the final gate. |
 | Ad hoc | `node harness/bin/shoot.mjs ...` | Any view, any input sequence, any eval. Use it freely while building. |
 
+### shoot.mjs behaviour
+
+Run `node harness/bin/shoot.mjs` with no arguments for the option list. Order of operations: `--region`, `--mission`, `--keys`, `--camera`, `--hud`, `--eval`, `--wait`, `--input`, then the shots.
+
+- `--keys` runs before `--camera`. If the key press changes `state().scene` (for example Enter on the title), shoot waits for that change (up to 10 s from the title, 1 s elsewhere) before applying the pose. So `shoot.mjs --keys Enter --camera "0.6,0.3,0.8;0,0.1,0"` shoots the test scene (rat scale, poses about 1 m away) with no title overlay. A camera pose set before a movement key sequence is therefore not possible; use `--eval` or write a scenario for that.
+- `--input` values may be numbers (`jump:1`), booleans (`sneak:true`) or pairs (`move:0,1:1500`). A bad value is reported under `problems`.
+- `--quality low|medium|high` adds `&quality=<q>` to the URL.
+
+### Scenario options
+
+Each entry in `harness/verify/scenarios.json` has `name`, `steps`, and optional `perf` (measure fps in `--all`), `allOnly` (skip in `--quick`) and `quality` (`low`, `medium` or `high`, passed as the `quality` URL param; default is the game default, medium). Perf budgets are judged on medium only, so do not set `quality` on a `perf` scenario.
+
 Reports: `harness/reports/latest.json` (+ `history/`), screenshots in `harness/reports/shots/`. The dashboard shows both.
 
 ## Debug API contract (`window.__nezumi`)
