@@ -25,3 +25,6 @@ Only P0 and P1 are planned in detail. Each later phase is decomposed by the plan
 
 ## 2026-10-06: Loop is a pure FixedStepLoop owned by Game; ready means title interactive
 Pure accumulator (no DOM) so vitest covers it. `__nezumi.ready` is set after fonts load and the title is mounted. Debug event log is fed by `EventBus.onAny`, so every bus event is visible to verification.
+
+## 2026-10-06: Placeholder hints are baked into ids.generated.ts
+sync-ids now emits `PLACEHOLDER_HINTS` per image id, so the registry needs no runtime fetch of requests JSON and stays type-checked. Placeholders are pure pixel generators (DataTexture), tileable and deterministic per id, graded 14% desaturated and 16% toward the night tint.

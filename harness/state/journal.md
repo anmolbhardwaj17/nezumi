@@ -8,3 +8,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:08 [P0-002] start (attempt 1): Core loop, debug API skeleton and title screen
 - 2026-10-06 18:12 [P0-002] done: Fixed 60 Hz loop with timeScale and pause, typed event bus, seeded RNG, ?debug=1 window.__nezumi API with quiet not-implemented stubs, DOM title screen with bundled fonts. Verifier: 20 tests pass, verify --quick OK with 0 console errors, title screenshots at 3 sizes read and on-style.
 - 2026-10-06 18:12 [P0-003] start (attempt 1): Get the verification pipeline green on this machine
+- 2026-10-06 18:14 [P0-003] done: Added test_scene scenario, shoot.mjs --eval prints results, GL backend (hardware Metal, M2 Pro) in knowledge.md; verify.mjs unchanged. Verifier: fresh verify --quick ok:true, gl.renderer filled, title.png and test_scene.png read and correct.
+- 2026-10-06 18:14 [P0-004] start (attempt 1): Asset registry, procedural placeholders and assets:sync

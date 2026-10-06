@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { assets } from './assets/registry';
 import { Game } from './core/game';
 import { frameStats, installDebugApi } from './debug/api';
 import { loadUiFonts } from './ui/fonts';
@@ -18,6 +19,7 @@ async function boot(): Promise<void> {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   gameRoot.appendChild(renderer.domElement);
 
+  await assets.init(import.meta.env.BASE_URL);
   const world = buildTestScene(window.innerWidth / window.innerHeight);
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);

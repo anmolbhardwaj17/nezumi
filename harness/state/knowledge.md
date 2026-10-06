@@ -16,3 +16,5 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - `debug.setCamera` sets `world.manualCamera` so the scene stops driving the camera; clear it when real camera rigs land.
 - GL backend on this Mac: hardware Metal via ANGLE (Apple M2 Pro, `gl.software: false`), so fps/perf numbers from verify --all are meaningful. If a report ever shows `software: true` (SwiftShader), perf is not judged.
 - `shoot.mjs --eval "<expr>"` prints `eval <expr> => <json>`; separate several with `;;`. Scenario steps `{waitFor, timeout}` poll a JS expression (used by test_scene to wait for the scene change).
+- Textures from `getTexture(id)` are shared and ref-counted; `repeat` is texture-level, so set it only for single-use ids (or scale UVs in geometry). Always pair with `releaseTexture(id)`.
+- Placeholder pixels come from `makePlaceholderPixels` (pure, no DOM); after `assets.mjs add` run `npm run assets:sync` or the ids.generated sync test fails.
