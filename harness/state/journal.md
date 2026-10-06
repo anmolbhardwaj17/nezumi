@@ -20,3 +20,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:48 [P0-009] start (attempt 1): shoot.mjs: --keys and --camera work together
 - 2026-10-06 20:33 [P0-009] done: shoot.mjs runs keys, waits for scene change, then camera; --input accepts true/false and reports bad values; --quality flag; per-scenario quality in verify (test_scene_high). Verifier: two poses and a high-quality shot read, no title overlay; verify --all OK 0 errors; verify.mjs diff additive.
 - 2026-10-06 20:33 [P0-007] start (attempt 1): Japanese signage system
+- 2026-10-06 20:42 [P0-007] done: Canvas signage (neon, lit box, plate, poster, sticker; horizontal and vertical), 93-entry words.json with glyph-coverage test, 9 signs in test_street, night and day sign scenarios. Verifier: 8 night/day shots read, crisp Japanese, no tofu, vertical ー correct; all 93 entries checked correct; glow at night, dull by day; verify --all OK, 209 draw calls.
+- 2026-10-06 20:42 [P0-008] start (attempt 1): Dashboard wiring check and architecture notes

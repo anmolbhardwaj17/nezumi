@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T15:10:19.162Z",
+  "updated": "2026-10-06T15:12:07.087Z",
   "phases": [
     {
       "id": "P0",
@@ -291,7 +291,7 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P0-006: neon sign and vending machine in test_street are textless shapes; use them as first signage targets."
@@ -306,7 +306,10 @@
         "words.json has 60+ entries with meanings",
         "signs glow at night and look dull by day"
       ],
-      "started": "2026-10-06T15:03:14.820Z"
+      "started": "2026-10-06T15:03:14.820Z",
+      "done": "2026-10-06T15:12:02.252Z",
+      "summary": "Canvas signage (neon, lit box, plate, poster, sticker; horizontal and vertical), 93-entry words.json with glyph-coverage test, 9 signs in test_street, night and day sign scenarios. Verifier: 8 night/day shots read, crisp Japanese, no tofu, vertical ー correct; all 93 entries checked correct; glow at night, dull by day; verify --all OK, 209 draw calls.",
+      "commit": "7b18b6b"
     },
     {
       "id": "P0-008",
@@ -315,8 +318,8 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -327,7 +330,8 @@
         "curl localhost:4477/api/state returns JSON with report and tasks",
         "localhost:4477/play/ loads the build (verified with shoot.mjs --url)",
         "docs/ARCHITECTURE.md exists"
-      ]
+      ],
+      "started": "2026-10-06T15:12:07.087Z"
     },
     {
       "id": "P1-001",
@@ -641,7 +645,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-007 verifier: 準備中 wooden plate is very small and dark at the default signs pose; enlarge or light it slightly."
+      ],
       "created": "2026-10-06T13:18:25.517Z"
     }
   ]

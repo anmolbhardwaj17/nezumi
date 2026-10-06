@@ -1,6 +1,24 @@
-# Architecture (module map)
+# Architecture (as built)
 
-Layout follows `harness/design/TECH.md`. This file lists what actually exists.
+Layout follows `harness/design/TECH.md`. This file lists what actually exists. Update it when you add a module.
+
+## How the pieces fit
+
+- Boot: `index.html` loads `src/main.ts`. It builds the renderer, `Game` (fixed 60 Hz loop plus event bus), `InputManager`, `AssetRegistry`, `RenderSystem`, then shows the title screen. With `?debug=1` it also installs `window.__nezumi` (the debug API used by all verification).
+- Gameplay logic runs in fixed steps through `game.addSystem`. Rendering runs once per frame through `RenderSystem.render(dt, simTime)`.
+- Worlds are region modules in `src/world/regions/`, loaded by name through `regionRuntime.ts`. Looks (time, weather, era) are pure data in `src/render/look.ts`.
+- Assets are referenced by id. Missing files fall back to procedural placeholders.
+
+## Tooling (outside `src/`)
+
+| Path | What |
+|---|---|
+| `harness/bin/verify.mjs` | Builds, serves `dist/`, runs scenarios in headless Chromium (Metal GPU), writes `harness/reports/latest.json` and `harness/reports/shots/`. `--quick`, `--all`, `--mission <Mxx>`. |
+| `harness/bin/shoot.mjs` | Ad hoc screenshots. `--play` opens the dashboard copy at `/play/`. `--url` takes a path relative to the local dist server, not a full URL. |
+| `harness/bin/dashboard.mjs`, `harness/dashboard/index.html` | Zero dependency monitor on http://localhost:4477. `/api/state` (tasks, phases, missions, latest report, shots, requests, inbox, journal), `/shots/*`, `/assets/*`, `/play/` (serves `dist/`, falls back to `public/`), `POST /api/inbox`, `PUT /api/upload`. Start with `nohup node harness/bin/dashboard.mjs > harness/reports/dashboard.log 2>&1 &`. Restart it after editing `dashboard.mjs`. |
+| `harness/bin/task.mjs`, `assets.mjs`, `sync-ids.mjs`, `ingest.mjs` | Backlog, asset requests, generated id types, delivered file ingest. |
+
+## Source map
 
 | Path | What |
 |---|---|
@@ -31,7 +49,7 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists.
 | `src/world/regions/` | `index.ts` loader map (dynamic imports) and `test_street.ts`, the rat scale lighting test street (loadable with `loadRegion('test_street', {time, weather, era})`). |
 | `src/world/regionRuntime.ts` | Minimal region hook behind `debug.loadRegion/setTime/setWeather/setCamera(name)`. P1-006 replaces it with streaming. |
 | `src/world/prefabs/geom.ts` | `tiledBox`/`tiledPlane` (UVs in meters, so shared ref-counted textures never need `repeat`) and `SurfaceKit` (acquires textures, releases them in `dispose`). |
-| `src/data/signage/words.json`, `src/world/signage/words.ts` | Curated Japanese signage list (91 entries: jp, romaji, meaning, use). `getWord`, `isKnownWord`, `wordListChars`. All sign text must come from here. |
+| `src/data/signage/words.json`, `src/world/signage/words.ts` | Curated Japanese signage list (93 entries: jp, romaji, meaning, use). `getWord`, `isKnownWord`, `wordListChars`. All sign text must come from here. |
 | `src/world/signage/layout.ts` | Pure text fitting (`fitText`, `fitLines`, `glyphs`), vertical text rule for the long vowel mark. |
 | `src/world/signage/draw.ts` | `ensureSignageFonts()` (await before drawing), `makeSignTextures(spec)` for styles neon, box, plate, wood, poster, sticker; `disposeSignTextures`. |
 | `src/world/prefabs/sign.ts` | `buildSign(spec, kit)`: frame plus face plane, returns a `Practical` for glowing styles (neon base 3.6, box 1.35). |

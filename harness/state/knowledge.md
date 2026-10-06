@@ -8,9 +8,6 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - `npm run assets:sync` runs `harness/bin/sync-ids.mjs` and rewrites `src/assets/ids.generated.ts`; run it after every `assets.mjs add`.
 - tsconfig has `noUncheckedIndexedAccess` and `noUnusedLocals`: array indexing returns `T | undefined`.
 - `window.__nezumi` must set `ready = true` or verify.mjs boot step times out (45 s); only installed with `?debug=1`.
-- `npm run assets:sync` runs `harness/bin/sync-ids.mjs` and rewrites `src/assets/ids.generated.ts`; run it after every `assets.mjs add`.
-- tsconfig has `noUncheckedIndexedAccess` and `noUnusedLocals`: array indexing returns `T | undefined`.
-- `window.__nezumi` must set `ready = true` or verify.mjs boot step times out (45 s); only installed with `?debug=1`.
 - Import only `@fontsource/noto-sans-jp/japanese-<weight>.css` (one file); the plain `<weight>.css` pulls 124 slices into dist.
 - Game state changes go through `Game` (src/core/game.ts); fixed-step logic must use `game.addSystem`, never read `performance.now()` for gameplay.
 - `debug.setCamera` sets `world.manualCamera` so the scene stops driving the camera; clear it when real camera rigs land.
@@ -32,3 +29,5 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Signage: `await ensureSignageFonts()` (src/world/signage/draw.ts) before drawing any canvas text, or Noto Sans JP silently falls back to a system font; region `build` may be async so it can await it.
 - Signage: every sign text must be in `src/data/signage/words.json`; words.test.ts also parses the bundled .woff cmap to prove every word-list glyph exists in Noto Sans JP 700 (no tofu); test_street.signs.test.ts checks placed signs.
 - Signage: glow comes from `emissiveMap` (neon) or shared map (box) scaled by a Practical, so day/night follows `look.lighting.practicals`; neon day face is a separate greyed canvas. Each sign is 2 draw calls (frame box plus face), posters and stickers 1.
+- Dashboard: runs on 4477 as a plain node process (not auto-restarted); `/play/` serves the current `dist/`, so run `npm run build` first. After editing `dashboard.mjs`, kill only the PID listening on 4477 (`lsof -ti :4477` also lists browser clients, use `lsof -nP -iTCP:4477 -sTCP:LISTEN`) and restart with nohup.
+- `shoot.mjs --url` takes a path for its own dist server (e.g. `index.html?debug=1`), not a full URL; use `--play` to check the dashboard `/play/` route.
