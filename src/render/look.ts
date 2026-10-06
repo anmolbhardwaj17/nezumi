@@ -57,15 +57,25 @@ export interface LightingPreset {
   vignette: number;
   /** Colour saturation after tone mapping (1 = unchanged). */
   saturation: number;
+  /**
+   * Readability floor (STYLE_BIBLE): a soft light that follows the rat so it, the floor near it and the next step are
+   * always visible, with no visible source. `fillIntensity` is a point light behind the rat on the camera side, `rimIntensity`
+   * a cool light on the far side of it (edge light). Intensities are candela; 0 = off (daylight needs none).
+   */
+  fillColor: number;
+  fillIntensity: number;
+  rimColor: number;
+  rimIntensity: number;
 }
 
 export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
   night: {
-    skyTop: 0x05070b, skyHorizon: 0x151d2e, fogColor: 0x0d1320, fogDensity: 0.075,
-    hemiSky: 0x2a3552, hemiGround: 0x0b0e14, hemiIntensity: 0.8,
-    keyColor: 0x6f86b8, keyIntensity: 0.55, keyElevationDeg: 48, keyAzimuthDeg: 50,
+    skyTop: 0x0d1424, skyHorizon: 0x26344f, fogColor: 0x131c2e, fogDensity: 0.075,
+    hemiSky: 0x4a5a85, hemiGround: 0x1a2030, hemiIntensity: 1.0,
+    keyColor: 0x7f96c8, keyIntensity: 0.9, keyElevationDeg: 48, keyAzimuthDeg: 50,
     exposure: 0.95, envIntensity: 0.9, practicals: 1,
     bloomIntensity: 0.85, bloomThreshold: 0.85, vignette: 0.55, saturation: 1.05,
+    fillColor: 0xffd9b0, fillIntensity: 0.5, rimColor: 0x6fd6ff, rimIntensity: 0.18,
   },
   dusk: {
     skyTop: 0x1a1a3a, skyHorizon: 0xd9602f, fogColor: 0x3a2638, fogDensity: 0.05,
@@ -73,6 +83,7 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     keyColor: 0xff8a4a, keyIntensity: 3.2, keyElevationDeg: 18, keyAzimuthDeg: 40,
     exposure: 1.0, envIntensity: 0.9, practicals: 0.7,
     bloomIntensity: 0.7, bloomThreshold: 0.85, vignette: 0.45, saturation: 1.05,
+    fillColor: 0xffc79a, fillIntensity: 0.25, rimColor: 0x8fb0ff, rimIntensity: 0.15,
   },
   dawn: {
     skyTop: 0x1f2d47, skyHorizon: 0xb8c4d0, fogColor: 0x7d8da3, fogDensity: 0.07,
@@ -80,6 +91,7 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     keyColor: 0xffc58a, keyIntensity: 1.8, keyElevationDeg: 10, keyAzimuthDeg: 60,
     exposure: 1.0, envIntensity: 0.7, practicals: 0.25,
     bloomIntensity: 0.5, bloomThreshold: 0.9, vignette: 0.4, saturation: 0.9,
+    fillColor: 0xdfe6ff, fillIntensity: 0.2, rimColor: 0xbfd0ff, rimIntensity: 0.1,
   },
   day: {
     skyTop: 0xa5b0ba, skyHorizon: 0xb9c3cc, fogColor: 0xb4bec8, fogDensity: 0.03,
@@ -87,6 +99,7 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     keyColor: 0xe9eef2, keyIntensity: 2.4, keyElevationDeg: 60, keyAzimuthDeg: 35,
     exposure: 1.4, envIntensity: 0.25, practicals: 0,
     bloomIntensity: 0.18, bloomThreshold: 1.1, vignette: 0.28, saturation: 0.72,
+    fillColor: 0xffffff, fillIntensity: 0, rimColor: 0xffffff, rimIntensity: 0,
   },
 };
 
@@ -141,6 +154,8 @@ export function resolveLook(variant: RegionVariant): ResolvedLook {
     l.vignette = 0.7;
     l.practicals = 0;
     l.exposure = 1.7;
+    l.fillIntensity = 0;
+    l.rimIntensity = 0;
   }
   return {
     variant,

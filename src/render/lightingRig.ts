@@ -19,6 +19,9 @@ export interface ShadowBounds {
 export class LightingRig {
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   readonly key = new THREE.DirectionalLight(0xffffff, 1);
+  /** Readability lights that follow the rat: soft fill on the camera side, cool rim on the far side. No shadows, no visible source. */
+  readonly fill = new THREE.PointLight(0xffffff, 0, 4, 1.6);
+  readonly rim = new THREE.PointLight(0xffffff, 0, 4, 1.6);
   readonly fog = new THREE.FogExp2(0x000000, 0.05);
   private readonly sky: THREE.Mesh;
   private readonly skyUniforms = { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } };
@@ -27,6 +30,8 @@ export class LightingRig {
   constructor(readonly scene: THREE.Scene, shadowMapSize: number) {
     this.hemi.name = 'rig:hemi';
     this.key.name = 'rig:key';
+    this.fill.name = 'rig:fill';
+    this.rim.name = 'rig:rim';
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(shadowMapSize, shadowMapSize);
     this.key.shadow.bias = -0.0006;
@@ -40,7 +45,7 @@ export class LightingRig {
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -10;
     this.sky.scale.setScalar(40);
-    scene.add(this.hemi, this.key, this.key.target, this.sky);
+    scene.add(this.hemi, this.key, this.key.target, this.sky, this.fill, this.rim);
     scene.fog = this.fog;
     this.setShadowBounds(this.bounds);
   }
@@ -96,11 +101,32 @@ export class LightingRig {
       this.bounds.center.y + Math.sin(el) * d,
       this.bounds.center.z + Math.cos(az) * Math.cos(el) * d,
     );
+    this.fill.color.setHex(p.fillColor);
+    this.fill.intensity = p.fillIntensity;
+    this.fill.visible = p.fillIntensity > 0;
+    this.rim.color.setHex(p.rimColor);
+    this.rim.intensity = p.rimIntensity;
+    this.rim.visible = p.rimIntensity > 0;
     this.fog.color.setHex(p.fogColor);
     this.fog.density = p.fogDensity;
     this.skyUniforms.top.value.setHex(p.skyTop);
     this.skyUniforms.horizon.value.setHex(p.skyHorizon);
   }
+
+  /**
+   * Places the readability lights around the rat's feet. `toCamera` is the horizontal direction from the rat to the camera
+   * (any length; zero keeps the last one). Fill sits above and toward the camera so the rat's back and the floor ahead glow;
+   * the rim sits above and beyond the rat so its silhouette gets an edge.
+   */
+  setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3): void {
+    const h = Math.hypot(toCamera.x, toCamera.z);
+    if (h > 1e-4) this.focusDir.set(toCamera.x / h, 0, toCamera.z / h);
+    const d = this.focusDir;
+    this.fill.position.set(feet.x + d.x * 0.35, feet.y + 0.45, feet.z + d.z * 0.35);
+    this.rim.position.set(feet.x - d.x * 0.45 - d.z * 0.2, feet.y + 0.3, feet.z - d.z * 0.45 + d.x * 0.2);
+  }
+
+  private readonly focusDir = new THREE.Vector3(0, 0, 1);
 
   /** Keeps the sky dome centred on the camera so it never parallaxes. */
   follow(camera: THREE.Camera): void {
@@ -108,7 +134,7 @@ export class LightingRig {
   }
 
   dispose(): void {
-    this.scene.remove(this.hemi, this.key, this.key.target, this.sky);
+    this.scene.remove(this.hemi, this.key, this.key.target, this.sky, this.fill, this.rim);
     this.key.shadow.map?.dispose();
     this.sky.geometry.dispose();
     (this.sky.material as THREE.Material).dispose();

@@ -100,3 +100,7 @@ Why: Anmol saw the same screenshots over and over. Every run re-took all 26 scen
 ## 2026-10-07: Playability is checked by numbers, not only by eye
 Decision: harness/bin/lightcheck.mjs measures every screenshot (mean luminance and near-black share; FAIL below mean 0.06 or above 70% near black, WARN below 0.09 or above 55%, calibrated on our night street at 0.12 and 48%). Verifiers must FAIL any task with a too-dark shot, and treat "hard to see" as a defect, never a placeholder look. Builders check their own shots. P1-019 wires it into verify.mjs and fixes the lighting (readability light on the rat, minimum ambient per look, motivated practicals).
 Why: Anmol showed a near-black TEST mission shot. Verifiers had written "very dark" several times and still passed it.
+
+## 2026-10-07: Readability is a shared look-level mechanism (P1-019)
+Decision: night preset gets a real ambient floor (hemi 1.0 mid blue, key 0.9, lifted sky dome) and every lit look gets two non-shadow follow lights in `LightingRig` (warm fill toward the camera, cool rim behind the rat), driven by `fillIntensity` and `rimIntensity` in the preset (0 for day and flashback). Regions still add motivated practicals via `prefabs/lamp.ts`. verify.mjs fails runs with FAIL shots unless the scenario has `darkOk`.
+Why: the test regions had no practicals, so night meant a near-black frame. A shared mechanism means future story regions inherit a playable floor and only add mood lights. Cost: two point lights (no shadows), well inside the TECH.md budgets.

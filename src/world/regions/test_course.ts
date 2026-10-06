@@ -8,6 +8,8 @@ import type { PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { BuildContext, BuiltRegion, CheckpointZone, RegionModule, RegionPhysicsApi } from '../region';
 import { SurfaceKit, tiledBox, tiledPlane } from '../prefabs/geom';
+import { wallSconce } from '../prefabs/lamp';
+import type { Practical } from '../../render/materials';
 
 /**
  * test_course: a 12 m obstacle course in real meters that uses every player verb once, in order, along +z:
@@ -65,6 +67,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const colliders: ColliderDesc[] = [];
   const visuals: Visual[] = [];
   const geos: THREE.BufferGeometry[] = [];
+  const practicals: Practical[] = [];
   const meshesByTag = new Map<string, THREE.Object3D>();
 
   const floorMat = kit.surface({ texture: 'tex_tile_kitchen_grimy', roughness: 0.85 });
@@ -341,6 +344,24 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     finish: { pos: [0.7, 0.2, 9.2], target: [0.3, 0.1, 10.4] },
   };
 
+  // Motivated night light (look readability floor): warm wall lamps down the course, alternating sides, and a teal lamp
+  // over the finish so the goal reads from far away.
+  const X0 = COURSE.halfX;
+  const lamps: Array<{ pos: [number, number, number]; yaw: number; color?: number; intensity?: number; distance?: number }> = [
+    { pos: [-X0 + 0.01, 1.15, 1.2], yaw: Math.PI / 2 },
+    { pos: [X0 - 0.01, 1.15, 3.6], yaw: -Math.PI / 2 },
+    { pos: [-X0 + 0.01, 1.15, 5.8], yaw: Math.PI / 2 },
+    { pos: [X0 - 0.01, 1.15, 8.0], yaw: -Math.PI / 2 },
+    { pos: [-X0 + 0.01, 1.15, 9.2], yaw: Math.PI / 2, color: 0xffb061, intensity: 1.6 },
+    { pos: [0, 1.15, COURSE.zMax - 0.01], yaw: Math.PI, color: 0x5ff2c8, intensity: 3 },
+  ];
+  for (const sp of lamps) {
+    const l = wallSconce(kit, sp);
+    root.add(l.group);
+    practicals.push(...l.practicals);
+    geos.push(...l.geos);
+  }
+
   let lastSim = 0;
   const update = (t: number): void => {
     lastSim = t;
@@ -382,7 +403,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     onPhysics: (a) => {
       api = a;
     },
-    practicals: [],
+    practicals,
     shadow: { center: new THREE.Vector3(0, 0, 5), halfSize: 5, follow: true },
     groundY: 0,
     update,

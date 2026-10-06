@@ -267,9 +267,15 @@ export class RegionRuntime {
       this.lastPoseWall = now;
       if (!world.manualCamera) p.updateCamera(world.camera, feet, frameDt);
       this.followShadow(world.manualCamera ? null : feet);
+      this.focusScratch.set(feet.x, feet.y, feet.z);
+      this.toCamScratch.set(world.camera.position.x - feet.x, 0, world.camera.position.z - feet.z);
+      this.render.setFocus(this.focusScratch, this.toCamScratch);
     }
     this.debugDraw?.update();
   }
+
+  private readonly focusScratch = new THREE.Vector3();
+  private readonly toCamScratch = new THREE.Vector3();
 
   /** The key light shadow box follows the player (rat scale, about 5 m box) unless a fixed camera pose is in use. */
   private followShadow(feet: { x: number; y: number; z: number } | null): void {

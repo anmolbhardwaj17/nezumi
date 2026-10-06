@@ -4,6 +4,7 @@ import { boxFromBounds, type BoxColliderDesc, type ColliderDesc } from '../../ph
 import { practicalLevel, type Practical } from '../../render/materials';
 import { createPuddle } from '../../render/puddle';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
+import { wallSconce } from '../prefabs/lamp';
 import { SurfaceKit, tiledBox, tiledPlane } from '../prefabs/geom';
 import { buildSign, type SignBuild } from '../prefabs/sign';
 import { ensureSignageFonts } from '../signage/draw';
@@ -240,6 +241,17 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   spot.shadow.normalBias = 0.01;
   root.add(spot, spot.target);
   practicals.push({ light: spot, lightBase: 38, material: lampMat, emissiveBase: 5, minOn: 0 });
+
+  // Wall lamps either side of the signs: motivated light that lifts the brick and the sidewalk at night (readability floor).
+  for (const sp of [
+    { pos: [-5.1, 2.3, -3.39] as [number, number, number], yaw: 0, intensity: 5, distance: 8 },
+    { pos: [4.3, 2.1, -3.39] as [number, number, number], yaw: 0, color: 0xff9a5a, intensity: 5, distance: 8 },
+  ]) {
+    const l = wallSconce(kit, sp);
+    root.add(l.group);
+    practicals.push(...l.practicals);
+    extraDispose.push(() => l.geos.forEach((g) => g.dispose()));
+  }
 
   // Cardboard boxes stacked on the sidewalk.
   const card = kit.surface({ texture: 'tex_cardboard', roughness: 0.95, wet: { wetRoughness: 0.7, darken: 0.65, envBoost: 1.1 } });

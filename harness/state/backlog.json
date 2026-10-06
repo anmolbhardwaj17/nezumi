@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T20:19:45.896Z",
+  "updated": "2026-10-06T20:42:53.898Z",
   "phases": [
     {
       "id": "P0",
@@ -519,7 +519,8 @@
       "notes": [
         "From P0-006: era-aware props needed (hide modern items like the vending machine in flashback/past).",
         "From P1-006: rerun the region leak check with den in place of the test_room stand-in (den -> test_course -> den 10 times).",
-        "From P1-006: in the region_leak scenario eval step change 'test_room' to 'den' (ids[0] is home). Add den to REGION_LOADERS so the anchor tests guard it."
+        "From P1-006: in the region_leak scenario eval step change 'test_room' to 'den' (ids[0] is home). Add den to REGION_LOADERS so the anchor tests guard it.",
+        "From P1-019: every story region needs motivated practicals, one near the start and one per objective (reuse src/world/prefabs/lamp.ts wallSconce). The follow fill and rim lights come from the night look; lightcheck in verify fails shots below the readability floor."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -594,7 +595,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P0-005: state().input may omit injected 'look' between frames (accumulating axis cleared at endStep). Fix if the autopilot needs to read it.",
@@ -613,7 +614,10 @@
         "a unit test greps src/debug/autopilot for position writes and teleports and fails if found",
         "autopilot result includes detections count"
       ],
-      "started": "2026-10-06T20:06:27.942Z"
+      "started": "2026-10-06T20:06:27.942Z",
+      "done": "2026-10-06T20:24:57.484Z",
+      "summary": "Autopilot DSL runner (goto via waypoints, waitUntil, interact, hold, gnaw, sneak, jump, climb) driving only debug.input, read-only safe debug wrapper, TEST solution, --all runs solutions. Verifier: --mission TEST 10/11 (talk-focus flake tracked in P1-017), verify --all OK, guard test proven to fail on 11 forbidden snippets in a scratch copy, result has detections.",
+      "commit": "52da1fb"
     },
     {
       "id": "P1-011",
@@ -809,7 +813,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P1-010: also a first-run flake in verify --mission TEST: 'step 4 interact: timed out waiting for focus talk_talk' on the very first run after a build, then 11/11 ok. test_room_walk also flaked under load (waitFor timeout then 5 console errors on a re-run). Suspect cold start (shader compile, first physics steps, region warm-up) racing timed steps. Look for one shared cause: e.g. a ready-to-play signal after the first rendered frames and physics warm step that scenarios and the autopilot wait for."
+        "From P1-010: also a first-run flake in verify --mission TEST: 'step 4 interact: timed out waiting for focus talk_talk' on the very first run after a build, then 11/11 ok. test_room_walk also flaked under load (waitFor timeout then 5 console errors on a re-run). Suspect cold start (shader compile, first physics steps, region warm-up) racing timed steps. Look for one shared cause: e.g. a ready-to-play signal after the first rendered frames and physics warm step that scenarios and the autopilot wait for.",
+        "From P1-010 verifier: TEST flake is always step 4 interact({focus:'talk_talk'}) with focus none at (-0.28,0,0.08) after goto('talk_spot',{tol:0.08}): likely just outside the focus range or cone. Fix: re-steer toward the interactable until focused, or tighter tolerance; confirm with about 20 --mission TEST runs. Also harden guard.test.ts strip(): string-aware comment stripping, add BAD_SNIPPETS for a '//' inside a string before a forbidden call and string-concatenated region command names."
       ],
       "created": "2026-10-06T17:28:36.647Z"
     },
@@ -850,10 +855,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-06T20:14:09.259Z"
+      "created": "2026-10-06T20:14:09.259Z",
+      "started": "2026-10-06T20:24:57.576Z"
     }
   ]
 }

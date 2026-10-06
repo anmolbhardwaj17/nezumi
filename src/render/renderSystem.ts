@@ -76,6 +76,11 @@ export class RenderSystem {
     this.rig?.setShadowCenter(c);
   }
 
+  /** Moves the readability lights to the rat. `toCamera` is the world direction from the rat toward the camera. */
+  setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3): void {
+    this.rig?.setFocus(feet, toCamera);
+  }
+
   setVariant(partial: Partial<RegionVariant>): void {
     this.applyVariant({ ...this.variant, ...partial });
   }

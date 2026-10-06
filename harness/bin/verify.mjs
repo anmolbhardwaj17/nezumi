@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git } from './lib.mjs';
+import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
 const args = parseArgs(process.argv.slice(2));
@@ -182,7 +183,27 @@ async function main() {
   }
 }
 
-function finish() {
+// Readability: measure every shot, store visibility per shot (additive), fail on FAIL unless the scenario has darkOk.
+async function lightPass() {
+  const list = shotsFromReport(report);
+  if (!list.length) return;
+  const rows = await checkShots(list.map((x) => x.f));
+  report.visibility = {};
+  const fails = [];
+  rows.forEach((r, i) => {
+    const x = list[i];
+    const verdict = r.verdict === 'FAIL' && x.darkOk ? 'dark-ok' : r.verdict;
+    report.visibility[x.f] = { mean: r.mean ?? null, dark: r.dark ?? null, verdict, from: x.from };
+    if (verdict === 'WARN') console.log(`  WARN too dim: ${x.f} (${x.from}) mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`);
+    if (verdict === 'FAIL') { console.log(`  FAIL too dark: ${x.f} (${x.from}) mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`); fails.push(`${x.f} (${x.from})`); }
+  });
+  const n = (v) => rows.filter((r, i) => (r.verdict === 'FAIL' && list[i].darkOk ? 'dark-ok' : r.verdict) === v).length;
+  console.log(`  lightcheck: ${fails.length ? 'FAIL' : 'OK'} (${rows.length} shots, ${fails.length} too dark, ${n('WARN')} borderline)`);
+  if (fails.length) fail(`${fails.length} screenshot(s) too dark to play (lightcheck), first: ${fails[0]}`);
+}
+
+async function finish() {
+  try { await lightPass(); } catch (e) { report.warnings.push(`lightcheck error: ${e.message || e}`); }
   if (report.consoleErrors.length) fail(`${report.consoleErrors.length} console error(s), first: ${report.consoleErrors[0].text}`);
   report.ok = !report.failReason;
   report.finishedAt = nowISO();
@@ -202,4 +223,4 @@ function finish() {
   process.exitCode = report.ok ? 0 : 1;
 }
 
-main().then(finish, (e) => { fail(String(e.stack || e)); finish(); });
+main().then(finish, (e) => { fail(String(e.stack || e)); return finish(); });

@@ -72,7 +72,7 @@ For each screenshot the verifier reads, check:
 
 1. Not blank, not black, not a magenta/missing texture, not a WebGL error screen.
 2. The camera is at rat height and not clipped inside geometry.
-3. Lighting matches the mission's time and weather (night = dark with neon/sodium pools; day = pale overcast; flashback = sepia).
+3. Lighting matches the mission's time and weather (night = moody with neon/sodium pools; day = pale overcast; flashback = sepia). **The rat, the floor around it and the next objective must be clearly visible in every shot, including night.** "Very dark" is a FAIL, never a placeholder look. `verify.mjs` enforces it with the light check below.
 4. HUD present and readable (objective text, prompts) unless the shot is a cutscene.
 5. Small-detail rule: there are small props near the rat.
 6. No obvious z-fighting, floating props, giant or tiny scale errors (a door is a door from a rat's view).
@@ -92,3 +92,12 @@ Verifier output: `PASS` or `FAIL` with a numbered list of concrete problems and 
 - every phase in the backlog is `done`,
 - the latest full report (`verify.mjs --all`) is newer than the last commit to `src/`, has zero console errors, and shows all 50 missions with `ok: true`,
 - no task is `blocked`.
+
+## Light check (automatic)
+
+At the end of every `verify.mjs` run, each screenshot taken by scenarios and missions is measured with `harness/bin/lightcheck.mjs` (`checkShots`, `shotsFromReport`, `LIMITS`). The report gets an additive `visibility` map: `{ "<shot path>": { mean, dark, verdict, from } }`, verdict `ok`, `WARN`, `FAIL` or `dark-ok`.
+
+- FAIL (mean luminance below 0.06 or more than 70% near-black) fails the run, listed as `FAIL too dark: <shot>`. Exception: a scenario with `"darkOk": "<reason>"` in `scenarios.json` is `dark-ok`.
+- WARN (mean below 0.09 or more than 55% near-black) prints `WARN too dim:` and does not fail. Verifiers should still look at WARN shots and report them.
+- Run it alone on the latest report: `node harness/bin/lightcheck.mjs` (prints `LIGHTCHECK: OK` or `FAIL`), or on files: `node harness/bin/lightcheck.mjs a.png b.png`.
+- Numbers and the lighting rules behind them: STYLE_BIBLE.md, "Readability floor".

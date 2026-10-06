@@ -32,6 +32,18 @@ Clan color is lantern red. Dobu-kai color is murky olive (#5B5A2E). Police color
 - **day**: overcast sky, soft shadows, desaturated, neon off, high exposure. Feels exposed and dangerous for a rat.
 - **flashback (era: past)**: day light, sepia LUT, film grain, vignette, slight gate weave, softer bloom.
 
+### Readability floor (every night, dusk and dawn scene)
+
+Night is moody, never unplayable. The rat, the floor around it and the next objective must always be visible. Numbers are measured by `harness/bin/lightcheck.mjs` on every verify screenshot (mean luminance of a 320x180 downscale, near-black means luminance under 0.05):
+
+- **FAIL**: mean below 0.06, or more than 70% near-black pixels. verify.mjs fails the run. A scenario that is dark on purpose (a blackout beat) sets `darkOk: "<reason>"` in `scenarios.json`.
+- **WARN**: mean below 0.09, or more than 55% near-black. Printed, not failed. Aim to fix it.
+- Reference: the night rain street reads well at mean 0.12 with 48% near-black. Good night shots sit between 0.10 and 0.25.
+- **Ambient floor (look level)**: `LIGHTING_PRESETS.night` hemisphere is cool blue at intensity 1.0 with a lifted ground colour, key moon 0.9, sky dome lifted so the top of the frame is deep navy, not black. Hiding shadows stay darker than lit areas but must not clip to black.
+- **Follow readability lights (render level, no visible source)**: `LightingRig.fill` (warm point light 0.35 m toward the camera and 0.45 m above the rat) and `LightingRig.rim` (cool point light behind the rat). No shadows. Intensities come from the preset (`fillIntensity`, `rimIntensity`; day and flashback are 0). Every region inherits them, so a new story region needs nothing extra.
+- **Motivated practicals**: a region must still carry its own sources that explain the light: wall lamps (`prefabs/lamp.ts wallSconce`), signs, vending glow, lanterns. Put at least one near the start and one near each objective. The finish or goal gets a distinct colour (teal) so it reads from far away.
+- Keep the light count low (non-shadow point lights only, about 8 live at once) and draw calls under 250.
+
 ## Weather
 
 - **rain**: instanced rain streaks near camera, splash particles on surfaces, wet material variant (roughness down, darker albedo), puddles with reflection (cheap: env map + planar for hero puddles on high preset).

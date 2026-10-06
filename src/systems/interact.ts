@@ -27,6 +27,8 @@ export const INTERACT = {
   /** Interactables further than this behind the rat (dot with facing below this) are ignored. */
   minFacing: -0.2,
   heightReach: 0.2,
+  /** Closer than this (meters) the facing test is skipped. */
+  alwaysReach: 0.06,
 } as const;
 
 /**
@@ -43,7 +45,8 @@ export function pickFocus(list: readonly Interactable[], feet: Vec3Tuple, facing
     const dz = it.pos[2] - feet[2];
     const d = Math.hypot(dx, dz);
     if (d > it.radius || Math.abs(it.pos[1] - feet[1]) > INTERACT.heightReach) continue;
-    if (d > 0.02 && (dx * facing[0] + dz * facing[1]) / d < INTERACT.minFacing) continue;
+    // Standing within a rat's half length of the spot counts whatever way the rat faces (an overshoot of a few cm must not hide it).
+    if (d > INTERACT.alwaysReach && (dx * facing[0] + dz * facing[1]) / d < INTERACT.minFacing) continue;
     // A deliver spot wins over a plain interactable when carrying: that is what the player means.
     const score = d - (carrying && it.acceptsCarry ? 0.1 : 0);
     if (score < bestScore) {

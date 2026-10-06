@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tiledBox } from '../prefabs/geom';
+import { wallSconce } from '../prefabs/lamp';
+import type { Practical } from '../../render/materials';
 
 /**
  * test_room: a small physics test room in real meters. Four lanes run along +x, each with a slab the rat meets head on:
@@ -116,6 +118,20 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   }
 
   const geos: THREE.BufferGeometry[] = [capGeo];
+
+  // Motivated light for night (look readability floor): two warm wall lamps on the back wall, one cool above the lanes.
+  const practicals: Practical[] = [];
+  const lampSpecs: Array<{ pos: [number, number, number]; yaw: number; color?: number; intensity?: number }> = [
+    { pos: [-0.9, 1.7, -R.halfZ], yaw: 0 },
+    { pos: [1.1, 1.7, -R.halfZ], yaw: 0 },
+    { pos: [-0.2, 1.7, R.halfZ], yaw: Math.PI, color: 0xa8d8ff, intensity: 1.6 },
+  ];
+  for (const sp of lampSpecs) {
+    const l = wallSconce(kit, sp);
+    root.add(l.group);
+    practicals.push(...l.practicals);
+    geos.push(...l.geos);
+  }
   for (const v of visuals) {
     const g = tiledBox(v.size[0], v.size[1], v.size[2], 0.5);
     geos.push(g);
@@ -142,7 +158,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       towering: { pos: [0.6, 0.05, 0.2], target: [1.7, 0.9, -1.2] },
       steps: { pos: [-0.35, 0.12, -0.2], target: [0.35, 0.01, -0.7] },
     },
-    practicals: [],
+    practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
     dispose: () => {
