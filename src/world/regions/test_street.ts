@@ -170,7 +170,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const vmLight = new THREE.PointLight(0xaef6ff, 6, 6.5, 1.6);
   vmLight.position.set(0.85, 1.0, -2.3);
   root.add(vmLight);
-  practicals.push({ light: vmLight, lightBase: 6, material: panelMat, emissiveBase: 2.4, minOn: 0.45 }, { material: stripMat, emissiveBase: 3.2, minOn: 0.2 }, { material: btnMat, emissiveBase: 1.6, minOn: 0.4 });
+  practicals.push({ light: vmLight, lightBase: 6, minOn: 0.04 }, { material: panelMat, emissiveBase: 2.4, minOn: 0.45 }, { material: stripMat, emissiveBase: 3.2, minOn: 0.2 }, { material: btnMat, emissiveBase: 1.6, minOn: 0.4 });
 
   // Japanese signage (src/world/signage): neon, lit box signs, enamel plate, wooden plate, poster, vending stickers.
   const signBuilds: SignBuild[] = [];

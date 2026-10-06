@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T15:12:07.087Z",
+  "updated": "2026-10-06T15:15:39.644Z",
   "phases": [
     {
       "id": "P0",
@@ -318,7 +318,7 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -331,7 +331,10 @@
         "localhost:4477/play/ loads the build (verified with shoot.mjs --url)",
         "docs/ARCHITECTURE.md exists"
       ],
-      "started": "2026-10-06T15:12:07.087Z"
+      "started": "2026-10-06T15:12:07.087Z",
+      "done": "2026-10-06T15:15:36.557Z",
+      "summary": "Dashboard on 4477 confirmed serving report, tasks, missions, shots, requests and /play/ (current dist); ARCHITECTURE.md tidied to an as-built map; knowledge.md deduped plus dashboard and shoot --url notes. Verifier: /api/state JSON checked, --play shot read (current build hash), dashboard tabs screenshotted and read.",
+      "commit": "e30d6c1"
     },
     {
       "id": "P1-001",
@@ -643,12 +646,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-007 verifier: 準備中 wooden plate is very small and dark at the default signs pose; enlarge or light it slightly."
       ],
-      "created": "2026-10-06T13:18:25.517Z"
+      "created": "2026-10-06T13:18:25.517Z",
+      "started": "2026-10-06T15:15:39.644Z"
     }
   ]
 }

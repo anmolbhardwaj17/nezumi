@@ -40,7 +40,7 @@ export const TEST_STREET_SIGNS: readonly PlacedSign[] = [
   },
   {
     id: 'wood_junbichu',
-    spec: { style: 'wood', lines: ['準備中'], orientation: 'h', width: 0.34, height: 0.15, color: '#efe6cf', seed: 16 },
+    spec: { style: 'wood', lines: ['準備中'], orientation: 'h', width: 0.52, height: 0.23, color: '#efe6cf', seed: 16 },
     pos: [-3.1, 1.3, -3.322],
   },
   {

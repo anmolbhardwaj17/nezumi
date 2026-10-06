@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { QUALITY_PRESETS, readQualityLevel } from './quality';
 import { DEFAULT_VARIANT, LIGHTING_PRESETS, parseVariant, resolveLook, TIMES, WEATHERS } from './look';
 import { practicalLevel, wetState, WET_DEFAULT } from './materials';
-import { puddleShape } from './puddle';
+import { puddleGeometry, puddleShape } from './puddle';
 import { rainCounts } from './weather';
 
 describe('quality presets', () => {
@@ -97,5 +97,13 @@ describe('rain and puddles', () => {
     const maxX = Math.max(...pts.map((p) => Math.abs(p.x)));
     expect(maxX).toBeGreaterThan(0.8);
     expect(maxX).toBeLessThan(1.5);
+  });
+  it('fades the puddle edge: opaque centre and inner ring, transparent outer ring', () => {
+    const geo = puddleGeometry(1, 0.6, 3);
+    const a = geo.getAttribute('color');
+    const alphas = Array.from({ length: a.count }, (_, i) => a.getW(i));
+    expect(alphas[0]).toBe(1);
+    expect(alphas.filter((v) => v === 0).length).toBe((a.count - 1) / 2);
+    expect(Math.max(...alphas)).toBe(1);
   });
 });

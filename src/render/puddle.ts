@@ -18,34 +18,69 @@ export function puddleShape(rx: number, rz: number, seed: number, points = 28): 
   return shape;
 }
 
+/**
+ * Soft-edged puddle surface in the XY plane (before it is laid flat): a centre vertex, an opaque inner ring and a
+ * transparent outer ring, so the edge fades like a wet film instead of a hard polygon. Vertex colour carries alpha.
+ */
+export function puddleGeometry(rx: number, rz: number, seed: number, yaw = 0, points = 28): THREE.BufferGeometry {
+  const outline = puddleShape(rx, rz, seed, points).getPoints(points).slice(0, points);
+  const n = outline.length;
+  const pos: number[] = [0, 0, 0];
+  const col: number[] = [1, 1, 1, 1];
+  const INNER = 0.8;
+  const OUTER = 1.12;
+  for (const k of [INNER, OUTER]) {
+    for (const p of outline) {
+      pos.push(p.x * k, p.y * k, 0);
+      col.push(1, 1, 1, k === INNER ? 1 : 0);
+    }
+  }
+  const idx: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    idx.push(0, 1 + i, 1 + j); // fan
+    idx.push(1 + i, 1 + n + i, 1 + n + j, 1 + i, 1 + n + j, 1 + j); // fade ring
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  geo.setIndex(idx);
+  geo.rotateZ(yaw);
+  return geo;
+}
+
 const REFLECT_SHADER = {
   name: 'PuddleReflector',
   uniforms: { color: { value: null as THREE.Color | null }, tDiffuse: { value: null as THREE.Texture | null }, textureMatrix: { value: null as THREE.Matrix4 | null } },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
+    attribute vec4 color;
     varying vec4 vUv;
+    varying float vEdge;
     void main() {
       vUv = textureMatrix * vec4(position, 1.0);
+      vEdge = color.a;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }`,
   fragmentShader: /* glsl */ `
     uniform vec3 color;
     uniform sampler2D tDiffuse;
     varying vec4 vUv;
+    varying float vEdge;
     void main() {
       vec2 uv = vUv.xy / vUv.w;
       vec3 refl = texture2D(tDiffuse, uv).rgb;
-      gl_FragColor = vec4(refl * color, 0.9);
+      gl_FragColor = vec4(refl * color, 0.88 * smoothstep(0.0, 1.0, vEdge));
     }`,
 };
 
 /**
  * A hero puddle lying on the ground at y = `y`. High quality uses a planar reflection (a second scene render, so use
- * sparingly); other presets use a dark, near-mirror standard material that picks up the neon environment map.
+ * sparingly); other presets use a dark physical material on the neon PMREM environment with its specular clamped,
+ * so a point light (vending machine, signs) cannot blow out into a flat white or pink smear.
  */
 export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: number; seed: number; y?: number; yaw?: number }): THREE.Mesh {
-  const geo = new THREE.ShapeGeometry(puddleShape(opts.rx, opts.rz, opts.seed), 1);
-  geo.rotateZ(opts.yaw ?? 0); // in-plane rotation (the shape is built in XY before it is laid flat)
+  const geo = puddleGeometry(opts.rx, opts.rz, opts.seed, opts.yaw ?? 0);
   const y = opts.y ?? 0.004;
   if (quality.planarPuddles) {
     const refl = new Reflector(geo, {
@@ -68,8 +103,18 @@ export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: num
   }
   geo.rotateX(-Math.PI / 2);
   const mat = makeWettable(
-    new THREE.MeshStandardMaterial({ color: 0x0a0f18, roughness: 0.2, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }),
-    { dryRoughness: 0.22, wetRoughness: 0.2, darken: 1, envBoost: 1.5 },
+    new THREE.MeshPhysicalMaterial({
+      color: 0x0a0f18,
+      roughness: 0.3,
+      metalness: 0,
+      specularIntensity: 0.3, // scales point-light and environment specular alike: dim tinted reflection, no clipping
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+    { dryRoughness: 0.32, wetRoughness: 0.3, darken: 1, envBoost: 0.8 },
   );
   const m = new THREE.Mesh(geo, mat);
   m.position.y = y;

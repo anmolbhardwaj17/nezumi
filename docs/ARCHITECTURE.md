@@ -44,7 +44,7 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists. U
 | `src/render/environment.ts` | Procedural PMREM reflection environments: `neon` (navy dome plus cyan, magenta, sodium patches) and `overcast`. |
 | `src/render/materials.ts` | Wet material helper (`makeWettable`, `setWetness`, pure `wetState`) and `Practical` (light and/or emissive following time of day, `minOn`). |
 | `src/render/weather.ts` | `RainFx`: instanced billboard streaks and ring splashes animated in the vertex shader (one draw call each), centred on the camera. `rainCounts` pure. |
-| `src/render/puddle.ts` | `createPuddle`: irregular puddle; planar `Reflector` on high, near-mirror env material otherwise. Planar shape must stay in XY with the mesh rotated, so bake yaw into the geometry. |
+| `src/render/puddle.ts` | `createPuddle`: irregular puddle with a soft alpha edge (`puddleGeometry`, vertex alpha); planar `Reflector` on high, dim physical env material (specularIntensity 0.3) otherwise. Planar shape must stay in XY with the mesh rotated, so bake yaw into the geometry. |
 | `src/world/region.ts` | `BuiltRegion`/`RegionModule` subset needed by the render baseline (root, anchors, cameraPoses, practicals, shadow bounds, update, dispose). |
 | `src/world/regions/` | `index.ts` loader map (dynamic imports) and `test_street.ts`, the rat scale lighting test street (loadable with `loadRegion('test_street', {time, weather, era})`). |
 | `src/world/regionRuntime.ts` | Minimal region hook behind `debug.loadRegion/setTime/setWeather/setCamera(name)`. P1-006 replaces it with streaming. |

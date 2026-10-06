@@ -22,3 +22,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 20:33 [P0-007] start (attempt 1): Japanese signage system
 - 2026-10-06 20:42 [P0-007] done: Canvas signage (neon, lit box, plate, poster, sticker; horizontal and vertical), 93-entry words.json with glyph-coverage test, 9 signs in test_street, night and day sign scenarios. Verifier: 8 night/day shots read, crisp Japanese, no tofu, vertical ー correct; all 93 entries checked correct; glow at night, dull by day; verify --all OK, 209 draw calls.
 - 2026-10-06 20:42 [P0-008] start (attempt 1): Dashboard wiring check and architecture notes
+- 2026-10-06 20:45 [P0-008] done: Dashboard on 4477 confirmed serving report, tasks, missions, shots, requests and /play/ (current dist); ARCHITECTURE.md tidied to an as-built map; knowledge.md deduped plus dashboard and shoot --url notes. Verifier: /api/state JSON checked, --play shot read (current build hash), dashboard tabs screenshotted and read.
+- 2026-10-06 20:45 [P0-010] start (attempt 1): Puddle and day-look polish
