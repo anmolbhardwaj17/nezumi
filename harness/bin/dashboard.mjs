@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// NEZUMI build monitor for Anmol. Zero dependencies. http://localhost:4477
+// Read-only view of the harness state, plus two writes: mentor messages (inbox) and file uploads (assets_inbox).
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manifest, statusOf } from './lib.mjs';
+
+const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
+const UPLOAD_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
+
+function tail(file, n) { try { return fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('- ')).slice(-n); } catch { return []; } }
+function mtime(file) { try { return fs.statSync(file).mtimeMs; } catch { return 0; } }
+
+function shotsList() {
+  if (!fs.existsSync(PATHS.shots)) return [];
+  return fs.readdirSync(PATHS.shots).filter((f) => f.endsWith('.png'))
+    .map((f) => ({ name: f, t: mtime(path.join(PATHS.shots, f)) })).sort((a, b) => b.t - a.t).slice(0, 80);
+}
+
+function buildState() {
+  const backlog = readJSON(PATHS.backlog, { phases: [], tasks: [] });
+  const st = readJSON(PATHS.state, {});
+  const missions = readJSON(PATHS.missions, { missions: [], chapters: [] });
+  const mstatus = readJSON(PATHS.missionStatus, {});
+  const report = readJSON(PATHS.reportLatest, null);
+  const man = manifest();
+  const acks = readJSONL(PATHS.inboxAcks);
+  const ackById = Object.fromEntries(acks.map((a) => [a.id, a]));
+  const inbox = readJSONL(PATHS.inbox).map((m) => ({ ...m, ack: ackById[m.id] || null })).reverse();
+  const req = (file, key) => (readJSON(file, { [key]: [] })[key] || []).map((r) => ({ ...r, status: statusOf(r.id, r, man), file: (man.images?.[r.id] || man.audio?.[r.id])?.path || null }));
+  const voice = readJSON(PATHS.reqVoice, { voices: [], lines: [] });
+  const tasks = backlog.tasks || [];
+  const done = tasks.filter((t) => t.status === 'done' || t.status === 'skipped').length;
+  const playable = Object.values(mstatus).filter((m) => ['playable', 'polished'].includes(m.status)).length;
+  return {
+    now: nowISO(),
+    lastActivity: Math.max(mtime(PATHS.journal), mtime(PATHS.backlog), mtime(PATHS.reportLatest)),
+    phases: backlog.phases,
+    tasks,
+    progress: { tasksDone: done, tasksTotal: tasks.length, missionsPlayable: playable, missionsTotal: missions.missions.length },
+    state: st,
+    current: tasks.find((t) => t.status === 'doing') || null,
+    missions: missions.missions.map((m) => ({ id: m.id, chapter: m.chapter, title: m.title, time: m.time, weather: m.weather, era: m.era, types: m.types, regions: m.regions, summary: m.summary, status: mstatus[m.id]?.status || 'planned', verify: report?.missions?.[m.id] || null })),
+    chapters: missions.chapters,
+    report: report && { mode: report.mode, ok: report.ok, finishedAt: report.finishedAt, durationMs: report.durationMs, gl: report.gl, failReason: report.failReason, consoleErrors: (report.consoleErrors || []).slice(0, 5), checks: Object.fromEntries(Object.entries(report.checks || {}).map(([k, v]) => [k, { ran: v.ran, ok: v.ok }])), scenarios: Object.fromEntries(Object.entries(report.scenarios || {}).map(([k, v]) => [k, { ok: v.ok, perf: v.perf || null }])), missionsRun: Object.keys(report.missions || {}).length, missionsOk: Object.values(report.missions || {}).filter((m) => m.ok).length },
+    shots: shotsList(),
+    requests: { images: req(PATHS.reqAssets, 'requests'), sfx: req(PATHS.reqSfx, 'requests'), music: req(PATHS.reqMusic, 'requests'), voices: voice.voices || [], lines: (voice.lines || []).map((l) => ({ ...l, status: statusOf(l.id, l, man), file: man.audio?.[l.id]?.path || null })) },
+    inbox,
+    journal: tail(PATHS.journal, 80),
+    commits: git('log --oneline -12').split('\n').filter(Boolean),
+    playUrl: fs.existsSync(R('dist', 'index.html')) ? '/play/' : null,
+  };
+}
+
+function send(res, code, body, type = 'application/json') {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+function serveFile(res, roots, rel) {
+  rel = path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
+  for (const root of roots) {
+    const f = path.join(root, rel);
+    if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      fs.createReadStream(f).pipe(res); return true;
+    }
+  }
+  return false;
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function knownRequest(id) {
+  const ids = [
+    ...(readJSON(PATHS.reqAssets, { requests: [] }).requests || []).map((r) => r.id),
+    ...(readJSON(PATHS.reqSfx, { requests: [] }).requests || []).map((r) => r.id),
+    ...(readJSON(PATHS.reqMusic, { requests: [] }).requests || []).map((r) => r.id),
+    ...(readJSON(PATHS.reqVoice, { lines: [] }).lines || []).map((r) => r.id),
+  ];
+  return ids.includes(id);
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const p = url.pathname;
+    if (req.method === 'GET' && (p === '/' || p === '/index.html')) return serveFile(res, [H('dashboard')], 'index.html') || send(res, 404, 'missing dashboard', 'text/plain');
+    if (req.method === 'GET' && p === '/api/ping') return send(res, 200, { ok: true });
+    if (req.method === 'GET' && p === '/api/state') return send(res, 200, buildState());
+    if (req.method === 'GET' && p.startsWith('/shots/')) return serveFile(res, [PATHS.shots], p.slice(7)) || send(res, 404, 'no shot', 'text/plain');
+    if (req.method === 'GET' && p.startsWith('/assets/')) return serveFile(res, [PATHS.publicAssets], p.slice(8)) || send(res, 404, 'no asset', 'text/plain');
+    if (req.method === 'GET' && (p === '/play' || p.startsWith('/play/'))) {
+      if (p === '/play') { res.writeHead(302, { Location: '/play/' }); return res.end(); }
+      let rel = p.slice(6); if (!rel || rel.endsWith('/')) rel += 'index.html';
+      return serveFile(res, [R('dist'), R('public')], rel) || send(res, 404, 'No build yet. Claude builds dist/ during P0.', 'text/plain');
+    }
+    if (req.method === 'POST' && p === '/api/inbox') {
+      const body = JSON.parse((await readBody(req, 100000)).toString() || '{}');
+      const text = String(body.text || '').trim();
+      if (!text) return send(res, 400, { error: 'empty message' });
+      const msg = { id: `m${Date.now().toString(36)}`, ts: nowISO(), text, source: 'dashboard' };
+      appendJSONL(PATHS.inbox, msg);
+      return send(res, 200, msg);
+    }
+    if (req.method === 'PUT' && p === '/api/upload') {
+      const id = String(url.searchParams.get('id') || '');
+      const name = String(url.searchParams.get('name') || '');
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      if (!/^[A-Za-z0-9_]+$/.test(id) || !knownRequest(id)) return send(res, 400, { error: `unknown request id ${id}` });
+      if (!UPLOAD_EXT.has(ext)) return send(res, 400, { error: `unsupported file type .${ext}` });
+      const data = await readBody(req, 40 * 1024 * 1024);
+      fs.mkdirSync(PATHS.inboxDir, { recursive: true });
+      for (const f of fs.readdirSync(PATHS.inboxDir)) if (f.startsWith(id + '.') && fs.statSync(path.join(PATHS.inboxDir, f)).isFile()) fs.unlinkSync(path.join(PATHS.inboxDir, f));
+      fs.writeFileSync(path.join(PATHS.inboxDir, `${id}.${ext}`), data);
+      const child = spawn(process.execPath, [H('bin', 'ingest.mjs'), '--id', id], { cwd: ROOT, stdio: 'ignore', detached: true });
+      child.unref();
+      return send(res, 200, { ok: true, id, bytes: data.length });
+    }
+    send(res, 404, { error: 'not found' });
+  } catch (e) {
+    send(res, 500, { error: String(e.message || e) });
+  }
+});
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') { console.log(`Dashboard already running on http://localhost:${PORT}`); process.exit(0); }
+  throw e;
+});
+server.listen(PORT, '127.0.0.1', () => console.log(`NEZUMI dashboard: http://localhost:${PORT}`));

@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// Processes files Anmol uploaded (assets_inbox/<id>.<ext>) into game-ready files in public/assets/
+// and updates public/assets/manifest.json.
+//   images: resize to the request's target, force seamless tiling for textures, build normal maps,
+//           remove flat backgrounds when transparency is required, encode WebP.
+//   audio:  loudness-normalise and convert to MP3 with ffmpeg when available, else copy.
+// Usage: node harness/bin/ingest.mjs [--id <id>] [--reprocess]
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { PATHS, readJSON, writeJSON, nowISO, parseArgs } from './lib.mjs';
+
+const args = parseArgs(process.argv.slice(2));
+const IMG = new Set(['png', 'jpg', 'jpeg', 'webp']);
+const AUD = new Set(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
+const LOG = path.join(path.dirname(PATHS.reportLatest), 'ingest.log');
+const processedDir = path.join(PATHS.inboxDir, '_processed');
+const unmatchedDir = path.join(PATHS.inboxDir, '_unmatched');
+
+function log(msg) { const line = `${nowISO()} ${msg}`; console.log(line); fs.mkdirSync(path.dirname(LOG), { recursive: true }); fs.appendFileSync(LOG, line + '\n'); }
+function has(bin) { try { execFileSync(bin, ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } }
+
+function findRequest(id) {
+  const a = readJSON(PATHS.reqAssets, { requests: [] }).requests.find((r) => r.id === id);
+  if (a) return { type: 'image', req: a };
+  const s = readJSON(PATHS.reqSfx, { requests: [] }).requests.find((r) => r.id === id);
+  if (s) return { type: 'sfx', req: s };
+  const m = readJSON(PATHS.reqMusic, { requests: [] }).requests.find((r) => r.id === id);
+  if (m) return { type: 'music', req: m };
+  const v = readJSON(PATHS.reqVoice, { lines: [] }).lines.find((r) => r.id === id);
+  if (v) return { type: 'voice', req: v };
+  return null;
+}
+
+const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+
+// Make an RGBA buffer seamless: blend with a half-period shifted copy, first along x then along y.
+function makeSeamless(buf, w, h) {
+  const out = Buffer.from(buf);
+  const pass = (src, axis) => {
+    const dst = Buffer.alloc(src.length);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const t = axis === 'x' ? Math.min(x, w - 1 - x) / (w / 2) : Math.min(y, h - 1 - y) / (h / 2);
+        const m = smooth(0.1, 0.9, t); // 1 = keep original (centre), 0 = shifted copy (borders)
+        const sx = axis === 'x' ? (x + (w >> 1)) % w : x;
+        const sy = axis === 'y' ? (y + (h >> 1)) % h : y;
+        const i = (y * w + x) * 4; const j = (sy * w + sx) * 4;
+        for (let c = 0; c < 4; c++) dst[i + c] = Math.round(src[i + c] * m + src[j + c] * (1 - m));
+      }
+    }
+    return dst;
+  };
+  return pass(pass(out, 'x'), 'y');
+}
+
+function normalMap(buf, w, h, wrap, strength = 2.5) {
+  const hgt = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) hgt[i] = (0.299 * buf[i * 4] + 0.587 * buf[i * 4 + 1] + 0.114 * buf[i * 4 + 2]) / 255;
+  const at = (x, y) => {
+    if (wrap) { x = (x + w) % w; y = (y + h) % h; } else { x = Math.min(w - 1, Math.max(0, x)); y = Math.min(h - 1, Math.max(0, y)); }
+    return hgt[y * w + x];
+  };
+  const out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1)) - (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1));
+    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+    let nx = dx * strength, ny = dy * strength, nz = 1;
+    const len = Math.hypot(nx, ny, nz); nx /= len; ny /= len; nz /= len;
+    const i = (y * w + x) * 4;
+    out[i] = Math.round((nx * 0.5 + 0.5) * 255); out[i + 1] = Math.round((ny * 0.5 + 0.5) * 255); out[i + 2] = Math.round((nz * 0.5 + 0.5) * 255); out[i + 3] = 255;
+  }
+  return out;
+}
+
+// If an image that needs transparency came back fully opaque, flood-fill the flat background from the edges.
+function removeFlatBackground(buf, w, h) {
+  let opaque = true;
+  for (let i = 3; i < buf.length; i += 4) if (buf[i] < 250) { opaque = false; break; }
+  if (!opaque) return { buf, removed: false };
+  const px = (x, y) => { const i = (y * w + x) * 4; return [buf[i], buf[i + 1], buf[i + 2]]; };
+  const corners = [px(0, 0), px(w - 1, 0), px(0, h - 1), px(w - 1, h - 1)];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const ref = corners[0];
+  if (corners.some((c) => dist(c, ref) > 40)) return { buf, removed: false }; // background not flat: leave it
+  const tol = 42; const seen = new Uint8Array(w * h); const stack = [];
+  for (let x = 0; x < w; x++) stack.push(x, 0, x, h - 1);
+  for (let y = 0; y < h; y++) stack.push(0, y, w - 1, y);
+  while (stack.length) {
+    const y = stack.pop(); const x = stack.pop();
+    const k = y * w + x; if (seen[k]) continue; seen[k] = 1;
+    if (dist(px(x, y), ref) > tol) continue;
+    buf[k * 4 + 3] = 0;
+    if (x > 0) stack.push(x - 1, y); if (x < w - 1) stack.push(x + 1, y); if (y > 0) stack.push(x, y - 1); if (y < h - 1) stack.push(x, y + 1);
+  }
+  // soften the cut edge by one pixel
+  const copy = Buffer.from(buf);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const k = (y * w + x) * 4; if (copy[k + 3] === 0) continue;
+    if (copy[k + 3 - 4] === 0 || copy[k + 3 + 4] === 0 || copy[k + 3 - w * 4] === 0 || copy[k + 3 + w * 4] === 0) buf[k + 3] = 140;
+  }
+  return { buf, removed: true };
+}
+
+async function ingestImage(file, id, req, sharp) {
+  const t = req.target;
+  const work = 1024;
+  let img = sharp(file).rotate().ensureAlpha();
+  const meta = await img.metadata();
+  const scale = Math.min(1, work / Math.max(meta.width, meta.height));
+  let { data, info } = await img.resize(Math.round(meta.width * scale), Math.round(meta.height * scale)).raw().toBuffer({ resolveWithObject: true });
+  let note = '';
+  if (t.alpha) { const r = removeFlatBackground(data, info.width, info.height); data = r.buf; if (r.removed) note += ' bg-removed'; }
+  const fit = t.tileable || ['keyart', 'backdrop'].includes(req.kind) ? 'cover' : 'contain';
+  let res = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .resize(t.w, t.h, { fit, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .raw().toBuffer({ resolveWithObject: true });
+  let px = res.data;
+  if (t.tileable) { px = makeSeamless(px, t.w, t.h); note += ' seamless'; }
+  const outAbs = path.join(PATHS.publicAssets, t.out);
+  fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+  await sharp(px, { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 85, alphaQuality: 90 }).toFile(outAbs);
+  let normalRel = null;
+  if (t.normalMap) {
+    normalRel = t.out.replace(/\.webp$/, '_n.webp');
+    await sharp(normalMap(px, t.w, t.h, t.tileable), { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 90 }).toFile(path.join(PATHS.publicAssets, normalRel));
+    note += ' normal';
+  }
+  return { entry: { path: `assets/${t.out}`, w: t.w, h: t.h, normal: normalRel ? `assets/${normalRel}` : null, kind: req.kind, ingestedAt: nowISO() }, note };
+}
+
+function ingestAudio(file, id, type) {
+  const outDir = path.join(PATHS.publicAssets, 'audio', type);
+  fs.mkdirSync(outDir, { recursive: true });
+  const ext = path.extname(file).slice(1).toLowerCase();
+  let out; let note = '';
+  if (has('ffmpeg')) {
+    out = path.join(outDir, `${id}.mp3`);
+    const target = type === 'voice' ? -16 : type === 'sfx' ? -18 : -20;
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-af', `loudnorm=I=${target}:TP=-1.5:LRA=11`, '-ar', '44100', '-ac', type === 'music' ? '2' : '1', '-b:a', type === 'music' ? '192k' : '128k', out]);
+    note = ` normalised ${target} LUFS`;
+  } else {
+    out = path.join(outDir, `${id}.${ext}`);
+    fs.copyFileSync(file, out); note = ' copied (no ffmpeg)';
+  }
+  let duration = null;
+  if (has('ffprobe')) {
+    try { duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', out]).toString().trim()) || null; } catch { /* ignore */ }
+  }
+  return { entry: { path: `assets/audio/${type}/${path.basename(out)}`, duration, type, ingestedAt: nowISO() }, note };
+}
+
+async function main() {
+  fs.mkdirSync(PATHS.inboxDir, { recursive: true });
+  const sources = [];
+  const listDir = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => !n.startsWith('.') && fs.statSync(path.join(dir, n)).isFile()).map((n) => path.join(dir, n)) : []);
+  sources.push(...listDir(PATHS.inboxDir));
+  if (args.reprocess) sources.push(...listDir(processedDir));
+  const only = args.id && args.id !== true ? String(args.id) : null;
+  const todo = sources.filter((f) => !only || path.basename(f).startsWith(only + '.'));
+  if (!todo.length) { console.log('Nothing to ingest.'); return; }
+
+  let sharp = null;
+  try { sharp = (await import('sharp')).default; } catch { log('sharp is not installed: run npm install. Images will wait in assets_inbox.'); }
+  const man = readJSON(PATHS.manifest, { images: {}, audio: {} });
+  man.images ||= {}; man.audio ||= {};
+
+  for (const file of todo) {
+    const base = path.basename(file); const ext = path.extname(base).slice(1).toLowerCase(); const id = base.slice(0, base.length - ext.length - 1);
+    const hit = findRequest(id);
+    if (!hit) { fs.mkdirSync(unmatchedDir, { recursive: true }); fs.renameSync(file, path.join(unmatchedDir, base)); log(`UNMATCHED ${base}: no request with id ${id} (moved to assets_inbox/_unmatched)`); continue; }
+    try {
+      if (IMG.has(ext)) {
+        if (hit.type !== 'image') { log(`SKIP ${base}: ${id} is a ${hit.type} request, not an image`); continue; }
+        if (!sharp) continue;
+        const { entry, note } = await ingestImage(file, id, hit.req, sharp);
+        man.images[id] = entry; log(`OK ${id} -> ${entry.path}${note}`);
+      } else if (AUD.has(ext)) {
+        if (hit.type === 'image') { log(`SKIP ${base}: ${id} is an image request`); continue; }
+        const { entry, note } = ingestAudio(file, id, hit.type);
+        man.audio[id] = entry; log(`OK ${id} -> ${entry.path}${note}`);
+      } else { log(`SKIP ${base}: unsupported file type .${ext}`); continue; }
+      fs.mkdirSync(processedDir, { recursive: true });
+      if (path.dirname(file) !== processedDir) fs.renameSync(file, path.join(processedDir, base));
+      writeJSON(PATHS.manifest, man);
+    } catch (e) { log(`FAIL ${base}: ${e.message}`); }
+  }
+}
+
+main().catch((e) => { log(`FAIL ingest: ${e.stack || e.message}`); process.exit(1); });

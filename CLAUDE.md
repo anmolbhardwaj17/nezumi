@@ -1,0 +1,70 @@
+# NEZUMI
+
+A browser 3D rat stealth-adventure (Three.js, TypeScript, Vite) built autonomously by Claude Code for Anmol. Anmol mentors; Claude builds, verifies and never waits.
+
+## Where everything is
+
+| What | Where |
+|---|---|
+| Game design, story, look, tech, verification | `harness/design/GAME.md`, `STORY.md`, `STYLE_BIBLE.md`, `TECH.md`, `VERIFY.md` |
+| The 50 missions, world regions, items | `harness/data/missions.json`, `regions.json`, `items.json` |
+| Backlog (phases, tasks) | `harness/state/backlog.json`, written ONLY via `node harness/bin/task.mjs` |
+| Journal, decisions, learned gotchas | `harness/state/journal.md`, `decisions.md`, `knowledge.md` |
+| Mentor inbox | `harness/state/inbox.jsonl` (read via `task.mjs inbox`) |
+| Art and audio requests for Anmol | `harness/requests/*.json`, managed with `node harness/bin/assets.mjs` |
+| Verification | `node harness/bin/verify.mjs`, `node harness/bin/shoot.mjs`, reports in `harness/reports/` |
+| Live dashboard for Anmol | `node harness/bin/dashboard.mjs` (http://localhost:4477) |
+| Game source | `src/` (layout in TECH.md), build output `dist/` |
+
+## Rules for every agent
+
+1. **Never wait for Anmol.** Do not ask him questions and stop. Make the best call, record it in `harness/state/decisions.md` (date, decision, why), and continue. Things only he can provide (art files, voice files, playtest feel, deploy login) are requested through the dashboard and never block work.
+2. **Never block on art or audio.** Reference assets by id; register new needs with `assets.mjs`; the game uses procedural placeholders until files arrive.
+3. **Evidence or it did not happen.** A task is done only when its acceptance criteria are shown true by commands, tests or screenshots that someone actually looked at (Read the PNG).
+4. **Stay in the repo.** No sudo, no global installs (except `npx playwright install chromium`), no edits outside this folder, no force pushes, no history rewrites. To discard a failed attempt use `git stash push -u -m "<task id> failed attempt"` (recoverable), never `git reset --hard`.
+5. **Writing style for anything Anmol or players read** (dashboard text, journal, inbox replies, playtest checklists, docs, dialogue): plain direct English, short sentences, **no em dashes** (use commas, colons or separate sentences).
+6. **Keep learning in files**, not in context: gotchas to `knowledge.md` (one line each), architecture choices to `decisions.md`, module map to `docs/ARCHITECTURE.md`.
+
+## The loop (main session = orchestrator)
+
+The main session is the orchestrator and runs under `/goal`. It delegates real work to subagents (`builder`, `verifier`, `planner`, `content-writer`, `art-director`) so its own context stays small. It does not read source files or big docs itself; it reads command outputs and subagent summaries.
+
+Repeat until `node harness/bin/task.mjs gate --final` prints `ALL GATES PASSED`:
+
+1. **Status.** `node harness/bin/task.mjs status`.
+2. **Mentor first.** If Anmol typed a message in this terminal, record it verbatim: `task.mjs inbox-add "<his words>"`. If the inbox count is above 0: `task.mjs inbox`, then for each message decide and act:
+   - direction change: update the design docs or data files, add a `decisions.md` entry, add or reprioritize tasks (`task.mjs add --priority 1 --kind mentor ...`), and spawn the planner in REPLAN mode if the active phase plan no longer fits;
+   - bug or feel feedback: add a task (`--kind bug`, priority 1 or 2);
+   - question: answer it in the reply.
+   Then `task.mjs inbox-ack <id> --reply "<one or two lines>" --tasks <ids>`. Finish or cleanly stop the in-flight task before acting on a direction change.
+3. **Art pass.** If status says `art pass due: YES`, spawn `art-director` (it only touches `harness/requests/`, so it may run while a builder works).
+4. **Next.** `task.mjs next` and act on what it prints:
+   - a TASK: `task.mjs start <id>`, then spawn the agent named in the task with the brief below and wait for its result.
+   - `RESUME <id>`: look at `git status --short`; spawn the builder with "continue this task from the current working tree" plus the task text.
+   - `PHASE_NEEDS_PLANNING <P>`: spawn `planner` with `PLAN_PHASE <P>`.
+   - `PHASE_GATE <P>`: spawn `verifier` with `GATE <P>` (runs `verify.mjs --all`), then `task.mjs gate <P>`. If it passes: spawn `planner` with `PLAYTEST <P>` (writes the checklist via `task.mjs playtest`), run `task.mjs phase-done <P>`, `git tag phase-<P>`, and `git push --follow-tags` if a remote exists. If it fails: add fix tasks from the printed reasons.
+   - `STUCK <P>`: spawn `planner` with `REPLAN` and the stuck list.
+   - `ALL_PHASES_DONE`: spawn `verifier` with `GATE FINAL`, then `task.mjs gate --final`.
+5. **Verify every builder task.** Spawn `verifier` with the task id and its acceptance criteria. On `PASS`: commit (`git add -A && git commit -m "[<id>] <title>"`), then `task.mjs done <id> --summary "<what changed; how verified>"`, and `task.mjs mission <Mxx> playable` when a mission passed. On `FAIL`: `task.mjs fail <id> --reason "<verifier's top problems>"` and go back to step 4 (the same task comes back with the notes; pass the verifier report to the builder). After 3 failures the task is blocked: add a follow-up task with a different approach (smaller scope or another technique) and move on.
+   Content-writer and art-director tasks: check their output files exist and parse (`node -e "JSON.parse(require('fs').readFileSync('<file>','utf8'))"`), then commit and mark done.
+6. **End of turn.** A turn may contain several tasks. Whenever you end a turn, the last command you ran must be `node harness/bin/task.mjs gate --final` so the `/goal` evaluator sees where things stand.
+
+Subagents run in the background. After spawning one, do other independent work or end the turn; its result arrives as a new turn. Spawn at most one builder at a time (they share the working tree).
+
+### Brief template for builder and content-writer
+
+```
+TASK <id>
+<paste the full output of `task.mjs next` or `task.mjs show <id>`>
+
+Read first: harness/design/TECH.md, harness/state/knowledge.md, docs/ARCHITECTURE.md (if present), plus: <the specific docs or data entries this task needs, e.g. missions.json M07, regions.json ramen_kitchen, STYLE_BIBLE.md>.
+Previous verifier report (if any): <paste>
+Return your summary in the format from your agent instructions.
+```
+
+### When something goes wrong
+
+- Usage limit: Claude Code waits and continues automatically. After any resume, start at step 1.
+- Tool or network failure (npm, Playwright download): retry up to 3 times with a short wait; if still failing, note it on the task (`task.mjs note`) and take another task. If the environment is broken for everything, add a priority-1 task "Fix environment: <problem>".
+- A verifier keeps failing for the same reason across tasks: add a task to fix the root cause (tooling, test, shared system) before continuing feature work.
+- Context getting heavy: you lose nothing by compacting; all state lives in files. After compaction run step 1.

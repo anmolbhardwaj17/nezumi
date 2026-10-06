@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.tmp
+# verification output (the dashboard reads it from disk)
+harness/reports/*
+!harness/reports/.gitkeep
+# raw uploads from Anmol (processed copies live in public/assets/ and are committed)
+assets_inbox/*
+!assets_inbox/.gitkeep
+harness/state/.requests.lock
+.claude/settings.local.json

@@ -1,0 +1,904 @@
+{
+  "_doc": "Sound effect requests for Anmol (ElevenLabs sound effects). Paste the prompt, set the duration, download, upload on the dashboard.",
+  "requests": [
+    {
+      "id": "sfx_rat_step_tile",
+      "desc": "tiny rapid rat footsteps on hard ceramic tile",
+      "prompt": "tiny rapid rat footsteps on hard ceramic tile, light clicky claws, close, dry",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_step_soft",
+      "desc": "tiny rat footsteps on cardboard and cloth",
+      "prompt": "tiny rat footsteps on cardboard and cloth, very soft pats, close",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_step_metal",
+      "desc": "tiny rat claws pattering on thin tin metal sheet",
+      "prompt": "tiny rat claws pattering on thin tin metal sheet, slightly ringing, close",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_step_water",
+      "desc": "tiny feet splashing through shallow puddles",
+      "prompt": "tiny feet splashing through shallow puddles, small wet pats, close",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_step_gravel",
+      "desc": "tiny feet on loose gravel",
+      "prompt": "tiny feet on loose gravel, crunchy small stones shifting, close",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_squeak_short",
+      "desc": "single short rat squeak",
+      "prompt": "single short rat squeak, cute but real, close",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_squeak_alarm",
+      "desc": "two sharp alarmed rat squeaks",
+      "prompt": "two sharp alarmed rat squeaks, close",
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_loop",
+      "desc": "rat gnawing rope with rapid incisor scraping",
+      "prompt": "rat gnawing rope with rapid incisor scraping, continuous, close, dry",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "gnaw"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_snap",
+      "desc": "rope or string snapping after being chewed through",
+      "prompt": "rope or string snapping after being chewed through, small and crisp",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gnaw"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_jump",
+      "desc": "small quick whoosh of a tiny animal leaping",
+      "prompt": "small quick whoosh of a tiny animal leaping",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_land",
+      "desc": "tiny soft thump of a small animal landing",
+      "prompt": "tiny soft thump of a small animal landing",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_climb_loop",
+      "desc": "small claws scratching up fabric and rough wood",
+      "prompt": "small claws scratching up fabric and rough wood, continuous, close",
+      "duration_s": 2.5,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_squeeze",
+      "desc": "small body squeezing through a tight gap",
+      "prompt": "small body squeezing through a tight gap, soft scrape and fur rustle",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_pickup",
+      "desc": "small item picked up in a rat's mouth",
+      "prompt": "small item picked up in a rat's mouth, light tap and rustle",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_eat",
+      "desc": "tiny rat nibbling and chewing food quickly",
+      "prompt": "tiny rat nibbling and chewing food quickly, cute, close",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "den"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_rat_hurt",
+      "desc": "short pained squeak of a small rat",
+      "prompt": "short pained squeak of a small rat",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_can_knock",
+      "desc": "empty aluminium can knocked over on concrete",
+      "prompt": "empty aluminium can knocked over on concrete, rattling roll",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "distraction"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_bottle_roll",
+      "desc": "glass bottle rolling across tile then stopping",
+      "prompt": "glass bottle rolling across tile then stopping",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "distraction"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_glass_break_small",
+      "desc": "small glass jar falling and shattering on tile",
+      "prompt": "small glass jar falling and shattering on tile",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "distraction"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_drawer_slide",
+      "desc": "small wooden desk drawer sliding open",
+      "prompt": "small wooden desk drawer sliding open, creaky",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "koban"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_trap_snap",
+      "desc": "spring mouse trap snapping shut",
+      "prompt": "spring mouse trap snapping shut, sharp metal clack",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "traps"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_glue_trap_rip",
+      "desc": "paper tearing slowly off a sticky glue trap",
+      "prompt": "paper tearing slowly off a sticky glue trap, small, close",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_capsule_drop",
+      "desc": "small brass capsule dropping into a coin return slot",
+      "prompt": "small brass capsule dropping into a coin return slot, metallic clink",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "courier"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_coin_pickup",
+      "desc": "single coin picked up off concrete",
+      "prompt": "single coin picked up off concrete, light metallic scrape",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M06"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_pachinko_balls",
+      "desc": "a cascade of small steel balls spilling and rolling across a tray",
+      "prompt": "a cascade of small steel balls spilling and rolling across a tray",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_door_chime_konbini",
+      "desc": "convenience store automatic door opening with an electronic two-tone chime",
+      "prompt": "convenience store automatic door opening with an electronic two-tone chime",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "konbini"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_spark_zap",
+      "desc": "electrical spark zap and crackle from a damaged cable",
+      "prompt": "electrical spark zap and crackle from a damaged cable",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M29"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_firecracker",
+      "desc": "small firecracker pop with a short crackle",
+      "prompt": "small firecracker pop with a short crackle",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gadget"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_human_step_shoes",
+      "desc": "heavy human footsteps in leather shoes on wet tile",
+      "prompt": "heavy human footsteps in leather shoes on wet tile, slow patrol pace, heard from the floor",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ai"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_human_step_clogs",
+      "desc": "rubber kitchen clogs squeaking and stepping on a wet kitchen floor",
+      "prompt": "rubber kitchen clogs squeaking and stepping on a wet kitchen floor",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "night_cook"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_human_stomp",
+      "desc": "a human foot stomping hard on the floor right next to the listener",
+      "prompt": "a human foot stomping hard on the floor right next to the listener",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ai"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_flashlight_click",
+      "desc": "metal flashlight switching on",
+      "prompt": "metal flashlight switching on, click",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "mori"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_bicycle_pass",
+      "desc": "a bicycle with a squeaky chain rolling past on wet pavement",
+      "prompt": "a bicycle with a squeaky chain rolling past on wet pavement, ticking freewheel",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "police"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_police_whistle",
+      "desc": "short police whistle blast",
+      "prompt": "short police whistle blast, slightly distant",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "police"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cat_hiss",
+      "desc": "angry cat hiss",
+      "prompt": "angry cat hiss, close and menacing",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cats"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cat_growl",
+      "desc": "low cat growl",
+      "prompt": "low cat growl, building threat",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cats"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cat_meow_soft",
+      "desc": "soft questioning cat meow",
+      "prompt": "soft questioning cat meow",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cats"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cat_pounce",
+      "desc": "a cat pouncing",
+      "prompt": "a cat pouncing, quick fur rush and thump",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cats",
+        "shiro"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_crow_caw",
+      "desc": "single crow caw",
+      "prompt": "single crow caw, outdoors, slight echo",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "crows"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_crow_dive",
+      "desc": "large bird diving with wings flapping hard then swooshing past",
+      "prompt": "large bird diving with wings flapping hard then swooshing past",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "crows"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_kitten_mew",
+      "desc": "tiny kitten mewing",
+      "prompt": "tiny kitten mewing, small and sad",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M24",
+        "M28"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_chop",
+      "desc": "single small knife chop on a wooden board",
+      "prompt": "single small knife chop on a wooden board, crisp",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_sizzle_loop",
+      "desc": "small pan sizzling with oil",
+      "prompt": "small pan sizzling with oil, continuous, close",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_bubble_loop",
+      "desc": "small pot of broth simmering and bubbling",
+      "prompt": "small pot of broth simmering and bubbling, continuous",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_stir",
+      "desc": "wooden chopstick stirring in a small pot",
+      "prompt": "wooden chopstick stirring in a small pot, gentle",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_season",
+      "desc": "a pinch of salt sprinkled",
+      "prompt": "a pinch of salt sprinkled, tiny granular patter",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_plate",
+      "desc": "small ceramic dish set down on wood",
+      "prompt": "small ceramic dish set down on wood, soft clink",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_cook_burn",
+      "desc": "food burning",
+      "prompt": "food burning, harsh sizzle and smoke hiss",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_combat_whoosh",
+      "desc": "fast small swipe whoosh",
+      "prompt": "fast small swipe whoosh",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_combat_bite",
+      "desc": "small animal bite impact",
+      "prompt": "small animal bite impact, sharp and short",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_combat_block",
+      "desc": "bottle cap shield blocking a hit",
+      "prompt": "bottle cap shield blocking a hit, metallic tink",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_rain_glass_roof",
+      "desc": "heavy rain drumming on a glass arcade roof",
+      "prompt": "heavy rain drumming on a glass arcade roof, distant traffic, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_sewer_drips",
+      "desc": "sewer chamber ambience",
+      "prompt": "sewer chamber ambience, slow water drips echoing, distant rumble, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "den"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_kitchen_night",
+      "desc": "empty restaurant kitchen at night",
+      "prompt": "empty restaurant kitchen at night, fridge hum, a pot ticking as it cools, rain on a window, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_alley_rain",
+      "desc": "narrow back alley in rain",
+      "prompt": "narrow back alley in rain, gutters overflowing, air conditioner hum, distant TV, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_pachinko",
+      "desc": "inside a busy pachinko parlor",
+      "prompt": "inside a busy pachinko parlor, roaring steel balls, electronic jingles, muffled, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_under_tracks",
+      "desc": "izakaya stalls under a railway",
+      "prompt": "izakaya stalls under a railway, chatter and laughter, grill sizzle, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "gadoshita"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_train_overhead",
+      "desc": "a commuter train thundering over an elevated railway right above the listener",
+      "prompt": "a commuter train thundering over an elevated railway right above the listener, rising and fading",
+      "duration_s": 8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gadoshita"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_fish_market",
+      "desc": "early morning fish market",
+      "prompt": "early morning fish market, workers calling, forklift beeps, hoses, gulls, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "fish_market"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_shrine_night",
+      "desc": "hillside shrine at night",
+      "prompt": "hillside shrine at night, crickets, wind chimes, leaves rustling, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "inari_shrine"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_rooftop_wind",
+      "desc": "city rooftop at night",
+      "prompt": "city rooftop at night, wind gusts, rain on metal, distant city hum, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "rooftops"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_drains_water",
+      "desc": "flooded storm drain tunnels",
+      "prompt": "flooded storm drain tunnels, rushing water, echoing drips, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "storm_drains"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_amb_harbor_storm",
+      "desc": "harbor in a typhoon",
+      "prompt": "harbor in a typhoon, howling wind, waves slamming, chains clanking, loopable",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "harbor"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_ui_click",
+      "desc": "soft UI click",
+      "prompt": "soft UI click, wooden and warm",
+      "duration_s": 0.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ui"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_ui_hover",
+      "desc": "very soft UI tick",
+      "prompt": "very soft UI tick",
+      "duration_s": 0.1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ui"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_ui_purchase",
+      "desc": "small coin purse jingle confirming a purchase",
+      "prompt": "small coin purse jingle confirming a purchase",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shop"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_stinger_detected",
+      "desc": "short tense musical stinger",
+      "prompt": "short tense musical stinger, plucked shamisen note with a low taiko hit, alarm feeling",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "stealth"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_stinger_complete",
+      "desc": "short satisfying musical stinger",
+      "prompt": "short satisfying musical stinger, shakuhachi flourish with soft taiko, mission complete",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "missions"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "sfx_stinger_fail",
+      "desc": "short downbeat musical stinger",
+      "prompt": "short downbeat musical stinger, low koto pluck fading",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "missions"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    }
+  ]
+}

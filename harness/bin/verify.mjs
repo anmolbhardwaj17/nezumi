@@ -1,0 +1,199 @@
+#!/usr/bin/env node
+// NEZUMI verification. Builds the game, runs it in Chromium, takes screenshots, plays missions with the autopilot.
+//   node harness/bin/verify.mjs --quick            typecheck + tests + build + boot + scenarios (default)
+//   node harness/bin/verify.mjs --mission M07      build + boot + that mission (comma list allowed, or TEST)
+//   node harness/bin/verify.mjs --all              everything: checks, scenarios incl. perf, every mission with a solution script
+// Options: --no-build (reuse dist), --headed, --timescale 4
+// Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
+import fs from 'node:fs';
+import path from 'node:path';
+import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git } from './lib.mjs';
+import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+
+const args = parseArgs(process.argv.slice(2));
+const mode = args.all ? 'all' : args.mission ? 'mission' : 'quick';
+const timeScale = Number(args.timescale || 4);
+const report = { mode, ok: false, startedAt: nowISO(), finishedAt: null, commit: git('rev-parse --short HEAD') || null, gl: null, checks: {}, boot: null, consoleErrors: [], warnings: [], failedRequests: [], scenarios: {}, missions: {}, failReason: null };
+const fail = (why) => { if (!report.failReason) report.failReason = why; };
+const shotsDir = PATHS.shots;
+
+function missionList() {
+  if (mode === 'mission') return String(args.mission).split(',').map((s) => s.trim()).filter(Boolean);
+  if (mode !== 'all') return [];
+  const dir = R('src', 'missions', 'solutions');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).map((f) => (f.match(/^(M\d{2})\.solution\.ts$/) || [])[1]).filter(Boolean).sort();
+}
+
+function missionTimeout(id) {
+  const m = readJSON(PATHS.missions, { missions: [] }).missions.find((x) => x.id === id);
+  const maxMin = m?.length_min?.[1] || 6;
+  return Math.round((maxMin * 60000 * 2) / timeScale) + 60000;
+}
+
+async function freshPage(browser, base) {
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1`);
+  const ready = await waitReady(page);
+  return { page, log, ready };
+}
+
+function absorb(log) {
+  report.consoleErrors.push(...log.errors);
+  report.warnings.push(...log.warnings.slice(0, 20));
+  report.failedRequests.push(...log.failedRequests.slice(0, 20));
+}
+
+async function runScenarios(browser, base) {
+  const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
+  const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => mode === 'all' || !s.allOnly);
+  for (const sc of list) {
+    const { page, log, ready } = await freshPage(browser, base);
+    const ctx = { page, shotsDir, shots: [], perf: null };
+    const res = { ok: true, shots: ctx.shots, errors: [] };
+    if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }
+    else {
+      for (const step of sc.steps || []) {
+        const r = await runStep(ctx, step);
+        if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
+      }
+      if (sc.perf && mode === 'all') {
+        const r = await runStep(ctx, { perf: 5000 });
+        if (r.ok) res.perf = ctx.perf; else res.errors.push(`perf: ${r.error}`);
+      }
+    }
+    if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
+    absorb(log);
+    report.scenarios[sc.name] = res;
+    if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
+    console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${Math.round(res.perf.avgFps)} fps)` : ''}`);
+    await page.close();
+  }
+}
+
+async function runMission(browser, base, id) {
+  const t0 = Date.now();
+  const { page, log, ready } = await freshPage(browser, base);
+  const ctx = { page, shotsDir, shots: [], perf: null };
+  const res = { ok: false, ms: 0, reason: null, detections: null, shots: ctx.shots, consoleErrors: 0 };
+  try {
+    if (!ready.ok) throw new Error(ready.reason);
+    const st = await debugCall(page, 'startMission', [id], 90000);
+    if (!st.ok) throw new Error(`startMission: ${st.error}`);
+    await page.waitForTimeout(1200);
+    await runStep(ctx, { shot: `${id}_start` });
+    const timeoutMs = missionTimeout(id);
+    let done = false; let seen = 0; let shotsTaken = 0;
+    const poller = (async () => {
+      while (!done) {
+        await page.waitForTimeout(2000);
+        if (done) break;
+        const ev = await debugCall(page, 'events', [], 5000);
+        if (ev.ok && Array.isArray(ev.value)) {
+          const fresh = ev.value.slice(seen); seen = ev.value.length;
+          for (const e of fresh) {
+            if (['checkpoint', 'objective_complete'].includes(e.type) && shotsTaken < 8) {
+              shotsTaken++; await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
+            }
+          }
+        }
+      }
+    })();
+    const ap = await debugCall(page, 'autopilot', [id, { timeScale, timeoutMs }], timeoutMs + 15000);
+    done = true; await poller.catch(() => {});
+    if (!ap.ok) throw new Error(`autopilot: ${ap.error}`);
+    const v = ap.value || {};
+    res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null;
+    await page.waitForTimeout(800);
+    await runStep(ctx, { shot: `${id}_end` });
+  } catch (e) {
+    res.ok = false; res.reason = String(e.message || e);
+    try { await runStep(ctx, { shot: `${id}_error` }); } catch { /* ignore */ }
+  }
+  res.consoleErrors = log.errors.length;
+  if (log.errors.length) { res.ok = false; res.reason = res.reason || `${log.errors.length} console error(s)`; }
+  absorb(log);
+  res.ms = Date.now() - t0;
+  report.missions[id] = res;
+  if (!res.ok) fail(`mission ${id}: ${res.reason}`);
+  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, detections ${res.detections ?? '-'})`);
+  await page.close();
+}
+
+async function main() {
+  fs.mkdirSync(shotsDir, { recursive: true });
+  console.log(`verify ${mode}${mode === 'mission' ? ' ' + args.mission : ''}`);
+
+  // 1. Static checks and build
+  const steps = mode === 'mission' ? ['build'] : ['typecheck', 'test', 'build'];
+  if (args['no-build']) steps.splice(steps.indexOf('build'), 1);
+  for (const s of steps) {
+    const r = npmRun(s);
+    report.checks[s] = r;
+    console.log(`  ${s}: ${!r.ran ? 'skipped (' + r.tail + ')' : r.ok ? `ok (${Math.round(r.ms / 1000)} s)` : 'FAIL'}`);
+    if (!r.ran && s === 'build') { fail('package.json has no "build" script yet (P0-001 not done)'); }
+    if (r.ran && !r.ok) { fail(`${s} failed:\n${r.tail}`); }
+  }
+  if (!report.failReason && !fs.existsSync(R('dist', 'index.html'))) fail('dist/index.html does not exist after the build');
+  if (report.failReason) return;
+
+  // 2. Browser
+  const server = await startServer();
+  let browser;
+  try {
+    const l = await launch({ headed: !!args.headed });
+    browser = l.browser; report.gl = l.gl;
+    console.log(`  webgl: ${l.gl.renderer}${l.gl.software ? ' (software: perf not judged)' : ''}`);
+
+    // 3. Boot
+    const t0 = Date.now();
+    const { page, log, ready } = await freshPage(browser, server.url);
+    report.boot = { ok: ready.ok, ms: Date.now() - t0, reason: ready.reason || null };
+    const ctx = { page, shotsDir, shots: [], perf: null };
+    await runStep(ctx, { shot: 'boot' });
+    report.boot.shots = ctx.shots;
+    if (ready.ok) {
+      const st = await debugCall(page, 'state', [], 10000);
+      report.boot.state = st.ok ? st.value : st.error;
+      report.version = await page.evaluate(() => window.__nezumi && window.__nezumi.version).catch(() => null);
+    }
+    absorb(log);
+    console.log(`  boot: ${ready.ok ? 'ok' : 'FAIL ' + ready.reason} (${report.boot.ms} ms)`);
+    await page.close();
+    if (!ready.ok) { fail(`boot: ${ready.reason}`); return; }
+
+    // 4. Scenarios (quick and all)
+    if (mode !== 'mission') await runScenarios(browser, server.url);
+
+    // 5. Missions
+    const missions = missionList();
+    if (mode === 'all') report.missionsExpected = missions;
+    for (const id of missions) await runMission(browser, server.url, id);
+  } catch (e) {
+    fail(String(e.message || e));
+  } finally {
+    try { await browser?.close(); } catch { /* ignore */ }
+    await server.close();
+  }
+}
+
+function finish() {
+  if (report.consoleErrors.length) fail(`${report.consoleErrors.length} console error(s), first: ${report.consoleErrors[0].text}`);
+  report.ok = !report.failReason;
+  report.finishedAt = nowISO();
+  report.durationMs = Date.parse(report.finishedAt) - Date.parse(report.startedAt);
+  report.consoleErrors = report.consoleErrors.slice(0, 50);
+  report.failedRequests = [...new Set(report.failedRequests)].slice(0, 30);
+  writeJSON(PATHS.reportLatest, report);
+  fs.mkdirSync(PATHS.reportHistory, { recursive: true });
+  writeJSON(path.join(PATHS.reportHistory, `${report.finishedAt.replace(/[:.]/g, '-')}-${mode}.json`), report);
+  const hist = fs.readdirSync(PATHS.reportHistory).sort();
+  for (const f of hist.slice(0, Math.max(0, hist.length - 40))) fs.unlinkSync(path.join(PATHS.reportHistory, f));
+  const nMissions = Object.keys(report.missions).length;
+  const okMissions = Object.values(report.missions).filter((m) => m.ok).length;
+  console.log(`\nVERIFY ${mode.toUpperCase()}: ${report.ok ? 'OK' : 'FAIL'}${nMissions ? `  missions ${okMissions}/${nMissions}` : ''}  console errors ${report.consoleErrors.length}`);
+  if (!report.ok) console.log(`reason: ${report.failReason}`);
+  console.log(`report: harness/reports/latest.json   screenshots: harness/reports/shots/`);
+  process.exitCode = report.ok ? 0 : 1;
+}
+
+main().then(finish, (e) => { fail(String(e.stack || e)); finish(); });

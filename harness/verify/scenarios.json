@@ -1,0 +1,6 @@
+{
+  "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}. Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick.",
+  "scenarios": [
+    {"name": "title", "steps": [{"wait": 1000}, {"shot": "title"}]}
+  ]
+}

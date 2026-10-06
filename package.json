@@ -1,0 +1,16 @@
+{
+  "name": "nezumi",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "NEZUMI: a browser 3D rat stealth game built by Claude Code",
+  "scripts": {
+    "verify": "node harness/bin/verify.mjs",
+    "dashboard": "node harness/bin/dashboard.mjs",
+    "status": "node harness/bin/task.mjs status"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.0",
+    "sharp": "^0.34.0"
+  }
+}

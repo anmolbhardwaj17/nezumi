@@ -1,0 +1,66 @@
+{
+  "_doc": "Voice requests for Anmol (ElevenLabs). 'voices' are voice-design descriptions: create one voice per speaker once. 'lines' are added by the content-writer agent as each chapter is written. Use the line id as the file name or upload on the dashboard.",
+  "voices": [
+    {
+      "speaker": "haru",
+      "name": "Haru",
+      "profile": "Young adult male voice, early twenties energy, light and quick, cheeky and cocky, slightly nasal street-smart tone, breaks into nervous laughs when scared, natural English with a soft neutral accent."
+    },
+    {
+      "speaker": "ginko",
+      "name": "Ginko",
+      "profile": "Adult female voice, cool low alto, precise and deadpan, quiet confidence, dry humor, speaks in short clipped sentences, natural English with a light Japanese accent."
+    },
+    {
+      "speaker": "miso",
+      "name": "Obaa Miso",
+      "profile": "Elderly female voice, raspy and loud, scolding grandmother energy that turns tender, quick cackling laugh, natural English with a Japanese accent."
+    },
+    {
+      "speaker": "tetsu",
+      "name": "Tetsu",
+      "profile": "Old male voice, low gravelly baritone, slow and deliberate with long pauses, weary and wise, warm underneath, natural English with a Japanese accent."
+    },
+    {
+      "speaker": "denki",
+      "name": "Denki",
+      "profile": "Young voice, high and very fast, excitable technical babble, squeaky edges, runs sentences together, natural English."
+    },
+    {
+      "speaker": "kobu",
+      "name": "Kobu",
+      "profile": "Child-like small voice, squeaky and eager, easily scared, sweet, natural English."
+    },
+    {
+      "speaker": "karasu",
+      "name": "Karasu",
+      "profile": "Adult male voice, slow and sly, theatrical drawl, croaky texture, amused, natural English with a light Japanese accent."
+    },
+    {
+      "speaker": "gonzo",
+      "name": "Gonzo",
+      "profile": "Adult male voice, very deep and booming, wet gravelly growl, mocking and brutal, natural English with a rough accent."
+    },
+    {
+      "speaker": "shiro",
+      "name": "Shiro",
+      "profile": "Adult male voice, soft and cold, unhurried, almost whispering, menace without volume, smooth and precise, natural English with a light Japanese accent."
+    },
+    {
+      "speaker": "young_tetsu",
+      "name": "Young Tetsu",
+      "profile": "Young adult male voice, warm and brave, a little reckless, clear and earnest, natural English with a light Japanese accent."
+    },
+    {
+      "speaker": "dobu_grunt",
+      "name": "Dobu-kai rats",
+      "profile": "Rough adult voices, gruff and mocking street-gang tone, short taunts, natural English with a rough accent."
+    },
+    {
+      "speaker": "humans_jp",
+      "name": "Humans (Japanese barks)",
+      "profile": "Native Japanese adult speakers (cook, police officer, inspector, clerk), short natural Japanese exclamations only, recorded as if heard from the floor of the room."
+    }
+  ],
+  "lines": []
+}

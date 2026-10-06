@@ -1,0 +1,2480 @@
+{
+  "_doc": "Image requests for Anmol (ChatGPT). Managed with node harness/bin/assets.mjs. Status is derived from files: waiting, received, ready, redo.",
+  "requests": [
+    {
+      "id": "tex_sewer_brick_wet",
+      "kind": "texture",
+      "intent": "old red-brown sewer bricks in a running bond, dark slimy mortar lines, wet sheen, green-black algae near the bottom, white mineral streaks",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, old red-brown sewer bricks in a running bond, dark slimy mortar lines, wet sheen, green-black algae near the bottom, white mineral streaks, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_sewer_brick_wet.webp"
+      },
+      "placeholder": {
+        "color": "#3a2a24",
+        "pattern": "bricks",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "storm_drains"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_concrete_wet",
+      "kind": "texture",
+      "intent": "cracked grey concrete floor, wet, dark oily patches, fine aggregate, small chips and drain stains",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, cracked grey concrete floor, wet, dark oily patches, fine aggregate, small chips and drain stains, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_concrete_wet.webp"
+      },
+      "placeholder": {
+        "color": "#3a3f48",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "back_alley",
+        "fish_market"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_tile_kitchen_grimy",
+      "kind": "texture",
+      "intent": "small white square ceramic kitchen wall tiles about 2 cm, grey grimy grout, grease streaks, a few chipped corners",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small white square ceramic kitchen wall tiles about 2 cm, grey grimy grout, grease streaks, a few chipped corners, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tile_kitchen_grimy.webp"
+      },
+      "placeholder": {
+        "color": "#cfd3cf",
+        "pattern": "tiles",
+        "scale": 1
+      },
+      "used_by": [
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_steel_brushed",
+      "kind": "texture",
+      "intent": "brushed stainless steel counter top, fine horizontal brushing, faint water spots and small scratches",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, brushed stainless steel counter top, fine horizontal brushing, faint water spots and small scratches, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_steel_brushed.webp"
+      },
+      "placeholder": {
+        "color": "#8d949c",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "ramen_kitchen",
+        "kujo_facility"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_wood_old",
+      "kind": "texture",
+      "intent": "old dark wooden floorboards, worn varnish, scratches, dark gaps between planks",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, old dark wooden floorboards, worn varnish, scratches, dark gaps between planks, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wood_old.webp"
+      },
+      "placeholder": {
+        "color": "#4a3426",
+        "pattern": "planks",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "ramen_kitchen",
+        "sento"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_tatami",
+      "kind": "texture",
+      "intent": "tatami mat surface, tight weave of pale green-gold rush straw, slightly worn and faded",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, tatami mat surface, tight weave of pale green-gold rush straw, slightly worn and faded, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tatami.webp"
+      },
+      "placeholder": {
+        "color": "#a89b62",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "kurosawa_hq"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_cardboard",
+      "kind": "texture",
+      "intent": "brown corrugated cardboard surface, slightly crumpled, water stains, torn tape residue",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, brown corrugated cardboard surface, slightly crumpled, water stains, torn tape residue, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_cardboard.webp"
+      },
+      "placeholder": {
+        "color": "#8a6a45",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "back_alley",
+        "konbini"
+      ],
+      "priority": 1,
+      "batch": "B1 textures: den and kitchen",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_asphalt_wet",
+      "kind": "texture",
+      "intent": "dark wet asphalt with small embedded stones, faint tyre grime, glossy puddle spots",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark wet asphalt with small embedded stones, faint tyre grime, glossy puddle spots, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_asphalt_wet.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "back_alley",
+        "harbor"
+      ],
+      "priority": 2,
+      "batch": "B2 textures: streets",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_shutter_painted",
+      "kind": "texture",
+      "intent": "metal roller shutter slats with horizontal ribs, dark blue paint, scuffs, faded abstract mural colors",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, metal roller shutter slats with horizontal ribs, dark blue paint, scuffs, faded abstract mural colors, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_shutter_painted.webp"
+      },
+      "placeholder": {
+        "color": "#2c3a55",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 2,
+      "batch": "B2 textures: streets",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_metal_rust",
+      "kind": "texture",
+      "intent": "painted sheet metal, chipped dark green paint, orange rust bleeding through, scratches",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, painted sheet metal, chipped dark green paint, orange rust bleeding through, scratches, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_metal_rust.webp"
+      },
+      "placeholder": {
+        "color": "#3d4a3c",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "harbor"
+      ],
+      "priority": 2,
+      "batch": "B2 textures: streets",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_corrugated_metal",
+      "kind": "texture",
+      "intent": "corrugated galvanised steel sheet, vertical ridges, rust streaks, dents, rain-wet",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, corrugated galvanised steel sheet, vertical ridges, rust streaks, dents, rain-wet, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_corrugated_metal.webp"
+      },
+      "placeholder": {
+        "color": "#6b7178",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "rooftops"
+      ],
+      "priority": 2,
+      "batch": "B2 textures: streets",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_carpet_pachinko",
+      "kind": "texture",
+      "intent": "loud patterned casino carpet, abstract swirls in deep red, gold and purple, worn paths, small burn marks",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, loud patterned casino carpet, abstract swirls in deep red, gold and purple, worn paths, small burn marks, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_carpet_pachinko.webp"
+      },
+      "placeholder": {
+        "color": "#5a1f33",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 2,
+      "batch": "B2 textures: streets",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_linoleum_konbini",
+      "kind": "texture",
+      "intent": "light grey speckled linoleum floor, clean but scuffed",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, light grey speckled linoleum floor, clean but scuffed, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_linoleum_konbini.webp"
+      },
+      "placeholder": {
+        "color": "#b9bcbf",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "konbini",
+        "koban"
+      ],
+      "priority": 2,
+      "batch": "B2 textures: streets",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_stone_shrine",
+      "kind": "texture",
+      "intent": "weathered grey granite paving stones, moss in the cracks, lichen spots",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, weathered grey granite paving stones, moss in the cracks, lichen spots, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_stone_shrine.webp"
+      },
+      "placeholder": {
+        "color": "#6d6d66",
+        "pattern": "tiles",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_gravel_shrine",
+      "kind": "texture",
+      "intent": "small pale grey gravel stones, lightly raked, top-down",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small pale grey gravel stones, lightly raked, top-down, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_gravel_shrine.webp"
+      },
+      "placeholder": {
+        "color": "#9a978f",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_red_lacquer",
+      "kind": "texture",
+      "intent": "vermilion red lacquered wood, worn edges showing black underlayer, fine cracks",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, vermilion red lacquered wood, worn edges showing black underlayer, fine cracks, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_red_lacquer.webp"
+      },
+      "placeholder": {
+        "color": "#b83324",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "kurosawa_hq"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_tile_bathhouse",
+      "kind": "texture",
+      "intent": "small blue and white mosaic bath tiles, wet, slightly grimy grout",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small blue and white mosaic bath tiles, wet, slightly grimy grout, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tile_bathhouse.webp"
+      },
+      "placeholder": {
+        "color": "#5d86a8",
+        "pattern": "tiles",
+        "scale": 1
+      },
+      "used_by": [
+        "sento"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_drain_slime",
+      "kind": "texture",
+      "intent": "storm drain concrete wall, black slime, water-line stains, mineral deposits",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, storm drain concrete wall, black slime, water-line stains, mineral deposits, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_drain_slime.webp"
+      },
+      "placeholder": {
+        "color": "#2a2f2b",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "storm_drains",
+        "subway"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_container_steel",
+      "kind": "texture",
+      "intent": "shipping container corrugated steel, faded blue paint, rust patches, scratches",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, shipping container corrugated steel, faded blue paint, rust patches, scratches, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_container_steel.webp"
+      },
+      "placeholder": {
+        "color": "#2f4a6a",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_dock_planks_wet",
+      "kind": "texture",
+      "intent": "wet dark harbor dock planks, salt stains, rope wear marks, rusty nail heads",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, wet dark harbor dock planks, salt stains, rope wear marks, rusty nail heads, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_dock_planks_wet.webp"
+      },
+      "placeholder": {
+        "color": "#3b3127",
+        "pattern": "planks",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "fish_market"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "tex_styrofoam",
+      "kind": "texture",
+      "intent": "white styrofoam fish crate surface, small bead texture, wet, light pink fish stains",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, white styrofoam fish crate surface, small bead texture, wet, light pink fish stains, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_styrofoam.webp"
+      },
+      "placeholder": {
+        "color": "#d9dcd8",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market"
+      ],
+      "priority": 3,
+      "batch": "B3 textures: chapter 3 to 5",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_puddle_oil",
+      "kind": "decal",
+      "intent": "small oily rain puddle with a faint rainbow sheen",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, small oily rain puddle with a faint rainbow sheen, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_puddle_oil.webp"
+      },
+      "placeholder": {
+        "color": "#1a2030",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "back_alley"
+      ],
+      "priority": 2,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_grime_smudge",
+      "kind": "decal",
+      "intent": "dark grime smudge stain, soft irregular edges",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, dark grime smudge stain, soft irregular edges, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_grime_smudge.webp"
+      },
+      "placeholder": {
+        "color": "#15181e",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "all"
+      ],
+      "priority": 2,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_rust_streak",
+      "kind": "decal",
+      "intent": "vertical rust drip streak running down",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, vertical rust drip streak running down, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_rust_streak.webp"
+      },
+      "placeholder": {
+        "color": "#7a3b14",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "harbor"
+      ],
+      "priority": 2,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_water_ring",
+      "kind": "decal",
+      "intent": "dried water ring stain with faint mineral edge",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, dried water ring stain with faint mineral edge, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_water_ring.webp"
+      },
+      "placeholder": {
+        "color": "#6b6f73",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "ramen_kitchen",
+        "konbini"
+      ],
+      "priority": 3,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_graffiti_shapes",
+      "kind": "decal",
+      "intent": "abstract spray-paint graffiti shapes and drips, no letters, neon pink and cyan",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, abstract spray-paint graffiti shapes and drips, no letters, neon pink and cyan, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_graffiti_shapes.webp"
+      },
+      "placeholder": {
+        "color": "#ff3d8b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "storm_drains"
+      ],
+      "priority": 2,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_sticker_cat",
+      "kind": "decal",
+      "intent": "small round vinyl sticker of a cute cartoon cat face, worn peeling edges",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, small round vinyl sticker of a cute cartoon cat face, worn peeling edges, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_sticker_cat.webp"
+      },
+      "placeholder": {
+        "color": "#e8e0d0",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 3,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_cigarette_butts",
+      "kind": "decal",
+      "intent": "three crushed cigarette butts lying together",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, three crushed cigarette butts lying together, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_cigarette_butts.webp"
+      },
+      "placeholder": {
+        "color": "#d8cfb8",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "gadoshita"
+      ],
+      "priority": 2,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_receipt_crumpled",
+      "kind": "decal",
+      "intent": "crumpled blank white paper receipt with no printing",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, crumpled blank white paper receipt with no printing, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_receipt_crumpled.webp"
+      },
+      "placeholder": {
+        "color": "#e6e2da",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "shotengai"
+      ],
+      "priority": 2,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_ginkgo_leaves",
+      "kind": "decal",
+      "intent": "a few wet fallen ginkgo leaves, golden yellow",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a few wet fallen ginkgo leaves, golden yellow, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_ginkgo_leaves.webp"
+      },
+      "placeholder": {
+        "color": "#d9a62b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "back_alley"
+      ],
+      "priority": 3,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_sakura_petals",
+      "kind": "decal",
+      "intent": "scattered pink cherry blossom petals",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, scattered pink cherry blossom petals, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_sakura_petals.webp"
+      },
+      "placeholder": {
+        "color": "#f2b8c6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine"
+      ],
+      "priority": 3,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "decal_muddy_footprint",
+      "kind": "decal",
+      "intent": "single muddy shoe print",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, single muddy shoe print, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_muddy_footprint.webp"
+      },
+      "placeholder": {
+        "color": "#3b2d22",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B4 decals",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_cheese",
+      "kind": "icon",
+      "intent": "a wedge of yellow cheese with holes",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a wedge of yellow cheese with holes, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cheese.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_stamina",
+      "kind": "icon",
+      "intent": "a small lightning bolt inside a heart-shaped outline",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small lightning bolt inside a heart-shaped outline, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_stamina.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_noise",
+      "kind": "icon",
+      "intent": "three curved sound waves coming from a small paw print",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, three curved sound waves coming from a small paw print, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_noise.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_eye_detect",
+      "kind": "icon",
+      "intent": "a single watchful eye with a sharp pupil",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single watchful eye with a sharp pupil, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_eye_detect.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_capsule",
+      "kind": "icon",
+      "intent": "a small sealed brass message capsule tied with red string",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small sealed brass message capsule tied with red string, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_capsule.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_cooking_pot",
+      "kind": "icon",
+      "intent": "a tiny pot made from a bottle cap over a candle flame",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tiny pot made from a bottle cap over a candle flame, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cooking_pot.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_gnaw",
+      "kind": "icon",
+      "intent": "two large rat incisor teeth biting a rope",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, two large rat incisor teeth biting a rope, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_gnaw.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_hide",
+      "kind": "icon",
+      "intent": "a rumpled cloth with two small ears poking out",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a rumpled cloth with two small ears poking out, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_hide.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_squeak",
+      "kind": "icon",
+      "intent": "a small speech burst with a rat silhouette",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small speech burst with a rat silhouette, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_squeak.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_coin",
+      "kind": "icon",
+      "intent": "a japanese fifty yen coin with a hole in the middle, no characters",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a japanese fifty yen coin with a hole in the middle, no characters, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_coin.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_objective",
+      "kind": "icon",
+      "intent": "a red paper lantern",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a red paper lantern, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_objective.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_buff",
+      "kind": "icon",
+      "intent": "a steaming bowl with sparkles",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a steaming bowl with sparkles, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_buff.webp"
+      },
+      "placeholder": {
+        "color": "#2ee6d6",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B5 icons: HUD",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_sunglasses",
+      "kind": "icon",
+      "intent": "black rectangular sunglasses",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, black rectangular sunglasses, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_sunglasses.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_gold_chain",
+      "kind": "icon",
+      "intent": "a chunky gold chain necklace",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a chunky gold chain necklace, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_gold_chain.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_cigarette",
+      "kind": "icon",
+      "intent": "a single unlit white cigarette",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single unlit white cigarette, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cigarette.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_toothpick",
+      "kind": "icon",
+      "intent": "a single wooden toothpick",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single wooden toothpick, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_toothpick.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_bandana_red",
+      "kind": "icon",
+      "intent": "a folded red bandana with white pattern",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a folded red bandana with white pattern, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_bandana_red.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_hachimaki",
+      "kind": "icon",
+      "intent": "a white headband with a red rising-sun circle",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a white headband with a red rising-sun circle, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_hachimaki.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_scarf_knit",
+      "kind": "icon",
+      "intent": "a short knitted wool scarf, mustard yellow",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a short knitted wool scarf, mustard yellow, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_scarf_knit.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_fedora",
+      "kind": "icon",
+      "intent": "a dark grey fedora hat with a black band",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a dark grey fedora hat with a black band, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_fedora.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_eye_patch",
+      "kind": "icon",
+      "intent": "a black leather eye patch",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a black leather eye patch, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_eye_patch.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_leather_vest",
+      "kind": "icon",
+      "intent": "a small black leather vest",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small black leather vest, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_leather_vest.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_haori_mini",
+      "kind": "icon",
+      "intent": "a small black haori jacket with a red lining",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small black haori jacket with a red lining, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_haori_mini.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_aviators_gold",
+      "kind": "icon",
+      "intent": "gold-rimmed aviator sunglasses",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, gold-rimmed aviator sunglasses, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_aviators_gold.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_foil_tooth",
+      "kind": "icon",
+      "intent": "a gold foil tooth cap",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a gold foil tooth cap, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_foil_tooth.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_silent_bell",
+      "kind": "icon",
+      "intent": "a red cat collar with a small brass bell stuffed with paper",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a red cat collar with a small brass bell stuffed with paper, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_silent_bell.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 2,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_thread_line",
+      "kind": "icon",
+      "intent": "a coil of fishing line with a small hook",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a coil of fishing line with a small hook, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_thread_line.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "denki",
+        "hud"
+      ],
+      "priority": 3,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_pepper_pellet",
+      "kind": "icon",
+      "intent": "a small paper pellet bursting with green pepper dust",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small paper pellet bursting with green pepper dust, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_pepper_pellet.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "denki",
+        "hud"
+      ],
+      "priority": 3,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_firecracker",
+      "kind": "icon",
+      "intent": "a small red firecracker with a lit fuse",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small red firecracker with a lit fuse, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_firecracker.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "denki",
+        "hud"
+      ],
+      "priority": 3,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_bottlecap_shield",
+      "kind": "icon",
+      "intent": "a dented bottle cap used as a shield with a leather strap",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a dented bottle cap used as a shield with a leather strap, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_bottlecap_shield.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "denki",
+        "hud"
+      ],
+      "priority": 3,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_magnet_charm",
+      "kind": "icon",
+      "intent": "a small red horseshoe magnet charm on a string",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small red horseshoe magnet charm on a string, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_magnet_charm.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "denki",
+        "hud"
+      ],
+      "priority": 3,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_cheese_rind_ramen",
+      "kind": "icon",
+      "intent": "a tiny bowl of ramen with cheese rind and scallions",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tiny bowl of ramen with cheese rind and scallions, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_cheese_rind_ramen.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_menma_crunch",
+      "kind": "icon",
+      "intent": "fried bamboo shoot strips with sesame seeds",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, fried bamboo shoot strips with sesame seeds, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_menma_crunch.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_sake_rice_ball",
+      "kind": "icon",
+      "intent": "a small shiny rice ball with a sake drop",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small shiny rice ball with a sake drop, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_sake_rice_ball.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_onigiri_bite",
+      "kind": "icon",
+      "intent": "a small onigiri rice ball wrapped in nori with a red umeboshi",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small onigiri rice ball wrapped in nori with a red umeboshi, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_onigiri_bite.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_yakitori_tsukune",
+      "kind": "icon",
+      "intent": "a chicken meatball skewer glazed with tare",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a chicken meatball skewer glazed with tare, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_yakitori_tsukune.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_bonito_flakes",
+      "kind": "icon",
+      "intent": "dancing bonito flakes on a small plate",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, dancing bonito flakes on a small plate, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_bonito_flakes.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_inari_broth",
+      "kind": "icon",
+      "intent": "a small cup of golden broth with fried tofu skin",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small cup of golden broth with fried tofu skin, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_inari_broth.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_eel_skewer",
+      "kind": "icon",
+      "intent": "a glazed eel skewer",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a glazed eel skewer, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_eel_skewer.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_antidote_stew",
+      "kind": "icon",
+      "intent": "a small bubbling pot of dark miso stew with ginger",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small bubbling pot of dark miso stew with ginger, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_antidote_stew.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "icon_dish_oath_feast",
+      "kind": "icon",
+      "intent": "a tiny lacquered tray with several small dishes",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tiny lacquered tray with several small dishes, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dish_oath_feast.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "batch": "B7 icons: gadgets and dishes",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_haru",
+      "kind": "portrait",
+      "intent": "Haru, a young brown-grey sewer rat with big round ears, a nicked left ear, bright cocky eyes, scrappy and earnest",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Haru, a young brown-grey sewer rat with big round ears, a nicked left ear, bright cocky eyes, scrappy and earnest, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_haru.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 1,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_ginko",
+      "kind": "portrait",
+      "intent": "Ginko, a sleek silver-white female rat lieutenant with a bent-pin earring, a red string bracelet, cool deadpan expression",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Ginko, a sleek silver-white female rat lieutenant with a bent-pin earring, a red string bracelet, cool deadpan expression, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_ginko.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 1,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_miso",
+      "kind": "portrait",
+      "intent": "Obaa Miso, a round old grandmother rat dusted with flour, tiny napkin apron, spectacles made from a watch crystal, fierce but warm smile",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Obaa Miso, a round old grandmother rat dusted with flour, tiny napkin apron, spectacles made from a watch crystal, fierce but warm smile, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_miso.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 1,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_tetsu",
+      "kind": "portrait",
+      "intent": "Tetsu, an old grey rat clan boss with a torn right ear, a scar across his snout, a cloudy left eye, wearing a haori made from a silk tea bag, calm and heavy-lidded",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Tetsu, an old grey rat clan boss with a torn right ear, a scar across his snout, a cloudy left eye, wearing a haori made from a silk tea bag, calm and heavy-lidded, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_tetsu.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 1,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_denki",
+      "kind": "portrait",
+      "intent": "Denki, a small white-and-tan mouse tinkerer with singed whiskers and a glowing LED bead strapped to his head, excited wide eyes",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Denki, a small white-and-tan mouse tinkerer with singed whiskers and a glowing LED bead strapped to his head, excited wide eyes, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_denki.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 2,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_kobu",
+      "kind": "portrait",
+      "intent": "Kobu, a chubby rat pup with oversized ears and a bandage on his tail, eager and slightly scared",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Kobu, a chubby rat pup with oversized ears and a bandage on his tail, eager and slightly scared, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_kobu.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 2,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_karasu",
+      "kind": "portrait",
+      "intent": "Karasu, a big black crow information broker with a silver ring on his leg and a bottle-cap necklace, sly half-closed eyes",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Karasu, a big black crow information broker with a silver ring on his leg and a bottle-cap necklace, sly half-closed eyes, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_karasu.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 3,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_gonzo",
+      "kind": "portrait",
+      "intent": "Gonzo, a huge brown rat gang boss with wet matted fur, a gold foil tooth, a chain made of soda can pull tabs, mocking grin",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Gonzo, a huge brown rat gang boss with wet matted fur, a gold foil tooth, a chain made of soda can pull tabs, mocking grin, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_gonzo.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 3,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_shiro",
+      "kind": "portrait",
+      "intent": "Shiro, a pure white bobtail cat with one notched ear and a red collar with a small brass bell, cold calm pale eyes, faint eye glow",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Shiro, a pure white bobtail cat with one notched ear and a red collar with a small brass bell, cold calm pale eyes, faint eye glow, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_shiro.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 3,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "portrait_young_tetsu",
+      "kind": "portrait",
+      "intent": "young Tetsu, a sleek dark-grey young rat with both ears whole, brave and a little reckless, sepia-toned palette",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, young Tetsu, a sleek dark-grey young rat with both ears whole, brave and a little reckless, sepia-toned palette, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_young_tetsu.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "dialogue"
+      ],
+      "priority": 3,
+      "batch": "B8 portraits (use one ChatGPT chat for all)",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "keyart_title",
+      "kind": "keyart",
+      "intent": "a small brown rat in sunglasses and a gold chain standing on a wet drain grate carrying a sealed brass message capsule, a covered shopping arcade glowing behind him with paper lanterns and neon, a white cat silhouette watching from a rooftop",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a small brown rat in sunglasses and a gold chain standing on a wet drain grate carrying a sealed brass message capsule, a covered shopping arcade glowing behind him with paper lanterns and neon, a white cat silhouette watching from a rooftop, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_title.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "title"
+      ],
+      "priority": 1,
+      "batch": "B9 key art",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "keyart_chapter1",
+      "kind": "keyart",
+      "intent": "a young rat looking up at a giant steel ramen kitchen from the floor drain, steam and warm light",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a young rat looking up at a giant steel ramen kitchen from the floor drain, steam and warm light, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_chapter1.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "chapter cards",
+        "loading"
+      ],
+      "priority": 2,
+      "batch": "B9 key art",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "keyart_chapter2",
+      "kind": "keyart",
+      "intent": "red paper lanterns under an elevated railway at night, a train passing above, a rat silhouette on a beer crate",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, red paper lanterns under an elevated railway at night, a train passing above, a rat silhouette on a beer crate, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_chapter2.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "chapter cards",
+        "loading"
+      ],
+      "priority": 2,
+      "batch": "B9 key art",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "keyart_chapter3",
+      "kind": "keyart",
+      "intent": "a white cat sitting on a stone fox statue at a foggy Inari shrine with red torii gates, looking down",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a white cat sitting on a stone fox statue at a foggy Inari shrine with red torii gates, looking down, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_chapter3.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "chapter cards",
+        "loading"
+      ],
+      "priority": 2,
+      "batch": "B9 key art",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "keyart_chapter4",
+      "kind": "keyart",
+      "intent": "flooded storm drains with black water and junk towers lit by lighter flames, a huge rat silhouette on top",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, flooded storm drains with black water and junk towers lit by lighter flames, a huge rat silhouette on top, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_chapter4.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "chapter cards",
+        "loading"
+      ],
+      "priority": 2,
+      "batch": "B9 key art",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "keyart_chapter5",
+      "kind": "keyart",
+      "intent": "a typhoon over the city at night, a giant red neon sign on a rooftop, a small rat and a white cat facing each other in the rain",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a typhoon over the city at night, a giant red neon sign on a rooftop, a small rat and a white cat facing each other in the rain, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_chapter5.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "chapter cards",
+        "loading"
+      ],
+      "priority": 2,
+      "batch": "B9 key art",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "backdrop_city_night",
+      "kind": "backdrop",
+      "intent": "Kurohama skyline at night, apartment blocks, a crane, neon signs glowing, low clouds lit orange, rain haze",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama skyline at night, apartment blocks, a crane, neon signs glowing, low clouds lit orange, rain haze, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_city_night.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "harbor",
+        "sky"
+      ],
+      "priority": 2,
+      "batch": "B10 backdrops",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "backdrop_city_dawn",
+      "kind": "backdrop",
+      "intent": "Kurohama harbor skyline at dawn, cold blue mist, one warm low sun, fishing boats, gulls",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama harbor skyline at dawn, cold blue mist, one warm low sun, fishing boats, gulls, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_city_dawn.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "harbor",
+        "sky"
+      ],
+      "priority": 3,
+      "batch": "B10 backdrops",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "backdrop_city_day",
+      "kind": "backdrop",
+      "intent": "Kurohama skyline on an overcast day, pale grey sky, laundry on balconies, power lines",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama skyline on an overcast day, pale grey sky, laundry on balconies, power lines, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_city_day.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "harbor",
+        "sky"
+      ],
+      "priority": 3,
+      "batch": "B10 backdrops",
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "backdrop_city_storm",
+      "kind": "backdrop",
+      "intent": "Kurohama skyline in a typhoon at night, dark clouds, lightning far away, whipping rain",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama skyline in a typhoon at night, dark clouds, lightning far away, whipping rain, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_city_storm.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "harbor",
+        "sky"
+      ],
+      "priority": 3,
+      "batch": "B10 backdrops",
+      "created": "2026-10-06T11:00:00.000Z"
+    }
+  ]
+}

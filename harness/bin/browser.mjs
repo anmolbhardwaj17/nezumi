@@ -1,0 +1,159 @@
+// Shared browser plumbing for verify.mjs and shoot.mjs: build, static server, Chromium with the best WebGL available.
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { spawnSync } from 'node:child_process';
+import { ROOT, R } from './lib.mjs';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+  '.ktx2': 'image/ktx2', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.txt': 'text/plain',
+};
+
+export function pkgScripts() {
+  try { return JSON.parse(fs.readFileSync(R('package.json'), 'utf8')).scripts || {}; } catch { return {}; }
+}
+
+// Run an npm script if it exists. Returns {ran, ok, ms, tail}.
+export function npmRun(script, { timeoutMs = 600000 } = {}) {
+  if (!pkgScripts()[script]) return { ran: false, ok: true, ms: 0, tail: `no "${script}" script` };
+  const t0 = Date.now();
+  const r = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', '-s', script], { cwd: ROOT, encoding: 'utf8', timeout: timeoutMs, env: { ...process.env, CI: '1', FORCE_COLOR: '0' } });
+  const out = `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n');
+  return { ran: true, ok: r.status === 0, ms: Date.now() - t0, tail: out.slice(-40).join('\n') };
+}
+
+// Serve dist/ (falling back to public/ so freshly ingested assets show without a rebuild).
+export function startServer({ port = 0 } = {}) {
+  const roots = [R('dist'), R('public')];
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent((req.url || '/').split('?')[0]);
+    if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    if (p.endsWith('/')) p += 'index.html';
+    for (const root of roots) {
+      const f = path.join(root, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
+      if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        fs.createReadStream(f).pipe(res); return;
+      }
+    }
+    res.writeHead(404); res.end('not found');
+  });
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((r) => server.close(r)) })));
+}
+
+const NOISE = [/GL Driver Message/i, /Automatic fallback to software WebGL/i, /GPU stall due to ReadPixels/i, /favicon\.ico/i];
+
+async function probeGL(browser) {
+  const page = await browser.newPage();
+  try {
+    return await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2');
+      if (!gl) return null;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return { renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), vendor: ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR) };
+    });
+  } finally { await page.close(); }
+}
+
+// Launch Chromium trying hardware GL first, then SwiftShader. Returns {browser, gl}.
+export async function launch({ headed = false } = {}) {
+  let pw;
+  try { pw = await import('playwright'); }
+  catch { throw new Error('playwright is not installed. Run: npm install && npx playwright install chromium'); }
+  const gpu = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--ignore-gpu-blocklist', '--enable-gpu'];
+  const soft = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  const attempts = [
+    { channel: 'chromium', args: gpu }, { args: gpu },
+    { channel: 'chromium', args: soft }, { args: soft },
+  ];
+  let lastErr;
+  for (const a of attempts) {
+    let browser;
+    try {
+      browser = await pw.chromium.launch({ headless: !headed, ...a });
+      const gl = await probeGL(browser);
+      if (gl) return { browser, gl: { ...gl, software: /swiftshader|llvmpipe|software|basic render/i.test(`${gl.renderer} ${gl.vendor}`), launch: a } };
+      await browser.close();
+    } catch (e) { lastErr = e; try { await browser?.close(); } catch { /* ignore */ } }
+  }
+  throw new Error(`Could not start Chromium with WebGL2. ${lastErr ? lastErr.message.split('\n')[0] : ''} Try: npx playwright install chromium`);
+}
+
+// Open a page and collect console errors / warnings / failed requests.
+export async function openPage(browser, url, { width = 1280, height = 720 } = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const log = { errors: [], warnings: [], failedRequests: [] };
+  page.on('console', (msg) => {
+    const text = msg.text();
+    const loc = msg.location();
+    if (NOISE.some((r) => r.test(text) || r.test(loc?.url || ''))) return;
+    if (msg.type() === 'error') log.errors.push({ text, url: loc?.url, line: loc?.lineNumber });
+    else if (msg.type() === 'warning' && log.warnings.length < 50) log.warnings.push(text);
+  });
+  page.on('pageerror', (err) => log.errors.push({ text: `pageerror: ${err.message}`, stack: (err.stack || '').split('\n').slice(0, 4).join(' | ') }));
+  page.on('requestfailed', (req) => { if (!NOISE.some((r) => r.test(req.url()))) log.failedRequests.push(`${req.failure()?.errorText || 'failed'} ${req.url()}`); });
+  page.on('response', (res) => { if (res.status() >= 400 && !NOISE.some((r) => r.test(res.url()))) log.failedRequests.push(`${res.status()} ${res.url()}`); });
+  await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+  return { page, log };
+}
+
+export async function waitReady(page, timeoutMs = 45000) {
+  try {
+    await page.waitForFunction(() => window.__nezumi && window.__nezumi.ready === true, null, { timeout: timeoutMs, polling: 250 });
+    return { ok: true };
+  } catch {
+    const hasApi = await page.evaluate(() => !!window.__nezumi).catch(() => false);
+    return { ok: false, reason: hasApi ? '__nezumi exists but ready never became true' : 'window.__nezumi never appeared (is ?debug=1 handled?)' };
+  }
+}
+
+// Run a debug API call by name with args; resolves to {ok, value|error}.
+export async function debugCall(page, name, args = [], timeoutMs = 60000) {
+  const call = page.evaluate(async ({ name, args }) => {
+    const d = window.__nezumi && window.__nezumi.debug;
+    if (!d || typeof d[name] !== 'function') return { ok: false, error: `__nezumi.debug.${name} is not a function` };
+    try { const v = await d[name](...args); return { ok: true, value: v === undefined ? null : JSON.parse(JSON.stringify(v)) }; }
+    catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+  }, { name, args });
+  let handle;
+  const timer = new Promise((r) => { handle = setTimeout(() => r({ ok: false, error: `${name} timed out after ${timeoutMs} ms` }), timeoutMs); });
+  try { return await Promise.race([call.catch((e) => ({ ok: false, error: String(e.message || e).split('\n')[0] })), timer]); }
+  finally { clearTimeout(handle); }
+}
+
+// Execute one scenario/shoot step. ctx = {page, shotsDir, shots[], perf}
+export async function runStep(ctx, step) {
+  const { page } = ctx;
+  if (step.wait) { await page.waitForTimeout(step.wait); return { ok: true }; }
+  if (step.call) return debugCall(page, step.call, step.args || [], step.timeout || 60000);
+  if (step.eval) {
+    try { const v = await page.evaluate(`(async () => (${step.eval}))()`); return { ok: true, value: v }; }
+    catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
+  }
+  if (step.waitFor) {
+    try { await page.waitForFunction(step.waitFor, null, { timeout: step.timeout || 20000, polling: 200 }); return { ok: true }; }
+    catch { return { ok: false, error: `waitFor timed out: ${step.waitFor}` }; }
+  }
+  if (step.key) { await page.keyboard.press(step.key); return { ok: true }; }
+  if (step.hold) { await page.keyboard.down(step.hold); await page.waitForTimeout(step.ms || 500); await page.keyboard.up(step.hold); return { ok: true }; }
+  if (step.input) {
+    const r = await debugCall(page, 'input', [step.input, step.value ?? 1]);
+    if (step.ms) { await page.waitForTimeout(step.ms); await debugCall(page, 'input', [step.input, 0]); }
+    return r;
+  }
+  if (step.click) { await page.mouse.click(step.click[0], step.click[1]); return { ok: true }; }
+  if (step.perf) { const r = await debugCall(page, 'perf', [step.perf], step.perf + 30000); if (r.ok) ctx.perf = r.value; return r; }
+  if (step.shot) {
+    const name = String(step.shot).replace(/[^a-zA-Z0-9_.-]/g, '_');
+    const file = path.join(ctx.shotsDir, `${name}.png`);
+    fs.mkdirSync(ctx.shotsDir, { recursive: true });
+    await page.screenshot({ path: file });
+    ctx.shots.push(path.relative(ROOT, file));
+    return { ok: true, file };
+  }
+  return { ok: false, error: `unknown step ${JSON.stringify(step)}` };
+}

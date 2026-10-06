@@ -1,0 +1,78 @@
+# NEZUMI: Verification
+
+Nothing is "done" without evidence. Evidence is produced by `harness/bin/verify.mjs` and `harness/bin/shoot.mjs`, which drive a real Chromium (Playwright) against the built game, and is judged by the `verifier` agent, which looks at the screenshots itself.
+
+## Levels
+
+| Level | Command | What it proves |
+|---|---|---|
+| L0 static | `npm run typecheck && npm test` | Types and pure logic. |
+| L1 boot | `node harness/bin/verify.mjs --quick` | `npm run build` succeeds, the build boots in a browser, `__nezumi.ready` becomes true, zero console errors, screenshots of the title screen and of every scenario in `harness/verify/scenarios.json`. |
+| L2 mission | `node harness/bin/verify.mjs --mission M07` | The autopilot beats the mission under real rules within its time limit; screenshots at start, each checkpoint and the results screen. |
+| L3 full | `node harness/bin/verify.mjs --all` | L1 + every implemented mission + perf probes. Required for every phase gate and the final gate. |
+| Ad hoc | `node harness/bin/shoot.mjs ...` | Any view, any input sequence, any eval. Use it freely while building. |
+
+Reports: `harness/reports/latest.json` (+ `history/`), screenshots in `harness/reports/shots/`. The dashboard shows both.
+
+## Debug API contract (`window.__nezumi`)
+
+The game must expose this when the URL has `?debug=1` (verify always uses it). Builders implement it in P0/P1 and extend it as systems land.
+
+```ts
+window.__nezumi = {
+  ready: boolean,                       // true once boot finished and the title screen is interactive
+  version: string,                      // git short sha or build time
+  debug: {
+    state(): { scene: string; mission?: string; region?: string; objective?: string; player?: {pos:[number,number,number]; hidden:boolean; detected:boolean}; fps: number },
+    startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>,
+    loadRegion(id: string, variant?: Partial<RegionVariant>): Promise<void>,      // free-roam a region for screenshots
+    setCamera(anchorOrPose: string | { pos: [number,number,number]; target: [number,number,number] }): void,
+    setTime(time: string): void, setWeather(weather: string): void,
+    timeScale(n: number): void,          // 0.25..4
+    autopilot(missionId: string, opts?: { timeScale?: number; timeoutMs?: number }): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>,
+    perf(ms: number): Promise<{ avgFps: number; p95FrameMs: number; drawCalls: number; triangles: number; textures: number }>,
+    events(): Array<{ t: number; type: string; data?: unknown }>,  // recent mission events (objective_complete, detected, checkpoint, fail, complete)
+    hud(visible: boolean): void,
+    screenshotPoses(): string[],          // named camera poses for the current region (for visual review)
+  }
+}
+```
+
+## Autopilot rules (anti-cheat for our own bot)
+
+The autopilot proves a mission is completable by a player. So it must play by the same rules:
+
+- It drives the **same input actions** a player uses (move, sneak, jump, interact, gnaw...). It never sets positions, never teleports, never disables or edits AI, never skips objectives.
+- It may: read game state (AI positions, cones, objective targets), use the navmesh for path planning, wait, and run at `timeScale` up to 4.
+- It follows a **solution script** per mission (`src/missions/solutions/Mxx.solution.ts`): an ordered list of steps such as `goto(anchor, {mode:'sneak'})`, `waitUntil(() => !guardSees('cook', 'shelf_gap'))`, `interact('capsule')`, `hideUntil(...)`, `gnaw('rope_a')`, `cook({grade:'B'})`, `fight({style:'dodge_bite'})`. Solution steps are allowed to be smart, not omniscient-cheating.
+- The cooking minigame and combat accept bot input through the same action layer (the bot presses at the right times by reading the minigame state).
+- A mission "passes" when the bot completes it with zero hard fails. Detection is allowed if the mission design allows recovery.
+
+If a mission is impossible for the autopilot, that is a real design bug until proven otherwise.
+
+## Visual review rubric (verifier agent)
+
+For each screenshot the verifier reads, check:
+
+1. Not blank, not black, not a magenta/missing texture, not a WebGL error screen.
+2. The camera is at rat height and not clipped inside geometry.
+3. Lighting matches the mission's time and weather (night = dark with neon/sodium pools; day = pale overcast; flashback = sepia).
+4. HUD present and readable (objective text, prompts) unless the shot is a cutscene.
+5. Small-detail rule: there are small props near the rat.
+6. No obvious z-fighting, floating props, giant or tiny scale errors (a door is a door from a rat's view).
+7. Japanese text on signs is real Japanese from the word lists (not tofu boxes, not garbage).
+8. Matches STYLE_BIBLE palette and mood.
+
+Verifier output: `PASS` or `FAIL` with a numbered list of concrete problems and the screenshot paths that show them.
+
+## Perf probes
+
+`verify.mjs --all` runs `__nezumi.debug.perf(5000)` in each region's heaviest scenario (listed in `harness/verify/scenarios.json` with `"perf": true`). If the browser fell back to software WebGL (SwiftShader), perf numbers are recorded but not judged (`perfJudged: false`). Budgets come from TECH.md.
+
+## Final gate
+
+`node harness/bin/task.mjs gate --final` prints `ALL GATES PASSED` only when:
+
+- every phase in the backlog is `done`,
+- the latest full report (`verify.mjs --all`) is newer than the last commit to `src/`, has zero console errors, and shows all 50 missions with `ok: true`,
+- no task is `blocked`.

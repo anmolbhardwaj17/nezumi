@@ -1,0 +1,176 @@
+{
+  "_doc": "Music requests for Anmol (ElevenLabs music or any music tool). Instrumental, seamless loops unless stated.",
+  "requests": [
+    {
+      "id": "mus_den_theme",
+      "desc": "Den theme",
+      "prompt": "warm lo-fi jazz with a soft koto melody, brushed drums, upright bass, rain ambience, cozy found-family feeling, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "warm",
+      "used_by": [
+        "den"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_title",
+      "desc": "Title theme",
+      "prompt": "noir jazz with shamisen and muted trumpet, slow and mysterious, city at night in the rain, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "mysterious",
+      "used_by": [
+        "title"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_stealth_ch1",
+      "desc": "Chapter 1 stealth layer",
+      "prompt": "minimal tense ambient, ticking percussion, low synth pad, occasional koto plucks, sneaking at night, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "tense",
+      "used_by": [
+        "missions ch1"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_tension_layer",
+      "desc": "Detection tension layer",
+      "prompt": "rising tension layer, fast taiko pulse and dissonant strings, plays over stealth music when spotted, instrumental, seamless loop",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "alarm",
+      "used_by": [
+        "stealth"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_chase",
+      "desc": "Chase",
+      "prompt": "fast driving chase music, taiko drums, distorted bass, shamisen riffs, urgent, instrumental, seamless loop",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "urgent",
+      "used_by": [
+        "chases"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_cooking",
+      "desc": "Cooking",
+      "prompt": "playful upbeat jazz with marimba and koto, light and bouncy, cooking minigame, instrumental, seamless loop",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "playful",
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_ch2_lanterns",
+      "desc": "Chapter 2 theme",
+      "prompt": "smoky enka-influenced jazz, saxophone and shamisen, red lantern nightlife, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "smoky",
+      "used_by": [
+        "chapter 2"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_ch3_white_cat",
+      "desc": "Chapter 3 theme",
+      "prompt": "eerie and beautiful, shakuhachi flute, sparse piano, fog and moonlight, a predator nearby, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "eerie",
+      "used_by": [
+        "chapter 3"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_flashback",
+      "desc": "Flashback",
+      "prompt": "nostalgic music box and soft strings, old film warmth, gentle sadness, instrumental, seamless loop",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "nostalgic",
+      "used_by": [
+        "M24",
+        "M28"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_ch4_drains",
+      "desc": "Chapter 4 theme",
+      "prompt": "dark industrial ambient with echoing drips, low taiko, menacing bass, underground gang territory, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "menacing",
+      "used_by": [
+        "chapter 4"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_boss_gonzo",
+      "desc": "Boss: Gonzo",
+      "prompt": "heavy boss battle music, pounding taiko, distorted guitars, brutal and loud, instrumental, seamless loop",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "brutal",
+      "used_by": [
+        "M40"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_boss_shiro",
+      "desc": "Boss: Shiro",
+      "prompt": "tragic epic boss battle, storm sounds, strings and taiko with a shakuhachi theme, sorrowful and intense, instrumental, seamless loop",
+      "duration_s": 150,
+      "loop": true,
+      "mood": "tragic",
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_ending",
+      "desc": "Ending and credits",
+      "prompt": "hopeful morning after the storm, warm jazz with koto and soft choir, bittersweet and uplifting, instrumental",
+      "duration_s": 180,
+      "loop": true,
+      "mood": "hopeful",
+      "used_by": [
+        "M50",
+        "credits"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z"
+    }
+  ]
+}
