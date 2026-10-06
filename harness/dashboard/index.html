@@ -275,17 +275,24 @@ function reqCard(r, type) {
 function renderNeeds() {
   const r = S.requests; const open = (x) => x.status === 'waiting' || x.status === 'redo';
   const keep = (x) => needsFilter === 'all' || (needsFilter === 'todo' ? open(x) : x.status === needsFilter);
-  const imgs = r.images.filter((x) => x.prompt && keep(x)).sort((a, b) => (a.priority - b.priority) || String(a.batch).localeCompare(String(b.batch)) || a.id.localeCompare(b.id));
-  const batches = {}; imgs.forEach((x) => (batches[x.batch || 'Unbatched'] ||= []).push(x));
+  // Batches stay in a fixed order (B1, B2, ... B10) so a section never jumps when some of its cards are uploaded.
+  // In "To make", a batch that still has open cards also shows its finished cards, so you see what is done and what is left.
+  const bkey = (x) => x.batch || 'Unbatched';
+  const withPrompt = r.images.filter((x) => x.prompt);
+  const openBatches = new Set(withPrompt.filter(open).map(bkey));
+  const imgs = withPrompt.filter((x) => needsFilter === 'todo' ? openBatches.has(bkey(x)) : keep(x))
+    .sort((a, b) => bkey(a).localeCompare(bkey(b), undefined, { numeric: true }) || (open(b) - open(a)) || (a.priority - b.priority) || a.id.localeCompare(b.id));
+  const batches = {}; imgs.forEach((x) => (batches[bkey(x)] ||= []).push(x));
+  const batchCount = (list) => { const left = list.filter(open).length; return needsFilter === 'todo' ? `${left} to make, ${list.length - left} done` : String(list.length); };
   const lines = r.lines.filter(keep); const bySpeaker = {}; lines.forEach((l) => (bySpeaker[l.speaker] ||= []).push(l));
   const sounds = [...r.sfx.map((x) => ({ ...x, _t: 'sfx' })), ...r.music.map((x) => ({ ...x, _t: 'music' }))].filter(keep);
   const pts = S.phases.filter((p) => p.playtest && p.playtest.length);
   const filters = ['todo', 'received', 'ready', 'all'].map((f) => `<button data-filter="${f}" class="${needsFilter === f ? 'on' : ''}">${{ todo: 'To make', received: 'Processing', ready: 'In the game', all: 'All' }[f]}</button>`).join('');
   return `${pts.map((p) => `<div class="playtest" data-pt="${esc(p.id)}"><h3 style="margin-top:0">Play ${esc(p.id)}: ${esc(p.name)}</h3><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></div>`).join('')}
     <div class="howto"><strong>How this works.</strong> Keep one ChatGPT chat per batch so the style stays consistent. Paste the prompt, download the PNG, then press Upload file on the same card. Claude turns it into game-ready files (resizing, seamless tiling, normal maps) and uses it on its next build. Voice lines and sounds work the same way with ElevenLabs. Nothing here blocks Claude: the game uses placeholders until your file arrives.</div>
-    <p><strong>${needsCount(false)} to make now</strong> <span class="muted">(priority 1 and redo requests, plus voice lines), ${needsCount(true) - needsCount(false)} for later chapters. Cards are sorted with the most useful first.</span></p>
+    <p><strong>${needsCount(false)} to make now</strong> <span class="muted">(priority 1 and redo requests, plus voice lines), ${needsCount(true) - needsCount(false)} for later chapters. Batches stay in order. Uploaded cards stay in their batch and show as done.</span></p>
     <div class="filters">${filters}</div>
-    <h2>Images</h2>${Object.keys(batches).length ? Object.entries(batches).map(([b, list]) => `<h3>${esc(b)} <span class="muted small">${list.length}</span></h3>${list.map((x) => reqCard(x, 'image')).join('')}`).join('') : '<div class="empty">No images in this view.</div>'}
+    <h2>Images</h2>${Object.keys(batches).length ? Object.entries(batches).map(([b, list]) => `<h3>${esc(b)} <span class="muted small">${batchCount(list)}</span></h3>${list.map((x) => reqCard(x, 'image')).join('')}`).join('') : '<div class="empty">No images in this view.</div>'}
     <h2>Voices</h2>${S.requests.voices.length ? S.requests.voices.map((v) => `<div class="req"><div class="thumb">voice</div><div><div class="id">${esc(v.name)} <span class="muted small">${esc(v.speaker)}</span></div><pre>${esc(v.profile)}</pre></div><div class="actions"><button data-copy="${esc(v.profile)}">Copy voice design</button></div></div>`).join('') : ''}
     ${Object.keys(bySpeaker).length ? Object.entries(bySpeaker).map(([sp, list]) => `<h3>${esc(sp)} <span class="muted small">${list.length} lines</span></h3>${list.map((x) => reqCard(x, 'voice')).join('')}`).join('') : '<div class="empty">No voice lines in this view yet. They appear as Claude writes each chapter.</div>'}
     <h2>Sound effects and music</h2>${sounds.length ? sounds.map((x) => reqCard(x, x._t)).join('') : '<div class="empty">No sounds in this view.</div>'}`;

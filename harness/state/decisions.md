@@ -47,3 +47,7 @@ Merged vertex-colored low-poly parts, each weighted to one bone (tail blends two
 
 ## 2026-10-06: Follow camera is a spring arm swept against the world with a sphere, smoothing is on the inputs not the result
 Yaw, pitch, desired length and lift are smoothed, then the final arm is swept every frame (pull in instantly, ease out), so the no-clip guarantee does not depend on smoothing. Tight spaces first lift the camera (extra pitch up to about 75 degrees), then switch to a smaller probe sphere and closer near plane. Settings (sensitivity 0.2 to 3, invertX, invertY) live in `core/settings.ts` as a small versioned store that the P1-008 UI will edit; look input is already in radians, so sensitivity is a plain multiplier for mouse and stick. Cutscene framing uses `CameraRig.setShot` (pivot offset, aim point blend, distance) on top of the same collision.
+
+## 2026-10-06: Needs tab keeps batches in fixed order
+Decision: the dashboard Needs tab orders image batches by batch number (B1 to B10) and, in "To make", shows a batch's finished cards next to its open ones with a "N to make, M done" count.
+Why: Anmol uploaded 6 of 11 decals and the other 5 seemed to vanish. They were priority 3, so the old priority-first sort moved the decals section far down the page once the priority-2 cards were done.
