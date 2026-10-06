@@ -1,0 +1,12 @@
+{
+  "mission": "TEST",
+  "dialogues": {
+    "TEST_chat": {
+      "lines": [
+        { "speaker": "ginko", "text": "You made it to the first lane. Good.", "voice": "vo_TEST_001" },
+        { "speaker": "haru", "text": "Was there ever a doubt?", "voice": "vo_TEST_002" },
+        { "speaker": "ginko", "text": "Go find the next marker. Keep your nose down." }
+      ]
+    }
+  }
+}

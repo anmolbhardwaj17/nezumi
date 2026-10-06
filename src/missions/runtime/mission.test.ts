@@ -1,0 +1,335 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
+import { SaveStore } from '../../meta/save';
+import type { Interactable } from '../../systems/interact';
+import { TEST_MISSION } from '../defs/TEST';
+import type { MissionDef } from './def';
+import { MissionRuntime, type DialogueHost, type MissionHost } from './mission';
+import type { LinkSpot } from './triggers';
+
+type Anchors = Record<string, Vec3Tuple>;
+
+const WORLD: Record<string, { anchors: Anchors; links: Array<{ to: string; via: string }> }> = {
+  test_room: {
+    anchors: { start: [-1.5, 0, 0], lane_step: [-0.8, 0, -0.9], talk_spot: [-0.3, 0, 0.05], door_course: [0.9, 0, -1.4] },
+    links: [{ to: 'test_course', via: 'door_course' }],
+  },
+  test_course: {
+    anchors: { start: [0, 0, 0], door_room: [-0.5, 0, 0.5], a_hop: [0, 0, 2.5] },
+    links: [{ to: 'test_room', via: 'door_room' }],
+  },
+};
+
+class FakeHost implements MissionHost {
+  bus = new EventBus<GameEvents>();
+  systems: Array<(dt: number) => void> = [];
+  region: string | undefined;
+  feet: Vec3Tuple | null = null;
+  interactables: Interactable[] = [];
+  objects = 0;
+  needed: string[] = [];
+  preloaded: string[] = [];
+  loads: string[] = [];
+  addSystem(fn: (dt: number) => void): () => void {
+    this.systems.push(fn);
+    return () => {
+      this.systems = this.systems.filter((s) => s !== fn);
+    };
+  }
+  ensurePlaying(): void {}
+  regionId(): string | undefined {
+    return this.region;
+  }
+  async loadRegion(id: string, _variant: Record<string, string>, spawn?: string): Promise<void> {
+    await Promise.resolve();
+    this.region = id;
+    this.interactables = [];
+    this.loads.push(`${id}@${spawn ?? ''}`);
+    this.feet = [...(WORLD[id]?.anchors[spawn ?? 'start'] ?? [0, 0, 0])] as Vec3Tuple;
+    this.bus.emit('region:loaded', { id });
+  }
+  playerFeet(): Vec3Tuple | null {
+    return this.feet;
+  }
+  anchor(name: string): Vec3Tuple | null {
+    return (this.region && WORLD[this.region]?.anchors[name]) || null;
+  }
+  links(): LinkSpot[] {
+    const w = this.region ? WORLD[this.region] : undefined;
+    return (w?.links ?? []).map((l) => ({ ...l, pos: w!.anchors[l.via]! }));
+  }
+  async travel(via: string): Promise<unknown> {
+    const link = this.links().find((l) => l.via === via);
+    if (!link) return null;
+    const from = this.region!;
+    const back = WORLD[link.to]!.links.find((l) => l.to === from)!.via;
+    await this.loadRegion(link.to, {}, back);
+    return { from, to: link.to };
+  }
+  addInteractable(i: Interactable): () => void {
+    this.interactables.push(i);
+    return () => {
+      this.interactables = this.interactables.filter((x) => x !== i);
+    };
+  }
+  addObject(): () => void {
+    this.objects++;
+    return () => {
+      this.objects--;
+    };
+  }
+  setNeeded(ids: string[]): void {
+    this.needed = ids;
+  }
+  async preload(id: string): Promise<void> {
+    this.preloaded.push(id);
+  }
+  tick(seconds: number, dt = 1 / 60): void {
+    for (let t = 0; t < seconds; t += dt) for (const s of [...this.systems]) s(dt);
+  }
+  stand(anchor: string): void {
+    this.feet = [...this.anchor(anchor)!] as Vec3Tuple;
+  }
+}
+
+class FakeDialogue implements DialogueHost {
+  played: string[] = [];
+  active = false;
+  currentId: string | null = null;
+  known = true;
+  private resolve: ((v: boolean) => void) | null = null;
+  play(id: string): Promise<boolean> {
+    this.played.push(id);
+    if (!this.known) return Promise.resolve(false);
+    this.active = true;
+    this.currentId = id;
+    return new Promise((r) => {
+      this.resolve = r;
+    });
+  }
+  finish(): void {
+    this.active = false;
+    this.currentId = null;
+    this.resolve?.(true);
+  }
+  tick(): void {}
+  stop(): void {
+    this.active = false;
+    this.currentId = null;
+  }
+  skip(): void {
+    this.finish();
+  }
+}
+
+function rig(def: MissionDef = TEST_MISSION): { host: FakeHost; dlg: FakeDialogue; save: SaveStore; mr: MissionRuntime } {
+  const host = new FakeHost();
+  const dlg = new FakeDialogue();
+  const save = new SaveStore(null);
+  const mr = new MissionRuntime({ host, dialogue: dlg, save, defs: (id) => (id === def.id ? def : undefined), cheeseVisual: () => ({ position: { set: () => undefined }, rotation: { y: 0 }, removeFromParent: () => undefined, visible: true }) as never });
+  return { host, dlg, save, mr };
+}
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
+
+describe('MissionRuntime (TEST mission)', () => {
+  it('rejects an unknown mission id', async () => {
+    await expect(rig().mr.start('M99')).rejects.toThrow(/unknown mission/);
+  });
+
+  it('starts in the start region on the start anchor with the first objective active', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST');
+    expect(host.loads).toEqual(['test_room@start']);
+    const f = mr.facts();
+    expect(f.status).toBe('running');
+    expect(f.objective?.id).toBe('reach_lane');
+    expect(f.counts).toEqual({ done: 0, total: 3 });
+    expect(host.objects).toBe(2); // two hidden cheese in test_room
+  });
+
+  it('runs reach, talk, travel, reach to completion and updates the save', async () => {
+    const { host, dlg, save, mr } = rig();
+    const events: string[] = [];
+    host.bus.on('mission:event', (e) => events.push(e.type));
+    await mr.start('TEST');
+
+    host.stand('lane_step');
+    host.tick(0.1);
+    expect(mr.facts().objective?.id).toBe('talk');
+    expect(mr.facts().checkpoint).toBe('cp1');
+    // The talk spot is now a real interactable; dialogue does not start until it is used.
+    const spot = host.interactables.find((i) => i.id === 'talk_talk');
+    expect(spot?.prompt).toBe('Talk');
+    expect(dlg.played).toEqual([]);
+    host.stand('talk_spot');
+    spot!.use!();
+    expect(dlg.played).toEqual(['TEST_chat']);
+    expect(spot!.enabled!()).toBe(false); // busy talking
+    dlg.finish();
+    await flush();
+    expect(mr.facts().objective?.id).toBe('reach_course');
+    expect(mr.facts().checkpoint).toBe('cp2');
+
+    // Walk onto the link anchor: the runtime travels, the next region binds, the course preloads earlier.
+    expect(host.preloaded).toContain('test_course');
+    host.stand('door_course');
+    host.tick(0.1);
+    await flush();
+    expect(host.region).toBe('test_course');
+    host.stand('a_hop');
+    host.tick(0.1);
+    expect(mr.status).toBe('complete');
+    const res = mr.results!;
+    expect(res.outcome).toBe('complete');
+    expect(res.grade).toBe('S'); // no detections and under 2 minutes
+    expect(res.optional).toEqual({ id: 'quick', text: 'Finish in under 2 minutes', done: true });
+    expect(res.objectives).toEqual({ done: 3, total: 3 });
+    expect(res.cheeseGained).toBe(5);
+    const s = save.get();
+    expect(s.cheese).toBe(5);
+    expect(s.missions['TEST']?.completed).toBe(true);
+    expect(s.lastMission).toBe('TEST');
+    expect(events).toEqual(expect.arrayContaining(['start', 'objective_start', 'objective_complete', 'checkpoint', 'travel', 'complete']));
+  });
+
+  it('does not bounce back through the arrival link', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST');
+    mr.command('complete', { id: 'reach_lane' });
+    mr.command('complete', { id: 'talk' });
+    host.tick(0.05); // the first look at the links primes the trigger
+    host.stand('door_course');
+    host.tick(0.1);
+    await flush();
+    expect(host.region).toBe('test_course');
+    expect(host.feet).toEqual(WORLD['test_course']!.anchors['door_room']);
+    host.tick(1);
+    await flush();
+    expect(host.region).toBe('test_course');
+    expect(host.loads).toEqual(['test_room@start', 'test_course@door_room']);
+  });
+
+  it('collects hidden cheese on touch and pays 2 each on completion', async () => {
+    const { host, save, mr } = rig();
+    const got: string[] = [];
+    host.bus.on('cheese:collect', (e) => got.push(`${e.id} ${e.found}/${e.total}`));
+    await mr.start('TEST');
+    host.feet = [-0.9, 0, 0.9];
+    host.tick(0.1);
+    expect(got).toEqual(['cheese_1 1/3']);
+    expect(host.objects).toBe(1);
+    host.tick(0.5);
+    expect(got).toHaveLength(1); // not twice
+    mr.command('complete', { id: 'reach_lane' });
+    mr.command('complete', { id: 'talk' });
+    mr.command('complete', { id: 'reach_course' });
+    expect(mr.results?.cheese).toMatchObject({ found: 1, total: 3 });
+    expect(save.get().cheese).toBe(5 + 2);
+    expect(save.get().missions['TEST']?.cheeseFound).toEqual(['cheese_1']);
+  });
+
+  it('restarts from the latest checkpoint with graph, clock and cheese restored', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST');
+    host.feet = [-0.9, 0, 0.9];
+    host.tick(0.1); // cheese_1
+    host.stand('lane_step');
+    host.tick(0.2); // reach_lane done -> cp1
+    const elapsed = mr.facts().elapsed;
+    host.tick(5);
+    mr.fail('caught');
+    expect(mr.status).toBe('failed');
+    expect(mr.results?.outcome).toBe('failed');
+    await mr.restart();
+    expect(host.loads.at(-1)).toBe('test_room@lane_step');
+    const f = mr.facts();
+    expect(f.status).toBe('running');
+    expect(f.objective?.id).toBe('talk');
+    expect(f.elapsed).toBeGreaterThan(0.05); // the clock keeps the value from when the checkpoint was reached
+    expect(f.elapsed).toBeLessThanOrEqual(elapsed);
+    expect(f.cheese.found).toEqual(['cheese_1']);
+    expect(host.objects).toBe(1); // cheese_1 is not placed again
+    expect(host.interactables.some((i) => i.id === 'talk_talk')).toBe(true);
+  });
+
+  it('restarts from the beginning when no checkpoint was reached', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST');
+    host.tick(2);
+    await mr.restart();
+    expect(host.loads.at(-1)).toBe('test_room@start');
+    expect(mr.facts().elapsed).toBe(0);
+    expect(mr.facts().objective?.id).toBe('reach_lane');
+  });
+
+  it('starts from checkpoint 2: earlier objectives done, rat on the checkpoint anchor', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST', { checkpoint: 2 });
+    expect(host.loads).toEqual(['test_room@talk_spot']);
+    expect(mr.facts().done).toEqual(['reach_lane', 'talk']);
+    expect(mr.facts().objective?.id).toBe('reach_course');
+    await expect(mr.start('TEST', { checkpoint: 9 })).rejects.toThrow(/no checkpoint/);
+  });
+
+  it('a dialogue with no data still lets the mission move on', async () => {
+    const def: MissionDef = { ...TEST_MISSION, objectives: [{ id: 't', type: 'talk', text: 'Hear it', dialogue: 'NOPE_x', auto: true }, { id: 'r', type: 'reach', text: 'Go', anchor: 'lane_step', after: ['t'] }] };
+    const { dlg, mr, host } = rig(def);
+    dlg.known = false;
+    await mr.start('TEST');
+    await flush();
+    expect(mr.facts().objective?.id).toBe('r');
+    host.stand('lane_step');
+    host.tick(0.1);
+    expect(mr.status).toBe('complete');
+  });
+
+  it('counts detections from mission events and fails on a failing timer', async () => {
+    const def: MissionDef = { ...TEST_MISSION, objectives: [{ id: 'r', type: 'reach', text: 'Go', anchor: 'lane_step' }, { id: 'clock', type: 'timer', text: 'Hurry', seconds: 3, onExpire: 'fail' }] };
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    host.bus.emit('mission:event', { type: 'detected', data: { by: 'cat' } });
+    expect(mr.facts().detections).toBe(1);
+    host.tick(3.2);
+    expect(mr.status).toBe('failed');
+    expect(mr.results?.grade).toBe('B');
+  });
+
+  it('zone checkpoints from a region count', async () => {
+    const def: MissionDef = { ...TEST_MISSION, checkpoints: [{ id: 'zone_cp', region: 'test_room', anchor: 'start', done: [], zone: 'gate' }] };
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    host.bus.emit('mission:event', { type: 'checkpoint', data: { id: 'gate' } });
+    expect(mr.facts().checkpoint).toBe('zone_cp');
+  });
+
+  it('collect and deliver objectives follow item events', async () => {
+    const def: MissionDef = { ...TEST_MISSION, objectives: [{ id: 'c', type: 'collect', text: 'Take', item: 'capsule' }, { id: 'd', type: 'deliver', text: 'Drop', at: 'spot', after: ['c'] }] };
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    host.bus.emit('item:pickup', { id: 'prop1', itemId: 'capsule', bulky: false });
+    expect(mr.facts().objective?.id).toBe('d');
+    host.bus.emit('item:deliver', { id: 'prop1', at: 'spot' });
+    expect(mr.status).toBe('complete');
+  });
+
+  it('abandon clears everything placed in the world', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST');
+    mr.command('complete', { id: 'reach_lane' });
+    mr.abandon();
+    expect(mr.status).toBe('idle');
+    expect(host.objects).toBe(0);
+    expect(host.interactables).toHaveLength(0);
+    expect(mr.facts().id).toBeNull();
+  });
+
+  it('keeps only the current and next regions resident', async () => {
+    const { host, mr } = rig();
+    await mr.start('TEST');
+    expect(host.needed).toEqual(['test_room']);
+    mr.command('complete', { id: 'reach_lane' }); // the talk objective is active, the course is next
+    expect(host.needed.sort()).toEqual(['test_course', 'test_room']);
+  });
+});

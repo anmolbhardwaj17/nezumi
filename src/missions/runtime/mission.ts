@@ -1,0 +1,559 @@
+import type { Object3D } from 'three';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { Interactable } from '../../systems/interact';
+import { applyRun } from '../../meta/progress';
+import type { SaveStore } from '../../meta/save';
+import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
+import type { MissionApi, MissionDef } from './def';
+import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
+import { buildResults, type MissionResults } from './results';
+import { cheeseInReach, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
+
+/** Currency paid for each hidden cheese found for the first time (paid when the mission is completed). */
+export const CHEESE_PICKUP_VALUE = 2;
+export const DEFAULT_REACH_RADIUS = 0.25;
+export const DEFAULT_TALK_RADIUS = 0.35;
+
+/** What the mission runtime needs from the world. RegionRuntime provides it (src/main.ts adapts); tests use a stub. */
+export interface MissionHost {
+  bus: EventBus<GameEvents>;
+  addSystem(fn: (dt: number) => void): () => void;
+  /** Makes sure the game is in the playing scene (the title screen is dismissed). */
+  ensurePlaying(): void;
+  regionId(): string | undefined;
+  loadRegion(id: string, variant: Record<string, string>, spawn?: string): Promise<void>;
+  playerFeet(): Vec3Tuple | null;
+  /** Position of an anchor in the current region. */
+  anchor(name: string): Vec3Tuple | null;
+  /** Walk-onto links of the current region with their positions. */
+  links(): LinkSpot[];
+  travel(via: string): Promise<unknown>;
+  addInteractable(i: Interactable): () => void;
+  addObject(o: Object3D): () => void;
+  setNeeded(ids: string[]): void;
+  preload(id: string): Promise<void>;
+}
+
+/** Dialogue playback the runtime needs (DialogueSystem implements it). */
+export interface DialogueHost {
+  play(id: string): Promise<boolean>;
+  tick(dt: number): void;
+  stop(): void;
+  skip(): void;
+  readonly active: boolean;
+  readonly currentId: string | null;
+}
+
+export interface MissionDeps {
+  host: MissionHost;
+  dialogue: DialogueHost;
+  save: SaveStore;
+  /** Runtime def for a mission id, or undefined. */
+  defs: (id: string) => MissionDef | undefined;
+  /** Look the design data names for a mission (time, weather, era) and its title. */
+  design?: (id: string) => { title?: string; variant?: Record<string, string>; reward?: number } | undefined;
+  /** Builds the little cheese wedge shown in the world. Optional so tests need no three. */
+  cheeseVisual?: () => Object3D;
+}
+
+export type MissionStatus = 'idle' | 'starting' | 'running' | 'complete' | 'failed';
+
+export interface MissionFacts {
+  id: string | null;
+  status: MissionStatus;
+  objective: { id: string; text: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
+  active: string[];
+  done: string[];
+  counts: { done: number; total: number };
+  elapsed: number;
+  detections: number;
+  cheese: { found: string[]; total: number };
+  checkpoint: string | null;
+  dialogue: string | null;
+  results: MissionResults | null;
+}
+
+interface Run {
+  token: number;
+  def: MissionDef;
+  graph: ObjectiveGraph;
+  tracker: CheckpointTracker;
+  elapsed: number;
+  detections: number;
+  cheeseFound: Set<string>;
+  customDone: Set<string>;
+  /** Talk and cutscene nodes whose dialogue already started (never replayed after a region change). */
+  played: Set<string>;
+  /** Removers for things placed in the current region (interactables, cheese). */
+  regionBound: Array<() => void>;
+  cheeseSpots: Array<{ id: string; pos: Vec3Tuple; visual: Object3D | null; remove: () => void }>;
+  links: LinkTrigger;
+  loading: boolean;
+}
+
+/**
+ * Mission runtime: owns one running mission at a time. It builds the objective graph from the def, turns what the
+ * player does (position, interact, pickups, deliveries, dialogue ends) into graph inputs, keeps checkpoints, walks
+ * region links, preloads the next region, collects hidden cheese and, at the end, builds the results and updates the
+ * save. All world access goes through `MissionHost`.
+ */
+export class MissionRuntime {
+  status: MissionStatus = 'idle';
+  results: MissionResults | null = null;
+  private run: Run | null = null;
+  private tokenSeq = 0;
+  private travelling = false;
+  private readonly offs: Array<() => void> = [];
+
+  constructor(private readonly deps: MissionDeps) {
+    const { host } = deps;
+    this.offs.push(
+      host.addSystem((dt) => this.step(dt)),
+      host.bus.on('mission:event', (e) => this.onMissionEvent(e)),
+      host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
+      host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
+      host.bus.on('region:loaded', () => this.onRegionLoaded()),
+    );
+  }
+
+  dispose(): void {
+    this.abandon();
+    for (const off of this.offs.splice(0)) off();
+  }
+
+  get id(): string | null {
+    return this.run?.def.id ?? null;
+  }
+
+  /** Starts a mission (replacing a running one). `checkpoint` is 1-based: begin as if that checkpoint was reached. */
+  async start(id: string, opts: { checkpoint?: number; seed?: number } = {}): Promise<void> {
+    const def = this.deps.defs(id);
+    if (!def) throw new Error(`unknown mission: ${id}`);
+    this.abandon();
+    const run = this.newRun(def);
+    this.run = run;
+    this.status = 'starting';
+    this.results = null;
+    const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
+    if (opts.checkpoint !== undefined && !cp) throw new Error(`mission ${id} has no checkpoint ${opts.checkpoint}`);
+    const where = cp ? { region: cp.region, anchor: cp.anchor } : def.start;
+    await this.loadAt(run, where.region, where.anchor);
+    if (this.run !== run) return; // abandoned or replaced while loading
+    this.deps.save.update((s) => {
+      s.lastMission = id;
+    });
+    this.status = 'running';
+    this.bindRegion(run);
+    if (cp) run.graph.startFrom(cp.done);
+    else run.graph.start();
+    this.emit('start', { id });
+    this.updateNeeded(run);
+  }
+
+  /** Restarts from the latest checkpoint, or from the beginning when none was reached. Works after a fail or a complete too. */
+  async restart(): Promise<void> {
+    const old = this.run;
+    if (!old) throw new Error('no mission to restart');
+    const saved = old.tracker.latest();
+    const def = old.def;
+    this.abandonRun(old);
+    const run = this.newRun(def);
+    this.run = run;
+    this.status = 'starting';
+    this.results = null;
+    const where = saved ? { region: saved.def.region, anchor: saved.def.anchor } : def.start;
+    await this.loadAt(run, where.region, where.anchor);
+    if (this.run !== run) return;
+    this.status = 'running';
+    this.bindRegion(run);
+    if (saved) {
+      run.tracker.save(saved.def, saved.state);
+      run.elapsed = saved.state.elapsed;
+      run.detections = saved.state.detections;
+      for (const c of saved.state.cheese) run.cheeseFound.add(c);
+      this.bindRegion(run); // cheese already found must not respawn
+      run.graph.restore(saved.state.graph);
+    } else run.graph.start();
+    this.emit('restart', { checkpoint: saved?.def.id ?? null });
+    this.updateNeeded(run);
+  }
+
+  /** Leaves the mission without results (back to free roam). */
+  abandon(): void {
+    if (this.run) this.abandonRun(this.run);
+    this.run = null;
+    this.status = 'idle';
+  }
+
+  fail(reason: string): void {
+    this.run?.graph.failMission(reason);
+  }
+
+  facts(): MissionFacts {
+    const run = this.run;
+    const cur = run?.graph.current() ?? null;
+    return {
+      id: run?.def.id ?? null,
+      status: this.status,
+      objective: cur
+        ? {
+            id: cur.id,
+            text: cur.text,
+            type: cur.type,
+            region: cur.region ?? null,
+            ...(cur.type === 'collect' ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),
+            ...(cur.type === 'timer' ? { timerLeft: run?.graph.timerLeft(cur.id) ?? 0 } : {}),
+          }
+        : null,
+      active: run?.graph.active().map((n) => n.id) ?? [],
+      done: run?.graph.done() ?? [],
+      counts: run?.graph.counts() ?? { done: 0, total: 0 },
+      elapsed: run?.elapsed ?? 0,
+      detections: run?.detections ?? 0,
+      cheese: { found: [...(run?.cheeseFound ?? [])], total: run?.def.cheese.length ?? 0 },
+      checkpoint: run?.tracker.latest()?.def.id ?? null,
+      dialogue: this.deps.dialogue.currentId,
+      results: this.results,
+    };
+  }
+
+  /** Debug and scripted control (`debug.mission(cmd, args)`). */
+  command(cmd: string, args: Record<string, unknown> = {}): unknown {
+    const run = this.run;
+    switch (cmd) {
+      case 'state':
+        return this.facts();
+      case 'complete': // force an active objective done
+        return run ? run.graph.forceComplete(String(args['id'] ?? run.graph.current()?.id ?? '')) : false;
+      case 'fail':
+        this.fail(String(args['reason'] ?? 'debug'));
+        return true;
+      case 'restart':
+        return this.restart().then(() => this.facts());
+      case 'abandon':
+        this.abandon();
+        return true;
+      case 'skipDialogue':
+        this.deps.dialogue.skip();
+        return true;
+      case 'save':
+        return this.deps.save.get();
+      case 'resetSave':
+        return this.deps.save.reset();
+      case 'equip': {
+        // Wardrobe stand-in: puts a cosmetic on a slot through the save (the runtime then shows it on the rat).
+        const slot = String(args['slot'] ?? '');
+        const id = args['id'];
+        this.deps.save.update((d) => {
+          const eq = d.cosmetics.equipped as Record<string, string>;
+          if (typeof id === 'string') eq[slot] = id;
+          else delete eq[slot];
+        });
+        return this.deps.save.get().cosmetics.equipped;
+      }
+      default:
+        return undefined;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+
+  private newRun(def: MissionDef): Run {
+    const token = ++this.tokenSeq;
+    const run: Run = {
+      token,
+      def,
+      graph: new ObjectiveGraph(def.objectives, (e) => this.onGraphEvent(token, e)),
+      tracker: new CheckpointTracker(def.checkpoints),
+      elapsed: 0,
+      detections: 0,
+      cheeseFound: new Set(),
+      customDone: new Set(),
+      played: new Set(),
+      regionBound: [],
+      cheeseSpots: [],
+      links: new LinkTrigger([]),
+      loading: false,
+    };
+    return run;
+  }
+
+  private abandonRun(run: Run): void {
+    this.clearBound(run);
+    this.deps.dialogue.stop();
+    run.token = -1; // late callbacks from this run are ignored
+  }
+
+  private variantFor(def: MissionDef): Record<string, string> {
+    const design = this.deps.design?.(def.id)?.variant ?? {};
+    return { ...design, ...(def.variant as Record<string, string> | undefined) };
+  }
+
+  private async loadAt(run: Run, region: string, anchor: string): Promise<void> {
+    this.deps.host.ensurePlaying();
+    run.loading = true;
+    try {
+      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor);
+    } finally {
+      run.loading = false;
+    }
+  }
+
+  private onRegionLoaded(): void {
+    const run = this.run;
+    if (!run || run.loading || this.status !== 'running') return;
+    this.bindRegion(run);
+    this.updateNeeded(run);
+  }
+
+  private clearBound(run: Run): void {
+    for (const off of run.regionBound.splice(0)) off();
+    for (const c of run.cheeseSpots) c.visual = null;
+    run.cheeseSpots = [];
+  }
+
+  /** (Re)places everything that lives in the current region: talk spots, hidden cheese, walk-onto links. */
+  private bindRegion(run: Run): void {
+    const { host } = this.deps;
+    this.clearBound(run);
+    const here = host.regionId();
+    for (const n of run.graph.active()) this.bindNode(run, n, here);
+    for (const c of run.def.cheese) {
+      if (c.region !== here || run.cheeseFound.has(c.id)) continue;
+      const pos = typeof c.at === 'string' ? host.anchor(c.at) : c.at;
+      if (!pos) continue;
+      let visual: Object3D | null = null;
+      let remove = (): void => undefined;
+      const make = this.deps.cheeseVisual;
+      if (make) {
+        visual = make();
+        visual.position.set(pos[0], pos[1] + 0.012, pos[2]);
+        const off = host.addObject(visual);
+        let gone = false;
+        remove = () => {
+          if (gone) return;
+          gone = true;
+          off();
+        };
+        run.regionBound.push(remove);
+      }
+      run.cheeseSpots.push({ id: c.id, pos, visual, remove });
+    }
+    run.links.setLinks(host.links().filter((l) => run.def.regions.includes(l.to)));
+  }
+
+  private bindNode(run: Run, n: ObjectiveNode, here: string | undefined): void {
+    if (n.region !== undefined && n.region !== here) return;
+    if (n.type === 'talk') {
+      if (n.auto || !n.anchor) return void this.playOnce(run, n.id, n.dialogue, () => run.graph.handle({ type: 'talk', dialogue: n.dialogue }));
+      this.addTalkSpot(run, n);
+    } else if (n.type === 'cutscene') {
+      const done = (): void => void run.graph.handle({ type: 'cutscene', cutscene: n.cutscene });
+      if (n.dialogue) this.playOnce(run, n.id, n.dialogue, done);
+      else if (!run.played.has(n.id)) {
+        run.played.add(n.id);
+        // No dialogue: the cutscene is a short beat (the camera sequencer hooks `mission:event` cutscene_start later).
+        this.emit('cutscene_start', { id: n.cutscene });
+        const wait = n.seconds ?? 1;
+        const stop = this.deps.host.addSystem(
+          (() => {
+            let t = 0;
+            return (dt: number): void => {
+              t += dt;
+              if (t < wait) return;
+              stop();
+              if (run.token >= 0) done();
+            };
+          })(),
+        );
+      }
+    }
+  }
+
+  private addTalkSpot(run: Run, n: TalkNode): void {
+    const { host } = this.deps;
+    const pos = n.anchor ? host.anchor(n.anchor) : null;
+    if (!pos) return;
+    const spot: Interactable = {
+      id: `talk_${n.id}`,
+      kind: 'generic',
+      pos,
+      radius: n.radius ?? DEFAULT_TALK_RADIUS,
+      prompt: n.prompt ?? 'Talk',
+      enabled: () => run.graph.nodeStatus(n.id) === 'active' && !this.deps.dialogue.active,
+      use: () => this.playOnce(run, `${n.id}:use`, n.dialogue, () => run.graph.handle({ type: 'talk', dialogue: n.dialogue }), true),
+    };
+    run.regionBound.push(host.addInteractable(spot));
+  }
+
+  /** Plays a dialogue and calls `then` when it ends (also when the dialogue id has no data, so a mission never hangs). */
+  private playOnce(run: Run, key: string, dialogueId: string, then: () => void, again = false): void {
+    if (!again && run.played.has(key)) return;
+    run.played.add(key);
+    const token = run.token;
+    void this.deps.dialogue.play(dialogueId).then((played) => {
+      if (!played) this.emit('dialogue_missing', { id: dialogueId });
+      if (this.run?.token === token) then();
+    });
+  }
+
+  private onGraphEvent(token: number, e: GraphEvent): void {
+    const run = this.run;
+    if (!run || run.token !== token) return;
+    switch (e.type) {
+      case 'objective_start': {
+        this.emit('objective_start', { id: e.id });
+        // While the region is still loading, bindRegion places the node afterwards.
+        if (this.status === 'running' && !run.loading) {
+          const n = run.graph.node(e.id);
+          if (n) this.bindNode(run, n, this.deps.host.regionId());
+          this.updateNeeded(run);
+        }
+        break;
+      }
+      case 'objective_progress':
+        this.emit('objective_progress', { id: e.id, have: e.have, need: e.need });
+        break;
+      case 'objective_complete':
+        this.emit('objective_complete', { id: e.id });
+        this.checkAutoCheckpoints(run);
+        break;
+      case 'complete':
+        this.finish(run, 'complete');
+        break;
+      case 'fail':
+        this.emit('fail', { reason: e.reason });
+        this.finish(run, 'failed');
+        break;
+    }
+  }
+
+  private checkAutoCheckpoints(run: Run): void {
+    const done = new Set(run.graph.done());
+    for (const def of run.tracker.autoReached(done)) this.saveCheckpoint(run, def);
+  }
+
+  private saveCheckpoint(run: Run, def: CheckpointDef): void {
+    const state: CheckpointState = { graph: run.graph.snapshot(), elapsed: run.elapsed, detections: run.detections, cheese: [...run.cheeseFound] };
+    if (run.tracker.save(def, state)) this.emit('checkpoint', { id: def.id, region: def.region, source: 'mission' });
+  }
+
+  private finish(run: Run, outcome: 'complete' | 'failed'): void {
+    this.status = outcome;
+    this.deps.dialogue.stop();
+    this.clearBound(run);
+    const design = this.deps.design?.(run.def.id);
+    const counts = run.graph.counts();
+    const results = buildResults({
+      missionId: run.def.id,
+      title: run.def.title,
+      outcome,
+      stats: { timeSec: run.elapsed, detections: run.detections, customDone: [...run.customDone] },
+      cheeseFound: [...run.cheeseFound],
+      cheeseTotal: run.def.cheese.length,
+      pickupValue: CHEESE_PICKUP_VALUE,
+      ...(run.def.optional ? { optional: run.def.optional } : {}),
+      objectives: counts,
+    });
+    if (outcome === 'complete') {
+      const before = this.deps.save.get().missions[run.def.id];
+      const reward = design?.reward ?? run.def.reward;
+      const applied = applyRun(this.deps.save.get(), {
+        missionId: run.def.id,
+        timeSec: run.elapsed,
+        detections: run.detections,
+        grade: results.grade,
+        cheeseFound: [...run.cheeseFound],
+        optionalDone: results.optional?.done ? [results.optional.id] : [],
+        reward,
+        pickupValue: CHEESE_PICKUP_VALUE,
+      });
+      this.deps.save.update((s) => Object.assign(s, applied.save));
+      results.cheeseGained = applied.gained;
+      results.newBest = before?.bestTimeSec == null || run.elapsed < before.bestTimeSec;
+    }
+    this.results = results;
+    this.emit(outcome === 'complete' ? 'complete' : 'failed', { id: run.def.id, grade: results.grade });
+    this.deps.host.bus.emit('mission:results', results);
+  }
+
+  /** Mission events from elsewhere: region checkpoint zones, detections from the AI. Our own events carry `source: 'mission'`. */
+  private onMissionEvent(e: { type: string; data?: unknown }): void {
+    const run = this.run;
+    if (!run || this.status !== 'running') return;
+    const data = (e.data ?? {}) as { id?: string; source?: string };
+    if (data.source === 'mission') return;
+    if (e.type === 'checkpoint' && typeof data.id === 'string') {
+      const def = run.tracker.forZone(data.id);
+      if (def) this.saveCheckpoint(run, def);
+    } else if (e.type === 'detected') run.detections++;
+    const api: MissionApi = {
+      complete: (id) => void run.graph.forceComplete(id),
+      fail: (reason) => run.graph.failMission(reason),
+      markOptional: (id) => void run.customDone.add(id),
+      playDialogue: (id) => void this.deps.dialogue.play(id),
+    };
+    run.def.onEvent?.(e, api);
+  }
+
+  private step(dt: number): void {
+    const run = this.run;
+    this.deps.dialogue.tick(dt);
+    if (!run || this.status !== 'running' || run.loading) return;
+    run.elapsed += dt;
+    run.graph.tick(dt);
+    if (this.status !== 'running' || this.travelling) return;
+    const feet = this.deps.host.playerFeet();
+    if (!feet) return;
+    const here = this.deps.host.regionId();
+    for (const n of run.graph.active()) {
+      if (n.type !== 'reach' || (n.region !== undefined && n.region !== here)) continue;
+      const pos = this.deps.host.anchor(n.anchor);
+      if (pos && withinAnchor(feet, pos, n.radius ?? DEFAULT_REACH_RADIUS)) {
+        run.graph.handle({ type: 'reach', anchor: n.anchor, ...(here ? { region: here } : {}) });
+        if (this.status !== 'running') return;
+      }
+    }
+    for (const id of cheeseInReach(run.cheeseSpots, run.cheeseFound, feet)) this.collectCheese(run, id);
+    for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
+    const link = run.links.update(feet);
+    if (link) {
+      this.travelling = true;
+      this.emit('travel', { via: link.via, to: link.to });
+      void this.deps.host
+        .travel(link.via)
+        .catch(() => null)
+        .finally(() => {
+          this.travelling = false;
+        });
+    }
+  }
+
+  private collectCheese(run: Run, id: string): void {
+    run.cheeseFound.add(id);
+    const spot = run.cheeseSpots.find((c) => c.id === id);
+    spot?.remove();
+    this.deps.host.bus.emit('sfx:play', { id: 'sfx_rat_pickup', pos: spot?.pos ?? [0, 0, 0], gain: 0.7 });
+    this.deps.host.bus.emit('cheese:collect', { id, found: run.cheeseFound.size, total: run.def.cheese.length });
+    this.emit('cheese', { id, found: run.cheeseFound.size });
+  }
+
+  /** The current region plus the regions of the objectives that are active or next: everything else resident is dropped, the rest preloaded. */
+  private updateNeeded(run: Run): void {
+    const { host } = this.deps;
+    const here = host.regionId();
+    const want = new Set<string>();
+    for (const n of run.graph.nodes) {
+      const st = run.graph.nodeStatus(n.id);
+      const ready = st === 'active' || (st === 'locked' && (n.after ?? []).every((a) => run.graph.nodeStatus(a) === 'done' || run.graph.nodeStatus(a) === 'active'));
+      if (ready && n.region) want.add(n.region);
+    }
+    if (here) want.add(here);
+    host.setNeeded([...want]);
+    for (const id of want) if (id !== here) void host.preload(id).catch(() => undefined);
+  }
+
+  private emit(type: string, data: Record<string, unknown>): void {
+    this.deps.host.bus.emit('mission:event', { type, data: { ...data, source: 'mission', mission: this.run?.def.id } });
+  }
+}

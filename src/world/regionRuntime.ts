@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import type { CameraShot } from '../actors/player/cameraRig';
 import { settings, type CameraSettings } from '../core/settings';
-import { COSMETIC_MAKERS, RAT_STATES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
+import { COSMETIC_MAKERS, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
+import type { SaveStore } from '../meta/save';
+import type { Interactable } from '../systems/interact';
+import type { Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
@@ -58,12 +61,78 @@ export class RegionRuntime {
     private readonly game: Game,
     private readonly input: InputManager,
     private readonly fade?: FadeApi,
+    private readonly saveStore?: SaveStore,
   ) {
     this.manager = new RegionManager(REGION_LOADERS, () => ({ quality: this.render.quality }));
+    // Wardrobe: whatever the save says is equipped shows on the rat, now and whenever the save changes.
+    this.saveStore?.subscribe(() => this.applyCosmetics());
+  }
+
+  /** Cosmetics currently on the player model, per slot, so a save change only touches the slots that changed. */
+  private appliedCosmetics: Partial<Record<SocketName, CosmeticId | null>> = {};
+  /** Fixed interactables of the current region plus the ones missions add (talk spots). The player reads this array every step. */
+  private liveInteractables: Interactable[] = [];
+
+  /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */
+  applyCosmetics(): void {
+    const p = this.player;
+    if (!p || !this.saveStore) return;
+    const equipped = this.saveStore.get().cosmetics.equipped;
+    for (const slot of SOCKET_NAMES) {
+      const id = equipped[slot] ?? null;
+      if ((this.appliedCosmetics[slot] ?? null) === id) continue;
+      p.model.setCosmetic(slot, id ? COSMETIC_MAKERS[id]() : null);
+      this.appliedCosmetics[slot] = id;
+    }
+  }
+
+  /** Mission hook: adds an interactable (a talk spot) to the current region. Returns the remover. */
+  addInteractable(i: Interactable): () => void {
+    const list = this.liveInteractables;
+    list.push(i);
+    return () => {
+      const k = list.indexOf(i);
+      if (k >= 0) list.splice(k, 1);
+    };
+  }
+
+  /** Mission hook: adds an object (hidden cheese) to the current scene. Returns the remover. */
+  addObject(o: THREE.Object3D): () => void {
+    const scene = this.world?.scene;
+    scene?.add(o);
+    return () => {
+      o.removeFromParent();
+    };
+  }
+
+  /** Feet position of the player, or null when the region has no player. */
+  playerFeet(): Vec3Tuple | null {
+    return this.player?.snapshot().pos ?? null;
+  }
+
+  /** Position of an anchor of the current region. */
+  anchorPos(name: string): Vec3Tuple | null {
+    const a = this.manager.anchor(name);
+    return a ? [a.pos.x, a.pos.y, a.pos.z] : null;
+  }
+
+  /** Links of the current region that have an anchor, with their positions (the mission walks the player through them). */
+  linkSpots(): Array<{ to: string; via: string; pos: Vec3Tuple }> {
+    const out: Array<{ to: string; via: string; pos: Vec3Tuple }> = [];
+    for (const l of this.manager.links()) {
+      const pos = this.anchorPos(l.via);
+      if (pos) out.push({ to: l.to, via: l.via, pos });
+    }
+    return out;
   }
 
   private get built(): BuiltRegion | null {
     return this.manager.currentRegion;
+  }
+
+  /** The look (time, weather, era) the current region was requested with. */
+  currentVariant(): RegionVariant {
+    return this.lastVariant ?? this.render.variant;
   }
 
   get regionId(): string | undefined {
@@ -102,6 +171,7 @@ export class RegionRuntime {
     this.render.variant = variant;
     this.render.setScene(scene, camera, { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY });
     this.onWorld(world, id);
+    this.game.bus.emit('region:loaded', { id });
   }
 
   private world: World | null = null;
@@ -118,12 +188,13 @@ export class RegionRuntime {
     this.debugDraw = draw;
     const props = new PropWorld(physics, this.game.bus, built.root);
     this.props = props;
+    this.liveInteractables = [...(built.interactables ?? [])];
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
       gnawables: built.gnawables ?? [],
-      interactables: built.interactables ?? [],
+      interactables: this.liveInteractables,
       props,
     };
     for (const spec of built.props ?? []) props.add(spec);
@@ -137,6 +208,8 @@ export class RegionRuntime {
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
       scene.add(player.object);
       this.player = player;
+      this.appliedCosmetics = {};
+      this.applyCosmetics();
     }
     // One fixed-step system: player intent, then the physics step, then latch the new position for rendering.
     this.stopStep = this.game.addSystem((dt) => {
@@ -277,7 +350,7 @@ export class RegionRuntime {
         const t = p.body.translation();
         return { id: p.spec.id, pos: [t.x, t.y, t.z], carried: p.carried, delivered: p.delivered };
       });
-      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props };
+      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props, cosmetics: { ...this.appliedCosmetics } };
     }
     if (cmd === 'playerTuning' && this.player) {
       // Reads or patches the tuning (speedMul, noiseMul, gnawSpeedMul, staminaMaxMul, scale).

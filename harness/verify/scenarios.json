@@ -1398,6 +1398,18 @@
      "timeout": 120000
     }
    ]
+  },
+  {
+   "name": "mission_test",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/mission_test.js",
+     "timeout": 120000
+    }
+   ]
   }
  ]
 }

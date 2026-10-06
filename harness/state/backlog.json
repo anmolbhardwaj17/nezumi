@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T17:19:04.789Z",
+  "updated": "2026-10-06T20:02:38.742Z",
   "phases": [
     {
       "id": "P0",
@@ -486,7 +486,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P1-001: test_street has colliders [] and no player; regions must ship colliders (ground, curb, walls) to be walkable.",
@@ -502,7 +502,10 @@
         "loading den -> test_course -> den 10 times shows no growth in renderer.info geometries/textures",
         "zero console errors"
       ],
-      "started": "2026-10-06T16:59:20.773Z"
+      "started": "2026-10-06T16:59:20.773Z",
+      "done": "2026-10-06T17:28:36.589Z",
+      "summary": "RegionManager with dynamic import per region, full dispose and ref-counted registry release, anchors, links, preload, variants; test_street walkable with colliders; follow shadow box. Verifier: 198 tests, anchor test guards regions automatically (negative control with den failed as expected), leak check flat over 10 cycles with negative control growing, verify --all OK.",
+      "commit": "0ae168a"
     },
     {
       "id": "P1-007",
@@ -562,8 +565,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P1-002: wire cosmetics from save/wardrobe to ratModel.setCosmetic.",
         "From P1-006: mission runtime calls manager.setNeeded/preload for the next region and triggers RegionRuntime.travel(via) when the player uses a link anchor (exists as debug.region('travel', {via}))."
@@ -577,7 +580,8 @@
         "vitest for objective graph, checkpoints and save migration",
         "a TEST mission (reach an anchor, talk, reach another) starts and completes via debug calls",
         "missing voice files never log errors"
-      ]
+      ],
+      "started": "2026-10-06T17:28:42.251Z"
     },
     {
       "id": "P1-010",
@@ -782,6 +786,46 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-06T17:19:04.788Z"
+    },
+    {
+      "id": "P1-017",
+      "phase": "P1",
+      "title": "Fix flaky test_room_walk scenario",
+      "desc": "P1-006 verifier: test_room_walk failed once in verify --all with a waitFor timeout on the lane_step check (p[0] > 0.3 && 0.012 < p[1] < 0.02), then passed in 3 more runs. Likely a timing race at load or warm-up. Find the cause (settle wait after region load, physics warm step, or input start before ready) rather than just widening the timeout. Do not touch region code unless it is the cause.",
+      "accept": [
+        "test_room_walk passes 10 times in a row (loop the scenario)",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T17:28:36.647Z"
+    },
+    {
+      "id": "P1-018",
+      "phase": "P1",
+      "title": "Art test bench: every delivered image in a real game scene",
+      "desc": "Anmol wants every image checked in a real scene, not just as a picture: textures that repeat as obvious tiles, wrong scale, props that look wrong in the lit world. Build a debug region art_bench (not part of the story) plus a verify script that shoots every delivered image the way the game uses it, under the game's own lighting looks (night rain and day at least). (1) Material table src/data/materials.json: per texture id the world size of one tile in meters (rat scale per STYLE_BIBLE; for example ground about 1 to 1.5 m, tiles at their real tile size), wetness, roughness; regions must use it (move test_street, test_room and test_course to it; fixes the 0.6 m concrete note on P1-005). (2) For each texture: a 4 x 4 m floor patch and a 2 m wall shot from rat height (camera about 0.1 m up, looking across) and one from about 1.5 m up, so repetition over distance is visible; also on a typical prop if it is a prop surface (cardboard box, crate, pipe, tatami mat). (3) Decals: several placed at real size on wet asphalt and concrete, rat-height shot. (4) HUD icons at real HUD size in a mock HUD strip over a game frame; wardrobe icons next to the 3D cosmetic on the rat (side by side shot); gadget and dish icons in a mock inventory grid. (5) Portraits in the subtitle box; key art behind the title panel; backdrops as the sky behind test_street. (6) A scenario art_bench (allOnly) writing shots named art_<id>_<view>.png and a shoot.mjs friendly entry: debug.region('artBench', {id}) to frame one asset. Uses the existing asset registry (real files when present, placeholders otherwise). Document in VERIFY.md.",
+      "accept": [
+        "verify --all writes art_<id>_*.png for every delivered image id (count matches assets.mjs stats ready)",
+        "verifier reads a sample of 12 bench shots across kinds and they show the asset in context at the right scale",
+        "regions use src/data/materials.json for tile size",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "When this task is done, the orchestrator spawns art-reviewer with FIT RECHECK over all delivered images using the bench shots (Anmol asked for a proper in-scene check of every image, redo where needed)."
+      ],
+      "created": "2026-10-06T20:02:19.358Z"
     }
   ]
 }

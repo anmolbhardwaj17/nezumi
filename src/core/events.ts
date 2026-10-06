@@ -1,4 +1,5 @@
 import type { SfxId } from '../assets/ids.generated';
+import type { MissionResults } from '../missions/runtime/results';
 
 export type Vec3Tuple = [number, number, number];
 
@@ -33,6 +34,15 @@ export interface GameEvents {
   'gnaw:done': { id: string };
   /** Stamina ran out (sprint is locked until it recovers) or recovered. The HUD arc reads `PlayerSnapshot.stamina` every frame. */
   'stamina:exhausted': { exhausted: boolean };
+  /** A region finished loading and is now current (its scene, physics and player exist). */
+  'region:loaded': { id: string };
+  /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
+  'dialogue:line': { speaker: string; text: string; index: number; total: number };
+  'dialogue:end': { id: string };
+  /** A hidden cheese was picked up. `found` and `total` count this mission. */
+  'cheese:collect': { id: string; found: number; total: number };
+  /** The mission ended (complete or failed); the results screen reads this. */
+  'mission:results': MissionResults;
 }
 
 type Handler<T> = (payload: T) => void;

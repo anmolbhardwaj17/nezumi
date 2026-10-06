@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { assets } from './assets/registry';
+import { assets, type AudioId } from './assets/registry';
+import { AudioBus } from './audio/audioBus';
+import { DialogueSystem } from './narrative/dialogueSystem';
+import { getMissionDef, missionDesign } from './missions/defs';
+import { makeCheeseVisual } from './missions/cheeseVisual';
+import { MissionRuntime } from './missions/runtime/mission';
+import { save } from './meta/save';
+import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice } from './core/input';
 import { frameStats, installDebugApi } from './debug/api';
@@ -47,7 +54,16 @@ async function boot(): Promise<void> {
     game,
     input,
     createFade(uiRoot),
+    save,
   );
+  save.load();
+  const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId) });
+  audio.attach(game.bus);
+  game.addSystem(() => {
+    const p = regions.playerFeet();
+    if (p) audio.setListener(p);
+  });
+  const dialogue = new DialogueSystem(game.bus, audio, createSubtitleBox(uiRoot, (speaker) => assets.getImageUrl(`portrait_${speaker}`)));
   window.addEventListener('resize', () => {
     render.setSize(window.innerWidth, window.innerHeight);
     world.resize(window.innerWidth, window.innerHeight);
@@ -58,6 +74,38 @@ async function boot(): Promise<void> {
     if (game.scene === 'test') game.setPaused(!game.loop.paused);
   });
   let overlay: InputOverlay | null = null;
+  let title: TitleScreen | null = null;
+  const startGame = (): void => {
+    if (game.scene !== 'title') return;
+    game.setScene('test');
+    void title?.hide();
+    title = null;
+  };
+  const missions = new MissionRuntime({
+    host: {
+      bus: game.bus,
+      addSystem: (fn) => game.addSystem(fn),
+      ensurePlaying: startGame,
+      regionId: () => regions.regionId,
+      loadRegion: async (id, variant, spawn) => {
+        await regions.load(id, variant, spawn ? { spawn } : {});
+        world.resize(window.innerWidth, window.innerHeight);
+      },
+      playerFeet: () => regions.playerFeet(),
+      anchor: (name) => regions.anchorPos(name),
+      links: () => regions.linkSpots(),
+      travel: (via) => regions.travel(via),
+      addInteractable: (i) => regions.addInteractable(i),
+      addObject: (o) => regions.addObject(o),
+      setNeeded: (ids) => regions.manager.setNeeded(ids),
+      preload: (id) => regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())),
+    },
+    dialogue,
+    save,
+    defs: getMissionDef,
+    design: missionDesign,
+    cheeseVisual: makeCheeseVisual,
+  });
 
   let last = performance.now();
   renderer.setAnimationLoop(() => {
@@ -75,13 +123,6 @@ async function boot(): Promise<void> {
 
   await loadUiFonts();
 
-  let title: TitleScreen | null = null;
-  const startGame = (): void => {
-    if (game.scene !== 'title') return;
-    game.setScene('test');
-    void title?.hide();
-    title = null;
-  };
   title = createTitleScreen(uiRoot, { version: __BUILD_ID__, input, onStart: startGame });
   game.setScene('title');
 
@@ -92,6 +133,7 @@ async function boot(): Promise<void> {
         renderer,
         getRegion: () => regions.regionId,
         loadRegion: async (id, variant) => {
+          missions.abandon();
           startGame();
           await regions.load(id, variant);
           world.resize(window.innerWidth, window.innerHeight);
@@ -118,6 +160,12 @@ async function boot(): Promise<void> {
         injectInput: (action, value) => input.inject(action, value as Parameters<InputManager['inject']>[1]),
         activeActions: () => input.snapshot().active,
         now: () => game.loop.simTime,
+        startMission: (id, opts) => missions.start(id, opts),
+        missionCommand: (cmd, args) => missions.command(cmd, args),
+        missionFacts: () => {
+          const f = missions.facts();
+          return { id: f.id, status: f.status, objective: f.objective ? `${f.objective.id}: ${f.objective.text}` : null };
+        },
       },
       __BUILD_ID__,
     );

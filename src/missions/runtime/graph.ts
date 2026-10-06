@@ -1,0 +1,406 @@
+/**
+ * Objective graph engine (pure, no DOM, no three). A mission is a set of objective nodes; a node becomes active once
+ * every node in its `after` list is done, so a mission can be a line, a fork or a join. The mission is complete when
+ * every non-optional node is done. The runtime feeds it inputs (reach, collect, deliver, talk, cutscene) and time.
+ */
+
+export type ObjectiveType = 'reach' | 'collect' | 'deliver' | 'talk' | 'cutscene' | 'timer';
+
+interface NodeBase {
+  id: string;
+  /** Text for the objective tracker. */
+  text: string;
+  /** Ids that must be done before this node starts. Empty or missing: starts with the mission. */
+  after?: string[];
+  /** Optional nodes never block completion. */
+  optional?: boolean;
+  /** Region the target lives in (used to preload it and to check `reach` against the right anchors). */
+  region?: string;
+}
+
+/** Stand within `radius` meters (default 0.25) of an anchor. */
+export interface ReachNode extends NodeBase {
+  type: 'reach';
+  anchor: string;
+  radius?: number;
+}
+
+/** Pick up `count` (default 1) items whose item id (or prop id) is `item`. */
+export interface CollectNode extends NodeBase {
+  type: 'collect';
+  item: string;
+  count?: number;
+}
+
+/** Put a carried item (any if `item` is omitted) on the deliver spot `at`. */
+export interface DeliverNode extends NodeBase {
+  type: 'deliver';
+  at: string;
+  item?: string;
+}
+
+/** Hear a dialogue to its end. With `anchor` the player has to walk up and press interact; `auto` plays it at once. */
+export interface TalkNode extends NodeBase {
+  type: 'talk';
+  dialogue: string;
+  anchor?: string;
+  radius?: number;
+  auto?: boolean;
+  /** Interact prompt, default "Talk". */
+  prompt?: string;
+}
+
+/** A scripted moment. Plays `dialogue` (if any) or waits `seconds` (default 1), then completes. */
+export interface CutsceneNode extends NodeBase {
+  type: 'cutscene';
+  cutscene: string;
+  dialogue?: string;
+  seconds?: number;
+}
+
+/** Counts down `seconds` from the moment it starts, then completes (or fails the mission). */
+export interface TimerNode extends NodeBase {
+  type: 'timer';
+  seconds: number;
+  onExpire?: 'complete' | 'fail';
+}
+
+export type ObjectiveNode = ReachNode | CollectNode | DeliverNode | TalkNode | CutsceneNode | TimerNode;
+
+/** What the runtime tells the graph happened. */
+export type GraphInput =
+  | { type: 'reach'; anchor: string; region?: string }
+  | { type: 'collect'; item: string; count?: number }
+  | { type: 'deliver'; at: string; item?: string }
+  | { type: 'talk'; dialogue: string }
+  | { type: 'cutscene'; cutscene: string };
+
+export type NodeStatus = 'locked' | 'active' | 'done' | 'failed';
+export type GraphStatus = 'idle' | 'running' | 'complete' | 'failed';
+
+/** What the graph tells the runtime. */
+export type GraphEvent =
+  | { type: 'objective_start'; id: string }
+  | { type: 'objective_progress'; id: string; have: number; need: number }
+  | { type: 'objective_complete'; id: string }
+  | { type: 'complete' }
+  | { type: 'fail'; reason: string; id?: string };
+
+export interface GraphSnapshot {
+  status: GraphStatus;
+  nodes: Record<string, { status: NodeStatus; have: number; elapsed: number }>;
+}
+
+interface NodeState {
+  status: NodeStatus;
+  have: number;
+  elapsed: number;
+}
+
+/** Problems in a node list: duplicate ids, unknown `after` ids, cycles, nothing to finish. Empty means valid. */
+export function validateObjectives(nodes: readonly ObjectiveNode[]): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  for (const n of nodes) {
+    if (ids.has(n.id)) errors.push(`duplicate objective id ${n.id}`);
+    ids.add(n.id);
+  }
+  for (const n of nodes) {
+    for (const a of n.after ?? []) {
+      if (!ids.has(a)) errors.push(`${n.id}: unknown prerequisite ${a}`);
+      if (a === n.id) errors.push(`${n.id}: depends on itself`);
+    }
+    if (n.type === 'timer' && !(n.seconds > 0)) errors.push(`${n.id}: timer needs seconds above 0`);
+    if (n.type === 'collect' && n.count !== undefined && n.count < 1) errors.push(`${n.id}: collect count below 1`);
+  }
+  // Cycle check: repeatedly peel nodes whose prerequisites are all peeled.
+  const left = new Map(nodes.map((n) => [n.id, new Set((n.after ?? []).filter((a) => ids.has(a)))]));
+  let moved = true;
+  while (moved && left.size > 0) {
+    moved = false;
+    for (const [id, deps] of [...left]) {
+      if (deps.size === 0) {
+        left.delete(id);
+        for (const d of left.values()) d.delete(id);
+        moved = true;
+      }
+    }
+  }
+  if (left.size > 0) errors.push(`cycle among ${[...left.keys()].join(', ')}`);
+  if (!nodes.some((n) => !n.optional)) errors.push('no required objective');
+  return errors;
+}
+
+export class ObjectiveGraph {
+  private readonly byId = new Map<string, ObjectiveNode>();
+  private readonly state = new Map<string, NodeState>();
+  private state_: GraphStatus = 'idle';
+  /**
+   * Events are queued while a call changes the graph and delivered when it has settled, so a listener (checkpoint save,
+   * region binding) always sees the finished state, never a half updated one.
+   */
+  private queue: GraphEvent[] = [];
+  private depth = 0;
+  private flushing = false;
+
+  constructor(
+    readonly nodes: readonly ObjectiveNode[],
+    private readonly listener: (e: GraphEvent) => void = () => undefined,
+  ) {
+    const errors = validateObjectives(nodes);
+    if (errors.length > 0) throw new Error(`invalid objectives: ${errors.join('; ')}`);
+    for (const n of nodes) {
+      this.byId.set(n.id, n);
+      this.state.set(n.id, { status: 'locked', have: 0, elapsed: 0 });
+    }
+  }
+
+  get status(): GraphStatus {
+    return this.state_;
+  }
+
+  node(id: string): ObjectiveNode | undefined {
+    return this.byId.get(id);
+  }
+
+  nodeStatus(id: string): NodeStatus {
+    return this.state.get(id)?.status ?? 'locked';
+  }
+
+  progress(id: string): { have: number; need: number } {
+    const n = this.byId.get(id);
+    return { have: this.state.get(id)?.have ?? 0, need: n?.type === 'collect' ? (n.count ?? 1) : 1 };
+  }
+
+  /** Seconds a timer node has left (null for other nodes or inactive timers). */
+  timerLeft(id: string): number | null {
+    const n = this.byId.get(id);
+    const s = this.state.get(id);
+    if (n?.type !== 'timer' || !s || s.status !== 'active') return null;
+    return Math.max(0, n.seconds - s.elapsed);
+  }
+
+  /** Nodes being worked on right now. */
+  active(): ObjectiveNode[] {
+    return this.nodes.filter((n) => this.nodeStatus(n.id) === 'active');
+  }
+
+  /** The objective the tracker shows: the first active required node, else the first active node. */
+  current(): ObjectiveNode | null {
+    const act = this.active();
+    return act.find((n) => !n.optional) ?? act[0] ?? null;
+  }
+
+  done(): string[] {
+    return this.nodes.filter((n) => this.nodeStatus(n.id) === 'done').map((n) => n.id);
+  }
+
+  /** `done / required` for the "step 2 of 3" counter. */
+  counts(): { done: number; total: number } {
+    const req = this.nodes.filter((n) => !n.optional);
+    return { done: req.filter((n) => this.nodeStatus(n.id) === 'done').length, total: req.length };
+  }
+
+  /** Starts the mission: every node without prerequisites becomes active. */
+  start(): void {
+    return this.batch(() => this.start_());
+  }
+
+  private start_(): void {
+    if (this.state_ !== 'idle') return;
+    this.state_ = 'running';
+    this.activateReady();
+  }
+
+  /**
+   * Restores a checkpoint start: `ids` and everything they depend on count as done (no events), then the graph runs.
+   * Used when a mission starts from a checkpoint without having played up to it.
+   */
+  startFrom(ids: readonly string[]): void {
+    return this.batch(() => this.startFrom_(ids));
+  }
+
+  private startFrom_(ids: readonly string[]): void {
+    if (this.state_ !== 'idle') return;
+    const closure = new Set<string>();
+    const visit = (id: string): void => {
+      if (closure.has(id) || !this.byId.has(id)) return;
+      closure.add(id);
+      for (const a of this.byId.get(id)?.after ?? []) visit(a);
+    };
+    ids.forEach(visit);
+    for (const id of closure) {
+      const s = this.state.get(id);
+      if (s) s.status = 'done';
+    }
+    this.state_ = 'running';
+    if (this.allRequiredDone()) return void this.finish();
+    this.activateReady();
+  }
+
+  /** Feeds something the player did. Returns true when it advanced an objective. */
+  handle(input: GraphInput): boolean {
+    return this.batch(() => this.handle_(input));
+  }
+
+  private handle_(input: GraphInput): boolean {
+    if (this.state_ !== 'running') return false;
+    let advanced = false;
+    for (const n of [...this.active()]) {
+      if (this.state_ !== 'running') break;
+      if (this.advance(n, input)) advanced = true;
+    }
+    return advanced;
+  }
+
+  private advance(n: ObjectiveNode, input: GraphInput): boolean {
+    const s = this.state.get(n.id);
+    if (!s) return false;
+    switch (n.type) {
+      case 'reach':
+        if (input.type === 'reach' && input.anchor === n.anchor && (n.region === undefined || input.region === undefined || input.region === n.region)) return this.complete(n.id);
+        return false;
+      case 'collect': {
+        if (input.type !== 'collect' || input.item !== n.item) return false;
+        const need = n.count ?? 1;
+        s.have = Math.min(need, s.have + (input.count ?? 1));
+        if (s.have >= need) return this.complete(n.id);
+        this.emit({ type: 'objective_progress', id: n.id, have: s.have, need });
+        return true;
+      }
+      case 'deliver':
+        if (input.type === 'deliver' && input.at === n.at && (n.item === undefined || input.item === undefined || input.item === n.item)) return this.complete(n.id);
+        return false;
+      case 'talk':
+        if (input.type === 'talk' && input.dialogue === n.dialogue) return this.complete(n.id);
+        return false;
+      case 'cutscene':
+        if (input.type === 'cutscene' && input.cutscene === n.cutscene) return this.complete(n.id);
+        return false;
+      case 'timer':
+        return false;
+    }
+  }
+
+  /** Advances timers by `dt` seconds of game time. */
+  tick(dt: number): void {
+    return this.batch(() => this.tick_(dt));
+  }
+
+  private tick_(dt: number): void {
+    if (this.state_ !== 'running') return;
+    for (const n of [...this.active()]) {
+      if (n.type !== 'timer' || this.state_ !== 'running') continue;
+      const s = this.state.get(n.id);
+      if (!s) continue;
+      s.elapsed += dt;
+      if (s.elapsed >= n.seconds) {
+        if (n.onExpire === 'fail') this.failMission(`timer ${n.id} ran out`, n.id);
+        else this.complete(n.id);
+      }
+    }
+  }
+
+  /** Forces a node done (debug, scripted beats). */
+  forceComplete(id: string): boolean {
+    return this.batch(() => this.forceComplete_(id));
+  }
+
+  private forceComplete_(id: string): boolean {
+    return this.nodeStatus(id) === 'active' ? this.complete(id) : false;
+  }
+
+  /** Ends the mission as failed (a guard caught the courier, the timer ran out). */
+  failMission(reason: string, id?: string): void {
+    return this.batch(() => this.failMission_(reason, id));
+  }
+
+  private failMission_(reason: string, id?: string): void {
+    if (this.state_ !== 'running') return;
+    this.state_ = 'failed';
+    if (id) {
+      const s = this.state.get(id);
+      if (s) s.status = 'failed';
+    }
+    this.emit(id ? { type: 'fail', reason, id } : { type: 'fail', reason });
+  }
+
+  private complete(id: string): boolean {
+    const s = this.state.get(id);
+    if (!s || s.status !== 'active') return false;
+    s.status = 'done';
+    this.emit({ type: 'objective_complete', id });
+    if (this.allRequiredDone()) {
+      this.finish();
+      return true;
+    }
+    this.activateReady();
+    return true;
+  }
+
+  private finish(): void {
+    if (this.state_ !== 'running') return;
+    this.state_ = 'complete';
+    // Leftover optional objectives close with the mission.
+    this.emit({ type: 'complete' });
+  }
+
+  private allRequiredDone(): boolean {
+    return this.nodes.every((n) => n.optional || this.nodeStatus(n.id) === 'done');
+  }
+
+  private activateReady(): void {
+    for (const n of this.nodes) {
+      const s = this.state.get(n.id);
+      if (!s || s.status !== 'locked') continue;
+      if ((n.after ?? []).every((a) => this.nodeStatus(a) === 'done')) {
+        s.status = 'active';
+        this.emit({ type: 'objective_start', id: n.id });
+        if (this.state_ !== 'running') return;
+      }
+    }
+  }
+
+  private emit(e: GraphEvent): void {
+    this.queue.push(e);
+  }
+
+  private batch<T>(fn: () => T): T {
+    this.depth++;
+    try {
+      return fn();
+    } finally {
+      this.depth--;
+      if (this.depth === 0 && !this.flushing) {
+        this.flushing = true;
+        try {
+          for (let e = this.queue.shift(); e; e = this.queue.shift()) this.listener(e);
+        } finally {
+          this.flushing = false;
+        }
+      }
+    }
+  }
+
+  snapshot(): GraphSnapshot {
+    const nodes: GraphSnapshot['nodes'] = {};
+    for (const [id, s] of this.state) nodes[id] = { ...s };
+    return { status: this.state_, nodes };
+  }
+
+  /** Puts the graph back exactly as a snapshot had it (checkpoint restart). Emits `objective_start` for active nodes so the runtime rebinds them. */
+  restore(snap: GraphSnapshot): void {
+    return this.batch(() => this.restore_(snap));
+  }
+
+  private restore_(snap: GraphSnapshot): void {
+    for (const [id, s] of this.state) {
+      const saved = snap.nodes[id];
+      s.status = saved?.status ?? 'locked';
+      s.have = saved?.have ?? 0;
+      s.elapsed = saved?.elapsed ?? 0;
+    }
+    this.state_ = snap.status === 'idle' ? 'idle' : 'running';
+    if (this.state_ === 'running') for (const n of this.active()) this.emit({ type: 'objective_start', id: n.id });
+  }
+}

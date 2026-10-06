@@ -1,0 +1,29 @@
+import missionsJson from '../../../harness/data/missions.json';
+import type { MissionDef } from '../runtime/def';
+import { TEST_MISSION } from './TEST';
+
+/**
+ * Runtime mission defs by id. Each story mission adds `Mxx.ts` here when it is built (P1-010 onwards); the design
+ * contract for every id stays in harness/data/missions.json.
+ */
+export const MISSION_DEFS: Record<string, MissionDef> = {
+  [TEST_MISSION.id]: TEST_MISSION,
+};
+
+export const getMissionDef = (id: string): MissionDef | undefined => MISSION_DEFS[id];
+
+interface RawMission {
+  id: string;
+  title: string;
+  time: string;
+  weather: string;
+  era: string;
+  reward?: { cheese?: number };
+}
+
+/** The look, title and reward missions.json names for a mission (undefined for ids that are not story missions). */
+export function missionDesign(id: string): { title: string; variant: Record<string, string>; reward: number } | undefined {
+  const m = (missionsJson.missions as RawMission[]).find((x) => x.id === id);
+  if (!m) return undefined;
+  return { title: m.title, variant: { time: m.time, weather: m.weather, era: m.era }, reward: m.reward?.cheese ?? 0 };
+}

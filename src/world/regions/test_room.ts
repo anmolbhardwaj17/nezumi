@@ -94,6 +94,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     // Link anchors (region streaming test): stand here and `debug.region('travel', {via})` walks to the other region.
     door_course: { pos: new THREE.Vector3(0.9, 0, -1.4), yaw: 0 },
     door_street: { pos: new THREE.Vector3(-0.6, 0, -1.4), yaw: 0 },
+    // Where the TEST mission's talk objective stands (src/missions/defs/TEST.ts).
+    talk_spot: { pos: new THREE.Vector3(-0.3, 0, 0.05), yaw: 0 },
   };
   for (const lane of R.lanes) {
     const tinted = kit.surface({ color: lane.color, roughness: 0.7 });

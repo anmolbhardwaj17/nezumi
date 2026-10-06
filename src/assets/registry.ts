@@ -60,6 +60,12 @@ export class AssetRegistry {
     return !!this.manifest.images[id];
   }
 
+  /** URL of an ingested image file (portrait, icon, backdrop), or null when it has not been delivered. Never a placeholder. */
+  getImageUrl(id: string): string | null {
+    const e = this.manifest.images[id];
+    return e ? this.resolve(e.path) : null;
+  }
+
   /** URL of the ingested audio file, or null when Anmol has not delivered it yet (the AudioBus then synthesizes). */
   getAudioUrl(id: AudioId): string | null {
     const e = this.manifest.audio[id];

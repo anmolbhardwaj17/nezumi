@@ -1,0 +1,211 @@
+import type { CosmeticId, SocketName } from '../actors/rat';
+
+/**
+ * Save data, version 1. Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
+ * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
+ * add a test in save.test.ts.
+ */
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'nezumi.save.v1';
+
+export type Grade = 'S' | 'A' | 'B' | 'C';
+
+export interface MissionRecord {
+  completed: boolean;
+  plays: number;
+  bestTimeSec: number | null;
+  /** Fewest detections in a completed run. */
+  bestDetections: number | null;
+  bestGrade: Grade | null;
+  /** Cheese pickup ids found, ever (each pays out once). */
+  cheeseFound: string[];
+  optionalDone: string[];
+}
+
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  /** Currency. */
+  cheese: number;
+  missions: Record<string, MissionRecord>;
+  cosmetics: { owned: string[]; equipped: Partial<Record<SocketName, CosmeticId>> };
+  gadgets: { owned: string[]; upgrades: Record<string, number> };
+  /** The dish buff for the next mission, if any. */
+  buff: { dish: string; grade: Grade } | null;
+  /** Mission last started, for "Continue". */
+  lastMission: string | null;
+}
+
+export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
+const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori'];
+const SLOTS: readonly string[] = ['eyes', 'neck', 'mouth', 'head', 'body', 'tail', 'earL', 'earR'];
+
+export const emptyMissionRecord = (): MissionRecord => ({ completed: false, plays: 0, bestTimeSec: null, bestDetections: null, bestGrade: null, cheeseFound: [], optionalDone: [] });
+
+export const defaultSave = (): SaveData => ({
+  version: SAVE_VERSION,
+  cheese: 0,
+  missions: {},
+  cosmetics: { owned: [], equipped: {} },
+  gadgets: { owned: [], upgrades: {} },
+  buff: null,
+  lastMission: null,
+});
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown, fallback: number, min = 0): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, v) : fallback);
+const strList = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
+
+/** Version 0 was the unversioned prototype save: `{ cheese, completed: string[], equipped: {slot: id} }`. */
+function v0ToV1(raw: Obj): Obj {
+  const missions: Obj = {};
+  for (const id of strList(raw['completed'])) missions[id] = { ...emptyMissionRecord(), completed: true, plays: 1 };
+  const equipped = isObj(raw['equipped']) ? raw['equipped'] : {};
+  return { version: 1, cheese: raw['cheese'], missions, cosmetics: { owned: Object.values(equipped), equipped }, gadgets: { owned: [], upgrades: {} }, buff: null, lastMission: null };
+}
+
+/** `MIGRATIONS[n]` upgrades a version n save to n+1. */
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1 };
+
+function cleanRecord(v: unknown): MissionRecord {
+  const d = emptyMissionRecord();
+  if (!isObj(v)) return d;
+  const grade = v['bestGrade'];
+  return {
+    completed: v['completed'] === true,
+    plays: Math.floor(num(v['plays'], 0)),
+    bestTimeSec: typeof v['bestTimeSec'] === 'number' && Number.isFinite(v['bestTimeSec']) ? Math.max(0, v['bestTimeSec']) : null,
+    bestDetections: typeof v['bestDetections'] === 'number' && Number.isFinite(v['bestDetections']) ? Math.max(0, Math.floor(v['bestDetections'])) : null,
+    bestGrade: typeof grade === 'string' && (GRADES as readonly string[]).includes(grade) ? (grade as Grade) : null,
+    cheeseFound: strList(v['cheeseFound']),
+    optionalDone: strList(v['optionalDone']),
+  };
+}
+
+/** Fills and clamps every field of a current-version save. Unknown fields are dropped. */
+export function normalizeSave(raw: unknown): SaveData {
+  const d = defaultSave();
+  if (!isObj(raw)) return d;
+  d.cheese = Math.floor(num(raw['cheese'], 0));
+  if (isObj(raw['missions'])) for (const [id, rec] of Object.entries(raw['missions'])) d.missions[id] = cleanRecord(rec);
+  if (isObj(raw['cosmetics'])) {
+    d.cosmetics.owned = strList(raw['cosmetics']['owned']);
+    const eq = raw['cosmetics']['equipped'];
+    if (isObj(eq)) for (const [slot, id] of Object.entries(eq)) if (SLOTS.includes(slot) && typeof id === 'string' && COSMETIC_IDS.includes(id)) d.cosmetics.equipped[slot as SocketName] = id as CosmeticId;
+  }
+  if (isObj(raw['gadgets'])) {
+    d.gadgets.owned = strList(raw['gadgets']['owned']);
+    const up = raw['gadgets']['upgrades'];
+    if (isObj(up)) for (const [id, lvl] of Object.entries(up)) d.gadgets.upgrades[id] = Math.floor(num(lvl, 0));
+  }
+  const buff = raw['buff'];
+  if (isObj(buff) && typeof buff['dish'] === 'string') {
+    const g = buff['grade'];
+    d.buff = { dish: buff['dish'], grade: typeof g === 'string' && (GRADES as readonly string[]).includes(g) ? (g as Grade) : 'C' };
+  }
+  d.lastMission = typeof raw['lastMission'] === 'string' ? raw['lastMission'] : null;
+  return d;
+}
+
+export interface MigrateResult {
+  save: SaveData;
+  /** Version found in the stored data (0 when it had none). */
+  from: number;
+  /** True when the data could not be used (not an object, or a newer version than this build knows). */
+  discarded: boolean;
+}
+
+/** Any stored value in, a valid current save out. A save from a newer build is discarded rather than corrupted. */
+export function migrate(raw: unknown): MigrateResult {
+  if (!isObj(raw)) return { save: defaultSave(), from: 0, discarded: raw !== null && raw !== undefined };
+  let v = typeof raw['version'] === 'number' && Number.isInteger(raw['version']) && raw['version'] >= 0 ? raw['version'] : 0;
+  const from = v;
+  if (v > SAVE_VERSION) return { save: defaultSave(), from, discarded: true };
+  let cur: Obj = raw;
+  while (v < SAVE_VERSION) {
+    const step = MIGRATIONS[v];
+    if (!step) return { save: defaultSave(), from, discarded: true };
+    cur = step(cur);
+    v++;
+  }
+  return { save: normalizeSave(cur), from, discarded: false };
+}
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Reads and writes the save. Storage may be missing or throw (private window): the in-memory copy keeps working. */
+export class SaveStore {
+  private value: SaveData = defaultSave();
+  private readonly listeners = new Set<(s: SaveData) => void>();
+  /** True when stored data was thrown away on load (newer version or garbage), so the UI can say so once. */
+  discarded = false;
+
+  constructor(private readonly storage: StorageLike | null = null) {}
+
+  load(): SaveData {
+    try {
+      const txt = this.storage?.getItem(SAVE_KEY);
+      if (txt) {
+        const r = migrate(JSON.parse(txt));
+        this.value = r.save;
+        this.discarded = r.discarded;
+        // Write the migrated shape back so old data is upgraded once.
+        if (!r.discarded && r.from !== SAVE_VERSION) this.persist();
+      }
+    } catch {
+      this.value = defaultSave();
+      this.discarded = true;
+    }
+    return this.get();
+  }
+
+  get(): SaveData {
+    return JSON.parse(JSON.stringify(this.value)) as SaveData;
+  }
+
+  /** Applies a change to a copy, normalizes it, stores it and tells subscribers. */
+  update(change: (draft: SaveData) => void): SaveData {
+    const draft = this.get();
+    change(draft);
+    this.value = normalizeSave(draft);
+    this.persist();
+    for (const fn of [...this.listeners]) fn(this.get());
+    return this.get();
+  }
+
+  reset(): SaveData {
+    this.value = defaultSave();
+    try {
+      this.storage?.removeItem(SAVE_KEY);
+    } catch {
+      /* ignore */
+    }
+    for (const fn of [...this.listeners]) fn(this.get());
+    return this.get();
+  }
+
+  subscribe(fn: (s: SaveData) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private persist(): void {
+    try {
+      this.storage?.setItem(SAVE_KEY, JSON.stringify(this.value));
+    } catch {
+      /* storage blocked or full: keep the in-memory value */
+    }
+  }
+}
+
+function browserStorage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Shared store for the running game. Call `save.load()` once at boot. */
+export const save = new SaveStore(browserStorage());

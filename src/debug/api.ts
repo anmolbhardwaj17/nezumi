@@ -35,6 +35,12 @@ export interface DebugHost {
   activeActions(): string[];
   /** Simulated seconds, for event timestamps. */
   now(): number;
+  /** Starts a mission by id (loads its region, places the rat, starts the objective graph). Rejects for an unknown id. */
+  startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
+  /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`). */
+  missionCommand(cmd: string, args?: Record<string, unknown>): unknown;
+  /** Current mission id, status and objective for `state()`. */
+  missionFacts(): { id: string | null; status: string; objective: string | null };
 }
 
 /** What the player system tells the debug API (a subset of PlayerSnapshot). */
@@ -55,6 +61,8 @@ export interface PlayerFacts {
 export interface NezumiDebugState {
   scene: string;
   mission?: string;
+  /** starting, running, complete or failed. */
+  missionStatus?: string;
   region?: string;
   objective?: string;
   player?: {
@@ -114,7 +122,10 @@ export interface NezumiApi {
      */
     input(action: string, value: boolean | number | null | [number, number] | { x: number; y: number }): void;
     screenshotPoses(): string[];
+    /** `checkpoint` is 1-based: start as if that checkpoint of the mission was reached. */
     startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
+    /** Mission control: `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`. Returns the command's result. */
+    mission(cmd: string, args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,
@@ -140,7 +151,12 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
   host.onAnyEvent((type, data) => {
     if (UNLOGGED_EVENTS.has(type)) return;
     log.push(data === undefined ? { t: host.now(), type } : { t: host.now(), type, data });
-    if (log.length > MAX_EVENTS) log.shift();
+    // VERIFY.md contract: mission events are also listed under their own type (start, objective_complete, checkpoint, complete, fail ...).
+    if (type === 'mission:event') {
+      const m = data as { type?: string; data?: unknown } | undefined;
+      if (m && typeof m.type === 'string') log.push(m.data === undefined ? { t: host.now(), type: m.type } : { t: host.now(), type: m.type, data: m.data });
+    }
+    while (log.length > MAX_EVENTS) log.shift();
   });
 
   const notYet = (what: string): Promise<never> => Promise.reject(new Error(`not implemented: ${what}`));
@@ -152,8 +168,10 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
     debug: {
       state: () => {
         const p = host.playerSnapshot();
+        const m = host.missionFacts();
         return {
           scene: host.getScene(),
+          ...(m.id ? { mission: m.id, missionStatus: m.status, ...(m.objective ? { objective: m.objective } : {}) } : {}),
           region: host.getRegion(),
           fps: Math.round(frameStats.fps),
           input: host.activeActions(),
@@ -215,7 +233,8 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       region: (cmd, args) => host.regionCommand(cmd, args),
       input: (action, value) => host.injectInput(action, value),
       screenshotPoses: () => host.cameraPoses(),
-      startMission: (id) => notYet(`startMission(${id})`),
+      startMission: (id, opts) => host.startMission(id, opts),
+      mission: (cmd, args) => host.missionCommand(cmd, args),
       loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: (id) => notYet(`autopilot(${id})`),
     },

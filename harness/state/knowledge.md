@@ -62,3 +62,8 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Leak check: `renderer.info.memory` only counts uploaded resources, so the script renders a few frames before reading; `programs` and env maps are cached forever, so the baseline is taken after one warm cycle.
 - Shadow box: regions set `shadow.follow: true` (halfSize 5); it follows the player only while the camera is not a fixed debug pose, and is texel-snapped in light space (shimmer free).
 - Vitest: Rapier scene queries (`groundHeight`, rays) return null until `world.step()` has run once after adding colliders.
+- Missions: `ObjectiveGraph` queues its events and delivers them after the call settles; save checkpoints from a listener, never from inside the graph, or you capture a half updated state.
+- Missions: `LinkTrigger` primes on its first update after a region load, so the rat must have been ticked once before it is placed on a link anchor; arriving ON a link anchor disarms it until the rat walks 0.6 m away.
+- Missions: `debug.startMission(id, {checkpoint})` is 1-based; objective text lives on the def, ids are what scripts and `debug.mission('complete', {id})` use. `events()` lists mission events under their own type and also as raw `mission:event`.
+- Audio: never request a file the manifest does not list (`assets.getAudioUrl` returns null); blips need a user gesture first, headless runs with no input produce no blips and that is fine. Voice ids in dialogue JSON need not exist in voice.json yet.
+- Save: add new fields in `normalizeSave` and bump `SAVE_VERSION` plus a `MIGRATIONS` step; `migrate` discards saves from a newer build instead of reading them.
