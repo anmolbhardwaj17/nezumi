@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T20:02:38.742Z",
+  "updated": "2026-10-06T20:19:45.896Z",
   "phases": [
     {
       "id": "P0",
@@ -547,7 +547,8 @@
         "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet.",
         "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists).",
         "From P1-003: settings UI should call settings.setCamera (sensitivity, invertX, invertY) in src/core/settings.ts.",
-        "From P1-004: HUD reads snapshot stamina/focus fields and events interact:focus and stamina:exhausted for the stamina arc and prompts."
+        "From P1-004: HUD reads snapshot stamina/focus fields and events interact:focus and stamina:exhausted for the stamina arc and prompts.",
+        "From P1-009: restyle .subtitle-box; build objective tracker, cheese counter and results screen from mission:results, cheese:collect and facts(); pause menu restart calls missions.restart(); audio volume and subtitle toggles (AudioBus.setVolume, DialogueSystem.subtitles); make HUD and results visible in review shots."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -565,7 +566,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P1-002: wire cosmetics from save/wardrobe to ratModel.setCosmetic.",
@@ -581,7 +582,10 @@
         "a TEST mission (reach an anchor, talk, reach another) starts and completes via debug calls",
         "missing voice files never log errors"
       ],
-      "started": "2026-10-06T17:28:42.251Z"
+      "started": "2026-10-06T17:28:42.251Z",
+      "done": "2026-10-06T20:04:59.108Z",
+      "summary": "Objective graph engine, triggers, checkpoints, results, unlocks, cheese pickups; save v1 with migrations and safe storage; dialogue runner with subtitles and portraits; AudioBus with blips and silent missing voice; TEST mission; cosmetics from save. Verifier: 275 tests incl. graph, checkpoints and save migration; mission_test completes via debug calls; 0 console errors and 0 failed requests in verify --all.",
+      "commit": "05b2db3"
     },
     {
       "id": "P1-010",
@@ -590,12 +594,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-005: state().input may omit injected 'look' between frames (accumulating axis cleared at endStep). Fix if the autopilot needs to read it.",
         "From P1-001 verifier: add a test or grep guard that the autopilot never calls debug.respawn. Physics body is a 9 cm upright capsule (RAT_BODY), not the 20 cm visual length.",
-        "From P1-004: reuse helpers in harness/verify/scripts/test_course.js (goto, until, press, driveTo) for the autopilot."
+        "From P1-004: reuse helpers in harness/verify/scripts/test_course.js (goto, until, press, driveTo) for the autopilot.",
+        "From P1-009: verify.mjs --mission TEST and Mxx fail until the autopilot exists; detections count mission:event type detected (P2 AI must emit it)."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -607,7 +612,8 @@
         "verify.mjs --mission TEST passes",
         "a unit test greps src/debug/autopilot for position writes and teleports and fails if found",
         "autopilot result includes detections count"
-      ]
+      ],
+      "started": "2026-10-06T20:06:27.942Z"
     },
     {
       "id": "P1-011",
@@ -802,7 +808,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-010: also a first-run flake in verify --mission TEST: 'step 4 interact: timed out waiting for focus talk_talk' on the very first run after a build, then 11/11 ok. test_room_walk also flaked under load (waitFor timeout then 5 console errors on a re-run). Suspect cold start (shader compile, first physics steps, region warm-up) racing timed steps. Look for one shared cause: e.g. a ready-to-play signal after the first rendered frames and physics warm step that scenarios and the autopilot wait for."
+      ],
       "created": "2026-10-06T17:28:36.647Z"
     },
     {
@@ -826,6 +834,26 @@
         "When this task is done, the orchestrator spawns art-reviewer with FIT RECHECK over all delivered images using the bench shots (Anmol asked for a proper in-scene check of every image, redo where needed)."
       ],
       "created": "2026-10-06T20:02:19.358Z"
+    },
+    {
+      "id": "P1-019",
+      "phase": "P1",
+      "title": "Night readability: lighting pass and automatic light check in verify",
+      "desc": "Anmol (with a screenshot of TEST_01_objective_complete.png): the scenes are far too dark to play. Measured: TEST mission and mission_test shots have mean luminance 0.01 to 0.03 with 72 to 99 percent near-black pixels; the night rain street (which reads well) is 0.12 with 48 percent. Verifiers kept noting 'very dark' and passing it as a placeholder look; that stops now. (1) Wire harness/bin/lightcheck.mjs into verify.mjs: after scenarios and missions, measure every shot (import checkShots, shotsFromReport, LIMITS), store visibility {mean, dark, verdict} per shot in the report (additive), fail the run when a shot is FAIL unless its scenario has darkOk, and print WARN lines. Document in VERIFY.md. (2) Lighting so every region and variant is playable at night while keeping the noir mood (STYLE_BIBLE): a soft readability light that follows the rat (rim plus a little fill, no visible source), a minimum ambient/hemisphere level per look, motivated practicals (lamps, signs, vending glow) that light the play space, and the path and interactables readable. Hiding shadows stay darker than lit areas but not black. Fix test_room, test_course (night variants used by missions), rat_lab and test_street signs night. (3) Add the readability floor numbers to STYLE_BIBLE.md lighting section. (4) Builders and verifiers judge the rat and the next objective as visible in every mission shot.",
+      "accept": [
+        "node harness/bin/lightcheck.mjs on a fresh verify --all report prints LIGHTCHECK: OK (no FAIL shots)",
+        "verify.mjs fails a run when a shot is too dark (shown with a deliberately dark test, then removed)",
+        "verifier reads the TEST mission shots and the rat, the floor and the next goal are clearly visible at night while it still looks like night",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T20:14:09.259Z"
     }
   ]
 }

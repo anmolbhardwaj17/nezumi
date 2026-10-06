@@ -338,6 +338,9 @@ export class RegionRuntime {
     }
     if (cmd === 'regionDefs') return Object.values(REGION_DEFS).map((d) => ({ id: d.id, exists: this.manager.has(d.id), anchors: d.anchors }));
     if (cmd === 'anchors') return Object.keys(this.built?.anchors ?? {});
+    // Read only, for the autopilot: an anchor position of the current region, and the camera yaw that move input is relative to.
+    if (cmd === 'anchorPos') return this.anchorPos(String(a['name'] ?? ''));
+    if (cmd === 'cameraYaw') return this.player?.rig.yaw ?? null;
     if (cmd === 'playerState' && this.player) {
       // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.
       const st = a['state'];

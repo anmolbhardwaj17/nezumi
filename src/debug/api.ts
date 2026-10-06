@@ -159,7 +159,6 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
     while (log.length > MAX_EVENTS) log.shift();
   });
 
-  const notYet = (what: string): Promise<never> => Promise.reject(new Error(`not implemented: ${what}`));
   const samples: number[] = [];
 
   const api: NezumiApi = {
@@ -236,7 +235,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       startMission: (id, opts) => host.startMission(id, opts),
       mission: (cmd, args) => host.missionCommand(cmd, args),
       loadRegion: (id, variant) => host.loadRegion(id, variant),
-      autopilot: (id) => notYet(`autopilot(${id})`),
+      autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
     },
   };
   window.__nezumi = api;

@@ -1,0 +1,65 @@
+import type { MissionFacts } from '../../missions/runtime/mission';
+import type { NezumiDebugState } from '../api';
+
+/**
+ * The only debug surface the autopilot may touch. `input` is the real action layer; everything else is read only.
+ * `region` and `mission` are generic command channels in the debug API, so `makeSafeDebug` whitelists the commands.
+ */
+export interface AutopilotDebug {
+  input(action: string, value: boolean | number | null | [number, number]): void;
+  state(): NezumiDebugState;
+  events(): Array<{ t: number; type: string; data?: unknown }>;
+  /** Read only: `anchorPos {name}` and `cameraYaw`. */
+  region(cmd: 'anchorPos' | 'cameraYaw', args?: unknown): unknown;
+  /** Read only: `state`. */
+  mission(cmd: 'state'): MissionFacts;
+  timeScale(n: number): void;
+  startMission(id: string): Promise<void>;
+}
+
+/** Read only view of the game that solution scripts see inside `waitUntil` predicates. */
+export interface World {
+  state(): NezumiDebugState;
+  mission(): MissionFacts;
+  events(): Array<{ t: number; type: string; data?: unknown }>;
+  /** Anchor position (x, y, z) in the current region, or null. */
+  anchor(name: string): [number, number, number] | null;
+  /** Player feet position, or null while no player exists (loading). */
+  pos(): [number, number, number] | null;
+  region(): string | undefined;
+}
+
+/** A place to walk to: an anchor name of the current region, or a world position [x, z] in meters. */
+export type Target = string | [number, number];
+
+export type MoveMode = 'walk' | 'sneak' | 'sprint';
+
+export type Step =
+  | { kind: 'goto'; target: Target; via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number }
+  | { kind: 'waitUntil'; label: string; test: (w: World) => boolean; timeout?: number }
+  | { kind: 'wait'; seconds: number }
+  | { kind: 'interact'; focus?: string; timeout?: number }
+  | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
+  | { kind: 'gnaw'; id?: string; timeout?: number }
+  | { kind: 'sneak'; on: boolean }
+  | { kind: 'jump'; toward?: Target; sprint?: boolean }
+  | { kind: 'climb'; toward: Target; timeout?: number };
+
+/** A mission solution: an ordered list of steps. */
+export interface Solution {
+  steps: Step[];
+}
+
+export interface AutopilotResult {
+  ok: boolean;
+  /** Simulated milliseconds (mission clock). */
+  ms: number;
+  reason?: string;
+  detections: number;
+}
+
+export interface AutopilotOptions {
+  timeScale?: number;
+  /** Wall clock limit in ms. */
+  timeoutMs?: number;
+}

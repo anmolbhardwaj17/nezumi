@@ -26,7 +26,7 @@ function missionList() {
   if (mode !== 'all') return [];
   const dir = R('src', 'missions', 'solutions');
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).map((f) => (f.match(/^(M\d{2})\.solution\.ts$/) || [])[1]).filter(Boolean).sort();
+  return fs.readdirSync(dir).map((f) => (f.match(/^(TEST|M\d{2})\.solution\.ts$/) || [])[1]).filter(Boolean).sort();
 }
 
 function missionTimeout(id) {
