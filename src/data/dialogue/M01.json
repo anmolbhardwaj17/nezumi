@@ -1,0 +1,371 @@
+{
+  "mission": "M01",
+  "triggers": {
+    "M01_wake": "start",
+    "M01_ladder": "beat:2",
+    "M01_shrine": "event:reached_shrine",
+    "M01_squeeze": "beat:3",
+    "M01_pipe": "beat:4",
+    "M01_pups": "beat:5",
+    "M01_pup_stir": "event:pup_stirred",
+    "M01_pup_woke": "event:pup_woke",
+    "M01_end": "end",
+    "M01_end_quiet": "event:no_pups_woken",
+    "M01_idle_stuck": "idle:25",
+    "M01_idle_sneak": "idle:40",
+    "M01_fall": "event:fell"
+  },
+  "dialogues": {
+    "M01_wake": {
+      "lines": [
+        {
+          "id": "M01_010",
+          "speaker": "haru",
+          "text": "Mmh... is that rain? Already?",
+          "emotion": "sleepy",
+          "trigger": "start",
+          "voice": "vo_M01_001",
+          "note": "groggy, yawning, young male"
+        },
+        {
+          "id": "M01_020",
+          "speaker": "ginko",
+          "text": "Haru. Hatch. Now. The rain will not wait, and neither will I.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M01_002",
+          "note": "deadpan, calm, a little impatient"
+        },
+        {
+          "id": "M01_030",
+          "speaker": "haru",
+          "text": "Coming! Just... stretching.",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M01_003",
+          "note": "cheeky, fake-awake"
+        },
+        {
+          "id": "M01_040",
+          "speaker": "ginko",
+          "text": "Look around. Move. The den is yours to learn.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M01_004",
+          "note": "deadpan, instructive, quiet"
+        }
+      ]
+    },
+    "M01_ladder": {
+      "lines": [
+        {
+          "id": "M01_050",
+          "speaker": "ginko",
+          "text": "The chopsticks. Climb them. Jump, then hold on.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M01_005",
+          "note": "cool, clear, brisk"
+        },
+        {
+          "id": "M01_060",
+          "speaker": "haru",
+          "text": "Up there? To the shrine?",
+          "emotion": "wary",
+          "trigger": "beat:2",
+          "voice": "vo_M01_006",
+          "note": "doubtful, light"
+        },
+        {
+          "id": "M01_070",
+          "speaker": "ginko",
+          "text": "Where else does a runner say thank you? Go.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M01_007",
+          "note": "deadpan with a hint of humor"
+        }
+      ]
+    },
+    "M01_shrine": {
+      "lines": [
+        {
+          "id": "M01_080",
+          "speaker": "haru",
+          "text": "Omamori, please be kind tonight.",
+          "emotion": "earnest",
+          "trigger": "event:reached_shrine",
+          "voice": "vo_M01_008",
+          "note": "quiet, earnest, a little shy"
+        },
+        {
+          "id": "M01_090",
+          "speaker": "ginko",
+          "text": "Good. Now the matchbox. Squeeze through the drawer.",
+          "emotion": "dry",
+          "trigger": "event:reached_shrine",
+          "voice": "vo_M01_009",
+          "note": "approving, brisk"
+        }
+      ]
+    },
+    "M01_squeeze": {
+      "lines": [
+        {
+          "id": "M01_100",
+          "speaker": "haru",
+          "text": "That gap is tiny. I'm not that small.",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M01_010",
+          "note": "nervous, joking"
+        },
+        {
+          "id": "M01_110",
+          "speaker": "ginko",
+          "text": "You are exactly that small. Breathe in.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M01_011",
+          "note": "flat, amused"
+        }
+      ]
+    },
+    "M01_pipe": {
+      "lines": [
+        {
+          "id": "M01_120",
+          "speaker": "ginko",
+          "text": "Wet pipe ahead. Sprint across before the drip floods it.",
+          "emotion": "urgent",
+          "trigger": "beat:4",
+          "voice": "vo_M01_012",
+          "note": "sharper, quick, still calm"
+        },
+        {
+          "id": "M01_130",
+          "speaker": "ginko",
+          "text": "Watch your breath. Stamina is not forever.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M01_013",
+          "note": "matter-of-fact, quiet"
+        },
+        {
+          "id": "M01_140",
+          "speaker": "haru",
+          "text": "Whoa, whoa, whoa!",
+          "emotion": "panic",
+          "trigger": "beat:4",
+          "voice": "vo_M01_014",
+          "note": "fast, breathless, nervous laugh"
+        },
+        {
+          "id": "M01_150",
+          "speaker": "ginko",
+          "text": "Not bad. Slippery, though. It always is.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M01_015",
+          "note": "dry, rare warmth"
+        }
+      ]
+    },
+    "M01_pups": {
+      "lines": [
+        {
+          "id": "M01_160",
+          "speaker": "ginko",
+          "text": "Pups ahead. Asleep. Keep it that way.",
+          "emotion": "quiet",
+          "trigger": "beat:5",
+          "voice": "vo_M01_016",
+          "note": "whispering, serious"
+        },
+        {
+          "id": "M01_170",
+          "speaker": "ginko",
+          "text": "Sneak. Soft paws. Watch your noise ring. Tile is loud, cardboard is your friend.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M01_017",
+          "note": "whispered, precise, deadpan"
+        },
+        {
+          "id": "M01_180",
+          "speaker": "haru",
+          "text": "Quieter than a cat. Got it.",
+          "emotion": "cheeky",
+          "trigger": "beat:5",
+          "voice": "vo_M01_018",
+          "note": "whispered, cocky"
+        }
+      ]
+    },
+    "M01_pup_stir": {
+      "lines": [
+        {
+          "id": "M01_190",
+          "speaker": "ginko",
+          "text": "Easy. One stirred. Freeze, then breathe.",
+          "emotion": "tense",
+          "trigger": "event:pup_stirred",
+          "voice": "vo_M01_019",
+          "note": "whispered, tense"
+        }
+      ]
+    },
+    "M01_pup_woke": {
+      "lines": [
+        {
+          "id": "M01_200",
+          "speaker": "ginko",
+          "text": "Baka. Obaa Miso will hear of this.",
+          "emotion": "dry",
+          "trigger": "event:pup_woke",
+          "voice": "vo_M01_020",
+          "note": "flat, exasperated, fond"
+        }
+      ]
+    },
+    "M01_end": {
+      "lines": [
+        {
+          "id": "M01_210",
+          "speaker": "ginko",
+          "text": "Finally. You are slow, but you are quiet. I can use quiet.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M01_021",
+          "note": "dry, fond"
+        },
+        {
+          "id": "M01_220",
+          "speaker": "haru",
+          "text": "Was that the test?",
+          "emotion": "hopeful",
+          "trigger": "end",
+          "voice": "vo_M01_022",
+          "note": "hopeful, cheeky"
+        },
+        {
+          "id": "M01_230",
+          "speaker": "ginko",
+          "text": "That was the stairs. Tetsu-sama will want to meet you. Otsukare.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M01_023",
+          "note": "warm for Ginko, a rare smile audible"
+        }
+      ]
+    },
+    "M01_end_quiet": {
+      "lines": [
+        {
+          "id": "M01_240",
+          "speaker": "ginko",
+          "text": "Not one pup woke. Sugoi. I will not tell you again.",
+          "emotion": "dry",
+          "trigger": "event:no_pups_woken",
+          "voice": "vo_M01_024",
+          "note": "quiet, genuinely impressed"
+        }
+      ]
+    },
+    "M01_idle_stuck": {
+      "lines": [
+        {
+          "id": "M01_250",
+          "speaker": "ginko",
+          "text": "Haru. Look up. Look around. Then climb.",
+          "emotion": "dry",
+          "trigger": "idle:25",
+          "voice": "vo_M01_025",
+          "note": "patient, deadpan"
+        }
+      ]
+    },
+    "M01_idle_sneak": {
+      "lines": [
+        {
+          "id": "M01_260",
+          "speaker": "ginko",
+          "text": "Hold the sneak. Slow paws, fewer rings.",
+          "emotion": "dry",
+          "trigger": "idle:40",
+          "voice": "vo_M01_026",
+          "note": "gentle nudge"
+        }
+      ]
+    },
+    "M01_fall": {
+      "lines": [
+        {
+          "id": "M01_270",
+          "speaker": "haru",
+          "text": "Ow... daijoubu. I'm fine.",
+          "emotion": "rueful",
+          "trigger": "event:fell",
+          "voice": "vo_M01_027",
+          "note": "wincing, nervous laugh"
+        },
+        {
+          "id": "M01_280",
+          "speaker": "ginko",
+          "text": "Again. Land softer.",
+          "emotion": "dry",
+          "trigger": "event:fell",
+          "voice": "vo_M01_028",
+          "note": "flat"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M01_b01",
+      "speaker": "pup1",
+      "text": "Mmm... five more minutes, Obaa...",
+      "emotion": "sleepy",
+      "trigger": "ai:idle",
+      "voice": "vo_bark_pup_sleepy",
+      "note": "tiny sleepy pup mumble, yawning"
+    },
+    {
+      "id": "M01_b02",
+      "speaker": "pup2",
+      "text": "Cheese... mine... zzz...",
+      "emotion": "sleepy",
+      "trigger": "idle:30",
+      "voice": "vo_bark_pup_cheese",
+      "note": "dreamy sleep-talk, child-like"
+    },
+    {
+      "id": "M01_b03",
+      "speaker": "pup1",
+      "text": "Huh? Who's there?",
+      "emotion": "groggy",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_pup_stirring",
+      "note": "half asleep, small and squeaky"
+    },
+    {
+      "id": "M01_b04",
+      "speaker": "pup2",
+      "text": "Snnk... snrrr...",
+      "emotion": "sleepy",
+      "trigger": "ai:idle",
+      "voice": "vo_bark_pup_snore",
+      "note": "cute tiny snore, rodent"
+    },
+    {
+      "id": "M01_b05",
+      "speaker": "miso",
+      "text": "Zzz... less salt... zzz...",
+      "emotion": "sleepy",
+      "trigger": "idle:60",
+      "voice": "vo_bark_miso_snore",
+      "note": "raspy old lady mumbling in sleep"
+    }
+  ]
+}

@@ -60,7 +60,277 @@
       "speaker": "humans_jp",
       "name": "Humans (Japanese barks)",
       "profile": "Native Japanese adult speakers (cook, police officer, inspector, clerk), short natural Japanese exclamations only, recorded as if heard from the floor of the room."
+    },
+    {
+      "speaker": "pup",
+      "name": "Clan pups",
+      "profile": "Very young child-like rat pup voices, tiny and high, sleepy mumbles and soft squeaks, sweet and innocent, natural English, no accent. Can be the same voice slightly pitched for two pups."
     }
   ],
-  "lines": []
+  "lines": [
+    {
+      "id": "vo_M01_001",
+      "speaker": "haru",
+      "text": "Mmh... is that rain? Already?",
+      "direction": "groggy, yawning, young male",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.155Z"
+    },
+    {
+      "id": "vo_M01_002",
+      "speaker": "ginko",
+      "text": "Haru. Hatch. Now. The rain will not wait, and neither will I.",
+      "direction": "deadpan, calm, a little impatient",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.190Z"
+    },
+    {
+      "id": "vo_M01_003",
+      "speaker": "haru",
+      "text": "Coming! Just... stretching.",
+      "direction": "cheeky, fake-awake",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.222Z"
+    },
+    {
+      "id": "vo_M01_004",
+      "speaker": "ginko",
+      "text": "Look around. Move. The den is yours to learn.",
+      "direction": "deadpan, instructive, quiet",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.255Z"
+    },
+    {
+      "id": "vo_M01_005",
+      "speaker": "ginko",
+      "text": "The chopsticks. Climb them. Jump, then hold on.",
+      "direction": "cool, clear, brisk",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.287Z"
+    },
+    {
+      "id": "vo_M01_006",
+      "speaker": "haru",
+      "text": "Up there? To the shrine?",
+      "direction": "doubtful, light",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.320Z"
+    },
+    {
+      "id": "vo_M01_007",
+      "speaker": "ginko",
+      "text": "Where else does a runner say thank you? Go.",
+      "direction": "deadpan with a hint of humor",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.354Z"
+    },
+    {
+      "id": "vo_M01_008",
+      "speaker": "haru",
+      "text": "Omamori, please be kind tonight.",
+      "direction": "quiet, earnest, a little shy",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.388Z"
+    },
+    {
+      "id": "vo_M01_009",
+      "speaker": "ginko",
+      "text": "Good. Now the matchbox. Squeeze through the drawer.",
+      "direction": "approving, brisk",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.420Z"
+    },
+    {
+      "id": "vo_M01_010",
+      "speaker": "haru",
+      "text": "That gap is tiny. I'm not that small.",
+      "direction": "nervous, joking",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.454Z"
+    },
+    {
+      "id": "vo_M01_011",
+      "speaker": "ginko",
+      "text": "You are exactly that small. Breathe in.",
+      "direction": "flat, amused",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.488Z"
+    },
+    {
+      "id": "vo_M01_012",
+      "speaker": "ginko",
+      "text": "Wet pipe ahead. Sprint across before the drip floods it.",
+      "direction": "sharper, quick, still calm",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.521Z"
+    },
+    {
+      "id": "vo_M01_013",
+      "speaker": "ginko",
+      "text": "Watch your breath. Stamina is not forever.",
+      "direction": "matter-of-fact, quiet",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.555Z"
+    },
+    {
+      "id": "vo_M01_014",
+      "speaker": "haru",
+      "text": "Whoa, whoa, whoa!",
+      "direction": "fast, breathless, nervous laugh",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.588Z"
+    },
+    {
+      "id": "vo_M01_015",
+      "speaker": "ginko",
+      "text": "Not bad. Slippery, though. It always is.",
+      "direction": "dry, rare warmth",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.624Z"
+    },
+    {
+      "id": "vo_M01_016",
+      "speaker": "ginko",
+      "text": "Pups ahead. Asleep. Keep it that way.",
+      "direction": "whispering, serious",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.659Z"
+    },
+    {
+      "id": "vo_M01_017",
+      "speaker": "ginko",
+      "text": "Sneak. Soft paws. Watch your noise ring. Tile is loud, cardboard is your friend.",
+      "direction": "whispered, precise, deadpan",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.694Z"
+    },
+    {
+      "id": "vo_M01_018",
+      "speaker": "haru",
+      "text": "Quieter than a cat. Got it.",
+      "direction": "whispered, cocky",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.728Z"
+    },
+    {
+      "id": "vo_M01_019",
+      "speaker": "ginko",
+      "text": "Easy. One stirred. Freeze, then breathe.",
+      "direction": "whispered, tense",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.762Z"
+    },
+    {
+      "id": "vo_M01_020",
+      "speaker": "ginko",
+      "text": "Baka. Obaa Miso will hear of this.",
+      "direction": "flat, exasperated, fond",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.797Z"
+    },
+    {
+      "id": "vo_M01_021",
+      "speaker": "ginko",
+      "text": "Finally. You are slow, but you are quiet. I can use quiet.",
+      "direction": "dry, fond",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.832Z"
+    },
+    {
+      "id": "vo_M01_022",
+      "speaker": "haru",
+      "text": "Was that the test?",
+      "direction": "hopeful, cheeky",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.868Z"
+    },
+    {
+      "id": "vo_M01_023",
+      "speaker": "ginko",
+      "text": "That was the stairs. Tetsu-sama will want to meet you. Otsukare.",
+      "direction": "warm for Ginko, a rare smile audible",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.901Z"
+    },
+    {
+      "id": "vo_M01_024",
+      "speaker": "ginko",
+      "text": "Not one pup woke. Sugoi. I will not tell you again.",
+      "direction": "quiet, genuinely impressed",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.934Z"
+    },
+    {
+      "id": "vo_M01_025",
+      "speaker": "ginko",
+      "text": "Haru. Look up. Look around. Then climb.",
+      "direction": "patient, deadpan",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:01.968Z"
+    },
+    {
+      "id": "vo_M01_026",
+      "speaker": "ginko",
+      "text": "Hold the sneak. Slow paws, fewer rings.",
+      "direction": "gentle nudge",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.002Z"
+    },
+    {
+      "id": "vo_M01_027",
+      "speaker": "haru",
+      "text": "Ow... daijoubu. I'm fine.",
+      "direction": "wincing, nervous laugh",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.033Z"
+    },
+    {
+      "id": "vo_M01_028",
+      "speaker": "ginko",
+      "text": "Again. Land softer.",
+      "direction": "flat",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.066Z"
+    },
+    {
+      "id": "vo_bark_pup_sleepy",
+      "speaker": "pup",
+      "text": "Mmm... five more minutes, Obaa...",
+      "direction": "tiny sleepy pup mumble, yawning",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.099Z"
+    },
+    {
+      "id": "vo_bark_pup_cheese",
+      "speaker": "pup",
+      "text": "Cheese... mine... zzz...",
+      "direction": "dreamy sleep-talk, child-like",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.132Z"
+    },
+    {
+      "id": "vo_bark_pup_stirring",
+      "speaker": "pup",
+      "text": "Huh? Who's there?",
+      "direction": "half asleep, small and squeaky",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.165Z"
+    },
+    {
+      "id": "vo_bark_pup_snore",
+      "speaker": "pup",
+      "text": "Snnk... snrrr...",
+      "direction": "cute tiny snore, rodent",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.199Z"
+    },
+    {
+      "id": "vo_bark_miso_snore",
+      "speaker": "miso",
+      "text": "Zzz... less salt... zzz...",
+      "direction": "raspy old lady mumbling in sleep",
+      "mission": "M01",
+      "updated": "2026-10-06T21:35:02.231Z"
+    }
+  ]
 }
