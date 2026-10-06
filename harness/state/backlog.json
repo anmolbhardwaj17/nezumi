@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated": "2026-10-06T15:15:39.644Z",
+  "updated": "2026-10-06T15:26:10.063Z",
   "phases": [
     {
       "id": "P0",
       "name": "Bootstrap and verification pipeline",
-      "status": "active",
+      "status": "done",
       "missions": [],
       "goal": "A buildable TypeScript/Three.js project with the debug API, asset placeholders, input layer, render baseline and Japanese signage, proven end to end by verify.mjs and visible on the dashboard.",
       "exit": [
@@ -13,12 +13,23 @@
         "test street screenshots match STYLE_BIBLE at night, day and flashback",
         "dashboard shows report, screenshots and tasks"
       ],
-      "playtest": []
+      "playtest": [
+        "Title: open http://localhost:4477/play/ in Chrome. Does the title screen look clean, and are CONTINUE and SETTINGS clearly greyed out?",
+        "Pointer lock: open /play/?debug=1, run __nezumi.debug.loadRegion('test_street', {time:'night', weather:'rain'}) in the console, then click the game. Does the cursor lock, and does Esc release it cleanly?",
+        "Mouse: with the cursor locked, move the mouse. Do the look numbers in the bottom left overlay respond smoothly and settle at 0 when you stop?",
+        "Keyboard: hold W, A, S, D and Shift. Does the overlay show each key right away and clear it on release, with no stuck keys?",
+        "Gamepad (skip if you have none): plug one in and move both sticks. Does the overlay show move and look, and do the sticks rest at 0 with no drift?",
+        "Night rain mood: run __nezumi.debug.setCamera('default'), then 'puddle' and 'lamp'. Does the street feel like a wet Tokyo back street at rat height?",
+        "Times of day: run setTime('dusk'), 'dawn' and 'day', then loadRegion('test_street', {era:'past'}) for the flashback. Is each look distinct, and does the sepia flashback read as memory?",
+        "Signs: run setCamera('signs'), 'signs_left', 'signs_right' and 'signs_close'. Can you read the Japanese on the signs, and do any look wrong or blurry?",
+        "Performance: stay in night rain for a minute and turn the camera with setCamera. Does it feel smooth on your machine? Try ?quality=low and ?quality=high if it does not."
+      ],
+      "doneAt": "2026-10-06T15:26:10.063Z"
     },
     {
       "id": "P1",
       "name": "Core feel and Mission 1",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M01",
         "M01"
@@ -435,7 +446,8 @@
       "attempts": 0,
       "notes": [
         "From P0-006: merge static clutter/prop meshes. test_street is 200 draw calls on medium, 275 on high (budget 250).",
-        "From P0-007: sign prefab lacks wall-mount variants (blade/perpendicular signs, lantern, noren); add with real regions. Consider a vending machine header using 自動販売機. Neon flicker/buzz and sodium-lamp flicker not done."
+        "From P0-007: sign prefab lacks wall-mount variants (blade/perpendicular signs, lantern, noren); add with real regions. Consider a vending machine header using 自動販売機. Neon flicker/buzz and sodium-lamp flicker not done.",
+        "From P0-010 verifier: paper receipts in test_street.ts (~lines 281-287) read as large flat untextured quads near the camera at rat height. Scatter debris should be textured or crumpled, not flat planes."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -646,13 +658,35 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P0-007 verifier: 準備中 wooden plate is very small and dark at the default signs pose; enlarge or light it slightly."
       ],
       "created": "2026-10-06T13:18:25.517Z",
-      "started": "2026-10-06T15:15:39.644Z"
+      "started": "2026-10-06T15:15:39.644Z",
+      "done": "2026-10-06T15:23:00.426Z",
+      "summary": "Soft-edge puddle with vertex alpha, tamed specular/env, planar alpha fade, PCFShadowMap, vending light split from panel, larger 準備中 plate. Verifier: own medium night/day/flashback and puddle-pose shots read, no clipped wash, no white column, soft edge; tan shape identified as a paper receipt prop; verify --all OK 0 errors, 209 draw calls.",
+      "commit": "fd71ba3"
+    },
+    {
+      "id": "P1-013",
+      "phase": "P1",
+      "title": "Verify tooling: texture memory in perf and a high-quality street scenario",
+      "desc": "From the P0 gate verifier. (1) debug.perf() reports only a texture count; add an estimated resident texture MB so the 256 MB budget in TECH.md has evidence, and include it in latest.json. (2) test_scene_high looks the same as test_scene, so high-only features (SMAA, planar puddle reflection) are not shown; add an allOnly scenario test_street_high_night_rain with quality high at the puddle pose. (3) Optional: add alternate-angle shots to street scenarios so the 3-viewpoint rule is covered by verify.mjs itself. Keep the report format additive and document changes in VERIFY.md.",
+      "accept": [
+        "latest.json perf blocks include a texture MB estimate",
+        "verify --all includes a high-quality test_street scenario whose screenshot shows the planar puddle reflection (verifier reads PNG)",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T15:25:17.430Z"
     }
   ]
 }

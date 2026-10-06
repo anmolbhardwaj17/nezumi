@@ -24,3 +24,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 20:42 [P0-008] start (attempt 1): Dashboard wiring check and architecture notes
 - 2026-10-06 20:45 [P0-008] done: Dashboard on 4477 confirmed serving report, tasks, missions, shots, requests and /play/ (current dist); ARCHITECTURE.md tidied to an as-built map; knowledge.md deduped plus dashboard and shoot --url notes. Verifier: /api/state JSON checked, --play shot read (current build hash), dashboard tabs screenshotted and read.
 - 2026-10-06 20:45 [P0-010] start (attempt 1): Puddle and day-look polish
+- 2026-10-06 20:53 [P0-010] done: Soft-edge puddle with vertex alpha, tamed specular/env, planar alpha fade, PCFShadowMap, vending light split from panel, larger 準備中 plate. Verifier: own medium night/day/flashback and puddle-pose shots read, no clipped wash, no white column, soft edge; tan shape identified as a paper receipt prop; verify --all OK 0 errors, 209 draw calls.
+- 2026-10-06 20:55 [P1-013] added: Verify tooling: texture memory in perf and a high-quality street scenario
+- 2026-10-06 20:56 PHASE P0 DONE: Bootstrap and verification pipeline. Next: P1 Core feel and Mission 1
