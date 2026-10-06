@@ -22,3 +22,6 @@ Missing art and audio use procedural placeholders. Ambiguity is resolved by the 
 
 ## 2026-10-06: Rolling-wave planning
 Only P0 and P1 are planned in detail. Each later phase is decomposed by the planner agent when it becomes active, using what was actually built.
+
+## 2026-10-06: Loop is a pure FixedStepLoop owned by Game; ready means title interactive
+Pure accumulator (no DOM) so vitest covers it. `__nezumi.ready` is set after fonts load and the title is mounted. Debug event log is fed by `EventBus.onAny`, so every bus event is visible to verification.

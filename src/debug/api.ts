@@ -1,10 +1,20 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 
-/** Debug API contract from harness/design/VERIFY.md. Exposed only when the URL has ?debug=1. */
+/**
+ * Debug API contract from harness/design/VERIFY.md. Exposed only when the URL has ?debug=1.
+ * Systems that do not exist yet return a rejected Promise with a clear "not implemented" error
+ * (verify.mjs catches it; nothing is logged to the console).
+ */
 export interface DebugHost {
   renderer: THREE.WebGLRenderer;
-  camera: THREE.PerspectiveCamera;
+  getScene(): string;
   setTimeScale(n: number): void;
+  setCamera(pose: { pos: [number, number, number]; target: [number, number, number] }): void;
+  setHudVisible(v: boolean): void;
+  /** Subscribe to every game event; used to fill the events() log. Returns unsubscribe. */
+  onAnyEvent(fn: (type: string, data: unknown) => void): () => void;
+  /** Simulated seconds, for event timestamps. */
+  now(): number;
 }
 
 export interface NezumiDebugState {
@@ -16,20 +26,33 @@ export interface NezumiDebugState {
   fps: number;
 }
 
+export interface PerfResult {
+  avgFps: number;
+  p95FrameMs: number;
+  drawCalls: number;
+  triangles: number;
+  textures: number;
+}
+
 export interface NezumiApi {
   ready: boolean;
   version: string;
   debug: {
     state(): NezumiDebugState;
     setCamera(pose: string | { pos: [number, number, number]; target: [number, number, number] }): void;
+    setTime(time: string): void;
+    setWeather(weather: string): void;
     timeScale(n: number): void;
-    perf(ms: number): Promise<{ avgFps: number; p95FrameMs: number; drawCalls: number; triangles: number; textures: number }>;
+    perf(ms: number): Promise<PerfResult>;
     events(): Array<{ t: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
     screenshotPoses(): string[];
-    startMission(id: string): Promise<void>;
-    loadRegion(id: string): Promise<void>;
-    autopilot(id: string): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>;
+    startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
+    loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
+    autopilot(
+      id: string,
+      opts?: { timeScale?: number; timeoutMs?: number },
+    ): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>;
   };
 }
 
@@ -41,20 +64,30 @@ declare global {
 
 export const frameStats = { fps: 60, lastFrameMs: 16.6 };
 
+const MAX_EVENTS = 200;
+
 export function installDebugApi(host: DebugHost, version: string): NezumiApi {
+  const log: Array<{ t: number; type: string; data?: unknown }> = [];
+  host.onAnyEvent((type, data) => {
+    log.push(data === undefined ? { t: host.now(), type } : { t: host.now(), type, data });
+    if (log.length > MAX_EVENTS) log.shift();
+  });
+
+  const notYet = (what: string): Promise<never> => Promise.reject(new Error(`not implemented: ${what}`));
   const samples: number[] = [];
-  const notYet = (what: string) => Promise.reject(new Error(`${what} is not implemented yet`));
+
   const api: NezumiApi = {
     ready: false,
     version,
     debug: {
-      state: () => ({ scene: 'test', fps: Math.round(frameStats.fps) }),
+      state: () => ({ scene: host.getScene(), fps: Math.round(frameStats.fps) }),
       setCamera: (pose) => {
-        if (typeof pose === 'string') return;
-        host.camera.position.set(...pose.pos);
-        host.camera.lookAt(new THREE.Vector3(...pose.target));
+        if (typeof pose === 'string') return; // named poses arrive with regions
+        host.setCamera(pose);
       },
-      timeScale: (n) => host.setTimeScale(Math.min(4, Math.max(0.25, n))),
+      setTime: () => undefined,
+      setWeather: () => undefined,
+      timeScale: (n) => host.setTimeScale(n),
       perf: (ms) =>
         new Promise((resolve) => {
           samples.length = 0;
@@ -75,8 +108,8 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
           };
           requestAnimationFrame(tick);
         }),
-      events: () => [],
-      hud: () => undefined,
+      events: () => log.map((e) => ({ ...e })),
+      hud: (v) => host.setHudVisible(v),
       screenshotPoses: () => [],
       startMission: (id) => notYet(`startMission(${id})`),
       loadRegion: (id) => notYet(`loadRegion(${id})`),

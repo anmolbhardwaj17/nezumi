@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T12:35:21.076Z",
+  "updated": "2026-10-06T12:41:50.005Z",
   "phases": [
     {
       "id": "P0",
@@ -138,7 +138,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -150,7 +150,10 @@
         "npm run build exits 0 and creates dist/index.html",
         "package.json still lists playwright and sharp"
       ],
-      "started": "2026-10-06T12:35:21.076Z"
+      "started": "2026-10-06T12:35:21.076Z",
+      "done": "2026-10-06T12:38:38.636Z",
+      "summary": "Vite + strict TS scaffold, TECH.md stack installed, lit test scene, vitest sanity test, sync-ids script. Verifier: typecheck, test, build all exit 0; playwright and sharp kept; verify --quick OK, boot.png read.",
+      "commit": "e887c12"
     },
     {
       "id": "P0-002",
@@ -159,8 +162,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -171,7 +174,8 @@
         "verify.mjs --quick passes: __nezumi.ready becomes true, zero console errors",
         "title screenshot is readable and on-style",
         "vitest covers the loop accumulator and RNG"
-      ]
+      ],
+      "started": "2026-10-06T12:38:41.096Z"
     },
     {
       "id": "P0-003",
@@ -518,7 +522,9 @@
       "kind": "content",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also review the title tagline placeholder 'One small rat. One long night.' in src/ui/title.ts (from P0-002) against STORY.md."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
       "desc": "Write src/data/dialogue/M01.json (Ginko guiding Haru through the den; short, punchy, in-character; tutorial hints woven into lines; a sleepy pup line) and register every line in harness/requests/voice.json with node harness/bin/assets.mjs voice-add. Follow STORY.md voices.",
