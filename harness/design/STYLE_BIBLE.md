@@ -86,7 +86,7 @@ Anmol pastes prompts into ChatGPT image generation and uploads results through t
 2. Never ask for text, letters, logos or Japanese characters in the image. Add "no text, no letters, no watermark".
 3. State the aspect ratio ChatGPT supports: square (1024x1024), landscape (1536x1024) or portrait (1024x1536).
 4. For anything that needs transparency, say "transparent background PNG, isolated subject, no shadow on background".
-5. Textures must say "seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective". The ingest step still forces seamless tiling and builds a normal map, so the request does not have to be perfect.
+5. Textures must say "seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective". The ingest step still forces seamless tiling and builds a normal map, so the request does not have to be perfect. Also always add "even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge"; for metals add "no reflections, no highlight bands, matte". A single standout feature or baked-in lighting turns into a visible grid once tiled at 1 m or more (seen on the art bench, 2026-10-07).
 6. One subject per image. No grids or sheets (ChatGPT sheets come out inconsistent).
 7. Characters: describe the silhouette features from STORY.md every time so portraits stay consistent.
 

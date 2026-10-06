@@ -28,19 +28,19 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.042Z",
+        "at": "2026-10-06T21:40:55.647Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:42:38.059Z",
         "fit": "ok",
-        "fitNote": "test_street walls: bricks read at rat scale, mortar and wet sheen sit well under neon."
+        "fitNote": "Art bench: brick courses about 7 cm at 0.9 m tile, reads as brick from rat height and above. Some diagonal dark patches repeat on a big wall, acceptable."
       }
     },
     {
       "id": "tex_concrete_wet",
       "kind": "texture",
       "intent": "cracked grey concrete floor, wet, dark oily patches, fine aggregate, small chips and drain stains",
-      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, cracked grey concrete floor, wet, dark oily patches, fine aggregate, small chips and drain stains, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, wet grey concrete floor, fine aggregate and tiny pits spread evenly across the whole surface, many small faint damp patches of similar size, thin hairline cracks only, no single large stain, no big crack, no standout feature, uniform brightness from edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -64,13 +64,17 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.083Z",
-        "verdict": "ok",
-        "note": "",
+        "at": "2026-10-06T21:41:05.494Z",
+        "verdict": "redo",
+        "note": "In the game scene the dark T-shaped stains repeat as an obvious grid on every floor and wall. Please make a new one with small, even detail spread all over and no single big stain or crack.",
         "ingestedAt": "2026-10-06T15:42:30.854Z",
-        "fit": "ok",
-        "fitNote": "Works in test_street sidewalk, rat_lab floor and test scene, but at the current 0.6 m tile it reads as fine uniform grit from rat height and the cracks are lost. Code side: tile it at 1 to 1.5 m."
-      }
+        "removed": false
+      },
+      "redo": {
+        "at": "2026-10-06T21:41:05.494Z",
+        "note": "In the game scene the dark T-shaped stains repeat as an obvious grid on every floor and wall. Please make a new one with small, even detail spread all over and no single big stain or crack."
+      },
+      "promptAt": "2026-10-06T21:41:05.494Z"
     },
     {
       "id": "tex_tile_kitchen_grimy",
@@ -98,19 +102,19 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.205Z",
+        "at": "2026-10-06T21:40:55.685Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:42:53.814Z",
         "fit": "ok",
-        "fitNote": "test_room and test_course floor: tile grid reads well at rat height; mild seam flag not visible in game."
+        "fitNote": "Art bench: tile grid reads at rat height, no visible repeat beyond the tile grid, grime sits well day and night."
       }
     },
     {
       "id": "tex_steel_brushed",
       "kind": "texture",
       "intent": "brushed stainless steel counter top, fine horizontal brushing, faint water spots and small scratches",
-      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, brushed stainless steel counter top, fine horizontal brushing, faint water spots and small scratches, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, brushed stainless steel sheet, fine straight horizontal brushing lines across the whole surface, a few faint water spots and tiny scratches spread evenly, uniform mid-grey brightness from edge to edge, no reflections, no highlight bands, no light streaks, no gradient, matte, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -133,13 +137,17 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.325Z",
-        "verdict": "ok",
-        "note": "",
+        "at": "2026-10-06T21:41:05.536Z",
+        "verdict": "redo",
+        "note": "The picture has bright vertical light bands painted in, so in the game every counter and wall gets glowing stripes every meter. Please make a new one with even brightness and no reflections.",
         "ingestedAt": "2026-10-06T15:42:41.904Z",
-        "fit": "pending",
-        "fitNote": "Not used yet. Check on ramen_kitchen counters: brushing direction horizontal, not too bright under sodium light."
-      }
+        "removed": false
+      },
+      "redo": {
+        "at": "2026-10-06T21:41:05.536Z",
+        "note": "The picture has bright vertical light bands painted in, so in the game every counter and wall gets glowing stripes every meter. Please make a new one with even brightness and no reflections."
+      },
+      "promptAt": "2026-10-06T21:41:05.536Z"
     },
     {
       "id": "tex_wood_old",
@@ -169,12 +177,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.286Z",
+        "at": "2026-10-06T21:40:55.721Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:42:58.299Z",
-        "fit": "pending",
-        "fitNote": "Used on a small test_street prop that is too dark to judge. Check as floorboards in den and ramen_kitchen at about 1 m tile."
+        "fit": "ok",
+        "fitNote": "Art bench: planks read at 1 m tile, mild repeat of dark patches only from 1.5 m, crate prop looks right."
       }
     },
     {
@@ -204,12 +212,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.367Z",
+        "at": "2026-10-06T21:40:55.757Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:42:47.728Z",
-        "fit": "pending",
-        "fitNote": "Not used yet. Check in den or kurosawa_hq at real tatami scale (weave lines about 1 cm apart at rat height)."
+        "fit": "ok",
+        "fitNote": "Art bench: weave lines read at rat scale, tatami mat prop looks right; no repeat problem."
       }
     },
     {
@@ -240,12 +248,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.163Z",
+        "at": "2026-10-06T21:40:55.792Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:42:18.403Z",
         "fit": "ok",
-        "fitNote": "test_street boxes and test_course: reads as cardboard at rat scale."
+        "fitNote": "Art bench: reads well on the cardboard box prop. Stamps a pattern on a large floor, so keep it on boxes and small sheets."
       }
     },
     {
@@ -280,12 +288,12 @@
         "note": "The file here was the Gonzo portrait. Claude moved it to portrait_gonzo for you. Please make this card's asphalt texture with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T17:18:57.632Z",
+        "at": "2026-10-06T21:40:55.827Z",
         "verdict": "ok",
-        "note": "Correct subject now, dark grainy asphalt with grit, seam 0.059.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:59:06.846Z",
         "fit": "ok",
-        "fitNote": "test_street shot at rat height: reads as wet gritty asphalt under the wet shader, no visible tiling."
+        "fitNote": "Art bench: wet grit reads well at rat height. From 1.5 m a faint scale-like repeat shows in day light; not visible at night or under the wet shader. Acceptable."
       }
     },
     {
@@ -314,12 +322,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.405Z",
+        "at": "2026-10-06T21:40:55.863Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:59:23.540Z",
-        "fit": "pending",
-        "fitNote": "Not used yet. Check on shotengai shutters: slat height about 8 cm, ribs run horizontal."
+        "fit": "ok",
+        "fitNote": "Art bench: slats run horizontal at about 6 cm, wet sheen sits well. Small diagonal repeat of pale chips, acceptable on a shutter."
       }
     },
     {
@@ -349,12 +357,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.243Z",
+        "at": "2026-10-06T21:40:55.899Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:59:19.239Z",
         "fit": "ok",
-        "fitNote": "test_street pipe: too thin and dark to judge much, no problem seen. Recheck on larger sheet metal in back_alley."
+        "fitNote": "Art bench: green painted panels with rust read at rat height and on the drain pipe prop. Rust blobs repeat on a huge wall; fine for pipes and panels."
       }
     },
     {
@@ -384,12 +392,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.125Z",
+        "at": "2026-10-06T21:40:55.936Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:59:05.239Z",
         "fit": "ok",
-        "fitNote": "test_street shutter: vertical ridges read clearly, sits dark and wet as intended."
+        "fitNote": "Art bench: vertical ridges read clearly at 1 m, wet look good, no repeat problem."
       }
     },
     {
@@ -422,12 +430,12 @@
         "note": "The file here was the Karasu portrait. Claude moved it to portrait_karasu for you. Please make this card's carpet texture with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T17:18:57.672Z",
+        "at": "2026-10-06T21:40:55.971Z",
         "verdict": "ok",
-        "note": "Correct subject now. Loud red, gold and purple swirls, seamless.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:59:11.825Z",
-        "fit": "pending",
-        "fitNote": "Check in pachinko region at rat height: swirl scale should not look huge next to the rat."
+        "fit": "ok",
+        "fitNote": "Art bench: swirl carpet is meant to repeat; scale fine next to the rat at 1 m tile."
       }
     },
     {
@@ -457,12 +465,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:52:28.443Z",
+        "at": "2026-10-06T21:40:56.007Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:59:11.875Z",
-        "fit": "pending",
-        "fitNote": "Not used yet. Check konbini and koban floors under bright fluorescent light; seam flag 0.089 so look for a repeat line."
+        "fit": "ok",
+        "fitNote": "Art bench: tile grid hides the repeat, reads under day and night light, no seam line seen."
       }
     },
     {
@@ -491,12 +499,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.711Z",
+        "at": "2026-10-06T21:40:56.044Z",
         "verdict": "ok",
-        "note": "Paving grid repeats visibly in 2x2, fine for paving.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:01:46.048Z",
-        "fit": "pending",
-        "fitNote": "Check in inari_shrine: use a larger repeat or vary UVs so the slab grid does not read as a checkerboard."
+        "fit": "ok",
+        "fitNote": "Art bench: art is good, but at 1.2 m tile the slabs are about 25 cm and the layout reads as a checkerboard. Code fix in P1-020: tile about 2 m."
       }
     },
     {
@@ -525,12 +533,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.751Z",
+        "at": "2026-10-06T21:40:56.080Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:00:03.020Z",
-        "fit": "pending",
-        "fitNote": "Check in inari_shrine: pebble size should look like gravel stones at rat scale, not sand."
+        "fit": "ok",
+        "fitNote": "Art bench: pebbles read as gravel stones at rat height, even detail, no visible repeat."
       }
     },
     {
@@ -560,12 +568,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.792Z",
+        "at": "2026-10-06T21:40:56.116Z",
         "verdict": "ok",
-        "note": "Shows planks as well as lacquer, still works for shrine wood.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:00:07.185Z",
-        "fit": "pending",
-        "fitNote": "Used on the test_course book, but it sits in deep shadow there. Judge it on inari_shrine torii and railings."
+        "fit": "ok",
+        "fitNote": "Art bench: reads as red lacquered planks on the box prop and floor, wet sheen strong but fine for torii and railings."
       }
     },
     {
@@ -594,12 +602,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.832Z",
+        "at": "2026-10-06T21:40:56.155Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:02:07.849Z",
-        "fit": "pending",
-        "fitNote": "Check in the bathhouse region: tile size at rat scale and wet sheen."
+        "fit": "ok",
+        "fitNote": "Art bench: small mosaic tiles at 0.4 m tile read at rat height, wet sheen good, no repeat problem."
       }
     },
     {
@@ -629,12 +637,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.872Z",
+        "at": "2026-10-06T21:40:56.193Z",
         "verdict": "ok",
-        "note": "Horizontal bands repeat, fine for a drain wall.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:59:48.585Z",
-        "fit": "pending",
-        "fitNote": "Check on storm drain walls in chapter 4: banding should follow the water line, not stack in obvious rows."
+        "fit": "ok",
+        "fitNote": "Art bench: reads as slimy concrete courses with drips; rows are regular but sit fine in a dark drain."
       }
     },
     {
@@ -663,19 +671,19 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.913Z",
+        "at": "2026-10-06T21:40:56.234Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:59:34.300Z",
-        "fit": "pending",
-        "fitNote": "Check on harbor containers: corrugation should run vertically."
+        "fit": "ok",
+        "fitNote": "Art bench: corrugation reads vertical on the wall at 0.9 m tile, rust and blue paint sit well."
       }
     },
     {
       "id": "tex_dock_planks_wet",
       "kind": "texture",
       "intent": "wet dark harbor dock planks, salt stains, rope wear marks, rusty nail heads",
-      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, wet dark harbor dock planks, salt stains, rope wear marks, rusty nail heads, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, wet dark harbor dock planks running horizontally, eight planks of equal width, evenly weathered dark wood with fine grain, small salt marks and rusty nail heads spread evenly on every plank, no rope, no objects, no single large stain, no bright patch, uniform brightness from edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -698,13 +706,17 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.953Z",
-        "verdict": "ok",
-        "note": "",
+        "at": "2026-10-06T21:41:05.578Z",
+        "verdict": "redo",
+        "note": "In the game the planks show stacked light and dark bands and rope pieces at the edges that repeat every meter. Please make a new one with only planks, evenly weathered, no rope.",
         "ingestedAt": "2026-10-06T16:59:41.771Z",
-        "fit": "pending",
-        "fitNote": "Check on harbor dock: plank width at rat scale."
-      }
+        "removed": false
+      },
+      "redo": {
+        "at": "2026-10-06T21:41:05.577Z",
+        "note": "In the game the planks show stacked light and dark bands and rope pieces at the edges that repeat every meter. Please make a new one with only planks, evenly weathered, no rope."
+      },
+      "promptAt": "2026-10-06T21:41:05.578Z"
     },
     {
       "id": "tex_styrofoam",
@@ -732,12 +744,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:57.991Z",
+        "at": "2026-10-06T21:40:56.274Z",
         "verdict": "ok",
-        "note": "Reads more like crate panels than beads, but fine.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:02:03.465Z",
-        "fit": "pending",
-        "fitNote": "Check on fish market crates: panel lines should line up with the crate faces."
+        "fit": "ok",
+        "fitNote": "Art bench: panel lines read well on the fish box prop. On a large surface it stamps a grid, so keep it on crates."
       }
     },
     {
@@ -767,12 +779,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.315Z",
+        "at": "2026-10-06T21:41:29.334Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:28:04.651Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -801,12 +813,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.355Z",
+        "at": "2026-10-06T21:41:29.374Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:27:59.708Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -836,12 +848,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.396Z",
+        "at": "2026-10-06T21:41:29.676Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:28:14.277Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: right size on the wall, edges clean. Reads a bit glowing orange under night sodium light; small code tint option noted in P1-020."
       }
     },
     {
@@ -871,12 +883,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.437Z",
+        "at": "2026-10-06T21:41:29.411Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:32:28.581Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -906,12 +918,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.477Z",
+        "at": "2026-10-06T21:41:29.638Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:27:54.060Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: reads well on the wall at 0.8 m, colors pop under both lights. Fine flat on the ground too."
       }
     },
     {
@@ -940,12 +952,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.514Z",
+        "at": "2026-10-06T21:41:29.448Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:31:51.579Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -975,12 +987,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.552Z",
+        "at": "2026-10-06T21:41:29.484Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:27:47.875Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -1010,12 +1022,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.589Z",
+        "at": "2026-10-06T21:41:29.522Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:28:09.775Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -1045,12 +1057,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.629Z",
+        "at": "2026-10-06T21:41:29.560Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:32:04.840Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -1079,12 +1091,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.667Z",
+        "at": "2026-10-06T21:41:29.598Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:31:55.654Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat on wet asphalt and concrete, alpha edges clean, sits on the ground and not like a sticker, day and night."
       }
     },
     {
@@ -1114,12 +1126,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.705Z",
+        "at": "2026-10-06T21:41:29.713Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:31:59.650Z",
-        "fit": "pending",
-        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
+        "fit": "ok",
+        "fitNote": "Art bench: real size next to the rat, edges clean. Looks a little orange at night; small code tint option noted in P1-020."
       }
     },
     {
@@ -1148,12 +1160,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:49.833Z",
+        "at": "2026-10-06T21:41:29.753Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:49:58.369Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1182,12 +1194,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:49.878Z",
+        "at": "2026-10-06T21:41:29.790Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:45.541Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1216,12 +1228,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:49.920Z",
+        "at": "2026-10-06T21:41:29.828Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:31.080Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1250,12 +1262,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:49.960Z",
+        "at": "2026-10-06T21:41:29.867Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:10.968Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1284,12 +1296,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.277Z",
+        "at": "2026-10-06T21:41:30.183Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:49:52.853Z",
         "fit": "mismatch",
-        "fitNote": "Icon shows a brass tube with a red string tie; the 3D carried capsule is plain red. P1-015 makes the 3D capsule brass with a red tie. HUD (P1-008) still to check."
+        "fitNote": "Art bench: reads well at 40 px HUD size. 3D carried capsule is still plain red; P1-015 makes it brass with a red tie."
       }
     },
     {
@@ -1318,12 +1330,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:49.999Z",
+        "at": "2026-10-06T21:41:29.907Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:07.347Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1352,12 +1364,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.038Z",
+        "at": "2026-10-06T21:41:29.944Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:18.908Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1386,12 +1398,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.075Z",
+        "at": "2026-10-06T21:41:29.982Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:27.217Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1420,12 +1432,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.116Z",
+        "at": "2026-10-06T21:41:30.018Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:42.231Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1454,12 +1466,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.155Z",
+        "at": "2026-10-06T21:41:30.056Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:03.075Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1488,12 +1500,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.195Z",
+        "at": "2026-10-06T21:41:30.104Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:50:37.264Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1522,12 +1534,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:50.236Z",
+        "at": "2026-10-06T21:41:30.143Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:49:45.298Z",
-        "fit": "pending",
-        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip on the dark strip, distinct from the other icons, bright fills do not overpower the counter text."
       }
     },
     {
@@ -1557,12 +1569,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.198Z",
+        "at": "2026-10-06T21:41:30.814Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:56.683Z",
         "fit": "mismatch",
-        "fitNote": "Icon is the better design. 3D sunglasses are flat black boxes; P1-015 rebuilds them as a thick framed wayfarer to match."
+        "fitNote": "Art bench: card reads well. 3D sunglasses are still flat black boxes beside it; P1-015 rebuilds them as a thick wayfarer frame."
       }
     },
     {
@@ -1592,12 +1604,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.244Z",
+        "at": "2026-10-06T21:41:30.855Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:24.245Z",
         "fit": "mismatch",
-        "fitNote": "Icon is the better design. 3D chain reads as separate orange blocks; P1-015 rebuilds it as interlocking gold curb links."
+        "fitNote": "Art bench: card reads well. 3D chain still reads as separate orange blocks; P1-015 rebuilds it as gold curb links."
       }
     },
     {
@@ -1627,12 +1639,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.407Z",
+        "at": "2026-10-06T21:41:31.012Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:03.903Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1662,12 +1674,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.366Z",
+        "at": "2026-10-06T21:41:30.973Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:40:00.738Z",
         "fit": "ok",
-        "fitNote": "Matches the 3D toothpick (thin pale wood stick on the mouth socket)."
+        "fitNote": "Art bench: card reads well and matches the thin pale 3D toothpick on the mouth."
       }
     },
     {
@@ -1697,12 +1709,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.284Z",
+        "at": "2026-10-06T21:41:30.896Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:38:59.430Z",
         "fit": "mismatch",
-        "fitNote": "3D bandana defaults to Dobu olive as a thin head band; P1-015 adds the red paisley kerchief to match."
+        "fitNote": "Art bench: card reads well. 3D bandana is a thin red head band; P1-015 adds the red paisley kerchief with a knot."
       }
     },
     {
@@ -1732,12 +1744,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.447Z",
+        "at": "2026-10-06T21:41:31.048Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:30.917Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1767,12 +1779,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.486Z",
+        "at": "2026-10-06T21:41:31.088Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:45.121Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1802,12 +1814,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.526Z",
+        "at": "2026-10-06T21:41:31.126Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:13.568Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1837,12 +1849,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.565Z",
+        "at": "2026-10-06T21:41:31.164Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:08.700Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1872,12 +1884,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.605Z",
+        "at": "2026-10-06T21:41:31.203Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:40.314Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1907,12 +1919,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.327Z",
+        "at": "2026-10-06T21:41:30.936Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:35.848Z",
         "fit": "mismatch",
-        "fitNote": "3D haori is only Tetsu's tan tea-bag one; P1-015 adds the black haori with red lining for the shop."
+        "fitNote": "Art bench: card reads well. 3D haori on the body is barely visible and not the black and red shop haori; P1-015 adds it."
       }
     },
     {
@@ -1942,12 +1954,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.646Z",
+        "at": "2026-10-06T21:41:31.241Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:38:53.833Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -1977,12 +1989,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.687Z",
+        "at": "2026-10-06T21:41:31.280Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:18.731Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -2012,12 +2024,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:24.726Z",
+        "at": "2026-10-06T21:41:31.318Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:51.139Z",
         "fit": "pending",
-        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
+        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
       }
     },
     {
@@ -2047,12 +2059,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.079Z",
+        "at": "2026-10-06T21:41:30.222Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:40.346Z",
-        "fit": "pending",
-        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip and in the 72 px inventory slot, distinct from the other gadgets."
       }
     },
     {
@@ -2082,12 +2094,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.119Z",
+        "at": "2026-10-06T21:41:30.261Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:36.729Z",
-        "fit": "pending",
-        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip and in the 72 px inventory slot, distinct from the other gadgets."
       }
     },
     {
@@ -2117,12 +2129,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.159Z",
+        "at": "2026-10-06T21:41:30.298Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:24.117Z",
-        "fit": "pending",
-        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip and in the 72 px inventory slot, distinct from the other gadgets."
       }
     },
     {
@@ -2152,12 +2164,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.200Z",
+        "at": "2026-10-06T21:41:30.337Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:19.592Z",
-        "fit": "pending",
-        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip and in the 72 px inventory slot, distinct from the other gadgets."
       }
     },
     {
@@ -2187,12 +2199,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.243Z",
+        "at": "2026-10-06T21:41:30.377Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:28.675Z",
-        "fit": "pending",
-        "fitNote": "Check in HUD gadget slot and inventory on the dark UI at real size, next to the other gadget icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable at the real 40 px HUD chip and in the 72 px inventory slot, distinct from the other gadgets."
       }
     },
     {
@@ -2221,12 +2233,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.284Z",
+        "at": "2026-10-06T21:41:30.414Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:19.331Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2255,12 +2267,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.325Z",
+        "at": "2026-10-06T21:41:30.451Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:54.786Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2289,12 +2301,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.366Z",
+        "at": "2026-10-06T21:41:30.492Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:11.300Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2323,12 +2335,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.408Z",
+        "at": "2026-10-06T21:41:30.532Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:06.139Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2357,12 +2369,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.450Z",
+        "at": "2026-10-06T21:41:30.572Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:08:15.150Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2391,12 +2403,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.493Z",
+        "at": "2026-10-06T21:41:30.610Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:14.390Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2425,12 +2437,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.535Z",
+        "at": "2026-10-06T21:41:30.654Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:50.586Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2459,12 +2471,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.580Z",
+        "at": "2026-10-06T21:41:30.696Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:23.703Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2493,12 +2505,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.636Z",
+        "at": "2026-10-06T21:41:30.735Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:07.108Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2527,12 +2539,12 @@
       "batch": "B7 icons: gadgets and dishes",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.692Z",
+        "at": "2026-10-06T21:41:30.777Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:04:59.270Z",
-        "fit": "pending",
-        "fitNote": "Check in cooking and inventory UI at real size: it should read on the dark panel and look distinct from the other dish icons."
+        "fit": "ok",
+        "fitNote": "Art bench: readable in the 72 px dish grid on the dark panel and distinct from the other nine dishes."
       }
     },
     {
@@ -2561,12 +2573,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.487Z",
+        "at": "2026-10-06T21:41:31.356Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:55:58.710Z",
         "fit": "ok",
-        "fitNote": "Matches 3D haru: brown-grey fur, nicked left ear, big ears. Dialogue panel not built yet."
+        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
       }
     },
     {
@@ -2595,12 +2607,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.579Z",
+        "at": "2026-10-06T21:41:31.395Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:55:53.339Z",
         "fit": "ok",
-        "fitNote": "Matches 3D ginko: silver-white, sleek, earring. 3D has no red string bracelet yet (small, optional)."
+        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
       }
     },
     {
@@ -2629,12 +2641,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.617Z",
+        "at": "2026-10-06T21:41:31.546Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:56:04.236Z",
         "fit": "pending",
-        "fitNote": "No 3D Miso variant yet. When built: round old rat, flour-dusted, napkin apron, watch-crystal spectacles."
+        "fitNote": "Art bench: face reads in the subtitle box. No 3D Miso yet: check round old rat, flour dust, napkin apron, watch-crystal spectacles when built."
       }
     },
     {
@@ -2663,12 +2675,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.529Z",
+        "at": "2026-10-06T21:41:31.431Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:56:09.939Z",
         "fit": "ok",
-        "fitNote": "Matches 3D tetsu: grey, torn right ear, snout scar, cloudy left eye, tan tea-bag haori (cosmetics.ts haori colour agrees)."
+        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
       }
     },
     {
@@ -2697,12 +2709,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.408Z",
+        "at": "2026-10-06T21:41:31.587Z",
         "verdict": "ok",
-        "note": "White-and-tan mouse with LED bead on his head, reads well.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:46:40.921Z",
         "fit": "pending",
-        "fitNote": "No 3D Denki variant yet (mouse, not in params.ts). When he is built: white-and-tan fur, LED bead on a head strap, singed whiskers. Also check in the dialogue panel."
+        "fitNote": "Art bench: face reads in the subtitle box. No 3D Denki yet: check white-and-tan mouse, LED head strap, singed whiskers when built."
       }
     },
     {
@@ -2731,12 +2743,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.369Z",
+        "at": "2026-10-06T21:41:31.469Z",
         "verdict": "ok",
-        "note": "Chubby pup, oversized ears, tail bandage all there.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:46:41.135Z",
         "fit": "ok",
-        "fitNote": "Matches 3D kobu variant (light brown pup, big ears, tail bandage). Dialogue panel not built yet: check framing there."
+        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
       }
     },
     {
@@ -2765,12 +2777,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.443Z",
+        "at": "2026-10-06T21:41:31.629Z",
         "verdict": "ok",
-        "note": "Black crow with bottle-cap necklace; leg ring is out of frame, fine for a bust.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:46:40.705Z",
         "fit": "pending",
-        "fitNote": "No 3D crow yet. When built: big black crow, bottle-cap necklace, silver leg ring. Also check in the dialogue panel."
+        "fitNote": "Art bench: reads in the subtitle box though dark. No 3D crow yet: check black crow, bottle-cap necklace, silver leg ring when built."
       }
     },
     {
@@ -2799,12 +2811,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:51:10.331Z",
+        "at": "2026-10-06T21:41:31.508Z",
         "verdict": "ok",
-        "note": "Strong: wet matted fur, gold foil tooth, pull-tab chain, torn right ear. Body bleeds off the bottom and right edge, which is fine for a bust.",
+        "note": "",
         "ingestedAt": "2026-10-06T16:46:40.514Z",
         "fit": "mismatch",
-        "fitNote": "Portrait is right. 3D Gonzo wears box-link silver chain; P1-015 makes it mixed silver and gold pull-tab rings. Dialogue panel not built yet: check framing there."
+        "fitNote": "Art bench: face reads in the subtitle box, a bit dark but fine. 3D Gonzo still wears box links; P1-015 makes the chain mixed silver and gold pull-tab rings."
       }
     },
     {
@@ -2834,12 +2846,12 @@
       "created": "2026-10-06T11:00:00.000Z",
       "promptAt": "2026-10-06T16:52:39.514Z",
       "review": {
-        "at": "2026-10-06T17:18:58.736Z",
+        "at": "2026-10-06T21:41:31.672Z",
         "verdict": "ok",
-        "note": "Matches STORY: pure white, notched ear, red collar, brass bell stuffed with paper, pale cold eyes. The kimono is extra but fits the noir look.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:09:48.083Z",
         "fit": "pending",
-        "fitNote": "When the Shiro 3D cat exists, check white fur, notched ear, and red collar with brass bell match the portrait. Also check the dialogue box crop."
+        "fitNote": "Art bench: face reads in the subtitle box. No 3D cat yet: check white fur, notched ear, red collar with brass bell when built."
       }
     },
     {
@@ -2869,12 +2881,12 @@
       "created": "2026-10-06T11:00:00.000Z",
       "promptAt": "2026-10-06T16:52:39.558Z",
       "review": {
-        "at": "2026-10-06T17:18:58.780Z",
+        "at": "2026-10-06T21:41:31.713Z",
         "verdict": "ok",
-        "note": "Sleek dark grey, both ears whole, sepia tone as asked. The rope coil is a nice touch.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:10:16.444Z",
         "fit": "pending",
-        "fitNote": "When the young_tetsu variant lands in src/actors/rat/params.ts, check dark grey fur, whole ears, no scar or torn ear."
+        "fitNote": "Art bench: face reads in the subtitle box. No young_tetsu 3D variant yet: check dark grey fur, whole ears, no scar when built."
       }
     },
     {
@@ -2907,12 +2919,12 @@
         "note": "The file here was the Denki portrait. Claude moved it to portrait_denki for you. Please make this card's title key art with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T17:18:58.844Z",
+        "at": "2026-10-06T21:41:31.753Z",
         "verdict": "ok",
-        "note": "Correct subject now. A few faint fake-kanji banners on the far right edge are small enough to sit under the title logo or a vignette.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:11:49.317Z",
-        "fit": "pending",
-        "fitNote": "Check on the title screen: logo and menu should not cover the rat, and the far-right banners with fake glyphs should be darkened or cropped."
+        "fit": "ok",
+        "fitNote": "Art bench: strong art. On the title_panel view the left panel covers the rat at the centre; code fix in P1-020 anchors the art to the right when the title screen uses it."
       }
     },
     {
@@ -2942,12 +2954,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.888Z",
+        "at": "2026-10-06T21:41:31.793Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:11:54.050Z",
-        "fit": "pending",
-        "fitNote": "Check on the chapter 1 card: the rat at lower left should stay clear of the title text."
+        "fit": "ok",
+        "fitNote": "Art bench: chapter card text sits in the dark lower left and does not fight the art; the main subject stays clear."
       }
     },
     {
@@ -2977,12 +2989,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.929Z",
+        "at": "2026-10-06T21:41:31.831Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:12:58.659Z",
-        "fit": "pending",
-        "fitNote": "Check on the chapter 2 card: the rat on the crate at top left should stay visible."
+        "fit": "ok",
+        "fitNote": "Art bench: chapter card text sits in the dark lower left and does not fight the art; the main subject stays clear."
       }
     },
     {
@@ -3012,12 +3024,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:58.969Z",
+        "at": "2026-10-06T21:41:31.870Z",
         "verdict": "ok",
-        "note": "Tiny glyph-like marks on the shrine plaque at right, not noticeable.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:13:02.667Z",
-        "fit": "pending",
-        "fitNote": "Check on the chapter 3 card: the cat on the fox statue should stay clear of the text."
+        "fit": "ok",
+        "fitNote": "Art bench: chapter card text sits in the dark lower left and does not fight the art; the main subject stays clear."
       }
     },
     {
@@ -3047,12 +3059,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:59.009Z",
+        "at": "2026-10-06T21:41:31.910Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:13:06.974Z",
-        "fit": "pending",
-        "fitNote": "Check on the chapter 4 card: the big rat silhouette on top of the junk tower should stay clear of the text."
+        "fit": "ok",
+        "fitNote": "Art bench: chapter card text sits in the dark lower left and does not fight the art; the main subject stays clear."
       }
     },
     {
@@ -3082,12 +3094,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:59.052Z",
+        "at": "2026-10-06T21:41:31.952Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:13:09.907Z",
-        "fit": "pending",
-        "fitNote": "Check on the chapter 5 card: the rat and cat facing each other should stay clear of the text."
+        "fit": "ok",
+        "fitNote": "Art bench: chapter card text sits in the dark lower left and does not fight the art; the main subject stays clear."
       }
     },
     {
@@ -3122,12 +3134,12 @@
         "note": "The file here was the Kobu portrait. Claude moved it to portrait_kobu for you. Please make this card's night city backdrop with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T17:18:59.095Z",
+        "at": "2026-10-06T21:41:31.988Z",
         "verdict": "ok",
-        "note": "Correct subject now. The skyline, cranes, neon and orange-lit clouds all work.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:14:47.987Z",
-        "fit": "pending",
-        "fitNote": "When the sky backdrop lands, check the horizon line sits at rooftop and harbor eye level and the water band is hidden or matches the scene."
+        "fit": "ok",
+        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
       }
     },
     {
@@ -3158,12 +3170,12 @@
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:59.138Z",
+        "at": "2026-10-06T21:41:32.027Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:14:52.301Z",
-        "fit": "pending",
-        "fitNote": "When the sky backdrop lands, check the horizon height and the harbor water band against the region. Also check the time-of-day crossfade with backdrop_city_night."
+        "fit": "ok",
+        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
       }
     },
     {
@@ -3194,12 +3206,12 @@
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:59.179Z",
+        "at": "2026-10-06T21:41:32.062Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:14:56.793Z",
-        "fit": "pending",
-        "fitNote": "When the sky backdrop lands, check the horizon height and the harbor water band against the region. Also check the time-of-day crossfade with backdrop_city_night."
+        "fit": "ok",
+        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
       }
     },
     {
@@ -3230,12 +3242,12 @@
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T17:18:59.219Z",
+        "at": "2026-10-06T21:41:32.101Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:15:01.904Z",
-        "fit": "pending",
-        "fitNote": "When the sky backdrop lands, check the horizon height and the harbor water band against the region. Also check the time-of-day crossfade with backdrop_city_night."
+        "fit": "ok",
+        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
       }
     },
     {
@@ -3265,13 +3277,40 @@
       "created": "2026-10-06T16:32:10.987Z",
       "promptAt": "2026-10-06T16:52:39.601Z",
       "review": {
-        "at": "2026-10-06T17:18:58.038Z",
+        "at": "2026-10-06T21:40:56.314Z",
         "verdict": "ok",
-        "note": "Good woven burlap, seamless.",
+        "note": "",
         "ingestedAt": "2026-10-06T17:15:11.487Z",
         "fit": "ok",
-        "fitNote": "test_course shot: the strip renders as flat orange because the material tint 0xf0d6a8 and emissive 0x4a3820 wash out the weave. This is a code material issue, not the art."
+        "fitNote": "Art bench: coarse weave reads on the sack prop at 0.2 m tile; fine for sacks and climb strips."
       }
+    },
+    {
+      "id": "tex_bamboo_mat",
+      "kind": "texture",
+      "intent": "split bamboo slats of a sushi rolling mat (makisu), pale straw yellow, thin slats about 6 mm wide with fine dark gaps, light wear, a little grime; tile spans about 12 cm",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_bamboo_mat.webp"
+      },
+      "placeholder": {
+        "color": "#b79a5a",
+        "pattern": "planks",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "prefab_gallery"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-06T21:41:12.305Z"
     }
   ]
 }
