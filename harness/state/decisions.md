@@ -92,3 +92,11 @@ Why: Anmol asked for a proper check in the game scene, not just "the file arrive
 ## 2026-10-07: Test only what changed while building, full suite once per task
 Decision: verify.mjs gained --only <scenarios>. Builders iterate with --only and run --quick once at the end. Verifiers run --all once per task (the regression check) and use --only to retest a suspected flake. The dashboard sorts screenshots by when they first appeared, so the regression set that each run re-takes does not keep pushing new shots off the top.
 Why: Anmol saw the same screenshots over and over. Every run re-took all 26 scenarios, sometimes several times per task, and the dashboard sorted by last write time.
+
+## 2026-10-07: The autopilot is in-game TypeScript with a whitelisted debug view, solutions are step data
+`debug.autopilot` lazy-loads `src/debug/autopilot`. The `Pilot` gets `makeSafeDebug(api.debug)`, which exposes input, state, events, two read commands (`anchorPos`, `cameraYaw`) and mission `state`, and throws for any other region or mission command, so respawn, camera placement, forced objectives and restarts are unreachable at runtime as well as by type. Solutions are plain `Step[]` data (`src/missions/solutions/Mxx.solution.ts`) so later steps (navmesh goto, hide, fight, cook) extend one runner. A unit test greps both folders for cheats. goto uses waypoints (`via`) until the navmesh exists.
+
+
+## 2026-10-07: Playability is checked by numbers, not only by eye
+Decision: harness/bin/lightcheck.mjs measures every screenshot (mean luminance and near-black share; FAIL below mean 0.06 or above 70% near black, WARN below 0.09 or above 55%, calibrated on our night street at 0.12 and 48%). Verifiers must FAIL any task with a too-dark shot, and treat "hard to see" as a defect, never a placeholder look. Builders check their own shots. P1-019 wires it into verify.mjs and fixes the lighting (readability light on the rat, minimum ambient per look, motivated practicals).
+Why: Anmol showed a near-black TEST mission shot. Verifiers had written "very dark" several times and still passed it.
