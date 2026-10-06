@@ -26,7 +26,10 @@ export interface RayHit {
  * debug line data. The core loop steps it through `game.addSystem((dt) => physics.step(dt))`.
  */
 export class PhysicsWorld {
+  /** Rapier worlds alive right now (not yet disposed); the region leak check asserts it returns to its baseline. */
+  static live = 0;
   readonly R: Rapier;
+  private freed = false;
   readonly world: RAPIERNS.World;
   private readonly statics: RAPIERNS.Collider[] = [];
   private readonly staticTags = new Map<string, RAPIERNS.Collider[]>();
@@ -37,6 +40,7 @@ export class PhysicsWorld {
     this.R = R;
     this.world = new R.World({ x: 0, y: -9.81, z: 0 });
     this.world.timestep = FIXED_DT;
+    PhysicsWorld.live++;
   }
 
   addStatics(descs: readonly ColliderDesc[]): RAPIERNS.Collider[] {
@@ -156,6 +160,9 @@ export class PhysicsWorld {
   }
 
   dispose(): void {
+    if (this.freed) return;
+    this.freed = true;
+    PhysicsWorld.live--;
     for (const c of [...this.controllers]) this.removeRat(c);
     this.world.free();
   }

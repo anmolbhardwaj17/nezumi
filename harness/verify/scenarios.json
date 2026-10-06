@@ -1359,6 +1359,45 @@
      "timeout": 90000
     }
    ]
+  },
+  {
+   "name": "region_leak",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['test_room', 'test_course', 'test_street'], cycles: 10 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
+   "name": "region_travel",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/region_travel.js",
+     "timeout": 120000
+    }
+   ]
+  },
+  {
+   "name": "region_anchors",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/region_anchors.js",
+     "timeout": 120000
+    }
+   ]
   }
  ]
 }

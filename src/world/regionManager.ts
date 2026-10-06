@@ -1,0 +1,256 @@
+import * as THREE from 'three';
+import { assets } from '../assets/registry';
+import { REGION_DEFS, type RegionDef } from '../data/regions';
+import type { RegionVariant } from '../render/look';
+import type { BuildContext, BuiltRegion, RegionLink, RegionModule } from './region';
+
+export type RegionLoaders = Record<string, () => Promise<RegionModule>>;
+
+/** A spawn or arrival point: world position plus facing. */
+export interface RegionPose {
+  pos: THREE.Vector3;
+  yaw: number;
+}
+
+const FALLBACK: Record<string, string[]> = {
+  // Preferred substitutes when a region does not offer the asked look (order matters, first one it has wins).
+  heavy_rain: ['storm', 'rain', 'clear'],
+  storm: ['heavy_rain', 'rain', 'clear'],
+  rain: ['heavy_rain', 'clear'],
+  fog: ['clear', 'rain'],
+  dusk: ['night', 'day'],
+  dawn: ['day', 'night'],
+};
+
+const pick = (wanted: string, allowed: string[]): string => {
+  if (allowed.length === 0 || allowed.includes(wanted)) return wanted;
+  return (FALLBACK[wanted] ?? []).find((v) => allowed.includes(v)) ?? allowed[0] ?? wanted;
+};
+
+/**
+ * Clamps a variant to the looks a region supports (regions.json times, weathers, eras). Regions without a
+ * definition (test regions) take any variant.
+ */
+export function resolveVariant(def: Pick<RegionDef, 'times' | 'weathers' | 'eras'> | undefined, v: RegionVariant): RegionVariant {
+  if (!def) return v;
+  return {
+    time: pick(v.time, def.times) as RegionVariant['time'],
+    weather: pick(v.weather, def.weathers) as RegionVariant['weather'],
+    era: pick(v.era, def.eras) as RegionVariant['era'],
+  };
+}
+
+/** Anchor names a region's design entry lists but the built region does not define. Empty means the contract is met. */
+export function missingAnchors(def: Pick<RegionDef, 'anchors'>, built: Pick<BuiltRegion, 'anchors'>): string[] {
+  return def.anchors.filter((a) => !(a in built.anchors));
+}
+
+export function anchorPose(a: BuiltRegion['anchors'][string]): RegionPose {
+  return 'pos' in a ? { pos: a.pos.clone(), yaw: a.yaw } : { pos: a.clone(), yaw: 0 };
+}
+
+/**
+ * Releases everything a built region owns on the GPU: its own `dispose()` first (textures acquired from the registry
+ * are released there, ref-counted), then a sweep over the scene graph so a geometry, material, render target, shadow
+ * map or canvas texture a region forgot cannot leak. Registry owned textures are skipped (the registry disposes them
+ * when the last region releases them). Safe to call twice.
+ */
+export function disposeRegion(built: BuiltRegion): void {
+  try {
+    built.dispose();
+  } finally {
+    deepDispose(built.root);
+    built.root.removeFromParent();
+  }
+}
+
+export function deepDispose(root: THREE.Object3D): void {
+  const textures = new Set<THREE.Texture>();
+  const materials = new Set<THREE.Material>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry) m.geometry.dispose();
+    const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+    if (mat) for (const x of Array.isArray(mat) ? mat : [mat]) materials.add(x);
+    const shadow = (o as THREE.Light & { shadow?: THREE.LightShadow }).shadow;
+    if ((o as THREE.Light).isLight && shadow?.map) shadow.map.dispose();
+    // Objects that own GPU state expose dispose() themselves (pmndrs/three Reflector: its render target).
+    // (InstancedMesh, lights and Reflector all do.)
+    const own = o as unknown as { dispose?: () => void };
+    if (typeof own.dispose === 'function') own.dispose();
+  });
+  for (const mat of materials) {
+    for (const v of Object.values(mat as unknown as Record<string, unknown>)) {
+      if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
+    }
+    mat.dispose();
+  }
+  for (const t of textures) if (!assets.owns(t)) t.dispose();
+}
+
+interface Resident {
+  built: BuiltRegion;
+  variantKey: string;
+}
+
+/**
+ * Region streaming. Keeps the current region plus any preloaded ones, loads each through a dynamic import, and
+ * disposes every region the mission does not need (`setNeeded`). `prepare` builds without switching, so the runtime can
+ * tear down the old region's physics before the swap (`commit`).
+ */
+export class RegionManager {
+  private current: Resident | null = null;
+  private readonly preloaded = new Map<string, Resident>();
+  private readonly pending = new Map<string, Promise<Resident>>();
+  private needed = new Set<string>();
+
+  constructor(
+    private readonly loaders: RegionLoaders,
+    private readonly ctx: () => BuildContext,
+    private readonly defs: Record<string, RegionDef> = REGION_DEFS,
+  ) {}
+
+  get currentId(): string | undefined {
+    return this.current?.built.id;
+  }
+
+  get currentRegion(): BuiltRegion | null {
+    return this.current?.built ?? null;
+  }
+
+  /** Ids of every region held in memory: the current one plus preloaded ones. */
+  resident(): string[] {
+    return [...(this.current ? [this.current.built.id] : []), ...this.preloaded.keys()];
+  }
+
+  has(id: string): boolean {
+    return id in this.loaders;
+  }
+
+  def(id: string): RegionDef | undefined {
+    return this.defs[id];
+  }
+
+  /** The variant a region will actually be built with (clamped to what regions.json says it supports). */
+  variantFor(id: string, v: RegionVariant): RegionVariant {
+    return resolveVariant(this.defs[id], v);
+  }
+
+  private async build(id: string, variant: RegionVariant): Promise<Resident> {
+    const loader = this.loaders[id];
+    if (!loader) throw new Error(`unknown region: ${id}`);
+    const v = this.variantFor(id, variant);
+    const mod = await loader();
+    const built = await mod.build(this.ctx(), v);
+    return { built, variantKey: JSON.stringify(v) };
+  }
+
+  /** Builds (or takes the preloaded copy of) a region without making it current. Pair with `commit`. */
+  async prepare(id: string, variant: RegionVariant): Promise<BuiltRegion> {
+    const key = JSON.stringify(this.variantFor(id, variant));
+    const pre = this.preloaded.get(id);
+    if (pre) {
+      this.preloaded.delete(id);
+      if (pre.variantKey === key) return pre.built;
+      disposeRegion(pre.built); // built for another look
+    }
+    const inflight = this.pending.get(id);
+    if (inflight) {
+      const r = await inflight;
+      this.preloaded.delete(id);
+      if (r.variantKey === key) return r.built;
+      disposeRegion(r.built);
+    }
+    return (await this.build(id, variant)).built;
+  }
+
+  /** Makes a prepared region current; disposes the previous one and any preloaded region nothing needs. */
+  commit(built: BuiltRegion, variant: RegionVariant): void {
+    const prev = this.current;
+    this.current = { built, variantKey: JSON.stringify(this.variantFor(built.id, variant)) };
+    if (prev && prev.built !== built) disposeRegion(prev.built);
+    this.sweep();
+  }
+
+  async load(id: string, variant: RegionVariant): Promise<BuiltRegion> {
+    const built = await this.prepare(id, variant);
+    this.commit(built, variant);
+    return built;
+  }
+
+  /** Builds a region in the background so the walk through a link has no hitch. Resolves when it is resident. */
+  async preload(id: string, variant: RegionVariant): Promise<void> {
+    if (this.current?.built.id === id || this.preloaded.has(id)) return;
+    let p = this.pending.get(id);
+    if (!p) {
+      p = this.build(id, variant);
+      this.pending.set(id, p);
+    }
+    const r = await p;
+    if (this.pending.get(id) !== p) return;
+    this.pending.delete(id);
+    if (this.current?.built.id === id || this.preloaded.has(id)) disposeRegion(r.built);
+    else this.preloaded.set(id, r);
+  }
+
+  /** The ids the mission still needs (the next region of its objective graph). Everything else resident is disposed. */
+  setNeeded(ids: Iterable<string>): void {
+    this.needed = new Set(ids);
+    this.sweep();
+  }
+
+  private sweep(): void {
+    for (const [id, r] of this.preloaded) {
+      if (this.needed.has(id)) continue;
+      this.preloaded.delete(id);
+      disposeRegion(r.built);
+    }
+  }
+
+  /** Disposes everything (shutdown, tests). */
+  disposeAll(): void {
+    if (this.current) disposeRegion(this.current.built);
+    this.current = null;
+    for (const r of this.preloaded.values()) disposeRegion(r.built);
+    this.preloaded.clear();
+  }
+
+  /** Links of a region: the built region's own plus regions.json ones (built entries win on the same `via`+`to`). */
+  links(id?: string): RegionLink[] {
+    const rid = id ?? this.currentId;
+    if (!rid) return [];
+    const built = this.current && this.current.built.id === rid ? this.current.built : this.preloaded.get(rid)?.built;
+    const all = [...(built?.links ?? []), ...(this.defs[rid]?.links ?? [])];
+    const seen = new Set<string>();
+    return all.filter((l) => {
+      const k = `${l.via}>${l.to}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  /** The link taken from the anchor `via` of the current region, or undefined. */
+  linkVia(via: string): RegionLink | undefined {
+    return this.links().find((l) => l.via === via);
+  }
+
+  /**
+   * Where the player arrives in `to` when coming from `from`: the anchor of the target's link back to `from`, else
+   * `start`, else the first anchor named like `spawn*`.
+   */
+  arrivalAnchor(to: BuiltRegion, from: string): string | undefined {
+    const back = [...(to.links ?? []), ...(this.defs[to.id]?.links ?? [])].find((l) => l.to === from && l.via in to.anchors);
+    if (back) return back.via;
+    if ('start' in to.anchors) return 'start';
+    return Object.keys(to.anchors).find((k) => k.startsWith('spawn'));
+  }
+
+  /** Anchor of the current region (or of `regionId` when it is resident), as a position and yaw. */
+  anchor(name: string, regionId?: string): RegionPose | undefined {
+    const rid = regionId ?? this.currentId;
+    const built = this.current && this.current.built.id === rid ? this.current.built : rid ? this.preloaded.get(rid)?.built : undefined;
+    const a = built?.anchors[name];
+    return a ? anchorPose(a) : undefined;
+  }
+}

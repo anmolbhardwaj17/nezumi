@@ -90,6 +90,12 @@ export class AssetRegistry {
     }
   }
 
+  /** True when the registry hands out and will dispose this texture (regions must not dispose it themselves). */
+  owns(tex: THREE.Texture): boolean {
+    for (const e of this.textures.values()) if (e.texture === tex) return true;
+    return false;
+  }
+
   refCount(id: TextureId): number {
     return this.textures.get(id)?.refs ?? 0;
   }
@@ -97,6 +103,13 @@ export class AssetRegistry {
   /** Number of textures currently resident. */
   get residentCount(): number {
     return this.textures.size;
+  }
+
+  /** Resident textures backed by an ingested file (not a placeholder); the leak check uses it to prove files are covered. */
+  get residentFileCount(): number {
+    let n = 0;
+    for (const e of this.textures.values()) if (!e.texture.name.startsWith('placeholder:')) n++;
+    return n;
   }
 
   disposeAll(): void {

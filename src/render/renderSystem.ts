@@ -71,6 +71,11 @@ export class RenderSystem {
     this.applyVariant(this.variant);
   }
 
+  /** Follows the shadow box to a world point (the player); no-op without a lighting rig. */
+  setShadowCenter(c: THREE.Vector3): void {
+    this.rig?.setShadowCenter(c);
+  }
+
   setVariant(partial: Partial<RegionVariant>): void {
     this.applyVariant({ ...this.variant, ...partial });
   }

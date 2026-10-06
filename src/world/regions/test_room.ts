@@ -89,7 +89,12 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
 
   for (const f of TEST_ROOM_FURNITURE) addBox(f.min, f.max, kit.surface({ color: f.color, roughness: f.roughness ?? 0.8 }), f.tag);
 
-  const anchors: BuiltRegion['anchors'] = { start: { pos: new THREE.Vector3(-1.5, 0, 0), yaw: Math.PI / 2 } };
+  const anchors: BuiltRegion['anchors'] = {
+    start: { pos: new THREE.Vector3(-1.5, 0, 0), yaw: Math.PI / 2 },
+    // Link anchors (region streaming test): stand here and `debug.region('travel', {via})` walks to the other region.
+    door_course: { pos: new THREE.Vector3(0.9, 0, -1.4), yaw: 0 },
+    door_street: { pos: new THREE.Vector3(-0.6, 0, -1.4), yaw: 0 },
+  };
   for (const lane of R.lanes) {
     const tinted = kit.surface({ color: lane.color, roughness: 0.7 });
     addBox([R.slabX[0], 0, lane.z - R.laneHalfWidth], [R.slabX[1], lane.height, lane.z + R.laneHalfWidth], tinted, `slab_${lane.name}`);
@@ -124,6 +129,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     root,
     colliders,
     anchors,
+    links: [
+      { to: 'test_course', via: 'door_course' },
+      { to: 'test_street', via: 'door_street' },
+    ],
     cameraPoses: {
       overview: { pos: [-1.85, 1.3, 1.45], target: [0.4, 0, -0.2] },
       lanes: { pos: [-1.0, 0.16, 1.4], target: [0.5, 0.03, -0.2] },
@@ -132,7 +141,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       steps: { pos: [-0.35, 0.12, -0.2], target: [0.35, 0.01, -0.7] },
     },
     practicals: [],
-    shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 3 },
+    shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
     dispose: () => {
       for (const g of geos) g.dispose();

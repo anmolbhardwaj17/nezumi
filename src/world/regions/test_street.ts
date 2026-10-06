@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRng } from '../../core/rng';
+import { boxFromBounds, type BoxColliderDesc, type ColliderDesc } from '../../physics/colliders';
 import { practicalLevel, type Practical } from '../../render/materials';
 import { createPuddle } from '../../render/puddle';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
@@ -69,6 +70,33 @@ function canTexture(body: string, band: string, accent: string): THREE.CanvasTex
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   return t;
+}
+
+/**
+ * Static colliders (meters) matching the visuals: road (top at y = 0), sidewalk 14 cm up with its lip, brick walls, an
+ * invisible barrier at the open end, the vending machine, cardboard boxes and the cans. Same numbers as `build`.
+ */
+export function streetColliders(): ColliderDesc[] {
+  const c: ColliderDesc[] = [];
+  const box = (tag: string, min: [number, number, number], max: [number, number, number], extra: Partial<BoxColliderDesc> = {}): void => {
+    c.push(boxFromBounds(min, max, { tag, ...extra }));
+  };
+  box('road', [-6.2, -0.3, -3.4], [6.2, 0, 7.6], { surface: 'concrete' });
+  box('sidewalk', [-6.2, 0, -3.4], [6.2, 0.14, -2.3], { surface: 'concrete' });
+  box('curb_lip', [-6.2, 0.1, -2.3], [6.2, 0.14, -2.23], { surface: 'concrete' });
+  box('wall_back', [-6.35, 0, -3.7], [6.35, 5, -3.4], { surface: 'concrete' });
+  box('wall_left', [-6.35, 0, -3.7], [-6.05, 5, 7.6], { surface: 'concrete' });
+  box('wall_right', [6.05, 0, -3.7], [6.35, 5, 7.6], { surface: 'concrete' });
+  box('barrier_front', [-6.35, 0, 7.6], [6.35, 3, 7.9]); // the street goes on past z = 7.6; not in the test slice
+  box('shutter', [-4.3, 0.14, -3.4], [-1.9, 2.74, -3.34], { surface: 'metal' });
+  box('vending_machine', [0.5, 0.14, -3.35], [1.3, 1.94, -2.65], { surface: 'metal' });
+  box('cardboard_a', [2.65, 0.14, -3.2], [3.15, 0.54, -2.8], { surface: 'cardboard' });
+  box('cardboard_b', [2.65, 0.54, -3.2], [3.05, 0.84, -2.85], { surface: 'cardboard' });
+  box('cardboard_c', [3.38, 0.14, -3.05], [3.72, 0.42, -2.75], { surface: 'cardboard', yaw: 0.3 });
+  // Cans: standing ones are cylinders (radius 3.3 cm), the two lying ones boxes.
+  for (const [x, z] of [[0.38, 1.05], [-0.62, 0.55], [0.75, -0.3]] as const) c.push({ shape: 'cylinder', pos: [x, 0.061, z], halfHeight: 0.061, radius: 0.033, tag: 'can', surface: 'metal' });
+  for (const [x, z, yaw] of [[-0.04, 0.95, 1.2], [1.05, 0.35, 2.4]] as const) box('can_lying', [x - 0.061, 0, z - 0.033], [x + 0.061, 0.066, z + 0.033], { yaw, surface: 'metal' });
+  return c;
 }
 
 async function build(ctx: BuildContext): Promise<BuiltRegion> {
@@ -327,8 +355,15 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   return {
     id: 'test_street',
     root,
-    colliders: [], // render-only test region; walkable regions list colliders (see test_room)
-    anchors: { start: { pos: new THREE.Vector3(0.5, 0, 1.6), yaw: Math.PI }, machine: new THREE.Vector3(0.9, 0.14, -2.6), puddle: new THREE.Vector3(0.3, 0, 0.55) },
+    colliders: streetColliders(),
+    // The spawn sits behind every named camera pose (they all look toward -z from z <= 3.6), so stills never show the rat.
+    anchors: {
+      start: { pos: new THREE.Vector3(0, 0, 5.5), yaw: Math.PI },
+      door_room: { pos: new THREE.Vector3(-4.5, 0, 5.5), yaw: Math.PI },
+      machine: new THREE.Vector3(0.9, 0.14, -2.6),
+      puddle: new THREE.Vector3(0.3, 0, 0.55),
+    },
+    links: [{ to: 'test_room', via: 'door_room' }],
     cameraPoses: {
       default: { pos: [0.6, 0.11, 1.35], target: [-0.05, 0.5, -2.2] },
       vending: { pos: [0.2, 0.2, -0.5], target: [0.9, 1.0, -3.0] },
@@ -340,7 +375,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       signs_close: { pos: [-0.4, 0.4, 0.4], target: [-0.7, 1.9, -3.4] },
     },
     practicals,
-    shadow: { center: new THREE.Vector3(0, 0, -0.5), halfSize: 5 },
+    shadow: { center: new THREE.Vector3(0, 0, -0.5), halfSize: 5, follow: true },
     groundY: 0,
     update,
     dispose: () => {

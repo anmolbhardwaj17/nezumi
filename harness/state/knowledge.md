@@ -56,3 +56,9 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Verbs: gnaw and squeak are refused while carrying (mouth full); props are `item` group bodies, `setEnabled(false)` while carried; drop places the prop 9 cm ahead, so never drop right against a wall.
 - Verbs: the visual rat is about 11 cm tall with ears vs a 9 cm capsule, so keep overhead clearance at least 12 cm for anything the rat walks under that is not a squeeze gap.
 - Verify: scenario step `{script: path}` runs a page-side script (async function body) and fails the scenario unless it returns `{ok: true}`; `await window.__shot(name)` takes screenshots mid-run. The scripted course run takes about 18 s at timeScale 2 and passed 3 in a row and 3 in parallel.
+- Regions: a region's `dispose()` is not trusted alone; `disposeRegion` also sweeps the scene graph (spot light shadow maps, Reflector targets, canvas textures) and skips textures the registry owns. If you add a new GPU resource outside `root`, free it in `dispose()`.
+- Regions: variants are clamped to regions.json (times, weathers, eras), so `loadRegion('den', {weather: 'fog'})` comes back as clear; test regions have no definition and take anything.
+- Regions: spawn anchor order is `opts.spawn`, the link back to the region you came from, `start`, then the first `spawn*` anchor (den has `spawn_nest`, no `start`). A region needs colliders and one of those anchors to get a player.
+- Leak check: `renderer.info.memory` only counts uploaded resources, so the script renders a few frames before reading; `programs` and env maps are cached forever, so the baseline is taken after one warm cycle.
+- Shadow box: regions set `shadow.follow: true` (halfSize 5); it follows the player only while the camera is not a fixed debug pose, and is texel-snapped in light space (shimmer free).
+- Vitest: Rapier scene queries (`groundHeight`, rays) return null until `world.step()` has run once after adding colliders.

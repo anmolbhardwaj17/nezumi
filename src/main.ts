@@ -9,6 +9,7 @@ import { createTitleScreen, type TitleScreen } from './ui/title';
 import { readQualityLevel } from './render/quality';
 import { initRapier } from './physics/rapier';
 import { RenderSystem } from './render/renderSystem';
+import { createFade } from './ui/fade';
 import { RegionRuntime } from './world/regionRuntime';
 import { buildTestScene, type TestScene } from './world/testScene';
 
@@ -45,6 +46,7 @@ async function boot(): Promise<void> {
     },
     game,
     input,
+    createFade(uiRoot),
   );
   window.addEventListener('resize', () => {
     render.setSize(window.innerWidth, window.innerHeight);

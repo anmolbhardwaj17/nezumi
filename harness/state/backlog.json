@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T16:53:23.688Z",
+  "updated": "2026-10-06T17:19:04.789Z",
   "phases": [
     {
       "id": "P0",
@@ -433,7 +433,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P1-002: climb/carry/gnaw verbs should set PlayerSystem.forcedState (not the debug playerState command). Visual rat with ears is about 11 cm tall vs the 9 cm collider capsule; check overhead clearance. Footstep SFX hook point needed."
@@ -449,7 +449,10 @@
         "a scripted run through test_course using only debug.input succeeds",
         "screenshots of climb, squeeze and carry look right"
       ],
-      "started": "2026-10-06T16:21:37.047Z"
+      "started": "2026-10-06T16:21:37.047Z",
+      "done": "2026-10-06T16:59:15.877Z",
+      "summary": "Player mode machine (ground/air/hang/mantle/climb/squeeze/gnaw), stamina, sneak, ledge grab, climb, squeeze, carry/drop with bulky flag, interact, gnaw with noise pulses, knock/push, squeak lure, typed noise events, footstep sfx hook; test_course region and scripted run; fixed wall-jump bug. Verifier: 178 tests, scripted run 3/3 using only debug.input, verify --all OK 0 errors, own climb/squeeze/carry shots read, harness diffs additive.",
+      "commit": "816dcd2"
     },
     {
       "id": "P1-005",
@@ -483,8 +486,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P1-001: test_street has colliders [] and no player; regions must ship colliders (ground, curb, walls) to be walkable.",
         "From P0-006/P1-003: shadow box should follow the player (rat scale, about 5 m box); not done in P1-003, do it with streaming."
@@ -498,7 +501,8 @@
         "anchor validation test passes",
         "loading den -> test_course -> den 10 times shows no growth in renderer.info geometries/textures",
         "zero console errors"
-      ]
+      ],
+      "started": "2026-10-06T16:59:20.773Z"
     },
     {
       "id": "P1-007",
@@ -510,7 +514,9 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P0-006: era-aware props needed (hide modern items like the vending machine in flashback/past)."
+        "From P0-006: era-aware props needed (hide modern items like the vending machine in flashback/past).",
+        "From P1-006: rerun the region leak check with den in place of the test_room stand-in (den -> test_course -> den 10 times).",
+        "From P1-006: in the region_leak scenario eval step change 'test_room' to 'den' (ids[0] is home). Add den to REGION_LOADERS so the anchor tests guard it."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -559,7 +565,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P1-002: wire cosmetics from save/wardrobe to ratModel.setCosmetic."
+        "From P1-002: wire cosmetics from save/wardrobe to ratModel.setCosmetic.",
+        "From P1-006: mission runtime calls manager.setNeeded/preload for the next region and triggers RegionRuntime.travel(via) when the player uses a link anchor (exists as debug.region('travel', {via}))."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -735,7 +742,8 @@
       "attempts": 0,
       "notes": [
         "From P1-003: fade or hide the rat model when the camera arm is shorter than about 0.15 m (rat pressed to a wall).",
-        "From P1-004: rat tail looks noisy inside the squeeze gap (verlet on the floor)."
+        "From P1-004: rat tail looks noisy inside the squeeze gap (verlet on the floor).",
+        "From P1-004 verifier: verb_climb_side shot has the camera inside the rat (re-aim cameraAim ~0.4 m back in harness/verify/scripts/test_course_shots.js); course_carry shot from behind hides the item."
       ],
       "created": "2026-10-06T16:07:07.263Z"
     },
@@ -757,6 +765,23 @@
         "Optional: Ginko's portrait has a small red string bracelet the 3D variant lacks."
       ],
       "created": "2026-10-06T16:50:59.857Z"
+    },
+    {
+      "id": "P1-016",
+      "phase": "P1",
+      "title": "Match burlap climb strip to delivered art",
+      "desc": "In src/world/regions/test_course.ts the burlapMat uses tint 0xf0d6a8 and emissive 0x4a3820. In shots the strip renders as flat orange and the delivered tex_burlap_climb weave does not show. Lower or remove the emissive and tint, and check the repeat, so the woven fibres read as climbable cloth at rat height.",
+      "accept": [
+        "shoot.mjs --region test_course --camera '0.15,0.3,4.55;0,0.3,5.0' shows visible woven burlap fibres on the strip, and the strip still stands out from the dark shelf"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T17:19:04.788Z"
     }
   ]
 }

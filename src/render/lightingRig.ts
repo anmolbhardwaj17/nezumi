@@ -8,6 +8,8 @@ export interface ShadowBounds {
   center: THREE.Vector3;
   /** Half size of the key light shadow box in meters (keep it tight: the world is rat scale). */
   halfSize: number;
+  /** The box follows the player (rat scale: a 5 m box keeps can sized shadows sharp). Without a player it stays at `center`. */
+  follow?: boolean;
 }
 
 /**
@@ -55,6 +57,28 @@ export class LightingRig {
     c.updateProjectionMatrix();
     this.key.target.position.copy(b.center);
     this.key.target.updateMatrixWorld();
+  }
+
+  /**
+   * Moves the shadow box (and the key light with it, same direction) to `c`, snapped to whole shadow texels in light
+   * space so the shadows do not shimmer while the box follows the player.
+   */
+  setShadowCenter(c: THREE.Vector3): void {
+    const key = this.key;
+    const offset = key.position.clone().sub(key.target.position);
+    const dir = offset.clone().normalize().negate();
+    if (dir.lengthSq() < 0.5) return;
+    const texel = (2 * this.bounds.halfSize) / key.shadow.mapSize.x;
+    const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, Math.abs(dir.y) > 0.99 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0));
+    const inv = m.clone().invert();
+    const l = c.clone().applyMatrix4(inv);
+    l.x = Math.round(l.x / texel) * texel;
+    l.y = Math.round(l.y / texel) * texel;
+    const snapped = l.applyMatrix4(m);
+    this.bounds = { ...this.bounds, center: snapped };
+    key.target.position.copy(snapped);
+    key.position.copy(snapped).add(offset);
+    key.target.updateMatrixWorld();
   }
 
   apply(p: LightingPreset, shadowsEnabled = true): void {

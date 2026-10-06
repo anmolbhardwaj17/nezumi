@@ -319,6 +319,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const at = (x: number, z: number, yaw = 0): { pos: THREE.Vector3; yaw: number } => ({ pos: new THREE.Vector3(x, 0, z), yaw });
   const anchors: BuiltRegion['anchors'] = {
     start: at(0, 0),
+    door_room: at(-0.5, 0.5),
     a_hop: at(0, 2.5),
     a_ledge: at(0, 3.3),
     a_climb: at(0, 4.7),
@@ -377,11 +378,12 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     interactables,
     props,
     checkpoints: COURSE_CHECKPOINTS,
+    links: [{ to: 'test_room', via: 'door_room' }],
     onPhysics: (a) => {
       api = a;
     },
     practicals: [],
-    shadow: { center: new THREE.Vector3(0, 0, 5), halfSize: 6.5 },
+    shadow: { center: new THREE.Vector3(0, 0, 5), halfSize: 5, follow: true },
     groundY: 0,
     update,
     debugCommand,

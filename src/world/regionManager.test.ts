@@ -1,0 +1,200 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { assets } from '../assets/registry';
+import type { RegionDef } from '../data/regions';
+import type { RegionVariant } from '../render/look';
+import type { BuildContext, BuiltRegion, RegionModule } from './region';
+import { anchorPose, deepDispose, disposeRegion, missingAnchors, RegionManager, resolveVariant } from './regionManager';
+
+const V: RegionVariant = { time: 'night', weather: 'clear', era: 'present' };
+const ctx = (): BuildContext => ({ quality: {} as BuildContext['quality'] });
+
+interface Spy {
+  disposed: string[];
+  built: string[];
+}
+
+/** A fake region: one mesh, one registry texture, a named anchor set and links. */
+function fake(id: string, spy: Spy, anchors: string[], links: BuiltRegion['links'] = []): RegionModule {
+  return {
+    id,
+    async build(_c, variant) {
+      spy.built.push(`${id}:${variant.time}`);
+      const root = new THREE.Group();
+      const geo = new THREE.BoxGeometry(1, 1, 1);
+      geo.addEventListener('dispose', () => spy.disposed.push(`${id}:geo`));
+      const tex = assets.getTexture('tex_cardboard');
+      const mat = new THREE.MeshStandardMaterial({ map: tex });
+      mat.addEventListener('dispose', () => spy.disposed.push(`${id}:mat`));
+      root.add(new THREE.Mesh(geo, mat));
+      return {
+        id,
+        root,
+        colliders: [],
+        anchors: Object.fromEntries(anchors.map((a, i) => [a, new THREE.Vector3(i, 0, 0)])),
+        links,
+        cameraPoses: {},
+        practicals: [],
+        shadow: { center: new THREE.Vector3(), halfSize: 5 },
+        groundY: 0,
+        dispose: () => {
+          spy.disposed.push(`${id}:region`);
+          assets.releaseTexture('tex_cardboard');
+        },
+      };
+    },
+  };
+}
+
+const defs: Record<string, RegionDef> = {
+  a: { id: 'a', name: 'A', anchors: ['spawn', 'door'], links: [{ to: 'b', via: 'door' }], times: ['night', 'day'], weathers: ['clear', 'rain', 'storm'], eras: ['present'] },
+  b: { id: 'b', name: 'B', anchors: ['spawn_b', 'back'], links: [{ to: 'a', via: 'back' }], times: ['night'], weathers: ['clear'], eras: ['present', 'past'] },
+};
+
+function setup() {
+  const spy: Spy = { disposed: [], built: [] };
+  const loaders = {
+    a: async () => fake('a', spy, ['spawn', 'door']),
+    b: async () => fake('b', spy, ['spawn_b', 'back'], [{ to: 'c', via: 'extra' }]),
+    c: async () => fake('c', spy, ['start']),
+  };
+  return { spy, mgr: new RegionManager(loaders, ctx, defs) };
+}
+
+describe('resolveVariant', () => {
+  it('keeps supported looks and substitutes unsupported ones', () => {
+    expect(resolveVariant(defs['a'], { time: 'day', weather: 'rain', era: 'present' })).toEqual({ time: 'day', weather: 'rain', era: 'present' });
+    // a has no heavy_rain: storm is the nearest; no dusk: night; no past: present
+    expect(resolveVariant(defs['a'], { time: 'dusk', weather: 'heavy_rain', era: 'past' })).toEqual({ time: 'night', weather: 'storm', era: 'present' });
+    expect(resolveVariant(defs['b'], { time: 'day', weather: 'storm', era: 'past' })).toEqual({ time: 'night', weather: 'clear', era: 'past' });
+  });
+  it('passes everything through for regions without a definition', () => {
+    expect(resolveVariant(undefined, { time: 'dawn', weather: 'fog', era: 'past' })).toEqual({ time: 'dawn', weather: 'fog', era: 'past' });
+  });
+});
+
+describe('anchors', () => {
+  it('reports the anchors a region fails to define', () => {
+    const built = { anchors: { spawn: new THREE.Vector3() } } as unknown as BuiltRegion;
+    expect(missingAnchors(defs['a'] as RegionDef, built)).toEqual(['door']);
+    expect(missingAnchors({ anchors: [] }, built)).toEqual([]);
+  });
+  it('anchorPose gives a position copy and a yaw', () => {
+    const v = new THREE.Vector3(1, 2, 3);
+    const p = anchorPose(v);
+    expect(p.pos).toEqual(v);
+    expect(p.pos).not.toBe(v);
+    expect(anchorPose({ pos: v, yaw: 1.5 }).yaw).toBe(1.5);
+  });
+});
+
+describe('RegionManager', () => {
+  it('disposes the previous region (geometry, material, region hook) and releases registry textures', async () => {
+    const { spy, mgr } = setup();
+    const base = assets.residentCount;
+    await mgr.load('a', V);
+    expect(assets.refCount('tex_cardboard')).toBe(1);
+    await mgr.load('b', V);
+    expect(spy.disposed).toEqual(expect.arrayContaining(['a:region', 'a:geo', 'a:mat']));
+    expect(mgr.currentId).toBe('b');
+    expect(assets.refCount('tex_cardboard')).toBe(1);
+    mgr.disposeAll();
+    expect(assets.residentCount).toBe(base);
+  });
+
+  it('never disposes a texture the registry still holds for another region', async () => {
+    const { mgr } = setup();
+    await mgr.load('a', V);
+    await mgr.preload('b', V);
+    expect(assets.refCount('tex_cardboard')).toBe(2);
+    const tex = assets.getTexture('tex_cardboard');
+    let disposed = false;
+    tex.addEventListener('dispose', () => (disposed = true));
+    await mgr.load('b', V); // a goes away, b (preloaded) stays
+    expect(disposed).toBe(false);
+    assets.releaseTexture('tex_cardboard');
+    mgr.disposeAll();
+    expect(disposed).toBe(true);
+  });
+
+  it('preload builds once and load reuses it; a different look rebuilds', async () => {
+    const { spy, mgr } = setup();
+    await mgr.load('a', V);
+    await mgr.preload('b', V);
+    await mgr.preload('b', V);
+    expect(spy.built.filter((x) => x.startsWith('b'))).toHaveLength(1);
+    expect(mgr.resident().sort()).toEqual(['a', 'b']);
+    await mgr.load('b', V);
+    expect(spy.built.filter((x) => x.startsWith('b'))).toHaveLength(1);
+    expect(mgr.resident()).toEqual(['b']);
+    // a preloaded for night, asked for day: dispose and rebuild
+    await mgr.preload('a', V);
+    await mgr.load('a', { ...V, time: 'day' });
+    expect(spy.built.filter((x) => x.startsWith('a'))).toEqual(['a:night', 'a:night', 'a:day']);
+    mgr.disposeAll();
+  });
+
+  it('sweeps preloaded regions the mission does not need, keeps the needed ones', async () => {
+    const { mgr } = setup();
+    await mgr.load('a', V);
+    await mgr.preload('b', V);
+    mgr.setNeeded(['b']);
+    expect(mgr.resident().sort()).toEqual(['a', 'b']);
+    mgr.setNeeded([]);
+    expect(mgr.resident()).toEqual(['a']);
+    await mgr.preload('c', V);
+    await mgr.load('b', V); // committing sweeps c (not needed)
+    expect(mgr.resident()).toEqual(['b']);
+    mgr.disposeAll();
+  });
+
+  it('merges built links with regions.json links and finds the arrival anchor', async () => {
+    const { mgr } = setup();
+    await mgr.load('b', V);
+    expect(mgr.links().map((l) => `${l.via}>${l.to}`).sort()).toEqual(['back>a', 'extra>c']);
+    expect(mgr.linkVia('back')?.to).toBe('a');
+    expect(mgr.linkVia('nope')).toBeUndefined();
+    const a = await mgr.prepare('a', V);
+    // coming from b: a has a link to b via 'door' and defines it
+    expect(mgr.arrivalAnchor(a, 'b')).toBe('door');
+    // coming from nowhere: no start, so the first spawn* anchor
+    expect(mgr.arrivalAnchor(a, 'zzz')).toBe('spawn');
+    disposeRegion(a);
+    mgr.disposeAll();
+  });
+
+  it('rejects unknown regions and keeps the current one', async () => {
+    const { mgr } = setup();
+    await mgr.load('a', V);
+    await expect(mgr.load('nope', V)).rejects.toThrow('unknown region');
+    expect(mgr.currentId).toBe('a');
+    mgr.disposeAll();
+  });
+
+  it('looks anchors up by name', async () => {
+    const { mgr } = setup();
+    await mgr.load('a', V);
+    expect(mgr.anchor('door')?.pos.x).toBe(1);
+    expect(mgr.anchor('missing')).toBeUndefined();
+    mgr.disposeAll();
+  });
+});
+
+describe('deepDispose', () => {
+  it('disposes geometry, materials and canvas-like textures it finds, but not registry textures', () => {
+    const root = new THREE.Group();
+    const own = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    const shared = assets.getTexture('tex_cardboard');
+    const geo = new THREE.BoxGeometry();
+    let flags = '';
+    own.addEventListener('dispose', () => (flags += 'own,'));
+    shared.addEventListener('dispose', () => (flags += 'shared,'));
+    geo.addEventListener('dispose', () => (flags += 'geo,'));
+    root.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: own, emissiveMap: shared })));
+    deepDispose(root);
+    expect(flags).toContain('own');
+    expect(flags).toContain('geo');
+    expect(flags).not.toContain('shared');
+    assets.releaseTexture('tex_cardboard');
+  });
+});

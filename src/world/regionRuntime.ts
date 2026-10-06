@@ -11,17 +11,37 @@ import { PropWorld } from '../systems/props';
 import type { VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
+import { assets } from '../assets/registry';
+import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
+import { RegionManager } from './regionManager';
 import type { BuiltRegion } from './region';
 import type { TestScene as World } from './testScene';
 
+/** Screen fade used while walking through a link (the DOM overlay in src/ui/fade.ts; absent in tests). */
+export interface FadeApi {
+  /** Animates the overlay to `opacity` (0 clear, 1 black) over `ms`; resolves when done. */
+  to(opacity: number, ms: number): Promise<void>;
+}
+
+export interface LoadOptions {
+  /** Anchor the player starts on. Default: the link back to `from`, else `start`, else the first `spawn*` anchor. */
+  spawn?: string;
+  /** The region the player is coming from (picks the arrival anchor through its link). */
+  from?: string;
+}
+
 /**
- * Minimal region hook for the render baseline: builds a region module, wraps it as a World the main loop can drive,
- * and keeps the render system's look (time, weather, era) in sync. P1-006 replaces this with streaming and links.
+ * Region streaming runtime: asks the RegionManager to build and dispose regions (dynamic import per region, full
+ * dispose of geometry, materials, textures and colliders), wraps the current one as a World the main loop can drive,
+ * owns its physics world and player, keeps the render look (time, weather, era) in sync, and walks the player through
+ * region links with a fade.
  */
 export class RegionRuntime {
-  private built: BuiltRegion | null = null;
+  readonly manager: RegionManager;
   private lastVariant: RegionVariant | null = null;
+  private travelling = false;
+  private shadowFollowing = false;
   private physics: PhysicsWorld | null = null;
   private player: PlayerSystem | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
@@ -37,23 +57,30 @@ export class RegionRuntime {
     private readonly onWorld: (world: World, regionId: string) => void,
     private readonly game: Game,
     private readonly input: InputManager,
-  ) {}
-
-  get regionId(): string | undefined {
-    return this.built?.id;
+    private readonly fade?: FadeApi,
+  ) {
+    this.manager = new RegionManager(REGION_LOADERS, () => ({ quality: this.render.quality }));
   }
 
-  async load(id: string, input?: Record<string, string>): Promise<void> {
-    const loader = REGION_LOADERS[id];
-    if (!loader) throw new Error(`unknown region: ${id}`);
-    const variant = parseVariant(input, this.lastVariant ?? this.render.variant);
-    const mod = await loader();
+  private get built(): BuiltRegion | null {
+    return this.manager.currentRegion;
+  }
+
+  get regionId(): string | undefined {
+    return this.manager.currentId;
+  }
+
+  async load(id: string, input?: Record<string, string>, opts: LoadOptions = {}): Promise<void> {
+    if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
+    const requested = parseVariant(input, this.lastVariant ?? this.render.variant);
+    const variant = this.manager.variantFor(id, requested);
+    const built = await this.manager.prepare(id, variant);
     this.lastPoseSim = -1;
-    const built = await mod.build({ quality: this.render.quality }, variant);
+    this.shadowFollowing = false;
+    // Old region out: its physics and player first, then the manager disposes its meshes, materials and textures.
     this.teardownPhysics();
-    this.built?.dispose();
-    this.built = built;
-    this.lastVariant = variant;
+    this.manager.commit(built, variant);
+    this.lastVariant = requested;
 
     const scene = new THREE.Scene();
     scene.add(built.root);
@@ -70,7 +97,7 @@ export class RegionRuntime {
       },
     };
     this.world = world;
-    this.setupPhysics(built, scene);
+    this.setupPhysics(built, scene, opts);
     this.applyPose(world, 'default');
     this.render.variant = variant;
     this.render.setScene(scene, camera, { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY });
@@ -81,7 +108,7 @@ export class RegionRuntime {
   private lastPoseSim = -1;
   private lastPoseWall = -1;
 
-  private setupPhysics(built: BuiltRegion, scene: THREE.Scene): void {
+  private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions): void {
     const physics = new PhysicsWorld();
     physics.addStatics(built.colliders);
     const draw = new ColliderDebugDraw(physics);
@@ -102,7 +129,8 @@ export class RegionRuntime {
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag) });
     this.checkpointsSeen = new Set();
-    const start = built.anchors['start'];
+    const spawnName = opts.spawn ?? (opts.from ? this.manager.arrivalAnchor(built, opts.from) : undefined) ?? this.manager.arrivalAnchor(built, '');
+    const start = spawnName ? built.anchors[spawnName] : undefined;
     if (built.colliders.length > 0 && start) {
       const pos = 'pos' in start ? start.pos : start;
       const yaw = 'pos' in start ? start.yaw : 0;
@@ -165,8 +193,59 @@ export class RegionRuntime {
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
       if (!world.manualCamera) p.updateCamera(world.camera, feet, frameDt);
+      this.followShadow(world.manualCamera ? null : feet);
     }
     this.debugDraw?.update();
+  }
+
+  /** The key light shadow box follows the player (rat scale, about 5 m box) unless a fixed camera pose is in use. */
+  private followShadow(feet: { x: number; y: number; z: number } | null): void {
+    const sh = this.built?.shadow;
+    if (!sh?.follow) return;
+    if (feet) {
+      this.render.setShadowCenter(new THREE.Vector3(feet.x, feet.y, feet.z));
+      this.shadowFollowing = true;
+    } else if (this.shadowFollowing) {
+      this.render.setShadowCenter(sh.center);
+      this.shadowFollowing = false;
+    }
+  }
+
+  /**
+   * Walks the player through the link at anchor `via` of the current region: fade out, build the target (a preloaded
+   * copy is reused), arrive on the target's matching anchor, fade in. Returns the region it arrived in, or null when
+   * there is no such link or a transition is already running.
+   */
+  async travel(via: string): Promise<{ from: string; to: string; spawn: string | null } | null> {
+    const from = this.regionId;
+    const link = this.manager.linkVia(via);
+    if (!from || !link || this.travelling || !this.manager.has(link.to)) return null;
+    this.travelling = true;
+    try {
+      const variant = this.lastVariant ?? this.render.variant;
+      await Promise.all([this.fade?.to(1, 160), this.manager.preload(link.to, this.manager.variantFor(link.to, variant))]);
+      await this.load(link.to, undefined, { from });
+      const spawn = this.built ? (this.manager.arrivalAnchor(this.built, from) ?? null) : null;
+      void this.fade?.to(0, 240);
+      return { from, to: link.to, spawn };
+    } finally {
+      this.travelling = false;
+    }
+  }
+
+  /** Debug: what is resident, and the GPU and physics counts the leak check compares. */
+  memory(): Record<string, unknown> {
+    const info = this.render.renderer.info;
+    return {
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      programs: info.programs?.length ?? 0,
+      colliders: this.physics?.colliderCount() ?? 0,
+      physicsWorlds: PhysicsWorld.live,
+      registryTextures: assets.residentCount,
+      registryFileTextures: assets.residentFileCount,
+      regions: this.manager.resident(),
+    };
   }
 
   /** Debug: region specific commands (`debug.region`). Falls back to player commands. */
@@ -176,6 +255,16 @@ export class RegionRuntime {
       if (r !== undefined) return r;
     }
     const a = (args ?? {}) as Record<string, unknown>;
+    if (cmd === 'memory') return this.memory();
+    if (cmd === 'travel') return this.travel(String(a['via'] ?? ''));
+    if (cmd === 'links') return this.manager.links();
+    if (cmd === 'preload') return this.manager.preload(String(a['id']), this.manager.variantFor(String(a['id']), this.lastVariant ?? this.render.variant)).then(() => this.manager.resident());
+    if (cmd === 'needed') {
+      this.manager.setNeeded(Array.isArray(a['ids']) ? (a['ids'] as unknown[]).map(String) : []);
+      return this.manager.resident();
+    }
+    if (cmd === 'regionDefs') return Object.values(REGION_DEFS).map((d) => ({ id: d.id, exists: this.manager.has(d.id), anchors: d.anchors }));
+    if (cmd === 'anchors') return Object.keys(this.built?.anchors ?? {});
     if (cmd === 'playerState' && this.player) {
       // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.
       const st = a['state'];

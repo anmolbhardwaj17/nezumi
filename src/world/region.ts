@@ -22,6 +22,12 @@ export interface BuildContext {
   quality: QualityPreset;
 }
 
+/** A portal to another region: standing on the `via` anchor of this region leads to region `to` (a pipe, a door gap, a drain). */
+export interface RegionLink {
+  to: string;
+  via: string;
+}
+
 /** An axis aligned trigger box. Entering it once emits `mission:event` type `checkpoint` with `{id}`. */
 export interface CheckpointZone {
   id: string;
@@ -48,6 +54,8 @@ export interface BuiltRegion {
   anchors: Record<string, THREE.Vector3 | { pos: THREE.Vector3; yaw: number }>;
   /** Named camera poses for visual review (`debug.setCamera('name')`, `screenshotPoses()`). `default` is the start pose. */
   cameraPoses: Record<string, CameraPose>;
+  /** Portals to other regions (streaming). Merged with the links in regions.json by the region manager. */
+  links?: RegionLink[];
   /** Lights and emissive signs that follow the time of day. */
   practicals: Practical[];
   shadow: ShadowBounds;
