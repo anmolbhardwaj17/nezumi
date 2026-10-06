@@ -28,10 +28,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.719Z",
+        "at": "2026-10-06T16:52:28.042Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:38.059Z"
+        "ingestedAt": "2026-10-06T15:42:38.059Z",
+        "fit": "ok",
+        "fitNote": "test_street walls: bricks read at rat scale, mortar and wet sheen sit well under neon."
       }
     },
     {
@@ -62,10 +64,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.760Z",
+        "at": "2026-10-06T16:52:28.083Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:30.854Z"
+        "ingestedAt": "2026-10-06T15:42:30.854Z",
+        "fit": "ok",
+        "fitNote": "Works in test_street sidewalk, rat_lab floor and test scene, but at the current 0.6 m tile it reads as fine uniform grit from rat height and the cracks are lost. Code side: tile it at 1 to 1.5 m."
       }
     },
     {
@@ -94,10 +98,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.473Z",
+        "at": "2026-10-06T16:52:28.205Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:53.814Z"
+        "ingestedAt": "2026-10-06T15:42:53.814Z",
+        "fit": "ok",
+        "fitNote": "test_room and test_course floor: tile grid reads well at rat height; mild seam flag not visible in game."
       }
     },
     {
@@ -127,10 +133,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.514Z",
+        "at": "2026-10-06T16:52:28.325Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:41.904Z"
+        "ingestedAt": "2026-10-06T15:42:41.904Z",
+        "fit": "pending",
+        "fitNote": "Not used yet. Check on ramen_kitchen counters: brushing direction horizontal, not too bright under sodium light."
       }
     },
     {
@@ -161,10 +169,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.801Z",
+        "at": "2026-10-06T16:52:28.286Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:58.299Z"
+        "ingestedAt": "2026-10-06T15:42:58.299Z",
+        "fit": "pending",
+        "fitNote": "Used on a small test_street prop that is too dark to judge. Check as floorboards in den and ramen_kitchen at about 1 m tile."
       }
     },
     {
@@ -194,10 +204,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.842Z",
+        "at": "2026-10-06T16:52:28.367Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:47.728Z"
+        "ingestedAt": "2026-10-06T15:42:47.728Z",
+        "fit": "pending",
+        "fitNote": "Not used yet. Check in den or kurosawa_hq at real tatami scale (weave lines about 1 cm apart at rat height)."
       }
     },
     {
@@ -228,10 +240,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.881Z",
+        "at": "2026-10-06T16:52:28.163Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:42:18.403Z"
+        "ingestedAt": "2026-10-06T15:42:18.403Z",
+        "fit": "ok",
+        "fitNote": "test_street boxes and test_course: reads as cardboard at rat scale."
       }
     },
     {
@@ -299,10 +313,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.920Z",
+        "at": "2026-10-06T16:52:28.405Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:59:23.540Z"
+        "ingestedAt": "2026-10-06T15:59:23.540Z",
+        "fit": "pending",
+        "fitNote": "Not used yet. Check on shotengai shutters: slat height about 8 cm, ribs run horizontal."
       }
     },
     {
@@ -332,10 +348,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.959Z",
+        "at": "2026-10-06T16:52:28.243Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:59:19.239Z"
+        "ingestedAt": "2026-10-06T15:59:19.239Z",
+        "fit": "ok",
+        "fitNote": "test_street pipe: too thin and dark to judge much, no problem seen. Recheck on larger sheet metal in back_alley."
       }
     },
     {
@@ -365,10 +383,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:47.999Z",
+        "at": "2026-10-06T16:52:28.125Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:59:05.239Z"
+        "ingestedAt": "2026-10-06T15:59:05.239Z",
+        "fit": "ok",
+        "fitNote": "test_street shutter: vertical ridges read clearly, sits dark and wet as intended."
       }
     },
     {
@@ -435,10 +455,12 @@
       "batch": "B2 textures: streets",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.555Z",
+        "at": "2026-10-06T16:52:28.443Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:59:11.875Z"
+        "ingestedAt": "2026-10-06T15:59:11.875Z",
+        "fit": "pending",
+        "fitNote": "Not used yet. Check konbini and koban floors under bright fluorescent light; seam flag 0.089 so look for a repeat line."
       }
     },
     {
@@ -679,10 +701,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.039Z",
+        "at": "2026-10-06T16:51:50.315Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:28:04.651Z"
+        "ingestedAt": "2026-10-06T16:28:04.651Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -711,10 +735,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.079Z",
+        "at": "2026-10-06T16:51:50.355Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:27:59.708Z"
+        "ingestedAt": "2026-10-06T16:27:59.708Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -744,10 +770,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.117Z",
+        "at": "2026-10-06T16:51:50.396Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:28:14.277Z"
+        "ingestedAt": "2026-10-06T16:28:14.277Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -777,10 +805,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.156Z",
+        "at": "2026-10-06T16:51:50.437Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:32:28.581Z"
+        "ingestedAt": "2026-10-06T16:32:28.581Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -810,10 +840,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.195Z",
+        "at": "2026-10-06T16:51:50.477Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:27:54.060Z"
+        "ingestedAt": "2026-10-06T16:27:54.060Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -842,10 +874,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.232Z",
+        "at": "2026-10-06T16:51:50.514Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:31:51.579Z"
+        "ingestedAt": "2026-10-06T16:31:51.579Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -875,10 +909,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.270Z",
+        "at": "2026-10-06T16:51:50.552Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:27:47.875Z"
+        "ingestedAt": "2026-10-06T16:27:47.875Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -908,10 +944,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.596Z",
+        "at": "2026-10-06T16:51:50.589Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:28:09.775Z"
+        "ingestedAt": "2026-10-06T16:28:09.775Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -941,10 +979,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.307Z",
+        "at": "2026-10-06T16:51:50.629Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:32:04.840Z"
+        "ingestedAt": "2026-10-06T16:32:04.840Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -973,10 +1013,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.345Z",
+        "at": "2026-10-06T16:51:50.667Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:31:55.654Z"
+        "ingestedAt": "2026-10-06T16:31:55.654Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -1006,10 +1048,12 @@
       "batch": "B4 decals",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.382Z",
+        "at": "2026-10-06T16:51:50.705Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:31:59.650Z"
+        "ingestedAt": "2026-10-06T16:31:59.650Z",
+        "fit": "pending",
+        "fitNote": "Scatter decals not built yet (P1-005). Check at rat height in test_street: real-world size (butts about 3 cm, footprint about 28 cm, puddle 20 to 40 cm), alpha edges clean on wet asphalt, not too bright under night lighting."
       }
     },
     {
@@ -1038,10 +1082,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.419Z",
+        "at": "2026-10-06T16:51:49.833Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:49:58.369Z"
+        "ingestedAt": "2026-10-06T15:49:58.369Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1070,10 +1116,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.458Z",
+        "at": "2026-10-06T16:51:49.878Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:45.541Z"
+        "ingestedAt": "2026-10-06T15:50:45.541Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1102,10 +1150,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.497Z",
+        "at": "2026-10-06T16:51:49.920Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:31.080Z"
+        "ingestedAt": "2026-10-06T15:50:31.080Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1134,10 +1184,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.535Z",
+        "at": "2026-10-06T16:51:49.960Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:10.968Z"
+        "ingestedAt": "2026-10-06T15:50:10.968Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1166,10 +1218,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.574Z",
+        "at": "2026-10-06T16:51:50.277Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:49:52.853Z"
+        "ingestedAt": "2026-10-06T15:49:52.853Z",
+        "fit": "mismatch",
+        "fitNote": "Icon shows a brass tube with a red string tie; the 3D carried capsule is plain red. P1-015 makes the 3D capsule brass with a red tie. HUD (P1-008) still to check."
       }
     },
     {
@@ -1198,10 +1252,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.612Z",
+        "at": "2026-10-06T16:51:49.999Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:07.347Z"
+        "ingestedAt": "2026-10-06T15:50:07.347Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1230,10 +1286,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.652Z",
+        "at": "2026-10-06T16:51:50.038Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:18.908Z"
+        "ingestedAt": "2026-10-06T15:50:18.908Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1262,10 +1320,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.692Z",
+        "at": "2026-10-06T16:51:50.075Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:27.217Z"
+        "ingestedAt": "2026-10-06T15:50:27.217Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1294,10 +1354,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.732Z",
+        "at": "2026-10-06T16:51:50.116Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:42.231Z"
+        "ingestedAt": "2026-10-06T15:50:42.231Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1326,10 +1388,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.771Z",
+        "at": "2026-10-06T16:51:50.155Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:03.075Z"
+        "ingestedAt": "2026-10-06T15:50:03.075Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1358,10 +1422,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.813Z",
+        "at": "2026-10-06T16:51:50.195Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:50:37.264Z"
+        "ingestedAt": "2026-10-06T15:50:37.264Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1390,10 +1456,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.851Z",
+        "at": "2026-10-06T16:51:50.236Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:49:45.298Z"
+        "ingestedAt": "2026-10-06T15:49:45.298Z",
+        "fit": "pending",
+        "fitNote": "All read at 64 px on dark. HUD not built yet (P1-008): check at real HUD size (about 32 to 48 px) on the ink panel with cyan border, and that bright fills do not overpower bone text."
       }
     },
     {
@@ -1423,10 +1491,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.890Z",
+        "at": "2026-10-06T16:51:24.198Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:56.683Z"
+        "ingestedAt": "2026-10-06T16:39:56.683Z",
+        "fit": "mismatch",
+        "fitNote": "Icon is the better design. 3D sunglasses are flat black boxes; P1-015 rebuilds them as a thick framed wayfarer to match."
       }
     },
     {
@@ -1456,10 +1526,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.928Z",
+        "at": "2026-10-06T16:51:24.244Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:24.245Z"
+        "ingestedAt": "2026-10-06T16:39:24.245Z",
+        "fit": "mismatch",
+        "fitNote": "Icon is the better design. 3D chain reads as separate orange blocks; P1-015 rebuilds it as interlocking gold curb links."
       }
     },
     {
@@ -1489,10 +1561,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:48.968Z",
+        "at": "2026-10-06T16:51:24.407Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:03.903Z"
+        "ingestedAt": "2026-10-06T16:39:03.903Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1522,10 +1596,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.636Z",
+        "at": "2026-10-06T16:51:24.366Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:40:00.738Z"
+        "ingestedAt": "2026-10-06T16:40:00.738Z",
+        "fit": "ok",
+        "fitNote": "Matches the 3D toothpick (thin pale wood stick on the mouth socket)."
       }
     },
     {
@@ -1555,10 +1631,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.006Z",
+        "at": "2026-10-06T16:51:24.284Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:38:59.430Z"
+        "ingestedAt": "2026-10-06T16:38:59.430Z",
+        "fit": "mismatch",
+        "fitNote": "3D bandana defaults to Dobu olive as a thin head band; P1-015 adds the red paisley kerchief to match."
       }
     },
     {
@@ -1588,10 +1666,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.047Z",
+        "at": "2026-10-06T16:51:24.447Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:30.917Z"
+        "ingestedAt": "2026-10-06T16:39:30.917Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1621,10 +1701,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.087Z",
+        "at": "2026-10-06T16:51:24.486Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:45.121Z"
+        "ingestedAt": "2026-10-06T16:39:45.121Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1654,10 +1736,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.127Z",
+        "at": "2026-10-06T16:51:24.526Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:13.568Z"
+        "ingestedAt": "2026-10-06T16:39:13.568Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1687,10 +1771,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.165Z",
+        "at": "2026-10-06T16:51:24.565Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:08.700Z"
+        "ingestedAt": "2026-10-06T16:39:08.700Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1720,10 +1806,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.205Z",
+        "at": "2026-10-06T16:51:24.605Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:40.314Z"
+        "ingestedAt": "2026-10-06T16:39:40.314Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1753,10 +1841,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.243Z",
+        "at": "2026-10-06T16:51:24.327Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:35.848Z"
+        "ingestedAt": "2026-10-06T16:39:35.848Z",
+        "fit": "mismatch",
+        "fitNote": "3D haori is only Tetsu's tan tea-bag one; P1-015 adds the black haori with red lining for the shop."
       }
     },
     {
@@ -1786,10 +1876,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.282Z",
+        "at": "2026-10-06T16:51:24.646Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:38:53.833Z"
+        "ingestedAt": "2026-10-06T16:38:53.833Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1819,10 +1911,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.322Z",
+        "at": "2026-10-06T16:51:24.687Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:18.731Z"
+        "ingestedAt": "2026-10-06T16:39:18.731Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -1852,10 +1946,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.360Z",
+        "at": "2026-10-06T16:51:24.726Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T16:39:51.139Z"
+        "ingestedAt": "2026-10-06T16:39:51.139Z",
+        "fit": "pending",
+        "fitNote": "No 3D cosmetic yet. P1-015 builds it from this icon; check side by side in rat_lab when it lands, and in the wardrobe UI when that exists."
       }
     },
     {
@@ -2279,10 +2375,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.674Z",
+        "at": "2026-10-06T16:51:10.487Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:55:58.710Z"
+        "ingestedAt": "2026-10-06T15:55:58.710Z",
+        "fit": "ok",
+        "fitNote": "Matches 3D haru: brown-grey fur, nicked left ear, big ears. Dialogue panel not built yet."
       }
     },
     {
@@ -2311,10 +2409,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.397Z",
+        "at": "2026-10-06T16:51:10.579Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:55:53.339Z"
+        "ingestedAt": "2026-10-06T15:55:53.339Z",
+        "fit": "ok",
+        "fitNote": "Matches 3D ginko: silver-white, sleek, earring. 3D has no red string bracelet yet (small, optional)."
       }
     },
     {
@@ -2343,10 +2443,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.434Z",
+        "at": "2026-10-06T16:51:10.617Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:56:04.236Z"
+        "ingestedAt": "2026-10-06T15:56:04.236Z",
+        "fit": "pending",
+        "fitNote": "No 3D Miso variant yet. When built: round old rat, flour-dusted, napkin apron, watch-crystal spectacles."
       }
     },
     {
@@ -2375,10 +2477,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T16:45:49.716Z",
+        "at": "2026-10-06T16:51:10.529Z",
         "verdict": "ok",
         "note": "",
-        "ingestedAt": "2026-10-06T15:56:09.939Z"
+        "ingestedAt": "2026-10-06T15:56:09.939Z",
+        "fit": "ok",
+        "fitNote": "Matches 3D tetsu: grey, torn right ear, snout scar, cloudy left eye, tan tea-bag haori (cosmetics.ts haori colour agrees)."
       }
     },
     {
@@ -2405,7 +2509,15 @@
       ],
       "priority": 2,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T16:51:10.408Z",
+        "verdict": "ok",
+        "note": "White-and-tan mouse with LED bead on his head, reads well.",
+        "ingestedAt": "2026-10-06T16:46:40.921Z",
+        "fit": "pending",
+        "fitNote": "No 3D Denki variant yet (mouse, not in params.ts). When he is built: white-and-tan fur, LED bead on a head strap, singed whiskers. Also check in the dialogue panel."
+      }
     },
     {
       "id": "portrait_kobu",
@@ -2431,7 +2543,15 @@
       ],
       "priority": 2,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T16:51:10.369Z",
+        "verdict": "ok",
+        "note": "Chubby pup, oversized ears, tail bandage all there.",
+        "ingestedAt": "2026-10-06T16:46:41.135Z",
+        "fit": "ok",
+        "fitNote": "Matches 3D kobu variant (light brown pup, big ears, tail bandage). Dialogue panel not built yet: check framing there."
+      }
     },
     {
       "id": "portrait_karasu",
@@ -2457,7 +2577,15 @@
       ],
       "priority": 3,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T16:51:10.443Z",
+        "verdict": "ok",
+        "note": "Black crow with bottle-cap necklace; leg ring is out of frame, fine for a bust.",
+        "ingestedAt": "2026-10-06T16:46:40.705Z",
+        "fit": "pending",
+        "fitNote": "No 3D crow yet. When built: big black crow, bottle-cap necklace, silver leg ring. Also check in the dialogue panel."
+      }
     },
     {
       "id": "portrait_gonzo",
@@ -2483,13 +2611,21 @@
       ],
       "priority": 3,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "review": {
+        "at": "2026-10-06T16:51:10.331Z",
+        "verdict": "ok",
+        "note": "Strong: wet matted fur, gold foil tooth, pull-tab chain, torn right ear. Body bleeds off the bottom and right edge, which is fine for a bust.",
+        "ingestedAt": "2026-10-06T16:46:40.514Z",
+        "fit": "mismatch",
+        "fitNote": "Portrait is right. 3D Gonzo wears box-link silver chain; P1-015 makes it mixed silver and gold pull-tab rings. Dialogue panel not built yet: check framing there."
+      }
     },
     {
       "id": "portrait_shiro",
       "kind": "portrait",
       "intent": "Shiro, a pure white bobtail cat with one notched ear and a red collar with a small brass bell, cold calm pale eyes, faint eye glow",
-      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Shiro, a pure white bobtail cat with one notched ear and a red collar with a small brass bell, cold calm pale eyes, faint eye glow, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Shiro, a large pure white bobtail cat with a short bobbed tail, one notched left ear, cold calm pale eyes with a faint glow, a red leather collar with a small brass bell that is stuffed silent with a twist of paper, same red collar and brass bell as a cat collar game icon, transparent background PNG, isolated subject, no backdrop, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
       "generate": "portrait 1024x1536",
       "target": {
         "w": 512,
@@ -2509,13 +2645,14 @@
       ],
       "priority": 3,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "promptAt": "2026-10-06T16:52:39.514Z"
     },
     {
       "id": "portrait_young_tetsu",
       "kind": "portrait",
       "intent": "young Tetsu, a sleek dark-grey young rat with both ears whole, brave and a little reckless, sepia-toned palette",
-      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, young Tetsu, a sleek dark-grey young rat with both ears whole, brave and a little reckless, sepia-toned palette, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, young Tetsu, a sleek slim young rat with dark charcoal-grey fur and a paler grey muzzle, both round ears whole, no scars, both eyes clear and bright, brave and a little reckless grin, no haori, sepia-toned palette for a flashback, transparent background PNG, isolated subject, no backdrop, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
       "generate": "portrait 1024x1536",
       "target": {
         "w": 512,
@@ -2535,7 +2672,8 @@
       ],
       "priority": 3,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "promptAt": "2026-10-06T16:52:39.558Z"
     },
     {
       "id": "keyart_title",
@@ -2836,7 +2974,7 @@
       "id": "tex_burlap_climb",
       "kind": "texture",
       "intent": "coarse brown burlap cloth strip, visible woven fibres and loose threads, grippy, hanging down a wall",
-      "prompt": null,
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, coarse brown burlap sack cloth, chunky visible over-under weave of thick jute fibres, a few loose fuzzy threads, slightly frayed and dusty, filling the whole frame, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no objects, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -2856,7 +2994,8 @@
       ],
       "priority": 2,
       "batch": null,
-      "created": "2026-10-06T16:32:10.987Z"
+      "created": "2026-10-06T16:32:10.987Z",
+      "promptAt": "2026-10-06T16:52:39.601Z"
     }
   ]
 }
