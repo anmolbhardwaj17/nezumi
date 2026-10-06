@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T21:34:22.253Z",
+  "updated": "2026-10-06T22:15:25.815Z",
   "phases": [
     {
       "id": "P0",
@@ -461,8 +461,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-006: merge static clutter/prop meshes. test_street is 200 draw calls on medium, 275 on high (budget 250).",
         "From P0-007: sign prefab lacks wall-mount variants (blade/perpendicular signs, lantern, noren); add with real regions. Consider a vending machine header using 自動販売機. Neon flicker/buzz and sodium-lamp flicker not done.",
@@ -477,7 +477,8 @@
         "prefab_gallery screenshot shows all props at correct relative scale",
         "gallery draw calls under 150 thanks to instancing (perf probe)",
         "scatter is deterministic per seed"
-      ]
+      ],
+      "started": "2026-10-06T21:36:04.751Z"
     },
     {
       "id": "P1-006",
@@ -521,7 +522,8 @@
         "From P1-006: rerun the region leak check with den in place of the test_room stand-in (den -> test_course -> den 10 times).",
         "From P1-006: in the region_leak scenario eval step change 'test_room' to 'den' (ids[0] is home). Add den to REGION_LOADERS so the anchor tests guard it.",
         "From P1-019: every story region needs motivated practicals, one near the start and one per objective (reuse src/world/prefabs/lamp.ts wallSconce). The follow fill and rim lights come from the night look; lightcheck in verify fails shots below the readability floor.",
-        "From P1-019 verifier: test_room and test_course night look bright and flat (pale cream tile, beige walls, mean 0.25 to 0.65). In story regions keep contrast: darker albedo, floor falls off away from the rat and practicals; do not lift ambient further."
+        "From P1-019 verifier: test_room and test_course night look bright and flat (pale cream tile, beige walls, mean 0.25 to 0.65). In story regions keep contrast: darker albedo, floor falls off away from the rat and practicals; do not lift ambient further.",
+        "From P1-005: use seeded scatter theme 'den' and PropBatch for clutter; prefabs in src/world/prefabs/library. Missing prefabs named in regions.json (bicycle, vending machine, AC unit) and wall-mount sign variants (blade sign, lantern, noren) are not in v1: build what the den needs."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -550,7 +552,8 @@
         "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists).",
         "From P1-003: settings UI should call settings.setCamera (sensitivity, invertX, invertY) in src/core/settings.ts.",
         "From P1-004: HUD reads snapshot stamina/focus fields and events interact:focus and stamina:exhausted for the stamina arc and prompts.",
-        "From P1-009: restyle .subtitle-box; build objective tracker, cheese counter and results screen from mission:results, cheese:collect and facts(); pause menu restart calls missions.restart(); audio volume and subtitle toggles (AudioBus.setVolume, DialogueSystem.subtitles); make HUD and results visible in review shots."
+        "From P1-009: restyle .subtitle-box; build objective tracker, cheese counter and results screen from mission:results, cheese:collect and facts(); pause menu restart calls missions.restart(); audio volume and subtitle toggles (AudioBus.setVolume, DialogueSystem.subtitles); make HUD and results visible in review shots.",
+        "Title tagline: use 'Small rat. Big clan. Long night.' (content-writer, P1-011)."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -627,7 +630,7 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also review the title tagline placeholder 'One small rat. One long night.' in src/ui/title.ts (from P0-002) against STORY.md."
@@ -640,7 +643,10 @@
         "every line has a voice request with speaker, line and direction",
         "no em dashes in any line"
       ],
-      "started": "2026-10-06T21:34:22.252Z"
+      "started": "2026-10-06T21:34:22.252Z",
+      "done": "2026-10-06T21:35:39.913Z",
+      "summary": "M01.json: 28 lines in 13 dialogues plus 5 pup and Miso barks, tutorial hints in character with no key names; 33 voice requests with direction; pup voice profile added. Checked: JSON parses, every line has a voice card, no em dashes.",
+      "commit": "2ea00b5"
     },
     {
       "id": "P1-012",
@@ -651,7 +657,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-011: emit mission triggers event:reached_shrine, event:pup_stirred, event:pup_woke, event:no_pups_woken, event:fell, idle:25, idle:40 (M01.json top-level triggers map); wire the top-level barks array (pup barks: voice speaker is now 'pup', M01.json still says pup1/pup2 for the two pups). Title tagline recommendation for P1-008: 'Small rat. Big clan. Long night.'"
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-003",
@@ -817,7 +825,9 @@
       "notes": [
         "From P1-010: also a first-run flake in verify --mission TEST: 'step 4 interact: timed out waiting for focus talk_talk' on the very first run after a build, then 11/11 ok. test_room_walk also flaked under load (waitFor timeout then 5 console errors on a re-run). Suspect cold start (shader compile, first physics steps, region warm-up) racing timed steps. Look for one shared cause: e.g. a ready-to-play signal after the first rendered frames and physics warm step that scenarios and the autopilot wait for.",
         "From P1-010 verifier: TEST flake is always step 4 interact({focus:'talk_talk'}) with focus none at (-0.28,0,0.08) after goto('talk_spot',{tol:0.08}): likely just outside the focus range or cone. Fix: re-steer toward the interactable until focused, or tighter tolerance; confirm with about 20 --mission TEST runs. Also harden guard.test.ts strip(): string-aware comment stripping, add BAD_SNIPPETS for a '//' inside a string before a forbidden call and string-concatenated region command names.",
-        "From P1-019 verifier: lightPass in verify.mjs should also fail on an ERROR verdict (unreadable PNG); add a unit test for the 6 cm facing exemption in pickFocus (src/systems/interact.ts INTERACT.alwaysReach)."
+        "From P1-019 verifier: lightPass in verify.mjs should also fail on an ERROR verdict (unreadable PNG); add a unit test for the 6 cm facing exemption in pickFocus (src/systems/interact.ts INTERACT.alwaysReach).",
+        "From P1-018 verifier: settleFade in verify.mjs swallows its timeout; record a warning in the report when it fires. artBenchCheck matches art_<id>_ by prefix; make it exact id plus view.",
+        "From P1-005: region_leak flakes by 8 geometries when a 4th region joins the cycle (pre-existing 56/60 flip, slack 4); the gallery was left out of region_leak. Find whether some geometry is created lazily or disposed late (likely the cause of the flip), then fix it and remove the slack instead of widening it."
       ],
       "created": "2026-10-06T17:28:36.647Z"
     },
@@ -836,13 +846,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "When this task is done, the orchestrator spawns art-reviewer with FIT RECHECK over all delivered images using the bench shots (Anmol asked for a proper in-scene check of every image, redo where needed)."
       ],
       "created": "2026-10-06T20:02:19.358Z",
-      "started": "2026-10-06T20:47:40.135Z"
+      "started": "2026-10-06T20:47:40.135Z",
+      "done": "2026-10-06T21:35:39.972Z",
+      "summary": "Materials table (tile size per texture, regions must use it), art_bench region and script shooting all 94 delivered images in context (319 shots in 72 s, labelled), normal maps in game. Verifier: 94/94 ids, 19 shots read at correct scale, verify --all OK, lightcheck 387 OK, leak slack limited to geometries 4.",
+      "commit": "2ea00b5"
     },
     {
       "id": "P1-019",
@@ -867,6 +880,59 @@
       "done": "2026-10-06T20:47:35.836Z",
       "summary": "verify.mjs fails runs with too-dark shots (lightcheck, visibility per shot, darkOk only opt-out); night look raised (hemi, key, sky), warm fill and cool rim lights follow the rat at night, wall sconces in test regions; readability floor in STYLE_BIBLE; interact facing skipped within 6 cm (fixes talk flake). Verifier: verify --all OK, lightcheck OK 68/68, all TEST shots read with rat, floor and goal clear while still night; 224 draw calls, 60 fps.",
       "commit": "9af1022"
+    },
+    {
+      "id": "P1-020",
+      "phase": "P1",
+      "title": "Art bench fit fixes: shrine stone tile size and title art framing",
+      "desc": "From the art bench fit recheck. (1) src/data/materials.json tex_stone_shrine: tile 1.2 m makes the slabs about 25 cm and the slab layout reads as a checkerboard; raise to about 2.0 m so slabs are 40 to 50 cm. (2) keyart_title: in the art bench title_panel view the left title panel covers the rat, who stands at the image centre. When the title screen shows keyart_title, anchor the background to the right (for example object-position about 70% or a right-shifted cover crop) so the rat sits clear of the panel, at 1280x720 and at narrow widths. (3) Optional: decal_rust_streak and decal_muddy_footprint read as glowing orange under the night sodium lights; if decals have a tint or brightness knob, darken them slightly at night.",
+      "accept": [
+        "art bench shots art_tex_stone_shrine_floor_high_day and floor_rat_night show slabs about 40 to 50 cm next to the rat and no checkerboard read; a title screen shot with keyart_title shows the rat fully visible beside the panel; verify art_bench passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T21:40:27.063Z"
+    },
+    {
+      "id": "P1-021",
+      "phase": "P1",
+      "title": "Tune tile sizes for delivered dock planks and bamboo mat",
+      "desc": "Art review: tex_dock_planks_wet at tile 1 m gives planks about 10 cm wide, narrow for harbour boards. tex_bamboo_mat at tile 0.12 m gives painted slats about 4 mm (28 per tile) while the makisu prefab in src/world/prefabs/library/small.ts models 10 mm slats. Change only src/data/materials.json: tex_dock_planks_wet tile about 1.5 m, tex_bamboo_mat tile about 0.28 m (or so painted slats line up with the modelled ones), update the notes.",
+      "accept": [
+        "materials.json updated; art bench shots art_tex_dock_planks_wet_floor_high_day show planks about 15 cm wide next to the rat; art_tex_bamboo_mat_prop_day and the makisu prefab show painted slats matching the modelled slat width; no visible repeat introduced"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T21:54:40.886Z"
+    },
+    {
+      "id": "P1-022",
+      "phase": "P1",
+      "title": "New uploads show in game without a rebuild",
+      "desc": "Art reviewer found that after Anmol replaces an asset, shoot.mjs, the art bench and the dashboard /play/ keep serving the old copy from dist/assets until the next build (dist is served before public), so the reviewer had to patch WebGL to see the new files. Serve public/assets before dist/assets in harness/bin/browser.mjs startServer and in the dashboard /play/ route (manifest.json too), or copy ingested files into dist/assets on ingest. Keep caching sane (no stale manifest).",
+      "accept": [
+        "after replacing an asset file in public/assets, a plain shoot.mjs of the art bench shows the new image without npm run build (verifier proves with a temporary swap in a scratch copy or by comparing a shot before and after re-ingest)",
+        "dashboard /play/ shows the new file after a refresh",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T21:55:04.286Z"
     }
   ]
 }

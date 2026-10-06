@@ -1423,6 +1423,37 @@
      "timeout": 900000
     }
    ]
+  },
+  {
+   "name": "prefab_gallery",
+   "perf": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "prefab_gallery",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'prefab_gallery'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "script": "harness/verify/scripts/prefab_gallery.js",
+     "timeout": 120000
+    }
+   ]
   }
  ]
 }

@@ -7,6 +7,11 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { wallSconce } from '../prefabs/lamp';
 import { SurfaceKit, tileOf, tiledBox, tiledPlane } from '../prefabs/geom';
 import { buildSign, type SignBuild } from '../prefabs/sign';
+import { PropBatch } from '../prefabs/batch';
+import { DecalBatch } from '../prefabs/decals';
+import { placementColliders } from '../prefabs/placement';
+import { PropKit } from '../prefabs/propKit';
+import { scatter, splitScatter } from '../prefabs/scatter';
 import { ensureSignageFonts } from '../signage/draw';
 import { TEST_STREET_SIGNS } from './test_street.signs';
 
@@ -296,46 +301,20 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     } else can.rotation.y = yaw;
     add(can);
   }
-  const capGeo = new THREE.CylinderGeometry(0.013, 0.014, 0.005, 12);
-  const capColors = [0xe2382b, 0xd9b98a, 0x2ee6d6, 0xc0c4cc];
-  for (let i = 0; i < 7; i++) {
-    const cap = new THREE.Mesh(capGeo, kit.surface({ color: capColors[i % capColors.length] ?? 0xcccccc, roughness: 0.4, metalness: 0.7 }));
-    cap.position.set(-0.8 + rng() * 2.2, 0.0035 + (i % 3) * 0.0001, 0.2 + rng() * 1.1);
-    cap.rotation.set((rng() - 0.5) * 0.3, rng() * 6, (rng() - 0.5) * 0.3);
-    add(cap, true, true);
-  }
-  const buttMat = kit.surface({ color: 0xe8e0d0, roughness: 0.9 });
-  const tipMat = kit.surface({ color: 0xa8641e, roughness: 0.9 });
-  for (let i = 0; i < 6; i++) {
-    const butt = new THREE.Group();
-    butt.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.045, 8), buttMat));
-    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.014, 8), tipMat);
-    tip.position.y = 0.015;
-    butt.add(tip);
-    butt.rotation.z = Math.PI / 2;
-    butt.rotation.y = rng() * 6;
-    butt.position.set(-1.2 + rng() * 2.6, 0.005, 0.1 + rng() * 1.3);
-    add(butt, true, true);
-  }
-  // Receipts, wrappers and a coin.
-  const paper = kit.surface({ color: 0xe8e0d0, roughness: 0.95 });
-  for (let i = 0; i < 4; i++) {
-    const r = new THREE.Mesh(new THREE.PlaneGeometry(0.035 + rng() * 0.02, 0.08 + rng() * 0.05), paper);
-    r.rotation.set(-Math.PI / 2 + (rng() - 0.5) * 0.12, 0, rng() * 6);
-    r.position.set(-0.9 + rng() * 2.4, 0.003 + i * 0.0005, 0.3 + rng() * 1.2);
-    add(r, false, true);
-  }
-  const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.002, 16), kit.surface({ color: 0xd8b04a, roughness: 0.5, metalness: 0.8 }));
-  coinMesh.position.set(0.22, 0.0035, 0.75);
-  add(coinMesh, false, true);
-  // A snapped chopstick pair.
-  const wood = kit.surface({ texture: 'tex_wood_old' });
-  for (let i = 0; i < 2; i++) {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.006, 0.006), wood);
-    s.position.set(0.55 + i * 0.03, 0.004, 0.55 + i * 0.02);
-    s.rotation.y = 0.4 + i * 0.1;
-    add(s, true, true);
-  }
+  // Caps, butts, crumpled receipts, coins, chopsticks and grime: the seeded small-detail scatter (prefab library),
+  // merged and instanced, textured and crumpled, never flat quads. Solid ones (cans) are left to the hand placed cans.
+  const propKit = new PropKit();
+  const scattered = splitScatter(scatter({ seed: 'test_street_debris', area: { min: [-1.9, -0.6], max: [2.1, 2.0] }, theme: 'street', y: 0.0035 }));
+  const propBatch = new PropBatch(propKit).placeAll(scattered.props.filter((p) => placementColliders(p).length === 0));
+  const propBuilt = propBatch.build();
+  root.add(propBuilt.group);
+  const decalBuilt = new DecalBatch().addAll(scattered.decals.map((d) => ({ id: d.id, pos: d.pos, yaw: d.yaw, scale: d.scale }))).build();
+  root.add(decalBuilt.group);
+  extraDispose.push(() => {
+    propBuilt.dispose();
+    decalBuilt.dispose();
+    propKit.dispose();
+  });
 
   // Gravel and grit scattered as one instanced mesh (one draw call).
   const pebbleCount = 220;

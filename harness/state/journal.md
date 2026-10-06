@@ -68,3 +68,13 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-07 02:17 [P1-018] start (attempt 1): Art test bench: every delivered image in a real game scene
 - 2026-10-07 03:04 [P1-011] start (attempt 1): Write M01 dialogue and voice requests
 - 2026-10-07 03:04 mentor message mmux74ty6 handled: Still on the system, but slower per task: P0 tasks took 5 to 20 minutes, P1 tasks 20 to 45, because the systems are bigger, the full test run now takes about 4 minutes, and your feedback added 5 tasks (art checks, night lighting, art bench). To win time back, writing and art work now run in parallel with the builder. M01 dialogue is being written right now.
+- 2026-10-07 03:05 [P1-011] done: M01.json: 28 lines in 13 dialogues plus 5 pup and Miso barks, tutorial hints in character with no key names; 33 voice requests with direction; pup voice profile added. Checked: JSON parses, every line has a voice card, no em dashes.
+- 2026-10-07 03:05 [P1-018] done: Materials table (tile size per texture, regions must use it), art_bench region and script shooting all 94 delivered images in context (319 shots in 72 s, labelled), normal maps in game. Verifier: 94/94 ids, 19 shots read at correct scale, verify --all OK, lightcheck 387 OK, leak slack limited to geometries 4.
+- 2026-10-07 03:06 [P1-005] start (attempt 1): Prefab library v1 and small-detail scatter
+- 2026-10-07 03:06 mentor message mmux77p2w handled: Normal, nothing to worry about. The one real speed-up, running art and writing in parallel with the builder, is already on: right now a builder, the art reviewer and nothing else idle. Bigger changes (cutting the per-task checks) would make us faster but let bugs like the dark scenes through, so I am keeping them.
+- 2026-10-07 03:07 mentor message mmux78pli handled: Thanks. Continuing on my own. Art results show on Needs as they come in.
+- 2026-10-07 03:10 [P1-020] added: Art bench fit fixes: shrine stone tile size and title art framing
+- 2026-10-07 03:16 mentor message mmux7k5ro handled: Got them. All 3 new textures (concrete, steel, dock planks) are being checked in the game scene now. The result shows on their cards in Needs.
+- 2026-10-07 03:19 mentor message mmux7nsc2 handled: Got the bamboo mat. It is now in the same review as the 3 redone textures.
+- 2026-10-07 03:24 [P1-021] added: Tune tile sizes for delivered dock planks and bamboo mat
+- 2026-10-07 03:25 [P1-022] added: New uploads show in game without a rebuild

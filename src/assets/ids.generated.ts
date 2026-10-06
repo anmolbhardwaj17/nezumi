@@ -2,6 +2,7 @@
 
 export const Texture_IDS = [
   'tex_asphalt_wet',
+  'tex_bamboo_mat',
   'tex_burlap_climb',
   'tex_cardboard',
   'tex_carpet_pachinko',
@@ -195,9 +196,41 @@ export const Music_IDS = [
 export type MusicId = (typeof Music_IDS)[number];
 
 export const Voice_IDS = [
-
+  'vo_M01_001',
+  'vo_M01_002',
+  'vo_M01_003',
+  'vo_M01_004',
+  'vo_M01_005',
+  'vo_M01_006',
+  'vo_M01_007',
+  'vo_M01_008',
+  'vo_M01_009',
+  'vo_M01_010',
+  'vo_M01_011',
+  'vo_M01_012',
+  'vo_M01_013',
+  'vo_M01_014',
+  'vo_M01_015',
+  'vo_M01_016',
+  'vo_M01_017',
+  'vo_M01_018',
+  'vo_M01_019',
+  'vo_M01_020',
+  'vo_M01_021',
+  'vo_M01_022',
+  'vo_M01_023',
+  'vo_M01_024',
+  'vo_M01_025',
+  'vo_M01_026',
+  'vo_M01_027',
+  'vo_M01_028',
+  'vo_bark_miso_snore',
+  'vo_bark_pup_cheese',
+  'vo_bark_pup_sleepy',
+  'vo_bark_pup_snore',
+  'vo_bark_pup_stirring',
 ] as const;
-export type VoiceId = never;
+export type VoiceId = (typeof Voice_IDS)[number];
 
 /** Placeholder hints from the requests, used when no ingested file exists for an id. */
 export const PLACEHOLDER_HINTS: Record<TextureId | ImageId, { color: string; pattern: string; scale: number }> = {
@@ -274,6 +307,7 @@ export const PLACEHOLDER_HINTS: Record<TextureId | ImageId, { color: string; pat
   portrait_tetsu: { color: '#1f2533', pattern: 'flat', scale: 1 },
   portrait_young_tetsu: { color: '#1f2533', pattern: 'flat', scale: 1 },
   tex_asphalt_wet: { color: '#1f2533', pattern: 'noise', scale: 1 },
+  tex_bamboo_mat: { color: '#b79a5a', pattern: 'planks', scale: 1 },
   tex_burlap_climb: { color: '#8a6a44', pattern: 'stripes', scale: 0.5 },
   tex_cardboard: { color: '#8a6a45', pattern: 'noise', scale: 1 },
   tex_carpet_pachinko: { color: '#5a1f33', pattern: 'noise', scale: 1 },

@@ -44,12 +44,10 @@ export class PhysicsWorld {
   }
 
   addStatics(descs: readonly ColliderDesc[]): RAPIERNS.Collider[] {
-    const { R } = this;
     const out: RAPIERNS.Collider[] = [];
     for (const d of descs) {
-      const cd = d.shape === 'box' ? R.ColliderDesc.cuboid(d.half[0], d.half[1], d.half[2]) : R.ColliderDesc.cylinder(d.halfHeight, d.radius);
-      cd.setTranslation(d.pos[0], d.pos[1], d.pos[2]);
-      if (d.shape === 'box' && d.yaw) cd.setRotation({ x: 0, y: Math.sin(d.yaw / 2), z: 0, w: Math.cos(d.yaw / 2) });
+      const cd = this.colliderDesc(d);
+      if (!cd) continue;
       cd.setCollisionGroups(interactionGroups(d.group ?? 'world'));
       cd.setFriction(d.friction ?? 0.8);
       if (d.sensor) cd.setSensor(true);
@@ -64,6 +62,30 @@ export class PhysicsWorld {
     }
     this.statics.push(...out);
     return out;
+  }
+
+  /** Rapier description for one of our shapes (null for a degenerate convex or trimesh, which is skipped). */
+  private colliderDesc(d: ColliderDesc): RAPIERNS.ColliderDesc | null {
+    const { R } = this;
+    switch (d.shape) {
+      case 'box': {
+        const cd = R.ColliderDesc.cuboid(d.half[0], d.half[1], d.half[2]);
+        cd.setTranslation(d.pos[0], d.pos[1], d.pos[2]);
+        if (d.rot) cd.setRotation({ x: d.rot[0], y: d.rot[1], z: d.rot[2], w: d.rot[3] });
+        else if (d.yaw) cd.setRotation({ x: 0, y: Math.sin(d.yaw / 2), z: 0, w: Math.cos(d.yaw / 2) });
+        return cd;
+      }
+      case 'cylinder': {
+        const cd = R.ColliderDesc.cylinder(d.halfHeight, d.radius);
+        cd.setTranslation(d.pos[0], d.pos[1], d.pos[2]);
+        if (d.rot) cd.setRotation({ x: d.rot[0], y: d.rot[1], z: d.rot[2], w: d.rot[3] });
+        return cd;
+      }
+      case 'convex':
+        return R.ColliderDesc.convexHull(new Float32Array(d.points));
+      case 'trimesh':
+        return R.ColliderDesc.trimesh(new Float32Array(d.vertices), new Uint32Array(d.indices));
+    }
   }
 
   /** Removes every static collider with this tag (a gate that drops, a door that opens). Returns how many were removed. */

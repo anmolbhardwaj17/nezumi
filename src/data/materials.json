@@ -9,6 +9,19 @@
    "normalScale": 0.3,
    "note": "fine road grit, one tile spans about a road patch"
   },
+  "tex_bamboo_mat": {
+   "tile": 0.12,
+   "roughness": 0.75,
+   "metalness": 0,
+   "wet": null,
+   "normalScale": 0.3,
+   "prop": {
+    "kind": "mat",
+    "size": [0.24, 0.01, 0.24],
+    "label": "sushi rolling mat"
+   },
+   "note": "split bamboo slats about 6 mm wide, one repeat covers a handful of slats"
+  },
   "tex_burlap_climb": {
    "tile": 0.2,
    "roughness": 1.0,

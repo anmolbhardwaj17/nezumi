@@ -1,0 +1,156 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { ColliderDesc } from '../../physics/colliders';
+import { prefabDef } from './library';
+import type { PropKit } from './propKit';
+import { placementColliders, placementMatrix, type Placement } from './placement';
+import type { PropMatId } from './propMats';
+
+export interface BatchOptions {
+  /** Square cell size (m) for culling: chunks never merge across cells, so far props still cull. Default 10. */
+  cell?: number;
+  /** A prefab with at least this many placements in one cell is instanced instead of merged. Default 4. */
+  instanceMin?: number;
+  /** Tag for the colliders of this batch (so a gate or crate set can be removed together). */
+  tag?: string;
+}
+
+export interface BatchStats {
+  placements: number;
+  /** Draw calls the batch costs per pass (shadow passes repeat the casters). */
+  meshes: number;
+  instancedMeshes: number;
+  mergedMeshes: number;
+  /** Draw calls if every part were its own mesh, which is what naive placement costs. */
+  naiveMeshes: number;
+  triangles: number;
+  colliders: number;
+}
+
+export interface BatchResult {
+  group: THREE.Group;
+  colliders: ColliderDesc[];
+  stats: BatchStats;
+  /** Frees the merged geometry this batch made (the prefab geometry belongs to the kit). */
+  dispose(): void;
+}
+
+const cellKey = (x: number, z: number, cell: number): string => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+
+function tintColors(geo: THREE.BufferGeometry, tint: THREE.Color): void {
+  const col = geo.getAttribute('color') as THREE.BufferAttribute;
+  for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * tint.r, col.getY(i) * tint.g, col.getZ(i) * tint.b);
+}
+
+/**
+ * Turns a list of placements into as few draw calls as possible. Repeated props (caps, cans, bricks) become one
+ * InstancedMesh per prefab surface, per-instance tint through instance colour; everything else is merged into one
+ * static mesh per (surface, cell), casting shadows when any member does. A region calls `place` for every prop, `build` once, and adds `group`.
+ */
+export class PropBatch {
+  private readonly items: Placement[] = [];
+  private readonly cell: number;
+  private readonly instanceMin: number;
+  private readonly tag: string | undefined;
+
+  constructor(private readonly kit: PropKit, opts: BatchOptions = {}) {
+    this.cell = opts.cell ?? 10;
+    this.instanceMin = opts.instanceMin ?? 4;
+    this.tag = opts.tag;
+  }
+
+  place(p: Placement): this {
+    prefabDef(p.id); // fail early on a typo
+    this.items.push(p);
+    return this;
+  }
+
+  placeAll(list: readonly Placement[]): this {
+    for (const p of list) this.place(p);
+    return this;
+  }
+
+  get count(): number {
+    return this.items.length;
+  }
+
+  build(): BatchResult {
+    const group = new THREE.Group();
+    group.name = 'props';
+    const geos: THREE.BufferGeometry[] = [];
+    const stats: BatchStats = { placements: this.items.length, meshes: 0, instancedMeshes: 0, mergedMeshes: 0, naiveMeshes: 0, triangles: 0, colliders: 0 };
+
+    // Group by (prefab, cell) to choose instancing, the rest by (surface, cell, shadow) for merging.
+    const byPrefabCell = new Map<string, Placement[]>();
+    for (const p of this.items) {
+      const k = `${p.id}|${cellKey(p.pos[0], p.pos[2], this.cell)}`;
+      const list = byPrefabCell.get(k) ?? [];
+      list.push(p);
+      byPrefabCell.set(k, list);
+    }
+    const merged = new Map<string, { mat: PropMatId; cast: boolean; geos: THREE.BufferGeometry[] }>();
+    const m = new THREE.Matrix4();
+    const tint = new THREE.Color();
+
+    for (const [key, list] of byPrefabCell) {
+      const first = list[0];
+      if (!first) continue;
+      const built = this.kit.prefab(first.id);
+      const cast = built.def.shadow ?? built.def.size[1] >= 0.1;
+      stats.naiveMeshes += list.length * built.geos.size;
+      stats.triangles += list.length * built.triangles;
+      if (list.length >= this.instanceMin) {
+        for (const [mat, geo] of built.geos) {
+          const mesh = new THREE.InstancedMesh(geo, this.kit.material(mat), list.length);
+          list.forEach((p, i) => {
+            mesh.setMatrixAt(i, placementMatrix(p, m));
+            mesh.setColorAt(i, tint.set(p.tint ?? 0xffffff));
+          });
+          mesh.instanceMatrix.needsUpdate = true;
+          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+          mesh.computeBoundingSphere();
+          mesh.castShadow = cast;
+          mesh.receiveShadow = true;
+          mesh.name = `${first.id}:${mat}:x${list.length}`;
+          group.add(mesh);
+          stats.instancedMeshes++;
+        }
+      } else {
+        const cellId = key.slice(key.indexOf('|') + 1);
+        for (const p of list) {
+          placementMatrix(p, m);
+          for (const [mat, geo] of built.geos) {
+            const g = geo.clone();
+            g.applyMatrix4(m);
+            if (p.tint !== undefined) tintColors(g, tint.set(p.tint));
+            const mk = `${mat}|${cellId}`;
+            const slot = merged.get(mk) ?? { mat, cast: false, geos: [] };
+            // One mesh per surface and cell: it casts if any prop in it does (small props then ground themselves too).
+            slot.cast = slot.cast || cast;
+            slot.geos.push(g);
+            merged.set(mk, slot);
+          }
+        }
+      }
+    }
+    for (const [mk, slot] of merged) {
+      const g = slot.geos.length === 1 ? (slot.geos[0] as THREE.BufferGeometry) : mergeGeometries(slot.geos, false);
+      if (!g) throw new Error(`prop merge failed for ${mk}`);
+      if (slot.geos.length > 1) slot.geos.forEach((x) => x.dispose());
+      geos.push(g);
+      const mesh = new THREE.Mesh(g, this.kit.material(slot.mat));
+      mesh.castShadow = slot.cast;
+      mesh.receiveShadow = true;
+      mesh.name = `merged:${mk}`;
+      group.add(mesh);
+      stats.mergedMeshes++;
+    }
+    stats.meshes = stats.instancedMeshes + stats.mergedMeshes;
+
+    const colliders: ColliderDesc[] = [];
+    for (const p of this.items) colliders.push(...placementColliders(p, this.tag ? { tag: this.tag } : {}));
+    stats.colliders = colliders.length;
+
+    return { group, colliders, stats, dispose: () => geos.forEach((g) => g.dispose()) };
+  }
+}

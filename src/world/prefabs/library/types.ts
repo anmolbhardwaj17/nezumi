@@ -1,0 +1,33 @@
+import type { Surface } from '../../../systems/noise';
+import type { PartBuilder, V3 } from '../parts';
+
+export type PrefabFamily = 'utility' | 'container' | 'masonry' | 'furniture' | 'trap' | 'small';
+
+/** Collider pieces in prefab space (origin on the floor, meters). Euler angles are XYZ radians. */
+export type ColliderSpec =
+  | { shape: 'box'; pos: V3; half: V3; rot?: V3 }
+  | { shape: 'cylinder'; pos: V3; halfHeight: number; radius: number; rot?: V3 }
+  | { shape: 'convex'; points: number[] }
+  | { shape: 'trimesh'; vertices: number[]; indices: number[] };
+
+export interface PrefabDef {
+  id: string;
+  label: string;
+  family: PrefabFamily;
+  /** Real size in meters [width x, height y, depth z] as measured from the built geometry (a test keeps them in step). */
+  size: V3;
+  /** Regions (regions.json ids or tests) that want it. */
+  usedBy: string[];
+  build(b: PartBuilder): void;
+  /**
+   * Solid pieces for the rat to walk on or bump into. Leave it out for things lower than the rat's 2 cm auto-step
+   * (coins, receipts, cables, caps) so they never snag; those are visual only.
+   */
+  colliders?(): ColliderSpec[];
+  /** Footstep surface of the top (default concrete). */
+  surface?: Surface;
+  /** Casts shadows (default: taller than 10 cm). Shadow passes count as draw calls, so small things stay out. */
+  shadow?: boolean;
+}
+
+export const def = (d: PrefabDef): PrefabDef => d;

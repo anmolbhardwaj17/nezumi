@@ -8,8 +8,10 @@ export interface BoxColliderDesc {
   pos: [number, number, number];
   /** Half extents. */
   half: [number, number, number];
-  /** Rotation about Y in radians (default 0). */
+  /** Rotation about Y in radians (default 0). Ignored when `rot` is set. */
   yaw?: number;
+  /** Full rotation as a quaternion [x, y, z, w] (a tilted box, a fallen crate). */
+  rot?: [number, number, number, number];
   group?: GroupName;
   sensor?: boolean;
   friction?: number;
@@ -25,6 +27,8 @@ export interface CylinderColliderDesc {
   pos: [number, number, number];
   halfHeight: number;
   radius: number;
+  /** Rotation quaternion [x, y, z, w]. The cylinder axis is local Y, so a lying pipe rotates 90 degrees about Z. */
+  rot?: [number, number, number, number];
   group?: GroupName;
   sensor?: boolean;
   friction?: number;
@@ -32,7 +36,33 @@ export interface CylinderColliderDesc {
   surface?: Surface;
 }
 
-export type ColliderDesc = BoxColliderDesc | CylinderColliderDesc;
+/** Convex hull of world space points (flat x, y, z list): buckets, bags, bowls. One solid convex piece. */
+export interface ConvexColliderDesc {
+  shape: 'convex';
+  /** World space points, flat [x0, y0, z0, x1, ...]. At least 4 non coplanar points. */
+  points: number[];
+  group?: GroupName;
+  sensor?: boolean;
+  friction?: number;
+  tag?: string;
+  surface?: Surface;
+}
+
+/** Triangle mesh of world space geometry (static only): umbrella canopy, anything hollow or concave. */
+export interface TrimeshColliderDesc {
+  shape: 'trimesh';
+  /** World space vertices, flat [x0, y0, z0, ...]. */
+  vertices: number[];
+  /** Triangle indices into the vertex list. */
+  indices: number[];
+  group?: GroupName;
+  sensor?: boolean;
+  friction?: number;
+  tag?: string;
+  surface?: Surface;
+}
+
+export type ColliderDesc = BoxColliderDesc | CylinderColliderDesc | ConvexColliderDesc | TrimeshColliderDesc;
 
 /** Box described by its min and max corners (handy for floors, steps and walls). */
 export function boxFromBounds(min: [number, number, number], max: [number, number, number], extra: Partial<BoxColliderDesc> = {}): BoxColliderDesc {

@@ -145,3 +145,21 @@ Flow: `debug.startMission(id)` (or the future den menu) calls `MissionRuntime.st
 | `harness/verify/scripts/art_bench.js` | Scenario `art_bench` (allOnly): one page load, walks the plan, writes `art_<id>_<view>.png` for every delivered id. `verify.mjs` checks every ready id has a shot (`report.artBench`). Filter with `?bench=<id prefix>` through `shoot.mjs --url`. |
 
 Debug API additions: `debug.startMission(id, {checkpoint})` works; `debug.mission(cmd, args)` with `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `equip {slot, id}`, `abandon`; `state()` gains `mission`, `missionStatus`, `objective`. `events()` lists mission events under their own type (start, objective_start, objective_complete, checkpoint, travel, cheese, complete, failed) as well as the raw `mission:event` wrapper.
+
+## Prefab library and small-detail scatter (P1-005)
+
+Props are procedural, real size in meters (the rat is about 0.2 m), origin on the floor. Decision in `decisions.md` (2026-10-07).
+
+| Path | What |
+|---|---|
+| `src/world/prefabs/parts.ts` | `PartBuilder`: `box`, `cyl`, `sphere`, `torus`, `lathe`, `tube`, `add(geometry)`, `group(xf, fn)`; each part has a surface id and a vertex colour. `build()` merges per surface with box projected UVs (meters, `materials.json` tile) and baked ground shadow. Helpers `flipped`, `flat`, `hashNoise`, `pointsOf`, `trimeshOf`, `boundsOf`. |
+| `src/world/prefabs/propMats.ts` | The 20 surfaces props are made of (`paint`, `plastic`, `metal`, `glass`, `bag`, `paper`, `glow`, and textured `rust`, `steel`, `wood`, `cardboard`, `brick`, `concrete`, `burlap`, `styrofoam`, `bamboo`, `lacquer`). Textured ones are asset ids; the table values come from `src/data/materials.json`. |
+| `src/world/prefabs/library/` | 45 prefabs in `utility.ts` (pipes, grate, cables), `containers.ts` (crates, boxes, bucket, bags, bin, pallet, drum, bricks), `furniture.ts` (shelf, stools, windblown umbrella, glue trap, cage trap, snap trap) and `small.ts` (cap, cans, bottle, chopsticks, bowl, matchbox, candle, crumpled receipt, curled receipt, coins, butt, thimble, LED beads, sushi mat, rubber band, pull tab, lighter, pachinko ball). `index.ts`: `PREFABS`, `prefabDef(id)`. Each def has measured `size`, `usedBy` regions, optional `colliders()` (box, cylinder, convex, trimesh; below 2 cm none). |
+| `src/world/prefabs/propKit.ts` | `PropKit` (one per region): materials (`SurfaceKit`), cached geometry per prefab, `object(id)` for a standalone pushable prop, `dispose()`. |
+| `src/world/prefabs/batch.ts` | `PropBatch`: `place(Placement)`, `build()` returns `{group, colliders, stats}`. 4 or more copies per cell = `InstancedMesh` per surface (tint through instance colour); the rest merge per surface and cell. Stats list meshes against the naive count. |
+| `src/world/prefabs/placement.ts` | `Placement {id, pos, yaw, rot, scale, tint}` and `placementColliders` (world space `ColliderDesc`s, any rotation). |
+| `src/world/prefabs/decals.ts` | `DecalBatch`: delivered decal art (receipt, butts, grime, rings) as instanced quads, 1.5 mm above the surface, sizes from `materials.json`. |
+| `src/world/prefabs/scatter.ts` | `scatter({seed, area, theme, y, avoid})`: pure, deterministic jittered grid; themes `street`, `alley`, `kitchen`, `drain`, `den`; `splitScatter` gives prefab placements and decal placements. |
+| `src/world/prefabs/galleryLayout.ts` | Pure layout of the gallery (three rows by size). |
+| `src/world/regions/prefab_gallery.ts` | Debug region: every prefab at real scale, ruler, rat, scatter field, colliders, DOM labels. `debug.region('overview' | 'frame' {id, view} | 'frameGroup' {row|family|ids, part, parts} | 'scatter' | 'labels' | 'info')`. Scenario `prefab_gallery` (`harness/verify/scripts/prefab_gallery.js`) takes the shots, asserts under 150 draw calls and runs a leak cycle. |
+| `src/physics/colliders.ts`, `world.ts` | `ColliderDesc` gained `rot` (quaternion) on box and cylinder, `convex` (hull of world points) and `trimesh` shapes. |

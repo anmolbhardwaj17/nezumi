@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import { prefabDef } from './library';
+import type { PrefabDef } from './library/types';
+import { PartBuilder, boundsOf, triangleCount } from './parts';
+import { SurfaceKit } from './geom';
+import { propMatDef, type PropMatId } from './propMats';
+
+/** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
+export interface BuiltPrefab {
+  def: PrefabDef;
+  geos: Map<PropMatId, THREE.BufferGeometry>;
+  bounds: THREE.Box3;
+  triangles: number;
+}
+
+/**
+ * Materials and built geometry for props, shared by every batch of a region. One kit per region: it caches each
+ * prefab's geometry and each surface's material, and releases the textures it acquired in `dispose`.
+ */
+export class PropKit {
+  readonly surfaces = new SurfaceKit();
+  private readonly mats = new Map<PropMatId, THREE.Material>();
+  private readonly built = new Map<string, BuiltPrefab>();
+
+  material(id: PropMatId): THREE.Material {
+    const hit = this.mats.get(id);
+    if (hit) return hit;
+    const d = propMatDef(id);
+    let mat: THREE.Material;
+    if (d.glow !== undefined) {
+      // Unlit: vertex colour times a gain above 1, so LEDs and flames bloom and nothing else does.
+      mat = this.surfaces.track(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(d.glow) }));
+    } else {
+      const std = this.surfaces.surface(
+        d.texture
+          ? { texture: d.texture }
+          : { roughness: d.roughness ?? 0.7, metalness: d.metalness ?? 0, wet: d.wet ? { ...d.wet } : false },
+      );
+      std.vertexColors = true;
+      mat = std;
+    }
+    mat.name = `prop_${id}`;
+    this.mats.set(id, mat);
+    return mat;
+  }
+
+  prefab(id: string): BuiltPrefab {
+    const hit = this.built.get(id);
+    if (hit) return hit;
+    const def = prefabDef(id);
+    const b = new PartBuilder();
+    def.build(b);
+    const geos = b.build();
+    const out: BuiltPrefab = { def, geos, bounds: boundsOf(geos.values()), triangles: triangleCount(geos.values()) };
+    this.built.set(id, out);
+    return out;
+  }
+
+  /** A standalone, ready to use object for one prop (a pushable can, a carried capsule): one mesh per surface. */
+  object(id: string): THREE.Group {
+    const p = this.prefab(id);
+    const g = new THREE.Group();
+    g.name = id;
+    const cast = p.def.shadow ?? p.def.size[1] >= 0.1;
+    for (const [mat, geo] of p.geos) {
+      const mesh = new THREE.Mesh(geo, this.material(mat));
+      mesh.castShadow = cast;
+      mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    return g;
+  }
+
+  dispose(): void {
+    for (const p of this.built.values()) for (const g of p.geos.values()) g.dispose();
+    this.built.clear();
+    this.mats.clear();
+    this.surfaces.dispose();
+  }
+}

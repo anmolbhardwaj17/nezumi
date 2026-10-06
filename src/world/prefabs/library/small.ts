@@ -1,0 +1,340 @@
+import * as THREE from 'three';
+import { def, type PrefabDef } from './types';
+import { flat, hashNoise, pointsOf, type V3 } from '../parts';
+
+const HALF_PI = Math.PI / 2;
+
+/**
+ * Rat scale things: everything here is between 3 mm and 25 cm. These are what the small-detail scatter drops within
+ * 2 m of the rat. Parts meant to be tinted per instance (caps, cans, coins, rubber bands) are built in near white.
+ */
+// Lathe profiles: three turns the profile so a segment going up faces outward and one going inward faces up, so a
+// shell is drawn bottom to top on the outside and top to bottom on the inside (see knowledge.md).
+const bowlOuter: Array<[number, number]> = [[0, 0], [0.034, 0], [0.037, 0.006], [0.064, 0.03], [0.082, 0.068], [0.085, 0.075], [0.082, 0.075]];
+const bowlInner: Array<[number, number]> = [[0.082, 0.075], [0.079, 0.069], [0.061, 0.036], [0.03, 0.011], [0, 0.011]];
+
+export const SMALL_PREFABS: PrefabDef[] = [
+  def({
+    id: 'bottle_cap',
+    label: 'bottle cap',
+    family: 'small',
+    size: [0.027, 0.006, 0.027],
+    usedBy: ['den', 'shotengai', 'back_alley', 'gadoshita', 'storm_drains', 'sento'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.lathe('metal', 0xe0e0e0, [[0, 0.0044], [0.0118, 0.0044], [0.0124, 0], [0.0134, 0], [0.0128, 0.0048], [0.0118, 0.0058], [0, 0.0058]], undefined, 14);
+    },
+  }),
+  def({
+    id: 'can_drink',
+    label: 'drink can',
+    family: 'small',
+    size: [0.066, 0.127, 0.066],
+    usedBy: ['shotengai', 'back_alley', 'gadoshita', 'konbini', 'storm_drains'],
+    surface: 'metal',
+    shadow: true,
+    build(b) {
+      b.cyl('metal', 0xd8d8d8, 0.03, 0.028, 0.006, { at: [0, 0.003, 0] }, 16);
+      b.cyl('metal', 0xf0f0f0, 0.0325, 0.0325, 0.108, { at: [0, 0.06, 0] }, 16);
+      b.cyl('paint', 0xf4efe2, 0.0328, 0.0328, 0.026, { at: [0, 0.062, 0] }, 16);
+      b.cyl('metal', 0xd0d0d0, 0.028, 0.0325, 0.008, { at: [0, 0.118, 0] }, 16);
+      b.cyl('metal', 0xc0c0c0, 0.0295, 0.0295, 0.004, { at: [0, 0.124, 0] }, 16);
+      b.cyl('paint', 0x6a6c72, 0.0245, 0.0245, 0.0012, { at: [0, 0.1252, 0] }, 14);
+      b.box('metal', 0xe8e8e8, [0.014, 0.0015, 0.02], { at: [0.002, 0.1268, 0] });
+    },
+    colliders: () => [{ shape: 'cylinder', pos: [0, 0.062, 0], halfHeight: 0.062, radius: 0.0325 }],
+  }),
+  def({
+    id: 'can_crushed',
+    label: 'crushed can',
+    family: 'small',
+    size: [0.133, 0.042, 0.104],
+    usedBy: ['shotengai', 'back_alley', 'storm_drains'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.cyl('metal', 0xe6e6e6, 0.03, 0.03, 0.1, { at: [0, 0.019, 0], rot: [0, 0.3, HALF_PI], scale: [0.62, 1, 1.3] }, 10);
+      b.cyl('paint', 0xd0382b, 0.0305, 0.0305, 0.03, { at: [0.005, 0.0195, 0.002], rot: [0, 0.3, HALF_PI], scale: [0.62, 1, 1.3] }, 10);
+      b.cyl('metal', 0xc8c8c8, 0.029, 0.029, 0.008, { at: [-0.052, 0.018, 0.012], rot: [0.2, 0.3, HALF_PI], scale: [0.5, 1, 1.2] }, 10);
+      b.cyl('metal', 0xc8c8c8, 0.029, 0.029, 0.008, { at: [0.054, 0.02, -0.01], rot: [-0.2, 0.3, HALF_PI], scale: [0.7, 1, 1.1] }, 10);
+    },
+    colliders: () => [{ shape: 'box', pos: [0, 0.019, 0], half: [0.052, 0.019, 0.033], rot: [0, 0.3, 0] }],
+  }),
+  def({
+    id: 'bottle_beer',
+    label: 'beer bottle',
+    family: 'small',
+    size: [0.064, 0.26, 0.066],
+    usedBy: ['gadoshita', 'back_alley', 'shotengai', 'storm_drains'],
+    surface: 'tile',
+    shadow: true,
+    build(b) {
+      b.lathe('glass', 0x4d2c12, [[0, 0], [0.03, 0], [0.0325, 0.005], [0.0325, 0.135], [0.03, 0.15], [0.018, 0.18], [0.0135, 0.2], [0.0135, 0.245], [0.0152, 0.25], [0.0152, 0.254], [0, 0.254]], undefined, 14);
+      b.cyl('paint', 0xe4d8b8, 0.0328, 0.0328, 0.07, { at: [0, 0.085, 0] }, 14);
+      b.cyl('paint', 0xb0281c, 0.033, 0.033, 0.012, { at: [0, 0.085, 0] }, 14);
+      b.cyl('paint', 0xc8b888, 0.0275, 0.0275, 0.028, { at: [0, 0.17, 0] }, 14);
+      b.cyl('metal', 0xd4d4d4, 0.0158, 0.0158, 0.007, { at: [0, 0.2565, 0] }, 12);
+    },
+    colliders: () => [
+      { shape: 'cylinder', pos: [0, 0.075, 0], halfHeight: 0.075, radius: 0.0325 },
+      { shape: 'cylinder', pos: [0, 0.205, 0], halfHeight: 0.055, radius: 0.0145 },
+    ],
+  }),
+  def({
+    id: 'chopsticks',
+    label: 'chopsticks, one in a paper sleeve',
+    family: 'small',
+    size: [0.234, 0.008, 0.03],
+    usedBy: ['ramen_kitchen', 'den', 'shotengai', 'gadoshita', 'back_alley'],
+    surface: 'wood',
+    shadow: false,
+    build(b) {
+      b.cyl('wood', 0xeedcb4, 0.0028, 0.0038, 0.23, { at: [0, 0.0038, 0], rot: [0, 0, HALF_PI] }, 4);
+      b.cyl('wood', 0xe4d2a8, 0.0028, 0.0038, 0.23, { at: [0.004, 0.0038, 0.015], rot: [0, 0.07, HALF_PI] }, 4);
+      b.box('paper', 0xe8e0d0, [0.045, 0.0016, 0.022], { at: [0.07, 0.0058, 0.0075], rot: [0, 0.04, 0] });
+      b.box('paint', 0xb0281c, [0.045, 0.0004, 0.004], { at: [0.07, 0.0067, 0.0075], rot: [0, 0.04, 0] });
+    },
+  }),
+  def({
+    id: 'bowl_ramen',
+    label: 'ramen bowl',
+    family: 'small',
+    size: [0.17, 0.075, 0.17],
+    usedBy: ['ramen_kitchen', 'gadoshita'],
+    surface: 'tile',
+    shadow: false,
+    build(b) {
+      b.lathe('lacquer', 0xc8c0b8, bowlOuter, undefined, 20);
+      b.lathe('paint', 0xe6dcc4, bowlInner, undefined, 20);
+      b.cyl('glue', 0xa86a2a, 0.071, 0.071, 0.002, { at: [0, 0.049, 0] }, 20);
+      b.cyl('paint', 0xf0eadc, 0.017, 0.017, 0.004, { at: [0.025, 0.052, 0.02] }, 12);
+      b.torus('paint', 0xd05a78, 0.007, 0.0014, { at: [0.025, 0.0545, 0.02], rot: [HALF_PI, 0, 0] }, 4, 10);
+      for (let i = 0; i < 4; i++) b.cyl('paint', 0x6a9a4a, 0.003, 0.003, 0.0016, { at: [-0.03 + i * 0.012, 0.0525, -0.025 + (i % 2) * 0.012] }, 8);
+    },
+    colliders: () => [{ shape: 'convex', points: pointsOf(new THREE.LatheGeometry(bowlOuter.map(([r, y]) => new THREE.Vector2(r, y)), 14)) }],
+  }),
+  def({
+    id: 'matchbox',
+    label: 'matchbox, drawer pulled out',
+    family: 'small',
+    size: [0.085, 0.016, 0.036],
+    usedBy: ['den', 'back_alley', 'gadoshita', 'M01'],
+    surface: 'cardboard',
+    shadow: false,
+    build(b) {
+      b.box('paint', 0xa82a1e, [0.053, 0.015, 0.036], { at: [-0.0085, 0.0075, 0] });
+      b.box('paint', 0x3a2420, [0.053, 0.0006, 0.008], { at: [-0.0085, 0.0153, 0.012] });
+      b.box('cardboard', 0xe2d4b8, [0.04, 0.011, 0.032], { at: [0.03, 0.0055, 0] });
+      for (let i = 0; i < 5; i++) {
+        const z = -0.012 + i * 0.006;
+        b.box('wood', 0xe8d4a4, [0.034, 0.0018, 0.0018], { at: [0.03, 0.0098, z] });
+        b.sphere('paint', 0xb0281c, 0.0027, { at: [0.0155, 0.0098, z] }, 6);
+      }
+    },
+  }),
+  def({
+    id: 'candle_stub',
+    label: 'candle stub, lit',
+    family: 'small',
+    size: [0.056, 0.069, 0.056],
+    usedBy: ['den', 'inari_shrine', 'kurosawa_hq'],
+    surface: 'cloth',
+    shadow: false,
+    build(b) {
+      b.cyl('wax', 0xe8dcc4, 0.026, 0.028, 0.004, { at: [0, 0.002, 0] }, 12);
+      b.cyl('wax', 0xeee2cc, 0.014, 0.016, 0.042, { at: [0, 0.025, 0] }, 12);
+      b.cyl('wax', 0xe4d8c0, 0.0155, 0.0105, 0.006, { at: [0, 0.048, 0] }, 12);
+      for (let i = 0; i < 3; i++) b.sphere('wax', 0xeee2cc, 0.004, { at: [Math.cos(i * 2.2) * 0.0155, 0.03 - i * 0.008, Math.sin(i * 2.2) * 0.0155], scale: [1, 2.4, 1] }, 6);
+      b.cyl('rubber', 0x1c1814, 0.0008, 0.0008, 0.009, { at: [0, 0.0535, 0] }, 4);
+      b.sphere('glow', 0xffb347, 0.0045, { at: [0, 0.0595, 0], scale: [1, 2.2, 1] }, 7);
+    },
+    colliders: () => [{ shape: 'cylinder', pos: [0, 0.023, 0], halfHeight: 0.023, radius: 0.016 }],
+  }),
+  def({
+    id: 'paper_ball',
+    label: 'crumpled receipt',
+    family: 'small',
+    size: [0.04, 0.032, 0.037],
+    usedBy: ['den', 'shotengai', 'back_alley', 'konbini', 'koban'],
+    surface: 'paper',
+    shadow: false,
+    build(b) {
+      const g = new THREE.IcosahedronGeometry(0.018, 1);
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const k = 1 + hashNoise(Math.round(x * 900), Math.round(y * 900), Math.round(z * 900), 7) * 0.2;
+        pos.setXYZ(i, x * k, Math.max(-0.014, y * k * 0.95) + 0.0145, z * k);
+      }
+      b.add('paper', 0xe8e0d0, flat(g));
+      b.box('paint', 0x6a655c, [0.011, 0.0004, 0.002], { at: [0.004, 0.0299, 0.002], rot: [0, 0.5, 0.2] });
+    },
+  }),
+  def({
+    id: 'paper_scrap',
+    label: 'curled receipt strip',
+    family: 'small',
+    size: [0.038, 0.019, 0.137],
+    usedBy: ['den', 'shotengai', 'back_alley', 'konbini'],
+    surface: 'paper',
+    shadow: false,
+    build(b) {
+      // Eight short slabs stepping through a gentle curl: a real strip, never a flat quad.
+      for (let i = 0; i < 8; i++) {
+        const t = i / 7;
+        const curl = Math.max(0, t - 0.55) * 1.8;
+        b.box('paper', 0xeae2d2, [0.034, 0.0008, 0.0175], { at: [Math.sin(t * 2) * 0.004, 0.0012 + curl * 0.012 + Math.max(0, t - 0.55) * 0.003, -0.0612 + t * 0.122], rot: [-curl, 0, 0.02 * Math.sin(i)] });
+      }
+      for (let i = 0; i < 5; i++) b.box('paint', 0x686258, [0.022 - (i % 2) * 0.007, 0.0004, 0.0016], { at: [-0.002, 0.0017, -0.05 + i * 0.012], rot: [0, 0, 0.02] });
+    },
+  }),
+  def({
+    id: 'coin',
+    label: 'coin',
+    family: 'small',
+    size: [0.023, 0.002, 0.023],
+    usedBy: ['shotengai', 'den', 'pachinko', 'back_alley'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.cyl('metal', 0xe6e6e6, 0.0115, 0.0115, 0.0015, { at: [0, 0.00075, 0] }, 16);
+      b.cyl('metal', 0xbcbcbc, 0.0092, 0.0092, 0.0018, { at: [0, 0.00085, 0] }, 16);
+    },
+  }),
+  def({
+    id: 'coin_stack',
+    label: 'stack of coins',
+    family: 'small',
+    size: [0.025, 0.012, 0.025],
+    usedBy: ['den', 'pachinko', 'shotengai'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      for (let i = 0; i < 7; i++) b.cyl('metal', i % 3 === 1 ? 0xd8b04a : 0xdfe3ea, 0.0115, 0.0115, 0.0015, { at: [Math.sin(i * 2.3) * 0.0012, 0.00075 + i * 0.0016, Math.cos(i * 1.7) * 0.0012] }, 14);
+    },
+  }),
+  def({
+    id: 'cigarette_butt',
+    label: 'cigarette butt',
+    family: 'small',
+    size: [0.036, 0.009, 0.01],
+    usedBy: ['shotengai', 'back_alley', 'gadoshita', 'koban', 'pachinko'],
+    surface: 'paper',
+    shadow: false,
+    build(b) {
+      b.cyl('paper', 0xc9955c, 0.0042, 0.0042, 0.016, { at: [-0.01, 0.0042, 0], rot: [0, 0, HALF_PI] }, 8);
+      b.cyl('paper', 0xe8e0d0, 0.0039, 0.0039, 0.012, { at: [0.004, 0.0042, 0], rot: [0, 0, HALF_PI] }, 8);
+      b.cyl('paper', 0x58534a, 0.004, 0.0034, 0.005, { at: [0.0125, 0.0042, 0], rot: [0, 0, HALF_PI] }, 8);
+      b.cyl('paper', 0x2c2a26, 0.0031, 0.0031, 0.0014, { at: [0.0157, 0.0042, 0], rot: [0, 0, HALF_PI] }, 8);
+    },
+  }),
+  def({
+    id: 'thimble',
+    label: 'thimble (a rat cup)',
+    family: 'small',
+    size: [0.022, 0.024, 0.022],
+    usedBy: ['den'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0055, 0.0212], [0.0078, 0.0188], [0.0085, 0.012], [0.0092, 0.0035], [0.0098, 0.001], [0.0102, 0], [0.0108, 0], [0.0098, 0.003], [0.0092, 0.012], [0.0085, 0.0205], [0.0058, 0.0236], [0, 0.024]], undefined, 14);
+      b.torus('metal', 0xb8b8c2, 0.0102, 0.0013, { at: [0, 0.0022, 0], rot: [HALF_PI, 0, 0] }, 4, 14);
+      for (let row = 0; row < 2; row++) for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + row * 0.35, y = 0.009 + row * 0.0065, r = 0.0092 - row * 0.0004;
+        b.box('metal', 0x888a92, [0.0016, 0.0016, 0.0016], { at: [Math.cos(a) * r, y, Math.sin(a) * r], rot: [0, -a, 0.6] });
+      }
+    },
+  }),
+  def({
+    id: 'led_beads',
+    label: 'LED bead string',
+    family: 'small',
+    size: [0.291, 0.01, 0.074],
+    usedBy: ['den'],
+    surface: 'cloth',
+    shadow: false,
+    build(b) {
+      const path = (): V3[] => [-0.14, -0.08, -0.02, 0.04, 0.1, 0.15].map((x, i) => [x, 0.0012, Math.sin(i * 1.4) * 0.035] as V3);
+      b.tube('rubber', 0x181a1f, path(), 0.0009, undefined, 4, 20);
+      const colors = [0xff3d8b, 0x2ee6d6, 0xffb347, 0x7dff6a];
+      const curve = new THREE.CatmullRomCurve3(path().map((p) => new THREE.Vector3(...p)));
+      for (let i = 0; i < 8; i++) {
+        const p = curve.getPoint((i + 0.5) / 8);
+        b.cyl('plastic', 0xe8e8e8, 0.0042, 0.0042, 0.003, { at: [p.x, 0.0016, p.z] }, 8);
+        b.sphere('glow', colors[i % colors.length] ?? 0xffffff, 0.0042, { at: [p.x, 0.0058, p.z] }, 6);
+      }
+    },
+  }),
+  def({
+    id: 'sushi_mat',
+    label: 'bamboo sushi mat',
+    family: 'small',
+    size: [0.24, 0.01, 0.24],
+    usedBy: ['den'],
+    surface: 'cloth',
+    shadow: false,
+    build(b) {
+      for (let i = 0; i < 24; i++) b.box('bamboo', i % 3 === 0 ? 0xe8dcb4 : 0xffffff, [0.0095, 0.006, 0.24], { at: [-0.1175 + i * 0.01, 0.003, 0], rot: [0, 0, i > 20 ? (i - 20) * 0.06 : 0] });
+      for (const x of [-0.06, 0.06]) b.box('cloth', 0xe8e0d0, [0.0035, 0.0018, 0.24], { at: [x, 0.0069, 0] });
+      b.box('cloth', 0xe8e0d0, [0.24, 0.0018, 0.0035], { at: [0, 0.0069, 0.11] });
+    },
+  }),
+  def({
+    id: 'rubber_band',
+    label: 'rubber band',
+    family: 'small',
+    size: [0.044, 0.007, 0.039],
+    usedBy: ['den', 'shotengai', 'back_alley', 'koban', 'konbini'],
+    surface: 'cloth',
+    shadow: false,
+    build(b) {
+      b.torus('rubber', 0xe0c08c, 0.02, 0.0018, { at: [0, 0.0018, 0], rot: [HALF_PI, 0, 0], scale: [1, 0.9, 1] }, 5, 20);
+      b.torus('rubber', 0xe0c08c, 0.0188, 0.0016, { at: [0.0015, 0.0044, 0.0008], rot: [HALF_PI + 0.1, 0, 0.1], scale: [0.7, 0.7, 1] }, 5, 16);
+    },
+  }),
+  def({
+    id: 'pull_tab',
+    label: 'can pull tab',
+    family: 'small',
+    size: [0.017, 0.002, 0.032],
+    usedBy: ['storm_drains', 'shotengai', 'back_alley'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.torus('metal', 0xe0e0e0, 0.0075, 0.0012, { at: [0, 0.0012, 0.0075], rot: [HALF_PI, 0, 0], scale: [1, 1, 1] }, 4, 14);
+      b.cyl('metal', 0xd6d6d6, 0.0058, 0.0058, 0.0014, { at: [0, 0.0007, -0.0105] }, 10);
+      b.box('metal', 0xd0d0d0, [0.005, 0.0014, 0.01], { at: [0, 0.0007, -0.002] });
+      b.cyl('paint', 0x40434a, 0.002, 0.002, 0.0016, { at: [0, 0.0016, -0.0105] }, 6);
+    },
+  }),
+  def({
+    id: 'lighter',
+    label: 'disposable lighter',
+    family: 'small',
+    size: [0.084, 0.02, 0.024],
+    usedBy: ['storm_drains', 'back_alley', 'gadoshita', 'M01'],
+    surface: 'tile',
+    shadow: false,
+    build(b) {
+      b.box('plastic', 0xf0f0f0, [0.058, 0.014, 0.024], { at: [-0.009, 0.007, 0] });
+      b.box('paint', 0xe8e0d0, [0.03, 0.0148, 0.012], { at: [-0.012, 0.007, 0] });
+      b.box('metal', 0xd0d0d0, [0.022, 0.014, 0.02], { at: [0.031, 0.007, 0] });
+      b.cyl('steel', 0xa8acb2, 0.0045, 0.0045, 0.008, { at: [0.0285, 0.0155, 0], rot: [HALF_PI, 0, 0] }, 8);
+      b.box('metal', 0xc4c4c4, [0.012, 0.004, 0.012], { at: [0.036, 0.016, 0] });
+      b.box('metal', 0xc4c4c4, [0.012, 0.012, 0.0015], { at: [0.04, 0.0115, 0.0105] });
+    },
+  }),
+  def({
+    id: 'steel_ball',
+    label: 'pachinko ball',
+    family: 'small',
+    size: [0.011, 0.011, 0.011],
+    usedBy: ['pachinko'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.sphere('metal', 0xdadde4, 0.0055, { at: [0, 0.0055, 0] }, 8);
+    },
+  }),
+];

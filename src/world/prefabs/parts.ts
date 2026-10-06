@@ -1,0 +1,256 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { PROP_MATS, type PropMatDef, type PropMatId } from './propMats';
+import { tileMeters } from '../../data/materials';
+
+/** Meters, [x, y, z]. Prefabs are built y up with the origin on the floor. */
+export type V3 = [number, number, number];
+
+/** Where a part sits inside its prefab. `rot` is an XYZ euler in radians. */
+export interface Xf {
+  at?: V3;
+  rot?: V3;
+  scale?: V3 | number;
+}
+
+export interface Part {
+  mat: PropMatId;
+  geo: THREE.BufferGeometry;
+}
+
+const tmpQ = new THREE.Quaternion();
+const tmpE = new THREE.Euler();
+const tmpP = new THREE.Vector3();
+const tmpS = new THREE.Vector3();
+
+export function xfMatrix(xf: Xf | undefined, out = new THREE.Matrix4()): THREE.Matrix4 {
+  const at = xf?.at ?? [0, 0, 0];
+  const rot = xf?.rot ?? [0, 0, 0];
+  const s = xf?.scale ?? 1;
+  tmpP.set(at[0], at[1], at[2]);
+  tmpQ.setFromEuler(tmpE.set(rot[0], rot[1], rot[2], 'XYZ'));
+  if (typeof s === 'number') tmpS.set(s, s, s);
+  else tmpS.set(s[0], s[1], s[2]);
+  return out.compose(tmpP, tmpQ, tmpS);
+}
+
+/** Unique vertex positions of a geometry as a flat list (for a convex hull collider). */
+export function pointsOf(geo: THREE.BufferGeometry, xf?: Xf): number[] {
+  const g = geo.clone();
+  g.applyMatrix4(xfMatrix(xf));
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const seen = new Set<string>();
+  const out: number[] = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const k = `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(x, y, z);
+  }
+  g.dispose();
+  return out;
+}
+
+/** Triangles of a geometry as a trimesh (vertices plus indices). */
+export function trimeshOf(geo: THREE.BufferGeometry, xf?: Xf): { vertices: number[]; indices: number[] } {
+  const g = geo.clone();
+  g.applyMatrix4(xfMatrix(xf));
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const vertices: number[] = [];
+  for (let i = 0; i < pos.count; i++) vertices.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+  const indices: number[] = [];
+  if (g.index) for (let i = 0; i < g.index.count; i++) indices.push(g.index.getX(i));
+  else for (let i = 0; i < pos.count; i++) indices.push(i);
+  g.dispose();
+  return { vertices, indices };
+}
+
+/**
+ * Box projected UVs in meters, one axis per triangle (so a smooth surface never stretches a texture across an axis
+ * switch). `tile` is meters per texture repeat.
+ */
+export function projectUV(geo: THREE.BufferGeometry, tile: number): void {
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  let uv = geo.getAttribute('uv') as THREE.BufferAttribute | undefined;
+  if (!uv || uv.count !== pos.count) {
+    uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+    geo.setAttribute('uv', uv);
+  }
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1);
+    c.fromBufferAttribute(pos, i + 2);
+    n.crossVectors(b.clone().sub(a), c.clone().sub(a));
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    for (let k = 0; k < 3; k++) {
+      const p = k === 0 ? a : k === 1 ? b : c;
+      if (ax >= ay && ax >= az) uv.setXY(i + k, p.z / tile, p.y / tile);
+      else if (ay >= az) uv.setXY(i + k, p.x / tile, p.z / tile);
+      else uv.setXY(i + k, p.x / tile, p.y / tile);
+    }
+  }
+  uv.needsUpdate = true;
+}
+
+/** Same surface seen from the other side (inner wall of a bowl or canopy): triangles reversed, normals negated. */
+export function flipped(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const nor = g.getAttribute('normal') as THREE.BufferAttribute;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute | undefined;
+  const swap = (a: THREE.BufferAttribute, i: number, j: number): void => {
+    for (let c = 0; c < a.itemSize; c++) {
+      const t = a.getComponent(i, c);
+      a.setComponent(i, c, a.getComponent(j, c));
+      a.setComponent(j, c, t);
+    }
+  };
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    swap(pos, i + 1, i + 2);
+    swap(nor, i + 1, i + 2);
+    if (uv) swap(uv, i + 1, i + 2);
+  }
+  for (let i = 0; i < nor.count; i++) nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i));
+  return g;
+}
+
+/** Faceted look for crumpled things (paper, bags): one normal per triangle. */
+export function flat(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Deterministic value noise in [-1, 1] from a position, so crumpled shapes are identical every run. */
+export function hashNoise(x: number, y: number, z: number, seed = 0): number {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + seed * 19.19) * 43758.5453;
+  return (s - Math.floor(s)) * 2 - 1;
+}
+
+/** Normalises a geometry to what the merger needs: non indexed, position + normal + uv + colour only. */
+function normalise(geo: THREE.BufferGeometry, color: THREE.Color): THREE.BufferGeometry {
+  let g = geo;
+  if (g.index) {
+    g = g.toNonIndexed();
+    geo.dispose();
+  }
+  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  const n = g.getAttribute('position').count;
+  if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    col[i * 3] = color.r;
+    col[i * 3 + 1] = color.g;
+    col[i * 3 + 2] = color.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+/**
+ * Collects the parts of one prefab. Every helper bakes its transform into the geometry, so a finished prefab is one
+ * merged geometry per surface (`build()`), ready to instance or to merge into a region's static batches.
+ */
+export class PartBuilder {
+  readonly parts: Part[] = [];
+
+  /** Any three geometry. `color` is a hex (sRGB) tint baked into the vertices. */
+  add(mat: PropMatId, color: number, geo: THREE.BufferGeometry, xf?: Xf): this {
+    const g = normalise(geo, new THREE.Color(color));
+    g.applyMatrix4(xfMatrix(xf));
+    // applyMatrix4 keeps normals right for non uniform scale (it uses the normal matrix).
+    this.parts.push({ mat, geo: g });
+    return this;
+  }
+
+  box(mat: PropMatId, color: number, size: V3, xf?: Xf): this {
+    return this.add(mat, color, new THREE.BoxGeometry(size[0], size[1], size[2]), xf);
+  }
+
+  /** Cylinder along local Y: `rTop`, `rBottom`, height. */
+  cyl(mat: PropMatId, color: number, rTop: number, rBottom: number, h: number, xf?: Xf, seg = 14, open = false): this {
+    return this.add(mat, color, new THREE.CylinderGeometry(rTop, rBottom, h, seg, 1, open), xf);
+  }
+
+  sphere(mat: PropMatId, color: number, r: number, xf?: Xf, seg = 12): this {
+    return this.add(mat, color, new THREE.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.7))), xf);
+  }
+
+  /** Ring in the local XY plane (rotate it flat with `rot: [PI / 2, 0, 0]`). */
+  torus(mat: PropMatId, color: number, R: number, r: number, xf?: Xf, radial = 6, tubular = 18): this {
+    return this.add(mat, color, new THREE.TorusGeometry(R, r, radial, tubular), xf);
+  }
+
+  /** Surface of revolution around local Y from (radius, y) points, bottom to top. */
+  lathe(mat: PropMatId, color: number, profile: Array<[number, number]>, xf?: Xf, seg = 16): this {
+    return this.add(mat, color, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg), xf);
+  }
+
+  /** Round tube along a smooth path through `points`. */
+  tube(mat: PropMatId, color: number, points: V3[], r: number, xf?: Xf, radial = 6, segments = 24): this {
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+    return this.add(mat, color, new THREE.TubeGeometry(curve, segments, r, radial, false), xf);
+  }
+
+  /** Applies one transform to everything added by `fn` (a tilted assembly). */
+  group(xf: Xf, fn: () => void): this {
+    const from = this.parts.length;
+    fn();
+    const m = xfMatrix(xf);
+    for (let i = from; i < this.parts.length; i++) this.parts[i]?.geo.applyMatrix4(m);
+    return this;
+  }
+
+  /** Merged geometry per surface, with ground shadow baked into the vertex colours (darker near y = 0). */
+  build(): Map<PropMatId, THREE.BufferGeometry> {
+    const bounds = new THREE.Box3();
+    for (const p of this.parts) {
+      p.geo.computeBoundingBox();
+      if (p.geo.boundingBox) bounds.union(p.geo.boundingBox);
+    }
+    const height = Math.max(0.001, bounds.max.y);
+    const reach = Math.min(0.09, height * 0.5);
+    const byMat = new Map<PropMatId, THREE.BufferGeometry[]>();
+    for (const p of this.parts) {
+      const def: PropMatDef = PROP_MATS[p.mat];
+      projectUV(p.geo, def.texture ? tileMeters(def.texture) : 1);
+      const pos = p.geo.getAttribute('position') as THREE.BufferAttribute;
+      const col = p.geo.getAttribute('color') as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const k = 0.72 + 0.28 * Math.min(1, Math.max(0, pos.getY(i) / reach));
+        col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+      }
+      const list = byMat.get(p.mat) ?? [];
+      list.push(p.geo);
+      byMat.set(p.mat, list);
+    }
+    const out = new Map<PropMatId, THREE.BufferGeometry>();
+    for (const [mat, list] of byMat) {
+      const merged = list.length === 1 ? (list[0] as THREE.BufferGeometry) : mergeGeometries(list, false);
+      if (!merged) throw new Error(`prefab part merge failed for ${mat}`);
+      if (list.length > 1) list.forEach((g) => g.dispose());
+      out.set(mat, merged);
+    }
+    return out;
+  }
+}
+
+/** Bounding box of a built prefab (all surfaces). */
+export function boundsOf(geos: Iterable<THREE.BufferGeometry>): THREE.Box3 {
+  const box = new THREE.Box3();
+  for (const g of geos) {
+    g.computeBoundingBox();
+    if (g.boundingBox) box.union(g.boundingBox);
+  }
+  return box;
+}
+
+export function triangleCount(geos: Iterable<THREE.BufferGeometry>): number {
+  let n = 0;
+  for (const g of geos) n += g.getAttribute('position').count / 3;
+  return n;
+}
