@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { QUALITY_PRESETS, readQualityLevel } from './quality';
+import { DEFAULT_VARIANT, LIGHTING_PRESETS, parseVariant, resolveLook, TIMES, WEATHERS } from './look';
+import { practicalLevel, wetState, WET_DEFAULT } from './materials';
+import { puddleShape } from './puddle';
+import { rainCounts } from './weather';
+
+describe('quality presets', () => {
+  it('scale up from low to high', () => {
+    const { low, medium, high } = QUALITY_PRESETS;
+    expect(low.post).toBe(false);
+    expect(medium.post && medium.smaa).toBe(true);
+    expect(high.planarPuddles).toBe(true);
+    expect(medium.planarPuddles).toBe(false);
+    expect(low.rainStreaks).toBeLessThan(medium.rainStreaks);
+    expect(medium.rainStreaks).toBeLessThan(high.rainStreaks);
+    expect(low.shadowMapSize).toBeLessThan(high.shadowMapSize);
+  });
+  it('reads url, then storage, then defaults to medium', () => {
+    expect(readQualityLevel('?quality=low')).toBe('low');
+    expect(readQualityLevel('?quality=bogus')).toBe('medium');
+    expect(readQualityLevel('', { getItem: () => 'high' })).toBe('high');
+    expect(readQualityLevel('?quality=low', { getItem: () => 'high' })).toBe('low');
+    expect(readQualityLevel('', { getItem: () => { throw new Error('blocked'); } })).toBe('medium');
+  });
+});
+
+describe('look resolution', () => {
+  it('parses loose input and falls back to the base', () => {
+    expect(parseVariant({ time: 'day', weather: 'nope' })).toEqual({ ...DEFAULT_VARIANT, time: 'day' });
+    expect(parseVariant(undefined)).toEqual(DEFAULT_VARIANT);
+    expect(parseVariant({ era: 'past' }, { time: 'dusk', weather: 'rain', era: 'present' })).toEqual({ time: 'dusk', weather: 'rain', era: 'past' });
+  });
+  it('has a preset for every time and a look for every combination', () => {
+    for (const t of TIMES) expect(LIGHTING_PRESETS[t]).toBeDefined();
+    for (const t of TIMES) for (const w of WEATHERS) {
+      const l = resolveLook({ time: t, weather: w, era: 'present' });
+      expect(l.lighting.fogDensity).toBeGreaterThan(0);
+      expect(l.wetness).toBeGreaterThanOrEqual(0);
+      expect(l.wetness).toBeLessThanOrEqual(1);
+    }
+  });
+  it('night is dark with neon on, day is bright with neon off', () => {
+    const n = resolveLook({ time: 'night', weather: 'clear', era: 'present' }).lighting;
+    const d = resolveLook({ time: 'day', weather: 'clear', era: 'present' }).lighting;
+    expect(n.practicals).toBe(1);
+    expect(d.practicals).toBe(0);
+    expect(d.hemiIntensity).toBeGreaterThan(n.hemiIntensity);
+    expect(d.exposure).toBeGreaterThan(n.exposure);
+    expect(d.saturation).toBeLessThan(1);
+  });
+  it('rain is wet and rainy, clear is not', () => {
+    const rain = resolveLook({ time: 'night', weather: 'rain', era: 'present' });
+    const clear = resolveLook({ time: 'night', weather: 'clear', era: 'present' });
+    expect(rain.rain).toBeGreaterThan(0);
+    expect(clear.rain).toBe(0);
+    expect(rain.wetness).toBeGreaterThan(clear.wetness);
+    expect(resolveLook({ time: 'night', weather: 'fog', era: 'present' }).lighting.fogDensity).toBeGreaterThan(clear.lighting.fogDensity * 3);
+    expect(resolveLook({ time: 'night', weather: 'storm', era: 'present' }).lightning).toBe(true);
+  });
+  it('flashback uses day light, sepia and grain regardless of time', () => {
+    const f = resolveLook({ time: 'night', weather: 'clear', era: 'past' });
+    expect(f.flashback).toBe(true);
+    expect(f.grain).toBeGreaterThan(0);
+    expect(f.lighting.practicals).toBe(0);
+    expect(f.lighting.skyHorizon).toBe(LIGHTING_PRESETS.day.skyHorizon);
+  });
+});
+
+describe('wet materials', () => {
+  it('interpolates roughness, albedo and reflection with wetness', () => {
+    const dry = wetState(WET_DEFAULT, 0);
+    const wet = wetState(WET_DEFAULT, 1);
+    expect(dry.roughness).toBeCloseTo(WET_DEFAULT.dryRoughness);
+    expect(wet.roughness).toBeCloseTo(WET_DEFAULT.wetRoughness);
+    expect(wet.colorMul).toBeLessThan(dry.colorMul);
+    expect(wet.envMapIntensity).toBeGreaterThan(dry.envMapIntensity);
+    expect(wetState(WET_DEFAULT, 5)).toEqual(wet);
+    expect(wetState(WET_DEFAULT, -1)).toEqual(dry);
+  });
+  it('practical level respects minOn and clamps', () => {
+    expect(practicalLevel({}, 0)).toBe(0);
+    expect(practicalLevel({ minOn: 0.4 }, 0)).toBe(0.4);
+    expect(practicalLevel({ minOn: 0.4 }, 2)).toBe(1);
+  });
+});
+
+describe('rain and puddles', () => {
+  it('maps amount to instance counts within capacity', () => {
+    expect(rainCounts(0, 1000, 200)).toEqual({ streaks: 0, splashes: 0 });
+    expect(rainCounts(0.5, 1000, 200)).toEqual({ streaks: 500, splashes: 100 });
+    expect(rainCounts(3, 1000, 200)).toEqual({ streaks: 1000, splashes: 200 });
+  });
+  it('builds a closed irregular puddle outline of the requested size', () => {
+    const pts = puddleShape(1, 0.5, 2).getPoints();
+    expect(pts.length).toBeGreaterThan(20);
+    const maxX = Math.max(...pts.map((p) => Math.abs(p.x)));
+    expect(maxX).toBeGreaterThan(0.8);
+    expect(maxX).toBeLessThan(1.5);
+  });
+});

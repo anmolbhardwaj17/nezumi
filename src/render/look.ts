@@ -1,0 +1,155 @@
+/**
+ * The "look": lighting preset per time of day (STYLE_BIBLE) combined with weather and era into one resolved
+ * description the render system applies. Pure data and math so vitest can cover it.
+ */
+export type TimeOfDay = 'night' | 'dusk' | 'dawn' | 'day';
+export type Weather = 'clear' | 'rain' | 'heavy_rain' | 'storm' | 'fog';
+export type Era = 'present' | 'past';
+
+export interface RegionVariant {
+  time: TimeOfDay;
+  weather: Weather;
+  era: Era;
+}
+
+export const DEFAULT_VARIANT: RegionVariant = { time: 'night', weather: 'clear', era: 'present' };
+
+export const TIMES: readonly TimeOfDay[] = ['night', 'dusk', 'dawn', 'day'];
+export const WEATHERS: readonly Weather[] = ['clear', 'rain', 'heavy_rain', 'storm', 'fog'];
+
+export const isTime = (v: unknown): v is TimeOfDay => TIMES.includes(v as TimeOfDay);
+export const isWeather = (v: unknown): v is Weather => WEATHERS.includes(v as Weather);
+
+/** Parses loose input (debug API, URL) into a full variant; unknown values fall back to the base. */
+export function parseVariant(input: Record<string, string> | undefined, base: RegionVariant = DEFAULT_VARIANT): RegionVariant {
+  const t = input?.time;
+  const w = input?.weather;
+  const e = input?.era;
+  return {
+    time: isTime(t) ? t : base.time,
+    weather: isWeather(w) ? w : base.weather,
+    era: e === 'past' || e === 'present' ? e : base.era,
+  };
+}
+
+export interface LightingPreset {
+  skyTop: number;
+  skyHorizon: number;
+  fogColor: number;
+  /** FogExp2 density per meter. */
+  fogDensity: number;
+  hemiSky: number;
+  hemiGround: number;
+  hemiIntensity: number;
+  keyColor: number;
+  keyIntensity: number;
+  /** Direction the key light comes FROM. */
+  keyElevationDeg: number;
+  keyAzimuthDeg: number;
+  exposure: number;
+  /** Intensity of the procedural neon environment map used for reflections. */
+  envIntensity: number;
+  /** Scale of practical lights and emissive signs (0 = off, 1 = full). */
+  practicals: number;
+  bloomIntensity: number;
+  bloomThreshold: number;
+  /** Vignette darkness 0..1. */
+  vignette: number;
+  /** Colour saturation after tone mapping (1 = unchanged). */
+  saturation: number;
+}
+
+export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
+  night: {
+    skyTop: 0x05070b, skyHorizon: 0x151d2e, fogColor: 0x0d1320, fogDensity: 0.075,
+    hemiSky: 0x2a3552, hemiGround: 0x0b0e14, hemiIntensity: 0.8,
+    keyColor: 0x6f86b8, keyIntensity: 0.55, keyElevationDeg: 48, keyAzimuthDeg: 50,
+    exposure: 0.95, envIntensity: 0.9, practicals: 1,
+    bloomIntensity: 0.85, bloomThreshold: 0.85, vignette: 0.55, saturation: 1.05,
+  },
+  dusk: {
+    skyTop: 0x1a1a3a, skyHorizon: 0xd9602f, fogColor: 0x3a2638, fogDensity: 0.05,
+    hemiSky: 0x8a6ab0, hemiGround: 0x2a1f2c, hemiIntensity: 1.3,
+    keyColor: 0xff8a4a, keyIntensity: 3.2, keyElevationDeg: 18, keyAzimuthDeg: 40,
+    exposure: 1.0, envIntensity: 0.9, practicals: 0.7,
+    bloomIntensity: 0.7, bloomThreshold: 0.85, vignette: 0.45, saturation: 1.05,
+  },
+  dawn: {
+    skyTop: 0x1f2d47, skyHorizon: 0xb8c4d0, fogColor: 0x7d8da3, fogDensity: 0.07,
+    hemiSky: 0x7f95b8, hemiGround: 0x2c3340, hemiIntensity: 1.0,
+    keyColor: 0xffc58a, keyIntensity: 1.8, keyElevationDeg: 10, keyAzimuthDeg: 60,
+    exposure: 1.0, envIntensity: 0.7, practicals: 0.25,
+    bloomIntensity: 0.5, bloomThreshold: 0.9, vignette: 0.4, saturation: 0.9,
+  },
+  day: {
+    skyTop: 0xa5b0ba, skyHorizon: 0xb9c3cc, fogColor: 0xb4bec8, fogDensity: 0.03,
+    hemiSky: 0xc5ced6, hemiGround: 0x6a6f76, hemiIntensity: 2.9,
+    keyColor: 0xe9eef2, keyIntensity: 2.4, keyElevationDeg: 60, keyAzimuthDeg: 35,
+    exposure: 1.4, envIntensity: 0.25, practicals: 0,
+    bloomIntensity: 0.18, bloomThreshold: 1.1, vignette: 0.28, saturation: 0.72,
+  },
+};
+
+export interface WeatherPreset {
+  /** 0 = no rain; 1 = full rain; above 1 = heavy (more streaks, slanted). */
+  rain: number;
+  wetness: number;
+  fogMul: number;
+  /** Wind strength 0..1 (rain slant, cloth sway). */
+  wind: number;
+  lightning: boolean;
+}
+
+export const WEATHER_PRESETS: Record<Weather, WeatherPreset> = {
+  clear: { rain: 0, wetness: 0.35, fogMul: 1, wind: 0.1, lightning: false },
+  rain: { rain: 0.6, wetness: 1, fogMul: 1.2, wind: 0.25, lightning: false },
+  heavy_rain: { rain: 1, wetness: 1, fogMul: 1.5, wind: 0.5, lightning: false },
+  storm: { rain: 1, wetness: 1, fogMul: 1.7, wind: 0.9, lightning: true },
+  fog: { rain: 0, wetness: 0.7, fogMul: 4.5, wind: 0.05, lightning: false },
+};
+
+export interface ResolvedLook {
+  variant: RegionVariant;
+  lighting: LightingPreset;
+  wetness: number;
+  rain: number;
+  wind: number;
+  lightning: boolean;
+  /** Flashback grade: sepia LUT, grain, gate weave. */
+  flashback: boolean;
+  grain: number;
+}
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** Combines time, weather and era. Flashback (era past) always uses the day light with a sepia grade. */
+export function resolveLook(variant: RegionVariant): ResolvedLook {
+  const flashback = variant.era === 'past';
+  const baseTime: TimeOfDay = flashback ? 'day' : variant.time;
+  const l = { ...LIGHTING_PRESETS[baseTime] };
+  const w = WEATHER_PRESETS[variant.weather];
+  l.fogDensity *= w.fogMul;
+  if (variant.weather !== 'clear' && variant.weather !== 'fog') {
+    // Rain darkens the sky and flattens the key light.
+    const k = variant.weather === 'rain' ? 0.8 : 0.65;
+    l.keyIntensity *= k;
+    l.hemiIntensity *= lerp(1, 0.9, w.rain);
+  }
+  if (variant.weather === 'fog') l.keyIntensity *= 0.6;
+  if (flashback) {
+    l.bloomIntensity = 0.3;
+    l.vignette = 0.7;
+    l.practicals = 0;
+    l.exposure = 1.7;
+  }
+  return {
+    variant,
+    lighting: l,
+    wetness: flashback ? Math.min(w.wetness, 0.3) : w.wetness * (baseTime === 'day' ? 0.75 : 1),
+    rain: w.rain,
+    wind: w.wind,
+    lightning: w.lightning,
+    flashback,
+    grain: flashback ? 0.22 : 0,
+  };
+}

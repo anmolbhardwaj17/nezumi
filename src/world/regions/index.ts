@@ -1,0 +1,11 @@
+import type { RegionModule } from '../region';
+
+/**
+ * Region registry. Each region is a dynamic import so it ships as its own chunk. The full region system (streaming,
+ * colliders, nav) is P1-006; this map is the seam it will grow from.
+ */
+export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
+  test_street: () => import('./test_street').then((m) => m.testStreet),
+};
+
+export const knownRegionIds = (): string[] => Object.keys(REGION_LOADERS);

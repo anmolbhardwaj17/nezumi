@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T12:56:41.002Z",
+  "updated": "2026-10-06T13:15:13.630Z",
   "phases": [
     {
       "id": "P0",
@@ -240,7 +240,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
@@ -253,7 +253,10 @@
         "debug.input goes through the same path as real devices (verifier reads the code)",
         "zero console errors in verify --quick"
       ],
-      "started": "2026-10-06T12:51:19.225Z"
+      "started": "2026-10-06T12:51:19.225Z",
+      "done": "2026-10-06T12:58:18.315Z",
+      "summary": "Action layer in src/core/input: keyboard/mouse, standard gamepad, injected device, rebinding model, pointer lock, ?debug=1 overlay; title uses ui_* actions. Verifier: 50 tests pass, code read confirms debug.input shares the same poll/resolve path, verify --quick 0 errors, overlay shots read.",
+      "commit": "136584e"
     },
     {
       "id": "P0-006",
@@ -262,8 +265,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -275,7 +278,8 @@
         "shoot.mjs screenshots of test_street at night+rain, day and flashback each match STYLE_BIBLE (verifier)",
         "perf probe recorded in the report",
         "rain on and off without errors"
-      ]
+      ],
+      "started": "2026-10-06T12:58:21.097Z"
     },
     {
       "id": "P0-007",
@@ -286,7 +290,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-006: neon sign and vending machine in test_street are textless shapes; use them as first signage targets."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P0-006"
@@ -370,7 +376,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P0-005: camera consumes 'look' (accumulated rate, cleared at endStep) via InputManager. Real pointer lock only checked no-throw headless."
+        "From P0-005: camera consumes 'look' (accumulated rate, cleared at endStep) via InputManager. Real pointer lock only checked no-throw headless.",
+        "From P0-006: shadow box should follow the player (rat scale, about 5 m box)."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -415,7 +422,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-006: merge static clutter/prop meshes. test_street is 200 draw calls on medium, 275 on high (budget 250)."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
       "desc": "40 procedural props at real scale seen from rat height: pipes, crates, bottle caps, cans, chopsticks, matchboxes, candle stubs, receipts, coins, cardboard, trash bags, buckets, shelves, cables, bricks, drain grates, sushi mat, thimbles, LED beads, glue trap, cage trap, umbrella, stool, etc. All materials by asset id with placeholders. Instancing helpers. Seeded small-detail scatter utility (the 'small things matter' rule). A prefab_gallery debug region.",
@@ -455,7 +464,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-006: era-aware props needed (hide modern items like the vending machine in flashback/past)."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-005",
@@ -479,7 +490,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet."
+        "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet.",
+        "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists)."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -520,7 +532,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P0-005: state().input may omit injected 'look' between frames (accumulating axis cleared at endStep). Fix if the autopilot needs to read it."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-004",
@@ -594,7 +608,10 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also from P0-005 verifier: shoot.mjs --input should accept true/false values (now Number() gives NaN).",
+        "From P0-006: allow a per-scenario quality param in verify scenarios (verify runs medium only)."
+      ],
       "created": "2026-10-06T12:51:16.681Z"
     }
   ]

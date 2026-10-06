@@ -13,3 +13,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:21 [P0-004] done: AssetRegistry with manifest lookup, ref-counted textures, audio URL lookup; palette-graded procedural placeholders (6 patterns); assets:sync emits id unions plus hints. Verifier: sync stable, 29 tests pass incl. every texture id from assets.json, verify --quick OK, test_scene shots read and on-palette.
 - 2026-10-06 18:21 [P0-009] added: shoot.mjs: --keys and --camera work together
 - 2026-10-06 18:21 [P0-005] start (attempt 1): Input action layer
+- 2026-10-06 18:28 [P0-005] done: Action layer in src/core/input: keyboard/mouse, standard gamepad, injected device, rebinding model, pointer lock, ?debug=1 overlay; title uses ui_* actions. Verifier: 50 tests pass, code read confirms debug.input shares the same poll/resolve path, verify --quick 0 errors, overlay shots read.
+- 2026-10-06 18:28 [P0-006] start (attempt 1): Render baseline: lighting presets, post stack, rain, quality

@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import type { LightingPreset } from './look';
+
+const SKY_VERT = 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }';
+const SKY_FRAG = 'varying vec3 vDir; uniform vec3 top; uniform vec3 horizon; void main(){ float t = smoothstep(-0.05, 0.6, vDir.y); gl_FragColor = vec4(mix(horizon, top, t), 1.0); }';
+
+export interface ShadowBounds {
+  center: THREE.Vector3;
+  /** Half size of the key light shadow box in meters (keep it tight: the world is rat scale). */
+  halfSize: number;
+}
+
+/**
+ * Per-scene lighting: hemisphere fill, key directional (moon or sun, the only default shadow caster), sky dome and
+ * exponential fog. `apply` re-targets all of it to a LightingPreset, so changing time of day is one call.
+ */
+export class LightingRig {
+  readonly hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+  readonly key = new THREE.DirectionalLight(0xffffff, 1);
+  readonly fog = new THREE.FogExp2(0x000000, 0.05);
+  private readonly sky: THREE.Mesh;
+  private readonly skyUniforms = { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } };
+  private bounds: ShadowBounds = { center: new THREE.Vector3(), halfSize: 5 };
+
+  constructor(readonly scene: THREE.Scene, shadowMapSize: number) {
+    this.hemi.name = 'rig:hemi';
+    this.key.name = 'rig:key';
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    this.key.shadow.bias = -0.0006;
+    this.key.shadow.normalBias = 0.012;
+    this.key.shadow.radius = 3;
+    this.sky = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 12),
+      new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG }),
+    );
+    this.sky.name = 'rig:sky';
+    this.sky.frustumCulled = false;
+    this.sky.renderOrder = -10;
+    this.sky.scale.setScalar(40);
+    scene.add(this.hemi, this.key, this.key.target, this.sky);
+    scene.fog = this.fog;
+    this.setShadowBounds(this.bounds);
+  }
+
+  setShadowBounds(b: ShadowBounds): void {
+    this.bounds = b;
+    const c = this.key.shadow.camera;
+    c.left = -b.halfSize;
+    c.right = b.halfSize;
+    c.top = b.halfSize;
+    c.bottom = -b.halfSize;
+    c.near = 0.5;
+    c.far = b.halfSize * 6;
+    c.updateProjectionMatrix();
+    this.key.target.position.copy(b.center);
+    this.key.target.updateMatrixWorld();
+  }
+
+  apply(p: LightingPreset, shadowsEnabled = true): void {
+    this.hemi.color.setHex(p.hemiSky);
+    this.hemi.groundColor.setHex(p.hemiGround);
+    this.hemi.intensity = p.hemiIntensity;
+    this.key.color.setHex(p.keyColor);
+    this.key.intensity = p.keyIntensity;
+    this.key.castShadow = shadowsEnabled;
+    const el = THREE.MathUtils.degToRad(p.keyElevationDeg);
+    const az = THREE.MathUtils.degToRad(p.keyAzimuthDeg);
+    const d = this.bounds.halfSize * 3;
+    this.key.position.set(
+      this.bounds.center.x + Math.sin(az) * Math.cos(el) * d,
+      this.bounds.center.y + Math.sin(el) * d,
+      this.bounds.center.z + Math.cos(az) * Math.cos(el) * d,
+    );
+    this.fog.color.setHex(p.fogColor);
+    this.fog.density = p.fogDensity;
+    this.skyUniforms.top.value.setHex(p.skyTop);
+    this.skyUniforms.horizon.value.setHex(p.skyHorizon);
+  }
+
+  /** Keeps the sky dome centred on the camera so it never parallaxes. */
+  follow(camera: THREE.Camera): void {
+    camera.getWorldPosition(this.sky.position);
+  }
+
+  dispose(): void {
+    this.scene.remove(this.hemi, this.key, this.key.target, this.sky);
+    this.key.shadow.map?.dispose();
+    this.sky.geometry.dispose();
+    (this.sky.material as THREE.Material).dispose();
+    this.scene.fog = null;
+  }
+}

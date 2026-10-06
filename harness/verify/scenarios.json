@@ -1,7 +1,189 @@
 {
-  "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}. Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick.",
-  "scenarios": [
-    {"name": "title", "steps": [{"wait": 1000}, {"shot": "title"}]},
-    {"name": "test_scene", "perf": true, "steps": [{"wait": 600}, {"key": "Enter"}, {"waitFor": "window.__nezumi.debug.state().scene === 'test'", "timeout": 10000}, {"wait": 1500}, {"shot": "test_scene"}]}
-  ]
+ "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}. Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick.",
+ "scenarios": [
+  {
+   "name": "title",
+   "steps": [
+    {
+     "wait": 1000
+    },
+    {
+     "shot": "title"
+    }
+   ]
+  },
+  {
+   "name": "test_scene",
+   "perf": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "key": "Enter"
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().scene === 'test'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_scene"
+    }
+   ]
+  },
+  {
+   "name": "test_street_night_rain",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_street_night_rain"
+    }
+   ],
+   "perf": true
+  },
+  {
+   "name": "test_street_day",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_street_day"
+    }
+   ]
+  },
+  {
+   "name": "test_street_flashback",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "day",
+       "weather": "clear",
+       "era": "past"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_street_flashback"
+    }
+   ]
+  },
+  {
+   "name": "test_street_rain_toggle",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "call": "setWeather",
+     "args": [
+      "rain"
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "call": "setWeather",
+     "args": [
+      "clear"
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "call": "setWeather",
+     "args": [
+      "storm"
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "call": "setWeather",
+     "args": [
+      "clear"
+     ]
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_street_rain_toggle"
+    }
+   ]
+  }
+ ]
 }

@@ -6,7 +6,10 @@ import { frameStats, installDebugApi } from './debug/api';
 import { createInputOverlay, type InputOverlay } from './debug/inputOverlay';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
-import { buildTestScene } from './world/testScene';
+import { readQualityLevel } from './render/quality';
+import { RenderSystem } from './render/renderSystem';
+import { RegionRuntime } from './world/regionRuntime';
+import { buildTestScene, type TestScene } from './world/testScene';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -19,17 +22,28 @@ async function boot(): Promise<void> {
   game.addLateSystem(() => input.endStep());
   attachPointerLock(gameRoot, () => game.scene === 'test');
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  gameRoot.appendChild(renderer.domElement);
+  let storage: Storage | undefined;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = undefined;
+  }
+  const render = new RenderSystem(gameRoot, readQualityLevel(location.search, storage));
+  const renderer = render.renderer;
+  render.setSize(window.innerWidth, window.innerHeight);
 
   await assets.init(import.meta.env.BASE_URL);
-  const world = buildTestScene(window.innerWidth / window.innerHeight);
+  let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
+  render.setScene(world.scene, world.camera, null);
+  const regions = new RegionRuntime(
+    render,
+    () => window.innerWidth / window.innerHeight,
+    (w) => {
+      world = w;
+    },
+  );
   window.addEventListener('resize', () => {
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    render.setSize(window.innerWidth, window.innerHeight);
     world.resize(window.innerWidth, window.innerHeight);
   });
 
@@ -50,7 +64,7 @@ async function boot(): Promise<void> {
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
-    renderer.render(world.scene, world.camera);
+    render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
   });
 
   await loadUiFonts();
@@ -70,6 +84,16 @@ async function boot(): Promise<void> {
     const api = installDebugApi(
       {
         renderer,
+        getRegion: () => regions.regionId,
+        loadRegion: async (id, variant) => {
+          startGame();
+          await regions.load(id, variant);
+          world.resize(window.innerWidth, window.innerHeight);
+        },
+        setTime: (t) => regions.setTime(t),
+        setWeather: (w) => regions.setWeather(w),
+        setNamedCamera: (name) => regions.setPose(name),
+        cameraPoses: () => regions.poses(),
         getScene: () => game.scene,
         setTimeScale: (n) => game.setTimeScale(n),
         setCamera: (pose) => {

@@ -1,0 +1,230 @@
+import * as THREE from 'three';
+
+/** Instance counts for a rain amount (0..1+). Pure so it can be tested. */
+export function rainCounts(amount: number, capStreaks: number, capSplashes: number): { streaks: number; splashes: number } {
+  const a = Math.max(0, amount);
+  return {
+    streaks: Math.min(capStreaks, Math.round(capStreaks * Math.min(1, a))),
+    splashes: Math.min(capSplashes, Math.round(capSplashes * Math.min(1, a))),
+  };
+}
+
+const STREAK_VERT = /* glsl */ `
+  attribute vec4 aSeed;          // x,z in 0..1, y start phase, w speed jitter
+  uniform float uTime;
+  uniform vec3 uCenter;          // camera position
+  uniform vec3 uVolume;          // box size (x, height, z)
+  uniform vec2 uWind;            // horizontal slant per meter of fall
+  uniform float uLen;
+  uniform float uWidth;
+  varying vec2 vUv;
+  varying float vFade;
+  void main() {
+    float speed = 7.0 + aSeed.w * 3.0;
+    float y = mod(aSeed.y * uVolume.y - uTime * speed, uVolume.y);
+    vec2 xz = (aSeed.xz) * uVolume.xz;
+    xz = mod(xz - uCenter.xz + uVolume.xz * 0.5, uVolume.xz) - uVolume.xz * 0.5 + uCenter.xz;
+    xz += uWind * (uVolume.y - y);
+    vec3 base = vec3(xz.x, y, xz.y);
+    vec3 dir = normalize(vec3(uWind.x * 0.5, -1.0, uWind.y * 0.5));
+    vec3 toCam = normalize(cameraPosition - base);
+    vec3 right = normalize(cross(dir, toCam));
+    vec3 pos = base + dir * (position.y * uLen) + right * (position.x * uWidth);
+    vUv = uv;
+    float d = distance(base, uCenter);
+    vFade = smoothstep(uVolume.x * 0.5, uVolume.x * 0.15, d) * smoothstep(0.0, 0.15, y) * smoothstep(0.25, 0.9, d);
+    gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const STREAK_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uAlpha;
+  varying vec2 vUv;
+  varying float vFade;
+  void main() {
+    float along = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.55, vUv.y);
+    float across = 1.0 - abs(vUv.x - 0.5) * 2.0;
+    float a = along * across * vFade * uAlpha;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(uColor, a);
+  }
+`;
+
+const SPLASH_VERT = /* glsl */ `
+  attribute vec4 aSeed;          // x,z in 0..1, phase, rate jitter
+  uniform float uTime;
+  uniform vec3 uCenter;
+  uniform vec2 uArea;
+  uniform float uGroundY;
+  varying vec2 vUv;
+  varying float vLife;
+  varying float vFade;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    float t = uTime * (1.6 + aSeed.w * 0.8) + aSeed.z * 10.0;
+    float cycle = floor(t);
+    float life = fract(t);
+    vec2 jitter = vec2(hash(aSeed.xz + cycle), hash(aSeed.zx + cycle * 1.7));
+    vec2 xz = (aSeed.xz + jitter) * uArea;
+    xz = mod(xz - uCenter.xz + uArea * 0.5, uArea) - uArea * 0.5 + uCenter.xz;
+    float r = mix(0.012, 0.075, life);
+    vec3 pos = vec3(xz.x + position.x * r * 2.0, uGroundY + 0.004, xz.y + position.y * r * 2.0);
+    vUv = uv;
+    vLife = life;
+    vFade = smoothstep(uArea.x * 0.5, uArea.x * 0.2, distance(xz, uCenter.xz));
+    gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const SPLASH_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uAlpha;
+  varying vec2 vUv;
+  varying float vLife;
+  varying float vFade;
+  void main() {
+    float d = length(vUv - 0.5) * 2.0;
+    float ring = smoothstep(0.55, 0.8, d) * smoothstep(1.0, 0.82, d);
+    float a = ring * (1.0 - vLife) * vFade * uAlpha;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(uColor, a);
+  }
+`;
+
+function instancedFrom(base: THREE.BufferGeometry): THREE.InstancedBufferGeometry {
+  const g = new THREE.InstancedBufferGeometry();
+  const pos = base.getAttribute('position');
+  const uv = base.getAttribute('uv');
+  const idx = base.getIndex();
+  g.setAttribute('position', pos);
+  g.setAttribute('uv', uv);
+  if (idx) g.setIndex(idx);
+  return g;
+}
+
+function seeds(count: number, seed: number): Float32Array {
+  // Small deterministic generator (mulberry32) so rain layout is stable between runs.
+  let s = seed >>> 0;
+  const rnd = (): number => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = new Float32Array(count * 4);
+  for (let i = 0; i < out.length; i++) out[i] = rnd();
+  return out;
+}
+
+/**
+ * Instanced rain: billboard streaks falling through a box around the camera plus ring splashes on the ground.
+ * All motion is in the vertex shader (no per-frame CPU work except uniforms), so thousands cost one draw call each.
+ */
+export class RainFx {
+  readonly group = new THREE.Group();
+  private readonly streaks: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  private readonly splashes: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  private readonly streakMat: THREE.ShaderMaterial;
+  private readonly splashMat: THREE.ShaderMaterial;
+  private amount = 0;
+  private readonly capStreaks: number;
+  private readonly capSplashes: number;
+
+  constructor(capStreaks: number, capSplashes: number, groundY = 0) {
+    this.capStreaks = capStreaks;
+    this.capSplashes = capSplashes;
+    this.group.name = 'rain';
+    this.group.visible = false;
+
+    const quad = new THREE.PlaneGeometry(1, 1);
+    quad.translate(0, -0.5, 0); // origin at the head; the streak trails behind (toward +dir with position.y in -1..0)
+    const sg = instancedFrom(quad);
+    sg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds(capStreaks, 1337), 4));
+    this.streakMat = new THREE.ShaderMaterial({
+      vertexShader: STREAK_VERT,
+      fragmentShader: STREAK_FRAG,
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uCenter: { value: new THREE.Vector3() },
+        uVolume: { value: new THREE.Vector3(7, 3.2, 7) },
+        uWind: { value: new THREE.Vector2(0.05, 0.02) },
+        uLen: { value: 0.32 },
+        uWidth: { value: 0.0042 },
+        uColor: { value: new THREE.Color(0xb9d6ea) },
+        uAlpha: { value: 0.42 },
+      },
+    });
+    this.streaks = new THREE.Mesh(sg, this.streakMat);
+    this.streaks.frustumCulled = false;
+    this.streaks.renderOrder = 10;
+
+    const flat = new THREE.PlaneGeometry(1, 1);
+    flat.rotateX(-Math.PI / 2);
+    const pg = instancedFrom(flat);
+    pg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds(capSplashes, 4242), 4));
+    this.splashMat = new THREE.ShaderMaterial({
+      vertexShader: SPLASH_VERT,
+      fragmentShader: SPLASH_FRAG,
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uCenter: { value: new THREE.Vector3() },
+        uArea: { value: new THREE.Vector2(5, 5) },
+        uGroundY: { value: groundY },
+        uColor: { value: new THREE.Color(0xcfe4f2) },
+        uAlpha: { value: 0.55 },
+      },
+    });
+    this.splashes = new THREE.Mesh(pg, this.splashMat);
+    this.splashes.frustumCulled = false;
+    this.splashes.renderOrder = 9;
+
+    this.group.add(this.streaks, this.splashes);
+  }
+
+  /** 0 = off. 1 = full rain. Above 1 is clamped to full (heavier weather also slants more via wind). */
+  setAmount(amount: number): void {
+    this.amount = amount;
+    const c = rainCounts(amount, this.capStreaks, this.capSplashes);
+    this.streaks.geometry.instanceCount = c.streaks;
+    this.splashes.geometry.instanceCount = c.splashes;
+    this.group.visible = c.streaks > 0;
+  }
+
+  get active(): boolean {
+    return this.amount > 0;
+  }
+
+  /** Wind 0..1 slants the streaks. Tint follows the scene so day rain is grey and night rain is cool. */
+  setWind(wind: number, tint: THREE.ColorRepresentation, alpha: number): void {
+    (this.streakMat.uniforms.uWind?.value as THREE.Vector2).set(wind * 0.45, wind * 0.12);
+    (this.streakMat.uniforms.uColor?.value as THREE.Color).set(tint);
+    (this.splashMat.uniforms.uColor?.value as THREE.Color).set(tint);
+    if (this.streakMat.uniforms.uAlpha) this.streakMat.uniforms.uAlpha.value = alpha;
+  }
+
+  setGroundY(y: number): void {
+    if (this.splashMat.uniforms.uGroundY) this.splashMat.uniforms.uGroundY.value = y;
+  }
+
+  update(timeSec: number, camera: THREE.Camera): void {
+    if (!this.group.visible) return;
+    const center = this.streakMat.uniforms.uCenter?.value as THREE.Vector3;
+    camera.getWorldPosition(center);
+    (this.splashMat.uniforms.uCenter?.value as THREE.Vector3).copy(center);
+    if (this.streakMat.uniforms.uTime) this.streakMat.uniforms.uTime.value = timeSec;
+    if (this.splashMat.uniforms.uTime) this.splashMat.uniforms.uTime.value = timeSec;
+  }
+
+  dispose(): void {
+    this.streaks.geometry.dispose();
+    this.splashes.geometry.dispose();
+    this.streakMat.dispose();
+    this.splashMat.dispose();
+  }
+}

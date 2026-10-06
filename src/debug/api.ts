@@ -8,6 +8,13 @@ import type * as THREE from 'three';
 export interface DebugHost {
   renderer: THREE.WebGLRenderer;
   getScene(): string;
+  getRegion(): string | undefined;
+  loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
+  setTime(time: string): void;
+  setWeather(weather: string): void;
+  /** Applies a named region camera pose; false if unknown. */
+  setNamedCamera(name: string): boolean;
+  cameraPoses(): string[];
   setTimeScale(n: number): void;
   setCamera(pose: { pos: [number, number, number]; target: [number, number, number] }): void;
   setHudVisible(v: boolean): void;
@@ -92,13 +99,16 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
     ready: false,
     version,
     debug: {
-      state: () => ({ scene: host.getScene(), fps: Math.round(frameStats.fps), input: host.activeActions() }),
+      state: () => ({ scene: host.getScene(), region: host.getRegion(), fps: Math.round(frameStats.fps), input: host.activeActions() }),
       setCamera: (pose) => {
-        if (typeof pose === 'string') return; // named poses arrive with regions
+        if (typeof pose === 'string') {
+          if (!host.setNamedCamera(pose)) throw new Error(`unknown camera pose: ${pose}`);
+          return;
+        }
         host.setCamera(pose);
       },
-      setTime: () => undefined,
-      setWeather: () => undefined,
+      setTime: (t) => host.setTime(t),
+      setWeather: (w) => host.setWeather(w),
       timeScale: (n) => host.setTimeScale(n),
       perf: (ms) =>
         new Promise((resolve) => {
@@ -123,9 +133,9 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       events: () => log.map((e) => ({ ...e })),
       hud: (v) => host.setHudVisible(v),
       input: (action, value) => host.injectInput(action, value),
-      screenshotPoses: () => [],
+      screenshotPoses: () => host.cameraPoses(),
       startMission: (id) => notYet(`startMission(${id})`),
-      loadRegion: (id) => notYet(`loadRegion(${id})`),
+      loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: (id) => notYet(`autopilot(${id})`),
     },
   };

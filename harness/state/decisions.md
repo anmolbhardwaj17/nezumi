@@ -32,3 +32,6 @@ sync-ids now emits `PLACEHOLDER_HINTS` per image id, so the registry needs no ru
 ## 2026-10-06: Input is source frames resolved through bindings; debug.input is just another device
 Devices publish flat `SourceId -> number` frames (`key:KeyW`, `pad:b0`, `act:jump`); pure `bindings.ts` resolves actions, so rebinding and tests need no DOM. The injected device publishes `act:*` sources and every action carries an always-on injected binding, so the autopilot uses the same resolution as players. Polling is per render frame with latched edges cleared by a late fixed-step system (`Game.addLateSystem`), so fixed steps neither miss nor repeat an edge and the pause key works while the sim is paused.
 
+## 2026-10-06: Render baseline is pmndrs postprocessing with threshold bloom, one rig per region scene
+Selective bloom is done by luminance threshold (emissive intensity above 1) instead of a selection layer: cheaper, no second render, and signs are the only things that exceed the threshold. Time, weather and era resolve to one `ResolvedLook` (`render/look.ts`, pure and tested) that `RenderSystem` applies to the lighting rig, rain, wetness, practicals and post. Hero puddles use a planar Reflector on high only; other presets use a near-mirror material on a neon PMREM environment. Wetness is driven per material by `makeWettable`, never by cloning materials per weather.
+

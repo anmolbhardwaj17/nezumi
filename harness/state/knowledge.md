@@ -21,4 +21,10 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Gameplay reads actions via `InputManager` (`down/pressed/released/axis`), never raw keys; `pressed` and accumulated `look` persist until `endStep()` (late system), so read them in fixed steps. Use `onPress` for UI and pause (fires in `poll`, works while paused).
 - `debug.input(action, value)` values are held until released; a set-then-release between frames still registers one press (SourceLatch). `look` injected is a rate in rad/s. Axis conventions: move.y +1 forward, look.y +1 down.
 - Headless Chromium denies pointer lock silently; `attachPointerLock` swallows it. Mouse look only counts while `document.pointerLockElement` is set.
+- Render: three only tone maps when drawing to the screen, so the post path needs `ToneMappingEffect` (ACES) while the low preset uses `renderer.toneMapping`; `renderer.info.autoReset` is false and `RenderSystem.render` resets it so multi-pass frames report real draw calls.
+- Render: `material.envMapIntensity` is ignored for `scene.environment`; wettable and metallic materials get `envMap` assigned explicitly by `setWetness`.
+- Render: pmndrs `Reflector` assumes a plane in local XY with normal +Z; rotate the mesh by -90 degrees on X and bake any yaw into the geometry (setting `rotation.y` afterwards tilts the plane).
+- Render: bloom is luminance threshold based (emissive intensity above about 1 blooms); give signs `emissiveIntensity` 2 to 5 and keep lit surfaces under the threshold.
+- Rat scale lights: a wide shadow box makes can-sized shadows blocky; keep `shadow.halfSize` near 5 m or follow the player.
+- Bash gotcha for builders: never run `cat > file` without a heredoc (it blocks on stdin and hangs the tool); zsh does not word-split `$var` in `set -- $var`.
 

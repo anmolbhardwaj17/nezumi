@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+
+export type EnvKind = 'neon' | 'overcast';
+
+/**
+ * Small procedural environment scenes baked through PMREM. The neon one is a dark navy dome with a few HDR colour
+ * patches (cyan, magenta, sodium) so wet surfaces mirror signs even where no sign is in view. The overcast one is a
+ * pale grey dome for day and flashback.
+ */
+export function buildEnvironment(renderer: THREE.WebGLRenderer, kind: EnvKind): THREE.Texture {
+  const scene = new THREE.Scene();
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 32, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        top: { value: new THREE.Color(kind === 'neon' ? 0x070a12 : 0xb3bcc6) },
+        bottom: { value: new THREE.Color(kind === 'neon' ? 0x0e1420 : 0x6b7077) },
+      },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);}',
+      fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 bottom; void main(){ float t = smoothstep(-0.4,0.9,normalize(vP).y); gl_FragColor = vec4(mix(bottom, top, t),1.0);}',
+    }),
+  );
+  scene.add(dome);
+  if (kind === 'neon') {
+    const patch = (hex: number, power: number, w: number, h: number, pos: [number, number, number]): void => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(power), side: THREE.DoubleSide }));
+      m.position.set(...pos);
+      m.lookAt(0, 0, 0);
+      scene.add(m);
+    };
+    patch(0x2ee6d6, 3.5, 7, 3, [9, 3, -4]);
+    patch(0xff3d8b, 3.5, 6, 2.5, [-8, 4, -7]);
+    patch(0xff9e3d, 7, 4, 4, [-3, 11, 5]);
+    patch(0x2ee6d6, 3, 9, 1.2, [2, 2.5, 12]);
+    patch(0xff3d8b, 3, 4, 3, [11, 5, 6]);
+  } else {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf2f5f8).multiplyScalar(1.4), side: THREE.DoubleSide }));
+    m.position.set(0, 12, 0);
+    m.lookAt(0, 0, 0);
+    scene.add(m);
+  }
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const rt = pmrem.fromScene(scene, 0.03);
+  pmrem.dispose();
+  dome.geometry.dispose();
+  (dome.material as THREE.Material).dispose();
+  return rt.texture;
+}

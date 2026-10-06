@@ -1,0 +1,199 @@
+import * as THREE from 'three';
+import { buildEnvironment, type EnvKind } from './environment';
+import { LightingRig, type ShadowBounds } from './lightingRig';
+import { applyPracticals, setWetness, type Practical } from './materials';
+import { PostStack } from './post';
+import { QUALITY_PRESETS, type QualityLevel, type QualityPreset } from './quality';
+import { DEFAULT_VARIANT, resolveLook, type RegionVariant, type ResolvedLook } from './look';
+import { RainFx } from './weather';
+
+/** What a scene needs from the render system besides its objects. */
+export interface SceneLookSetup {
+  practicals: Practical[];
+  shadow: ShadowBounds;
+  groundY: number;
+}
+
+/**
+ * Owns the WebGL renderer, the post stack, and (for regions) the lighting rig, rain and wet-material state.
+ * Scenes without a look setup (the P0 test scene) are just rendered through the post stack.
+ */
+export class RenderSystem {
+  readonly renderer: THREE.WebGLRenderer;
+  quality: QualityPreset;
+  variant: RegionVariant = { ...DEFAULT_VARIANT };
+  look: ResolvedLook = resolveLook(DEFAULT_VARIANT);
+  /** Accessibility switch for the storm flash. */
+  lightningEnabled = true;
+
+  private scene: THREE.Scene | null = null;
+  private camera: THREE.PerspectiveCamera | null = null;
+  private post: PostStack | null = null;
+  private rig: LightingRig | null = null;
+  private rain: RainFx | null = null;
+  private setup: SceneLookSetup | null = null;
+  private envs = new Map<EnvKind, THREE.Texture>();
+  private simTime = 0;
+  private flash = 0;
+  private nextFlash = 6;
+  private size = new THREE.Vector2(1, 1);
+
+  constructor(parent: HTMLElement, level: QualityLevel) {
+    this.quality = QUALITY_PRESETS[level];
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatioCap));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.info.autoReset = false; // multi-pass frames: count the whole frame, reset manually in render()
+    parent.appendChild(this.renderer.domElement);
+  }
+
+  /** Switches the scene being rendered. `setup` is given for regions (lighting rig, rain, wetness); null for plain scenes. */
+  setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera, setup: SceneLookSetup | null): void {
+    this.teardownRig();
+    this.scene = scene;
+    this.camera = camera;
+    this.setup = setup;
+    this.ensurePost();
+    this.post?.setScene(scene, camera);
+    if (setup) {
+      this.rig = new LightingRig(scene, this.quality.shadowMapSize);
+      this.rig.setShadowBounds(setup.shadow);
+      this.rain = new RainFx(this.quality.rainStreaks, this.quality.rainSplashes, setup.groundY);
+      scene.add(this.rain.group);
+    } else {
+      this.applyPostLook(null);
+      this.renderer.toneMappingExposure = 1;
+    }
+    this.applyVariant(this.variant);
+  }
+
+  setVariant(partial: Partial<RegionVariant>): void {
+    this.applyVariant({ ...this.variant, ...partial });
+  }
+
+  applyVariant(variant: RegionVariant): void {
+    this.variant = variant;
+    this.look = resolveLook(variant);
+    if (!this.scene || !this.setup || !this.rig) return;
+    const l = this.look;
+    this.rig.apply(l.lighting, true);
+    const envKind: EnvKind = l.flashback || variant.time === 'day' ? 'overcast' : 'neon';
+    let env = this.envs.get(envKind);
+    if (!env) {
+      env = buildEnvironment(this.renderer, envKind);
+      this.envs.set(envKind, env);
+    }
+    setWetness(this.scene, l.wetness, { map: env, scale: l.lighting.envIntensity });
+    applyPracticals(this.setup.practicals, l.lighting.practicals);
+    this.renderer.toneMappingExposure = l.lighting.exposure;
+    const rainTint = variant.time === 'day' || l.flashback ? 0x8e99a4 : 0xaecbe0;
+    this.rain?.setAmount(l.rain);
+    this.rain?.setWind(l.wind, rainTint, variant.time === 'day' || l.flashback ? 0.3 : 0.4);
+    this.applyPostLook(l);
+  }
+
+  private applyPostLook(l: ResolvedLook | null): void {
+    if (!this.post) return;
+    if (!l) {
+      this.post.setLook({ bloomIntensity: 0.6, bloomThreshold: 0.9, vignette: 0.4, sepia: 0, grain: 0, saturation: 1 });
+      return;
+    }
+    this.post.setLook({
+      bloomIntensity: l.lighting.bloomIntensity,
+      bloomThreshold: l.lighting.bloomThreshold,
+      vignette: l.lighting.vignette,
+      sepia: l.flashback ? 1 : 0,
+      grain: l.grain,
+      saturation: l.lighting.saturation,
+    });
+  }
+
+  setQuality(level: QualityLevel): void {
+    if (this.quality.level === level) return;
+    this.quality = QUALITY_PRESETS[level];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatioCap));
+    this.renderer.setSize(this.size.x, this.size.y);
+    this.post?.dispose();
+    this.post = null;
+    this.ensurePost(); // builds with the scene and camera already set
+    // Rig and rain buffers are sized per preset; the active region is rebuilt by its owner (see RegionRuntime).
+    this.applyVariant(this.variant);
+  }
+
+  private ensurePost(): void {
+    if (this.post || !this.quality.post || !this.scene || !this.camera) return;
+    this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality);
+    this.post.setSize(this.size.x, this.size.y);
+  }
+
+  setSize(w: number, h: number): void {
+    this.size.set(w, h);
+    this.renderer.setSize(w, h);
+    this.post?.setSize(w, h);
+  }
+
+  /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
+  render(dt: number, simTime: number): void {
+    const scene = this.scene;
+    const camera = this.camera;
+    if (!scene || !camera) return;
+    this.simTime = simTime;
+    this.updateLightning(dt);
+    this.rig?.follow(camera);
+    this.rain?.update(simTime, camera);
+    const gateWeave = this.look.flashback && this.setup !== null;
+    if (gateWeave) {
+      const s = this.size;
+      const ox = Math.sin(simTime * 9.1) * 1.4 + Math.sin(simTime * 23.7) * 0.6;
+      const oy = Math.sin(simTime * 7.3 + 1) * 1.1;
+      camera.setViewOffset(s.x, s.y, ox, oy, s.x, s.y);
+    }
+    this.renderer.info.reset();
+    if (this.post) this.post.render(dt);
+    else this.renderer.render(scene, camera);
+    if (gateWeave) camera.clearViewOffset();
+  }
+
+  private updateLightning(dt: number): void {
+    if (!this.rig || !this.look.lightning || !this.lightningEnabled) {
+      this.flash = 0;
+      return;
+    }
+    this.nextFlash -= dt;
+    if (this.nextFlash <= 0) {
+      this.flash = 1;
+      this.nextFlash = 4 + ((Math.sin(this.simTime * 12.9898) * 43758.5453) % 1 + 1) % 1 * 9;
+    }
+    this.flash = Math.max(0, this.flash - dt * 4.5);
+    const f = this.flash * this.flash;
+    const l = this.look.lighting;
+    this.rig.hemi.intensity = l.hemiIntensity + f * 5;
+    this.rig.key.intensity = l.keyIntensity * (this.look.variant.weather === 'storm' ? 0.65 : 1) + f * 4;
+  }
+
+  /** Lamp flicker etc: call from a region's update with a 0..1 multiplier. */
+  refreshPracticals(flicker: number): void {
+    if (this.setup) applyPracticals(this.setup.practicals, this.look.lighting.practicals, flicker);
+  }
+
+  private teardownRig(): void {
+    this.rig?.dispose();
+    this.rig = null;
+    if (this.rain) {
+      this.rain.group.parent?.remove(this.rain.group);
+      this.rain.dispose();
+      this.rain = null;
+    }
+  }
+
+  dispose(): void {
+    this.teardownRig();
+    this.post?.dispose();
+    for (const t of this.envs.values()) t.dispose();
+    this.renderer.dispose();
+  }
+}
