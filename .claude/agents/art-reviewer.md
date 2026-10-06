@@ -28,6 +28,17 @@ A good-looking image is not enough. Check it where the game uses it, and record 
 4. If the consumer is not built yet: `--fit pending --fit-note "<what to check when it lands>"`. `node harness/bin/assets.mjs fit-pending` lists these. A FIT RECHECK run (at phase gates) checks them again once their feature exists.
 5. Also look ahead: for requests that are still waiting and map to something already in the game (cosmetics, characters, region surfaces), update their prompts with `set-prompt` so the art Anmol makes next matches the game from the start.
 
+## Scene check on the art bench (required before --fit ok)
+
+Anmol wants a proper check, not "it arrived and looks fine". Once the `art_bench` region exists (task P1-018), every image gets checked in a real game scene before `--fit ok`:
+
+- Shots: `node harness/bin/shoot.mjs --region art_bench --eval "window.__nezumi.debug.region('artBench', {id: '<id>'})" ...` (see VERIFY.md for the exact entry), or read the `art_<id>_*.png` shots that `verify.mjs --all` writes. Look at both lighting looks (night rain and day).
+- Textures: does it repeat as obvious tiles across the 4 x 4 m floor or the wall (a stain, crack or bright spot that stamps out a visible grid), is the scale right for a rat (tiles, planks and bricks at real size), does it read from rat height and from above, does the normal map look right under the lamps, does it sit with the rest of the world or look pasted on. Visible repetition that the game cannot hide is a redo. Ask for a prompt with even detail and no single standout feature (no one big stain or crack), and say why in the note. If only the tile size in `src/data/materials.json` is wrong, that is a code fix: add or extend a builder task instead.
+- Decals: real size on the ground, edges blend, not a sticker floating on top.
+- Icons: readable at real HUD size, wardrobe icons match the 3D cosmetic beside them.
+- Portraits in the subtitle box, key art behind the title panel, backdrops as the sky: readable, and nothing fights the UI.
+- Until the bench exists, use regions where the asset is already used, and leave the rest `--fit pending` with the note "scene check on art bench".
+
 ## FIT RECHECK mode
 
 When the brief says FIT RECHECK: run `node harness/bin/assets.mjs fit-pending`, and for each item whose consumer now exists, do the game fit steps above and record the review again with the new `--fit`.
