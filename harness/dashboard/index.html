@@ -262,11 +262,11 @@ function renderOverview() {
       <div class="small muted" style="margin-top:4px">${esc(checks)}${rep.missionsRun ? `, missions ${rep.missionsOk}/${rep.missionsRun} passed` : ''}${rep.gl ? `, WebGL: ${esc(rep.gl.renderer)}${rep.gl.software ? ' (software)' : ''}` : ''}</div>
       ${rep.failReason ? `<pre>${esc(rep.failReason)}</pre>` : ''}</div>`;
   }
-  const shots = S.shots.slice(0, 12).map((s) => `<figure data-src="/shots/${encodeURIComponent(s.name)}?t=${s.t}" data-name="${esc(s.name)}"><img loading="lazy" src="/shots/${encodeURIComponent(s.name)}?t=${s.t}" alt="${esc(s.name)}"><figcaption>${esc(s.name.replace(/\.png$/, ''))} <span class="muted">${ago(s.t)}</span></figcaption></figure>`).join('');
+  const shots = S.shots.slice(0, 12).map((s) => `<figure data-src="/shots/${encodeURIComponent(s.name)}?t=${s.t}" data-name="${esc(s.name)}"><img loading="lazy" src="/shots/${encodeURIComponent(s.name)}?t=${s.t}" alt="${esc(s.name)}"><figcaption>${esc(s.name.replace(/\.png$/, ''))} <span class="muted">new ${ago(s.first || s.t)}</span></figcaption></figure>`).join('');
   const pt = S.phases.filter((p) => p.status === 'done' && p.playtest && p.playtest.length).slice(-1)[0];
   return `${pt ? `<div class="playtest"><strong>${esc(pt.id)} is ready for you to play.</strong> <span class="muted">Open "Play latest build", then check the list in Needs you.</span></div>` : ''}
     <h2>Verification</h2>${v}
-    <h2>Latest screenshots</h2>${shots ? `<div class="shots">${shots}</div>` : '<div class="empty">Screenshots appear here once the game builds.</div>'}
+    <h2>Newest screenshots</h2>${shots ? `<div class="shots">${shots}</div>` : '<div class="empty">Screenshots appear here once the game builds.</div>'}
     <div class="cols"><div><h2>Recent work</h2><ul class="journal">${S.journal.slice(-10).reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Nothing yet</li>'}</ul></div>
     <div><h2>Commits</h2><ul class="journal">${S.commits.map((c) => `<li>${esc(c)}</li>`).join('') || '<li class="muted">No commits yet</li>'}</ul></div></div>`;
 }

@@ -3,6 +3,7 @@
 //   node harness/bin/verify.mjs --quick            typecheck + tests + build + boot + scenarios (default)
 //   node harness/bin/verify.mjs --mission M07      build + boot + that mission (comma list allowed, or TEST)
 //   node harness/bin/verify.mjs --all              everything: checks, scenarios incl. perf, every mission with a solution script
+//   node harness/bin/verify.mjs --only a,b*        typecheck + tests + build + boot + only the named scenarios (prefix* allowed); for iterating on one feature
 // Options: --no-build (reuse dist), --headed, --timescale 4
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
@@ -11,7 +12,10 @@ import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git } from './l
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
 const args = parseArgs(process.argv.slice(2));
-const mode = args.all ? 'all' : args.mission ? 'mission' : 'quick';
+const mode = args.all ? 'all' : args.mission ? 'mission' : args.only ? 'only' : 'quick';
+// --only: scenario names, a trailing * matches a prefix (for example "test_street*,mission_test").
+const onlyPats = args.only ? String(args.only).split(',').map((x) => x.trim()).filter(Boolean) : null;
+const picked = (name) => !onlyPats || onlyPats.some((p) => p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : name === p);
 const timeScale = Number(args.timescale || 4);
 const report = { mode, ok: false, startedAt: nowISO(), finishedAt: null, commit: git('rev-parse --short HEAD') || null, gl: null, checks: {}, boot: null, consoleErrors: [], warnings: [], failedRequests: [], scenarios: {}, missions: {}, failReason: null };
 const fail = (why) => { if (!report.failReason) report.failReason = why; };
@@ -45,7 +49,8 @@ function absorb(log) {
 
 async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
-  const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => mode === 'all' || !s.allOnly);
+  const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
+  if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
   for (const sc of list) {
     const { page, log, ready } = await freshPage(browser, base, sc.quality);
     const ctx = { page, shotsDir, shots: [], perf: null };
@@ -122,7 +127,7 @@ async function runMission(browser, base, id) {
 
 async function main() {
   fs.mkdirSync(shotsDir, { recursive: true });
-  console.log(`verify ${mode}${mode === 'mission' ? ' ' + args.mission : ''}`);
+  console.log(`verify ${mode}${mode === 'mission' ? ' ' + args.mission : ''}${mode === 'only' ? ' ' + onlyPats.join(',') : ''}`);
 
   // 1. Static checks and build
   const steps = mode === 'mission' ? ['build'] : ['typecheck', 'test', 'build'];

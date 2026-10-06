@@ -17,7 +17,7 @@ You did not write the code you are checking. Your job is to find out whether it 
 ## How to check
 
 1. `npm run typecheck` and `npm test`.
-2. Run the relevant `node harness/bin/verify.mjs` mode (`--quick`, `--mission Mxx`, or `--all`). Read `harness/reports/latest.json` for details.
+2. Run `node harness/bin/verify.mjs --all` once for the task (it is the regression check for everything built so far; it takes several minutes, so use a long timeout), or `--mission Mxx` for mission tasks. Read `harness/reports/latest.json` for details. Repeat only to test a suspected flaky scenario, and then use `--only <scenario> --no-build` instead of the whole suite. Use `shoot.mjs` for your own extra angles.
 3. For every visual criterion, take your own screenshots with `node harness/bin/shoot.mjs` (run without arguments for help) from at least two viewpoints, and READ each PNG with the Read tool. Apply the rubric in `harness/design/VERIFY.md` and the look in `harness/design/STYLE_BIBLE.md`.
 4. For code-level criteria (for example "autopilot never writes positions", "input goes through the action layer"), read the code and Grep for violations.
 5. For mission tasks, also confirm the mission matches its entry in `harness/data/missions.json`: every beat present, the right regions, time and weather, the optional objective and 3 hidden cheeses.

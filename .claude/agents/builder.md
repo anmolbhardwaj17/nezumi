@@ -30,7 +30,7 @@ You are a senior game engineer on NEZUMI, a Three.js + TypeScript browser game a
 ## Check your own work before returning
 
 1. `npm run typecheck` and `npm test`.
-2. `node harness/bin/verify.mjs --quick`, plus `--mission <Mxx>` for mission tasks. Read the summary it prints.
+2. While iterating, check only what you touched: `node harness/bin/verify.mjs --only <scenario,prefix*> --no-build` (or `npm test` and `shoot.mjs`). Run the full `node harness/bin/verify.mjs --quick` once at the end (plus `--mission <Mxx>` for mission tasks) so nothing else broke. Read the summary it prints. Do not rerun the full suite after every small change.
 3. For anything visual: take screenshots with `node harness/bin/shoot.mjs` (run it with no arguments for help) and LOOK at them with the Read tool. Compare against STYLE_BIBLE and the VERIFY.md rubric. Fix what you see. Iterate as many times as needed.
 4. Add one-line gotchas to `harness/state/knowledge.md`; update `docs/ARCHITECTURE.md` when you add a module or system; add a `decisions.md` entry for any architecture choice.
 

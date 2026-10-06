@@ -88,3 +88,7 @@ Saves are migrated on read (v0 prototype shape supported), a newer version is di
 ## 2026-10-07: Every image gets a real scene check (art bench)
 Decision: P1-018 builds an art_bench debug region and a verify script that shows every delivered image the way the game uses it (textures on a 4 x 4 m floor, walls and props at real tile size from rat height and above, decals on the ground, icons at HUD size and beside the 3D cosmetic, portraits in the subtitle box, key art and backdrops in place), under night rain and day looks. Tile sizes move to src/data/materials.json. The art-reviewer may only give --fit ok after this scene check and asks for redos on visible tiling, wrong scale or images that look pasted on.
 Why: Anmol asked for a proper check in the game scene, not just "the file arrived and looks fine", and is happy to regenerate images that do not work.
+
+## 2026-10-07: Test only what changed while building, full suite once per task
+Decision: verify.mjs gained --only <scenarios>. Builders iterate with --only and run --quick once at the end. Verifiers run --all once per task (the regression check) and use --only to retest a suspected flake. The dashboard sorts screenshots by when they first appeared, so the regression set that each run re-takes does not keep pushing new shots off the top.
+Why: Anmol saw the same screenshots over and over. Every run re-took all 26 scenarios, sometimes several times per task, and the dashboard sorted by last write time.
