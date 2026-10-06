@@ -59,6 +59,7 @@
   h3 { font-size: 16px; margin: 20px 0 8px; }
   .chip { display: inline-block; font-size: 12px; border-radius: 10px; padding: 1px 9px; border: 1px solid var(--line); color: var(--mute); white-space: nowrap; }
   .chip.ok, .chip.ready, .chip.done, .chip.playable, .chip.polished { color: var(--cyan); border-color: rgba(46,230,214,.45); }
+  .review { margin-top: 8px; font-size: 13px; }
   .chip.fail, .chip.redo, .chip.blocked { color: #ff8a7e; border-color: rgba(226,56,43,.6); }
   .chip.doing, .chip.received, .chip.building, .chip.active { color: var(--sodium); border-color: rgba(255,158,61,.6); }
   .verify { border: 1px solid var(--line); border-left: 4px solid var(--mute); border-radius: 8px; padding: 14px 16px; background: var(--night); }
@@ -270,6 +271,20 @@ function renderOverview() {
     <div><h2>Commits</h2><ul class="journal">${S.commits.map((c) => `<li>${esc(c)}</li>`).join('') || '<li class="muted">No commits yet</li>'}</ul></div></div>`;
 }
 
+// Review state of a delivered image: being checked, checked ok (with game fit), or nothing yet.
+function reviewState(r) {
+  if (r.status !== 'ready') return null;
+  const rv = r.review;
+  if (!rv || !rv.ingestedAt || (r.ingestedAt && Date.parse(rv.ingestedAt) < Date.parse(r.ingestedAt))) return 'checking';
+  return rv.verdict === 'ok' ? 'checked' : null;
+}
+function reviewLine(r) {
+  const st = reviewState(r); if (!st) return '';
+  if (st === 'checking') return `<div class="review"><span class="chip received">checking</span> Claude is checking this upload. A redo request shows here if it needs one.</div>`;
+  const rv = r.review;
+  const fit = rv.fit === 'ok' ? 'Works in the game.' : rv.fit === 'mismatch' ? 'Your art is the better design, so the game is being changed to match it.' : 'Looks right. It gets checked in the game once its feature is built.';
+  return `<div class="review"><span class="chip ok">checked</span> ${esc(fit)}${rv.note ? ` <span class="muted">Note: ${esc(rv.note)}</span>` : ''}</div>`;
+}
 function reqCard(r, type) {
   const accept = type === 'image' ? 'image/png,image/jpeg,image/webp' : 'audio/*';
   const thumb = type === 'image' && r.file ? `<div class="thumb" style="background-image:url('/${esc(r.file)}?t=${Math.floor(Date.now() / 60000)}')" data-src="/${esc(r.file)}" data-name="${esc(r.id)}"></div>` : `<div class="thumb">${esc(type === 'image' ? r.kind : type)}</div>`;
@@ -279,10 +294,16 @@ function reqCard(r, type) {
     : `${esc(r.duration_s)} s${r.loop ? ', seamless loop' : ''}. Used by ${esc((r.used_by || []).join(', ') || 'the game')}.`;
   const audio = type !== 'image' && r.file ? `<audio controls preload="none" src="/${esc(r.file)}" style="width:100%;margin-top:8px"></audio>` : '';
   return `<div class="req">${thumb}<div><div class="id">${esc(r.id)} ${chip(r.status)}</div><div class="muted small">${meta}</div>
-    ${prompt ? `<pre>${esc(prompt)}</pre>` : ''}${r.redo && r.status === 'redo' ? `<div class="redo">Claude asked for a new version: ${esc(r.redo.note)}</div>` : ''}${audio}</div>
+    ${prompt ? `<pre>${esc(prompt)}</pre>` : ''}${r.redo && r.status === 'redo' ? `<div class="redo">Claude asked for a new version: ${esc(r.redo.note)}</div>` : ''}${type === 'image' ? reviewLine(r) : ''}${audio}</div>
     <div class="actions">${prompt ? `<button data-copy="${esc(prompt)}">Copy ${type === 'voice' ? 'line' : 'prompt'}</button>` : ''}<button data-upload="${esc(r.id)}" data-accept="${accept}">${r.status === 'ready' ? 'Replace file' : 'Upload file'}</button></div></div>`;
 }
 
+function reviewSummary() {
+  const im = S.requests.images;
+  const redo = im.filter((x) => x.status === 'redo'); const checking = im.filter((x) => reviewState(x) === 'checking'); const ok = im.filter((x) => reviewState(x) === 'checked');
+  if (!redo.length && !checking.length && !ok.length) return '';
+  return `<div class="howto"><strong>Upload check.</strong> ${ok.length} checked and fine. ${checking.length ? `${checking.length} being checked now. ` : ''}${redo.length ? `<strong>${redo.length} need a new version:</strong> ${redo.map((x) => esc(x.id)).join(', ')}. Their cards say what to change.` : 'Nothing needs a redo.'}</div>`;
+}
 function renderNeeds() {
   const r = S.requests; const open = (x) => x.status === 'waiting' || x.status === 'redo';
   const keep = (x) => needsFilter === 'all' || (needsFilter === 'todo' ? open(x) : x.status === needsFilter);
@@ -302,6 +323,7 @@ function renderNeeds() {
   return `${pts.map((p) => `<div class="playtest" data-pt="${esc(p.id)}"><h3 style="margin-top:0">Play ${esc(p.id)}: ${esc(p.name)}</h3><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></div>`).join('')}
     <div class="howto"><strong>How this works.</strong> Keep one ChatGPT chat per batch so the style stays consistent. Paste the prompt, download the PNG, then press Upload file on the same card. Claude turns it into game-ready files (resizing, seamless tiling, normal maps) and uses it on its next build. Voice lines and sounds work the same way with ElevenLabs. Nothing here blocks Claude: the game uses placeholders until your file arrives.</div>
     <p><strong>${needsCount(true)} to make</strong> <span class="muted">(${needsCount(false)} most useful now: priority 1, redo requests and voice lines). Batches stay in order. Uploaded cards stay in their batch and show as done.</span></p>
+    ${reviewSummary()}
     <div class="filters">${filters}</div>
     <h2>Images</h2>${Object.keys(batches).length ? Object.entries(batches).map(([b, list]) => `<h3>${esc(b)} <span class="muted small">${batchCount(list)}</span></h3>${list.map((x) => reqCard(x, 'image')).join('')}`).join('') : '<div class="empty">No images in this view.</div>'}
     <h2>Voices</h2>${S.requests.voices.length ? S.requests.voices.map((v) => `<div class="req"><div class="thumb">voice</div><div><div class="id">${esc(v.name)} <span class="muted small">${esc(v.speaker)}</span></div><pre>${esc(v.profile)}</pre></div><div class="actions"><button data-copy="${esc(v.profile)}">Copy voice design</button></div></div>`).join('') : ''}

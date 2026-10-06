@@ -30,7 +30,7 @@ function buildState() {
   const acks = readJSONL(PATHS.inboxAcks);
   const ackById = Object.fromEntries(acks.map((a) => [a.id, a]));
   const inbox = readJSONL(PATHS.inbox).map((m) => ({ ...m, ack: ackById[m.id] || null })).reverse();
-  const req = (file, key) => (readJSON(file, { [key]: [] })[key] || []).map((r) => ({ ...r, status: statusOf(r.id, r, man), file: (man.images?.[r.id] || man.audio?.[r.id])?.path || null }));
+  const req = (file, key) => (readJSON(file, { [key]: [] })[key] || []).map((r) => ({ ...r, status: statusOf(r.id, r, man), file: (man.images?.[r.id] || man.audio?.[r.id])?.path || null, ingestedAt: (man.images?.[r.id] || man.audio?.[r.id])?.ingestedAt || null }));
   const voice = readJSON(PATHS.reqVoice, { voices: [], lines: [] });
   const tasks = backlog.tasks || [];
   const done = tasks.filter((t) => t.status === 'done' || t.status === 'skipped').length;
