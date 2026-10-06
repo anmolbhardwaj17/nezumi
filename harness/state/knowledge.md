@@ -29,3 +29,6 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Bash gotcha for builders: never run `cat > file` without a heredoc (it blocks on stdin and hangs the tool); zsh does not word-split `$var` in `set -- $var`.
 
 - shoot.mjs runs --keys before --camera and waits for a scene change; scenarios.json accepts "quality" (URL param). Perf scenarios should stay on medium.
+- Signage: `await ensureSignageFonts()` (src/world/signage/draw.ts) before drawing any canvas text, or Noto Sans JP silently falls back to a system font; region `build` may be async so it can await it.
+- Signage: every sign text must be in `src/data/signage/words.json`; words.test.ts also parses the bundled .woff cmap to prove every word-list glyph exists in Noto Sans JP 700 (no tofu); test_street.signs.test.ts checks placed signs.
+- Signage: glow comes from `emissiveMap` (neon) or shared map (box) scaled by a Practical, so day/night follows `look.lighting.practicals`; neon day face is a separate greyed canvas. Each sign is 2 draw calls (frame box plus face), posters and stickers 1.

@@ -186,6 +186,76 @@
    ]
   },
   {
+   "name": "test_street_signs_night",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "signs"
+     ]
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_street_signs_night"
+    }
+   ]
+  },
+  {
+   "name": "test_street_signs_day",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "signs"
+     ]
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "shot": "test_street_signs_day"
+    }
+   ]
+  },
+  {
    "name": "test_scene_high",
    "allOnly": true,
    "quality": "high",

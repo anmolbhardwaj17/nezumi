@@ -35,3 +35,6 @@ Devices publish flat `SourceId -> number` frames (`key:KeyW`, `pad:b0`, `act:jum
 ## 2026-10-06: Render baseline is pmndrs postprocessing with threshold bloom, one rig per region scene
 Selective bloom is done by luminance threshold (emissive intensity above 1) instead of a selection layer: cheaper, no second render, and signs are the only things that exceed the threshold. Time, weather and era resolve to one `ResolvedLook` (`render/look.ts`, pure and tested) that `RenderSystem` applies to the lighting rig, rain, wetness, practicals and post. Hero puddles use a planar Reflector on high only; other presets use a near-mirror material on a neon PMREM environment. Wetness is driven per material by `makeWettable`, never by cloning materials per weather.
 
+
+## 2026-10-06: Signage is canvas textures per sign, text only from words.json
+Each sign gets its own CanvasTexture (neon: dull day map plus emissive map; box: shared lit map; plate, wood, poster, sticker: unlit). Chosen over an atlas because sign counts per region are small (under 20) and each needs its own size; budget is 2 draw calls per sign. Text correctness is enforced by tests (word list membership and font glyph coverage), not at runtime.

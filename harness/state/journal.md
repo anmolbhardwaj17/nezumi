@@ -18,3 +18,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 18:48 [P0-006] done: src/render: ACES+sRGB renderer, low/medium/high presets, bloom/vignette/SMAA/grain/sepia post, night/dusk/dawn/day/flashback looks, fog, wet materials, instanced rain; test_street region via loadRegion. Verifier: own shots of night+rain, day, flashback at medium and high read and on-style; perf in latest.json (60 fps, 200 calls medium); rain toggled 6x with 0 errors; verify --all OK.
 - 2026-10-06 18:48 [P0-010] added: Puddle and day-look polish
 - 2026-10-06 18:48 [P0-009] start (attempt 1): shoot.mjs: --keys and --camera work together
+- 2026-10-06 20:33 [P0-009] done: shoot.mjs runs keys, waits for scene change, then camera; --input accepts true/false and reports bad values; --quality flag; per-scenario quality in verify (test_scene_high). Verifier: two poses and a high-quality shot read, no title overlay; verify --all OK 0 errors; verify.mjs diff additive.
+- 2026-10-06 20:33 [P0-007] start (attempt 1): Japanese signage system

@@ -4,6 +4,9 @@ import { practicalLevel, type Practical } from '../../render/materials';
 import { createPuddle } from '../../render/puddle';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tiledBox, tiledPlane } from '../prefabs/geom';
+import { buildSign, type SignBuild } from '../prefabs/sign';
+import { ensureSignageFonts } from '../signage/draw';
+import { TEST_STREET_SIGNS } from './test_street.signs';
 
 /**
  * test_street: a rat-scale slice of a wet Kurohama street used to judge lighting, post and weather. Real meters:
@@ -68,7 +71,8 @@ function canTexture(body: string, band: string, accent: string): THREE.CanvasTex
   return t;
 }
 
-function build(ctx: BuildContext): BuiltRegion {
+async function build(ctx: BuildContext): Promise<BuiltRegion> {
+  await ensureSignageFonts();
   const root = new THREE.Group();
   root.name = 'test_street';
   const kit = new SurfaceKit();
@@ -168,28 +172,23 @@ function build(ctx: BuildContext): BuiltRegion {
   root.add(vmLight);
   practicals.push({ light: vmLight, lightBase: 6, material: panelMat, emissiveBase: 2.4, minOn: 0.45 }, { material: stripMat, emissiveBase: 3.2, minOn: 0.2 }, { material: btnMat, emissiveBase: 1.6, minOn: 0.4 });
 
-  // Neon bar sign on the wall: magenta tube outline plus an arrow, no text (signage system comes later).
-  const neonMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x40101f, emissive: 0xff3d8b, emissiveIntensity: 4 }));
-  const neon = new THREE.Group();
-  neon.position.set(-0.7, 2.1, -3.38);
-  const tube = (w: number, h: number, x: number, y: number): void => {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.025), neonMat);
-    t.position.set(x, y, 0);
-    neon.add(t);
-  };
-  tube(0.9, 0.025, 0, 0.3);
-  tube(0.9, 0.025, 0, -0.3);
-  tube(0.025, 0.6, -0.45, 0);
-  tube(0.025, 0.6, 0.45, 0);
-  tube(0.5, 0.025, -0.05, 0.08);
-  tube(0.3, 0.025, 0.05, -0.08);
-  const backPlate = box(1.0, 0.7, 0.03, kit.surface({ color: 0x07080b, roughness: 0.8 }), 0, 0, -0.025);
-  neon.add(backPlate);
-  add(neon, false, false);
-  const neonLight = new THREE.PointLight(0xff3d8b, 2.2, 5, 1.7);
-  neonLight.position.set(-0.7, 2.0, -2.9);
-  root.add(neonLight);
-  practicals.push({ light: neonLight, lightBase: 2.2, material: neonMat, emissiveBase: 4, minOn: 0.04 });
+  // Japanese signage (src/world/signage): neon, lit box signs, enamel plate, wooden plate, poster, vending stickers.
+  const signBuilds: SignBuild[] = [];
+  for (const placed of TEST_STREET_SIGNS) {
+    const built = buildSign(placed.spec, kit);
+    built.group.position.set(...placed.pos);
+    root.add(built.group);
+    signBuilds.push(built);
+    if (built.practical) {
+      practicals.push(built.practical);
+      if (placed.spill) {
+        const l = new THREE.PointLight(new THREE.Color(placed.spec.color), placed.spill.intensity, placed.spill.distance, 1.7);
+        l.position.set(placed.pos[0] + placed.spill.offset[0], placed.pos[1] + placed.spill.offset[1], placed.pos[2] + placed.spill.offset[2]);
+        root.add(l);
+        practicals.push({ light: l, lightBase: placed.spill.intensity, minOn: 0.04 });
+      }
+    }
+  }
 
   // Sodium wall lamp on a bracket; a spot light that casts the one extra shadow.
   const lampMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xff9e3d, emissiveIntensity: 5 }));
@@ -334,6 +333,10 @@ function build(ctx: BuildContext): BuiltRegion {
       vending: { pos: [0.2, 0.2, -0.5], target: [0.9, 1.0, -3.0] },
       puddle: { pos: [0.9, 0.05, 1.3], target: [0.2, 0.25, -1.2] },
       lamp: { pos: [0.4, 0.15, 0.2], target: [-2.0, 2.0, -3.0] },
+      signs: { pos: [0.4, 0.6, 3.6], target: [-0.2, 2.1, -3.4] },
+      signs_left: { pos: [-2.2, 0.5, 3.0], target: [-3.0, 2.0, -3.4] },
+      signs_right: { pos: [2.6, 0.5, 3.0], target: [3.3, 2.1, -3.4] },
+      signs_close: { pos: [-0.4, 0.4, 0.4], target: [-0.7, 1.9, -3.4] },
     },
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, -0.5), halfSize: 5 },
@@ -345,6 +348,7 @@ function build(ctx: BuildContext): BuiltRegion {
         if (m.isMesh && m.geometry) m.geometry.dispose();
       });
       kit.dispose();
+      signBuilds.forEach((b) => b.dispose());
       panelTex.dispose();
       extraDispose.forEach((f) => f());
     },
@@ -353,5 +357,5 @@ function build(ctx: BuildContext): BuiltRegion {
 
 export const testStreet: RegionModule = {
   id: 'test_street',
-  build: (ctx) => Promise.resolve(build(ctx)),
+  build: (ctx) => build(ctx),
 };

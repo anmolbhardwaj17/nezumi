@@ -31,3 +31,8 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists.
 | `src/world/regions/` | `index.ts` loader map (dynamic imports) and `test_street.ts`, the rat scale lighting test street (loadable with `loadRegion('test_street', {time, weather, era})`). |
 | `src/world/regionRuntime.ts` | Minimal region hook behind `debug.loadRegion/setTime/setWeather/setCamera(name)`. P1-006 replaces it with streaming. |
 | `src/world/prefabs/geom.ts` | `tiledBox`/`tiledPlane` (UVs in meters, so shared ref-counted textures never need `repeat`) and `SurfaceKit` (acquires textures, releases them in `dispose`). |
+| `src/data/signage/words.json`, `src/world/signage/words.ts` | Curated Japanese signage list (91 entries: jp, romaji, meaning, use). `getWord`, `isKnownWord`, `wordListChars`. All sign text must come from here. |
+| `src/world/signage/layout.ts` | Pure text fitting (`fitText`, `fitLines`, `glyphs`), vertical text rule for the long vowel mark. |
+| `src/world/signage/draw.ts` | `ensureSignageFonts()` (await before drawing), `makeSignTextures(spec)` for styles neon, box, plate, wood, poster, sticker; `disposeSignTextures`. |
+| `src/world/prefabs/sign.ts` | `buildSign(spec, kit)`: frame plus face plane, returns a `Practical` for glowing styles (neon base 3.6, box 1.35). |
+| `src/world/regions/test_street.signs.ts` | The nine placed test_street signs (positions, specs, optional colour spill lights). Camera poses `signs`, `signs_left`, `signs_right`, `signs_close`. |
