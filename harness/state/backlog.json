@@ -1,101 +1,557 @@
 {
   "version": 1,
-  "updated": "2026-10-06T11:00:00.000Z",
+  "updated": "2026-10-06T12:35:21.076Z",
   "phases": [
-    {"id": "P0", "name": "Bootstrap and verification pipeline", "status": "active", "missions": [],
-     "goal": "A buildable TypeScript/Three.js project with the debug API, asset placeholders, input layer, render baseline and Japanese signage, proven end to end by verify.mjs and visible on the dashboard.",
-     "exit": ["verify.mjs --all passes with zero console errors", "test street screenshots match STYLE_BIBLE at night, day and flashback", "dashboard shows report, screenshots and tasks"],
-     "playtest": []},
-    {"id": "P1", "name": "Core feel and Mission 1", "status": "planned", "missions": ["M01", "M01"],
-     "goal": "The rat moves, climbs, squeezes and sneaks well in the den with a good low camera. Region system, HUD, mission runtime, save, dialogue and autopilot exist. M01 is fully playable and bot-verified.",
-     "exit": ["M01 passes verify.mjs --mission M01 and --all", "den holds the frame budget on the GPU path", "playtest checklist written for Anmol"],
-     "playtest": []},
-    {"id": "P2", "name": "Chapter 1: Gutter Born", "status": "planned", "missions": ["M02", "M10"],
-     "goal": "Stealth core (perception, detection, noise, light, hiding, human AI, navmesh), regions ramen_kitchen, shotengai, back_alley, cooking minigame, shop and wardrobe, gnaw, escort, distractions, Inspector Mori, M02-M10 playable, Chapter 1 cutscene.",
-     "exit": ["M01-M10 pass verify --all", "cooking minigame works with bot and keyboard", "Chapter 1 voice and asset requests registered", "playtest checklist written"],
-     "playtest": []},
-    {"id": "P3", "name": "Chapter 2: Paper Lanterns", "status": "planned", "missions": ["M11", "M20"],
-     "goal": "Regions pachinko, gadoshita, konbini, koban; ambient noise masking, cameras, drunk AI, exterminators and gas, rival rats, chase, thread-line gadget, combat basics, crowds and festival variant, M11-M20 playable, Chapter 2 cutscene.",
-     "exit": ["M01-M20 pass verify --all", "combat works for player and bot", "playtest checklist written"],
-     "playtest": []},
-    {"id": "P4", "name": "Chapter 3: The White Cat", "status": "planned", "missions": ["M21", "M30"],
-     "goal": "Regions fish_market, rooftops, inari_shrine, sento; dawn and day lighting, flashback era variants, crows, wind, Shiro hunter AI, tail mechanic, basic swimming, pepper pellet and firecracker, M21-M30 playable, Chapter 3 cutscene.",
-     "exit": ["M01-M30 pass verify --all", "flashback missions play as young Tetsu", "playtest checklist written"],
-     "playtest": []},
-    {"id": "P5", "name": "Chapter 4: Drowned Quarter", "status": "planned", "missions": ["M31", "M40"],
-     "goal": "Regions storm_drains and subway, station interior of koban; currents, raft, trains, third rail, sneak takedown, shield combat, heist systems (keypad, magnet), ally escort commands, Gonzo boss, M31-M40 playable, Chapter 4 cutscene.",
-     "exit": ["M01-M40 pass verify --all", "Gonzo boss beatable by bot and fair for players", "playtest checklist written"],
-     "playtest": []},
-    {"id": "P6", "name": "Chapter 5: Oath of the Gutter", "status": "planned", "missions": ["M41", "M50"],
-     "goal": "Regions harbor, kujo_facility, kurosawa_hq; raid state, hitching, gas cycles, mass escort, typhoon weather, Shiro final boss, ending and credits, M41-M50 playable.",
-     "exit": ["M01-M50 pass verify --all", "ending and credits play", "playtest checklist written"],
-     "playtest": []},
-    {"id": "P7", "name": "Polish and ship", "status": "planned", "missions": ["M01", "M50"],
-     "goal": "Integrate all delivered art and audio, performance pass on every region, audio mix, accessibility options, loading and title polish, bug bash from Anmol's playtest notes, production build and a one-command deploy script for Cloudflare Pages.",
-     "exit": ["all 50 missions pass verify --all", "no blocked tasks", "deploy script ready (Anmol runs wrangler login once)", "task.mjs gate --final prints ALL GATES PASSED"],
-     "playtest": []}
+    {
+      "id": "P0",
+      "name": "Bootstrap and verification pipeline",
+      "status": "active",
+      "missions": [],
+      "goal": "A buildable TypeScript/Three.js project with the debug API, asset placeholders, input layer, render baseline and Japanese signage, proven end to end by verify.mjs and visible on the dashboard.",
+      "exit": [
+        "verify.mjs --all passes with zero console errors",
+        "test street screenshots match STYLE_BIBLE at night, day and flashback",
+        "dashboard shows report, screenshots and tasks"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P1",
+      "name": "Core feel and Mission 1",
+      "status": "planned",
+      "missions": [
+        "M01",
+        "M01"
+      ],
+      "goal": "The rat moves, climbs, squeezes and sneaks well in the den with a good low camera. Region system, HUD, mission runtime, save, dialogue and autopilot exist. M01 is fully playable and bot-verified.",
+      "exit": [
+        "M01 passes verify.mjs --mission M01 and --all",
+        "den holds the frame budget on the GPU path",
+        "playtest checklist written for Anmol"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P2",
+      "name": "Chapter 1: Gutter Born",
+      "status": "planned",
+      "missions": [
+        "M02",
+        "M10"
+      ],
+      "goal": "Stealth core (perception, detection, noise, light, hiding, human AI, navmesh), regions ramen_kitchen, shotengai, back_alley, cooking minigame, shop and wardrobe, gnaw, escort, distractions, Inspector Mori, M02-M10 playable, Chapter 1 cutscene.",
+      "exit": [
+        "M01-M10 pass verify --all",
+        "cooking minigame works with bot and keyboard",
+        "Chapter 1 voice and asset requests registered",
+        "playtest checklist written"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P3",
+      "name": "Chapter 2: Paper Lanterns",
+      "status": "planned",
+      "missions": [
+        "M11",
+        "M20"
+      ],
+      "goal": "Regions pachinko, gadoshita, konbini, koban; ambient noise masking, cameras, drunk AI, exterminators and gas, rival rats, chase, thread-line gadget, combat basics, crowds and festival variant, M11-M20 playable, Chapter 2 cutscene.",
+      "exit": [
+        "M01-M20 pass verify --all",
+        "combat works for player and bot",
+        "playtest checklist written"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P4",
+      "name": "Chapter 3: The White Cat",
+      "status": "planned",
+      "missions": [
+        "M21",
+        "M30"
+      ],
+      "goal": "Regions fish_market, rooftops, inari_shrine, sento; dawn and day lighting, flashback era variants, crows, wind, Shiro hunter AI, tail mechanic, basic swimming, pepper pellet and firecracker, M21-M30 playable, Chapter 3 cutscene.",
+      "exit": [
+        "M01-M30 pass verify --all",
+        "flashback missions play as young Tetsu",
+        "playtest checklist written"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P5",
+      "name": "Chapter 4: Drowned Quarter",
+      "status": "planned",
+      "missions": [
+        "M31",
+        "M40"
+      ],
+      "goal": "Regions storm_drains and subway, station interior of koban; currents, raft, trains, third rail, sneak takedown, shield combat, heist systems (keypad, magnet), ally escort commands, Gonzo boss, M31-M40 playable, Chapter 4 cutscene.",
+      "exit": [
+        "M01-M40 pass verify --all",
+        "Gonzo boss beatable by bot and fair for players",
+        "playtest checklist written"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P6",
+      "name": "Chapter 5: Oath of the Gutter",
+      "status": "planned",
+      "missions": [
+        "M41",
+        "M50"
+      ],
+      "goal": "Regions harbor, kujo_facility, kurosawa_hq; raid state, hitching, gas cycles, mass escort, typhoon weather, Shiro final boss, ending and credits, M41-M50 playable.",
+      "exit": [
+        "M01-M50 pass verify --all",
+        "ending and credits play",
+        "playtest checklist written"
+      ],
+      "playtest": []
+    },
+    {
+      "id": "P7",
+      "name": "Polish and ship",
+      "status": "planned",
+      "missions": [
+        "M01",
+        "M50"
+      ],
+      "goal": "Integrate all delivered art and audio, performance pass on every region, audio mix, accessibility options, loading and title polish, bug bash from Anmol's playtest notes, production build and a one-command deploy script for Cloudflare Pages.",
+      "exit": [
+        "all 50 missions pass verify --all",
+        "no blocked tasks",
+        "deploy script ready (Anmol runs wrangler login once)",
+        "task.mjs gate --final prints ALL GATES PASSED"
+      ],
+      "playtest": []
+    }
   ],
   "tasks": [
-    {"id": "P0-001", "phase": "P0", "title": "Scaffold the game project", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": [],
-     "desc": "Create the Vite + TypeScript (strict) project at the repo root. package.json already exists with the harness devDependencies (playwright, sharp): merge into it, never drop them. Install the stack from harness/design/TECH.md (three, postprocessing, @dimforge/rapier3d-compat, recast-navigation, @recast-navigation/three, howler, @fontsource/noto-sans-jp, @fontsource/rajdhani; dev: typescript, vite, vitest, @types/three). vite.config.ts with base './'. tsconfig strict. npm scripts exactly as TECH.md lists. Minimal src/main.ts that renders a lit test scene. One vitest sanity test.",
-     "accept": ["npm run typecheck exits 0", "npm test exits 0", "npm run build exits 0 and creates dist/index.html", "package.json still lists playwright and sharp"]},
-    {"id": "P0-002", "phase": "P0", "title": "Core loop, debug API skeleton and title screen", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-001"],
-     "desc": "src/core: fixed 60 Hz physics step with variable render, timeScale, pause, typed event bus, seeded RNG. src/debug/api.ts exposing window.__nezumi exactly as harness/design/VERIFY.md describes when the URL has ?debug=1: ready, version, debug.state(), debug.perf(ms), debug.timeScale(n), debug.events(), debug.hud(v). Methods not built yet must return a rejected Promise or a clear 'not implemented' value without logging console errors. A simple title screen (DOM) in the STYLE_BIBLE UI style with bundled fonts.",
-     "accept": ["verify.mjs --quick passes: __nezumi.ready becomes true, zero console errors", "title screenshot is readable and on-style", "vitest covers the loop accumulator and RNG"]},
-    {"id": "P0-003", "phase": "P0", "title": "Get the verification pipeline green on this machine", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-002"],
-     "desc": "Run node harness/bin/verify.mjs --quick and make it work end to end: build, static serve, boot in Chromium, screenshots, report. Check report.gl: if the browser only gets SwiftShader, note it in harness/state/knowledge.md (perf numbers then are not judged). Add scenario 'title' and 'test_scene' to harness/verify/scenarios.json. Only change verify.mjs if it is genuinely wrong, and keep its CLI and report format.",
-     "accept": ["harness/reports/latest.json has ok: true", "report.gl.renderer is filled", "verifier views the screenshots and they are correct", "knowledge.md records the GL backend"]},
-    {"id": "P0-004", "phase": "P0", "title": "Asset registry, procedural placeholders and assets:sync", "agent": "builder", "priority": 2, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-001"],
-     "desc": "Implement src/assets per TECH.md: getTexture(id) returns the ingested file from public/assets/manifest.json when present, otherwise a procedural placeholder generated from the request's placeholder hint (base color, pattern noise/tiles/planks/bricks/stripes/flat, scale). Placeholders must look intentional and on-palette. Ref-counted disposal. Audio URL lookup. A generator script (npm run assets:sync) that writes src/assets/ids.generated.ts (string unions) from harness/requests/assets.json, sfx.json, music.json, voice.json.",
-     "accept": ["npm run assets:sync writes ids.generated.ts", "a unit test builds a placeholder for every texture id in harness/requests/assets.json without throwing", "a test scene with 4 placeholder materials looks on-palette in a screenshot"]},
-    {"id": "P0-005", "phase": "P0", "title": "Input action layer", "agent": "builder", "priority": 2, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-002"],
-     "desc": "src/core/input with the actions from TECH.md, keyboard/mouse and standard gamepad bindings, pointer lock on click, a rebinding data model, and a device abstraction so touch can be added later as another device. __nezumi.debug.input(action, value) injects input through the same action layer (the autopilot will use only this). Debug overlay with ?debug=1 shows active actions.",
-     "accept": ["unit tests for binding resolution and axis combination", "debug.input goes through the same path as real devices (verifier reads the code)", "zero console errors in verify --quick"]},
-    {"id": "P0-006", "phase": "P0", "title": "Render baseline: lighting presets, post stack, rain, quality", "agent": "builder", "priority": 2, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-002", "P0-004"],
-     "desc": "src/render: renderer (ACES tone mapping, sRGB), quality presets low/medium/high, post stack (selective bloom on emissives, vignette, SMAA, optional grain), lighting presets night, dusk, dawn, day and flashback per STYLE_BIBLE, fog, wet-material helper, instanced rain streaks and splashes. Build a small test street scene (wet ground, wall, glowing vending machine, puddle, cans, a lamp) loadable with __nezumi.debug.loadRegion('test_street', {time, weather}).",
-     "accept": ["shoot.mjs screenshots of test_street at night+rain, day and flashback each match STYLE_BIBLE (verifier)", "perf probe recorded in the report", "rain on and off without errors"]},
-    {"id": "P0-007", "phase": "P0", "title": "Japanese signage system", "agent": "builder", "priority": 3, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-006"],
-     "desc": "src/world/signage: canvas-texture generator for neon signs (emissive with glow), shop signs, paper labels and posters, horizontal and vertical Japanese text, using the bundled Noto Sans JP. src/data/signage/words.json: 60+ correct entries {jp, romaji, meaning, use} such as ラーメン, 営業中, 準備中, 居酒屋, 焼き鳥, パチンコ, 交番, 酒, 薬, 本日休業, 立入禁止. Put 8 signs into test_street.",
-     "accept": ["screenshot shows crisp correct Japanese, no tofu boxes", "words.json has 60+ entries with meanings", "signs glow at night and look dull by day"]},
-    {"id": "P0-008", "phase": "P0", "title": "Dashboard wiring check and architecture notes", "agent": "builder", "priority": 3, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P0-003"],
-     "desc": "Make sure the dashboard (node harness/bin/dashboard.mjs, port 4477) shows the latest report, screenshots, tasks, missions and requests, and that /play/ serves the dist build. Start it in the background if it is not running. Write docs/ARCHITECTURE.md (short, as built). Record environment quirks in harness/state/knowledge.md.",
-     "accept": ["curl localhost:4477/api/state returns JSON with report and tasks", "localhost:4477/play/ loads the build (verified with shoot.mjs --url)", "docs/ARCHITECTURE.md exists"]},
-
-    {"id": "P1-001", "phase": "P1", "title": "Physics world and rat character controller", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": [],
-     "desc": "Rapier (compat) init before world creation, physics world wrapper stepped by the core loop, collision groups (world, player, ai, trigger, item), kinematic character controller sized for a 0.2 m rat (step offset about 2 cm, max slope 45 degrees, snap to ground, gravity), debug collider draw toggle. Real-world meters per STYLE_BIBLE scale rules.",
-     "accept": ["test: the controller climbs a 1.5 cm step and is stopped by a 5 cm wall", "debug-collider screenshot of a test room", "zero console errors"]},
-    {"id": "P1-002", "phase": "P1", "title": "Procedural rat model and animation", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": [],
-     "desc": "src/actors/rat: low-poly rat built in code per STYLE_BIBLE (chunky head, big round ears, glossy beady eyes, whiskers, body, four legs, segmented verlet tail). Procedural gait for idle sniff, walk, run, sneak, climb, carry pose, gnaw. Variants by params (fur color, size, ear damage, scar) so Tetsu, Ginko, Gonzo, Kobu and Dobu-kai reuse it. Cosmetic sockets: eyes, neck, mouth, head, body; test with placeholder sunglasses and chain.",
-     "accept": ["screenshots front, side, three-quarter in idle and mid-run: verifier confirms it clearly reads as a rat", "tail moves with verlet", "5 variants rendered side by side in one screenshot", "cosmetic sockets attach correctly"]},
-    {"id": "P1-003", "phase": "P1", "title": "Low third-person camera", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-001", "P1-002"],
-     "desc": "Spring-arm third-person camera at rat height per STYLE_BIBLE, collision avoidance, mouse and gamepad orbit, tight-space behavior (pulls in, raises slightly), smoothing, sensitivity and invert settings, look-at target offsets for cutscenes.",
-     "accept": ["six scripted poses next to walls and under furniture never clip into geometry (screenshots)", "low-angle screenshot makes the human world tower", "sensitivity and invert settings work"]},
-    {"id": "P1-004", "phase": "P1", "title": "Movement verbs, stamina and the test course", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-001", "P1-002"],
-     "desc": "Player verbs from GAME.md: move, sprint (stamina), sneak, jump with ledge grab, climb tagged surfaces, squeeze tagged gaps, carry/drop (bulky flag), interact framework, gnaw (hold, progress, noise pulses), knock/push small objects, squeak lure. Player state machine with vitest coverage. A test_course region that uses every verb.",
-     "accept": ["vitest covers the state machine transitions", "a scripted run through test_course using only debug.input succeeds", "screenshots of climb, squeeze and carry look right"]},
-    {"id": "P1-005", "phase": "P1", "title": "Prefab library v1 and small-detail scatter", "agent": "builder", "priority": 2, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": [],
-     "desc": "40 procedural props at real scale seen from rat height: pipes, crates, bottle caps, cans, chopsticks, matchboxes, candle stubs, receipts, coins, cardboard, trash bags, buckets, shelves, cables, bricks, drain grates, sushi mat, thimbles, LED beads, glue trap, cage trap, umbrella, stool, etc. All materials by asset id with placeholders. Instancing helpers. Seeded small-detail scatter utility (the 'small things matter' rule). A prefab_gallery debug region.",
-     "accept": ["prefab_gallery screenshot shows all props at correct relative scale", "gallery draw calls under 150 thanks to instancing (perf probe)", "scatter is deterministic per seed"]},
-    {"id": "P1-006", "phase": "P1", "title": "Region system and streaming", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-001"],
-     "desc": "RegionModule contract from TECH.md, regionManager with dynamic import per region, ref-counted asset release and full dispose (geometry, materials, textures, colliders), anchor lookup, links, preloading, region variants (time, weather, era). A unit test checks that every region module defines every anchor listed in harness/data/regions.json (only for regions that exist so far).",
-     "accept": ["anchor validation test passes", "loading den -> test_course -> den 10 times shows no growth in renderer.info geometries/textures", "zero console errors"]},
-    {"id": "P1-007", "phase": "P1", "title": "Region: den (present and past)", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-005", "P1-006"],
-     "desc": "Build the Nezumi-gumi den from regions.json: brick sewer chamber, bottle-cap shrine, candle stubs, receipt nests, chopstick ladders, Obaa Miso's bottle-cap stove, shop stall, Denki bench, Tetsu's sushi-mat tatami under a dripping grate, all listed anchors, climbables, squeeze gaps, hide spots. Warm candlelight vs cold sewer. Past era variant (younger, no Denki bench, fresh flood marks, sepia). Add scenarios to harness/verify/scenarios.json with perf: true.",
-     "accept": ["all anchors exist (test)", "6 screenshots at night pass the visual rubric including the small-detail rule", "past variant screenshot is sepia and different", "perf probe at or above 55 fps on the GPU path"]},
-    {"id": "P1-008", "phase": "P1", "title": "HUD v1, title menu, pause and settings", "agent": "builder", "priority": 2, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": [],
-     "desc": "src/ui: objective tracker and world marker, interact prompts, stamina arc, noise ring, light gem (stub value until stealth exists), dialogue/subtitle box with portrait slot (uses portrait asset ids), pause menu, settings (volumes, quality preset, sensitivity, invert Y, subtitles size, toggle sneak), title menu (New Game, Continue, Chapter Select stub, Settings, Credits stub). Style per STYLE_BIBLE UI section.",
-     "accept": ["screenshots of HUD in the den, pause menu and settings", "settings persist across reload (save)", "keyboard and gamepad navigate menus"]},
-    {"id": "P1-009", "phase": "P1", "title": "Mission runtime, save and dialogue", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-006"],
-     "desc": "src/missions/runtime: objective graph engine (reach, collect, deliver, talk, cutscene, timer to start; others added later), triggers, checkpoints, start/complete/fail/restart, results screen data, linear unlocks, hidden cheese pickups. src/meta/save v1 (versioned, migrations, try/catch localStorage). src/narrative dialogue runner reading src/data/dialogue/Mxx.json, playing voice by id with subtitle timing (estimated from text when no file). AudioBus with soft placeholder blips. __nezumi.debug.startMission works.",
-     "accept": ["vitest for objective graph, checkpoints and save migration", "a TEST mission (reach an anchor, talk, reach another) starts and completes via debug calls", "missing voice files never log errors"]},
-    {"id": "P1-010", "phase": "P1", "title": "Autopilot driver and solution scripts", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-004", "P1-009"],
-     "desc": "src/debug/autopilot with the solution-script DSL from VERIFY.md (goto via waypoints for now, navmesh later; waitUntil; interact; hold action; gnaw; sneak; jump; climb). It drives ONLY debug.input actions. __nezumi.debug.autopilot(id, {timeScale}) returns {ok, ms, reason, detections}. Make verify.mjs --mission TEST pass.",
-     "accept": ["verify.mjs --mission TEST passes", "a unit test greps src/debug/autopilot for position writes and teleports and fails if found", "autopilot result includes detections count"]},
-    {"id": "P1-011", "phase": "P1", "title": "Write M01 dialogue and voice requests", "agent": "content-writer", "priority": 2, "kind": "content", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": [],
-     "desc": "Write src/data/dialogue/M01.json (Ginko guiding Haru through the den; short, punchy, in-character; tutorial hints woven into lines; a sleepy pup line) and register every line in harness/requests/voice.json with node harness/bin/assets.mjs voice-add. Follow STORY.md voices.",
-     "accept": ["M01.json exists and validates against the dialogue format", "every line has a voice request with speaker, line and direction", "no em dashes in any line"]},
-    {"id": "P1-012", "phase": "P1", "title": "Mission M01: Rain on Tin", "agent": "builder", "priority": 1, "kind": "feature", "status": "todo", "attempts": 0, "notes": [], "created": "2026-10-06T11:00:00.000Z", "deps": ["P1-003", "P1-007", "P1-008", "P1-010", "P1-011"],
-     "desc": "Implement M01 exactly as missions.json describes: each beat teaches a verb, sleeping pups with a simple wake meter fed by noise, Ginko dialogue, 3 hidden cheeses, the optional objective, results screen. Write src/missions/solutions/M01.solution.ts. Mark mission status with task.mjs mission M01 playable when the bot passes.",
-     "accept": ["verify.mjs --mission M01 passes", "screenshots at each beat pass the visual rubric", "task.mjs mission M01 playable has been run"]}
+    {
+      "id": "P0-001",
+      "phase": "P0",
+      "title": "Scaffold the game project",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [],
+      "desc": "Create the Vite + TypeScript (strict) project at the repo root. package.json already exists with the harness devDependencies (playwright, sharp): merge into it, never drop them. Install the stack from harness/design/TECH.md (three, postprocessing, @dimforge/rapier3d-compat, recast-navigation, @recast-navigation/three, howler, @fontsource/noto-sans-jp, @fontsource/rajdhani; dev: typescript, vite, vitest, @types/three). vite.config.ts with base './'. tsconfig strict. npm scripts exactly as TECH.md lists. Minimal src/main.ts that renders a lit test scene. One vitest sanity test.",
+      "accept": [
+        "npm run typecheck exits 0",
+        "npm test exits 0",
+        "npm run build exits 0 and creates dist/index.html",
+        "package.json still lists playwright and sharp"
+      ],
+      "started": "2026-10-06T12:35:21.076Z"
+    },
+    {
+      "id": "P0-002",
+      "phase": "P0",
+      "title": "Core loop, debug API skeleton and title screen",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-001"
+      ],
+      "desc": "src/core: fixed 60 Hz physics step with variable render, timeScale, pause, typed event bus, seeded RNG. src/debug/api.ts exposing window.__nezumi exactly as harness/design/VERIFY.md describes when the URL has ?debug=1: ready, version, debug.state(), debug.perf(ms), debug.timeScale(n), debug.events(), debug.hud(v). Methods not built yet must return a rejected Promise or a clear 'not implemented' value without logging console errors. A simple title screen (DOM) in the STYLE_BIBLE UI style with bundled fonts.",
+      "accept": [
+        "verify.mjs --quick passes: __nezumi.ready becomes true, zero console errors",
+        "title screenshot is readable and on-style",
+        "vitest covers the loop accumulator and RNG"
+      ]
+    },
+    {
+      "id": "P0-003",
+      "phase": "P0",
+      "title": "Get the verification pipeline green on this machine",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-002"
+      ],
+      "desc": "Run node harness/bin/verify.mjs --quick and make it work end to end: build, static serve, boot in Chromium, screenshots, report. Check report.gl: if the browser only gets SwiftShader, note it in harness/state/knowledge.md (perf numbers then are not judged). Add scenario 'title' and 'test_scene' to harness/verify/scenarios.json. Only change verify.mjs if it is genuinely wrong, and keep its CLI and report format.",
+      "accept": [
+        "harness/reports/latest.json has ok: true",
+        "report.gl.renderer is filled",
+        "verifier views the screenshots and they are correct",
+        "knowledge.md records the GL backend"
+      ]
+    },
+    {
+      "id": "P0-004",
+      "phase": "P0",
+      "title": "Asset registry, procedural placeholders and assets:sync",
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-001"
+      ],
+      "desc": "Implement src/assets per TECH.md: getTexture(id) returns the ingested file from public/assets/manifest.json when present, otherwise a procedural placeholder generated from the request's placeholder hint (base color, pattern noise/tiles/planks/bricks/stripes/flat, scale). Placeholders must look intentional and on-palette. Ref-counted disposal. Audio URL lookup. A generator script (npm run assets:sync) that writes src/assets/ids.generated.ts (string unions) from harness/requests/assets.json, sfx.json, music.json, voice.json.",
+      "accept": [
+        "npm run assets:sync writes ids.generated.ts",
+        "a unit test builds a placeholder for every texture id in harness/requests/assets.json without throwing",
+        "a test scene with 4 placeholder materials looks on-palette in a screenshot"
+      ]
+    },
+    {
+      "id": "P0-005",
+      "phase": "P0",
+      "title": "Input action layer",
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-002"
+      ],
+      "desc": "src/core/input with the actions from TECH.md, keyboard/mouse and standard gamepad bindings, pointer lock on click, a rebinding data model, and a device abstraction so touch can be added later as another device. __nezumi.debug.input(action, value) injects input through the same action layer (the autopilot will use only this). Debug overlay with ?debug=1 shows active actions.",
+      "accept": [
+        "unit tests for binding resolution and axis combination",
+        "debug.input goes through the same path as real devices (verifier reads the code)",
+        "zero console errors in verify --quick"
+      ]
+    },
+    {
+      "id": "P0-006",
+      "phase": "P0",
+      "title": "Render baseline: lighting presets, post stack, rain, quality",
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-002",
+        "P0-004"
+      ],
+      "desc": "src/render: renderer (ACES tone mapping, sRGB), quality presets low/medium/high, post stack (selective bloom on emissives, vignette, SMAA, optional grain), lighting presets night, dusk, dawn, day and flashback per STYLE_BIBLE, fog, wet-material helper, instanced rain streaks and splashes. Build a small test street scene (wet ground, wall, glowing vending machine, puddle, cans, a lamp) loadable with __nezumi.debug.loadRegion('test_street', {time, weather}).",
+      "accept": [
+        "shoot.mjs screenshots of test_street at night+rain, day and flashback each match STYLE_BIBLE (verifier)",
+        "perf probe recorded in the report",
+        "rain on and off without errors"
+      ]
+    },
+    {
+      "id": "P0-007",
+      "phase": "P0",
+      "title": "Japanese signage system",
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-006"
+      ],
+      "desc": "src/world/signage: canvas-texture generator for neon signs (emissive with glow), shop signs, paper labels and posters, horizontal and vertical Japanese text, using the bundled Noto Sans JP. src/data/signage/words.json: 60+ correct entries {jp, romaji, meaning, use} such as ラーメン, 営業中, 準備中, 居酒屋, 焼き鳥, パチンコ, 交番, 酒, 薬, 本日休業, 立入禁止. Put 8 signs into test_street.",
+      "accept": [
+        "screenshot shows crisp correct Japanese, no tofu boxes",
+        "words.json has 60+ entries with meanings",
+        "signs glow at night and look dull by day"
+      ]
+    },
+    {
+      "id": "P0-008",
+      "phase": "P0",
+      "title": "Dashboard wiring check and architecture notes",
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P0-003"
+      ],
+      "desc": "Make sure the dashboard (node harness/bin/dashboard.mjs, port 4477) shows the latest report, screenshots, tasks, missions and requests, and that /play/ serves the dist build. Start it in the background if it is not running. Write docs/ARCHITECTURE.md (short, as built). Record environment quirks in harness/state/knowledge.md.",
+      "accept": [
+        "curl localhost:4477/api/state returns JSON with report and tasks",
+        "localhost:4477/play/ loads the build (verified with shoot.mjs --url)",
+        "docs/ARCHITECTURE.md exists"
+      ]
+    },
+    {
+      "id": "P1-001",
+      "phase": "P1",
+      "title": "Physics world and rat character controller",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [],
+      "desc": "Rapier (compat) init before world creation, physics world wrapper stepped by the core loop, collision groups (world, player, ai, trigger, item), kinematic character controller sized for a 0.2 m rat (step offset about 2 cm, max slope 45 degrees, snap to ground, gravity), debug collider draw toggle. Real-world meters per STYLE_BIBLE scale rules.",
+      "accept": [
+        "test: the controller climbs a 1.5 cm step and is stopped by a 5 cm wall",
+        "debug-collider screenshot of a test room",
+        "zero console errors"
+      ]
+    },
+    {
+      "id": "P1-002",
+      "phase": "P1",
+      "title": "Procedural rat model and animation",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [],
+      "desc": "src/actors/rat: low-poly rat built in code per STYLE_BIBLE (chunky head, big round ears, glossy beady eyes, whiskers, body, four legs, segmented verlet tail). Procedural gait for idle sniff, walk, run, sneak, climb, carry pose, gnaw. Variants by params (fur color, size, ear damage, scar) so Tetsu, Ginko, Gonzo, Kobu and Dobu-kai reuse it. Cosmetic sockets: eyes, neck, mouth, head, body; test with placeholder sunglasses and chain.",
+      "accept": [
+        "screenshots front, side, three-quarter in idle and mid-run: verifier confirms it clearly reads as a rat",
+        "tail moves with verlet",
+        "5 variants rendered side by side in one screenshot",
+        "cosmetic sockets attach correctly"
+      ]
+    },
+    {
+      "id": "P1-003",
+      "phase": "P1",
+      "title": "Low third-person camera",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-001",
+        "P1-002"
+      ],
+      "desc": "Spring-arm third-person camera at rat height per STYLE_BIBLE, collision avoidance, mouse and gamepad orbit, tight-space behavior (pulls in, raises slightly), smoothing, sensitivity and invert settings, look-at target offsets for cutscenes.",
+      "accept": [
+        "six scripted poses next to walls and under furniture never clip into geometry (screenshots)",
+        "low-angle screenshot makes the human world tower",
+        "sensitivity and invert settings work"
+      ]
+    },
+    {
+      "id": "P1-004",
+      "phase": "P1",
+      "title": "Movement verbs, stamina and the test course",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-001",
+        "P1-002"
+      ],
+      "desc": "Player verbs from GAME.md: move, sprint (stamina), sneak, jump with ledge grab, climb tagged surfaces, squeeze tagged gaps, carry/drop (bulky flag), interact framework, gnaw (hold, progress, noise pulses), knock/push small objects, squeak lure. Player state machine with vitest coverage. A test_course region that uses every verb.",
+      "accept": [
+        "vitest covers the state machine transitions",
+        "a scripted run through test_course using only debug.input succeeds",
+        "screenshots of climb, squeeze and carry look right"
+      ]
+    },
+    {
+      "id": "P1-005",
+      "phase": "P1",
+      "title": "Prefab library v1 and small-detail scatter",
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [],
+      "desc": "40 procedural props at real scale seen from rat height: pipes, crates, bottle caps, cans, chopsticks, matchboxes, candle stubs, receipts, coins, cardboard, trash bags, buckets, shelves, cables, bricks, drain grates, sushi mat, thimbles, LED beads, glue trap, cage trap, umbrella, stool, etc. All materials by asset id with placeholders. Instancing helpers. Seeded small-detail scatter utility (the 'small things matter' rule). A prefab_gallery debug region.",
+      "accept": [
+        "prefab_gallery screenshot shows all props at correct relative scale",
+        "gallery draw calls under 150 thanks to instancing (perf probe)",
+        "scatter is deterministic per seed"
+      ]
+    },
+    {
+      "id": "P1-006",
+      "phase": "P1",
+      "title": "Region system and streaming",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-001"
+      ],
+      "desc": "RegionModule contract from TECH.md, regionManager with dynamic import per region, ref-counted asset release and full dispose (geometry, materials, textures, colliders), anchor lookup, links, preloading, region variants (time, weather, era). A unit test checks that every region module defines every anchor listed in harness/data/regions.json (only for regions that exist so far).",
+      "accept": [
+        "anchor validation test passes",
+        "loading den -> test_course -> den 10 times shows no growth in renderer.info geometries/textures",
+        "zero console errors"
+      ]
+    },
+    {
+      "id": "P1-007",
+      "phase": "P1",
+      "title": "Region: den (present and past)",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-005",
+        "P1-006"
+      ],
+      "desc": "Build the Nezumi-gumi den from regions.json: brick sewer chamber, bottle-cap shrine, candle stubs, receipt nests, chopstick ladders, Obaa Miso's bottle-cap stove, shop stall, Denki bench, Tetsu's sushi-mat tatami under a dripping grate, all listed anchors, climbables, squeeze gaps, hide spots. Warm candlelight vs cold sewer. Past era variant (younger, no Denki bench, fresh flood marks, sepia). Add scenarios to harness/verify/scenarios.json with perf: true.",
+      "accept": [
+        "all anchors exist (test)",
+        "6 screenshots at night pass the visual rubric including the small-detail rule",
+        "past variant screenshot is sepia and different",
+        "perf probe at or above 55 fps on the GPU path"
+      ]
+    },
+    {
+      "id": "P1-008",
+      "phase": "P1",
+      "title": "HUD v1, title menu, pause and settings",
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [],
+      "desc": "src/ui: objective tracker and world marker, interact prompts, stamina arc, noise ring, light gem (stub value until stealth exists), dialogue/subtitle box with portrait slot (uses portrait asset ids), pause menu, settings (volumes, quality preset, sensitivity, invert Y, subtitles size, toggle sneak), title menu (New Game, Continue, Chapter Select stub, Settings, Credits stub). Style per STYLE_BIBLE UI section.",
+      "accept": [
+        "screenshots of HUD in the den, pause menu and settings",
+        "settings persist across reload (save)",
+        "keyboard and gamepad navigate menus"
+      ]
+    },
+    {
+      "id": "P1-009",
+      "phase": "P1",
+      "title": "Mission runtime, save and dialogue",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-006"
+      ],
+      "desc": "src/missions/runtime: objective graph engine (reach, collect, deliver, talk, cutscene, timer to start; others added later), triggers, checkpoints, start/complete/fail/restart, results screen data, linear unlocks, hidden cheese pickups. src/meta/save v1 (versioned, migrations, try/catch localStorage). src/narrative dialogue runner reading src/data/dialogue/Mxx.json, playing voice by id with subtitle timing (estimated from text when no file). AudioBus with soft placeholder blips. __nezumi.debug.startMission works.",
+      "accept": [
+        "vitest for objective graph, checkpoints and save migration",
+        "a TEST mission (reach an anchor, talk, reach another) starts and completes via debug calls",
+        "missing voice files never log errors"
+      ]
+    },
+    {
+      "id": "P1-010",
+      "phase": "P1",
+      "title": "Autopilot driver and solution scripts",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-004",
+        "P1-009"
+      ],
+      "desc": "src/debug/autopilot with the solution-script DSL from VERIFY.md (goto via waypoints for now, navmesh later; waitUntil; interact; hold action; gnaw; sneak; jump; climb). It drives ONLY debug.input actions. __nezumi.debug.autopilot(id, {timeScale}) returns {ok, ms, reason, detections}. Make verify.mjs --mission TEST pass.",
+      "accept": [
+        "verify.mjs --mission TEST passes",
+        "a unit test greps src/debug/autopilot for position writes and teleports and fails if found",
+        "autopilot result includes detections count"
+      ]
+    },
+    {
+      "id": "P1-011",
+      "phase": "P1",
+      "title": "Write M01 dialogue and voice requests",
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [],
+      "desc": "Write src/data/dialogue/M01.json (Ginko guiding Haru through the den; short, punchy, in-character; tutorial hints woven into lines; a sleepy pup line) and register every line in harness/requests/voice.json with node harness/bin/assets.mjs voice-add. Follow STORY.md voices.",
+      "accept": [
+        "M01.json exists and validates against the dialogue format",
+        "every line has a voice request with speaker, line and direction",
+        "no em dashes in any line"
+      ]
+    },
+    {
+      "id": "P1-012",
+      "phase": "P1",
+      "title": "Mission M01: Rain on Tin",
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-06T11:00:00.000Z",
+      "deps": [
+        "P1-003",
+        "P1-007",
+        "P1-008",
+        "P1-010",
+        "P1-011"
+      ],
+      "desc": "Implement M01 exactly as missions.json describes: each beat teaches a verb, sleeping pups with a simple wake meter fed by noise, Ginko dialogue, 3 hidden cheeses, the optional objective, results screen. Write src/missions/solutions/M01.solution.ts. Mark mission status with task.mjs mission M01 playable when the bot passes.",
+      "accept": [
+        "verify.mjs --mission M01 passes",
+        "screenshots at each beat pass the visual rubric",
+        "task.mjs mission M01 playable has been run"
+      ]
+    }
   ]
 }

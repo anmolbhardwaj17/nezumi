@@ -5,3 +5,9 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Rapier compat must be initialised (`await RAPIER.init()`) before creating any world.
 - Wrap every localStorage access in try/catch; artifacts and private windows can throw.
 - Verification fails on any console error, so no console.error for expected situations (missing optional asset files are expected).
+- `npm run assets:sync` runs `harness/bin/sync-ids.mjs` and rewrites `src/assets/ids.generated.ts`; run it after every `assets.mjs add`.
+- tsconfig has `noUncheckedIndexedAccess` and `noUnusedLocals`: array indexing returns `T | undefined`.
+- `window.__nezumi` must set `ready = true` or verify.mjs boot step times out (45 s); only installed with `?debug=1`.
+- `npm run assets:sync` runs `harness/bin/sync-ids.mjs` and rewrites `src/assets/ids.generated.ts`; run it after every `assets.mjs add`.
+- tsconfig has `noUncheckedIndexedAccess` and `noUnusedLocals`: array indexing returns `T | undefined`.
+- `window.__nezumi` must set `ready = true` or verify.mjs boot step times out (45 s); only installed with `?debug=1`.
