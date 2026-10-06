@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T15:26:10.063Z",
+  "updated": "2026-10-06T15:38:29.183Z",
   "phases": [
     {
       "id": "P0",
@@ -354,8 +354,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-005: read move/sprint etc. via InputManager in fixed steps; edges persist until endStep."
       ],
@@ -366,7 +366,8 @@
         "test: the controller climbs a 1.5 cm step and is stopped by a 5 cm wall",
         "debug-collider screenshot of a test room",
         "zero console errors"
-      ]
+      ],
+      "started": "2026-10-06T15:26:13.499Z"
     },
     {
       "id": "P1-002",
@@ -399,7 +400,8 @@
       "attempts": 0,
       "notes": [
         "From P0-005: camera consumes 'look' (accumulated rate, cleared at endStep) via InputManager. Real pointer lock only checked no-throw headless.",
-        "From P0-006: shadow box should follow the player (rat scale, about 5 m box)."
+        "From P0-006: shadow box should follow the player (rat scale, about 5 m box).",
+        "From P1-001: current follow camera is a simple orbit with no wall collision or smoothing; replace it."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -447,7 +449,8 @@
       "notes": [
         "From P0-006: merge static clutter/prop meshes. test_street is 200 draw calls on medium, 275 on high (budget 250).",
         "From P0-007: sign prefab lacks wall-mount variants (blade/perpendicular signs, lantern, noren); add with real regions. Consider a vending machine header using 自動販売機. Neon flicker/buzz and sodium-lamp flicker not done.",
-        "From P0-010 verifier: paper receipts in test_street.ts (~lines 281-287) read as large flat untextured quads near the camera at rat height. Scatter debris should be textured or crumpled, not flat planes."
+        "From P0-010 verifier: paper receipts in test_street.ts (~lines 281-287) read as large flat untextured quads near the camera at rat height. Scatter debris should be textured or crumpled, not flat planes.",
+        "From P1-001: colliders are boxes/cylinders only; prefabs need trimesh or convex colliders and non-yaw rotation. Dynamic (pushable) bodies untested; applyImpulses is on."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -467,7 +470,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-001: test_street has colliders [] and no player; regions must ship colliders (ground, curb, walls) to be walkable."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-001"

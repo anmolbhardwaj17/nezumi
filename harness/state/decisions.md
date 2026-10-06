@@ -38,3 +38,6 @@ Selective bloom is done by luminance threshold (emissive intensity above 1) inst
 
 ## 2026-10-06: Signage is canvas textures per sign, text only from words.json
 Each sign gets its own CanvasTexture (neon: dull day map plus emissive map; box: shared lit map; plate, wood, poster, sticker: unlit). Chosen over an atlas because sign counts per region are small (under 20) and each needs its own size; budget is 2 draw calls per sign. Text correctness is enforced by tests (word list membership and font glyph coverage), not at runtime.
+
+## 2026-10-06: Physics is one PhysicsWorld per region, regions list static colliders as data
+Regions return `colliders: ColliderDesc[]` (boxes and cylinders in meters) from the same table they build visuals from, so debug lines match what you see. `RegionRuntime` owns the world, steps it in one fixed system (player intent, step, latch), and spawns a placeholder player at the `start` anchor. The rat is an upright 9 cm capsule on a kinematic controller (auto-step 2 cm, so a 1.5 cm step is walked and a 3 cm ledge or 5 cm wall blocks). Grounded is computed from the vertical move rather than Rapier's `computedGrounded()`, which is too generous at rat scale.

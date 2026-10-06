@@ -54,3 +54,13 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists. U
 | `src/world/signage/draw.ts` | `ensureSignageFonts()` (await before drawing), `makeSignTextures(spec)` for styles neon, box, plate, wood, poster, sticker; `disposeSignTextures`. |
 | `src/world/prefabs/sign.ts` | `buildSign(spec, kit)`: frame plus face plane, returns a `Practical` for glowing styles (neon base 3.6, box 1.35). |
 | `src/world/regions/test_street.signs.ts` | The nine placed test_street signs (positions, specs, optional colour spill lights). Camera poses `signs`, `signs_left`, `signs_right`, `signs_close`. |
+| `src/physics/rapier.ts` | `initRapier()` (await once at boot, before any world; also works in Node/vitest) and `rapier()` accessor. |
+| `src/physics/groups.ts` | Collision groups world, player, ai, trigger, item: bit masks, interaction matrix (`GROUP_INTERACTS`), `interactionGroups(name)`, `groupsInteract`. Triggers are sensors. |
+| `src/physics/colliders.ts` | `ColliderDesc` (box, cylinder; meters, world space) that regions list in `BuiltRegion.colliders`, and `boxFromBounds`. |
+| `src/physics/world.ts` | `PhysicsWorld`: Rapier world at fixed 1/60, `addStatics`, `createRat`, `step`, `groundHeight`, `debugLines`. |
+| `src/physics/ratController.ts` | `RatController`: kinematic character controller for a 9 cm capsule (`RAT_BODY` tunables): 2 cm auto-step, 45 degree slope climb, snap to ground 2 cm, gravity, jump. Grounded is computed from the vertical move being changed by the world, not Rapier's `computedGrounded()` (see knowledge.md). |
+| `src/physics/debugDraw.ts` | `ColliderDebugDraw`: Rapier debug lines as one LineSegments, toggled by `debug.colliders(true)`. |
+| `src/actors/player/player.ts` | `PlayerSystem`: placeholder rat mesh, reads move/look/sprint/sneak/jump in fixed steps (`preStep`, then `physics.step`, then `postStep`), render interpolation (`sync`), follow camera (`updateCamera`, used only while `manualCamera` is false), `place` for respawn. P1-002 swaps the mesh. |
+| `src/world/regions/test_room.ts` | Physics test room: floor, walls and four lanes with a 1.5 cm step, 3 cm ledge, 5 cm wall and 10 cm block, plus bottle caps. Anchors `start`, `lane_step`, `lane_ledge`, `lane_wall`, `lane_block`. |
+
+Physics wiring: `RegionRuntime.load` builds a `PhysicsWorld` from `built.colliders`; if the region has colliders and a `start` anchor it spawns a `PlayerSystem`. One `game.addSystem` callback runs player, physics step, latch. Regions with empty `colliders` (test_street) get no player.

@@ -280,6 +280,179 @@
      "shot": "test_scene_high"
     }
    ]
+  },
+  {
+   "name": "test_room_colliders",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_room",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_room'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "call": "colliders",
+     "args": [
+      true
+     ]
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().colliders === true"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "overview"
+     ]
+    },
+    {
+     "wait": 400
+    },
+    {
+     "shot": "test_room_colliders_overview"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "lanes"
+     ]
+    },
+    {
+     "wait": 400
+    },
+    {
+     "shot": "test_room_colliders_lanes"
+    },
+    {
+     "call": "colliders",
+     "args": [
+      false
+     ]
+    },
+    {
+     "wait": 400
+    },
+    {
+     "shot": "test_room_solid_lanes"
+    }
+   ]
+  },
+  {
+   "name": "test_room_walk",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_room",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_room'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "call": "respawn",
+     "args": [
+      "lane_step"
+     ]
+    },
+    {
+     "wait": 300
+    },
+    {
+     "input": "move",
+     "value": [
+      0,
+      1
+     ],
+     "ms": 2500
+    },
+    {
+     "waitFor": "(() => { const p = window.__nezumi.debug.state().player.pos; return p[0] > 0.3 && p[1] > 0.012 && p[1] < 0.02; })()",
+     "timeout": 5000
+    },
+    {
+     "shot": "test_room_walk_step"
+    },
+    {
+     "call": "respawn",
+     "args": [
+      "lane_wall"
+     ]
+    },
+    {
+     "wait": 300
+    },
+    {
+     "input": "move",
+     "value": [
+      0,
+      1
+     ],
+     "ms": 2500
+    },
+    {
+     "waitFor": "(() => { const p = window.__nezumi.debug.state().player.pos; return p[0] > -0.06 && p[0] < 0 && p[1] < 0.004; })()",
+     "timeout": 5000
+    },
+    {
+     "shot": "test_room_walk_wall"
+    },
+    {
+     "call": "respawn",
+     "args": [
+      "lane_ledge"
+     ]
+    },
+    {
+     "wait": 300
+    },
+    {
+     "input": "move",
+     "value": [
+      0,
+      1
+     ],
+     "ms": 2500
+    },
+    {
+     "waitFor": "(() => { const p = window.__nezumi.debug.state().player.pos; return p[0] > -0.06 && p[0] < 0 && p[1] < 0.004; })()",
+     "timeout": 5000
+    },
+    {
+     "shot": "test_room_walk_ledge"
+    }
+   ]
   }
  ]
 }

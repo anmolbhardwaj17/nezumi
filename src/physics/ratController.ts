@@ -1,0 +1,125 @@
+import type RAPIERNS from '@dimforge/rapier3d-compat';
+import type { Rapier } from './rapier';
+import { interactionGroups } from './groups';
+
+/** Rat-sized body (meters). The real rat is about 0.2 m long; physics uses an upright capsule 9 cm tall, 6 cm wide. */
+export const RAT_BODY = {
+  radius: 0.03,
+  halfCylinder: 0.015,
+  /** Distance from the capsule centre to the feet. */
+  get halfHeight(): number {
+    return this.radius + this.halfCylinder;
+  },
+  /** Skin gap kept from surfaces. */
+  skin: 0.002,
+  /** Highest ledge walked up without jumping. */
+  stepHeight: 0.02,
+  /** Narrowest free ledge the rat steps onto. */
+  stepMinWidth: 0.01,
+  maxSlopeClimb: (45 * Math.PI) / 180,
+  minSlopeSlide: (50 * Math.PI) / 180,
+  snapDistance: 0.02,
+  gravity: 9.81,
+  maxFallSpeed: 6,
+} as const;
+
+export interface RatStepResult {
+  grounded: boolean;
+  /** Actual displacement this step (m). */
+  moved: [number, number, number];
+}
+
+/**
+ * Kinematic character controller for the rat (and, with different sizes, other walkers). Horizontal motion is given
+ * as a desired velocity; gravity, ground snapping, the 2 cm auto-step and slope limits are handled here.
+ */
+export class RatController {
+  readonly body: RAPIERNS.RigidBody;
+  readonly collider: RAPIERNS.Collider;
+  private readonly kcc: RAPIERNS.KinematicCharacterController;
+  private vy = 0;
+  private groundedNow = false;
+
+  constructor(
+    private readonly R: Rapier,
+    private readonly world: RAPIERNS.World,
+    /** Position of the feet. */
+    feet: [number, number, number],
+    group: 'player' | 'ai' = 'player',
+  ) {
+    const y = feet[1] + RAT_BODY.halfHeight + RAT_BODY.skin;
+    this.body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(feet[0], y, feet[2]));
+    this.collider = world.createCollider(
+      R.ColliderDesc.capsule(RAT_BODY.halfCylinder, RAT_BODY.radius).setCollisionGroups(interactionGroups(group)),
+      this.body,
+    );
+    this.kcc = world.createCharacterController(RAT_BODY.skin);
+    this.kcc.setUp({ x: 0, y: 1, z: 0 });
+    this.kcc.setMaxSlopeClimbAngle(RAT_BODY.maxSlopeClimb);
+    this.kcc.setMinSlopeSlideAngle(RAT_BODY.minSlopeSlide);
+    this.kcc.enableAutostep(RAT_BODY.stepHeight, RAT_BODY.stepMinWidth, false);
+    this.kcc.enableSnapToGround(RAT_BODY.snapDistance);
+    this.kcc.setApplyImpulsesToDynamicBodies(true);
+  }
+
+  get grounded(): boolean {
+    return this.groundedNow;
+  }
+
+  get verticalSpeed(): number {
+    return this.vy;
+  }
+
+  /** Foot position. */
+  feetPosition(): [number, number, number] {
+    const t = this.body.translation();
+    return [t.x, t.y - RAT_BODY.halfHeight - RAT_BODY.skin, t.z];
+  }
+
+  /** Teleport (spawn, checkpoint respawn). */
+  setFeet(x: number, y: number, z: number): void {
+    this.body.setTranslation({ x, y: y + RAT_BODY.halfHeight + RAT_BODY.skin, z }, true);
+    this.vy = 0;
+  }
+
+  /** Launches a jump if grounded. Returns true when it started. */
+  jump(speed: number): boolean {
+    if (!this.groundedNow) return false;
+    this.vy = speed;
+    this.groundedNow = false;
+    return true;
+  }
+
+  /**
+   * Advances one fixed step. `vx`, `vz` are the desired horizontal velocity in m/s. Call before `world.step()`
+   * (the new position is applied as the next kinematic translation, which the step then commits).
+   */
+  step(dt: number, vx: number, vz: number): RatStepResult {
+    // Gravity always applies, so standing on the floor still produces a blocked downward move to detect.
+    this.vy = Math.max(-RAT_BODY.maxFallSpeed, this.vy - RAT_BODY.gravity * dt);
+
+    // Snap to ground only while not rising, otherwise it would cancel the jump.
+    if (this.vy > 0) this.kcc.disableSnapToGround();
+    else this.kcc.enableSnapToGround(RAT_BODY.snapDistance);
+
+    const desired = { x: vx * dt, y: this.vy * dt, z: vz * dt };
+    this.kcc.computeColliderMovement(this.collider, desired, this.R.QueryFilterFlags.EXCLUDE_SENSORS, interactionGroups('player'));
+    const m = this.kcc.computedMovement();
+    // Rapier's computedGrounded() reports true up to about 5 cm above a surface, far too generous for a 9 cm rat.
+    // Grounded here means the vertical move was changed by the world: blocked by a floor or ceiling, snapped onto
+    // the ground, or lifted by an auto-step.
+    const changed = Math.abs(m.y - desired.y) > 1e-6;
+    const grounded = changed && this.vy <= 0;
+    if (changed) this.vy = 0; // landed or hit a ceiling
+    this.groundedNow = grounded;
+    const t = this.body.translation();
+    this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
+    return { grounded, moved: [m.x, m.y, m.z] };
+  }
+
+  dispose(): void {
+    this.world.removeCharacterController(this.kcc);
+    this.world.removeCollider(this.collider, false);
+    this.world.removeRigidBody(this.body);
+  }
+}

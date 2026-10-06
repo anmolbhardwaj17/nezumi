@@ -7,6 +7,7 @@ import { createInputOverlay, type InputOverlay } from './debug/inputOverlay';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
 import { readQualityLevel } from './render/quality';
+import { initRapier } from './physics/rapier';
 import { RenderSystem } from './render/renderSystem';
 import { RegionRuntime } from './world/regionRuntime';
 import { buildTestScene, type TestScene } from './world/testScene';
@@ -32,6 +33,7 @@ async function boot(): Promise<void> {
   const renderer = render.renderer;
   render.setSize(window.innerWidth, window.innerHeight);
 
+  await initRapier(); // WASM must be ready before any physics world exists
   await assets.init(import.meta.env.BASE_URL);
   let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
   render.setScene(world.scene, world.camera, null);
@@ -41,6 +43,8 @@ async function boot(): Promise<void> {
     (w) => {
       world = w;
     },
+    game,
+    input,
   );
   window.addEventListener('resize', () => {
     render.setSize(window.innerWidth, window.innerHeight);
@@ -101,6 +105,11 @@ async function boot(): Promise<void> {
           world.camera.position.set(...pose.pos);
           world.camera.lookAt(new THREE.Vector3(...pose.target));
         },
+        setColliderDebug: (on) => regions.setColliderDebug(on),
+        colliderDebug: () => regions.colliderDebug,
+        colliderCount: () => regions.colliderCount(),
+        playerSnapshot: () => regions.playerSnapshot(),
+        respawn: (anchor) => regions.respawn(anchor),
         setHudVisible: (v) => hudRoot.classList.toggle('hud-hidden', !v),
         onAnyEvent: (fn) => game.bus.onAny(fn),
         injectInput: (action, value) => input.inject(action, value as Parameters<InputManager['inject']>[1]),

@@ -45,6 +45,8 @@ window.__nezumi = {
     perf(ms: number): Promise<{ avgFps: number; p95FrameMs: number; drawCalls: number; triangles: number; textures: number }>,
     events(): Array<{ t: number; type: string; data?: unknown }>,  // recent mission events (objective_complete, detected, checkpoint, fail, complete)
     hud(visible: boolean): void,
+    colliders(visible?: boolean): boolean,   // Rapier collider debug lines (off by default); no argument reads the state; state().colliders mirrors it
+    respawn(anchor?: string): boolean,        // debug only: put the player on a region anchor (default 'start'); autopilot must never use it. state().player has pos, grounded, yaw
     input(action: string, value: boolean | number | null | [number, number] | {x:number;y:number}): void,  // injects through the real action layer; buttons true/false, axes (move, look) [x,y]; held until released
     screenshotPoses(): string[],          // named camera poses for the current region (for visual review)
   }

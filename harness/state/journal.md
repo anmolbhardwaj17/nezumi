@@ -27,3 +27,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 20:53 [P0-010] done: Soft-edge puddle with vertex alpha, tamed specular/env, planar alpha fade, PCFShadowMap, vending light split from panel, larger 準備中 plate. Verifier: own medium night/day/flashback and puddle-pose shots read, no clipped wash, no white column, soft edge; tan shape identified as a paper receipt prop; verify --all OK 0 errors, 209 draw calls.
 - 2026-10-06 20:55 [P1-013] added: Verify tooling: texture memory in perf and a high-quality street scenario
 - 2026-10-06 20:56 PHASE P0 DONE: Bootstrap and verification pipeline. Next: P1 Core feel and Mission 1
+- 2026-10-06 20:56 [P1-001] start (attempt 1): Physics world and rat character controller

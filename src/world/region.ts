@@ -3,6 +3,7 @@ import type { Practical } from '../render/materials';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionVariant, ResolvedLook } from '../render/look';
+import type { ColliderDesc } from '../physics/colliders';
 
 export type { RegionVariant } from '../render/look';
 
@@ -22,6 +23,8 @@ export interface BuildContext {
 export interface BuiltRegion {
   id: string;
   root: THREE.Group;
+  /** Static physics colliders (meters, world space). A region with colliders and a `start` anchor gets a player. */
+  colliders: ColliderDesc[];
   anchors: Record<string, THREE.Vector3 | { pos: THREE.Vector3; yaw: number }>;
   /** Named camera poses for visual review (`debug.setCamera('name')`, `screenshotPoses()`). `default` is the start pose. */
   cameraPoses: Record<string, CameraPose>;

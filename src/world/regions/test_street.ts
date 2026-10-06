@@ -327,6 +327,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   return {
     id: 'test_street',
     root,
+    colliders: [], // render-only test region; walkable regions list colliders (see test_room)
     anchors: { start: { pos: new THREE.Vector3(0.5, 0, 1.6), yaw: Math.PI }, machine: new THREE.Vector3(0.9, 0.14, -2.6), puddle: new THREE.Vector3(0.3, 0, 0.55) },
     cameraPoses: {
       default: { pos: [0.6, 0.11, 1.35], target: [-0.05, 0.5, -2.2] },

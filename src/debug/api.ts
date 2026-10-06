@@ -18,6 +18,13 @@ export interface DebugHost {
   setTimeScale(n: number): void;
   setCamera(pose: { pos: [number, number, number]; target: [number, number, number] }): void;
   setHudVisible(v: boolean): void;
+  /** Show or hide the Rapier collider lines; returns the new state. */
+  setColliderDebug(on: boolean): boolean;
+  colliderDebug(): boolean;
+  colliderCount(): number;
+  playerSnapshot(): { pos: [number, number, number]; yaw: number; grounded: boolean } | undefined;
+  /** Puts the player on a named anchor (default 'start'); false if there is no player or anchor. */
+  respawn(anchor?: string): boolean;
   /** Subscribe to every game event; used to fill the events() log. Returns unsubscribe. */
   onAnyEvent(fn: (type: string, data: unknown) => void): () => void;
   /** Injects input through the action layer (same path as physical devices). Throws on an unknown action. */
@@ -33,7 +40,10 @@ export interface NezumiDebugState {
   mission?: string;
   region?: string;
   objective?: string;
-  player?: { pos: [number, number, number]; hidden: boolean; detected: boolean };
+  player?: { pos: [number, number, number]; hidden: boolean; detected: boolean; grounded?: boolean; yaw?: number };
+  /** Rapier collider debug draw is on. */
+  colliders?: boolean;
+  colliderCount?: number;
   fps: number;
   /** Actions currently down or non-zero (from the action layer). */
   input?: string[];
@@ -59,6 +69,10 @@ export interface NezumiApi {
     perf(ms: number): Promise<PerfResult>;
     events(): Array<{ t: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
+    /** Rapier collider debug draw. Pass true/false to set it, nothing to read it. Returns the current state. */
+    colliders(visible?: boolean): boolean;
+    /** Debug only: moves the player to a named region anchor (default 'start'). Autopilot must not use this. */
+    respawn(anchor?: string): boolean;
     /**
      * Sets an action's value through the action layer, exactly like a device would. Buttons: true/false.
      * Axes (move, look): [x, y]. Values stay held until set to false / 0 / null, so release explicitly.
@@ -99,7 +113,18 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
     ready: false,
     version,
     debug: {
-      state: () => ({ scene: host.getScene(), region: host.getRegion(), fps: Math.round(frameStats.fps), input: host.activeActions() }),
+      state: () => {
+        const p = host.playerSnapshot();
+        return {
+          scene: host.getScene(),
+          region: host.getRegion(),
+          fps: Math.round(frameStats.fps),
+          input: host.activeActions(),
+          colliders: host.colliderDebug(),
+          colliderCount: host.colliderCount(),
+          ...(p ? { player: { pos: p.pos, hidden: false, detected: false, grounded: p.grounded, yaw: p.yaw } } : {}),
+        };
+      },
       setCamera: (pose) => {
         if (typeof pose === 'string') {
           if (!host.setNamedCamera(pose)) throw new Error(`unknown camera pose: ${pose}`);
@@ -132,6 +157,8 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
         }),
       events: () => log.map((e) => ({ ...e })),
       hud: (v) => host.setHudVisible(v),
+      colliders: (v) => (v === undefined ? host.colliderDebug() : host.setColliderDebug(v)),
+      respawn: (anchor) => host.respawn(anchor),
       input: (action, value) => host.injectInput(action, value),
       screenshotPoses: () => host.cameraPoses(),
       startMission: (id) => notYet(`startMission(${id})`),
