@@ -37,3 +37,8 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Physics: Rapier compat inits fine in vitest (Node), so step/wall/slope tests use the real engine (src/physics/ratController.test.ts); call `await initRapier()` in `beforeAll`.
 - Physics: kinematic bodies commit their new position only in `world.step()`, so order is controller.step (queues translation), then physics.step, then read the position. `vitest` hides console.log output; throw an Error with the data when debugging.
 - Physics: `debug.colliders(true)` draws depth-test-off wireframes; the Rapier gizmo axes at the rat are the kinematic body, not a bug.
+- Rat model: positive leg angle swings the foot backward, positive pitch tips the nose down; model faces +z and +x is the rat's left. Rig is scaled by `params.scale` on `rig`, owner positions `object` (feet on the floor).
+- Rat model: skinned parts must be built in the rest pose in model space; bones have identity rotation at rest, so bone local position = rest world minus parent rest world (see `REST` in ratModel.ts).
+- Rat tail verlet runs in world space and its rest targets are clamped to the floor, otherwise the lag metric is dominated by ground contact.
+- Rat lab stills: `debug.region('hero', {..., steps: N, hold: true})` simulates N fixed steps then freezes the lab, so screenshots are repeatable; shoot/verify steps use `{call:'region', args:[cmd, opts]}`.
+- Rat lab lights follow the camera and scale with distance squared; keep it that way or close-ups go black and lineups blow out.

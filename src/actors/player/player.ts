@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { InputManager } from '../../core/input';
 import type { PhysicsWorld } from '../../physics/world';
 import type { RatController } from '../../physics/ratController';
+import { RatAnimator, RatModel, type RatState, type RatVariantId } from '../rat';
 
 /** Movement tunables in m/s. A running rat is fast for its size, so these feel big on a 0.2 m body. */
 export const PLAYER_SPEED = { walk: 0.9, sneak: 0.4, sprint: 1.8 } as const;
@@ -12,6 +13,8 @@ export interface PlayerSnapshot {
   pos: [number, number, number];
   yaw: number;
   grounded: boolean;
+  /** Current gait state of the rat model. */
+  ratState: RatState;
 }
 
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
@@ -27,8 +30,8 @@ export function angleDelta(a: number, b: number): number {
 }
 
 /**
- * Placeholder rat body driven by the kinematic controller, plus a simple follow camera. P1-002 replaces the mesh and a
- * later task replaces the camera rig. Reads actions from the InputManager inside fixed steps only.
+ * The player rat: the procedural rat model driven by the kinematic controller (gait follows velocity and intent), plus
+ * a simple follow camera that a later task replaces. Reads actions from the InputManager inside fixed steps only.
  */
 export class PlayerSystem {
   readonly object = new THREE.Group();
@@ -40,44 +43,34 @@ export class PlayerSystem {
   private prev: THREE.Vector3;
   private cur: THREE.Vector3;
   private readonly tmp = new THREE.Vector3();
-  private readonly geometries: THREE.BufferGeometry[] = [];
-  private readonly materials: THREE.Material[] = [];
+  /** The visible rat (variant, cosmetics sockets, tail). */
+  readonly model: RatModel;
+  readonly animator: RatAnimator;
+  /** Horizontal velocity from the last fixed step (m/s), what the gait follows. */
+  private velocity = 0;
+  private turnRate = 0;
+  private sneaking = false;
+  private sprinting = false;
+  /** Debug and verbs: a state that overrides the one picked from velocity (climb, carry, gnaw ...). */
+  forcedState: RatState | null = null;
 
   constructor(
     private readonly physics: PhysicsWorld,
     private readonly input: InputManager,
     feet: [number, number, number],
     yaw: number,
+    variant: RatVariantId = 'haru',
   ) {
     this.controller = physics.createRat(feet, 'player');
     this.camYaw = yaw;
     this.facing = yaw;
     this.cur = new THREE.Vector3(...feet);
     this.prev = this.cur.clone();
-    this.buildMesh();
+    this.model = new RatModel(variant);
+    this.animator = new RatAnimator(this.model);
+    this.object.add(this.model.object);
     this.object.position.copy(this.cur);
     this.object.rotation.y = yaw;
-  }
-
-  private buildMesh(): void {
-    const fur = new THREE.MeshStandardMaterial({ color: 0x6e6672, roughness: 0.9 });
-    const skin = new THREE.MeshStandardMaterial({ color: 0xb98a8a, roughness: 0.8 });
-    this.materials.push(fur, skin);
-    const part = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
-      this.geometries.push(g);
-      const mesh = new THREE.Mesh(g, m);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      this.object.add(mesh);
-      return mesh;
-    };
-    // Real size: about 20 cm nose to tail base. Forward is +z.
-    part(new THREE.BoxGeometry(0.06, 0.055, 0.12), fur, 0, 0.04, -0.01); // body
-    part(new THREE.BoxGeometry(0.04, 0.04, 0.05), fur, 0, 0.042, 0.075); // head
-    part(new THREE.ConeGeometry(0.012, 0.03, 5), skin, 0, 0.04, 0.115).rotation.x = Math.PI / 2; // snout
-    part(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 8), skin, -0.022, 0.066, 0.065).rotation.z = Math.PI / 2; // ear
-    part(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 8), skin, 0.022, 0.066, 0.065).rotation.z = Math.PI / 2; // ear
-    part(new THREE.BoxGeometry(0.008, 0.008, 0.13), skin, 0, 0.018, -0.12); // tail
   }
 
   /** Fixed step, before `physics.step`: reads input and queues the controller move. */
@@ -87,6 +80,8 @@ export class PlayerSystem {
     this.camPitch = Math.min(0.9, Math.max(-0.35, this.camPitch + look.y * 0.6));
 
     const mv = this.input.axis('move');
+    this.sneaking = this.input.down('sneak');
+    this.sprinting = this.input.down('sprint');
     const speed = this.input.down('sprint') ? PLAYER_SPEED.sprint : this.input.down('sneak') ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
     const [fx, fz] = forwardOf(this.camYaw);
     const [rx, rz] = rightOf(this.camYaw);
@@ -97,7 +92,11 @@ export class PlayerSystem {
     if (len > 1e-4) {
       const target = Math.atan2(dx, dz);
       const d = angleDelta(this.facing, target);
-      this.facing += Math.sign(d) * Math.min(Math.abs(d), TURN_RATE * dt);
+      const turn = Math.sign(d) * Math.min(Math.abs(d), TURN_RATE * dt);
+      this.facing += turn;
+      this.turnRate = turn / dt;
+    } else {
+      this.turnRate = 0;
     }
     if (this.input.pressed('jump')) this.controller.jump(PLAYER_JUMP_SPEED);
     const k = len > 1e-4 ? (speed * mag) / len : 0;
@@ -105,17 +104,29 @@ export class PlayerSystem {
   }
 
   /** Fixed step, after `physics.step`: latches the committed position for render interpolation. */
-  postStep(): void {
+  postStep(dt = 1 / 60): void {
     this.prev.copy(this.cur);
     const f = this.controller.feetPosition();
     this.cur.set(f[0], f[1], f[2]);
+    this.velocity = Math.hypot(this.cur.x - this.prev.x, this.cur.z - this.prev.z) / dt;
   }
 
   /** Per render frame. `alpha` is the fraction of the next step already elapsed. Returns the interpolated feet position. */
-  sync(alpha: number): THREE.Vector3 {
+  sync(alpha: number, animDt = 0): THREE.Vector3 {
     this.tmp.lerpVectors(this.prev, this.cur, Math.min(1, Math.max(0, alpha)));
     this.object.position.copy(this.tmp);
     this.object.rotation.y = this.facing;
+    if (animDt > 0) {
+      this.object.updateMatrixWorld(true);
+      this.animator.update(animDt, {
+        speed: this.velocity,
+        sneak: this.sneaking,
+        sprint: this.sprinting,
+        airborne: !this.controller.grounded,
+        turn: this.turnRate,
+        forced: this.forcedState,
+      });
+    }
     return this.tmp;
   }
 
@@ -135,17 +146,18 @@ export class PlayerSystem {
     this.prev.copy(this.cur);
     this.camYaw = yaw;
     this.facing = yaw;
+    this.velocity = 0;
+    this.model.resetTail();
   }
 
   snapshot(): PlayerSnapshot {
     const f = this.controller.feetPosition();
-    return { pos: f, yaw: this.facing, grounded: this.controller.grounded };
+    return { pos: f, yaw: this.facing, grounded: this.controller.grounded, ratState: this.animator.state };
   }
 
   dispose(): void {
     this.physics.removeRat(this.controller);
-    for (const g of this.geometries) g.dispose();
-    for (const m of this.materials) m.dispose();
+    this.model.dispose();
     this.object.removeFromParent();
   }
 }

@@ -33,6 +33,10 @@ export interface BuiltRegion {
   shadow: ShadowBounds;
   /** Ground height for rain splashes. */
   groundY: number;
+  /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */
+  cameraRig?(camera: THREE.PerspectiveCamera, simTime: number): boolean;
+  /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */
+  debugCommand?(cmd: string, args: unknown): unknown;
   /** Per-frame hook (flicker, wind sway). */
   update?(simTime: number, dt: number, look: ResolvedLook): void;
   dispose(): void;

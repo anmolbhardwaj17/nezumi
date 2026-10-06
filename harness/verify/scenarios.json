@@ -453,6 +453,559 @@
      "shot": "test_room_walk_ledge"
     }
    ]
+  },
+  {
+   "name": "rat_idle_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "front",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_idle_front"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "side",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_idle_side"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "three_quarter",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_idle_three_quarter"
+    }
+   ]
+  },
+  {
+   "name": "rat_run_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "run",
+       "view": "front",
+       "steps": 104,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_run_front"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "run",
+       "view": "side",
+       "steps": 104,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_run_side"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "run",
+       "view": "three_quarter",
+       "steps": 104,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_run_three_quarter"
+    }
+   ]
+  },
+  {
+   "name": "rat_lineup",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "lineup",
+      {
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_lineup"
+    }
+   ]
+  },
+  {
+   "name": "rat_sockets",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "three_quarter",
+       "cosmetics": "all",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_sockets"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "head",
+       "cosmetics": "all",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_sockets_head"
+    }
+   ]
+  },
+  {
+   "name": "rat_states",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "sneak",
+       "view": "three_quarter",
+       "steps": 100,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_state_sneak"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "carry",
+       "view": "side",
+       "steps": 100,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_state_carry"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "climb",
+       "view": "side",
+       "steps": 100,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_state_climb"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "gnaw",
+       "view": "three_quarter",
+       "steps": 100,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_state_gnaw"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "air",
+       "view": "side",
+       "steps": 100,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_state_air"
+    }
+   ]
+  },
+  {
+   "name": "rat_tail_verlet",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "run",
+       "view": "side",
+       "steps": 30
+      }
+     ]
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('info').tailLag > 0.009",
+     "timeout": 5000
+    },
+    {
+     "wait": 200
+    },
+    {
+     "shot": "rat_tail_running"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "side",
+       "steps": 240
+      }
+     ]
+    },
+    {
+     "waitFor": "window.__nezumi.debug.region('info').tailLag < 0.015",
+     "timeout": 5000
+    },
+    {
+     "shot": "rat_tail_resting"
+    }
+   ]
+  },
+  {
+   "name": "player_rat_gait",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_room",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player.ratState === 'idle'",
+     "timeout": 3000
+    },
+    {
+     "input": "move",
+     "value": [
+      0,
+      1
+     ]
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player.ratState === 'walk'",
+     "timeout": 3000
+    },
+    {
+     "wait": 150
+    },
+    {
+     "shot": "player_rat_walk"
+    },
+    {
+     "input": "sprint",
+     "value": true
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player.ratState === 'run'",
+     "timeout": 3000
+    },
+    {
+     "wait": 150
+    },
+    {
+     "shot": "player_rat_run"
+    },
+    {
+     "input": "sprint",
+     "value": false
+    },
+    {
+     "input": "sneak",
+     "value": true
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player.ratState === 'sneak'",
+     "timeout": 3000
+    },
+    {
+     "wait": 150
+    },
+    {
+     "shot": "player_rat_sneak"
+    },
+    {
+     "input": "sneak",
+     "value": false
+    },
+    {
+     "input": "move",
+     "value": [
+      0,
+      0
+     ]
+    },
+    {
+     "call": "region",
+     "args": [
+      "playerState",
+      {
+       "state": "gnaw"
+      }
+     ]
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player.ratState === 'gnaw'",
+     "timeout": 3000
+    },
+    {
+     "wait": 400
+    },
+    {
+     "shot": "player_rat_gnaw"
+    }
+   ]
   }
  ]
 }

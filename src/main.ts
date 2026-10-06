@@ -110,6 +110,7 @@ async function boot(): Promise<void> {
         colliderCount: () => regions.colliderCount(),
         playerSnapshot: () => regions.playerSnapshot(),
         respawn: (anchor) => regions.respawn(anchor),
+        regionCommand: (cmd, args) => regions.regionCommand(cmd, args),
         setHudVisible: (v) => hudRoot.classList.toggle('hud-hidden', !v),
         onAnyEvent: (fn) => game.bus.onAny(fn),
         injectInput: (action, value) => input.inject(action, value as Parameters<InputManager['inject']>[1]),

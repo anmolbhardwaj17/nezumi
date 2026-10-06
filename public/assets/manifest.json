@@ -1,4 +1,253 @@
 {
-  "images": {},
+  "images": {
+    "tex_cardboard": {
+      "path": "assets/textures/tex_cardboard.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_cardboard_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:18.403Z"
+    },
+    "tex_concrete_wet": {
+      "path": "assets/textures/tex_concrete_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_concrete_wet_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:30.854Z"
+    },
+    "tex_sewer_brick_wet": {
+      "path": "assets/textures/tex_sewer_brick_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_sewer_brick_wet_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:38.059Z"
+    },
+    "tex_steel_brushed": {
+      "path": "assets/textures/tex_steel_brushed.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_steel_brushed_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:41.904Z"
+    },
+    "tex_tatami": {
+      "path": "assets/textures/tex_tatami.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_tatami_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:47.728Z"
+    },
+    "tex_tile_kitchen_grimy": {
+      "path": "assets/textures/tex_tile_kitchen_grimy.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_tile_kitchen_grimy_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:53.814Z"
+    },
+    "tex_wood_old": {
+      "path": "assets/textures/tex_wood_old.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wood_old_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:42:58.299Z"
+    },
+    "icon_buff": {
+      "path": "assets/icons/icon_buff.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:49:45.298Z"
+    },
+    "icon_capsule": {
+      "path": "assets/icons/icon_capsule.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:49:52.853Z"
+    },
+    "icon_cheese": {
+      "path": "assets/icons/icon_cheese.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:49:58.369Z"
+    },
+    "icon_coin": {
+      "path": "assets/icons/icon_coin.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:03.075Z"
+    },
+    "icon_cooking_pot": {
+      "path": "assets/icons/icon_cooking_pot.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:07.347Z"
+    },
+    "icon_eye_detect": {
+      "path": "assets/icons/icon_eye_detect.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:10.968Z"
+    },
+    "icon_gnaw": {
+      "path": "assets/icons/icon_gnaw.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:18.908Z"
+    },
+    "icon_hide": {
+      "path": "assets/icons/icon_hide.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:27.217Z"
+    },
+    "icon_noise": {
+      "path": "assets/icons/icon_noise.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:31.080Z"
+    },
+    "icon_objective": {
+      "path": "assets/icons/icon_objective.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:37.264Z"
+    },
+    "icon_squeak": {
+      "path": "assets/icons/icon_squeak.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:42.231Z"
+    },
+    "icon_stamina": {
+      "path": "assets/icons/icon_stamina.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-06T15:50:45.541Z"
+    },
+    "portrait_ginko": {
+      "path": "assets/portraits/portrait_ginko.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T15:55:53.339Z"
+    },
+    "portrait_haru": {
+      "path": "assets/portraits/portrait_haru.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T15:55:58.710Z"
+    },
+    "portrait_miso": {
+      "path": "assets/portraits/portrait_miso.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T15:56:04.236Z"
+    },
+    "portrait_tetsu": {
+      "path": "assets/portraits/portrait_tetsu.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-06T15:56:09.939Z"
+    },
+    "keyart_title": {
+      "path": "assets/keyart/keyart_title.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "keyart",
+      "ingestedAt": "2026-10-06T15:56:16.368Z"
+    },
+    "backdrop_city_night": {
+      "path": "assets/backdrops/backdrop_city_night.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "backdrop",
+      "ingestedAt": "2026-10-06T15:56:21.243Z"
+    },
+    "tex_asphalt_wet": {
+      "path": "assets/textures/tex_asphalt_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_asphalt_wet_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:56:26.208Z"
+    },
+    "tex_carpet_pachinko": {
+      "path": "assets/textures/tex_carpet_pachinko.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_carpet_pachinko_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:56:30.351Z"
+    },
+    "tex_corrugated_metal": {
+      "path": "assets/textures/tex_corrugated_metal.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_corrugated_metal_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:59:05.239Z"
+    },
+    "tex_linoleum_konbini": {
+      "path": "assets/textures/tex_linoleum_konbini.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_linoleum_konbini_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:59:11.875Z"
+    },
+    "tex_metal_rust": {
+      "path": "assets/textures/tex_metal_rust.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_metal_rust_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:59:19.239Z"
+    },
+    "tex_shutter_painted": {
+      "path": "assets/textures/tex_shutter_painted.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_shutter_painted_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-06T15:59:23.540Z"
+    }
+  },
   "audio": {}
 }

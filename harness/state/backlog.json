@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T15:38:29.183Z",
+  "updated": "2026-10-06T16:03:55.198Z",
   "phases": [
     {
       "id": "P0",
@@ -354,7 +354,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P0-005: read move/sprint etc. via InputManager in fixed steps; edges persist until endStep."
@@ -367,7 +367,10 @@
         "debug-collider screenshot of a test room",
         "zero console errors"
       ],
-      "started": "2026-10-06T15:26:13.499Z"
+      "started": "2026-10-06T15:26:13.499Z",
+      "done": "2026-10-06T15:40:21.261Z",
+      "summary": "Rapier compat physics world on the fixed loop, collision groups, kinematic rat controller (2 cm step, 45 deg slope, snap, gravity), debug collider draw, test_room region, player reading InputManager. Verifier: real-Rapier tests pass (1.5 cm step climbed, 5 cm wall blocks), own collider shots read, verify --all OK 0 errors.",
+      "commit": "8618c4d"
     },
     {
       "id": "P1-002",
@@ -376,8 +379,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [],
@@ -387,7 +390,8 @@
         "tail moves with verlet",
         "5 variants rendered side by side in one screenshot",
         "cosmetic sockets attach correctly"
-      ]
+      ],
+      "started": "2026-10-06T15:40:27.361Z"
     },
     {
       "id": "P1-003",
@@ -424,7 +428,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-002: climb/carry/gnaw verbs should set PlayerSystem.forcedState (not the debug playerState command). Visual rat with ears is about 11 cm tall vs the 9 cm collider capsule; check overhead clearance. Footstep SFX hook point needed."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-001",
@@ -540,7 +546,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-002: wire cosmetics from save/wardrobe to ratModel.setCosmetic."
+      ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
         "P1-006"
@@ -562,7 +570,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P0-005: state().input may omit injected 'look' between frames (accumulating axis cleared at endStep). Fix if the autopilot needs to read it."
+        "From P0-005: state().input may omit injected 'look' between frames (accumulating axis cleared at endStep). Fix if the autopilot needs to read it.",
+        "From P1-001 verifier: add a test or grep guard that the autopilot never calls debug.respawn. Physics body is a 9 cm upright capsule (RAT_BODY), not the 20 cm visual length."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [

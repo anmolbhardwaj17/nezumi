@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
+import { COSMETIC_MAKERS, RAT_STATES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
@@ -41,6 +42,7 @@ export class RegionRuntime {
     if (!loader) throw new Error(`unknown region: ${id}`);
     const variant = parseVariant(input, this.lastVariant ?? this.render.variant);
     const mod = await loader();
+    this.lastPoseSim = -1;
     const built = await mod.build({ quality: this.render.quality }, variant);
     this.teardownPhysics();
     this.built?.dispose();
@@ -70,6 +72,7 @@ export class RegionRuntime {
   }
 
   private world: World | null = null;
+  private lastPoseSim = -1;
 
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene): void {
     const physics = new PhysicsWorld();
@@ -91,7 +94,7 @@ export class RegionRuntime {
     this.stopStep = this.game.addSystem((dt) => {
       this.player?.preStep(dt);
       physics.step(dt);
-      this.player?.postStep();
+      this.player?.postStep(dt);
     });
   }
 
@@ -108,13 +111,43 @@ export class RegionRuntime {
 
   /** Per render frame: interpolate the player, follow it with the camera unless a pose was set, refresh debug lines. */
   private pose(world: World, simTime: number): void {
+    if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
+      this.debugDraw?.update();
+      return;
+    }
     const p = this.player;
     if (p) {
       const alpha = (simTime - this.game.loop.simTime) / this.game.loop.stepSec;
-      const feet = p.sync(alpha);
+      // Animation runs on simulated time, so pause freezes the rat and timeScale slows the gait with the world.
+      const animDt = this.lastPoseSim < 0 ? 0 : Math.min(0.1, Math.max(0, simTime - this.lastPoseSim));
+      this.lastPoseSim = simTime;
+      const feet = p.sync(alpha, animDt);
       if (!world.manualCamera) p.updateCamera(world.camera, feet);
     }
     this.debugDraw?.update();
+  }
+
+  /** Debug: region specific commands (`debug.region`). Falls back to player commands. */
+  regionCommand(cmd: string, args?: unknown): unknown {
+    if (this.built?.debugCommand) {
+      const r = this.built.debugCommand(cmd, args);
+      if (r !== undefined) return r;
+    }
+    const a = (args ?? {}) as Record<string, unknown>;
+    if (cmd === 'playerState' && this.player) {
+      // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.
+      const st = a['state'];
+      this.player.forcedState = typeof st === 'string' && (RAT_STATES as readonly string[]).includes(st) ? (st as RatState) : null;
+      return { state: this.player.forcedState };
+    }
+    if (cmd === 'playerCosmetics' && this.player) {
+      const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
+      for (const [slot, id] of Object.entries(ids) as Array<[SocketName, CosmeticId | null]>) {
+        this.player.model.setCosmetic(slot, id ? COSMETIC_MAKERS[id]() : null);
+      }
+      return { ok: true };
+    }
+    return undefined;
   }
 
   /** Debug: show or hide the Rapier collider lines. Returns the new state. */

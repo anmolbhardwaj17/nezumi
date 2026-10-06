@@ -22,9 +22,11 @@ export interface DebugHost {
   setColliderDebug(on: boolean): boolean;
   colliderDebug(): boolean;
   colliderCount(): number;
-  playerSnapshot(): { pos: [number, number, number]; yaw: number; grounded: boolean } | undefined;
+  playerSnapshot(): { pos: [number, number, number]; yaw: number; grounded: boolean; ratState?: string } | undefined;
   /** Puts the player on a named anchor (default 'start'); false if there is no player or anchor. */
   respawn(anchor?: string): boolean;
+  /** Region and player specific debug command (rat lab, forced rat states). Returns undefined for an unknown command. */
+  regionCommand(cmd: string, args?: unknown): unknown;
   /** Subscribe to every game event; used to fill the events() log. Returns unsubscribe. */
   onAnyEvent(fn: (type: string, data: unknown) => void): () => void;
   /** Injects input through the action layer (same path as physical devices). Throws on an unknown action. */
@@ -40,7 +42,7 @@ export interface NezumiDebugState {
   mission?: string;
   region?: string;
   objective?: string;
-  player?: { pos: [number, number, number]; hidden: boolean; detected: boolean; grounded?: boolean; yaw?: number };
+  player?: { pos: [number, number, number]; hidden: boolean; detected: boolean; grounded?: boolean; yaw?: number; ratState?: string };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
   colliderCount?: number;
@@ -73,6 +75,8 @@ export interface NezumiApi {
     colliders(visible?: boolean): boolean;
     /** Debug only: moves the player to a named region anchor (default 'start'). Autopilot must not use this. */
     respawn(anchor?: string): boolean;
+    /** Region specific commands: `region('hero', {...})` in rat_lab, `region('playerState', {state})` for forced rat states. Returns the command's result. */
+    region(cmd: string, args?: unknown): unknown;
     /**
      * Sets an action's value through the action layer, exactly like a device would. Buttons: true/false.
      * Axes (move, look): [x, y]. Values stay held until set to false / 0 / null, so release explicitly.
@@ -122,7 +126,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
           input: host.activeActions(),
           colliders: host.colliderDebug(),
           colliderCount: host.colliderCount(),
-          ...(p ? { player: { pos: p.pos, hidden: false, detected: false, grounded: p.grounded, yaw: p.yaw } } : {}),
+          ...(p ? { player: { pos: p.pos, hidden: false, detected: false, grounded: p.grounded, yaw: p.yaw, ...(p.ratState ? { ratState: p.ratState } : {}) } } : {}),
         };
       },
       setCamera: (pose) => {
@@ -159,6 +163,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       hud: (v) => host.setHudVisible(v),
       colliders: (v) => (v === undefined ? host.colliderDebug() : host.setColliderDebug(v)),
       respawn: (anchor) => host.respawn(anchor),
+      region: (cmd, args) => host.regionCommand(cmd, args),
       input: (action, value) => host.injectInput(action, value),
       screenshotPoses: () => host.cameraPoses(),
       startMission: (id) => notYet(`startMission(${id})`),

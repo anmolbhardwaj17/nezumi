@@ -6,6 +6,7 @@ import type { RegionModule } from '../region';
  */
 export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   test_street: () => import('./test_street').then((m) => m.testStreet),
+  rat_lab: () => import('./rat_lab').then((m) => m.ratLab),
   test_room: () => import('./test_room').then((m) => m.testRoom),
 };
 

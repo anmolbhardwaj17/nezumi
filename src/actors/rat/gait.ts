@@ -1,0 +1,229 @@
+/**
+ * Procedural rat gait. Pure functions: a state, a gait phase and a clock go in, a flat numeric pose comes out. The
+ * animator blends poses over time and the model applies them to bones. Angles are radians; positive leg angles swing
+ * the foot backward, positive pitch tips the nose down, y offsets are meters before model scale.
+ */
+export type RatState = 'idle' | 'walk' | 'run' | 'sneak' | 'climb' | 'carry' | 'gnaw' | 'air';
+
+export const RAT_STATES: readonly RatState[] = ['idle', 'walk', 'run', 'sneak', 'climb', 'carry', 'gnaw', 'air'];
+
+export const POSE_KEYS = [
+  'bob',
+  'hipsPitch',
+  'hipsRoll',
+  'hipsYaw',
+  'chestPitch',
+  'chestYaw',
+  'headPitch',
+  'headYaw',
+  'headRoll',
+  'earBack',
+  'whisker',
+  'tailLift',
+  'tailYaw',
+  'splay',
+  'flUp',
+  'flLow',
+  'frUp',
+  'frLow',
+  'hlUp',
+  'hlLow',
+  'hrUp',
+  'hrLow',
+] as const;
+
+export type PoseKey = (typeof POSE_KEYS)[number];
+export type RatPose = Record<PoseKey, number>;
+
+export function neutralPose(): RatPose {
+  const p = {} as RatPose;
+  for (const k of POSE_KEYS) p[k] = 0;
+  return p;
+}
+
+/** Leg rest angles (upper swing, lower fold) when standing. */
+export const LEG_REST = { frontUp: 0.3, frontLow: -0.55, hindUp: 0.5, hindLow: -0.95 } as const;
+
+/** Meters of travel per full gait cycle. Used to turn ground speed into phase speed. */
+export const STRIDE: Record<RatState, number> = {
+  idle: 1,
+  walk: 0.14,
+  run: 0.3,
+  sneak: 0.085,
+  climb: 0.07,
+  carry: 0.12,
+  gnaw: 1,
+  air: 1,
+};
+
+export function lerpPose(a: RatPose, b: RatPose, t: number, out: RatPose = a): RatPose {
+  for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
+  return out;
+}
+
+export interface LocomotionInput {
+  /** Horizontal speed in m/s. */
+  speed: number;
+  sneak?: boolean;
+  sprint?: boolean;
+  airborne?: boolean;
+}
+
+/** Picks idle, sneak, walk, run or air from player speed and intent. */
+export function pickLocomotion(i: LocomotionInput): RatState {
+  if (i.airborne) return 'air';
+  if (i.speed < 0.06) return 'idle';
+  if (i.sneak) return 'sneak';
+  if (i.sprint || i.speed > 1.35) return 'run';
+  return 'walk';
+}
+
+interface GaitCfg {
+  /** Leg phase offsets in radians: fl, fr, hl, hr. */
+  offs: [number, number, number, number];
+  ampF: number;
+  ampH: number;
+  lift: number;
+  /** Body bounce amplitude (m) and its frequency in cycles per gait cycle. */
+  bob: number;
+  bobFreq: number;
+  crouch: number;
+  spineYaw: number;
+  /** Spine flexion (chest pitch) amplitude for bounding. */
+  flex: number;
+  headDown: number;
+  tailLift: number;
+  whisker: number;
+  earBack: number;
+}
+
+const GAITS: Partial<Record<RatState, GaitCfg>> = {
+  walk: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.55, ampH: 0.5, lift: 0.85, bob: 0.0025, bobFreq: 2, crouch: 0.002, spineYaw: 0.1, flex: 0.02, headDown: 0.1, tailLift: 0.05, whisker: 0.12, earBack: 0.05 },
+  run: { offs: [0, 0.35, 2.9, 3.25], ampF: 1.0, ampH: 0.9, lift: 1.2, bob: 0.012, bobFreq: 1, crouch: 0.006, spineYaw: 0.04, flex: 0.3, headDown: 0.0, tailLift: 0.0, whisker: 0.3, earBack: 0.45 },
+  sneak: { offs: [Math.PI / 2, (3 * Math.PI) / 2, 0, Math.PI], ampF: 0.36, ampH: 0.36, lift: 0.6, bob: 0.001, bobFreq: 4, crouch: 0.013, spineYaw: 0.05, flex: 0, headDown: 0.32, tailLift: -0.02, whisker: 0.1, earBack: 0.3 },
+  carry: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.5, ampH: 0.5, lift: 0.8, bob: 0.003, bobFreq: 2, crouch: 0.003, spineYaw: 0.04, flex: 0.02, headDown: -0.25, tailLift: 0.12, whisker: 0.05, earBack: 0.15 },
+};
+
+/** Solves the pose for `state`. `phase` is the gait phase (radians), `t` a free running clock in seconds. */
+export function solveGait(state: RatState, phase: number, t: number, out: RatPose = neutralPose()): RatPose {
+  const p = out;
+  for (const k of POSE_KEYS) p[k] = 0;
+  p.flUp = LEG_REST.frontUp;
+  p.frUp = LEG_REST.frontUp;
+  p.flLow = LEG_REST.frontLow;
+  p.frLow = LEG_REST.frontLow;
+  p.hlUp = LEG_REST.hindUp;
+  p.hrUp = LEG_REST.hindUp;
+  p.hlLow = LEG_REST.hindLow;
+  p.hrLow = LEG_REST.hindLow;
+  p.splay = 0.08;
+
+  const g = GAITS[state];
+  if (g) {
+    const leg = (i: number, amp: number, up: 'flUp' | 'frUp' | 'hlUp' | 'hrUp', low: 'flLow' | 'frLow' | 'hlLow' | 'hrLow'): void => {
+      const a = phase + g.offs[i]!;
+      p[up] += amp * Math.cos(a) + g.crouch * 12;
+      p[low] -= g.crouch * 20;
+      p[low] += g.lift * Math.max(0, Math.sin(a));
+    };
+    leg(0, g.ampF, 'flUp', 'flLow');
+    leg(1, g.ampF, 'frUp', 'frLow');
+    leg(2, g.ampH, 'hlUp', 'hlLow');
+    leg(3, g.ampH, 'hrUp', 'hrLow');
+    p.bob = -g.crouch + g.bob * Math.abs(Math.sin(phase * (g.bobFreq / 2)));
+    p.chestYaw = g.spineYaw * Math.sin(phase);
+    p.hipsYaw = -g.spineYaw * 0.8 * Math.sin(phase);
+    p.chestPitch = g.flex * Math.sin(phase + 1.2);
+    p.hipsPitch = -g.flex * 0.5 * Math.sin(phase + 1.2);
+    p.headPitch = g.headDown - p.chestPitch - p.hipsPitch * 0.5;
+    p.headYaw = -p.chestYaw * 0.8;
+    p.whisker = g.whisker * (0.5 + 0.5 * Math.sin(t * 30));
+    p.earBack = g.earBack;
+    p.tailLift = g.tailLift;
+    p.tailYaw = 0.12 * Math.sin(phase * 0.5);
+    if (state === 'carry') p.headPitch -= 0.1 * Math.sin(phase * 2);
+    return p;
+  }
+
+  switch (state) {
+    case 'idle': {
+      // Breathing, a nose that never stops, and a slow look around with the occasional rise to sniff the air.
+      const rise = Math.pow(Math.max(0, Math.sin(t * 0.65)), 2);
+      p.bob = 0.0006 * Math.sin(t * 5.5);
+      p.chestPitch = 0.015 * Math.sin(t * 5.5);
+      p.headPitch = 0.08 + 0.05 * Math.sin(t * 13) * (0.4 + 0.6 * Math.sin(t * 1.3) ** 2) - 0.3 * rise;
+      p.headYaw = 0.35 * Math.sin(t * 0.55) * (1 - 0.5 * rise);
+      p.headRoll = 0.06 * Math.sin(t * 0.55 + 1);
+      p.whisker = 0.22 + 0.18 * Math.sin(t * 17);
+      p.earBack = 0.05 + 0.05 * Math.sin(t * 0.8);
+      p.tailYaw = 0.35 * Math.sin(t * 1.1);
+      p.tailLift = 0.03;
+      break;
+    }
+    case 'climb': {
+      const a = phase;
+      p.hipsPitch = -1.15;
+      p.chestPitch = -0.12;
+      p.bob = 0.004;
+      p.headPitch = 0.55;
+      p.headYaw = 0.08 * Math.sin(a);
+      p.flUp = -2.3 + 0.55 * Math.sin(a);
+      p.flLow = 0.5 + 0.4 * Math.max(0, Math.sin(a));
+      p.frUp = -2.3 - 0.55 * Math.sin(a);
+      p.frLow = 0.5 + 0.4 * Math.max(0, -Math.sin(a));
+      p.hlUp = -0.15 + 0.5 * Math.sin(a + Math.PI);
+      p.hlLow = -0.9;
+      p.hrUp = -0.15 + 0.5 * Math.sin(a);
+      p.hrLow = -0.9;
+      p.splay = 0.3;
+      p.hipsYaw = -0.1 * Math.sin(a);
+      p.chestYaw = 0.1 * Math.sin(a);
+      p.whisker = 0.2;
+      p.earBack = 0.2;
+      p.tailLift = -0.1;
+      break;
+    }
+    case 'gnaw': {
+      // Sat up on the haunches, forepaws holding the thing, head shuddering as the teeth work.
+      p.hipsPitch = -0.55;
+      p.bob = 0.004;
+      p.chestPitch = -0.22;
+      p.headPitch = 0.62 + 0.05 * Math.sin(t * 42);
+      p.headYaw = 0.04 * Math.sin(t * 21);
+      p.flUp = -1.9;
+      p.frUp = -1.9;
+      p.flLow = 1.75;
+      p.frLow = 1.75;
+      p.hlUp = 1.1;
+      p.hrUp = 1.1;
+      p.hlLow = -1.25;
+      p.hrLow = -1.25;
+      p.splay = 0.22;
+      p.whisker = 0.3 + 0.25 * Math.sin(t * 40);
+      p.earBack = 0.35;
+      p.tailLift = 0.05;
+      break;
+    }
+    case 'air': {
+      p.hipsPitch = -0.12;
+      p.bob = 0.004;
+      p.headPitch = -0.1;
+      p.flUp = -0.9;
+      p.frUp = -0.9;
+      p.flLow = 0.25;
+      p.frLow = 0.25;
+      p.hlUp = 1.15;
+      p.hrUp = 1.15;
+      p.hlLow = -0.4;
+      p.hrLow = -0.4;
+      p.splay = 0.35;
+      p.earBack = 0.7;
+      p.whisker = 0.4;
+      p.tailLift = 0.2;
+      break;
+    }
+    default:
+      break;
+  }
+  return p;
+}

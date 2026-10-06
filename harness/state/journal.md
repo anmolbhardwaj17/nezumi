@@ -28,3 +28,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-06 20:55 [P1-013] added: Verify tooling: texture memory in perf and a high-quality street scenario
 - 2026-10-06 20:56 PHASE P0 DONE: Bootstrap and verification pipeline. Next: P1 Core feel and Mission 1
 - 2026-10-06 20:56 [P1-001] start (attempt 1): Physics world and rat character controller
+- 2026-10-06 21:10 [P1-001] done: Rapier compat physics world on the fixed loop, collision groups, kinematic rat controller (2 cm step, 45 deg slope, snap, gravity), debug collider draw, test_room region, player reading InputManager. Verifier: real-Rapier tests pass (1.5 cm step climbed, 5 cm wall blocks), own collider shots read, verify --all OK 0 errors.
+- 2026-10-06 21:10 [P1-002] start (attempt 1): Procedural rat model and animation

@@ -41,3 +41,6 @@ Each sign gets its own CanvasTexture (neon: dull day map plus emissive map; box:
 
 ## 2026-10-06: Physics is one PhysicsWorld per region, regions list static colliders as data
 Regions return `colliders: ColliderDesc[]` (boxes and cylinders in meters) from the same table they build visuals from, so debug lines match what you see. `RegionRuntime` owns the world, steps it in one fixed system (player intent, step, latch), and spawns a placeholder player at the `start` anchor. The rat is an upright 9 cm capsule on a kinematic controller (auto-step 2 cm, so a 1.5 cm step is walked and a 3 cm ledge or 5 cm wall blocks). Grounded is computed from the vertical move rather than Rapier's `computedGrounded()`, which is too generous at rat scale.
+
+## 2026-10-06: Rat is one SkinnedMesh with rigid-bound parts, tail bones driven by a world-space verlet chain
+Merged vertex-colored low-poly parts, each weighted to one bone (tail blends two), keeps a rat at 2 draw calls (fur, eyes) so crowds of clan and Dobu-kai rats fit the 250 call budget. Cosmetic sockets are Object3D nodes on bones. Variants are parameters only. Gait is a pure function of state, phase and clock, with phase advanced by distance so feet keep pace with the ground. The rat lab region exists only for verification stills and is driven through `debug.region`.
