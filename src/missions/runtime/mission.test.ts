@@ -354,4 +354,26 @@ describe('MissionRuntime (TEST mission)', () => {
     mr.command('complete', { id: 'reach_lane' }); // the talk objective is active, the course is next
     expect(host.needed.sort()).toEqual(['test_course', 'test_room']);
   });
+
+  it('runs a mission script: made at start, stepped while running, remade on restart, disposed at the end', async () => {
+    const log: string[] = [];
+    const def: MissionDef = {
+      ...TEST_MISSION,
+      script: (h) => {
+        log.push(`make fresh=${h.fresh} current=${h.current()} cp=${h.checkpointAnchor()}`);
+        return { step: () => void (log.at(-1) !== 'step' && log.push('step')), dispose: () => void log.push('dispose') };
+      },
+    };
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    host.tick(0.1);
+    expect(log).toEqual(['make fresh=true current=null cp=start', 'step']);
+    host.stand('lane_step');
+    host.tick(0.1);
+    await mr.restart(); // from checkpoint cp1: the script is made again, not fresh
+    expect(log.filter((l) => l === 'dispose')).toHaveLength(1);
+    expect(log.some((l) => l.startsWith('make fresh=false') && l.endsWith('cp=lane_step'))).toBe(true);
+    mr.abandon();
+    expect(log.filter((l) => l === 'dispose')).toHaveLength(2);
+  });
 });

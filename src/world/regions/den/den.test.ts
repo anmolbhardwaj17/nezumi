@@ -7,6 +7,7 @@ import { QUALITY_PRESETS } from '../../../render/quality';
 import { findClimbable } from '../../../systems/climb';
 import { findSqueeze } from '../../../systems/squeeze';
 import { boundsOf, PartBuilder } from '../../prefabs/parts';
+import { EventBus, type GameEvents } from '../../../core/events';
 import { PROP_MAT_IDS } from '../../prefabs/propMats';
 import { missingAnchors } from '../../regionManager';
 import type { BuiltRegion, RegionVariant } from '../../region';
@@ -269,6 +270,36 @@ describe('den region (built in Node, physics queried for real)', () => {
       expect(r.max[1]).toBeLessThanOrEqual(DEN.z1 + 0.01);
     }
     expect(HATCH.x).toBe(DEN.x1);
+  });
+
+  it('has three sleeping pup actors with solid bodies that wake from noise heard by the bus', () => {
+    const pups = present.debugCommand?.('pups', {}) as Array<{ id: string; state: string; pos: number[] }>;
+    expect(pups.map((p) => p.id)).toEqual(['pup1', 'pup2', 'pup3']);
+    expect(pups.every((p) => p.state === 'asleep')).toBe(true);
+    expect(present.colliders.filter((c) => c.tag === 'pup')).toHaveLength(3);
+    const bus = new EventBus<GameEvents>();
+    const seen: string[] = [];
+    bus.on('pup:state', (e) => seen.push(`${e.id}:${e.event}`));
+    present.onPhysics?.({ bus, removeStatics: () => 0, addStatics: () => undefined });
+    const [px = 0, , pz = 0] = pups[0]?.pos ?? [];
+    // Walking steps (1 m hearing radius) right next to pup1 stir it, then wake it; the others are too far to hear.
+    for (let i = 0; i < 8; i++) bus.emit('noise:emit', { kind: 'step', pos: [px - 0.3, 0, pz], radius: 1 });
+    expect(seen).toContain('pup1:stirred');
+    expect(seen).toContain('pup1:woke');
+    expect((present.debugCommand?.('pups', {}) as Array<{ state: string }>).map((p) => p.state)).toEqual(['awake', 'asleep', 'asleep']);
+  });
+
+  it('the flood event takes the wet pipe away and gives it back, once each', () => {
+    const bus = new EventBus<GameEvents>();
+    const calls: string[] = [];
+    past.onPhysics?.({ bus, removeStatics: (tag) => (calls.push(`remove ${tag}`), 1), addStatics: (d) => void calls.push(`add ${d.map((c) => c.tag).join()}`) });
+    bus.emit('world:flood', { level: 0.5, blocked: false });
+    bus.emit('world:flood', { level: 0.9, blocked: true });
+    bus.emit('world:flood', { level: 1, blocked: true });
+    bus.emit('world:flood', { level: 0.3, blocked: false });
+    bus.emit('world:flood', { level: 0, blocked: false });
+    expect(calls).toEqual(['remove wet_pipe', 'add wet_pipe']);
+    expect(past.debugCommand?.('flood', {})).toMatchObject({ level: 0, blocked: false });
   });
 
   it('disposes cleanly twice built (no throw)', () => {

@@ -23,7 +23,19 @@ export const gnaw = (id?: string, o: { timeout?: number } = {}): Step => ({ kind
 export const sneak = (on = true): Step => ({ kind: 'sneak', on });
 
 /** Press jump while holding move toward a target (straight ahead of the camera if omitted), then wait to land. */
-export const jump = (o: { toward?: Target; sprint?: boolean } = {}): Step => ({ kind: 'jump', ...o });
+export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number } = {}): Step => ({ kind: 'jump', ...o });
 
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
 export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climb', toward, ...o });
+
+/** Turn the camera (with the look input) until it faces a target, an anchor or [x, z] seen from the rat, or a world yaw. Climbing and squeezing are camera relative. */
+export const face = (toward: Target | { yaw: number }, o: { timeout?: number } = {}): Step => ({ kind: 'face', toward, ...o });
+
+/** Play `steps`; if a step fails or `until` does not hold afterwards, play them again (up to `tries`, default 3). */
+export const retry = (steps: Step[], until: (w: World) => boolean, o: { tries?: number; soft?: boolean } = {}): Step => ({ kind: 'retry', steps, until, ...o });
+
+/** A detour that is allowed to fail (a hidden cheese): play `steps` once and carry on whatever happens, except when the mission ends. */
+export const optionally = (steps: Step[]): Step => ({ kind: 'retry', steps, until: () => false, tries: 1, soft: true });
+
+/** Ask the verification harness for a screenshot named `name` (does nothing outside verify). The game slows down for it. */
+export const shot = (name: string): Step => ({ kind: 'shot', name });

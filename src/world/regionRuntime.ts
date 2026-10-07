@@ -222,7 +222,7 @@ export class RegionRuntime {
       props,
     };
     for (const spec of built.props ?? []) props.add(spec);
-    built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag) });
+    built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
     this.checkpointsSeen = new Set();
     const spawnName = opts.spawn ?? (opts.from ? this.manager.arrivalAnchor(built, opts.from) : undefined) ?? this.manager.arrivalAnchor(built, '');
     const start = spawnName ? built.anchors[spawnName] : undefined;

@@ -98,6 +98,7 @@ async function boot(): Promise<void> {
       anchor: (name) => regions.anchorPos(name),
       links: () => regions.linkSpots(),
       travel: (via) => regions.travel(via),
+      placePlayer: (anchor) => regions.respawn(anchor),
       addInteractable: (i) => regions.addInteractable(i),
       addObject: (o) => regions.addObject(o),
       setNeeded: (ids) => regions.manager.setNeeded(ids),

@@ -1765,6 +1765,30 @@
      "timeout": 60000
     }
    ]
+  },
+  {
+   "name": "m01_pups",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m01_pups.js",
+     "timeout": 120000
+    }
+   ]
+  },
+  {
+   "name": "m01_flood",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m01_flood.js",
+     "timeout": 120000
+    }
+   ]
   }
  ]
 }

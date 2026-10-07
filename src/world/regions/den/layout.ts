@@ -86,6 +86,13 @@ export const NESTS = {
     { x: 2.7, z: 0.7 },
   ],
 } as const;
+/** The sleepers of M01: belly height on the nest, nest angle and fur (three pups, three furs). */
+export const DEN_PUPS = [
+  { id: 'pup1', yaw: 0.8, fur: 0xa8967f, belly: 0xc9b8a2 },
+  { id: 'pup2', yaw: 2.5, fur: 0xb89c80, belly: 0xd4c0a6 },
+  { id: 'pup3', yaw: 4.2, fur: 0x8d8379, belly: 0xb9afa5 },
+] as const;
+export const PUP_BELLY_Y = 0.026;
 /** The ceiling grate above Tetsu's mat. */
 export const GRATE = { x: TETSU.cx + 0.18, z: TETSU.cz + 0.2, w: 0.5, d: 0.34 } as const;
 

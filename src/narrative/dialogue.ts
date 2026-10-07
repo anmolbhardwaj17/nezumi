@@ -19,7 +19,11 @@ export interface DialogueDef {
 /** File format of `src/data/dialogue/<Mxx>.json`: a set of dialogues for one mission. */
 export interface DialogueFile {
   mission: string;
+  /** Dialogue id to the trigger that plays it (`start`, `beat:2`, `event:fell`, `idle:25`, `end`). */
+  triggers?: Record<string, string>;
   dialogues: Record<string, { lines: DialogueLine[] }>;
+  /** One line barks (ambient mumbles); each has its own `id` and `trigger`. They play as one line dialogues under that id. */
+  barks?: Array<DialogueLine & { id: string; trigger?: string }>;
 }
 
 /** Gap after a line before the next one starts. */

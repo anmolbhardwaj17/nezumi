@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import m01Dialogue from '../../data/dialogue/M01.json';
+import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
+import { loadDialogue } from '../../narrative/dialogueData';
+import type { MissionScriptHost } from '../runtime/def';
+import { BEAT_OF, composeFinale, createM01Script, FINALE_ID, inTrench, M01, onWetPipe } from './script';
+
+function setup(opts: { fresh?: boolean; current?: string } = {}) {
+  const bus = new EventBus<GameEvents>();
+  const played: string[] = [];
+  const events: Array<{ type: string; data?: unknown }> = [];
+  const floods: Array<{ level: number; blocked: boolean }> = [];
+  bus.on('mission:event', (e) => events.push(e));
+  bus.on('world:flood', (e) => floods.push(e));
+  const st = { current: opts.current ?? M01.move, elapsed: 0, feet: [-2.3, 0, 0.95] as Vec3Tuple, placed: [] as string[] };
+  const dialogue = {
+    active: false,
+    play: (id: string): Promise<boolean> => {
+      played.push(id);
+      return Promise.resolve(true);
+    },
+  };
+  const host: MissionScriptHost = {
+    bus,
+    dialogue,
+    fresh: opts.fresh ?? true,
+    feet: () => st.feet,
+    anchor: () => null,
+    placePlayer: (a) => {
+      st.placed.push(a);
+      return true;
+    },
+    checkpointAnchor: () => 'a_chest_east',
+    current: () => st.current,
+    elapsed: () => st.elapsed,
+    emit: (type, data = {}) => bus.emit('mission:event', { type, data: { ...data, source: 'mission' } }),
+  };
+  const script = createM01Script(host);
+  const run = async (seconds: number, dt = 1 / 30): Promise<void> => {
+    for (let t = 0; t < seconds; t += dt) {
+      st.elapsed += dt;
+      script.step(dt);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  };
+  return { bus, played, events, floods, st, script, run, dialogue };
+}
+
+describe('M01 director', () => {
+  it('plays the wake dialogue at a fresh start and not when resuming', async () => {
+    const a = setup();
+    await a.run(0.2);
+    expect(a.played).toEqual(['M01_wake']);
+    const b = setup({ fresh: false });
+    await b.run(0.2);
+    expect(b.played).toEqual([]);
+  });
+
+  it('drops lines for beats the player already left', async () => {
+    const a = setup();
+    await a.run(0.1);
+    a.dialogue.active = true; // something is still on screen while the player moves on
+    a.st.current = M01.climb;
+    await a.run(0.1);
+    a.st.current = M01.squeeze;
+    await a.run(0.1);
+    a.st.current = M01.pipe;
+    await a.run(0.1);
+    a.dialogue.active = false;
+    await a.run(0.5);
+    expect(a.played).toEqual(['M01_wake', 'M01_pipe']);
+  });
+
+  it('says the shrine line then the squeeze line when the player is on time', async () => {
+    const a = setup();
+    await a.run(0.1);
+    a.st.current = M01.climb;
+    await a.run(0.1);
+    a.st.current = M01.squeeze;
+    await a.run(0.3);
+    const i = a.played.indexOf('M01_shrine');
+    expect(i).toBeGreaterThan(-1);
+    expect(a.played.indexOf('M01_squeeze')).toBeGreaterThan(i);
+  });
+
+  it('a woken pup is a detection, a stirred one only a line', async () => {
+    const a = setup({ current: M01.pups });
+    await a.run(0.2);
+    a.bus.emit('pup:state', { id: 'pup1', event: 'stirred', state: 'stirred', meter: 0.5 });
+    await a.run(0.3);
+    expect(a.events.some((e) => e.type === 'detected')).toBe(false);
+    a.bus.emit('pup:state', { id: 'pup1', event: 'woke', state: 'awake', meter: 1 });
+    await a.run(0.3);
+    const det = a.events.filter((e) => e.type === 'detected');
+    expect(det).toHaveLength(1);
+    expect((det[0]?.data as { source?: string }).source).toBeUndefined(); // raw event, so the runtime counts it
+  });
+
+  it('the finale gets the "not one pup woke" line only when none woke', async () => {
+    const quiet = composeFinale(m01Dialogue, false).lines.map((l) => l.text);
+    const loud = composeFinale(m01Dialogue, true).lines.map((l) => l.text);
+    expect(quiet.some((t) => t.startsWith('Not one pup woke'))).toBe(true);
+    expect(loud.some((t) => t.startsWith('Not one pup woke'))).toBe(false);
+    expect(quiet.length).toBe(loud.length + 1);
+    const a = setup({ current: M01.pups });
+    await a.run(0.1);
+    expect((await loadDialogue(FINALE_ID))?.lines.some((l) => l.text.startsWith('Not one pup woke'))).toBe(true);
+    a.bus.emit('pup:state', { id: 'pup2', event: 'woke', state: 'awake', meter: 1 });
+    expect((await loadDialogue(FINALE_ID))?.lines.some((l) => l.text.startsWith('Not one pup woke'))).toBe(false);
+  });
+
+  it('floods the pipe during beat 4 only, blocks it, and clears it when the beat ends or the script is disposed', async () => {
+    const a = setup({ current: M01.pipe });
+    await a.run(10);
+    expect(a.floods.length).toBeGreaterThan(0);
+    expect(a.floods.every((f) => !f.blocked)).toBe(true);
+    await a.run(15);
+    expect(a.floods.some((f) => f.blocked)).toBe(true);
+    a.st.current = M01.pups;
+    await a.run(0.2);
+    expect(a.floods.at(-1)).toEqual({ level: 0, blocked: false });
+    const b = setup({ current: M01.move });
+    await b.run(40);
+    expect(b.floods).toEqual([]);
+  });
+
+  it('never takes the pipe away from under the rat', async () => {
+    const a = setup({ current: M01.pipe });
+    a.st.feet = [0.6, 0.06, -0.5];
+    await a.run(40);
+    expect(a.floods.some((f) => f.level > 0.9)).toBe(true);
+    expect(a.floods.every((f) => !f.blocked)).toBe(true);
+  });
+
+  it('sends a rat that fell in the trench back to the checkpoint, once, and restarts the flood', async () => {
+    const a = setup({ current: M01.pipe });
+    await a.run(5);
+    a.st.feet = [0.6, -0.1, -0.2];
+    await a.run(0.2);
+    expect(a.st.placed).toEqual(['a_chest_east']);
+    expect(a.events.filter((e) => e.type === 'fell')).toHaveLength(1);
+    expect(a.floods.at(-1)).toEqual({ level: 0, blocked: false });
+    expect(a.played).toContain('M01_fall');
+  });
+
+  it('geometry helpers', () => {
+    expect(onWetPipe([0.6, 0.06, -0.5])).toBe(true);
+    expect(onWetPipe([0.6, 0, -0.5])).toBe(false);
+    expect(onWetPipe([0.6, 0.06, -0.2])).toBe(false);
+    expect(inTrench([0.6, -0.1, 0])).toBe(true);
+    expect(inTrench([0.2, -0.1, 0])).toBe(false);
+    expect(BEAT_OF[M01.pups]).toBe(5);
+  });
+});

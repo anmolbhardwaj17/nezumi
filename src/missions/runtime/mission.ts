@@ -4,7 +4,7 @@ import type { Interactable } from '../../systems/interact';
 import { applyRun } from '../../meta/progress';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
-import type { MissionApi, MissionDef } from './def';
+import type { MissionApi, MissionDef, MissionScript } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { buildResults, type MissionResults } from './results';
 import { cheeseInReach, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
@@ -32,6 +32,8 @@ export interface MissionHost {
   addObject(o: Object3D): () => void;
   setNeeded(ids: string[]): void;
   preload(id: string): Promise<void>;
+  /** Puts the player on an anchor of the current region (scripted falls, checkpoints). Optional so tests need none. */
+  placePlayer?(anchor: string): boolean;
 }
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
@@ -91,6 +93,7 @@ interface Run {
   cheeseSpots: Array<{ id: string; pos: Vec3Tuple; visual: Object3D | null; remove: () => void }>;
   links: LinkTrigger;
   loading: boolean;
+  script: MissionScript | null;
 }
 
 /**
@@ -146,6 +149,7 @@ export class MissionRuntime {
     });
     this.status = 'running';
     this.bindRegion(run);
+    this.startScript(run, !cp);
     if (cp) run.graph.startFrom(cp.done);
     else run.graph.start();
     this.emit('start', { id });
@@ -174,8 +178,12 @@ export class MissionRuntime {
       run.detections = saved.state.detections;
       for (const c of saved.state.cheese) run.cheeseFound.add(c);
       this.bindRegion(run); // cheese already found must not respawn
+      this.startScript(run, false);
       run.graph.restore(saved.state.graph);
-    } else run.graph.start();
+    } else {
+      this.startScript(run, true);
+      run.graph.start();
+    }
     this.emit('restart', { checkpoint: saved?.def.id ?? null });
     this.updateNeeded(run);
   }
@@ -303,11 +311,13 @@ export class MissionRuntime {
       cheeseSpots: [],
       links: new LinkTrigger([]),
       loading: false,
+      script: null,
     };
     return run;
   }
 
   private abandonRun(run: Run): void {
+    this.stopScript(run);
     this.clearBound(run);
     this.deps.dialogue.stop();
     run.token = -1; // late callbacks from this run are ignored
@@ -457,6 +467,30 @@ export class MissionRuntime {
     }
   }
 
+  private startScript(run: Run, fresh: boolean): void {
+    this.stopScript(run);
+    const make = run.def.script;
+    if (!make) return;
+    const { host } = this.deps;
+    run.script = make({
+      bus: host.bus,
+      dialogue: this.deps.dialogue,
+      fresh,
+      feet: () => host.playerFeet(),
+      anchor: (name) => host.anchor(name),
+      placePlayer: (a) => host.placePlayer?.(a) ?? false,
+      checkpointAnchor: () => run.tracker.latest()?.def.anchor ?? run.def.start.anchor,
+      current: () => run.graph.current()?.id ?? null,
+      elapsed: () => run.elapsed,
+      emit: (type, data = {}) => this.emit(type, data),
+    });
+  }
+
+  private stopScript(run: Run): void {
+    run.script?.dispose();
+    run.script = null;
+  }
+
   private checkAutoCheckpoints(run: Run): void {
     const done = new Set(run.graph.done());
     for (const def of run.tracker.autoReached(done)) this.saveCheckpoint(run, def);
@@ -469,6 +503,7 @@ export class MissionRuntime {
 
   private finish(run: Run, outcome: 'complete' | 'failed'): void {
     this.status = outcome;
+    this.stopScript(run);
     this.deps.dialogue.stop();
     this.clearBound(run);
     const design = this.deps.design?.(run.def.id);
@@ -531,6 +566,8 @@ export class MissionRuntime {
     if (!run || this.status !== 'running' || run.loading) return;
     run.elapsed += dt;
     run.graph.tick(dt);
+    if (this.status !== 'running') return;
+    run.script?.step(dt);
     if (this.status !== 'running' || this.travelling) return;
     const feet = this.deps.host.playerFeet();
     if (!feet) return;

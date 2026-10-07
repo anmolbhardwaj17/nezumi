@@ -1,0 +1,184 @@
+import m01Dialogue from '../../data/dialogue/M01.json';
+import type { DialogueDef } from '../../narrative/dialogue';
+import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
+import { DialogueQueue } from '../../narrative/queue';
+import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
+import type { MissionScript, MissionScriptHost } from '../runtime/def';
+import { FloodCycle } from './flood';
+
+/** Objective ids of M01 (the def in `defs/M01.ts` builds the graph from these). */
+export const M01 = { move: 'm01_move', climb: 'm01_climb', squeeze: 'm01_squeeze', pipe: 'm01_pipe', pups: 'm01_pups', end: 'm01_end' } as const;
+
+/** Beat number (1 to 5, the finale is 6) of an objective id. */
+export const BEAT_OF: Record<string, number> = { [M01.move]: 1, [M01.climb]: 2, [M01.squeeze]: 3, [M01.pipe]: 4, [M01.pups]: 5, [M01.end]: 6 };
+
+/** The finale dialogue the `m01_end` objective plays: Ginko's closing lines, plus the "not one pup woke" line when it is true. */
+export const FINALE_ID = 'M01_end_final';
+
+export function composeFinale(file: unknown, woken: boolean): DialogueDef {
+  const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
+  const end = defs.get('M01_end')?.lines ?? [];
+  const quiet = woken ? [] : (defs.get('M01_end_quiet')?.lines ?? []);
+  return { id: FINALE_ID, lines: [...end.slice(0, 1), ...quiet, ...end.slice(1)] };
+}
+
+/** True when the rat stands on the wet pipe (so the flood never takes the pipe out from under it). */
+export function onWetPipe(feet: readonly number[]): boolean {
+  const [x = 0, y = 0, z = 0] = feet;
+  return x >= BRIDGE.x0 && x <= BRIDGE.x1 && Math.abs(z - BRIDGE.z) < 0.07 && y > BRIDGE.topH * 0.5;
+}
+
+/** True when the rat is down in the trench bed (it fell off the pipe). */
+export function inTrench(feet: readonly number[]): boolean {
+  const [x = 0, y = 0] = feet;
+  return x > TRENCH.x0 + 0.02 && x < TRENCH.x1 - 0.02 && y < -0.05;
+}
+
+const COOLDOWN = { stir: 20, woke: 30, fell: 25, bark: 22 } as const;
+
+/**
+ * M01 director. Plays Ginko's lines from the triggers in M01.json, floods the pipe on a cycle during beat 4, sends the
+ * rat back to the last checkpoint when it falls into the trench, and reacts to the pups' wake meters (a woken pup counts
+ * as a detection, which is what the optional objective "do not wake any pups" and the grade read).
+ */
+export function createM01Script(host: MissionScriptHost): MissionScript {
+  const triggers = triggersOf(m01Dialogue);
+  const known = new Set(defsFromFile(m01Dialogue).map((d) => d.id));
+  const queue = new DialogueQueue(host.dialogue);
+  const flood = new FloodCycle();
+  let floodOn = false;
+  const sent = { level: -1, blocked: false };
+  let cur: string | null = null;
+  let enteredAt = host.elapsed();
+  let lastStir = -Infinity;
+  let lastWoke = -Infinity;
+  let lastFell = -Infinity;
+  let lastBark = host.elapsed();
+  let barkIndex = 0;
+  const idleFired = new Set<string>();
+  registerDialogue(composeFinale(m01Dialogue, false));
+
+  const isAmbient = (trigger: string): boolean => trigger === 'ai:idle' || trigger === 'idle:30' || trigger === 'idle:60';
+  /** Queues what the file plays on `trigger`. Ambient barks only play when the stage is quiet. */
+  const fire = (trigger: string, beat: number): void => {
+    for (const id of triggers[trigger] ?? []) {
+      if (!known.has(id)) continue;
+      if (isAmbient(trigger)) {
+        if (queue.bark(id)) lastBark = host.elapsed();
+        break; // one mumble at a time
+      }
+      queue.say(id, beat);
+    }
+  };
+
+  const sendFlood = (level: number, blocked: boolean, force = false): void => {
+    if (!force && Math.abs(level - sent.level) < 0.02 && blocked === sent.blocked) return;
+    sent.level = level;
+    sent.blocked = blocked;
+    host.bus.emit('world:flood', { level, blocked });
+  };
+
+  const enter = (id: string, prev: string | null): void => {
+    const beat = BEAT_OF[id] ?? 0;
+    queue.dropBefore(beat);
+    floodOn = id === M01.pipe;
+    switch (id) {
+      case M01.move:
+        if (host.fresh && prev === null) fire('start', beat);
+        break;
+      case M01.climb:
+        fire('beat:2', beat);
+        break;
+      case M01.squeeze:
+        if (prev === M01.climb) fire('event:reached_shrine', beat);
+        fire('beat:3', beat);
+        break;
+      case M01.pipe:
+        flood.reset();
+        fire('beat:4', beat);
+        break;
+      case M01.pups:
+        sendFlood(0, false, true);
+        fire('beat:5', beat);
+        break;
+      case M01.end:
+        queue.clear(); // the finale is played by its own objective
+        break;
+    }
+  };
+
+  const fell = (): void => {
+    const now = host.elapsed();
+    if (now - lastFell < 3) return;
+    const again = now - lastFell > COOLDOWN.fell;
+    lastFell = now;
+    host.emit('fell', {});
+    if (again) fire('event:fell', 4);
+    host.placePlayer(host.checkpointAnchor());
+    flood.reset();
+    sendFlood(0, false, true);
+  };
+
+  const offPups = host.bus.on('pup:state', (e) => {
+    const now = host.elapsed();
+    const beat = BEAT_OF[cur ?? ''] ?? 5;
+    if (e.event === 'stirred' && now - lastStir > COOLDOWN.stir) {
+      lastStir = now;
+      fire('ai:suspicious', beat);
+      fire('event:pup_stirred', beat);
+    } else if (e.event === 'woke') {
+      registerDialogue(composeFinale(m01Dialogue, true));
+      // A woken pup is the only "detection" of M01: the results, the grade and the optional objective read it.
+      host.bus.emit('mission:event', { type: 'detected', data: { by: e.id } });
+      if (now - lastWoke > COOLDOWN.woke) {
+        lastWoke = now;
+        fire('event:pup_woke', beat);
+      }
+    }
+  });
+
+  return {
+    step(dt: number): void {
+      const now = host.elapsed();
+      const c = host.current();
+      if (c !== cur) {
+        const prev = cur;
+        cur = c;
+        enteredAt = now;
+        idleFired.clear();
+        if (c) enter(c, prev);
+      }
+      queue.step();
+      const feet = host.feet();
+      if (floodOn && feet) {
+        flood.update(dt);
+        sendFlood(flood.level, flood.blocked && !onWetPipe(feet));
+        if (inTrench(feet)) fell();
+      }
+      // Gentle nudges when the player is stuck, and sleepy mumbles around the pups.
+      const beat = BEAT_OF[cur ?? ''] ?? 0;
+      const here = now - enteredAt;
+      const once = (key: string, trigger: string): void => {
+        if (idleFired.has(key)) return;
+        idleFired.add(key);
+        fire(trigger, beat);
+      };
+      if (beat >= 1 && beat <= 2 && here > 25) once('i25', 'idle:25');
+      if (beat === 5 && here > 40) once('i40', 'idle:40');
+      if (beat === 5 && here > 30) once('i30', 'idle:30');
+      if (beat >= 1 && beat <= 5 && here > 60) once('i60', 'idle:60');
+      if (beat === 5 && now - lastBark > COOLDOWN.bark && !queue.busy) {
+        // alternate the two sleepy mumbles of ai:idle
+        const ids = triggers['ai:idle'] ?? [];
+        const id = ids[barkIndex++ % Math.max(1, ids.length)];
+        lastBark = now;
+        if (id && known.has(id)) queue.bark(id);
+      }
+    },
+    dispose(): void {
+      offPups();
+      queue.clear();
+      sendFlood(0, false, true);
+    },
+  };
+}

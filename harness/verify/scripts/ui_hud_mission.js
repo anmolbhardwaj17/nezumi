@@ -81,9 +81,9 @@ try {
   await sleep(300);
   await window.__shot('ui_results');
   // Retry (Enter on the first button) starts the mission again and the results go away.
-  await key('ArrowDown');
-  if (ui().results.focus !== 'quit') log.push(`focus after down ${ui().results.focus}`);
-  await key('ArrowUp');
+  // The first button is "Next mission" once a later story mission exists (M01 after TEST): move to Retry explicitly.
+  for (let i = 0; i < 3 && ui().results.focus !== 'retry'; i++) await key('ArrowDown');
+  if (ui().results.focus !== 'retry') return fail(`could not focus Retry: ${ui().results.focus}`);
   await key('Enter');
   if (!(await until('play after retry', () => ui().screen === 'play' && !ui().paused, 8000))) return fail(`retry did not resume play: ${ui().screen}`);
   if (!(await until('grounded again', grounded, 8000))) return fail('no rat after retry');

@@ -555,26 +555,4 @@ const garlandDef = def({
   build: garland,
 });
 
-/** A sleeping pup curled up in a nest: body, head tucked in, two ears, a coiled tail. Visual only (the real pups are actors in M01). */
-function pup(b: PartBuilder): void {
-  const fur = 0xb8a590;
-  b.sphere('rubber', fur, 0.04, { at: [0, 0.036, 0], scale: [1.35, 0.85, 1] }, 10);
-  b.sphere('rubber', 0xc9b8a2, 0.027, { at: [0.045, 0.034, 0.028], scale: [1.1, 0.95, 1] }, 9);
-  b.sphere('rubber', 0xd8a8a0, 0.009, { at: [0.068, 0.034, 0.04] }, 6);
-  for (const dz of [0.012, 0.04]) b.cyl('rubber', 0xd8b0a8, 0.012, 0.012, 0.003, { at: [0.035, 0.058, dz], rot: [HALF_PI * 0.7, 0, 0.4] }, 8);
-  b.tube('rubber', 0xd8b0a8, [[-0.05, 0.02, 0.0], [-0.065, 0.012, 0.03], [-0.04, 0.008, 0.055], [-0.01, 0.01, 0.05]], 0.0035, undefined, 5, 14);
-  for (const dz of [0.0, 0.02]) b.sphere('rubber', 0xd8b0a8, 0.008, { at: [0.012, 0.012, 0.045 + dz], scale: [1.4, 0.7, 1] }, 5);
-}
-
-const pupDef = def({
-  id: 'den_pup',
-  label: 'sleeping rat pup',
-  family: 'small',
-  size: [0.145, 0.068, 0.11],
-  usedBy: ['den', 'M01'],
-  surface: 'cloth',
-  shadow: false,
-  build: pup,
-});
-
-export const DEN_PREFABS: PrefabDef[] = [shrineDef, chestDef, stoveDef, pantryDef, stallDef, benchDef, benchPastDef, tetsuDef, wardrobeDef, hatchDef, nestDef, lanternDef, garlandDef, pupDef];
+export const DEN_PREFABS: PrefabDef[] = [shrineDef, chestDef, stoveDef, pantryDef, stallDef, benchDef, benchPastDef, tetsuDef, wardrobeDef, hatchDef, nestDef, lanternDef, garlandDef];

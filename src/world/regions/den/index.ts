@@ -16,6 +16,8 @@ import { scatter, splitScatter } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import type { SignSpec } from '../../signage/draw';
 import { ensureSignageFonts } from '../../signage/draw';
+import { PupGroup } from '../../../actors/pup/pup';
+import { RAT_VARIANTS } from '../../../actors/rat';
 import { DEN_PREFABS } from './props';
 import {
   BENCH,
@@ -26,12 +28,14 @@ import {
   DEN_ANCHORS,
   DEN_CLIMBABLES,
   DEN_HIDE_SPOTS,
+  DEN_PUPS,
   GRATE,
   HATCH,
   KITCHEN_PIPE,
   NESTS,
   PANTRY,
   PIER,
+  PUP_BELLY_Y,
   SCATTER_AVOID,
   SHRINE,
   STALL,
@@ -282,6 +286,20 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
   }
 
+  // Flood sheet: when M01 floods the trench, water runs over the top of the pipe (a thin translucent half shell).
+  const floodSheetMat = kit.track(new THREE.MeshBasicMaterial({ color: 0x6f9cc0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const floodSheet = (() => {
+    const len = BRIDGE.x1 - BRIDGE.x0 - 0.04;
+    const g = new THREE.CylinderGeometry(BRIDGE.radius + 0.005, BRIDGE.radius + 0.005, len, 18, 1, true, 0, Math.PI);
+    g.rotateZ(HALF_PI);
+    const m = mesh(g, floodSheetMat, [(BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], { receive: false });
+    m.renderOrder = 2;
+    m.visible = false;
+    return m;
+  })();
+  const pipeCollider: ColliderDesc = boxFromBounds([BRIDGE.x0, 0, BRIDGE.z - 0.05], [BRIDGE.x1, BRIDGE.topH, BRIDGE.z + 0.05], { tag: 'wet_pipe', surface: 'metal' });
+  const flood = { level: 0, shown: 0, blocked: false };
+
   // ---- Kitchen pipe: a tee on the north wall whose mouth is the way up to Hotaru Ramen (anchor kitchen_pipe).
   {
     const x = KITCHEN_PIPE.x;
@@ -331,9 +349,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Receipt nests: Haru's bed, two spare ones in the west room, three pups' nests by the hatch.
   at('den_nest', NESTS.haru.x, 0, NESTS.haru.z, 0.3, { scale: 0.85 });
   for (const [i, n] of NESTS.extra.entries()) at('den_nest', n.x, 0, n.z, i * 1.9, { scale: 0.8 });
-  for (const [i, n] of NESTS.pups.entries()) at('den_nest', n.x, 0, n.z, i * 2.3, { scale: 0.75, tint: i === 1 ? 0xe8dccc : 0xffffff });
-  // Sleeping pups in the nests by the hatch (visual stand-ins: M01 sneaks past them).
-  for (const [i, n] of NESTS.pups.entries()) at('den_pup', n.x, 0.012, n.z, 0.8 + i * 1.7, { tint: [0xffffff, 0xd8c8b8, 0xb8b0a8][i] ?? 0xffffff });
+  for (const [i, n] of NESTS.pups.entries()) at('den_nest', n.x, 0, n.z, i * 2.3, { scale: 0.62, tint: i === 1 ? 0xe8dccc : 0xffffff });
+  // Sleeping pups in the nests by the hatch: real actors with a wake meter (M01 sneaks past them). The noise bus is
+  // attached in onPhysics, so until then they just sleep.
+  const pups = new PupGroup(
+    NESTS.pups.map((n, i) => {
+      const d = DEN_PUPS[i] ?? DEN_PUPS[0];
+      return { id: d.id, pos: [n.x, PUP_BELLY_Y, n.z] as [number, number, number], yaw: d.yaw, look: { ...RAT_VARIANTS.kobu, id: d.id, fur: d.fur, belly: d.belly, scale: 0.8, seed: 53 + i * 7 } };
+    }),
+  );
+  root.add(pups.object);
+  disposers.push(() => pups.dispose());
+  // A sleeping pup is a small solid lump: the rat goes around it, never through it.
+  for (const n of NESTS.pups) colliders.push(boxFromBounds([n.x - 0.06, PUP_BELLY_Y, n.z - 0.06], [n.x + 0.06, PUP_BELLY_Y + 0.045, n.z + 0.06], { tag: 'pup', surface: 'cloth' }));
   // Candles: nest, shrine pair, and the little one on Tetsu's mat; stove side caps and cans as hiding cover.
   at('candle_stub', -2.82, 0, 0.3);
   at('candle_stub', SHRINE.cx - 0.2, SHRINE.h, SHRINE.cz - 0.22);
@@ -578,7 +606,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
 
   const sconcesLevel = (look: ResolvedLook): number => look.lighting.practicals;
-  const update = (t: number, _dt: number, look: ResolvedLook): void => {
+  const update = (t: number, dt: number, look: ResolvedLook): void => {
+    pups.update(dt);
+    // The flood level eases toward what the mission asked for (a wave, not a pop).
+    flood.shown += (flood.level - flood.shown) * Math.min(1, dt * 3);
+    floodSheetMat.opacity = Math.max(0, Math.min(1, (flood.shown - 0.55) / 0.35)) * 0.38;
+    floodSheet.visible = floodSheetMat.opacity > 0.01;
     // Candle flicker: two slow sines per flame; the base level follows the look (candles never go fully out).
     for (const f of flickers) {
       const k = 1 + 0.1 * Math.sin(t * 9.1 + f.phase * 3) + 0.06 * Math.sin(t * 23.7 + f.phase * 7) + 0.03 * Math.sin(t * 41.3 + f.phase);
@@ -590,7 +623,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     panelMat.emissiveIntensity = bright ? 2.8 : 1.1;
     coldLight.intensity = bright ? 2.4 : 1.4;
     // Drips: faster when it rains above; the ring only shows while it spreads.
-    const rate = rainy ? 1.8 : 1;
+    const rate = (rainy ? 1.8 : 1) * (1 + 1.6 * flood.shown);
     for (const dp of drips) {
       const u = (((t * rate + dp.offset) % dp.period) + dp.period) % dp.period;
       const fall = 0.55;
@@ -608,7 +641,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
     // Storm: the trench water rises a little and shivers.
     const lift = look.variant.weather === 'storm' ? 0.025 : look.variant.weather === 'rain' ? 0.01 : 0;
-    waterPlane.position.y = -TRENCH.depth + 0.04 + lift + Math.sin(t * 1.3) * 0.0015;
+    const baseWater = -TRENCH.depth + 0.04 + lift;
+    waterPlane.position.y = Math.min(0.004, baseWater + flood.shown * (0.004 - baseWater)) + Math.sin(t * 1.3) * 0.0015;
   };
 
   return {
@@ -624,7 +658,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
+    onPhysics: (api) => {
+      pups.attach(api.bus);
+      const off = api.bus.on('world:flood', (e) => {
+        flood.level = Math.max(0, Math.min(1, e.level));
+        if (e.blocked && !flood.blocked) api.removeStatics('wet_pipe');
+        else if (!e.blocked && flood.blocked) api.addStatics([pipeCollider]);
+        flood.blocked = e.blocked;
+      });
+      disposers.push(off);
+    },
     debugCommand: (cmd) => {
+      if (cmd === 'pups') return pups.describe();
+      if (cmd === 'flood') return { level: flood.level, shown: +flood.shown.toFixed(3), blocked: flood.blocked };
       if (cmd === 'hideSpots') return DEN_HIDE_SPOTS;
       if (cmd !== 'denInfo') return undefined;
       // What this build contains, for verify scripts: era, the bench that exists, and how many modern props were kept.

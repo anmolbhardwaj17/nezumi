@@ -121,6 +121,9 @@ async function runMission(browser, base, id) {
   const res = { ok: false, ms: 0, reason: null, detections: null, shots: ctx.shots, consoleErrors: 0 };
   try {
     if (!ready.ok) throw new Error(ready.reason);
+    // Solution scripts may ask for a screenshot at a beat (`shot('name')` in src/debug/autopilot/steps.ts).
+    await page.exposeFunction('__shot', async (name) => { await runStep(ctx, { shot: String(name) }); return true; });
+    ctx.shotExposed = true;
     const st = await debugCall(page, 'startMission', [id], 90000);
     if (!st.ok) throw new Error(`startMission: ${st.error}`);
     await page.waitForTimeout(1200);

@@ -18,6 +18,8 @@ const realDeps: PilotDeps = { sleep: (ms) => new Promise((r) => setTimeout(r, ms
 const TICK_MS = 20;
 const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch'];
 
+const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
 /**
  * Plays a solution script. Everything it does to the game goes through `AutopilotDebug.input`, the same action layer a
  * player uses. It reads state, never writes it (no positions, no teleports, no AI edits, no skipped objectives).
@@ -25,6 +27,8 @@ const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch']
 export class Pilot {
   private sneaking = false;
   private scale = 2;
+  /** +1 or -1: which way a positive look input turns the camera yaw (measured on first use). */
+  private lookSign = 0;
   private readonly t0: number;
   private stepName = 'start';
   readonly world: World;
@@ -103,12 +107,26 @@ export class Pilot {
         if (step.toward !== undefined) this.steer(await this.resolve(step.toward));
         else this.d.input('move', [0, 1]);
         this.d.input('sprint', !!step.sprint);
+        if (step.runUp) {
+          const until = this.simNow() + step.runUp;
+          const target = step.toward !== undefined ? await this.resolve(step.toward) : null;
+          await this.waitFor('the run up', () => {
+            if (target) this.steer(target);
+            return this.simNow() >= until;
+          }, step.runUp + 5);
+        }
         await this.press('jump', 60);
         await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
         this.d.input('move', [0, 0]);
         this.d.input('sprint', false);
         return;
       }
+      case 'face':
+        return this.face(step.toward, step.timeout ?? 8);
+      case 'retry':
+        return this.retry(step);
+      case 'shot':
+        return this.shot(step.name);
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();
@@ -127,6 +145,69 @@ export class Pilot {
         return;
       }
     }
+  }
+
+  /** Turns the camera with the look input (a rate in rad/s) until its yaw points at `toward`. */
+  private async face(toward: Target | { yaw: number }, timeout: number): Promise<void> {
+    let want: number;
+    if (typeof toward === 'object' && !Array.isArray(toward)) want = toward.yaw;
+    else {
+      const [tx, tz] = await this.resolve(toward as Target);
+      const p = this.d.state().player?.pos;
+      if (!p) throw new PilotFail('no player to face from');
+      want = Math.atan2(tx - p[0], tz - p[2]);
+    }
+    if (this.lookSign === 0) {
+      const y0 = this.yaw();
+      this.d.input('look', [1, 0]);
+      await this.deps.sleep(150);
+      this.d.input('look', [0, 0]);
+      await this.deps.sleep(100);
+      this.lookSign = Math.sign(wrapAngle(this.yaw() - y0)) || 1;
+    }
+    const limit = this.simNow() + timeout;
+    try {
+      for (;;) {
+        await this.pause();
+        const diff = wrapAngle(want - this.yaw());
+        if (Math.abs(diff) < 0.06) break;
+        if (this.simNow() > limit) throw new PilotFail(`could not turn the camera to yaw ${want.toFixed(2)} (at ${this.yaw().toFixed(2)})`);
+        this.d.input('look', [this.lookSign * Math.max(-2.5, Math.min(2.5, diff * 3)), 0]);
+        await this.deps.sleep(30);
+      }
+    } finally {
+      this.d.input('look', [0, 0]);
+    }
+    await this.deps.sleep(150);
+  }
+
+  private async retry(s: Extract<Step, { kind: 'retry' }>): Promise<void> {
+    const tries = s.tries ?? 3;
+    for (let n = 1; n <= tries; n++) {
+      if (s.until(this.world)) return;
+      try {
+        for (const sub of s.steps) await this.play(sub);
+      } catch (e) {
+        if (!(e instanceof PilotFail)) throw e;
+        if (n === tries && !s.soft) throw e;
+        this.release();
+        await this.deps.sleep(200);
+        continue;
+      }
+      if (s.until(this.world)) return;
+      this.release();
+    }
+    if (!s.soft && !s.until(this.world)) throw new PilotFail(`still not done after ${tries} tries`);
+  }
+
+  private async shot(name: string): Promise<void> {
+    const hook = (globalThis as { __shot?: (n: string) => Promise<unknown> }).__shot;
+    if (typeof hook !== 'function') return;
+    this.release();
+    this.d.timeScale(0.25);
+    await this.deps.sleep(200);
+    await hook(name);
+    this.d.timeScale(this.scale);
   }
 
   private async goto(s: Extract<Step, { kind: 'goto' }>): Promise<void> {
@@ -264,6 +345,7 @@ export class Pilot {
         /* unknown action names are skipped */
       }
     }
+    this.d.input('look', [0, 0]);
     this.d.input('move', [0, 0]);
   }
 }

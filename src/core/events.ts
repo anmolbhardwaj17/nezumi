@@ -41,6 +41,10 @@ export interface GameEvents {
   'dialogue:end': { id: string };
   /** A hidden cheese was picked up. `found` and `total` count this mission. */
   'cheese:collect': { id: string; found: number; total: number };
+  /** A sleeper (the M01 pups) changed state: `event` is the transition, `state` and `meter` the result. */
+  'pup:state': { id: string; event: 'stirred' | 'woke' | 'calmed' | 'asleep_again'; state: 'asleep' | 'stirred' | 'awake'; meter: number; pos?: Vec3Tuple };
+  /** Mission scripts drive the den's flood: `level` 0 (dry) to 1 (the trench is brimming and the pipe is awash); `blocked` takes the pipe away. */
+  'world:flood': { level: number; blocked: boolean };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
 }

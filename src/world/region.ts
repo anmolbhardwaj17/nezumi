@@ -43,6 +43,8 @@ export interface RegionPhysicsApi {
   bus: EventBus<GameEvents>;
   /** Removes every static collider with this tag; returns how many. */
   removeStatics(tag: string): number;
+  /** Adds static colliders (a gate that closes, a pipe that comes back). */
+  addStatics(descs: readonly ColliderDesc[]): void;
 }
 
 /**

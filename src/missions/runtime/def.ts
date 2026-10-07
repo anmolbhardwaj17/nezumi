@@ -1,5 +1,6 @@
 import type { RegionVariant } from '../../render/look';
-import type { Vec3Tuple } from '../../core/events';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { QueuePlayer } from '../../narrative/queue';
 import type { CheckpointDef } from './checkpoints';
 import type { ObjectiveNode } from './graph';
 import type { OptionalObjective } from './results';
@@ -32,6 +33,36 @@ export interface MissionDef {
   reward: number;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
+  /**
+   * A per run director for scripted beats (timed hazards, ambient dialogue, actors reacting): made when the run starts
+   * or restarts, stepped every fixed step while the mission runs, disposed when the run ends. It sees the world only
+   * through `MissionScriptHost`.
+   */
+  script?(host: MissionScriptHost): MissionScript;
+}
+
+/** What a mission script may read and do. */
+export interface MissionScriptHost {
+  bus: EventBus<GameEvents>;
+  dialogue: QueuePlayer;
+  /** The run starts from the beginning (not from a checkpoint or restart), so opening lines should play. */
+  fresh: boolean;
+  feet(): Vec3Tuple | null;
+  anchor(name: string): Vec3Tuple | null;
+  /** Puts the rat on an anchor of the current region (a fall sends it back). False when it could not. */
+  placePlayer(anchor: string): boolean;
+  /** Anchor of the latest checkpoint, else the mission start. */
+  checkpointAnchor(): string;
+  /** Id of the objective the tracker shows, or null. */
+  current(): string | null;
+  elapsed(): number;
+  /** Reports a mission event (`type`, `data`) on the bus like the runtime does. */
+  emit(type: string, data?: Record<string, unknown>): void;
+}
+
+export interface MissionScript {
+  step(dt: number): void;
+  dispose(): void;
 }
 
 /** What mission code may do to its own run. */

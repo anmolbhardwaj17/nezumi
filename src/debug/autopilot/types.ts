@@ -42,8 +42,11 @@ export type Step =
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
   | { kind: 'sneak'; on: boolean }
-  | { kind: 'jump'; toward?: Target; sprint?: boolean }
-  | { kind: 'climb'; toward: Target; timeout?: number };
+  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number }
+  | { kind: 'climb'; toward: Target; timeout?: number }
+  | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
+  | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
+  | { kind: 'shot'; name: string };
 
 /** A mission solution: an ordered list of steps. */
 export interface Solution {
