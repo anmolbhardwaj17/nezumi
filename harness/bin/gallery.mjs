@@ -12,7 +12,7 @@ import { PATHS } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); const v = i >= 0 ? Number(args[i + 1]) : NaN; return Number.isFinite(v) ? v : def; };
-const max = opt('--max', 6);
+const max = opt('--max', 3);
 const OUT = path.join(os.homedir(), 'Downloads', 'ratgame');
 const INDEX = path.join(OUT, '.index.json');
 const SAME = 10; // Hamming distance at or under this (of 64 bits) counts as the same picture
@@ -29,6 +29,9 @@ const dist = (a, b) => { let x = a ^ b, n = 0; while (x) { n += Number(x & 1n); 
 
 fs.mkdirSync(OUT, { recursive: true });
 const index = fs.existsSync(INDEX) ? JSON.parse(fs.readFileSync(INDEX, 'utf8')) : { saved: [] };
+// Keep it to a trickle (Anmol: "not a lot"): at most one batch per 2 hours unless --force.
+const lastAt = index.saved.length ? Date.parse(index.saved[index.saved.length - 1].at) : 0;
+if (!args.includes('--force') && Date.now() - lastAt < 2 * 3600 * 1000) { console.log('gallery: skipped (last batch less than 2 hours ago)'); process.exit(0); }
 const known = index.saved.map((s) => BigInt('0x' + s.hash));
 
 const listShots = (keep) => {

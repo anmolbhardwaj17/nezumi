@@ -320,7 +320,7 @@ async function finish() {
   report.failedRequests = [...new Set(report.failedRequests)].slice(0, 30);
   writeJSON(PATHS.reportLatest, report);
   // Game history for Anmol: a few new, visually distinct shots go to ~/Downloads/ratgame (never fails the run).
-  if (!process.env.NEZUMI_NO_GALLERY) { try { const g = spawnSync(process.execPath, [path.join(ROOT, 'harness', 'bin', 'gallery.mjs'), '--max', '6'], { encoding: 'utf8', timeout: 60000 }); if (g.stdout) console.log(g.stdout.trim()); } catch { /* history is optional */ } }
+  if (!process.env.NEZUMI_NO_GALLERY && mode !== 'only') { try { const g = spawnSync(process.execPath, [path.join(ROOT, 'harness', 'bin', 'gallery.mjs'), '--max', '3'], { encoding: 'utf8', timeout: 60000 }); if (g.stdout) console.log(g.stdout.trim()); } catch { /* history is optional */ } }
   fs.mkdirSync(PATHS.reportHistory, { recursive: true });
   writeJSON(path.join(PATHS.reportHistory, `${report.finishedAt.replace(/[:.]/g, '-')}-${mode}.json`), report);
   const hist = fs.readdirSync(PATHS.reportHistory).sort();
