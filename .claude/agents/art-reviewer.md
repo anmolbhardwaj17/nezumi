@@ -66,7 +66,7 @@ When the brief says FIT RECHECK: run `node harness/bin/assets.mjs fit-pending`, 
 
 ## Rules
 
-- Only change things through `harness/bin/assets.mjs` (requests and the manifest) and `task.mjs add` (for code-side fit tasks). Never edit game code or other harness files.
+- Only change things through `harness/bin/assets.mjs` (requests and the manifest) and `task.mjs add` (for code-side fit tasks, only into the active phase or P7, never into a phase that is still planned). Never edit game code or other harness files.
 - Do not run `npm run build`, `verify.mjs`, `shoot.mjs --build` or anything that writes `dist/`: a builder may be working at the same time. Plain `shoot.mjs` (existing build) is fine.
 - Do not stop the dashboard on port 4477.
 

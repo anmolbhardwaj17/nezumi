@@ -68,7 +68,7 @@ function computeNext(b) {
   const eligible = b.tasks.filter((t) => t.status === 'todo' && phaseIndex(b, t.phase) <= apIdx && depsDone(b, t));
   eligible.sort((x, y) => (phaseIndex(b, x.phase) - phaseIndex(b, y.phase)) || ((x.priority ?? 3) - (y.priority ?? 3)) || x.id.localeCompare(y.id));
   if (eligible.length) return { sentinel: null, task: eligible[0] };
-  const phaseTasks = b.tasks.filter((t) => t.phase === ap.id);
+  const phaseTasks = b.tasks.filter((t) => t.phase === ap.id && t.status !== 'skipped'); // skipped tasks (moved elsewhere) do not count as a plan
   if (phaseTasks.length === 0) return { sentinel: 'PHASE_NEEDS_PLANNING', phase: ap };
   const open = b.tasks.filter((t) => phaseIndex(b, t.phase) <= apIdx && !DONEISH.has(t.status));
   if (open.length === 0) return { sentinel: 'PHASE_GATE', phase: ap };

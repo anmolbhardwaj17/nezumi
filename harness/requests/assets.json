@@ -1298,12 +1298,12 @@
       "batch": "B5 icons: HUD",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:30.183Z",
+        "at": "2026-10-07T12:09:36.703Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:49:52.853Z",
         "fit": "mismatch",
-        "fitNote": "Art bench: reads well at 40 px HUD size. 3D carried capsule is still plain red; P1-015 makes it brass with a red tie."
+        "fitNote": "P1 recheck: HUD chip reads well at 40 px. 3D capsule on the new rat is still plain red. P7-002 matches the 3D item to the icon."
       }
     },
     {
@@ -1571,12 +1571,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:30.814Z",
+        "at": "2026-10-07T12:09:36.742Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:56.683Z",
         "fit": "mismatch",
-        "fitNote": "Art bench: card reads well. 3D sunglasses are still flat black boxes beside it; P1-015 rebuilds them as a thick wayfarer frame."
+        "fitNote": "P1 recheck: card reads well. 3D sunglasses on the new rat are still flat dark boxes, not a wayfarer frame. P7-002 matches the 3D item to the icon."
       }
     },
     {
@@ -1606,12 +1606,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:30.855Z",
+        "at": "2026-10-07T12:09:36.782Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:24.245Z",
         "fit": "mismatch",
-        "fitNote": "Art bench: card reads well. 3D chain still reads as separate orange blocks; P1-015 rebuilds it as gold curb links."
+        "fitNote": "P1 recheck: refit chain on the new rat now reads as gold links, but thin, not the chunky curb chain of the icon. P7-002 matches the 3D item to the icon."
       }
     },
     {
@@ -1641,12 +1641,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.012Z",
+        "at": "2026-10-07T12:09:36.908Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:03.903Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1711,12 +1711,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:30.896Z",
+        "at": "2026-10-07T12:09:36.825Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:38:59.430Z",
         "fit": "mismatch",
-        "fitNote": "Art bench: card reads well. 3D bandana is a thin red head band; P1-015 adds the red paisley kerchief with a knot."
+        "fitNote": "P1 recheck: 3D bandana is still a thin red band, not the paisley kerchief with a knot. P7-002 matches the 3D item to the icon."
       }
     },
     {
@@ -1746,12 +1746,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.048Z",
+        "at": "2026-10-07T12:09:36.947Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:30.917Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1781,12 +1781,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.088Z",
+        "at": "2026-10-07T12:09:36.986Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:45.121Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1816,12 +1816,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.126Z",
+        "at": "2026-10-07T12:09:37.027Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:13.568Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1851,12 +1851,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.164Z",
+        "at": "2026-10-07T12:09:37.068Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:08.700Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1886,12 +1886,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.203Z",
+        "at": "2026-10-07T12:09:37.105Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:40.314Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1921,12 +1921,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:30.936Z",
+        "at": "2026-10-07T12:09:36.869Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:35.848Z",
         "fit": "mismatch",
-        "fitNote": "Art bench: card reads well. 3D haori on the body is barely visible and not the black and red shop haori; P1-015 adds it."
+        "fitNote": "P1 recheck: 3D haori is the spotted tea-bag version, not the black and red shop haori. P7-002 matches the 3D item to the icon."
       }
     },
     {
@@ -1956,12 +1956,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.241Z",
+        "at": "2026-10-07T12:09:37.142Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:38:53.833Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -1991,12 +1991,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.280Z",
+        "at": "2026-10-07T12:09:37.186Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:18.731Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -2026,12 +2026,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.318Z",
+        "at": "2026-10-07T12:09:37.228Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:51.139Z",
         "fit": "pending",
-        "fitNote": "Art bench: wardrobe card reads well at 176 px. No 3D item yet: when P1-015 builds it, check the bench wardrobe view matches shape, colour and material."
+        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
       }
     },
     {
@@ -2575,12 +2575,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.356Z",
+        "at": "2026-10-07T12:09:51.548Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:55:58.710Z",
         "fit": "ok",
-        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
+        "fitNote": "P1 recheck: reads well in the real M01 dialogue box. Brown fur and nicked ear match the new smooth Haru."
       }
     },
     {
@@ -2609,12 +2609,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.395Z",
+        "at": "2026-10-07T12:09:51.588Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:55:53.339Z",
         "fit": "ok",
-        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
+        "fitNote": "P1 recheck: silver-white fur and pink skin match the new smooth Ginko. Red string bracelet is portrait only (optional, noted on P7-002)."
       }
     },
     {
@@ -2643,12 +2643,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.546Z",
+        "at": "2026-10-07T12:09:51.785Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:56:04.236Z",
         "fit": "pending",
-        "fitNote": "Art bench: face reads in the subtitle box. No 3D Miso yet: check round old rat, flour dust, napkin apron, watch-crystal spectacles when built."
+        "fitNote": "P1 recheck: reads in the real dialogue box. No 3D miso yet: compare fur, size and marks to STORY.md when the variant is built."
       }
     },
     {
@@ -2677,12 +2677,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.431Z",
+        "at": "2026-10-07T12:09:51.668Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T15:56:09.939Z",
-        "fit": "ok",
-        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
+        "fit": "mismatch",
+        "fitNote": "P1 recheck: portrait follows STORY (grey, torn ear, snout scar, cloudy eye, tea-bag haori). New smooth Tetsu has the grey fur, torn ear and stitched scar but no haori and a rounder body. P7-002 note covers the haori."
       }
     },
     {
@@ -2711,12 +2711,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.587Z",
+        "at": "2026-10-07T12:09:51.826Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:46:40.921Z",
         "fit": "pending",
-        "fitNote": "Art bench: face reads in the subtitle box. No 3D Denki yet: check white-and-tan mouse, LED head strap, singed whiskers when built."
+        "fitNote": "P1 recheck: reads in the real dialogue box. No 3D denki yet: compare fur, size and marks to STORY.md when the variant is built."
       }
     },
     {
@@ -2745,12 +2745,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.469Z",
+        "at": "2026-10-07T12:09:51.629Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:46:41.135Z",
         "fit": "ok",
-        "fitNote": "Art bench: face survives the 64 px crop in the subtitle box and matches the 3D variant beside it."
+        "fitNote": "P1 recheck: tan fur and very big ears match the new smooth Kobu."
       }
     },
     {
@@ -2779,12 +2779,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.629Z",
+        "at": "2026-10-07T12:09:51.867Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:46:40.705Z",
         "fit": "pending",
-        "fitNote": "Art bench: reads in the subtitle box though dark. No 3D crow yet: check black crow, bottle-cap necklace, silver leg ring when built."
+        "fitNote": "P1 recheck: reads in the real dialogue box. No 3D karasu yet: compare fur, size and marks to STORY.md when the variant is built."
       }
     },
     {
@@ -2813,12 +2813,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:31.508Z",
+        "at": "2026-10-07T12:09:51.707Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:46:40.514Z",
         "fit": "mismatch",
-        "fitNote": "Art bench: face reads in the subtitle box, a bit dark but fine. 3D Gonzo still wears box links; P1-015 makes the chain mixed silver and gold pull-tab rings."
+        "fitNote": "P1 recheck: dark brown fur, scar and gold tooth match the new smooth Gonzo. The 3D Gonzo shows no chain now; P7-002 adds the mixed silver and gold pull-tab chain."
       }
     },
     {
@@ -2848,12 +2848,12 @@
       "created": "2026-10-06T11:00:00.000Z",
       "promptAt": "2026-10-06T16:52:39.514Z",
       "review": {
-        "at": "2026-10-06T21:41:31.672Z",
+        "at": "2026-10-07T12:09:51.912Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:09:48.083Z",
         "fit": "pending",
-        "fitNote": "Art bench: face reads in the subtitle box. No 3D cat yet: check white fur, notched ear, red collar with brass bell when built."
+        "fitNote": "P1 recheck: reads in the real dialogue box. No 3D shiro yet: compare fur, size and marks to STORY.md when the variant is built."
       }
     },
     {
@@ -2883,12 +2883,12 @@
       "created": "2026-10-06T11:00:00.000Z",
       "promptAt": "2026-10-06T16:52:39.558Z",
       "review": {
-        "at": "2026-10-06T21:41:31.713Z",
+        "at": "2026-10-07T12:09:51.744Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:10:16.444Z",
         "fit": "pending",
-        "fitNote": "Art bench: face reads in the subtitle box. No young_tetsu 3D variant yet: check dark grey fur, whole ears, no scar when built."
+        "fitNote": "P1 recheck: sleek dark grey, whole ears, no scar, fits STORY. No young_tetsu 3D variant yet: check when built."
       }
     },
     {
