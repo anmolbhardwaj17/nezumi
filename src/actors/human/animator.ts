@@ -64,6 +64,7 @@ export class HumanAnimator {
       swingL: v.swing.L,
       swingR: v.swing.R,
       heavy: v.heavy,
+      idle: v.idle,
     };
   }
 

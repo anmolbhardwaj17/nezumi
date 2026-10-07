@@ -1,5 +1,6 @@
 import type { SfxId } from '../../assets/ids.generated';
 import type { ArchetypeId } from '../ai/tuning';
+import type { HumanPose } from './gait';
 
 /**
  * Human actor data (STYLE_BIBLE Chapter 1 look sheet). Everything is in meters for the canonical 1.70 m body; a variant
@@ -46,6 +47,19 @@ export interface ArmHold {
   elbow: number;
 }
 
+/**
+ * How a person stands when idle (P2-041): every archetype has its own posture from its portrait instead of one shared
+ * A-pose. `post` is added to the pose (hips shift, torso roll and lean, head tilt), `legL`/`legR` put an ankle at
+ * [z, height, foot pitch] (a mid stride), and `handL`/`handR` replace the arm hold of that hand while idle.
+ */
+export interface IdleStyle {
+  post?: Partial<HumanPose>;
+  legL?: readonly [number, number, number];
+  legR?: readonly [number, number, number];
+  handL?: ArmHold;
+  handR?: ArmHold;
+}
+
 export interface HumanVariant {
   id: HumanVariantId;
   label: string;
@@ -59,6 +73,8 @@ export interface HumanVariant {
   holdL?: { item?: HeldItemId; pose: ArmHold };
   holdR?: { item?: HeldItemId; pose: ArmHold };
   swing: { L: number; R: number };
+  /** Idle posture (see IdleStyle); the walk keeps its own gait. */
+  idle?: IdleStyle;
   /** Toe-out of the feet (radians). */
   toeOut: number;
   /** Extra weight in the walk: more hip drop and a slower, heavier cadence (multiplier on cycle time). */
@@ -77,9 +93,11 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'night_cook',
     stepSfx: 'sfx_human_step_clogs',
     stepRadius: 3.2,
-    holdR: { item: 'mop', pose: arm(0.22, 0.1, 0.55) },
+    holdR: { item: 'mop', pose: arm(0.42, -0.5, 0.8) },
     holdL: { pose: arm(0, 0.1, 0.2) },
     swing: { L: 1, R: 0.08 },
+    // Leaning on the mop: both hands stacked on the handle in front of the belly, weight on one hip.
+    idle: { handL: arm(0.8, -0.3, 0.9), post: { hipsX: 0.025, pelvisRoll: -0.03, spineRoll: 0.035, headRoll: 0.04, pelvisPitch: 0.04, spinePitch: 0.05, headPitch: 0.03 } },
     toeOut: 0.12,
     heavy: 1.05,
     fx: null,
@@ -91,9 +109,11 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'officer',
     stepSfx: 'sfx_human_step_shoes',
     stepRadius: 3.6,
-    holdL: { pose: arm(0, 0.1, 0.15) },
-    holdR: { pose: arm(0, 0.1, 0.15) },
+    holdL: { pose: arm(0, 0.04, 0.12) },
+    holdR: { pose: arm(0, 0.04, 0.12) },
     swing: { L: 1, R: 1 },
+    // Upright, arms in, chest out.
+    idle: { post: { pelvisPitch: -0.015, spinePitch: -0.01, chestPitch: -0.015, headPitch: -0.04 } },
     toeOut: 0.1,
     heavy: 1,
     fx: null,
@@ -105,9 +125,11 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'mori',
     stepSfx: 'sfx_human_step_shoes',
     stepRadius: 3.8,
-    holdR: { item: 'flashlight', pose: arm(0.55, 0.12, 0.95) },
-    holdL: { item: 'notebook', pose: arm(0.45, 0.1, 1.25) },
+    holdR: { item: 'flashlight', pose: arm(0.3, 0.12, 0.6) },
+    holdL: { item: 'notebook', pose: arm(0.5, -0.25, 1.05) },
     swing: { L: 0.15, R: 0.2 },
+    // Hunched over the notebook, the beam low.
+    idle: { post: { pelvisPitch: 0.03, spinePitch: 0.1, chestPitch: 0.08, headPitch: 0.12, hipsX: -0.01 } },
     toeOut: 0.09,
     heavy: 1.04,
     fx: 'beam',
@@ -119,9 +141,11 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'sweeper',
     stepSfx: 'sfx_boot_step_rubber',
     stepRadius: 3.4,
-    holdR: { item: 'hose', pose: arm(0.45, 0.12, 0.7) },
+    holdR: { item: 'hose', pose: arm(0.25, 0.2, 0.55) },
     holdL: { pose: arm(0.1, 0.18, 0.35) },
     swing: { L: 0.8, R: 0.15 },
+    // Planted, one fist on the hip over the hose coil, nozzle low in the other hand.
+    idle: { handL: arm(-0.1, 0.3, 1.6), post: { hipsX: 0.015, spineRoll: -0.02, spinePitch: 0.03, headPitch: 0.04 } },
     toeOut: 0.14,
     heavy: 1.08,
     fx: null,
@@ -133,9 +157,11 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'shopkeeper',
     stepSfx: 'sfx_human_step_sandals',
     stepRadius: 3,
-    holdR: { item: 'cup', pose: arm(0.35, 0.1, 1.45) },
+    holdR: { item: 'cup', pose: arm(0.42, -0.36, 1.45) },
     holdL: { pose: arm(0, 0.1, 0.25) },
     swing: { L: 0.9, R: 0.1 },
+    // Stooped, the cup held at the chest in both hands.
+    idle: { handL: arm(0.42, -0.48, 1.6), post: { hipsY: -0.015, pelvisPitch: 0.03, spinePitch: 0.1, chestPitch: 0.08, headPitch: 0.1 } },
     toeOut: 0.1,
     heavy: 1,
     fx: null,
@@ -147,9 +173,17 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'jogger',
     stepSfx: 'sfx_sneaker_step_jog',
     stepRadius: 2.6,
-    holdL: { pose: arm(0, 0.1, 0.2) },
-    holdR: { pose: arm(0, 0.1, 0.2) },
+    holdL: { pose: arm(0, 0.06, 0.2) },
+    holdR: { pose: arm(0, 0.06, 0.2) },
     swing: { L: 1, R: 1 },
+    // Caught mid stride: left knee up, right foot planted behind, arms in the run swing, fists closed.
+    idle: {
+      legL: [0.3, 0.3, -0.35],
+      legR: [-0.1, 0.085, 0],
+      handL: arm(-0.55, 0.08, 1.4),
+      handR: arm(0.55, 0.08, 1.3),
+      post: { hipsY: -0.03, pelvisPitch: 0.08, spinePitch: 0.06, chestPitch: 0.04, chestYaw: 0.1, pelvisYaw: -0.06, headPitch: -0.1 },
+    },
     toeOut: 0.05,
     heavy: 0.95,
     fx: 'reflect',

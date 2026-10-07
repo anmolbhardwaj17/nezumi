@@ -19,7 +19,8 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 
 export type HumanLabView =
   | 'rat' | 'high'
-  | 'rat_front' | 'rat_side' | 'rat_34' | 'rat_back' | 'high_front' | 'high_side' | 'high_34' | 'feet' | 'feet_row' | 'stomp' | 'cutscene' | 'bike' | 'bike_rat' | 'bike_side';
+  | 'rat_front' | 'rat_side' | 'rat_34' | 'rat_back' | 'high_front' | 'high_side' | 'high_34' | 'feet' | 'feet_row' | 'stomp' | 'cutscene' | 'bike' | 'bike_rat' | 'bike_side'
+  | 'sheet' | 'sheet_r' | 'bust' | 'face' | 'cutscene_up' | 'front' | 'shoulders' | 'shoulders_34';
 
 interface ViewDef {
   /** World fixed (lineup) or in the subject's frame (z along its heading). */
@@ -43,11 +44,23 @@ const VIEWS: Record<HumanLabView, ViewDef> = {
   stomp: { frame: 'subject', pos: [0.3, 0.13, 1.6], look: [-0.06, 0.42, 0.45], fov: 60 },
   feet_row: { frame: 'world', pos: [0, 0.1, 2.1], look: [0, 0.2, 0], fov: 58 },
   cutscene: { frame: 'subject', pos: [0.2, 0.15, 1.9], look: [0, 1.25, 0], fov: 66 },
+  // P2-037 character views (heights are for a 1.7 m body and follow the variant's height): a full body three quarter shot like
+  // the portrait sheets, the same with the human on the right third (the portrait goes on the left), a bust and a face.
+  sheet: { frame: 'subject', pos: [1.25, 1.0, 2.35], look: [0, 0.86, 0], fov: 38 },
+  sheet_r: { frame: 'subject', pos: [1.25, 1.0, 2.35], look: [0, 0.86, 0], fov: 38 },
+  bust: { frame: 'subject', pos: [0.75, 1.5, 1.15], look: [0, 1.4, 0], fov: 34 },
+  face: { frame: 'subject', pos: [0.32, 1.6, 0.7], look: [0, 1.57, 0], fov: 28 },
+  cutscene_up: { frame: 'subject', pos: [0.5, 0.5, 1.7], look: [0, 1.35, 0], fov: 55 },
+  // P2-041: a straight front view of the whole body and close-ups of the shoulders (front and three quarter).
+  front: { frame: 'subject', pos: [0, 1.0, 2.9], look: [0, 0.86, 0], fov: 38 },
+  shoulders: { frame: 'subject', pos: [0, 1.5, 1.0], look: [0, 1.38, 0], fov: 36 },
+  shoulders_34: { frame: 'subject', pos: [0.7, 1.55, 0.85], look: [0, 1.38, 0], fov: 36 },
   bike: { frame: 'world', pos: [3.6, 0.9, 3.7], look: [-0.7, 0.55, 0.45], fov: 52 },
   bike_rat: { frame: 'world', pos: [2.0, 0.12, 1.6], look: [0, 0.5, 0], fov: 58 },
   bike_side: { frame: 'world', pos: [4.2, 0.7, 0], look: [0, 0.6, 0], fov: 40 },
 };
 
+const SCALED_VIEWS = new Set<HumanLabView>(['sheet', 'sheet_r', 'bust', 'face', 'cutscene_up', 'front', 'shoulders', 'shoulders_34']);
 const isView = (s: string): s is HumanLabView => s in VIEWS;
 
 interface Slot {
@@ -441,6 +454,25 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     rimMagenta.position.copy(look).addScaledVector(lv, 0.5 * dist + 0.8).addScaledVector(right, 0.9).addScaledVector(up, 0.6);
   };
 
+  const headShift = new THREE.Vector3();
+  const faceVerts = new WeakMap<object, number[]>();
+  const tmpV = new THREE.Vector3();
+  /** World position of the middle of the skull (the painted face vertices, skinned), so shots follow a bowed head. */
+  const skullCenter = (mdl: HumanActor['model'], out: THREE.Vector3): THREE.Vector3 => {
+    const geo = mdl.mesh.geometry;
+    let idx = faceVerts.get(mdl);
+    if (!idx) {
+      const det = geo.getAttribute('detail');
+      idx = [];
+      for (let i = 0; i < det.count; i += 7) if (det.getX(i) > 1.75) idx.push(i);
+      faceVerts.set(mdl, idx);
+    }
+    out.set(0, 0, 0);
+    for (const i of idx) out.add(mdl.mesh.getVertexPosition(i, tmpV));
+    out.multiplyScalar(1 / Math.max(1, idx.length));
+    return mdl.mesh.localToWorld(out);
+  };
+  const subjectQuatInv = new THREE.Quaternion();
   const focusFeet = new THREE.Vector3();
   const focusToCam = new THREE.Vector3(0, 0, 1);
   const lightFocus = (): { feet: THREE.Vector3; toCamera: THREE.Vector3 } => ({ feet: focusFeet, toCamera: focusToCam });
@@ -458,8 +490,17 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       o.updateMatrixWorld(true);
       subjectPos.setFromMatrixPosition(o.matrixWorld);
       subjectQuat.setFromAxisAngle(up, o.rotation.y);
-      camPos.set(v.pos[0], v.pos[1], v.pos[2]).applyQuaternion(subjectQuat).add(subjectPos);
-      camLook.set(v.look[0], v.look[1], v.look[2]).applyQuaternion(subjectQuat).add(subjectPos);
+      const k = SCALED_VIEWS.has(view) ? slots[0].actor.model.variant.height / 1.7 : 1;
+      // Face and bust shots follow the head (a hunched or stooped character holds it forward and low).
+      headShift.set(0, 0, 0);
+      if (view === 'face' || view === 'bust') {
+        const mdl = slots[0].actor.model;
+        skullCenter(mdl, headShift).sub(subjectPos).applyQuaternion(subjectQuatInv.copy(subjectQuat).invert());
+        headShift.y -= 1.585 * k;
+        if (view === 'bust') headShift.multiplyScalar(0.6);
+      }
+      camPos.set(v.pos[0] * k, v.pos[1] * k, v.pos[2] * k).add(headShift).applyQuaternion(subjectQuat).add(subjectPos);
+      camLook.set(v.look[0] * k, v.look[1] * k, v.look[2] * k).add(headShift).applyQuaternion(subjectQuat).add(subjectPos);
     } else {
       camPos.set(v.pos[0], v.pos[1], v.pos[2]);
       camLook.set(v.look[0], v.look[1], v.look[2]);

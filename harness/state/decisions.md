@@ -290,3 +290,10 @@ Why: the human skeleton and the height based skin weights (blends around knee, h
 ## 2026-10-08: Humans move to rigged GLB models made from Anmol portraits
 Decision: procedural humans hit their quality limit (P2-037 FAIL: stiff mannequins, crude faces). P2-041 fixes glitches and adds per-character poses as the fallback. P2-042 adds a GLB character pipeline: Anmol turns each approved portrait_human_* into a rigged .glb with an image-to-3D tool and Mixamo and uploads it; the game retargets our animations onto it and falls back to procedural humans when no model exists.
 Why: the verifier and the orchestrator both judged that code-built faces and bodies cannot reach the portrait quality Anmol asked for; real models made from his own portraits can, without blocking the build.
+
+## 2026-10-08: P2-041 interim human fixes (procedural fallback)
+Decision: idle posture is data per variant (`IdleStyle` in params.ts) applied only in `solveIdle`, so the walk, stomp and stealth timing stay untouched. Face features became displacements of the skull loft (54 segments around) instead of ball primitives, and the sleeve top follows one slope from the arm to the neck (`shoulderLevel`) so shoulders flow from the trapezius into the upper arm. The sweeper carries a hose coil on the left forearm (hands on the hose); the officer got a real cross strap that follows the chest.
+Why: Anmol's feedback on the shoulders ("weird") and the verifier's four glitch findings. Everything stays within 3 calls and 25000 triangles (officer 24.7k, sweeper 24.8k), so the later GLB models (P2-042) can replace it wholesale.
+
+## 2026-10-08: P2-041 attempt 2 shoulders
+Decision: the sleeve outer edge follows the torso trapezius curve plus a capped overhang instead of a fixed slope, and the arm girth multiplier fades out toward the shoulder joint. Why: the fixed slope left ball caps on builds with a big arm girth or a narrow torso (sweeper, jogger). One construction for all six, per variant width only through `build.sh` and `build.arm`.

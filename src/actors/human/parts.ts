@@ -8,6 +8,9 @@ export const GROUP_ORDER: readonly PartGroup[] = ['matte', 'gloss', 'fx'];
 
 export type V3 = [number, number, number];
 
+/** Per vertex colour hook (P2-037): `p` is the rest pose position, `n` the normal; edit `c` in place (creases, stains, stubble). */
+export type Shade = (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, aux: { crease: number }) => void;
+
 export interface HumanPart {
   group: PartGroup;
   geo: THREE.BufferGeometry;
@@ -15,6 +18,27 @@ export interface HumanPart {
   bind: Bind;
   /** 'shoe' parts are measured for the bounds test. */
   tag?: 'shoe';
+  /** Fine grain strength in the shader: 1 cloth weave (default for matte), 0.25 skin, 0 hard and glossy things. */
+  detail: number;
+  shade?: Shade;
+  /** Cloth that wrinkles at the elbow, knee or hip: the vertex gets a crease strength for the fragment shader. */
+  crease: boolean;
+}
+
+export interface PartOpts {
+  detail?: number;
+  shade?: Shade;
+  crease?: boolean;
+}
+
+/** Build wide changes applied when the arrays are finished: a forward stoop of the upper body and a bowed head. */
+export interface FinishOpts {
+  /** Forward shift (m) of the shoulders and head, fading to zero at 0.95 m. */
+  stoop?: number;
+  /** Head pitch (radians, forward positive) about the neck. */
+  headPitch?: number;
+  /** Head (skull, face, hair, hats) scale about its centre (1.0 = canonical), the top stays at the same height. */
+  headScale?: number;
 }
 
 /**
@@ -178,6 +202,8 @@ export interface LoftOpts {
   /** Rounded end: a quarter ellipse of this height above the highest (top) or below the lowest (bottom) level. */
   domeTop?: number;
   domeBottom?: number;
+  /** Rings in a dome (default 5; 3 is enough on small parts). */
+  domeN?: number;
   /** Target ring spacing in meters while smoothing between levels (default 0.04; 0 uses the given levels as they are). */
   step?: number;
   /** Radius multiplier by angle (radians) and by t (0 at the first level, 1 at the last): folds in cloth. */
@@ -226,13 +252,14 @@ export function loft(levelsIn: readonly LoftLevel[], o: LoftOpts = {}): THREE.Bu
   const rings: THREE.Vector3[][] = [];
   const centers: THREE.Vector3[] = [];
   const total = L.length;
+  const DN = o.domeN ?? DOME_RINGS;
   const domeFor = (lv: LoftLevel, dir: number, h: number, t: number): { rings: THREE.Vector3[][]; centers: THREE.Vector3[] } => {
     const rs: THREE.Vector3[][] = [];
     const cs: THREE.Vector3[] = [];
-    for (let j = 1; j <= DOME_RINGS; j++) {
-      const phi = (j / DOME_RINGS) * (Math.PI / 2);
+    for (let j = 1; j <= DN; j++) {
+      const phi = (j / DN) * (Math.PI / 2);
       const y = lv.y + dir * h * Math.sin(phi);
-      if (j === DOME_RINGS) rs.push([new THREE.Vector3(lv.cx ?? 0, y, lv.cz ?? 0)]);
+      if (j === DN) rs.push([new THREE.Vector3(lv.cx ?? 0, y, lv.cz ?? 0)]);
       else rs.push(ringAt(lv, y, Math.cos(phi), t));
       cs.push(new THREE.Vector3(lv.cx ?? 0, y, lv.cz ?? 0));
     }
@@ -479,6 +506,10 @@ export interface FinishedHuman {
   position: Float32Array;
   normal: Float32Array;
   color: Float32Array;
+  /** Per vertex: x = grain strength (see HumanPart.detail, 2 marks the painted face), y = crease strength. */
+  detail: Float32Array;
+  /** Rest pose positions before the stoop and head bend: the shader paints the face and the cloth grain from these. */
+  rest: Float32Array;
   skinIndex: Uint16Array;
   skinWeight: Float32Array;
   /** Triangle indices into the vertex arrays (global). */
@@ -489,17 +520,89 @@ export interface FinishedHuman {
   dims: { height: number; shoeLength: number; shoeWidth: number; triangles: number };
 }
 
+const tmpP = new THREE.Vector3();
+const tmpN = new THREE.Vector3();
+const tmpCol = new THREE.Color();
+
+const smooth01 = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+
+const chainHas = (b: Bind, names: readonly string[]): boolean => ('bone' in b ? names.includes(b.bone) : b.chain.some((c) => names.includes(c)));
+
+/**
+ * Soft occlusion baked into the colours so the forms read at game distance: undersides, the inside of the legs where
+ * they meet, and the armpit. Cheap and the same for every variant.
+ */
+function ambient(p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, bind: Bind): void {
+  let k = 1;
+  if (n.y < 0) k *= 1 + 0.2 * n.y;
+  const leg = chainHas(bind, ['thighL', 'thighR', 'shinL', 'shinR']);
+  if (leg && p.y > 0.2 && p.y < 0.98) {
+    const inner = -Math.sign(p.x) * n.x;
+    if (inner > 0.2) k *= 1 - 0.28 * inner * smooth01((0.17 - Math.abs(p.x)) / 0.1);
+  }
+  if (chainHas(bind, ['armL', 'armR']) && p.y > 1.12 && p.y < 1.4) {
+    const inner = -Math.sign(p.x) * n.x;
+    if (inner > 0.3) k *= 1 - 0.3 * inner * smooth01((p.y - 1.12) / 0.1) * smooth01((1.42 - p.y) / 0.08);
+  }
+  if (k !== 1) c.multiplyScalar(k);
+}
+
+const NECK_Y = 1.46;
+const HEAD_C = 1.585;
+const aux = { crease: 0 };
+
+/** Wrinkle strength (0..1) of cloth at the elbow (inside of the fold faces front), the knee (back) and the hip (front). */
+function creaseAt(p: THREE.Vector3, n: THREE.Vector3, bind: Bind): number {
+  const g = (y: number, y0: number, w: number): number => Math.exp(-(((y - y0) / w) ** 2));
+  if (chainHas(bind, ['armL', 'armR'])) return g(p.y, 1.12, 0.045) * (0.3 + 0.7 * smooth01(n.z * 2 + 0.2));
+  if (chainHas(bind, ['thighL', 'thighR', 'shinL', 'shinR'])) {
+    return Math.max(g(p.y, 0.48, 0.055) * (0.3 + 0.7 * smooth01(-n.z * 2 + 0.3)), g(p.y, 0.9, 0.05) * smooth01(n.z * 2) * 0.8);
+  }
+  return 0;
+}
+
+/** Stoop and head pitch (P2-037), applied to the rest pose vertices of the upper body. */
+function bend(p: THREE.Vector3, n: THREE.Vector3, bind: Bind, fo: FinishOpts): void {
+  if (chainHas(bind, ['handL', 'handR', 'footL', 'footR', 'thighL', 'thighR'])) {
+    if (!('chain' in bind) || !chainHas(bind, ['armL', 'armR'])) return;
+  }
+  if ('bone' in bind && bind.bone === 'head' && fo.headScale) {
+    const k = fo.headScale;
+    p.y = HEAD_C + (p.y - HEAD_C) * k - (k - 1) * 0.09;
+    p.x *= k;
+    p.z *= k;
+  }
+  if ('bone' in bind && bind.bone === 'head' && fo.headPitch) {
+    const a = fo.headPitch;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const y = p.y - NECK_Y;
+    p.y = NECK_Y + y * ca - p.z * sa;
+    p.z = y * sa + p.z * ca;
+    const ny = n.y * ca - n.z * sa;
+    n.z = n.y * sa + n.z * ca;
+    n.y = ny;
+  }
+  if (fo.stoop) {
+    const y = 'bone' in bind && bind.bone === 'head' ? 1.7 : p.y;
+    p.z += fo.stoop * smooth01((y - 0.95) / 0.5);
+  }
+}
+
 /** Collects the parts of one human and turns them into skinned arrays (indexed, smooth normals). */
 export class HumanParts {
   readonly parts: HumanPart[] = [];
 
-  add(group: PartGroup, color: number, geo: THREE.BufferGeometry, bind: Bind, tag?: 'shoe'): this {
+  add(group: PartGroup, color: number, geo: THREE.BufferGeometry, bind: Bind, tag?: 'shoe', opts: PartOpts = {}): this {
     if (geo.getAttribute('normal') === undefined) geo.computeVertexNormals();
-    this.parts.push({ group, geo, color: new THREE.Color(color), bind, tag });
+    this.parts.push({ group, geo, color: new THREE.Color(color), bind, tag, detail: opts.detail ?? (group === 'matte' ? 1 : 0), shade: opts.shade, crease: opts.crease ?? false });
     return this;
   }
 
-  finish(): FinishedHuman {
+  finish(fo: FinishOpts = {}): FinishedHuman {
     const order = GROUP_ORDER.filter((g) => this.parts.some((p) => p.group === g));
     let total = 0;
     let indexTotal = 0;
@@ -510,6 +613,8 @@ export class HumanParts {
     const position = new Float32Array(total * 3);
     const normal = new Float32Array(total * 3);
     const color = new Float32Array(total * 3);
+    const detail = new Float32Array(total * 2);
+    const rest = new Float32Array(total * 3);
     const skinIndex = new Uint16Array(total * 4);
     const skinWeight = new Float32Array(total * 4);
     const index = new Uint32Array(indexTotal);
@@ -530,24 +635,36 @@ export class HumanParts {
         const vc = p.geo.getAttribute('color') as THREE.BufferAttribute | undefined;
         for (let i = 0; i < pos.count; i++) {
           const o = at + i;
-          position[o * 3] = pos.getX(i);
-          position[o * 3 + 1] = pos.getY(i);
-          position[o * 3 + 2] = pos.getZ(i);
-          normal[o * 3] = nor.getX(i);
-          normal[o * 3 + 1] = nor.getY(i);
-          normal[o * 3 + 2] = nor.getZ(i);
+          tmpP.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+          tmpN.set(nor.getX(i), nor.getY(i), nor.getZ(i));
           // A part may carry its own per vertex fade (the flashlight beam); it multiplies the part colour.
           const k = vc ? vc.getX(i) : 1;
-          color[o * 3] = p.color.r * k;
-          color[o * 3 + 1] = p.color.g * k;
-          color[o * 3 + 2] = p.color.b * k;
-          weightsAt(pos.getY(i), p.bind, idx, wts);
+          tmpCol.copy(p.color).multiplyScalar(k);
+          aux.crease = p.crease ? creaseAt(tmpP, tmpN, p.bind) : 0;
+          if (p.shade) p.shade(tmpP, tmpN, tmpCol, aux);
+          if (g !== 'fx') ambient(tmpP, tmpN, tmpCol, p.bind);
+          color[o * 3] = tmpCol.r;
+          color[o * 3 + 1] = tmpCol.g;
+          color[o * 3 + 2] = tmpCol.b;
+          detail[o * 2] = p.detail;
+          detail[o * 2 + 1] = aux.crease;
+          rest[o * 3] = tmpP.x;
+          rest[o * 3 + 1] = tmpP.y;
+          rest[o * 3 + 2] = tmpP.z;
+          weightsAt(tmpP.y, p.bind, idx, wts);
+          if (fo.stoop || fo.headPitch || fo.headScale) bend(tmpP, tmpN, p.bind, fo);
+          position[o * 3] = tmpP.x;
+          position[o * 3 + 1] = tmpP.y;
+          position[o * 3 + 2] = tmpP.z;
+          normal[o * 3] = tmpN.x;
+          normal[o * 3 + 1] = tmpN.y;
+          normal[o * 3 + 2] = tmpN.z;
           for (let k2 = 0; k2 < 4; k2++) {
             skinIndex[o * 4 + k2] = idx[k2] ?? 0;
             skinWeight[o * 4 + k2] = wts[k2] ?? 0;
           }
-          if (g !== 'fx') height = Math.max(height, pos.getY(i));
-          if (p.tag === 'shoe' && pos.getX(i) > 0) shoeBox.expandByPoint(tmpA.set(pos.getX(i), pos.getY(i), pos.getZ(i)));
+          if (g !== 'fx') height = Math.max(height, tmpP.y);
+          if (p.tag === 'shoe' && tmpP.x > 0) shoeBox.expandByPoint(tmpA.copy(tmpP));
         }
         if (p.geo.index) for (let i = 0; i < p.geo.index.count; i++) index[ia++] = at + p.geo.index.getX(i);
         else for (let i = 0; i < pos.count; i++) index[ia++] = at + i;
@@ -558,7 +675,7 @@ export class HumanParts {
     for (const p of this.parts) p.geo.dispose();
     this.parts.length = 0;
     return {
-      position, normal, color, skinIndex, skinWeight, index, groups,
+      position, normal, color, detail, rest, skinIndex, skinWeight, index, groups,
       dims: { height, shoeLength: shoeBox.max.z - shoeBox.min.z, shoeWidth: shoeBox.max.x - shoeBox.min.x, triangles: indexTotal / 3 },
     };
   }

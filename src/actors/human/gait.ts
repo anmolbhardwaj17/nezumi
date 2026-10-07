@@ -1,5 +1,5 @@
 import { BIKE } from './bikeSpec';
-import { BODY, type ArmHold } from './params';
+import { BODY, type ArmHold, type IdleStyle } from './params';
 
 /**
  * Procedural human poses. Pure functions: a state, a gait cycle, a clock and a style go in, a flat numeric pose comes
@@ -56,6 +56,8 @@ export interface HumanStyle {
   swingR: number;
   /** Cadence multiplier (more than 1 is slower and heavier). */
   heavy: number;
+  /** Idle posture of this person, if any. */
+  idle?: IdleStyle;
 }
 
 export const DEFAULT_STYLE: HumanStyle = {
@@ -353,6 +355,8 @@ const STAND_Y = 0.886;
 
 function stand(p: HumanPose, st: HumanStyle, t: number, shift = 1): void {
   const sx = 0.012 * shift * Math.sin(0.6 * t);
+  // A pose object is reused between states: clear what this pose does not set so nothing stale (a walk's twist) stays.
+  p.pelvisYaw = p.spineYaw = p.spineRoll = p.chestYaw = p.chestRoll = p.headRoll = 0;
   p.hipsX = sx;
   p.hipsY = STAND_Y - BODY.hipY - 0.004 * Math.sin(0.6 * t + 1);
   p.hipsZ = 0;
@@ -373,7 +377,19 @@ function stand(p: HumanPose, st: HumanStyle, t: number, shift = 1): void {
 /** Standing still, breathing and shifting weight. */
 export function solveIdle(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
   stand(p, st, t);
+  if (st.idle) idleStyle(p, st.idle, t);
   return p;
+}
+
+/** The person's own idle: a hip shift and lean, a mid stride, arms where the portrait has them. */
+function idleStyle(p: HumanPose, i: IdleStyle, t: number): void {
+  if (i.post) for (const k of POSE_KEYS) if (i.post[k] !== undefined) p[k] += i.post[k] as number;
+  legRoll(p);
+  setLeg(p, 'L', i.legL?.[0] ?? 0.03, i.legL?.[1] ?? BODY.ankleY, i.legL?.[2] ?? 0);
+  setLeg(p, 'R', i.legR?.[0] ?? -0.03, i.legR?.[1] ?? BODY.ankleY, i.legR?.[2] ?? 0);
+  if (i.handL) holdArm(p, 'L', i.handL, 0.012 * Math.sin(1.6 * t), 0);
+  if (i.handR) holdArm(p, 'R', i.handR, 0.012 * Math.sin(1.6 * t + 1), 0);
+  coat(p);
 }
 
 /** Standing and looking around: the head leads, the shoulders follow, with pauses at each side. */

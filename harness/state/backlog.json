@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T21:44:01.472Z",
+  "updated": "2026-10-07T22:29:40.514Z",
   "phases": [
     {
       "id": "P0",
@@ -2179,10 +2179,13 @@
       "priority": 1,
       "kind": "feature",
       "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "attempts": 2,
+      "notes": [
+        "Anmol (2026-10-08, screenshot of the officer from the committed P2-036 build): 'these models shoulders look weird'. The shoulders are puffy spherical caps that stick out above and beside the arms, separate from the torso, with the arm tube hanging under them. Make shoulders a smooth deltoid that flows from the neck and trapezius into the upper arm, no ball cap, no gap or bulge at the armpit; arm tops tuck into the torso. Check all six variants front and three-quarter, and in the walk.",
+        "attempt 1 failed: Anmol's shoulders not resolved for jogger and sweeper: distinct ball lumps stacked on the torso (human_shoulders_jogger.png, human_front_jogger.png, dev_walk_sheet.png) and big bulbous caps with a crease (human_shoulders_sweeper.png); officer improved but bulky. Leftovers: cook black pointed hair drips on the right temple under the headband (vs_face_night_cook.png), sweeper black spike slits from chest vents near the face, tall collar flap behind Mori's ear, cook crossed forearms awkward on the mop, shopkeeper fanned fingers. Poses, budgets, fps, tests otherwise met."
+      ],
       "created": "2026-10-07T21:44:01.394Z",
-      "started": "2026-10-07T21:44:01.472Z"
+      "started": "2026-10-07T22:29:40.514Z"
     },
     {
       "id": "P2-042",

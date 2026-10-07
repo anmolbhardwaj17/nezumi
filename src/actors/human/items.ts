@@ -102,7 +102,7 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
     }
     beam.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     beam.computeVertexNormals();
-    P.parts.push({ group: 'fx', geo: toRest(beam, f), color: new THREE.Color(0xffffff), bind: bone(side === 'L' ? 'handL' : 'handR') });
+    P.parts.push({ group: 'fx', geo: toRest(beam, f), color: new THREE.Color(0xffffff), bind: bone(side === 'L' ? 'handL' : 'handR'), detail: 0, crease: false });
   }
   add(P, side, f, 'gloss', 0xe8f2ff, cylBetween(at(0.148), at(0.154), 0.026, 0.026, 18));
 }
@@ -111,7 +111,7 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
 function notebook(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const g = f.grip;
   add(P, side, f, 'matte', 0x2d2a26, boxGeo([0.125, 0.17, 0.012], add3(g, [0, 0.03, 0.045]), [-0.55, 0, 0]));
-  add(P, side, f, 'matte', 0xe4dfcf, boxGeo([0.115, 0.16, 0.008], add3(g, [0, 0.034, 0.05]), [-0.55, 0, 0]));
+  add(P, side, f, 'matte', 0xc6c1b0, boxGeo([0.115, 0.16, 0.008], add3(g, [0, 0.034, 0.05]), [-0.55, 0, 0]));
   add(P, side, f, 'matte', 0x30343a, boxGeo([0.004, 0.16, 0.01], add3(g, [0, 0.034, 0.05]), [-0.55, 0, 0]));
 }
 
@@ -152,8 +152,8 @@ function hose(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
       [x - 0.1, 0.019, -2.3],
     ],
     0.019,
-    44,
-    10,
+    36,
+    8,
   );
   P.add('matte', 0x2f8a40, floor, bone('root'));
 }

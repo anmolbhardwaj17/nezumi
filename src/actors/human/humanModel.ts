@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeWettable } from '../../render/materials';
 import type { HumanPose } from './gait';
 import { buildHumanArrays } from './outfits';
+import { FACE_GLSL, faceUniforms } from './face';
 import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, humanVariant } from './params';
 import type { FinishedGroup, FinishedHuman } from './parts';
 import { BONE_NAMES, type BoneName, PARENT, REST } from './skeleton';
@@ -30,6 +31,61 @@ export interface HumanStats {
 const wetMatte = { wetRoughness: 0.45, darken: 0.75, envBoost: 1.1 } as const;
 const wetGloss = { wetRoughness: 0.12, darken: 0.88, envBoost: 1.6 } as const;
 
+/**
+ * Cloth grain without UVs (P2-037): a per vertex `detail` strength and the rest pose position drive a fine woven grain, a
+ * mid size mottling (cloth never has one flat colour), a soft wear noise and wrinkle bands at elbows, knees and hips in
+ * the fragment shader. Skin gets a fifth of it and glossy things none. Detail 2 marks the face, which is painted from the
+ * rest position (see face.ts). The high frequency part fades with the pixel footprint so it never shimmers at a distance.
+ */
+const WEAVE_GLSL = `
+varying vec2 vDetail;
+varying vec3 vRest;
+float hsh(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hsh(i), hsh(i + vec3(1,0,0)), f.x), mix(hsh(i + vec3(0,1,0)), hsh(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hsh(i + vec3(0,0,1)), hsh(i + vec3(1,0,1)), f.x), mix(hsh(i + vec3(0,1,1)), hsh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float clothGrain(vec3 p, float d){
+  float foot = length(fwidth(p));
+  float fine = (sin(p.x * 1500.0 + p.y * 700.0) * sin(p.z * 1500.0 - p.y * 900.0) + sin(p.y * 1300.0 + p.z * 600.0) * sin(p.x * 1400.0)) * 0.25;
+  fine *= 1.0 - smoothstep(0.0006, 0.0022, foot);
+  float mid = vnoise(p * 70.0) - 0.5;
+  float wear = vnoise(p * 17.0 + 3.1) - 0.5;
+  return 1.0 + d * (0.05 * fine + 0.12 * mid + 0.14 * wear);
+}
+float creaseBands(vec3 p, float cr){
+  float foot = length(fwidth(p));
+  float v = sin(p.y * 240.0 + 7.0 * vnoise(p * 34.0) + 9.0 * p.z + 5.0 * p.x);
+  return 1.0 - cr * 0.24 * smoothstep(0.35, 1.0, v) * (1.0 - smoothstep(0.004, 0.012, foot));
+}`;
+
+function addCloth(mat: THREE.MeshStandardMaterial, id: HumanVariantId, face: boolean): void {
+  const uniforms = faceUniforms(id);
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 detail;\nattribute vec3 rest;\nvarying vec2 vDetail;\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDetail = detail; vRest = rest;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform vec3 uStainC;\n${WEAVE_GLSL}${face ? FACE_GLSL : ''}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float dt = vDetail.x;
+        bool isFace = dt > 1.75;
+        diffuseColor.rgb *= clothGrain(vRest, isFace ? 0.2 : min(dt, 1.0));
+        if (vDetail.y > 0.01) diffuseColor.rgb *= creaseBands(vRest, vDetail.y);
+        float stainK = isFace ? 0.0 : clamp((dt - 1.0) * 1.6, 0.0, 1.0);
+        if (stainK > 0.0) {
+          float sn = vnoise(vRest * 9.0) * 0.55 + vnoise(vRest * 28.0) * 0.3 + vnoise(vRest * 85.0) * 0.15;
+          float sm2 = smoothstep(0.5, 0.64, sn + 0.22 * (1.0 - smoothstep(0.2, 1.3, vRest.y)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, uStainC * (0.75 + 0.5 * sn), sm2 * stainK * 0.65);
+        }
+        ${face ? 'if (isFace) diffuseColor.rgb = facePaint(diffuseColor.rgb, vRest);' : ''}`,
+      );
+  };
+  mat.customProgramCacheKey = () => `human-cloth-v2-${face ? id : 'x'}`;
+}
+
 /** A geometry of contiguous groups (vertex arrays copied, indices rebased to the slice). */
 function sliceGeometry(a: FinishedHuman, groups: readonly FinishedGroup[]): THREE.BufferGeometry {
   const first = groups[0] as FinishedGroup;
@@ -42,6 +98,8 @@ function sliceGeometry(a: FinishedHuman, groups: readonly FinishedGroup[]): THRE
   g.setAttribute('position', new THREE.BufferAttribute(a.position.slice(v0 * 3, v1 * 3), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(a.normal.slice(v0 * 3, v1 * 3), 3));
   g.setAttribute('color', new THREE.BufferAttribute(a.color.slice(v0 * 3, v1 * 3), 3));
+  g.setAttribute('detail', new THREE.BufferAttribute(a.detail.slice(v0 * 2, v1 * 2), 2));
+  g.setAttribute('rest', new THREE.BufferAttribute(a.rest.slice(v0 * 3, v1 * 3), 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(a.skinIndex.slice(v0 * 4, v1 * 4), 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(a.skinWeight.slice(v0 * 4, v1 * 4), 4));
   const ix = new Uint32Array(i1 - i0);
@@ -94,8 +152,10 @@ export class HumanModel {
     this.rig.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(BONE_NAMES.map((n) => this.bones[n]));
 
-    const matte = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), wetMatte);
-    const gloss = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.13, metalness: 0.15 }), wetGloss);
+    const matte = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), wetMatte);
+    const gloss = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.13, metalness: 0.15, side: THREE.DoubleSide }), wetGloss);
+    addCloth(matte, id, true);
+    addCloth(gloss, id, true);
     this.disposables.push(matte, gloss);
     const body = arrays.groups.filter((g) => g.group !== 'fx');
     const fx = arrays.groups.find((g) => g.group === 'fx');

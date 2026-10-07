@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { HUMAN_VARIANT_IDS, HUMAN_SOCKET_NAMES, HumanModel, humanVariant, neutralPose, solveGait } from './index';
 import { BONE_NAMES } from './skeleton';
+import { FACES, STAIN, faceUniforms } from './face';
 
 const models = new Map(HUMAN_VARIANT_IDS.map((id) => [id, new HumanModel(id)] as const));
 const model = (id: (typeof HUMAN_VARIANT_IDS)[number]): HumanModel => {
@@ -96,5 +97,39 @@ describe('human bounds and budget (STYLE_BIBLE Chapter 1)', () => {
     });
     m.dispose();
     expect(disposed).toBe(true);
+  });
+
+  it('every variant has a painted face, a stain colour and per vertex detail, crease and rest attributes (P2-037)', () => {
+    for (const id of HUMAN_VARIANT_IDS) {
+      expect(FACES[id]).toBeDefined();
+      expect(STAIN[id]).toBeGreaterThan(0);
+      const u = faceUniforms(id);
+      expect(Object.keys(u)).toEqual(expect.arrayContaining(['uBrow', 'uEye', 'uMouth', 'uBeard', 'uStainC']));
+      const geo = model(id).mesh.geometry;
+      const n = geo.getAttribute('position').count;
+      expect(geo.getAttribute('detail').count).toBe(n);
+      expect(geo.getAttribute('detail').itemSize).toBe(2);
+      expect(geo.getAttribute('rest').count).toBe(n);
+      const d = geo.getAttribute('detail') as THREE.BufferAttribute;
+      let face = 0;
+      let crease = 0;
+      for (let i = 0; i < n; i++) {
+        if (d.getX(i) > 1.75) face++;
+        if (d.getY(i) > 0.2) crease++;
+      }
+      expect(face).toBeGreaterThan(300);
+      expect(crease).toBeGreaterThan(50);
+    }
+  });
+
+  it('builds differ: the cook and the sweeper are broader at the chest than the jogger', () => {
+    const width = (id: (typeof HUMAN_VARIANT_IDS)[number]): number => {
+      const pos = model(id).mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      let w = 0;
+      for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 1.2 && pos.getY(i) < 1.3) w = Math.max(w, Math.abs(pos.getX(i)));
+      return w;
+    };
+    expect(width('night_cook')).toBeGreaterThan(width('jogger'));
+    expect(width('sweeper')).toBeGreaterThan(width('jogger'));
   });
 });

@@ -93,8 +93,8 @@ export const legChain = (side: 'L' | 'R'): Bind => ({
 
 export const armChain = (side: 'L' | 'R'): Bind => ({
   chain: ['chest', `arm${side}`, `fore${side}`, `hand${side}`] as BoneName[],
-  ys: [BODY.shoulderY - 0.02, BODY.shoulderY - BODY.upperArm, BODY.shoulderY - BODY.upperArm - BODY.foreArm + 0.01],
-  blends: [0.04, 0.05, 0.02],
+  ys: [BODY.shoulderY + 0.01, BODY.shoulderY - BODY.upperArm, BODY.shoulderY - BODY.upperArm - BODY.foreArm + 0.01],
+  blends: [0.035, 0.05, 0.02],
 });
 
 export const torsoChain: Bind = { chain: ['pelvis', 'spine', 'chest'], ys: [BODY.spineY, BODY.chestY], blends: [0.06, 0.06] };

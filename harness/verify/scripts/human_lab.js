@@ -41,6 +41,17 @@ try {
   await R('humanLineup', { view: 'rat', pose: 'walk', steps: 200 });
   await shot('human_lineup_walk_rat', 600);
 
+  // 2b. Character shots (P2-037): each variant full body, bust and face, for the side by side with portrait_human_* (node harness/bin/humansheet.mjs).
+  await R('humanLights', { key: 0.8 });
+  for (const v of ['night_cook', 'officer', 'mori', 'sweeper', 'shopkeeper', 'jogger']) {
+    for (const [view, name] of [['sheet', 'char'], ['bust', 'bust'], ['face', 'face'], ['shoulders', 'shoulders'], ['front', 'front']]) {
+      await R('humanPose', { variant: v, pose: 'idle', view, hold: true });
+      await shot(`human_${name}_${v}`, 350);
+    }
+  }
+  await R('humanLights', { key: 1 });
+  await R('humanLineup', { view: 'rat', pose: 'idle' });
+
   // 3. Foot plants: left at integer cycles, right at half, one sound id and one noise per plant, evenly spaced.
   await R('humanPose', { variant: 'officer', pose: 'walk', view: 'rat_side', speed: 1.1, radius: 1.6, steps: 30, hold: false });
   const before = (await R('humanInfo')).counts.plants;

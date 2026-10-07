@@ -195,3 +195,19 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - HUD: it draws once per render frame and can lag the AI state by a frame; scripts wait until the eye shows the state before asserting it.
 - Barks: `DialogueQueue.bark` cuts a bark on screen and replaces a waiting one (a newer guard state wins, "Nan da?" gives way to the alert shout) but is dropped while a story line plays or waits; the alert shout alone queues behind a story line.
 - Noise: a can dropped onto the lab's steel tray (impact about 0.75 m/s) carries about 5.5 m (knockBase 2.0, knockPerSpeed 2.6, metal x1.4), so a guard across the room hears it.
+
+- Humans (P2-037): a ball placed on the face must use the skull as modelled (`makeFace(h)` in body.ts); hats, hair and bands use the canonical `skullLevel`, so a narrowed jaw needs the hair cap shrunk (0.74 below the hairline) or it pokes out. Open arcs (collars, aprons, hair) need `DoubleSide`, both human materials have it.
+- Humans: apron and coat panels swing with the flap bones, so a panel that sits close to the legs shows the dark trousers through a black drop when it swings back; keep panel `rz` 3 to 5 cm over the thigh radius.
+- Humans: GLSL `smoothstep(edge0, edge1)` with edge0 > edge1 is undefined, write `1.0 - smoothstep(lo, hi, x)`. Detail attribute: x 0 to 1 grain, above 1 stain strength up to 1.7, above 1.75 the painted face; y is the crease strength.
+- Humans: `headScale` and `stoop` in `FINISH` change the measured height (the tests want 1.70 / 1.78 m within 1.2 cm): re-tune the hair `crown` after any head change; `npx vitest` with a throwaway test printing `new HumanModel(id).stats` shows height and triangles quickly.
+- Humans: the lab shot size is 1280x720; `humansheet.mjs` crops the centre to a portrait cell, use `shoot.mjs --size 760x1140` with `humanPose {view: 'sheet'}` for a full portrait shot.
+
+
+- Humans (P2-041): the animator reuses one target pose object between states, so a solver that adds to a pose key (`+=`) accumulates every frame; `stand()` now zeroes the keys it does not set (pelvis, spine, chest yaw, rolls, head roll) and idle styles add after it once per solve.
+- Humans: the triangle budget is tight (officer 24.7k, sweeper 24.8k of 25k): the head loft (22 levels x 54 around) is about 2.8k, hair 1k, so a hat wearer gets `hair({n: 24})`; check `human_lab` log lines "N triangles" after any geometry change.
+- Humans: a straight `strap()` between two torso surface points sinks into the curved jacket and only the ends poke out as black blocks; build diagonal straps from several pieces on `onTorso`. Anything that sits on the shoulder (epaulettes) must use `shoulderTop()` and only search up to the sleeve top level (1.454), not past it.
+- Humans: face features (nose, lips, chin) are radial displacements of the skull loft; a nostril painted at the nose tip reads as a dirty smudge from the front, paint it under the tip (y 1.5385).
+- Lab: shot cameras for `face` and `bust` follow `skullCenter()` (skinned face vertices), the head socket is a bone position and misses the baked `stoop` and `headPitch` of a hunched variant.
+- Humans (P2-041 a2): the sleeve top (`shoulderLevel`) follows the torso's own trapezius curve (`torsoFn`) with an overhang capped at 4 cm that fades to 8 mm, and arm girth fades to 1 above y 1.25; a linear slope or a girth-scaled sphere gives ball caps on a build whose arm is wider than the torso edge (sweeper, jogger).
+- Humans: a hair cap and a headband at the same grow z-fight (black notches on the band top); the band sits 3 mm above the hair (`volume` adds up to 5 mm near the crown). Raise the hairline under a band to the band's lower edge, or hair drips show below it.
+- Humans: the new human materials add no program after the warm cycle: region_leak_lab and region_leak_nav passed 3 runs in a row after the change, so no extra warm-up was needed.
