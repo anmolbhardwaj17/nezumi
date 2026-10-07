@@ -25,16 +25,18 @@ export function npmRun(script, { timeoutMs = 600000 } = {}) {
   return { ran: true, ok: r.status === 0, ms: Date.now() - t0, tail: out.slice(-40).join('\n') };
 }
 
-// Serve dist/ (falling back to public/ so freshly ingested assets show without a rebuild).
+// Serve public/ first, then dist/. public/ only holds art, audio and manifest.json (stable paths), so a freshly ingested
+// asset shows without a rebuild; dist/ still supplies index.html and Vite's hashed JS/CSS, which never exist in public/.
+// Everything is sent no-store so neither the manifest nor an image can be stale.
 export function startServer({ port = 0 } = {}) {
-  const roots = [R('dist'), R('public')];
+  const roots = [R('public'), R('dist')];
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent((req.url || '/').split('?')[0]);
     if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     if (p.endsWith('/')) p += 'index.html';
     for (const root of roots) {
       const f = path.join(root, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
-      if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+      if ((f === root || f.startsWith(root + path.sep)) && fs.existsSync(f) && fs.statSync(f).isFile()) {
         res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
         fs.createReadStream(f).pipe(res); return;
       }

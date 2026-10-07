@@ -99,6 +99,8 @@ Shots are `harness/reports/shots/art_<id>_<view>.png`, labelled with the id, vie
 | keyart | `title_panel` (the real title panel over the art), `card` (chapter card) | Nothing fights the UI text |
 | backdrop | `sky_rat`, `sky_high`, under the look that matches (night, dawn, day, storm) | Reads as a sky behind a parapet |
 
+Fresh uploads without a rebuild: `shoot.mjs`, `verify.mjs` and the dashboard `/play/` route serve `public/` before `dist/` (public holds only art, audio and `assets/manifest.json`; index.html and Vite's hashed JS/CSS exist only in dist and are still served from there), all with `Cache-Control: no-store`. After `ingest.mjs` replaces a file, the next shot or a refresh of `/play/` shows it. Rebuild only for code changes. To prove it: swap a file in `public/assets/textures`, take the same art bench shot before and after, and restore the file.
+
 Frame one asset yourself (for an art review or a fix): `node harness/bin/shoot.mjs --region art_bench --eval "window.__nezumi.debug.region('artBench', {id: 'tex_concrete_wet', view: 'wall_rat_night'})" --out mine`. `view` is the framing plus the look (`floor_rat_day`), or only the framing with `look: 'day'`; without a view the asset's first view is used. `normal: 0` flattens the normal maps (what does the normal map add?), `{cmd: 'plan'}` lists every view. To run only part of the bench: `node harness/bin/shoot.mjs --url "index.html?debug=1&bench=tex_" --script harness/verify/scripts/art_bench.js` (the filter is an id prefix). Scales live in `src/data/materials.json`: if only the tile size is wrong, fix that number, not the image.
 
 UI sizes are CSS pixels at the 1280 x 720 shot size (`UI_SIZES` in `src/world/artBench/plan.ts`): HUD icon 40, inventory slot 72 with a 64 icon, wardrobe card 176.

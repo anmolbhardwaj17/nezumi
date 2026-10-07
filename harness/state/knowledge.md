@@ -122,3 +122,5 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Den: the 40 cm wide trench is jumpable with a sprint jump, so "flooded pipe" removes the pipe but not the crossing; walking east at z -0.5 with the pipe gone drops the rat in the trench (how `m01_flood` proves the collider is gone).
 - Autopilot: `face` turns the camera with `look` (the sign is measured on first use); climb and squeeze are camera relative, so face the wall first. `optionally([...])` is for detours that may fail (cheese); `retry([...], until, {tries})` for jittery physics (the pipe hop).
 - Verify: `shot('name')` in a solution only works under verify (it needs the page's `__shot`); it slows the game to 0.25 for the shot and restores the pilot's time scale.
+
+- Assets: `shoot.mjs`, `verify.mjs` and the dashboard `/play/` serve `public/` before `dist/` (both no-store), so re-ingested art and `manifest.json` show without `npm run build`; dist/ still supplies index.html and hashed JS/CSS (they are not in public/). Do not add code files to public/.

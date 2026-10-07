@@ -68,7 +68,7 @@ function serveFile(res, roots, rel) {
   rel = path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
   for (const root of roots) {
     const f = path.join(root, rel);
-    if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+    if ((f === root || f.startsWith(root + path.sep)) && fs.existsSync(f) && fs.statSync(f).isFile()) {
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       fs.createReadStream(f).pipe(res); return true;
     }
@@ -107,7 +107,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (p === '/play' || p.startsWith('/play/'))) {
       if (p === '/play') { res.writeHead(302, { Location: '/play/' }); return res.end(); }
       let rel = p.slice(6); if (!rel || rel.endsWith('/')) rel += 'index.html';
-      return serveFile(res, [R('dist'), R('public')], rel) || send(res, 404, 'No build yet. Claude builds dist/ during P0.', 'text/plain');
+      // public/ first so re-ingested art and manifest.json show without a rebuild (dist/ keeps index.html and hashed JS/CSS)
+      return serveFile(res, [R('public'), R('dist')], rel) || send(res, 404, 'No build yet. Claude builds dist/ during P0.', 'text/plain');
     }
     if (req.method === 'POST' && p === '/api/inbox') {
       const body = JSON.parse((await readBody(req, 100000)).toString() || '{}');

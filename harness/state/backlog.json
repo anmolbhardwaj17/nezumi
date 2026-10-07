@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T06:01:04.012Z",
+  "updated": "2026-10-07T06:13:08.133Z",
   "phases": [
     {
       "id": "P0",
@@ -667,7 +667,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P1-011: emit mission triggers event:reached_shrine, event:pup_stirred, event:pup_woke, event:no_pups_woken, event:fell, idle:25, idle:40 (M01.json top-level triggers map); wire the top-level barks array (pup barks: voice speaker is now 'pup', M01.json still says pup1/pup2 for the two pups). Title tagline recommendation for P1-008: 'Small rat. Big clan. Long night.'",
@@ -688,7 +688,10 @@
         "screenshots at each beat pass the visual rubric",
         "task.mjs mission M01 playable has been run"
       ],
-      "started": "2026-10-07T03:14:59.098Z"
+      "started": "2026-10-07T03:14:59.098Z",
+      "done": "2026-10-07T06:13:04.492Z",
+      "summary": "M01 def and per-run script: 5 beats in the den (wake, chopstick ladder to shrine, drawer squeeze, timed flooding pipe sprint, sneak past pups) plus Ginko finale, real pup actors with a noise wake meter, flood cycle with fall to checkpoint, Ginko dialogue and barks, 3 cheeses, optional no-pups-woken, results; New Game starts M01. Verifier: --mission M01 5/5, verify --all OK missions 2/2, 476 tests, autopilot input-only, failure paths real, beat shots read.",
+      "commit": "5b8cd4a"
     },
     {
       "id": "P0-009",
@@ -954,10 +957,30 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-06T21:55:04.286Z",
+      "started": "2026-10-07T06:13:08.133Z"
+    },
+    {
+      "id": "P1-023",
+      "phase": "P1",
+      "title": "M01 readability: visible flood and subtitles that never hide the rat",
+      "desc": "From the M01 verifier. (1) The flood on the wet pipe is subtle from the follow camera: the teal strip grows only slightly and the pipe reads as flooded only from the side. A first-time player may not notice and fall. Make the rising water clearly visible from behind the rat (brighter surface, rising edge glow, splash particles, drip intensifying) and add an audio cue hook (sfx:play water trickle and rush, register sfx ids with assets.mjs). (2) The subtitle box covers the rat's lower body at spawn (M01_start, m01_beat1_wake, m01_pups_approach): adjust the follow camera framing or move or shrink the subtitle box while a line plays so the rat is never occluded.",
+      "accept": [
+        "from the default follow camera the flooding pipe is obviously flooded in a screenshot (verifier reads m01 flood shots)",
+        "no beat or dialogue shot has the subtitle box covering the rat",
+        "verify --mission M01 still passes 5/5 and verify --all OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-06T21:55:04.286Z"
+      "created": "2026-10-07T06:13:04.589Z"
     }
   ]
 }
