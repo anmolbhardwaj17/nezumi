@@ -59,6 +59,36 @@ export function clampToEdge(p: ScreenPoint, width: number, height: number, margi
   return { x: cx + dx * k, y: cy + dy * k, angle: Math.atan2(dy, dx), clamped: true };
 }
 
+export interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** True when the two rectangles overlap by more than `pad` px on both axes (pad grows `a`, so near misses count). */
+export function rectsOverlap(a: Rect, b: Rect, pad = 0): boolean {
+  return a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.y0 - pad < b.y1 && a.y1 + pad > b.y0;
+}
+
+/**
+ * Screen rectangle of the world marker placed at (x, y): the 36 px icon sits 44 px above the point, the distance label
+ * under it (up to about 64 px wide), and an edge marker also carries an arrow reaching 40 px out.
+ */
+export function markerRect(x: number, y: number, edge: boolean): Rect {
+  const r = { x0: x - 34, y0: y - 46, x1: x + 34, y1: y - 4 + 20 };
+  if (edge) return { x0: r.x0 - 44, y0: r.y0 - 44, x1: r.x1 + 44, y1: r.y1 + 44 };
+  return r;
+}
+
+/**
+ * The 3D world marker must never draw over a HUD panel (objective panel, prompt, chips, subtitle box): it is faded out
+ * (opacity 0) while its rectangle overlaps any of them and shown (1) otherwise. `pad` keeps it a few px clear.
+ */
+export function markerOpacity(marker: Rect, panels: readonly Rect[], pad = 6): number {
+  return panels.some((p) => rectsOverlap(marker, p, pad)) ? 0 : 1;
+}
+
 /** Stroke dash for a ring of `radius` px that shows `frac` (0..1) of its circumference. */
 export function arcDash(radius: number, frac: number): { dasharray: string; circumference: number } {
   const c = 2 * Math.PI * radius;

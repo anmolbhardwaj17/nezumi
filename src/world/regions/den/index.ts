@@ -593,7 +593,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Anchors, camera poses, verbs.
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries(DEN_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw };
+  for (const [name, a] of Object.entries(DEN_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: BuiltRegion['cameraPoses'] = {
     overview: pose([0.1, 2.45, 1.7], [0.1, 0, -0.3]),

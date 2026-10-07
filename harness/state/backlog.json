@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T12:42:29.512Z",
+  "updated": "2026-10-07T12:49:47.289Z",
   "phases": [
     {
       "id": "P0",
@@ -1195,10 +1195,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.511Z"
+      "created": "2026-10-07T12:42:29.511Z",
+      "started": "2026-10-07T12:43:10.212Z"
     },
     {
       "id": "P2-003",
@@ -1215,10 +1216,14 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T12:43:10.254Z",
+      "done": "2026-10-07T12:49:47.137Z",
+      "summary": "M02 to M04 dialogue plus CH1.json (30 human barks in short Japanese, Miso cooking tips and grades, den hub lines); 6 new voice profiles. Self-checked: parse, 0 missing voice ids, 0 em dashes, tests pass.",
+      "commit": "98915c2"
     },
     {
       "id": "P2-004",
@@ -1235,10 +1240,14 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T12:43:10.291Z",
+      "done": "2026-10-07T12:49:47.204Z",
+      "summary": "M05 to M07 dialogue incl. Denki babble and Kobu escort barks (follow, freeze, left_behind, spotted, stuck, happy). Self-checked: parse, 0 missing voice ids, 0 em dashes.",
+      "commit": "98915c2"
     },
     {
       "id": "P2-005",
@@ -1255,10 +1264,14 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T12:43:10.326Z",
+      "done": "2026-10-07T12:49:47.266Z",
+      "summary": "M08 to M10 dialogue (Mori short Japanese barks only), CH1_end.json finale shot list (8 shots, Tetsu's line exact, gold chain, cut to Mori), 2 chapter cards, 12 loading tips; mori voice profile. Self-checked: parse, every shot line id in M10, 0 missing voice ids, 0 em dashes, 507 tests pass.",
+      "commit": "98915c2"
     },
     {
       "id": "P2-006",
@@ -1275,10 +1288,14 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T12:43:10.362Z",
+      "done": "2026-10-07T12:45:55.852Z",
+      "summary": "38 new requests: 12 ingredient and scrap icons, 5 decals (with sizes in materials.json), 16 sfx, mus_sakazuki; prompts follow anchors and tails plus upload lessons. Self-checked: anchor/tail check 0 bad, used_by on all, assets:sync, typecheck, 503 tests pass.",
+      "commit": "6025003"
     },
     {
       "id": "P2-007",

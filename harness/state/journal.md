@@ -128,3 +128,12 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-07 17:59 PHASE P1 DONE: Core feel and Mission 1. Next: P2 Chapter 1: Gutter Born
 - 2026-10-07 18:07 mentor message mmuy3e0gi handled: Done. Verifier is back at effort high. The other speed-up points stay: verification tiers, batching, parallel content and art, and the full run only at phase gates.
 - 2026-10-07 18:12 added 34 tasks: P2-002, P2-003, P2-004, P2-005, P2-006, P2-007, P2-008, P2-009, P2-010, P2-011, P2-012, P2-013, P2-014, P2-015, P2-016, P2-017, P2-018, P2-019, P2-020, P2-021, P2-022, P2-023, P2-024, P2-025, P2-026, P2-027, P2-028, P2-029, P2-030, P2-031, P2-032, P2-033, P2-034, P2-035
+- 2026-10-07 18:13 [P2-002] start (attempt 1): P1 gate follow-ups: fps floor, high preset budget, HUD marker overlap, den spawn framing
+- 2026-10-07 18:13 [P2-003] start (attempt 1): Chapter 1 dialogue part 1: M02 to M04, human barks, Miso cooking tips, den hub lines
+- 2026-10-07 18:13 [P2-004] start (attempt 1): Chapter 1 dialogue part 2: M05 to M07, Denki and Kobu
+- 2026-10-07 18:13 [P2-005] start (attempt 1): Chapter 1 dialogue part 3: M08 to M10, Inspector Mori, finale cutscene script, chapter cards, loading tips
+- 2026-10-07 18:13 [P2-006] start (attempt 1): Chapter 1 art and sound requests
+- 2026-10-07 18:15 [P2-006] done: 38 new requests: 12 ingredient and scrap icons, 5 decals (with sizes in materials.json), 16 sfx, mus_sakazuki; prompts follow anchors and tails plus upload lessons. Self-checked: anchor/tail check 0 bad, used_by on all, assets:sync, typecheck, 503 tests pass.
+- 2026-10-07 18:19 [P2-003] done: M02 to M04 dialogue plus CH1.json (30 human barks in short Japanese, Miso cooking tips and grades, den hub lines); 6 new voice profiles. Self-checked: parse, 0 missing voice ids, 0 em dashes, tests pass.
+- 2026-10-07 18:19 [P2-004] done: M05 to M07 dialogue incl. Denki babble and Kobu escort barks (follow, freeze, left_behind, spotted, stuck, happy). Self-checked: parse, 0 missing voice ids, 0 em dashes.
+- 2026-10-07 18:19 [P2-005] done: M08 to M10 dialogue (Mori short Japanese barks only), CH1_end.json finale shot list (8 shots, Tetsu's line exact, gold chain, cut to Mori), 2 chapter cards, 12 loading tips; mori voice profile. Self-checked: parse, every shot line id in M10, 0 missing voice ids, 0 em dashes, 507 tests pass.

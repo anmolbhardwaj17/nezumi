@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, clampToEdge, decayNoise, formatClock, gemColor, noiseRingPx, projectToScreen } from './layout';
+import { arcDash, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, noiseRingPx, projectToScreen } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -71,5 +71,29 @@ describe('ring, noise and gem helpers', () => {
     expect(gemColor(1)).toBe('rgb(255, 158, 61)');
     expect(formatClock(65.2)).toBe('1:06');
     expect(formatClock(-3)).toBe('0:00');
+  });
+});
+
+describe('marker versus HUD panels', () => {
+  const tracker = { x0: 16, y0: 16, x1: 447, y1: 127 };
+  it('detects overlap and near misses with padding', () => {
+    expect(rectsOverlap({ x0: 0, y0: 0, x1: 10, y1: 10 }, { x0: 5, y0: 5, x1: 20, y1: 20 })).toBe(true);
+    expect(rectsOverlap({ x0: 0, y0: 0, x1: 10, y1: 10 }, { x0: 12, y0: 0, x1: 20, y1: 10 })).toBe(false);
+    expect(rectsOverlap({ x0: 0, y0: 0, x1: 10, y1: 10 }, { x0: 12, y0: 0, x1: 20, y1: 10 }, 3)).toBe(true);
+  });
+  it('fades the marker that sits on the objective panel (the m01_beat2_ladder case) and keeps one in the open', () => {
+    // The lantern icon drawn at the top left, 0.7 m from the rat, over the "Climb" line.
+    expect(markerOpacity(markerRect(110, 70, false), [tracker])).toBe(0);
+    expect(markerOpacity(markerRect(700, 300, false), [tracker])).toBe(1);
+  });
+  it('an edge marker is wider (arrow) and any panel in the list fades it', () => {
+    const e = markerRect(100, 400, true);
+    const n = markerRect(100, 400, false);
+    expect(e.x1 - e.x0).toBeGreaterThan(n.x1 - n.x0);
+    const chips = { x0: 1100, y0: 16, x1: 1264, y1: 60 };
+    expect(markerOpacity(markerRect(1180, 90, false), [tracker, chips])).toBe(0);
+  });
+  it('no panels means fully shown', () => {
+    expect(markerOpacity(markerRect(10, 10, true), [])).toBe(1);
   });
 });

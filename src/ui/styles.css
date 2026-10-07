@@ -173,7 +173,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @keyframes title-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .menu-shell, .menu-shell.leaving { animation: none; }
-  .menu-row, .hud-prompt-slot, .hud-chip.fade { transition: none; }
+  .menu-row, .hud-prompt-slot, .hud-chip.fade, .hud-marker { transition: none; }
   .hud-tracker.flash, .hud-marker img { animation: none; }
 }
 @media (max-width: 640px) {
@@ -231,7 +231,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-carry:empty, .hud-buff:empty { display: none; }
 .hud-carry-chip { border-color: var(--sodium); }
 
-.hud-marker { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -44px 0 0 -18px; will-change: transform; }
+.hud-marker { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -44px 0 0 -18px; will-change: transform; transition: opacity 140ms ease-out; }
+.hud-marker.faded { opacity: 0; }
 .hud-marker img { display: block; width: 36px; height: 36px; animation: marker-bob 1.6s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255, 158, 61, 0.8)); }
 @keyframes marker-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .hud-marker-dist { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 1px; padding: 0 6px; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap; background: rgba(11, 14, 20, 0.78); color: var(--sodium); }

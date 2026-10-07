@@ -21,9 +21,19 @@ try {
   for (let i = 0; i < 80 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
   for (const v of views) {
     if (cfg.only && !cfg.only.includes(v.name)) continue;
-    const info = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
+    // The spawn view is the real thing: respawn on the anchor (its own framing) and let the follow camera settle.
+    const info = v.name === 'spawn' ? (D.respawn('spawn_nest'), await sleep(1200), D.region('cameraInfo')) : D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
     await sleep(500);
     if (info && info.clear === false) log.push(`${v.name}: camera not clear`);
+    if (v.name === 'spawn') {
+      // The rat must be fully on screen and nothing drawn may sit between the camera and its centre (P2-002).
+      const r = D.region('ratScreen');
+      const ray = D.region('ratRay');
+      const onScreen = r && r.visible && r.x0 >= 0 && r.y0 >= 0 && r.x1 <= r.w && r.y1 <= r.h;
+      log.push(`spawn: ratScreen ${r ? [r.x0, r.y0, r.x1, r.y1].map(Math.round).join(',') : 'none'} ray ${JSON.stringify(ray)}`);
+      if (!onScreen) throw new Error(`spawn: the rat is not fully on screen (${JSON.stringify(r)})`);
+      if (!ray || ray.blocked) throw new Error(`spawn: the camera ray to the rat is blocked by ${ray && ray.by} at ${ray && ray.hitDist} m of ${ray && ray.dist} m`);
+    }
     await window.__shot(`${cfg.prefix}_${v.name}`);
   }
   if (cfg.high) {

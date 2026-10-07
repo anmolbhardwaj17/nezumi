@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
+import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
 const args = parseArgs(process.argv.slice(2));
@@ -75,6 +76,26 @@ function artBenchCheck(res, ms) {
 // `dpr: 2` and `budgetMB`): over budget there is a FAILURE. Other perf scenarios (DPR 1) only warn above 256 MB.
 const TEXTURE_BUDGET_MB = 256;
 
+// TECH.md "Performance budgets": perf scenes never average below 45 fps (judged only on a real GPU, not software GL), and the
+// per preset draw call and triangle budgets. High is a FAILURE (its planar puddle pass draws the scene twice, so it gets
+// a looser budget than medium); medium only warns here because the medium budget is judged by eye on the scene tasks.
+// NEZUMI_FPS_FLOOR overrides the floor for a negative control (the failure text always names the TECH.md floor of 45).
+const FPS_FLOOR = Number(process.env.NEZUMI_FPS_FLOOR) || 45;
+const PRESET_BUDGET = {
+  high: { drawCalls: 500, triangles: 1_000_000, fail: true },
+  medium: { drawCalls: 250, triangles: 600_000, fail: false },
+};
+
+// Power source and battery percent (macOS `pmset -g batt`), so a battery run, which throttles the GPU, is visible in the report.
+function powerInfo() {
+  try {
+    const out = execSync('pmset -g batt', { encoding: 'utf8', timeout: 4000 });
+    const source = /'(.+?)'/.exec(out)?.[1] || 'unknown';
+    const pct = /(\d+)%/.exec(out)?.[1];
+    return { source, batteryPct: pct === undefined ? null : Number(pct) };
+  } catch { return { source: 'unknown', batteryPct: null }; }
+}
+
 async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
   const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
@@ -92,8 +113,18 @@ async function runScenarios(browser, base) {
       }
       if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
       if (sc.perf && (mode === 'all' || (mode === 'only' && sc.budgetMB))) {
+        const power = powerInfo();
         const r = await runStep(ctx, { perf: 5000 });
-        if (r.ok) res.perf = ctx.perf; else res.errors.push(`perf: ${r.error}`);
+        if (r.ok) {
+          res.perf = ctx.perf;
+          // A fps floor miss is measured once more before it counts (a stray background job can dip one 5 s window).
+          if (!report.gl.software && res.perf.avgFps < FPS_FLOOR) {
+            const first = res.perf.avgFps;
+            const again = await runStep(ctx, { perf: 5000 });
+            if (again.ok) { res.perf = ctx.perf; res.perf.firstAvgFps = first; }
+          }
+          res.perf.power = power;
+        } else res.errors.push(`perf: ${r.error}`);
       }
     }
     if (ctx.problems && ctx.problems.length) { res.ok = false; res.errors.push(...ctx.problems.slice(0, 3)); }
@@ -109,6 +140,19 @@ async function runScenarios(browser, base) {
       res.ok = false;
       res.errors.push(msg);
     }
+    if (res.perf) {
+      const pw = res.perf.power;
+      res.perf.judged = !report.gl.software;
+      if (res.perf.judged && res.perf.avgFps < FPS_FLOOR) {
+        res.ok = false;
+        res.errors.push(`fps below 45 in ${sc.name}: avgFps ${res.perf.avgFps.toFixed(1)} under the ${FPS_FLOOR} floor${res.perf.firstAvgFps !== undefined ? ` (first measure ${res.perf.firstAvgFps.toFixed(1)})` : ''}, power ${pw?.source}${pw?.batteryPct != null ? ` ${pw.batteryPct}%` : ''}${pw && /battery/i.test(pw.source) ? ' (on battery: the GPU is throttled, plug in and rerun)' : ''}`);
+      }
+      const pb = PRESET_BUDGET[sc.quality];
+      if (pb && (res.perf.drawCalls >= pb.drawCalls || res.perf.triangles >= pb.triangles)) {
+        const msg = `${sc.quality} preset budget in ${sc.name}: ${res.perf.drawCalls} draw calls (limit ${pb.drawCalls}), ${Math.round(res.perf.triangles / 1000)}k triangles (limit ${Math.round(pb.triangles / 1000)}k)`;
+        if (pb.fail) { res.ok = false; res.errors.push(msg); } else { report.warnings.push(msg); console.log(`  WARN ${msg}`); }
+      }
+    }
     if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
     if (res.perf && !sc.budgetMB && res.perf.textureMB > TEXTURE_BUDGET_MB) {
       const msg = `texture memory ${res.perf.textureMB} MB in ${sc.name} is over the ${TEXTURE_BUDGET_MB} MB budget (top: ${(res.perf.textureTop || []).join(', ')})`;
@@ -116,7 +160,7 @@ async function runScenarios(browser, base) {
       console.log(`  WARN ${msg}`);
     }
     const texNote = res.perf && res.perf.textureMB >= 0 ? `, ${res.perf.textureMB} MB tex` : '';
-    console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${Math.round(res.perf.avgFps)} fps${texNote})` : ''}`);
+    console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}${res.perf.judged === false ? ', fps not judged (software GL)' : ''})` : ''}`);
     await page.close();
   }
 }
@@ -210,7 +254,7 @@ async function main() {
   let browser;
   try {
     const l = await launch({ headed: !!args.headed });
-    browser = l.browser; report.gl = l.gl;
+    browser = l.browser; report.gl = l.gl; report.perfJudged = !l.gl.software;
     console.log(`  webgl: ${l.gl.renderer}${l.gl.software ? ' (software: perf not judged)' : ''}`);
 
     // 3. Boot

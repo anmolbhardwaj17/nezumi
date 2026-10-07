@@ -5,7 +5,7 @@ import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { SaveStore } from '../../meta/save';
 import { el, iconImg } from '../menu/dom';
-import { arcDash, clampToEdge, decayNoise, formatClock, gemColor, noiseRingPx, projectToScreen } from './layout';
+import { arcDash, clampToEdge, decayNoise, formatClock, gemColor, markerOpacity, markerRect, noiseRingPx, projectToScreen, type Rect } from './layout';
 import { hudChip, promptPill } from './parts';
 
 /** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
@@ -142,6 +142,21 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let cheeseUntil = 0;
   let cheeseText = '';
   let frame = 0;
+  let panelRects: Rect[] | null = null;
+  let markerFaded = false;
+  /** Screen rectangles of the HUD panels the world marker must keep off: objective panel, status chips, subtitle box. */
+  const hudPanelRects = (): Rect[] => {
+    const out: Rect[] = [];
+    const add = (e: Element | null): void => {
+      if (!e || (e as HTMLElement).hidden) return;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
+    };
+    add(tracker);
+    for (const c of Array.from(status.children)) add(c);
+    add(document.querySelector('.subtitle-box'));
+    return out;
+  };
   let facts: MissionFacts | null = null;
   let lastObjectiveText = '';
   let stamina = 1;
@@ -324,6 +339,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // The marker steps aside once the rat is on the spot (the prompt takes over).
     const markerOn = src.settings.access.objectiveMarker && !!tgt && !tracker.hidden && tgtDist > 0.3;
     marker.hidden = !markerOn;
+    if (!markerOn) markerFaded = false;
     if (markerOn && tgt) {
       const above = projectToScreen(camera, [tgt[0], tgt[1] + 0.12, tgt[2]], w, h);
       const m = clampToEdge(above, w, h, 44);
@@ -331,6 +347,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (promptAt && !m.clamped && Math.abs(m.x - promptAt.x) < 110 && Math.abs(m.y - promptAt.y) < 90) m.y = Math.max(60, promptAt.y - 78);
       place(marker, m.x, m.y);
       marker.classList.toggle('edge', m.clamped);
+      // Never over a HUD panel: fade while the marker's rectangle touches the objective panel, chips, prompt or subtitle box.
+      if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
+      const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90, y0: promptAt.y - 50, x1: promptAt.x + 90, y1: promptAt.y }] : panelRects;
+      markerFaded = markerOpacity(markerRect(m.x, m.y, m.clamped), rects) === 0;
+      marker.classList.toggle('faded', markerFaded);
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
@@ -367,6 +388,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         active,
         tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent },
         marker: !marker.hidden,
+        markerFaded,
         markerEdge: marker.classList.contains('edge'),
         prompt: prompt.hidden ? null : prompt.textContent,
         stamina: Number(stamina.toFixed(3)),

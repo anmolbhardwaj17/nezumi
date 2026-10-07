@@ -243,6 +243,7 @@ export class RegionRuntime {
       const yaw = 'pos' in start ? start.yaw : 0;
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
       scene.add(player.object);
+      if ('pos' in start && start.pitch !== undefined) player.rig.snap(yaw, start.pitch);
       this.player = player;
       this.appliedCosmetics = {};
       this.applyCosmetics();
@@ -452,6 +453,7 @@ export class RegionRuntime {
     }
     if (cmd === 'cameraInfo') return this.cameraInfo();
     if (cmd === 'ratScreen') return this.ratScreen();
+    if (cmd === 'ratRay') return this.ratRay();
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
       for (const [slot, id] of Object.entries(ids) as Array<[SocketName, CosmeticId | null]>) {
@@ -499,6 +501,31 @@ export class RegionRuntime {
       y1 = Math.max(y1, sy);
     }
     return { x0, y0, x1, y1, w: W, h: H, visible };
+  }
+
+  /**
+   * Debug: a ray from the camera to the rat's centre (6 cm up, the middle of its 12 cm box) against the drawn meshes of the region (opaque ones; the rat,
+   * sprites, particles and see-through decals are skipped). `blocked` is true when something is drawn in front of the
+   * rat's centre, which physics colliders cannot tell (a nest rim has none). `by` names the blocking mesh.
+   */
+  ratRay(): { blocked: boolean; dist: number; hitDist: number | null; by: string | null } | undefined {
+    const p = this.player;
+    const w = this.world;
+    const root = this.built?.root;
+    if (!p || !w || !root) return undefined;
+    const target = new THREE.Vector3(p.object.position.x, p.object.position.y + 0.06, p.object.position.z);
+    const from = w.camera.position;
+    const dir = target.clone().sub(from);
+    const dist = dir.length();
+    dir.normalize();
+    const ray = new THREE.Raycaster(from.clone(), dir, 0, dist);
+    const hits = ray.intersectObject(root, true).filter((h) => {
+      const o = h.object as THREE.Mesh;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      return o.isMesh === true && o.visible && !!m && m.visible !== false && !m.transparent && m.opacity >= 0.99 && m.depthWrite !== false;
+    });
+    const first = hits.find((h) => h.distance < dist - 0.03);
+    return { blocked: !!first, dist: Number(dist.toFixed(3)), hitDist: first ? Number(first.distance.toFixed(3)) : null, by: first ? `${first.object.name || first.object.type}/${first.object.parent?.name ?? ''}` : null };
   }
 
   /** Debug: where the follow camera is and whether it touches world geometry (it must never). */
@@ -563,6 +590,7 @@ export class RegionRuntime {
     const pos = 'pos' in a ? a.pos : a;
     const yaw = 'pos' in a ? a.yaw : this.player.snapshot().yaw;
     this.player.place([pos.x, pos.y, pos.z], yaw);
+    if ('pos' in a && a.pitch !== undefined) this.player.rig.snap(yaw, a.pitch);
     this.world.manualCamera = false;
     return true;
   }

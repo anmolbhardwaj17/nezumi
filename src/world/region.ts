@@ -56,7 +56,7 @@ export interface BuiltRegion {
   root: THREE.Group;
   /** Static physics colliders (meters, world space). A region with colliders and a `start` anchor gets a player. */
   colliders: ColliderDesc[];
-  anchors: Record<string, THREE.Vector3 | { pos: THREE.Vector3; yaw: number }>;
+  anchors: Record<string, THREE.Vector3 | { pos: THREE.Vector3; yaw: number; /** Camera orbit pitch (rad) to start with, higher shows more of a rat hidden behind low cover. */ pitch?: number }>;
   /** Named camera poses for visual review (`debug.setCamera('name')`, `screenshotPoses()`). `default` is the start pose. */
   cameraPoses: Record<string, CameraPose>;
   /** Portals to other regions (streaming). Merged with the links in regions.json by the region manager. */

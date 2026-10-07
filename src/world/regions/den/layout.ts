@@ -96,13 +96,14 @@ export const PUP_BELLY_Y = 0.026;
 /** The ceiling grate above Tetsu's mat. */
 export const GRATE = { x: TETSU.cx + 0.18, z: TETSU.cz + 0.2, w: 0.5, d: 0.34 } as const;
 
-type Anchor = { pos: Vec3Tuple; yaw: number };
-const A = (x: number, y: number, z: number, yaw: number): Anchor => ({ pos: [x, y, z], yaw });
+type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
+const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 const HALF_PI = Math.PI / 2;
 
 /** Every anchor harness/data/regions.json lists for the den, plus helper anchors for screenshots and the verbs script. Yaw 0 faces +z. */
 export const DEN_ANCHORS: Record<string, Anchor> = {
-  spawn_nest: A(-2.3, 0, 0.95, HALF_PI),
+  // Pitch 0.45 (the default is 0.16): from the usual low camera the rim of the nest hides the sitting rat.
+  spawn_nest: A(-2.3, 0, 0.95, HALF_PI, 0.45),
   hatch: A(HATCH.x - 0.2, 0, HATCH.z, HALF_PI),
   shrine: A(SHRINE.cx, SHRINE.h, SHRINE.cz + 0.02, Math.PI),
   stove: A(STOVE.cx, 0, -1.3, Math.PI),
