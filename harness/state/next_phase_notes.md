@@ -1,0 +1,7 @@
+# Notes for the next phase plan (from the P1 gate, 2026-10-07)
+
+Give these to the planner with PLAN_PHASE P2 as early P2 tasks (do not add tasks to P2 before it is planned):
+1. Perf: DPR 2 den scenes measured 27 to 30 fps at the P1 gate (60 fps earlier on the same tree; the machine was on battery at 15 percent). Re-measure on an idle, plugged-in machine, and add an fps floor to verify for perf scenes (TECH.md says never below 45 fps).
+2. HUD: in m01_beat2_ladder.png the 3D world marker ("0.7 m" plus lantern icon) overlaps the objective panel text ("Climb" reads "C.imb"). Keep markers away from HUD panels or fade them there.
+3. Budget: den_high_dpr2 uses 452 draw calls and 860k triangles (budget 250 and 600k is for medium). Either set an explicit high-preset budget in TECH.md or reduce it.
+4. Spawn camera: at den spawn the low camera hides most of the rat behind the nest rim (den_night_spawn.png). Slightly higher or farther spawn framing.
