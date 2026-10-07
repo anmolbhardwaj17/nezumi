@@ -60,6 +60,45 @@
     },
     {
      "shot": "test_street_night_rain"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      {
+       "pos": [-1.6, 1.3, 2.4],
+       "target": [0.6, 0.0, -1.2]
+      }
+     ]
+    },
+    {
+     "wait": 500
+    },
+    {
+     "shot": "test_street_night_rain_high"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      {
+       "pos": [3.2, 0.12, 0.6],
+       "target": [-0.6, 0.3, -1.6]
+      }
+     ]
+    },
+    {
+     "wait": 500
+    },
+    {
+     "shot": "test_street_night_rain_side"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "default"
+     ]
+    },
+    {
+     "wait": 500
     }
    ],
    "perf": true
@@ -278,6 +317,76 @@
     },
     {
      "shot": "test_scene_high"
+    }
+   ]
+  },
+  {
+   "name": "test_street_high_night_rain",
+   "allOnly": true,
+   "quality": "high",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "puddle"
+     ]
+    },
+    {
+     "wait": 1800
+    },
+    {
+     "eval": "(() => { if (new URLSearchParams(location.search).get('quality') !== 'high') throw new Error('quality is not high'); return true; })()"
+    },
+    {
+     "shot": "test_street_high_night_rain"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      {
+       "pos": [-1.6, 1.3, 2.4],
+       "target": [0.6, 0.0, -1.2]
+      }
+     ]
+    },
+    {
+     "wait": 500
+    },
+    {
+     "shot": "test_street_high_night_rain_high"
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      {
+       "pos": [3.2, 0.12, 0.6],
+       "target": [-0.6, 0.3, -1.6]
+      }
+     ]
+    },
+    {
+     "wait": 500
+    },
+    {
+     "shot": "test_street_high_night_rain_side"
     }
    ]
   },

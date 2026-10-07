@@ -43,7 +43,7 @@ window.__nezumi = {
     setTime(time: string): void, setWeather(weather: string): void,
     timeScale(n: number): void,          // 0.25..4
     autopilot(missionId: string, opts?: { timeScale?: number; timeoutMs?: number }): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>,
-    perf(ms: number): Promise<{ avgFps: number; p95FrameMs: number; drawCalls: number; triangles: number; textures: number }>,
+    perf(ms: number): Promise<{ avgFps: number; p95FrameMs: number; drawCalls: number; triangles: number; textures: number; textureMB: number; glTextures: number; renderbufferMB: number; textureTop: string[] }>,
     events(): Array<{ t: number; type: string; data?: unknown }>,  // recent mission events (objective_complete, detected, checkpoint, fail, complete)
     hud(visible: boolean): void,
     colliders(visible?: boolean): boolean,   // Rapier collider debug lines (off by default); no argument reads the state; state().colliders mirrors it
@@ -108,6 +108,12 @@ UI sizes are CSS pixels at the 1280 x 720 shot size (`UI_SIZES` in `src/world/ar
 ## Perf probes
 
 `verify.mjs --all` runs `__nezumi.debug.perf(5000)` in each region's heaviest scenario (listed in `harness/verify/scenarios.json` with `"perf": true`). If the browser fell back to software WebGL (SwiftShader), perf numbers are recorded but not judged (`perfJudged: false`). Budgets come from TECH.md.
+
+Each perf block in `latest.json` also has (additive): `textureMB` (estimated resident texture memory), `glTextures` (live GL texture objects with storage), `renderbufferMB` (depth and multisample renderbuffers, not counted in `textureMB`) and `textureTop` (the five biggest textures, `MB WxH`). `textureMB` is not a guess from `renderer.info`: `src/debug/textureMemory.ts` (installed first thing when the URL has `?debug`) wraps the WebGL2 calls that allocate or free texture storage (`texImage2D/3D`, `texStorage2D/3D`, `compressedTexImage2D`, `copyTexImage2D`, `generateMipmap`, `deleteTexture`) and sums width x height x depth x bytes per pixel for every live level and cube face, so mip chains (about 1.33 x the base level) are counted from the levels actually allocated. Render targets (post stack, planar puddle reflection, shadow maps, PMREM environments) are textures and are included, canvas and signage textures too. RGB8 is counted as 4 bytes (drivers pad it); the drawing buffer itself is not counted. It is an estimate of what the driver holds, not a driver query. The number is taken at the end of the perf scenario, so it is the resident set for that region and quality. The `--all` console line prints it (`52 fps, 177 MB tex`) and a value above the 256 MB budget is printed as `WARN texture memory ...` and added to `report.warnings` (it is reported, not hidden; the run does not fail on it). Measured at 1280x720, device pixel ratio 1: test_street 177 MB medium and 215 MB high, den 210 MB medium and 250 MB high (close to the budget), art bench and test room 105 MB medium. A real 1080p window at pixel ratio 1.5 makes the post targets bigger, so treat den high as the number to watch.
+
+## High quality street
+
+Scenario `test_street_high_night_rain` (`allOnly`, `quality: high`) loads the street at night in rain and shoots the planar puddle reflection from three viewpoints: `test_street_high_night_rain` (the `puddle` pose, rat height), `_high` (a raised overview) and `_side` (low from the right). The mirrored vending machine, caution sign and cans must be visible in the puddle in the rat height shot; the medium shot of the same pose (`test_street_night_rain` area) only shows a dim environment reflection. `test_street_night_rain` itself now also takes `_high` and `_side` alternate shots, so the three viewpoint rule is covered by `verify.mjs` for the street; it returns the camera to the `default` pose before its perf probe. The scenario throws if the page was not loaded with `quality=high`.
 
 ## Final gate
 

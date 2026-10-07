@@ -160,3 +160,5 @@ Why: per shot tweaks to the framing do not survive new dialogue; a rule on the r
 ## 2026-10-07: Progress percent and time estimates on the dashboard
 Decision: the dashboard sidebar shows a rough whole-game percent (phases weighted: P0 3, P1 4, each chapter by its mission count, P7 5), the active phase percent and tasks left, a time range for the rest of the phase (tasks left times the median and 75th percentile of real task times, started to done, ignoring runs over 6 h that were usage-limit pauses), and how long the running tasks have taken. Later phases get an estimate when they are planned.
 Why: Anmol asked for time estimates and percent done in the dashboard.
+
+2026-10-07 P1-013: texture memory is measured by wrapping WebGL2 allocation calls (debug builds only) instead of walking the scene, because render targets, PMREM and shadow maps are not reachable from scene materials. Over-budget is a report warning, not a failure, so the number is never hidden.

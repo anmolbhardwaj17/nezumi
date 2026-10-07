@@ -100,3 +100,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-07 12:50 mentor message mmuxs0ngv handled: Added to the dashboard sidebar: whole game percent done (rough, about 10 percent now), P1 percent (74 percent, 17 of 23 tasks), time left in P1 (about 1 to 2.5 hours of work) and how long the running tasks have taken. It updates by itself.
 - 2026-10-07 12:50 mentor message mmuxs14pj handled: Added to the dashboard sidebar: whole game percent done (rough, about 10 percent now), P1 percent (74 percent, 17 of 23 tasks), time left in P1 (about 1 to 2.5 hours of work) and how long the running tasks have taken. It updates by itself.
 - 2026-10-07 12:51 mentor message mmuxs4fan handled: Continuing.
+- 2026-10-07 13:04 [P1-016] done: Burlap strip lit by its own weave (emissiveMap), no flat tint. Verifier: weave visible at the named camera, strip stands out from the shelf.
+- 2026-10-07 13:04 [P1-020] done: tex_stone_shrine tile 2.0 m (slabs 40 to 60 cm), title art placed so the rat is fully visible at desktop and phone, decal brightness knob for rust streak and footprint. Verifier: bench and title shots read, test cap change legit, den unaffected.
+- 2026-10-07 13:04 [P1-021] done: Dock planks tile 1.2 m (15 cm planks), bamboo 0.28 m (1 cm slats matching makisu). Verifier: widths match; dock image itself repeats a plank row (sent for redo).
+- 2026-10-07 13:04 [P1-013] start (attempt 1): Verify tooling: texture memory in perf and a high-quality street scenario

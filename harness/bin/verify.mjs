@@ -71,6 +71,9 @@ function artBenchCheck(res, ms) {
   if (missing.length) { res.ok = false; res.errors.push(`art bench is missing shots for ${missing.length} ready id(s), first: ${missing[0]}`); }
 }
 
+// TECH.md: textures resident < 256 MB (medium preset). Over budget is a warning in the report, not a failure.
+const TEXTURE_BUDGET_MB = 256;
+
 async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
   const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
@@ -98,7 +101,13 @@ async function runScenarios(browser, base) {
     absorb(log);
     report.scenarios[sc.name] = res;
     if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
-    console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${Math.round(res.perf.avgFps)} fps)` : ''}`);
+    if (res.perf && res.perf.textureMB > TEXTURE_BUDGET_MB) {
+      const msg = `texture memory ${res.perf.textureMB} MB in ${sc.name} is over the ${TEXTURE_BUDGET_MB} MB budget (top: ${(res.perf.textureTop || []).join(', ')})`;
+      report.warnings.push(msg);
+      console.log(`  WARN ${msg}`);
+    }
+    const texNote = res.perf && res.perf.textureMB >= 0 ? `, ${res.perf.textureMB} MB tex` : '';
+    console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${Math.round(res.perf.avgFps)} fps${texNote})` : ''}`);
     await page.close();
   }
 }

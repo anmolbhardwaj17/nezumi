@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T07:01:22.161Z",
+  "updated": "2026-10-07T07:34:16.901Z",
   "phases": [
     {
       "id": "P0",
@@ -759,10 +759,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-06T15:25:17.430Z"
+      "created": "2026-10-06T15:25:17.430Z",
+      "started": "2026-10-07T07:34:16.901Z"
     },
     {
       "id": "P1-014",
@@ -791,7 +792,8 @@
         "From P1-008 verifier: on 390 px title the menu panel covers the rat's body (anchor keyart higher or shorten panel on narrow screens); lighten the rebind-capture dim (ui_rebind_capture lightcheck borderline 0.085); hide the ?debug=1 input overlay in player-view shots (it overlaps the Build line on mobile).",
         "From P1-012: subtitle box covers the lower middle while Ginko talks, partly hiding the rat (raise camera framing or move or shrink the box during dialogue); consider a HUD climb hint for the ladder if playtests show players miss it; sleeping pup collider feel.",
         "From P1-023: AudioBus loops ignore a changed gain on repeated start, so the flood trickle cannot ramp up as water rises (add a gain update event); playtest the ~14 degree view tilt during dialogue; flood overlay is fairly bright from the close side camera.",
-        "From P1-023 verifier: flooded trench is very bright from the close side camera (white-hot zigzag highlights): cap emissive or foam intensity at close range in src/world/regions/den/floodFx.ts. At spawn the nest hides much of the rat's body (M01_start)."
+        "From P1-023 verifier: flooded trench is very bright from the close side camera (white-hot zigzag highlights): cap emissive or foam intensity at close range in src/world/regions/den/floodFx.ts. At spawn the nest hides much of the rat's body (M01_start).",
+        "From P1-020 verifier: title art at mid widths: at 800x600 the panel covers half the rat, at 640x480 the stacked layout hides it, at 1000x700 slightly cropped (src/ui/styles.css .menu-art); add a viewport scenario for 800x600. From P1-021 verifier: makisu painted slats run perpendicular to the modelled slats (rotate UVs on that prop)."
       ],
       "created": "2026-10-06T16:07:07.263Z"
     },
@@ -826,11 +828,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T17:19:04.788Z",
-      "started": "2026-10-07T07:01:22.010Z"
+      "started": "2026-10-07T07:01:22.010Z",
+      "done": "2026-10-07T07:34:02.622Z",
+      "summary": "Burlap strip lit by its own weave (emissiveMap), no flat tint. Verifier: weave visible at the named camera, strip stands out from the shelf.",
+      "commit": "1212a47"
     },
     {
       "id": "P1-017",
@@ -924,11 +929,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T21:40:27.063Z",
-      "started": "2026-10-07T07:01:22.086Z"
+      "started": "2026-10-07T07:01:22.086Z",
+      "done": "2026-10-07T07:34:02.680Z",
+      "summary": "tex_stone_shrine tile 2.0 m (slabs 40 to 60 cm), title art placed so the rat is fully visible at desktop and phone, decal brightness knob for rust streak and footprint. Verifier: bench and title shots read, test cap change legit, den unaffected.",
+      "commit": "1212a47"
     },
     {
       "id": "P1-021",
@@ -942,11 +950,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T21:54:40.886Z",
-      "started": "2026-10-07T07:01:22.161Z"
+      "started": "2026-10-07T07:01:22.161Z",
+      "done": "2026-10-07T07:34:02.736Z",
+      "summary": "Dock planks tile 1.2 m (15 cm planks), bamboo 0.28 m (1 cm slats matching makisu). Verifier: widths match; dock image itself repeats a plank row (sent for redo).",
+      "commit": "1212a47"
     },
     {
       "id": "P1-022",

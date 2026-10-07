@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { textureMemory } from './textureMemory';
 
 /**
  * Debug API contract from harness/design/VERIFY.md. Exposed only when the URL has ?debug=1.
@@ -97,6 +98,14 @@ export interface PerfResult {
   drawCalls: number;
   triangles: number;
   textures: number;
+  /** Estimated resident texture MB incl. render targets (src/debug/textureMemory.ts); -1 if the probe is off. */
+  textureMB: number;
+  /** Live GL texture objects with storage. */
+  glTextures: number;
+  /** Renderbuffer MB (depth, multisample), not in textureMB. */
+  renderbufferMB: number;
+  /** Five biggest textures, `MB WxH`. */
+  textureTop: string[];
 }
 
 export interface NezumiApi {
@@ -223,12 +232,17 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
             const sorted = [...samples].sort((a, b) => a - b);
             const avg = samples.reduce((a, b) => a + b, 0) / Math.max(1, samples.length);
             const info = host.renderer.info;
+            const mem = textureMemory();
             resolve({
               avgFps: 1000 / Math.max(0.001, avg),
               p95FrameMs: sorted[Math.floor(sorted.length * 0.95)] ?? avg,
               drawCalls: info.render.calls,
               triangles: info.render.triangles,
               textures: info.memory.textures,
+              textureMB: mem.textureMB,
+              glTextures: mem.glTextures,
+              renderbufferMB: mem.renderbufferMB,
+              textureTop: mem.top,
             });
           };
           requestAnimationFrame(tick);
