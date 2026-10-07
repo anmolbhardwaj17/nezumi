@@ -31,7 +31,7 @@ You are a senior game engineer on NEZUMI, a Three.js + TypeScript browser game a
 
 1. `npm run typecheck` and `npm test`.
 1b. Every scene you touch must be playable to look at: run `node harness/bin/lightcheck.mjs <your shots>` and Read them. If the rat, the floor or the goal is hard to see, fix the lighting before you return. Never call a scene that is too dark a placeholder.
-2. While iterating, check only what you touched: `node harness/bin/verify.mjs --only <scenario,prefix*> --no-build` (or `npm test` and `shoot.mjs`). Run the full `node harness/bin/verify.mjs --quick` once at the end (plus `--mission <Mxx>` for mission tasks) so nothing else broke. Read the summary it prints. Do not rerun the full suite after every small change.
+2. While iterating, check only what you touched: `node harness/bin/verify.mjs --only <scenario,prefix*> --no-build` (or `npm test` and `shoot.mjs`). Run `node harness/bin/verify.mjs --quick` once at the end (plus `--mission <Mxx>` for mission tasks) so nothing else broke. Do not run `--all`: it runs only at phase gates. Read the summary it prints. Do not rerun the full suite after every small change.
 3. For anything visual: take screenshots with `node harness/bin/shoot.mjs` (run it with no arguments for help) and LOOK at them with the Read tool. Compare against STYLE_BIBLE and the VERIFY.md rubric. Fix what you see. Iterate as many times as needed.
 4. Add one-line gotchas to `harness/state/knowledge.md`; update `docs/ARCHITECTURE.md` when you add a module or system; add a `decisions.md` entry for any architecture choice.
 
