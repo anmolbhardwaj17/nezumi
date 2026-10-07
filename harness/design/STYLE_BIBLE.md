@@ -65,7 +65,7 @@ Night is moody, never unplayable. The rat, the floor around it and the next obje
 
 ## Characters
 
-- Rats: low-poly, chunky head, big round ears, beady glossy eyes, long segmented tail with verlet physics, visible whiskers (line geometry). Fur by vertex color + a subtle fur-noise texture. Each named rat has a silhouette feature (Tetsu: torn ear + haori, Ginko: silver + earring, Gonzo: huge + gold tooth, Kobu: tiny + bandage).
+- Rats (updated 2026-10-07, Anmol: the rat felt too geometric): soft, rounded, organic forms with smooth shading, never faceted. Enough geometry for smooth curves (no visible polygon edges on the body, head, ears or tail at the play camera), smooth normals, gentle fur shading. Stylized, not realistic: chunky head, big round ears, beady glossy eyes, long segmented tail with verlet physics, visible whiskers (line geometry). Fur by vertex color + a subtle fur-noise texture. Each named rat has a silhouette feature (Tetsu: torn ear + haori, Ginko: silver + earring, Gonzo: huge + gold tooth, Kobu: tiny + bandage).
 - Shiro: white, bobbed tail, larger than everything, smooth graceful movement, eyes glow faintly in the dark (emissive, subtle).
 - Humans: simple low-poly, mostly legs and feet (shoes are detailed: police shoes polished, cook's rubber clogs, exterminator boots with covers).
 - Cosmetics are visible geometry on sockets: eyes (sunglasses), neck (chain, scarf), mouth (cigarette, toothpick), head (fedora, bandana), body (haori, vest).
