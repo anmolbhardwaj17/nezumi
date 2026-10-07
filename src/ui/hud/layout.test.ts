@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, noiseRingPx, projectToScreen } from './layout';
+import { arcDash, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, noiseRingPx, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -102,5 +102,53 @@ describe('marker versus HUD panels', () => {
   });
   it('no panels means fully shown', () => {
     expect(markerOpacity(markerRect(10, 10, true), [])).toBe(1);
+  });
+});
+
+describe('edge marker slides along the border (P2-012, from the P2-002 verifier)', () => {
+  const W = 1280;
+  const H = 720;
+  const M = 44;
+  const tracker: Rect = { x0: 18, y0: 18, x1: 400, y1: 110 };
+  const subtitles: Rect = { x0: 240, y0: 600, x1: 1040, y1: 700 };
+
+  it('a clear marker stays where it is', () => {
+    const r = slideAlongBorder({ x: 900, y: M }, [tracker, subtitles], W, H, M);
+    expect(r).toEqual({ x: 900, y: M, moved: false });
+  });
+
+  it('a marker over the objective panel slides to the nearest free spot on the border instead of vanishing', () => {
+    const at = { x: 200, y: M };
+    expect(markerOpacity(markerRect(at.x, at.y, true), [tracker, subtitles])).toBe(0);
+    const r = slideAlongBorder(at, [tracker, subtitles], W, H, M);
+    expect(r).not.toBeNull();
+    expect(r?.moved).toBe(true);
+    // on the border, clear of both panels
+    const p = r as { x: number; y: number };
+    expect(p.y === M || p.y === H - M || p.x === M || p.x === W - M).toBe(true);
+    expect(markerOpacity(markerRect(p.x, p.y, true), [tracker, subtitles])).toBe(1);
+    // and nearest: no free spot on the way is skipped (the move is less than half the border)
+    expect(Math.hypot(p.x - at.x, p.y - at.y)).toBeLessThan(700);
+  });
+
+  it('a marker at the bottom slides sideways along the subtitle box edge', () => {
+    const r = slideAlongBorder({ x: 640, y: H - M }, [subtitles], W, H, M);
+    expect(r?.moved).toBe(true);
+    expect(markerOpacity(markerRect(r!.x, r!.y, true), [subtitles])).toBe(1);
+  });
+
+  it('returns null only when panels cover the whole border', () => {
+    const wall: Rect = { x0: -10, y0: -10, x1: W + 10, y1: H + 10 };
+    expect(slideAlongBorder({ x: 640, y: M }, [wall], W, H, M)).toBeNull();
+  });
+
+  it('border parameter and point are inverse', () => {
+    for (const p of [{ x: 300, y: M }, { x: W - M, y: 300 }, { x: 700, y: H - M }, { x: M, y: 200 }]) {
+      const s = borderParam(p.x, p.y, W, H, M);
+      const q = borderPoint(s, W, H, M);
+      expect(q.x).toBeCloseTo(p.x, 5);
+      expect(q.y).toBeCloseTo(p.y, 5);
+    }
+    expect(borderLength(W, H, M)).toBe(2 * (W - 2 * M + H - 2 * M));
   });
 });

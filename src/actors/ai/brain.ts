@@ -10,11 +10,12 @@ import { THRESHOLDS } from './tuning';
  *   suspicious  stops and turns toward the stimulus while the meter is between 0.3 and 0.6
  *   investigate walks to the last known position or noise point, then looks around for 3 s
  *   return      walks back to the route (or home), then resumes
- *   alert       meter full: stops and faces the rat (chase, stomp and search arrive with P2-012)
+ *   alert       meter full: runs after the rat (the actor turns that into a chase, a telegraphed stomp and a grab, `combat.ts`)
+ *   search      lost the rat: walks to the 2 or 3 spots nearest the last known position (hide spots, corners) and looks around at each
  */
-export type AiState = 'idle' | 'patrol' | 'suspicious' | 'investigate' | 'alert' | 'return';
+export type AiState = 'idle' | 'patrol' | 'suspicious' | 'investigate' | 'alert' | 'search' | 'return';
 
-export const AI_STATES: readonly AiState[] = ['idle', 'patrol', 'suspicious', 'investigate', 'alert', 'return'];
+export const AI_STATES: readonly AiState[] = ['idle', 'patrol', 'suspicious', 'investigate', 'alert', 'search', 'return'];
 
 /** One stop on a patrol route (world position, feet height). */
 export interface RoutePoint {
@@ -44,6 +45,16 @@ export const BRAIN = {
   suspiciousMin: 0.8,
   /** A new stimulus farther than this from the investigation target retargets it (m). */
   retarget: 0.5,
+  /** A chasing guard re-aims at the rat when it moved more than this from his goal (m). */
+  chaseRetarget: 0.3,
+  /** An alert guard that has not registered the rat for this long, and stands at the spot he last saw it, has lost it and starts searching (s). */
+  loseAfter: 1.2,
+  /** ... or has not registered it for this long wherever he is (a rat that vanished far from him), so he never chases a ghost forever (s). */
+  loseMax: 4,
+  /** Look around at each search spot (s). */
+  searchDwell: 2,
+  /** A search never lasts longer than this (s): about 10. */
+  searchMax: 10,
 } as const;
 
 /** What the actor tells the brain each step. */
@@ -58,6 +69,10 @@ export interface BrainSense {
   pos: Vec3Tuple;
   /** The guard has reached the current goal (the end of its navmesh path). */
   arrived: boolean;
+  /** Seconds since the rat was last registered (the meter's `unseenFor`). Missing counts as 0. */
+  unseenFor?: number;
+  /** Where to search once the rat is lost: asked once, when the search starts (hide spots and corners near the last known point, reachable only). */
+  searchSpots?: () => Vec3Tuple[];
 }
 
 export interface Transition {
@@ -75,6 +90,10 @@ export interface BrainCommand {
   face: number | null;
   /** The head sweeps left and right (waiting at a route point, the end of an investigation). */
   lookAround: boolean;
+  /** Alert: run at the rat (the goal follows its last known position). */
+  chase: boolean;
+  /** The spot being searched (a noise point once he stands on it, a search spot), or null. A hidden rat within reach of it is found. */
+  searchAt: Vec3Tuple | null;
   goalSerial: number;
 }
 
@@ -91,17 +110,30 @@ export class Brain {
   private waited: number | null = null;
   /** Seconds of look around left to do at the end of an investigation; null while walking there. */
   private lookT: number | null = null;
+  /** Search: the spots, the one being walked to, seconds left to look around there (null while walking), seconds searched, all visited. */
+  private spots: Vec3Tuple[] = [];
+  private spotIdx = 0;
+  private dwell: number | null = null;
+  private searchT = 0;
+  private searchDone = false;
   readonly command: BrainCommand;
   private serial = 0;
 
   constructor(readonly cfg: BrainConfig) {
     this.state = cfg.route.length > 0 ? 'patrol' : 'idle';
-    this.command = { state: this.state, goal: null, face: null, lookAround: false, goalSerial: 0 };
+    this.command = { state: this.state, goal: null, face: null, lookAround: false, chase: false, searchAt: null, goalSerial: 0 };
     this.enter(this.state, null, null);
   }
 
   private get point(): RoutePoint | undefined {
     return this.cfg.route[this.wp];
+  }
+
+  /** Back to work after a catch nobody acted on (a region without a mission, a test): walks back to the route, calm. */
+  standDown(): void {
+    this.state = 'return';
+    this.stateTime = 0;
+    this.enter('return', null, 'alert');
   }
 
   /** Advances the brain. Returns the transition that happened this step (at most one), if any. */
@@ -149,9 +181,16 @@ export class Brain {
         if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: 'searched' };
         return null;
       }
-      case 'alert':
-        if (s.meter < THRESHOLDS.investigating) return { to: 'investigate', reason: 'lost' };
+      case 'alert': {
+        const u = s.unseenFor ?? 0;
+        if ((u >= BRAIN.loseAfter && s.arrived) || u >= BRAIN.loseMax) return { to: 'search', reason: 'lost' };
         return null;
+      }
+      case 'search': {
+        if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
+        if (this.searchDone || this.searchT >= BRAIN.searchMax) return { to: 'return', reason: 'searched' };
+        return null;
+      }
     }
   }
 
@@ -161,6 +200,8 @@ export class Brain {
     c.state = state;
     c.lookAround = false;
     c.face = null;
+    c.chase = false;
+    c.searchAt = null;
     this.waited = null;
     this.lookT = null;
     switch (state) {
@@ -191,9 +232,22 @@ export class Brain {
         this.setGoal(this.target);
         break;
       case 'alert':
-        this.setGoal(null);
-        c.face = s?.lastKnown ? bearing(s.pos, s.lastKnown) : null;
+        // Run at the rat: the goal is where it was last seen (it follows the rat while he sees it).
+        c.chase = true;
+        this.target = s?.lastKnown ?? s?.pos ?? this.target;
+        this.setGoal(this.target);
         break;
+      case 'search': {
+        const spots = s?.searchSpots?.() ?? [];
+        this.spots = spots.length > 0 ? spots : s?.lastKnown ? [s.lastKnown] : [];
+        this.spotIdx = 0;
+        this.dwell = null;
+        this.searchT = 0;
+        this.searchDone = this.spots.length === 0;
+        c.searchAt = this.spots[0] ?? null;
+        this.setGoal(this.spots[0] ?? null);
+        break;
+      }
     }
   }
 
@@ -234,6 +288,7 @@ export class Brain {
           this.target = s.lastKnown;
           this.lookT = null;
           c.lookAround = false;
+          c.searchAt = null;
           this.setGoal(this.target);
           // `arrived` still describes the old goal: wait for the actor to replan before reading it.
           break;
@@ -244,15 +299,50 @@ export class Brain {
             c.goal = null;
             c.lookAround = true;
             c.face = this.target ? bearing(s.pos, this.target) : null;
+            // He searches the spot he came to: a rat within reach of it (hidden or just keeping still) is found.
+            c.searchAt = this.target;
           }
         } else {
           this.lookT -= dt;
         }
         break;
       }
-      case 'alert':
+      case 'alert': {
+        // Keep running at the rat while he sees it; once it is out of sight he goes to where it was.
+        if (s.lastKnown && this.target && dist2(s.lastKnown, this.target) > BRAIN.chaseRetarget) {
+          this.target = s.lastKnown;
+          this.setGoal(this.target);
+        }
+        // Standing on the spot (or in front of an unreachable rat): face where it was.
         if (s.lastKnown) c.face = bearing(s.pos, s.lastKnown);
         break;
+      }
+      case 'search': {
+        this.searchT += dt;
+        if (this.dwell === null) {
+          if (s.arrived) {
+            this.dwell = BRAIN.searchDwell;
+            c.goal = null;
+            c.lookAround = true;
+            const spot = this.spots[this.spotIdx];
+            c.face = spot ? bearing(s.pos, spot) : null;
+          }
+        } else {
+          this.dwell -= dt;
+          if (this.dwell <= 0) {
+            this.spotIdx++;
+            this.dwell = null;
+            c.lookAround = false;
+            const next = this.spots[this.spotIdx];
+            if (next) {
+              c.searchAt = next;
+              this.setGoal(next);
+              // `arrived` still describes the old goal: the actor replans before it is read again.
+            } else this.searchDone = true;
+          }
+        }
+        break;
+      }
     }
   }
 

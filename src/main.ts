@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';
 import { DialogueSystem } from './narrative/dialogueSystem';
+import { BarkSystem } from './narrative/barks';
+import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
@@ -69,6 +71,9 @@ async function boot(): Promise<void> {
     if (p) audio.setListener(p);
   });
   const dialogue = new DialogueSystem(game.bus, audio, createSubtitleBox(uiRoot, (speaker) => assets.getImageUrl(`portrait_${speaker}`)));
+  // AI barks on state changes (CH1_bark_<archetype>_<state>, built in fallback), played only when no other dialogue is up.
+  const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue));
+  game.addSystem(() => barks.step());
   window.addEventListener('resize', () => {
     render.setSize(window.innerWidth, window.innerHeight);
     world.resize(window.innerWidth, window.innerHeight);
@@ -121,6 +126,7 @@ async function boot(): Promise<void> {
     camera: () => world.camera,
     player: () => regions.playerSnapshot() ?? null,
     lightLevel: () => regions.playerLight(),
+    ais: () => regions.aiInfo(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     bindings: () => input.getBindings(),
@@ -380,6 +386,17 @@ async function boot(): Promise<void> {
                 if (g && name !== undefined) g[name] = args['value'];
               });
               return settings.get();
+            }
+            case 'demoEyes': {
+              // Debug: fake AIs around the rat (`{list: [{state, meter, dx, dz}]}`), or none to clear.
+              const list = args['list'];
+              const feet = regions.playerFeet() ?? [0, 0, 0];
+              hud.setDemoAis(
+                Array.isArray(list)
+                  ? list.map((a: { state?: string; meter?: number; dx?: number; dz?: number }, i: number) => ({ id: `demo${i}`, state: a.state ?? 'patrol', meter: a.meter ?? 0, pos: [feet[0] + (a.dx ?? 0), 0, feet[2] + (a.dz ?? 0)] as [number, number, number] }))
+                  : null,
+              );
+              return true;
             }
             case 'light':
               hud.setLight(args['v'] === null || args['v'] === undefined ? null : Number(args['v']));

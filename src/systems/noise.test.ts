@@ -27,6 +27,12 @@ describe('noise model', () => {
     expect(knockRadius(2)).toBeGreaterThan(knockRadius(0.5));
   });
 
+  it('a can falling onto a steel tray carries 5 to 6 m (a guard across the room hears it), a gentle bump on cloth stays small', () => {
+    expect(knockRadius(0.75, 'metal')).toBeGreaterThan(5);
+    expect(knockRadius(0.75, 'metal')).toBeLessThan(6);
+    expect(knockRadius(0.7, 'cloth')).toBeLessThan(knockRadius(0.75, 'metal') / 1.8);
+  });
+
   it('every surface has a step sound id and isSurface agrees', () => {
     for (const s of SURFACES) {
       expect(SURFACE_INFO[s].step).toMatch(/^sfx_rat_step_/);

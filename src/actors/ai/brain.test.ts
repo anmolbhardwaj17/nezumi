@@ -22,6 +22,8 @@ class Rig {
   lastKnown: Vec3Tuple | null = null;
   heard = false;
   arrived = false;
+  unseenFor = 0;
+  spots: Vec3Tuple[] = [[2, 0, 2], [-2, 0, 3], [4, 0, -3]];
   time = 0;
   readonly log: Transition[] = [];
   readonly states: AiState[] = [];
@@ -29,7 +31,7 @@ class Rig {
   constructor(readonly brain: Brain, private readonly speed = 1.1) {}
 
   step(dt = 0.1): void {
-    const sense: BrainSense = { meter: this.meter, lastKnown: this.lastKnown, heard: this.heard, pos: this.pos, arrived: this.arrived };
+    const sense: BrainSense = { meter: this.meter, lastKnown: this.lastKnown, heard: this.heard, pos: this.pos, arrived: this.arrived, unseenFor: this.unseenFor, searchSpots: () => this.spots.map((p) => [...p] as Vec3Tuple) };
     const t = this.brain.tick(dt, sense);
     if (t) this.log.push(t);
     const c = this.brain.command;
@@ -153,12 +155,20 @@ describe('Brain meter thresholds', () => {
     r.meter = 1;
     r.step();
     expect(r.brain.state).toBe('alert');
-    expect(r.brain.command.goal).toBeNull();
-    // The meter decays: he goes and looks where he last saw it.
+    // Alert runs at the rat: the goal is where it was last known and chase is on.
+    expect(r.brain.command.goal).toEqual([3, 0, 3]);
+    expect(r.brain.command.chase).toBe(true);
+    // Out of sight for long enough: he has lost it and searches.
     r.meter = 0.5;
+    r.unseenFor = BRAIN.loseAfter + 1;
+    r.step();
+    // Not yet: he has not got to the place he last saw it (and has not run out of patience).
+    expect(r.brain.state).toBe('alert');
+    r.until(() => r.arrived);
     r.step();
     expect(r.log.map((t) => t.reason)).toEqual(['heard', 'spotted', 'lost']);
-    expect(r.brain.state).toBe('investigate');
+    expect(r.brain.state).toBe('search');
+    expect(r.brain.command.chase).toBe(false);
   });
 
   it('a new stimulus elsewhere retargets an investigation and restarts the look around', () => {
@@ -174,6 +184,108 @@ describe('Brain meter thresholds', () => {
     expect(r.brain.command.lookAround).toBe(false);
     r.until(() => r.brain.command.lookAround);
     expect(dist(r.pos, [-2, 0, 3])).toBeLessThan(0.1);
+  });
+});
+
+describe('Brain alert, search and return', () => {
+  const alerted = (): Rig => {
+    const r = new Rig(new Brain(cfg()));
+    r.lastKnown = [3, 0, 3];
+    r.meter = 1;
+    r.step();
+    return r;
+  };
+
+  it('a chasing guard re-aims when the rat moves more than 0.3 m, not for smaller moves', () => {
+    const r = alerted();
+    const serial = r.brain.command.goalSerial;
+    r.lastKnown = [3.1, 0, 3];
+    r.step();
+    expect(r.brain.command.goalSerial).toBe(serial);
+    r.lastKnown = [3.5, 0, 3.4];
+    r.step();
+    expect(r.brain.command.goalSerial).not.toBe(serial);
+    expect(r.brain.command.goal).toEqual([3.5, 0, 3.4]);
+  });
+
+  it('losing the rat starts a search of the offered spots in order, looking around at each, then returns to patrol', () => {
+    const r = alerted();
+    r.unseenFor = BRAIN.loseMax;
+    r.meter = 0.7;
+    r.step();
+    expect(r.brain.state).toBe('search');
+    expect(r.brain.command.goal).toEqual([2, 0, 2]);
+    expect(r.brain.command.searchAt).toEqual([2, 0, 2]);
+    const visited: Vec3Tuple[] = [];
+    let lastLook = false;
+    r.until(() => {
+      const c = r.brain.command;
+      if (c.lookAround && !lastLook && r.brain.state === 'search' && c.searchAt) visited.push([...c.searchAt] as Vec3Tuple);
+      lastLook = c.lookAround;
+      return r.brain.state !== 'search';
+    }, 40);
+    // Two spots are far apart; the search stops at the 10 s limit at the latest, or when all three are done.
+    expect(visited.length).toBeGreaterThanOrEqual(2);
+    expect(visited[0]).toEqual([2, 0, 2]);
+    expect(visited[1]).toEqual([-2, 0, 3]);
+    expect(r.log.at(-1)).toEqual({ from: 'search', to: 'return', reason: 'searched' });
+    expect(r.time).toBeLessThanOrEqual(BRAIN.searchMax + 3);
+    r.meter = 0.05; // the guard calms the meter when he gives up (Guard.onTransition)
+    r.until(() => r.brain.state === 'patrol', 40);
+    expect(r.brain.state).toBe('patrol');
+  });
+
+  it('a search never runs past about 10 s', () => {
+    const r = alerted();
+    r.spots = [[2, 0, 2], [-3, 0, 5], [6, 0, -6], [10, 0, 10]];
+    r.unseenFor = BRAIN.loseMax;
+    r.meter = 0.5;
+    r.step();
+    const t0 = r.time;
+    r.until(() => r.brain.state !== 'search', 60);
+    expect(r.brain.state).toBe('return');
+    expect(r.time - t0).toBeLessThan(BRAIN.searchMax + 0.5);
+  });
+
+  it('seeing the rat again during a search is a new alert', () => {
+    const r = alerted();
+    r.unseenFor = BRAIN.loseMax;
+    r.meter = 0.6;
+    r.step();
+    r.run(2);
+    expect(r.brain.state).toBe('search');
+    r.unseenFor = 0;
+    r.meter = 1;
+    r.lastKnown = [1, 0, 1];
+    r.step();
+    expect(r.brain.state).toBe('alert');
+    expect(r.log.at(-1)).toEqual({ from: 'search', to: 'alert', reason: 'spotted' });
+  });
+
+  it('a guard that lost sight only gives up the chase at the spot he last saw it, or after 4 s wherever he is', () => {
+    const r = alerted();
+    r.meter = 0.9;
+    r.unseenFor = BRAIN.loseAfter + 0.1;
+    r.step();
+    expect(r.brain.state).toBe('alert');
+    r.unseenFor = BRAIN.loseMax - 0.1;
+    r.step();
+    expect(r.brain.state).toBe('alert');
+    r.unseenFor = BRAIN.loseMax;
+    r.step();
+    expect(r.brain.state).toBe('search');
+  });
+
+  it('a search with no spots to offer checks the last known position and ends', () => {
+    const r = alerted();
+    r.spots = [];
+    r.unseenFor = BRAIN.loseMax;
+    r.meter = 0.5;
+    r.step();
+    expect(r.brain.state).toBe('search');
+    expect(r.brain.command.goal).toEqual([3, 0, 3]);
+    r.until(() => r.brain.state !== 'search', 30);
+    expect(r.brain.state).toBe('return');
   });
 });
 

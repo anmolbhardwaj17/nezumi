@@ -2518,6 +2518,169 @@
    "_note": "P2-011 input only: a squeak behind crate A brings the cook within 1 m in under 8 s, he looks around and returns to patrol; jumping onto the book and pushing the can off (knock) brings him to the can; shots stealth_lab_lure_heading, _lure_arrived, _can_arrived"
   },
   {
+   "name": "stealth_lab_alert",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_alert.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-012 input only, mission LAB: reach the crate (checkpoint cp_crate); walk in lamp A's pool (suspicious, eye shot), sprint at the cook (alert: eyes, colorblind eye, stinger event, barks CH1_bark_night_cook_suspicious and _alert); stand still: he runs up and winds the stomp up (foot shadow shot), the foot lands, the mission fails with reason caught; Retry from the results screen puts the rat back at the checkpoint with the cook calm. Shots hud_eyes_suspicious, hud_eyes_alert, hud_eyes_colorblind, stealth_lab_stomp_windup, stealth_lab_stomp_land, stealth_lab_caught"
+  },
+  {
+   "name": "stealth_lab_escape",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_escape.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-012 input only, mission LAB: wait at the squeeze slot until the cook is alert, squeeze into the closed pocket and keep still: the cook cannot follow (never crosses the partition), loses the rat (alert>search), searches 2 or 3 spots, gives up (search>return) and is back on patrol within 20 s of the alert. Shots stealth_lab_escape_gap, stealth_lab_search"
+  },
+  {
+   "name": "stealth_lab_dark_stomp",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_dark_stomp.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-012 SHOT script (stages the alert with the debug command aiAlert): the stomp foot shadow on the dark west wall strip, light under 0.25. Shot stealth_lab_stomp_dark"
+  },
+  {
+   "name": "stealth_lab_shots",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_shots.js",
+     "timeout": 100000
+    }
+   ],
+   "_note": "P2-012 SHOT script (places the camera): the cook unaware and fully in frame (stealth_lab_unaware), and walking toward a squeak (stealth_lab_lure_heading)"
+  },
+  {
+   "name": "hud_eyes",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/hud_eyes.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-012: debug.ui('demoEyes') puts four fake AIs around the rat (one per eye state) and a fifth too far away; checks the eye list, shapes and colours in the default and the colorblind set; shots hud_eyes_all, hud_eyes_all_colorblind"
+  },
+  {
    "name": "region_leak_lab",
    "steps": [
     {

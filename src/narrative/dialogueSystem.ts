@@ -76,7 +76,7 @@ export class DialogueSystem {
     const token = ++this.lineToken;
     if (this.subtitles) this.sink.show(line, index, total);
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
-    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total });
+    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id });
     if (!line.voice) return;
     const v = this.audio.voice(line.voice);
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));

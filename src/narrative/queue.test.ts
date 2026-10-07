@@ -45,7 +45,7 @@ describe('DialogueQueue', () => {
     expect(q.waiting).toEqual(['new']);
   });
 
-  it('barks wait for a quiet stage', async () => {
+  it('a bark is dropped while a story line plays or waits, and plays on a quiet stage', async () => {
     const p = fake();
     const q = new DialogueQueue(p);
     q.say('story', 1);
@@ -57,6 +57,30 @@ describe('DialogueQueue', () => {
     expect(q.bark('mumble')).toBe(true);
     q.step();
     expect(p.log).toEqual(['story', 'mumble']);
+  });
+
+  it('a bark waits behind nothing: a newer bark replaces a waiting one and cuts the one on screen', async () => {
+    const p = fake();
+    const q = new DialogueQueue(p);
+    expect(q.bark('back_to_work')).toBe(true);
+    q.step();
+    expect(p.log).toEqual(['back_to_work']);
+    // The first bark is still on screen: the next state change speaks over it.
+    expect(q.bark('suspicious')).toBe(true);
+    expect(q.bark('alert')).toBe(true);
+    expect(q.waiting).toEqual(['alert']);
+    q.step();
+    expect(p.log).toEqual(['back_to_work', 'alert']);
+    // The cut bark finishing later must not free the stage for a story line that is not ours.
+    p.ends.shift()?.();
+    await flush();
+    q.say('story', 1);
+    q.step();
+    expect(p.log).toEqual(['back_to_work', 'alert']);
+    p.ends.shift()?.();
+    await flush();
+    q.step();
+    expect(p.log.at(-1)).toBe('story');
   });
 
   it('does not queue the same id twice while it waits', () => {

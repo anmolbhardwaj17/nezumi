@@ -13,8 +13,9 @@ import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld } from '../systems/props';
 import { GuardSystem } from '../actors/ai/guards';
-import type { PlayerView } from '../actors/ai/guard';
+import type { GuardInfo, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
+import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { hideSpotAt } from '../systems/hide';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
@@ -300,11 +301,17 @@ export class RegionRuntime {
       if (!a) return null;
       return 'pos' in a ? { pos: [a.pos.x, a.pos.y, a.pos.z], yaw: a.yaw } : { pos: [a.x, a.y, a.z], yaw: 0 };
     };
+    // Where a guard looks after losing the rat: the region's hide spots and the corners of its floor.
+    const spots: SearchCandidate[] = (built.hideSpots ?? []).map((h) => ({ pos: [h.pos[0], h.pos[1], h.pos[2]] as Vec3Tuple, kind: 'hide' as const, id: h.id }));
+    const floor = new THREE.Box3();
+    for (const m of built.navSources ?? []) if (m.userData['nav'] === 'floor') floor.expandByObject(m);
+    if (!floor.isEmpty()) spots.push(...cornersOf([floor.min.x, built.groundY ?? 0, floor.min.z], [floor.max.x, built.groundY ?? 0, floor.max.z]));
     const guards = new GuardSystem(this.game.bus, physics, this.nav, scene, anchor, {
       player: () => this.playerView(built),
       light: () => this.lightSampler.level,
       occluded: this.occluder(),
       masking: () => built.masking ?? [],
+      searchSpots: () => spots,
     });
     this.guards = guards;
     for (const spec of built.actors ?? []) {
@@ -363,6 +370,11 @@ export class RegionRuntime {
   /** The player's light at the last 10 Hz sample (0 dark to 1 lit), or null in a region without a player. */
   playerLight(): number | null {
     return this.player ? this.lightSampler.level : null;
+  }
+
+  /** Read only snapshot of the AI humans of this region (the HUD eyes, the debug API). */
+  aiInfo(): GuardInfo[] {
+    return this.guards?.info() ?? [];
   }
 
   /** Registers a moving or later light (a flashlight). Returns the remover; the registry is cleared on the next region load. */
@@ -540,6 +552,14 @@ export class RegionRuntime {
     if (cmd === 'memory') return this.memory();
     // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
+    // Staging for review shots only (never whitelisted for the autopilot): the guard `id` spots the rat now, as if it had been seen.
+    if (cmd === 'aiAlert') {
+      const g = this.guards?.get(typeof a['id'] === 'string' ? a['id'] : 'cook');
+      const p = this.player?.snapshot().pos;
+      if (!g || !p) return false;
+      g.forceAlert(p);
+      return true;
+    }
     if (cmd === 'navInfo') return this.nav ? { present: true, ...this.nav.info, cacheKey: this.navCache?.key ?? null, debugDraw: this.navHelper !== null } : { present: false };
     if (cmd === 'navPath') {
       // Read only: the human navmesh path between two points (corner points), its length and whether the end could be reached.

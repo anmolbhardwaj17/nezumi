@@ -4,6 +4,7 @@ import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { LightRegistry, RAY_MARGIN, lightLevel } from '../../systems/light';
+import { knockRadius } from '../../systems/noise';
 import { collectRegionLights } from '../../systems/lightSources';
 import { HumanNav, buildHumanNav, navInputFromRegion, type NavInput } from '../../world/nav/navmesh';
 import { initNav } from '../../world/nav/recast';
@@ -13,6 +14,7 @@ import { GuardSystem } from './guards';
 import type { PlayerView } from './guard';
 import type { AiState } from './brain';
 import type { Movement } from './tuning';
+import { cornersOf, type SearchCandidate } from './search';
 
 const AMBIENT = 0.195; // indoor night (ambientFromLook of the lab look)
 const DT = 1 / 60;
@@ -23,7 +25,7 @@ interface Sim {
   nav: HumanNav;
   bus: EventBus<GameEvents>;
   guards: GuardSystem;
-  rat: { pos: Vec3Tuple; movement: Movement; scale: number; present: boolean };
+  rat: { pos: Vec3Tuple; movement: Movement; scale: number; present: boolean; hidden: boolean };
   events: Array<{ type: string; data: unknown }>;
   time: number;
   /** Steps the world for `seconds`; `each` runs every step (move the rat there). */
@@ -52,7 +54,7 @@ async function makeSim(): Promise<Sim> {
     if (d < 1e-4) return false;
     return physics.raycastWorld({ x: from[0], y: from[1], z: from[2] }, { x: (to[0] - from[0]) / d, y: (to[1] - from[1]) / d, z: (to[2] - from[2]) / d }, d - RAY_MARGIN, false) !== null;
   };
-  const rat: Sim['rat'] = { pos: [-2.5, 0, -2.5], movement: 'sneak', scale: 1, present: true };
+  const rat: Sim['rat'] = { pos: [-2.5, 0, -2.5], movement: 'sneak', scale: 1, present: true, hidden: false };
   const light = (): number => lightLevel(rat.pos, lights.sources, AMBIENT, occluded);
   const anchor = (name: string): { pos: Vec3Tuple; yaw: number } | null => {
     const a = built.anchors[name];
@@ -60,8 +62,12 @@ async function makeSim(): Promise<Sim> {
     return 'pos' in a ? { pos: [a.pos.x, a.pos.y, a.pos.z], yaw: a.yaw } : { pos: [a.x, a.y, a.z], yaw: 0 };
   };
   const scene = { add: () => undefined } as unknown as THREE.Object3D;
-  const view = (): PlayerView | null => (rat.present ? { pos: rat.pos, movement: rat.movement, scale: rat.scale, hidden: false } : null);
-  const guards = new GuardSystem(bus, physics, nav, scene, anchor, { player: view, light, occluded, masking: () => [] });
+  const view = (): PlayerView | null => (rat.present ? { pos: rat.pos, movement: rat.movement, scale: rat.scale, hidden: rat.hidden } : null);
+  const searchSpots = (): SearchCandidate[] => {
+    const spots: SearchCandidate[] = (built.hideSpots ?? []).map((h) => ({ pos: [h.pos[0], h.pos[1], h.pos[2]] as Vec3Tuple, kind: 'hide' as const, id: h.id }));
+    return [...spots, ...cornersOf([-3, 0, -3], [3, 0, 3])];
+  };
+  const guards = new GuardSystem(bus, physics, nav, scene, anchor, { player: view, light, occluded, masking: () => [], searchSpots });
   for (const spec of built.actors ?? []) {
     const r = guards.spawn(spec);
     if (!r.guard) throw new Error(`spawn failed: ${r.missing.join(',')}`);
@@ -234,7 +240,7 @@ describe('Guard in the stealth lab', () => {
     s.run(0.2);
     expect(s.cook().state).toBe('patrol');
     const can: Vec3Tuple = [-1.16, 0.01, -1.95];
-    s.bus.emit('noise:emit', { kind: 'knock', pos: can, radius: 2.7, surface: 'metal', source: 'can' });
+    s.bus.emit('noise:emit', { kind: 'knock', pos: can, radius: knockRadius(0.75, 'metal'), surface: 'metal', source: 'can' });
     s.run(DT * 2);
     expect(s.cook().state).toBe('investigate');
     expect(s.until(() => dist(s.cook().pos, can) < 1, 8)).toBe(true);
@@ -281,12 +287,180 @@ describe('Guard in the stealth lab', () => {
     expect(s.guards.count).toBe(0);
   });
 
-  const states: AiState[] = ['idle', 'patrol', 'suspicious', 'investigate', 'alert', 'return'];
+  const states: AiState[] = ['idle', 'patrol', 'suspicious', 'investigate', 'alert', 'search', 'return'];
   it('info reports a known state and a cone', async () => {
     const s = await fresh();
     const i = s.cook();
     expect(states).toContain(i.state);
     expect(i.cone.range).toBe(8);
     expect(i.legs).toBeDefined();
+  });
+});
+
+describe('Guard in the stealth lab: alert, chase, stomp, search', () => {
+  let sim: Sim;
+  const fresh = async (): Promise<Sim> => {
+    sim?.dispose();
+    sim = await makeSim();
+    return sim;
+  };
+  afterAll(() => sim?.dispose());
+  const missionEvents = (s: Sim, type: string): Array<{ type: string; data?: { how?: string; by?: string } }> =>
+    s.events.filter((e) => e.type === 'mission:event' && (e.data as { type: string }).type === type).map((e) => e.data as { type: string; data?: { how?: string; by?: string } });
+
+  /** The cook at his north post (he starts there, facing west) and the rat sprinting in lamp A's pool 2 m from him until he is alert. */
+  const toAlert = (s: Sim, at: Vec3Tuple = [-0.5, 0, 1.9]): void => {
+    s.rat.present = true;
+    s.rat.pos = [...at];
+    s.rat.movement = 'sprint';
+    expect(s.until(() => s.cook().state === 'alert', 10)).toBe(true);
+  };
+
+  it('alert runs at the rat, stomps with a 0.6 s wind-up and a fixed spot, and a rat that stands still is caught', async () => {
+    const s = await fresh();
+    toAlert(s);
+    s.rat.movement = 'still';
+    const sfx = s.events.filter((e) => e.type === 'sfx:play' && (e.data as { id: string }).id === 'sfx_stinger_detected');
+    expect(sfx.length).toBe(1);
+    let windupAt = -1;
+    let spot: Vec3Tuple | null = null;
+    let maxSpeed = 0;
+    let last: Vec3Tuple = s.cook().pos;
+    expect(
+      s.until(() => s.cook().attack === 'windup', 8, () => {
+        const p = s.cook().pos;
+        maxSpeed = Math.max(maxSpeed, dist(p, last) / DT);
+        last = p;
+      }),
+    ).toBe(true);
+    windupAt = s.time;
+    spot = s.cook().stompSpot;
+    expect(spot).not.toBeNull();
+    // The foot lands 0.36 m ahead of him, and the rat stands inside the 0.18 m circle.
+    expect(dist(spot as Vec3Tuple, s.rat.pos)).toBeLessThan(0.18);
+    expect(maxSpeed).toBeGreaterThan(1.8);
+    expect(maxSpeed).toBeLessThan(2.3);
+    expect(s.until(() => missionEvents(s, 'caught').length > 0, 2)).toBe(true);
+    const contactAt = s.time;
+    expect(contactAt - windupAt).toBeGreaterThanOrEqual(0.58);
+    expect(contactAt - windupAt).toBeLessThan(0.7);
+    expect(missionEvents(s, 'caught')[0]?.data?.how).toBe('stomp');
+    expect(s.cook().caught).toBe(true);
+    expect(s.cook().stompSpot).toEqual(spot);
+  });
+
+  it('a catch nobody acts on (no mission): he holds the pose 2 s, stands down calm and walks back to patrol', async () => {
+    const s = await fresh();
+    toAlert(s);
+    s.rat.movement = 'still';
+    expect(s.until(() => s.cook().caught, 8)).toBe(true);
+    const t0 = s.time;
+    expect(s.until(() => !s.cook().caught, 4)).toBe(true);
+    expect(s.time - t0).toBeGreaterThanOrEqual(1.9);
+    expect(s.time - t0).toBeLessThan(2.2);
+    expect(s.cook().meter).toBeLessThan(0.05);
+    s.rat.present = false;
+    expect(s.until(() => s.cook().state === 'patrol', 30)).toBe(true);
+    expect(aiEvents(s).slice(-2)).toEqual(['alert>return:stood_down', 'return>patrol:resumed']);
+  });
+
+  it('a rat that keeps running is not caught by the stomp: it leaves the circle during the wind-up', async () => {
+    const s = await fresh();
+    toAlert(s);
+    // Keep running west along z = 1.9 at the sprint speed, away from him.
+    s.rat.movement = 'sprint';
+    s.run(1.5, () => {
+      s.rat.pos = [Math.max(-2.6, s.rat.pos[0] - 1.8 * DT), 0, s.rat.pos[2]];
+    });
+    expect(missionEvents(s, 'caught')).toHaveLength(0);
+    expect(s.cook().caught).toBe(false);
+  });
+
+  it('a grab: the rat right at his feet is caught after 0.45 s unless it steps away', async () => {
+    const s = await fresh();
+    toAlert(s);
+    s.rat.movement = 'still';
+    // Put the rat 0.2 m from him.
+    const c = s.cook().pos;
+    s.rat.pos = [c[0] - 0.2, 0, c[2]];
+    expect(s.until(() => s.cook().attack === 'grab' || missionEvents(s, 'caught').length > 0, 2)).toBe(true);
+    const t0 = s.time;
+    expect(s.until(() => missionEvents(s, 'caught').length > 0, 2, () => {
+      s.rat.pos = [s.cook().pos[0] - 0.2, 0, s.cook().pos[2]];
+    })).toBe(true);
+    expect(s.time - t0).toBeGreaterThanOrEqual(0.4);
+    expect(s.time - t0).toBeLessThan(0.6);
+    expect(missionEvents(s, 'caught')[0]?.data?.how).toBe('grab');
+  });
+
+  it('the cook cannot follow into the closed pocket: he loses the rat, searches, and is back on patrol within 20 s', async () => {
+    const s = await fresh();
+    toAlert(s);
+    // The rat slips through the slot into the pocket (the squeeze is the player's verb; here it just arrives) and keeps still.
+    s.rat.pos = [2.2, 0, -2.6];
+    s.rat.movement = 'still';
+    const t0 = s.time;
+    let minZ = 9;
+    expect(s.until(() => s.cook().state === 'search', 8, () => (minZ = Math.min(minZ, s.cook().pos[2])))).toBe(true);
+    expect(s.cook().searchSpots.length).toBeGreaterThanOrEqual(2);
+    expect(s.cook().searchSpots.length).toBeLessThanOrEqual(3);
+    expect(s.until(() => s.cook().state === 'patrol', 25, () => (minZ = Math.min(minZ, s.cook().pos[2])))).toBe(true);
+    expect(s.time - t0).toBeLessThan(20);
+    // He never got past the partition (z -2.0): he cannot follow.
+    expect(minZ).toBeGreaterThan(-2.0);
+    expect(s.cook().caught).toBe(false);
+    expect(aiEvents(s).filter((e) => e.includes('>search') || e.includes('search>'))).toEqual(['alert>search:lost', 'search>return:searched']);
+  });
+
+  it('a rat in the squeeze slot cannot be stomped or grabbed over the partition, even at point blank', async () => {
+    const s = await fresh();
+    toAlert(s);
+    // The rat in the slot (under the lintel, 6.5 cm high) and the cook standing on the other side of the partition, 0.3 m away.
+    s.rat.pos = [2.2, 0, -2.1];
+    s.rat.movement = 'still';
+    const g = s.guards.get('cook');
+    if (!g) throw new Error('no cook');
+    g.pos = [2.2, 0, -1.8];
+    let attacked = false;
+    s.run(3, () => {
+      s.rat.pos = [2.2, 0, -2.1];
+      if (s.cook().attack !== 'none') attacked = true;
+    });
+    expect(attacked).toBe(false);
+    expect(s.cook().caught).toBe(false);
+  });
+
+  it('a rat right where he arrives to investigate a noise is found, one a few meters away is not', async () => {
+    const near = await fresh();
+    near.rat.pos = [-1.85, 0, -1.6];
+    near.rat.movement = 'still';
+    near.run(0.5);
+    near.bus.emit('noise:emit', { kind: 'squeak', pos: [-1.85, 0, -1.6], radius: 5, lure: true, source: 'player' });
+    expect(near.until(() => near.cook().state === 'alert', 14)).toBe(true);
+    expect(aiEvents(near).some((e) => e.endsWith('>alert:spotted'))).toBe(true);
+    const far = await fresh();
+    far.rat.pos = [-2.5, 0, -2.5];
+    far.rat.movement = 'still';
+    far.run(0.5);
+    far.bus.emit('noise:emit', { kind: 'squeak', pos: [-1.85, 0, -1.6], radius: 5, lure: true, source: 'player' });
+    expect(far.until(() => far.cook().state === 'return', 14)).toBe(true);
+    far.run(10);
+    expect(aiEvents(far).some((e) => e.includes('>alert'))).toBe(false);
+  });
+
+  it('a guard in alert calls every other human within 6 m to investigate where the rat was, but not one farther away', async () => {
+    const s = await fresh();
+    s.guards.spawn({ id: 'near', archetype: 'officer', at: 'pool_a' });
+    s.guards.spawn({ id: 'far', archetype: 'sweeper', at: 'far_corner' });
+    const dFar = dist(s.guards.get('far')?.pos as Vec3Tuple, s.guards.get('cook')?.pos as Vec3Tuple);
+    expect(dFar).toBeGreaterThan(0);
+    toAlert(s, [-0.5, 0, 1.2]);
+    s.run(0.1);
+    const nearInfo = s.guards.info('near')[0];
+    expect(dist(s.guards.get('near')?.pos as Vec3Tuple, s.guards.get('cook')?.pos as Vec3Tuple)).toBeLessThan(6);
+    expect(nearInfo?.state).toBe('investigate');
+    const farG = s.guards.get('far');
+    const dCook = dist(farG?.pos as Vec3Tuple, s.guards.get('cook')?.pos as Vec3Tuple);
+    expect(s.guards.info('far')[0]?.state).toBe(dCook > 6 ? 'patrol' : 'investigate');
   });
 });

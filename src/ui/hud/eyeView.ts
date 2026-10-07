@@ -1,0 +1,89 @@
+import { el } from '../menu/dom';
+import { eyeColor, eyeShape, type EyeKind, type EyeShape } from './eyes';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string> = {}): SVGElementTagNameMap[K] => {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+
+/** Almond outline of an open eye in a 48 x 34 box (the burst shape adds room above it). */
+const ALMOND = 'M3 17 Q24 -2 45 17 Q24 36 3 17 Z';
+/** Lower half of the almond with a flat lid: the half open eye. */
+const HALF = 'M3 17 L45 17 Q24 36 3 17 Z';
+
+let uid = 0;
+
+export interface EyeWidget {
+  readonly root: HTMLElement;
+  /** Places the eye and sets what it shows. `fill` 0..1 is the detection meter. */
+  set(o: { x: number; y: number; angle: number; kind: EyeKind; fill: number; colorblind: boolean; shown: boolean }): void;
+  destroy(): void;
+}
+
+/**
+ * One detection eye: an almond outline filled from the bottom by the meter, in the state colour, with a pointer that
+ * leans toward the AI. Shape changes (half, bar, burst) apply in the colorblind set only.
+ */
+export function createEye(id: string): EyeWidget {
+  const root = el('div', 'hud-eye');
+  root.dataset['ai'] = id;
+  const pointer = el('span', 'hud-eye-pointer');
+  const key = `eye${++uid}`;
+  const s = svg('svg', { class: 'hud-eye-svg', viewBox: '-2 -9 52 48', width: '66', height: '61' });
+  const defs = svg('defs');
+  const clip = svg('clipPath', { id: key });
+  const clipPath = svg('path', { d: ALMOND });
+  clip.append(clipPath);
+  defs.append(clip);
+  const back = svg('path', { class: 'eye-back', d: ALMOND });
+  const fillRect = svg('rect', { class: 'eye-fill', x: '0', y: '34', width: '48', height: '0', 'clip-path': `url(#${key})` });
+  const outline = svg('path', { class: 'eye-line', d: ALMOND });
+  const iris = svg('circle', { class: 'eye-iris', cx: '24', cy: '17', r: '6.5' });
+  const pupil = svg('circle', { class: 'eye-pupil', cx: '24', cy: '17', r: '2.8' });
+  const lid = svg('path', { class: 'eye-lid', d: 'M3 17 L45 17' });
+  const bar = svg('rect', { class: 'eye-bar', x: '7', y: '31', width: '34', height: '4', rx: '1' });
+  const burst = svg('g', { class: 'eye-burst' });
+  for (const [x1, y1, x2, y2] of [[24, 0, 24, -8], [13, 3, 9, -4], [35, 3, 39, -4], [5, 9, -1, 4], [43, 9, 49, 4]] as const) burst.append(svg('line', { x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2) }));
+  s.append(defs, back, fillRect, outline, iris, pupil, lid, bar, burst);
+  root.append(pointer, s);
+
+  let shape: EyeShape | null = null;
+  const applyShape = (next: EyeShape): void => {
+    if (next === shape) return;
+    shape = next;
+    const half = next === 'half';
+    const d = half ? HALF : ALMOND;
+    for (const p of [clipPath, back, outline]) p.setAttribute('d', d);
+    lid.style.display = half ? '' : 'none';
+    iris.style.display = half ? 'none' : '';
+    pupil.style.display = half ? 'none' : '';
+    bar.style.display = next === 'bar' ? '' : 'none';
+    burst.style.display = next === 'burst' ? '' : 'none';
+    root.dataset['shape'] = next;
+  };
+  applyShape('open');
+
+  return {
+    root,
+    set(o) {
+      root.style.opacity = o.shown ? '1' : '0';
+      root.hidden = false;
+      root.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px)`;
+      root.dataset['kind'] = o.kind;
+      const color = eyeColor(o.kind, o.colorblind) ?? '#888';
+      root.style.setProperty('--eye', color);
+      applyShape(eyeShape(o.kind, o.colorblind));
+      const fill = Math.min(1, Math.max(0, o.fill));
+      // The fill rises over the almond (y 36 at the bottom, -2 at the top).
+      const hgt = 38 * fill;
+      fillRect.setAttribute('y', (36 - hgt).toFixed(1));
+      fillRect.setAttribute('height', hgt.toFixed(1));
+      pointer.style.transform = `rotate(${o.angle.toFixed(3)}rad) translateX(46px)`;
+    },
+    destroy() {
+      root.remove();
+    },
+  };
+}

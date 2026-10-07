@@ -26,7 +26,7 @@ export interface ArchetypeTuning {
 }
 
 export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
-  // The M01 kitchen guard: tired, looking at his work. Average everything, the reference the others scale from.
+  // The M01 kitchen guard: tired, looking at his work. Average everything, the reference the others scale from. (P2-012: the lamp pool climb to alert is slowed by ESCALATION, not by this rate.)
   night_cook: { eyeHeight: 1.55, visionHalfAngleDeg: 55, visionRange: 8, peripheralHalfAngleDeg: 100, peripheralRange: 3, fillRate: 1.6, lightFloor: 0.05, hearing: 1, decayPerSec: 0.18, decayDelay: 0.8 },
   // Patrol officer on foot: trained, narrower and longer cone than a cook, alert but slow to decay (keeps looking).
   officer: { eyeHeight: 1.6, visionHalfAngleDeg: 50, visionRange: 10, peripheralHalfAngleDeg: 95, peripheralRange: 3.5, fillRate: 1.9, lightFloor: 0.06, hearing: 1.1, decayPerSec: 0.16, decayDelay: 1.0 },
@@ -48,6 +48,21 @@ export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
 
 /** Meter thresholds (GAME.md): unaware, then suspicious, investigating, alert. */
 export const THRESHOLDS = { suspicious: 0.3, investigating: 0.6, alert: 1.0 } as const;
+
+/**
+ * Seeing a rat fills the meter at full speed up to suspicious, then more slowly: investigating (0.3 to 0.6) at 0.7 and the last
+ * stretch to alert (0.6 to 1) at 0.6. From the first suspicious to alert takes about 3.7 s in a lamp pool instead of 2.4 s,
+ * enough to read the HUD eye fill and still slip away, and the walk from unaware to suspicious is as quick as before (tuned with
+ * the HUD eyes, P2-012). Noises and barks add to the meter directly and are not slowed.
+ */
+export const ESCALATION: ReadonlyArray<{ below: number; speed: number }> = [
+  { below: THRESHOLDS.suspicious, speed: 1 },
+  { below: THRESHOLDS.investigating, speed: 0.7 },
+  { below: Infinity, speed: 0.6 },
+];
+
+/** Fraction of the sighting rate that applies at meter `value`. */
+export const escalationSpeed = (value: number): number => ESCALATION.find((e) => value < e.below)?.speed ?? 1;
 
 /** Visibility multiplier per way of moving: still < sneak < walk < sprint. */
 export const MOVE_MULT = { still: 0.12, sneak: 0.3, walk: 1, sprint: 1.8 } as const;

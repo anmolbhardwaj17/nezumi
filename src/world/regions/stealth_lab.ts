@@ -24,7 +24,8 @@ import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
  *                  can off its north edge (11.5 cm fall onto metal, a knock noise 1.4 times louder, heard by the cook at his south post)
  *   night_cook     patrols between cook_a and cook_b along the east side, looking around at each end
  *
- * Verification: scenarios stealth_lab_sight and stealth_lab_lure (harness/verify/scripts) drive the rat with `debug.input` only.
+ * Verification: scenarios stealth_lab_sight, stealth_lab_lure, stealth_lab_alert and stealth_lab_escape (harness/verify/scripts) drive the
+ * rat with `debug.input` only; the debug mission LAB (`missions/defs/LAB.ts`) runs on this region for the catch and Retry proof.
  */
 
 export const LAB = {

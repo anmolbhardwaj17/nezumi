@@ -30,6 +30,8 @@ export interface AccessSettings {
   lightning: boolean;
   /** The world-space objective marker. */
   objectiveMarker: boolean;
+  /** Detection eyes in the blue to orange set with a shape per state (open, half, bar, burst) instead of yellow, orange and red. */
+  colorblind: boolean;
 }
 
 export interface ControlSettings {
@@ -57,7 +59,7 @@ export const defaultSettings = (): Settings => ({
   camera: { sensitivity: 1, invertX: false, invertY: false },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, objectiveMarker: true },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, objectiveMarker: true, colorblind: false },
   controls: { toggleSneak: false },
 });
 
@@ -90,6 +92,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if ((SUBTITLE_SIZES as readonly unknown[]).includes(acc['subtitleSize'])) d.access.subtitleSize = acc['subtitleSize'] as SubtitleSize;
     if (typeof acc['lightning'] === 'boolean') d.access.lightning = acc['lightning'];
     if (typeof acc['objectiveMarker'] === 'boolean') d.access.objectiveMarker = acc['objectiveMarker'];
+    if (typeof acc['colorblind'] === 'boolean') d.access.colorblind = acc['colorblind'];
   }
   const ctl = rec((raw as { controls?: unknown }).controls);
   if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];

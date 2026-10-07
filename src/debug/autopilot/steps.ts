@@ -48,7 +48,7 @@ export const squeak = (): Step => ({ kind: 'squeak' });
 
 const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** The guard `id` is in one of these states (`patrol`, `suspicious`, `investigate`, `alert`, `return`, `idle`). False when there is no such guard. */
+/** The guard `id` is in one of these states (`patrol`, `suspicious`, `investigate`, `alert`, `search`, `return`, `idle`). False when there is no such guard. */
 export const guardState = (id: string, ...states: AiState[]): ((w: World) => boolean) => (w) => {
   const g = w.guard(id);
   return !!g && states.includes(g.state);

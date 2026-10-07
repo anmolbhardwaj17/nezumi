@@ -118,8 +118,6 @@ try {
     maxLight = Math.max(maxLight, l);
   };
   await goto(-2.5, 0, { sneak: true, tol: 0.12, watch });
-  await lookAtCook();
-  await shot('stealth_lab_unaware');
   await goto(-2.5, 2.5, { sneak: true, tol: 0.12, watch });
   note(`far corner reached: cook ${guard().state}, max meter ${maxMeter.toFixed(3)}, light ${minLight.toFixed(3)}..${maxLight.toFixed(3)}`);
   if (bad) return fail(`sneaking along the dark wall was noticed: ${bad}`);

@@ -23,6 +23,12 @@ const guardInfo = (over: Partial<GuardInfo> = {}): GuardInfo => ({
   age: 0,
   legs: 'idle',
   turn: 0,
+  attack: 'none',
+  attackT: 0,
+  stompSpot: null,
+  caught: false,
+  searchAt: null,
+  searchSpots: [],
   ...over,
 });
 

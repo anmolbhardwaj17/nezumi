@@ -5,7 +5,9 @@ import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { SaveStore } from '../../meta/save';
 import { el, iconImg } from '../menu/dom';
-import { arcDash, clampToEdge, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, noiseRingPx, projectToScreen, type Rect } from './layout';
+import { createEye, type EyeWidget } from './eyeView';
+import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
+import { arcDash, clampToEdge, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, noiseRingPx, projectToScreen, slideAlongBorder, type Rect } from './layout';
 import { hudChip, promptPill } from './parts';
 
 /** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
@@ -25,6 +27,8 @@ export interface HudSource {
   imageUrl(id: string): string | null;
   /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
   lightLevel?(): number | null;
+  /** The AI humans of the region (id, state, meter, position): one detection eye per one within 12 m. */
+  ais?(): readonly EyeSource[];
 }
 
 export interface HudPlayer {
@@ -54,6 +58,8 @@ export interface Hud {
   setDemo(d: DemoObjective | null): void;
   /** Overrides the light gem value 0..1 (debug `ui('light')`); null returns to the real light sample. */
   setLight(v: number | null): void;
+  /** Debug `ui('demoEyes')`: shows these AIs instead of the region's (a review shot of every eye state); null returns to the real ones. */
+  setDemoAis(list: EyeSource[] | null): void;
   /** Snapshot for `debug.ui('state')`. */
   describe(): Record<string, unknown>;
   destroy(): void;
@@ -131,7 +137,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const pips = [0, 1, 2, 3].map(() => gemPips.appendChild(el('i')));
   gem.append(gemShape, gemLabel, gemPips);
 
-  root.append(world, tracker, status, marker, prompt, gem);
+  const eyesLayer = el('div', 'hud-eyes');
+  root.append(world, eyesLayer, tracker, status, marker, prompt, gem);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -139,6 +146,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let active = false;
   let demo: DemoObjective | null = null;
   let lightOverride: number | null = null;
+  let demoAis: EyeSource[] | null = null;
   let gemStepNow = 1;
   let noiseLevel = 0;
   let noiseEmit: number | null = null;
@@ -149,6 +157,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let frame = 0;
   let panelRects: Rect[] | null = null;
   let markerFaded = false;
+  let markerSlid = false;
+  /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
+  const eyeWidgets = new Map<string, EyeWidget>();
+  let eyeState: Array<{ id: string; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number }> = [];
   /** Screen rectangles of the HUD panels the world marker must keep off: objective panel, status chips, subtitle box. */
   const hudPanelRects = (): Rect[] => {
     const out: Rect[] = [];
@@ -159,6 +171,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     };
     add(tracker);
     for (const c of Array.from(status.children)) add(c);
+    add(gem);
     add(document.querySelector('.subtitle-box'));
     return out;
   };
@@ -239,6 +252,35 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (buff) buffChip.append(hudChip(src.imageUrl('icon_buff'), `${itemName(buff.dish.replace(/^dish_/, ''))} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Buff' }));
   }
 
+  /** One eye per AI within 12 m, on an ellipse around the screen centre at the direction of that AI. */
+  function updateEyes(camera: THREE.Camera, feet: Vec3Tuple, w: number, h: number): void {
+    const cb = src.settings.access.colorblind;
+    const near = nearbyEyes(demoAis ?? src.ais?.() ?? [], feet);
+    const raw = near.map(({ ai }) => eyeAngle(projectToScreen(camera, [ai.pos[0], ai.pos[1] + 1.0, ai.pos[2]], w, h), w, h));
+    const angles = spreadAngles(raw);
+    const seen = new Set<string>();
+    eyeState = near.map(({ ai, dist }, i) => {
+      seen.add(ai.id);
+      let widget = eyeWidgets.get(ai.id);
+      if (!widget) {
+        widget = createEye(ai.id);
+        eyeWidgets.set(ai.id, widget);
+        eyesLayer.append(widget.root);
+      }
+      const kind = eyeKind(ai.state, ai.meter);
+      const angle = angles[i] ?? raw[i] ?? 0;
+      const at = ringPoint(angle, w, h);
+      const shown = kind !== 'unaware';
+      widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown });
+      return { id: ai.id, kind, fill: Number(ai.meter.toFixed(2)), state: ai.state, dist: Number(dist.toFixed(1)), shown, angle: Number(angle.toFixed(2)), shape: eyeShape(kind, cb), color: eyeColor(kind, cb), x: Math.round(at.x), y: Math.round(at.y) };
+    });
+    for (const [id, widget] of eyeWidgets) {
+      if (seen.has(id)) continue;
+      widget.destroy();
+      eyeWidgets.delete(id);
+    }
+  }
+
   function update(dt: number): void {
     frame++;
     if (!active) return;
@@ -261,6 +303,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       marker.hidden = true;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
+      eyeState = [];
+      for (const wd of eyeWidgets.values()) wd.destroy();
+      eyeWidgets.clear();
       return;
     }
     const camera = cam as THREE.Camera;
@@ -351,21 +396,33 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const markerOn = src.settings.access.objectiveMarker && !!tgt && !tracker.hidden && tgtDist > 0.3;
     marker.hidden = !markerOn;
     if (!markerOn) markerFaded = false;
+    markerSlid = false;
     if (markerOn && tgt) {
       const above = projectToScreen(camera, [tgt[0], tgt[1] + 0.12, tgt[2]], w, h);
       const m = clampToEdge(above, w, h, 44);
       // The prompt sits on the same spot when the rat is there: lift the marker clear of it.
       if (promptAt && !m.clamped && Math.abs(m.x - promptAt.x) < 110 && Math.abs(m.y - promptAt.y) < 90) m.y = Math.max(60, promptAt.y - 78);
-      place(marker, m.x, m.y);
-      marker.classList.toggle('edge', m.clamped);
-      // Never over a HUD panel: fade while the marker's rectangle touches the objective panel, chips, prompt or subtitle box.
+      // Never over a HUD panel (objective panel, chips, light gem, prompt, subtitle box). An on screen marker fades while its
+      // rectangle touches one; an edge marker slides along the border to the nearest free spot and keeps pointing at the target.
       if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
       const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90, y0: promptAt.y - 50, x1: promptAt.x + 90, y1: promptAt.y }] : panelRects;
-      markerFaded = markerOpacity(markerRect(m.x, m.y, m.clamped), rects) === 0;
+      if (m.clamped) {
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44);
+        if (slid) {
+          markerSlid = slid.moved;
+          m.x = slid.x;
+          m.y = slid.y;
+        }
+        markerFaded = slid === null;
+      } else markerFaded = markerOpacity(markerRect(m.x, m.y, false), rects) === 0;
+      place(marker, m.x, m.y);
+      marker.classList.toggle('edge', m.clamped);
       marker.classList.toggle('faded', markerFaded);
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
+
+    updateEyes(camera, feet, w, h);
 
     // Cheese counter fades after a pickup.
     const showCheese = performance.now() < cheeseUntil;
@@ -394,13 +451,20 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     setLight(v) {
       lightOverride = v;
     },
+    setDemoAis(list) {
+      demoAis = list;
+    },
     describe() {
       return {
         active,
         tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent },
         marker: !marker.hidden,
         markerFaded,
+        markerSlid,
         markerEdge: marker.classList.contains('edge'),
+        markerAt: marker.hidden ? null : marker.style.transform,
+        eyes: eyeState.map((e) => ({ ...e })),
+        eyesColorblind: src.settings.access.colorblind,
         prompt: prompt.hidden ? null : prompt.textContent,
         stamina: Number(stamina.toFixed(3)),
         staminaArc: staminaGroup.style.display !== 'none',

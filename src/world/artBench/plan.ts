@@ -96,6 +96,13 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_denki: null,
   portrait_karasu: null,
   portrait_shiro: null,
+  // The six humans (B13 reference portraits for the 3D humans): no rat to put beside them.
+  portrait_human_jogger: null,
+  portrait_human_mori: null,
+  portrait_human_night_cook: null,
+  portrait_human_officer: null,
+  portrait_human_shopkeeper: null,
+  portrait_human_sweeper: null,
 };
 
 /** Backdrop id to the look it belongs to (a night skyline is judged under night, a day one under day). */

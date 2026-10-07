@@ -280,6 +280,16 @@ describe('player verbs (headless, real physics)', () => {
     expect(sneak).toBeLessThan(tile * 0.5);
   });
 
+  it('a can nudged and shoved along the floor makes no knock (P2-038: only an impact counts)', () => {
+    const can: PropSpec = { id: 'can', shape: 'cylinder', half: [0.03, 0.04, 0.03], pos: [0, 0.042, 1.45], mass: 0.05, mesh: new THREE.Group() };
+    const r = makeRig({ statics: [floor()], start: [0, 0, 1.2], props: [can] });
+    r.tick(20);
+    r.input.inject('move', [0, 1]);
+    r.tick(150);
+    expect(r.props.get('can')?.body.translation().z).toBeGreaterThan(1.6);
+    expect(r.events.filter((e) => e.type === 'noise:emit' && (e.data as { kind: string }).kind === 'knock')).toHaveLength(0);
+  });
+
   it('a pushed can that falls off a ledge makes a knock noise', () => {
     const can: PropSpec = { id: 'can', shape: 'cylinder', half: [0.03, 0.04, 0.03], pos: [0, 0.22 + 0.042, 1.45], mass: 0.05, mesh: new THREE.Group() };
     const r = makeRig({ statics: [floor(), crate()], start: [0, 0.22, 1.2], props: [can] });

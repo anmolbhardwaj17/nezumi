@@ -5,13 +5,17 @@ import type { HumanNav } from '../../world/nav/navmesh';
 import { HumanActor } from '../human/actor';
 import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
-import { Brain, type AiState, type BrainCommand } from './brain';
+import { Brain, bearing, type AiState, type BrainCommand } from './brain';
+import { AIM_OFFSET, Attack, COMBAT, type AttackPhase } from './combat';
 import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
-import { guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
+import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
+import { hypot2 } from './math';
 import { perceive, type Perception } from './perception';
+import { chooseSearchSpots, type SearchCandidate } from './search';
+import { StompShadow } from './stompShadow';
 import type { ResolvedSpawn } from './spawn';
-import { ARCHETYPES, NOTICE_FLOOR, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
 
 /** The rat as a guard's eyes see it this step. */
 export interface PlayerView {
@@ -34,6 +38,8 @@ export interface GuardEnv {
   occluded(from: Vec3Tuple, to: Vec3Tuple): boolean;
   /** Ambient noise that masks what guards hear. */
   masking(): readonly MaskingZone[];
+  /** Hide spots and room corners a guard checks after losing the rat (positions at feet height). */
+  searchSpots?(): readonly SearchCandidate[];
 }
 
 /** Read only snapshot of a guard for the debug API and the autopilot (`region('aiState')`). */
@@ -63,6 +69,15 @@ export interface GuardInfo {
   /** What the legs do: walk, turn (stepping on the spot) or idle, and the signed turn rate (rad/s). */
   legs: Locomotion;
   turn: number;
+  /** Stomp or grab in progress (`none`, `windup`, `recover`, `grab`), seconds into it, and where the foot comes down. */
+  attack: AttackPhase;
+  attackT: number;
+  stompSpot: Vec3Tuple | null;
+  /** The rat was caught (the mission fails). */
+  caught: boolean;
+  /** The spot being searched, and the spots chosen when the search started. */
+  searchAt: Vec3Tuple | null;
+  searchSpots: Vec3Tuple[];
 }
 
 const BODY_RADIUS = 0.22;
@@ -90,6 +105,14 @@ export class Guard {
   private perception: Perception | null = null;
   private mode: Locomotion = 'idle';
   private turn = 0;
+  readonly attack = new Attack();
+  private readonly shadow = new StompShadow();
+  private caught = false;
+  private caughtHow: 'stomp' | 'grab' | null = null;
+  private caughtT = 0;
+  private lastSpots: Vec3Tuple[] = [];
+  /** Called when this guard goes alert (not when it re-spots the rat after a search): the system calls the others. */
+  onAlert: ((g: Guard, at: Vec3Tuple) => void) | null = null;
   private readonly offBus: () => void;
   private readonly tmp = new THREE.Vector3();
 
@@ -114,7 +137,21 @@ export class Guard {
     this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw } });
     this.body = physics ? physics.createKinematicCylinder(this.pos, BODY_RADIUS, 1.7) : null;
     this.place();
+    this.actor.object.add(this.shadow.object);
     this.offBus = bus.on('noise:emit', (e) => this.onNoise(e));
+  }
+
+  /** Debug staging (review shots): fills the meter as if the rat had just been seen at `at`. */
+  forceAlert(at: Vec3Tuple): void {
+    this.meter.stimulate(1, [at[0], at[1], at[2]]);
+    this.heard = false;
+  }
+
+  /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
+  called(at: Vec3Tuple): void {
+    if (this.caught) return;
+    this.meter.stimulate(DISTRACTION_GAIN, [at[0], at[1], at[2]]);
+    this.heard = true;
   }
 
   get object(): THREE.Group {
@@ -150,12 +187,34 @@ export class Guard {
     this.maskingZones = env.masking();
     const a = this.tuning;
     const pv = env.player();
+    if (this.caught) {
+      // The rat is caught: he holds the pose. A mission turns the catch into a failed run and rebuilds the region on Retry; where nothing
+      // acts on it (a region without a mission, the lab script) he stands down after `COMBAT.holdCaught` seconds and goes back to work.
+      this.prev = [...this.pos];
+      this.caughtT += dt;
+      if (this.caughtT >= COMBAT.holdCaught) {
+        this.caught = false;
+        this.caughtHow = null;
+        this.caughtT = 0;
+        this.attack.reset();
+        this.meter.reset();
+        this.heard = false;
+        this.brain.standDown();
+        this.bus.emit('ai:state', { id: this.spec.id, from: 'alert', to: 'return', reason: 'stood_down', archetype: this.spec.archetype });
+        this.serial = -1;
+      } else {
+        this.actor.update(dt, this.attackMotion());
+        this.shadow.update(this.attack, this.actor.object.position.y);
+        return;
+      }
+    }
+    const cmd = this.brain.command;
     // ---- See: perception feeds the meter.
     let sight: { rate: number; pos: Vec3Tuple } | null = null;
     this.perception = null;
     if (pv) {
       const per = perceive(
-        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), tuning: a },
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), tuning: a, searchAt: cmd.searchAt },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale },
         { light: env.light(), occluded: env.occluded },
       );
@@ -166,28 +225,126 @@ export class Guard {
       }
     }
     this.meter.update(dt, sight);
+    // A guard standing on the spot he searches finds a rat that is right there, hidden or only keeping still in the dark.
+    if (pv && cmd.searchAt && this.foundBySearch(cmd.searchAt, pv, env)) {
+      this.meter.stimulate(1, [pv.pos[0], pv.pos[1], pv.pos[2]]);
+      this.heard = false;
+    }
 
     // ---- Think.
-    const t = this.brain.tick(dt, { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: this.arrived });
-    if (t) {
-      this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason });
-      // The raw event the mission runtime counts as a detection (M01 pups use it too).
-      if (t.to === 'alert') this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
-    }
+    const t = this.brain.tick(dt, {
+      meter: this.meter.value,
+      lastKnown: this.meter.lastKnown,
+      heard: this.heard,
+      pos: this.pos,
+      arrived: this.arrived,
+      unseenFor: this.meter.unseenFor,
+      searchSpots: () => this.pickSearchSpots(env),
+    });
+    if (t) this.onTransition(t, pv);
     const c = this.brain.command;
     if (c.goalSerial !== this.serial) {
       this.serial = c.goalSerial;
       this.plan(c.goal);
     }
 
+    // ---- Attack: stomp or grab when the rat is in reach. A wall, a crate or a partition between his shoes and the rat (a ray at the
+    // height of a foot) means he cannot reach it: a rat in a squeeze slot is safe, whatever he sees over the top.
+    const near = !!pv && hypot2(this.pos, pv.pos) < 1.2;
+    const walled = near && !!pv && env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]);
+    const visible = !!pv && !pv.hidden && !walled && (this.meter.unseenFor < 0.5 || hypot2(this.pos, pv.pos) <= COMBAT.pointBlank);
+    const events = this.attack.tick(
+      dt,
+      { pos: this.pos, yaw: this.yaw },
+      pv && !walled ? { pos: pv.pos, rise: pv.pos[1] - this.pos[1] } : null,
+      this.brain.state === 'alert' && visible,
+    );
+    for (const e of events) {
+      if (e.type === 'windup') this.shadow.start(e.spot, this.pos[1]);
+      else if (e.type === 'caught') this.onCaught(e.how, pv);
+    }
+
     // ---- Move.
     this.prev = [...this.pos];
-    const motion = this.move(dt, c);
+    const engaged = this.brain.state === 'alert' && visible && !!pv && hypot2(this.pos, pv.pos) <= COMBAT.standOff && pv.pos[1] - this.pos[1] <= COMBAT.maxRise;
+    const motion = this.attack.busy ? this.attackMotion(pv) : engaged && pv ? this.faceRat(dt, pv) : this.move(dt, c);
     this.stickToFloor();
     this.arrived = c.goal === null || this.follower.done;
     this.place();
     this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
     this.actor.update(dt, motion);
+    this.shadow.update(this.attack, this.pos[1]);
+  }
+
+  /** Close to a rat he can reach: stands his ground and turns to face it (the stomp or the grab starts from here). */
+  private faceRat(dt: number, pv: PlayerView): HumanMotion {
+    // Turn a little past the rat: the stomping foot is the right one, so it lands on the rat when he looks slightly to its left.
+    const want = bearing(this.pos, pv.pos) + AIM_OFFSET;
+    const diff = Math.abs(wrapAngle(want - this.yaw));
+    const r = turnToward(this.yaw, want, FOLLOW.turnRate * 1.4, dt);
+    this.yaw = r.yaw;
+    this.turn = r.turn;
+    this.mode = diff > 0.45 ? 'turn' : 'idle';
+    return diff > 0.45 ? { state: 'turn', turn: r.turn } : { state: 'idle', turn: r.turn };
+  }
+
+  /** Pose while an attack runs: the stomp timeline, or the reach of a grab. The body stays put. */
+  private attackMotion(pv?: PlayerView | null): HumanMotion {
+    this.mode = 'idle';
+    this.turn = 0;
+    if (this.attack.phase === 'grab' || (this.caught && this.caughtHow === 'grab')) {
+      // Face the rat and reach for it.
+      if (pv) this.yaw = turnToward(this.yaw, bearing(this.pos, pv.pos), FOLLOW.turnRate * 1.5, 1 / 60).yaw;
+      return { state: 'reach', amount: 1, target: { z: Math.min(0.5, Math.max(0.2, pv ? hypot2(pv.pos, this.pos) : 0.3)), y: 0.05 } };
+    }
+    return { state: 'stomp', stompZ: COMBAT.landZ };
+  }
+
+  private onTransition(t: { from: string; to: string; reason: string }, pv: PlayerView | null): void {
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    if (t.to === 'alert') {
+      if (t.from !== 'search') {
+        // The raw event the mission runtime counts as a detection (M01 pups use it too).
+        this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
+        this.bus.emit('sfx:play', { id: 'sfx_stinger_detected', pos: [this.pos[0], this.pos[1] + 1, this.pos[2]] });
+        this.onAlert?.(this, pv ? [pv.pos[0], pv.pos[1], pv.pos[2]] : (this.meter.lastKnown ?? this.pos));
+      }
+    }
+    // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
+    if (t.from === 'search' && t.to === 'return') this.meter.calm(0.1);
+  }
+
+  private onCaught(how: 'stomp' | 'grab', pv: PlayerView | null): void {
+    this.caught = true;
+    this.caughtHow = how;
+    this.bus.emit('ai:caught', { id: this.spec.id, how });
+    this.bus.emit('sfx:play', { id: 'sfx_stinger_fail', pos: pv ? [pv.pos[0], pv.pos[1] + 0.2, pv.pos[2]] : [this.pos[0], 0.2, this.pos[2]] });
+    // The mission runtime turns this into a failed mission with reason `caught`.
+    this.bus.emit('mission:event', { type: 'caught', data: { by: this.spec.id, how } });
+  }
+
+  /** Standing on the spot he searches, within reach of a rat that is on (or very near) it. */
+  private foundBySearch(at: Vec3Tuple, pv: PlayerView, env: GuardEnv): boolean {
+    if (hypot2(this.pos, pv.pos) > SEARCH_REVEAL_RADIUS || hypot2(at, pv.pos) > SEARCH_SPOT_RADIUS) return false;
+    if (Math.abs(pv.pos[1] - this.pos[1]) > 0.5) return false;
+    const eye: Vec3Tuple = [this.pos[0], this.pos[1] + this.tuning.eyeHeight, this.pos[2]];
+    return !env.occluded(eye, [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]);
+  }
+
+  /** Hide spots and corners near where the rat was last known that he can walk to, nearest first. */
+  private pickSearchSpots(env: GuardEnv): Vec3Tuple[] {
+    const origin = this.meter.lastKnown ?? this.pos;
+    const nav = this.nav;
+    // A guard cannot stand in a hide spot under a table or inside a pocket, but he can stand beside it and look in.
+    const reachable = (c: SearchCandidate): boolean => {
+      if (!nav) return true;
+      const path = nav.findPath(this.pos, c.pos);
+      const end = path?.[path.length - 1];
+      return !!end && hypot2(end, c.pos) < (c.kind === 'hide' ? 1.1 : 0.7);
+    };
+    const chosen = chooseSearchSpots(origin, env.searchSpots?.() ?? [], reachable);
+    this.lastSpots = chosen.map((c) => [c.pos[0], c.pos[1], c.pos[2]] as Vec3Tuple);
+    return this.lastSpots.map((p) => [...p] as Vec3Tuple);
   }
 
   /** Path to a goal along the navmesh (straight line without one). A goal inside furniture goes to the nearest walkable spot. */
@@ -214,12 +371,14 @@ export class Guard {
 
   private move(dt: number, c: BrainCommand): HumanMotion {
     if (c.goal && !this.follower.done) {
-      const s = this.follower.step(this.pos, this.yaw, dt, this.walkSpeed);
+      const run = c.chase;
+      const s = this.follower.step(this.pos, this.yaw, dt, run ? Math.max(COMBAT.chaseSpeed, this.walkSpeed) : this.walkSpeed);
       this.pos = s.pos;
       this.yaw = s.yaw;
       this.mode = s.mode;
       this.turn = s.turn;
-      return s.mode === 'walk' ? { state: 'walk', speed: Math.max(0.3, s.speed), turn: s.turn } : { state: 'turn', turn: s.turn };
+      if (s.mode !== 'walk') return { state: 'turn', turn: s.turn };
+      return run ? { state: 'run', speed: Math.max(0.3, s.speed), turn: s.turn } : { state: 'walk', speed: Math.max(0.3, s.speed), turn: s.turn };
     }
     // Standing: turn toward what the brain wants him to face, otherwise keep the heading.
     if (c.face !== null) {
@@ -275,11 +434,18 @@ export class Guard {
       age: Number(this.age.toFixed(3)),
       legs: this.mode,
       turn: Number(this.turn.toFixed(2)),
+      attack: this.attack.phase,
+      attackT: Number(this.attack.t.toFixed(2)),
+      stompSpot: this.attack.spot ? [Number(this.attack.spot[0].toFixed(3)), Number(this.attack.spot[1].toFixed(3)), Number(this.attack.spot[2].toFixed(3))] : null,
+      caught: this.caught,
+      searchAt: this.brain.command.searchAt ? [...this.brain.command.searchAt] : null,
+      searchSpots: this.lastSpots.map((p) => [...p] as Vec3Tuple),
     };
   }
 
   dispose(): void {
     this.offBus();
+    this.shadow.dispose();
     this.body?.dispose();
     this.actor.object.removeFromParent();
     this.actor.dispose();

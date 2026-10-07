@@ -1,8 +1,11 @@
 // Stealth lab, lure (P2-011). Page-side: the body of an async function. Rules (VERIFY.md autopilot): the rat is driven ONLY
 // through window.__nezumi.debug.input (move, sneak, sprint, look, squeak); the script reads state, events and region('aiState').
 // No respawn, no camera placement, no teleports, no AI edits.
-//   A  squeak behind crate A: the cook walks to within 1 m of the squeak point within 8 s, looks around, returns to patrol
-//   B  push the can into the crate at a sprint (knock noise): he walks to the can, then returns to patrol
+//   A  squeak behind crate A and keep still: the cook walks to within 1 m of the squeak point within 8 s, searches the spot and finds
+//      the rat that is on it (investigate > alert, P2-012: a guard who arrives at a noise searches the spot). That he looks around
+//      and goes back to patrol when nobody is there is proved by stealthLab.test.ts and by the search in stealth_lab_escape.
+//   B  push the can off the book (knock noise) and stay on the book beside it: he walks to the can, searches the spot and finds
+//      the rat that is right there (investigate > alert), as the rule says: knocking from very close is risky
 const D = window.__nezumi.debug;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = [];
@@ -129,61 +132,56 @@ try {
   await until('the cook to investigate', () => guard().state === 'investigate', 6000);
   note(`investigating after ${(guard().age - t0).toFixed(2)} s, goal ${JSON.stringify(guard().goal?.map((n) => +n.toFixed(2)))}`);
   if (dist2(guard().goal, spot) > 0.9) return fail(`the investigation goal ${JSON.stringify(guard().goal)} is not the squeak point ${JSON.stringify(spot)}`);
-  await sleep(600);
-  await lookAtCook();
-  await shot('stealth_lab_lure_heading');
+  // He is on his way (the walking shot is in stealth_lab_shots, with a camera that shows all of him).
+  await until('the cook walking', () => guard().legs === 'walk' && dist2(guard().pos, spot) > 1.5, 6000);
   await until('the cook within 1 m of the squeak point', () => dist2(guard().pos, spot) < 1.0, 15000);
   const took = guard().age - t0;
   note(`cook within 1 m after ${took.toFixed(2)} s at ${JSON.stringify(guard().pos)}`);
   if (took > 8) return fail(`the cook needed ${took.toFixed(2)} s to reach the squeak point (limit 8)`);
   await shot('stealth_lab_lure_arrived');
-  await until('the cook back on patrol', () => guard().state === 'patrol', 40000);
+  await shot('stealth_lab_lure_arrived');
+  await until('the cook to find the rat', () => guard().state === 'alert', 10000);
   const seqA = aiEvents(eA);
   note(`ai:state after the squeak: ${seqA.join(' | ')}`);
   if (!seqA[0] || !seqA[0].includes('>investigate:heard')) return fail(`the first reaction should be investigate (heard): ${seqA}`);
-  if (!seqA.some((s) => s.startsWith('investigate>return:searched')) || !seqA.some((s) => s.startsWith('return>patrol'))) return fail(`the cook did not search then return: ${seqA}`);
+  if (!seqA.some((s) => s.endsWith('investigate>alert:spotted'))) return fail(`the cook did not find the rat on the squeak point: ${seqA}`);
 
   // ---- B. The can: it sits on a 6 cm book. Jump onto the book and push the can off its north edge while the cook is at his
   // south post (the fall onto the steel tray is a knock the cook hears from there).
   const can = anchor('can_spot');
   const appr = anchor('can_approach');
   const canNow = () => D.region('playerInfo').props[0].pos;
-  let knock = null;
-  let eB = mark();
-  let tB = 0;
-  for (let attempt = 1; attempt <= 3 && !knock; attempt++) {
-    await goto(appr[0], appr[2], { sneak: true, tol: 0.03, settle: 250 });
-    if (attempt === 1) await until('the cook at his south post, calm', () => guard().state === 'patrol' && guard().pos[2] < -0.5 && guard().meter < 0.02, 40000);
-    eB = mark();
-    const gB = guard();
-    tB = gB.age;
-    note(`jump ${attempt}: cook ${gB.state} at ${JSON.stringify(gB.pos)}, ${dist2(gB.pos, can).toFixed(2)} m from the can, can at ${canNow().map((n) => n.toFixed(2))}`);
-    // Walk at the book, jump on its edge, keep walking north on top of it.
-    move(0, 1);
-    await until('the rat at the book', () => pos()[2] > -2.46, 3000);
-    D.input('jump', true);
-    await sleep(80);
-    D.input('jump', false);
-    const pt0 = performance.now();
-    const trace = [];
-    // Stop pushing as soon as the can is over the edge, so it falls free instead of being shoved along the floor.
-    while (performance.now() - pt0 < 3000 && !since(eB).some((e) => e.type === 'noise:emit' && e.data.kind === 'knock' && e.data.source === 'can')) {
-      if (canNow()[2] > -2.045) stop();
-      else move(0, 1);
-      if (trace.length < 60) trace.push(`${pos()[2].toFixed(2)}/${pos()[1].toFixed(3)}/${player().mode}/can ${canNow().map((n) => n.toFixed(2)).join(',')}`);
-      await sleep(20);
-    }
-    stop();
-    if (!since(eB).some((e) => e.type === 'noise:emit' && e.data.kind === 'knock')) note(trace.slice(0, 30).join(' | '));
-    knock = since(eB).find((e) => e.type === 'noise:emit' && e.data.kind === 'knock' && e.data.source === 'can') ?? null;
-    if (!knock) {
-      note(`attempt ${attempt} failed: rat at ${pos().map((n) => n.toFixed(2))}, can at ${canNow().map((n) => n.toFixed(2))}`);
-      D.input('move', [0, 0]);
-      await sleep(800);
-    }
+  await goto(appr[0], appr[2], { sneak: true, tol: 0.03, settle: 250 });
+  await until('the cook at his south post, calm', () => guard().state === 'patrol' && guard().pos[2] < -0.5 && guard().meter < 0.02, 40000);
+  const eB = mark();
+  const gB = guard();
+  const tB = gB.age;
+  note(`jump: cook ${gB.state} at ${JSON.stringify(gB.pos)}, ${dist2(gB.pos, can).toFixed(2)} m from the can, can at ${canNow().map((n) => n.toFixed(2))}`);
+  // One attempt, no retries (P2-038: the knock is deterministic, a landing is detected whatever sideways speed it has).
+  // Walk at the book, jump on its edge, keep walking north on top of it.
+  move(0, 1);
+  await until('the rat at the book', () => pos()[2] > -2.46, 3000);
+  D.input('jump', true);
+  await sleep(80);
+  D.input('jump', false);
+  const pt0 = performance.now();
+  const trace = [];
+  const knocked = () => since(eB).find((e) => e.type === 'noise:emit' && e.data.kind === 'knock' && e.data.source === 'can') ?? null;
+  // Stop pushing as soon as the can is over the edge, so it falls free instead of being shoved along the floor.
+  while (performance.now() - pt0 < 3000 && !knocked()) {
+    if (canNow()[2] > -2.045) stop();
+    else move(0, 1);
+    if (trace.length < 60) trace.push(`${pos()[2].toFixed(2)}/${pos()[1].toFixed(3)}/${player().mode}/can ${canNow().map((n) => n.toFixed(2)).join(',')}`);
+    await sleep(20);
   }
-  if (!knock) return fail(`the can made no knock noise in three tries (rat at ${pos().map((n) => +n.toFixed(2))}, can at ${canNow().map((n) => +n.toFixed(2))})`);
+  stop();
+  const knock = knocked();
+  if (!knock) {
+    note(trace.slice(0, 30).join(' | '));
+    return fail(`the can made no knock noise (rat at ${pos().map((n) => +n.toFixed(2))}, can at ${canNow().map((n) => +n.toFixed(2))})`);
+  }
   note(`knock radius ${knock.data.radius.toFixed(2)} at ${knock.data.pos.map((n) => +n.toFixed(2))}`);
+
   await until('the cook to investigate the can', () => guard().state === 'investigate', 8000);
   const goal = guard().goal;
   note(`investigating after ${(guard().age - tB).toFixed(2)} s, goal ${JSON.stringify(goal?.map((n) => +n.toFixed(2)))}`);
@@ -192,10 +190,11 @@ try {
   note(`cook at the can: ${JSON.stringify(guard().pos)}`);
   await lookAtCook();
   await shot('stealth_lab_can_arrived');
-  await until('the cook back on patrol', () => guard().state === 'patrol', 40000);
+  // He searches the spot he came to: the rat on the book right beside the can is found.
+  await until('the cook to find the rat', () => guard().state === 'alert', 10000);
   const seqB = aiEvents(eB);
   note(`ai:state after the can: ${seqB.join(' | ')}`);
-  if (!seqB.some((s) => s.includes('>investigate')) || !seqB.some((s) => s.startsWith('return>patrol'))) return fail(`can sequence wrong: ${seqB}`);
+  if (!seqB.some((s) => s.includes('>investigate')) || !seqB.some((s) => s.endsWith('investigate>alert:spotted'))) return fail(`can sequence wrong: ${seqB}`);
   return { ok: true, log, squeak: seqA, can: seqB };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));

@@ -53,6 +53,8 @@ export interface MissionResults {
   /** Cheese paid for this run (reward plus new hidden cheese); filled in when the save is updated. */
   cheeseGained: number;
   newBest: boolean;
+  /** Why a failed run failed (`caught`, a timer, `debug`); undefined for a completed run. */
+  failReason?: string;
 }
 
 export const formatTime = (sec: number): string => {
@@ -70,6 +72,8 @@ export interface ResultsInput {
   pickupValue: number;
   optional?: OptionalObjective;
   objectives: { done: number; total: number };
+  /** Why the run failed. */
+  failReason?: string;
 }
 
 export function buildResults(i: ResultsInput): MissionResults {
@@ -88,5 +92,6 @@ export function buildResults(i: ResultsInput): MissionResults {
     objectives: i.objectives,
     cheeseGained: 0,
     newBest: false,
+    ...(i.outcome === 'failed' && i.failReason !== undefined ? { failReason: i.failReason } : {}),
   };
 }

@@ -51,9 +51,9 @@ export const ACTION_RADIUS = {
   climb: 0.5,
   drop: 1.0,
   interact: 0.6,
-  /** A prop hitting something: base plus per m/s of impact speed. */
-  knockBase: 1.2,
-  knockPerSpeed: 1.0,
+  /** A prop hitting something: base plus per m/s of impact speed. A can dropping onto a steel tray (impact about 0.75 m/s, metal x1.4) carries about 5.5 m. */
+  knockBase: 2.0,
+  knockPerSpeed: 2.6,
 } as const;
 
 export const stepRadius = (surface: Surface, style: MoveStyle, noiseMul = 1): number => STEP_RADIUS[style] * SURFACE_INFO[surface].loud * noiseMul;

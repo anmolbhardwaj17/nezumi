@@ -4,6 +4,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { interactionGroups } from '../physics/groups';
 import type { PhysicsWorld } from '../physics/world';
 import type { Interactable } from './interact';
+import { IMPACT, ImpactTracker } from './impact';
 import { knockRadius, type Surface } from './noise';
 
 /**
@@ -43,16 +44,16 @@ export interface Prop {
   collider: RAPIERNS.Collider;
   carried: boolean;
   delivered: boolean;
-  /** Linear speed at the end of the previous step, for impact detection. */
-  lastSpeed: number;
+  /** Recent velocity history for impact detection (see `impact.ts`). */
+  impact: ImpactTracker;
   cooldown: number;
   /** World y of the bottom of the prop's body (for the interact reach). */
   halfHeight: number;
 }
 
 export const PROPS = {
-  /** Speed change in one step that counts as an impact. */
-  impactDelta: 0.7,
+  /** Speed lost within a few steps that counts as an impact (`IMPACT.delta`, `impact.ts`). */
+  impactDelta: IMPACT.delta,
   impactCooldown: 0.3,
   linearDamping: 0.6,
   angularDamping: 2.5,
@@ -85,7 +86,7 @@ export class PropWorld {
       .setRestitution(PROPS.restitution)
       .setMass(spec.mass);
     const collider = world.createCollider(cd, body);
-    const prop: Prop = { spec, body, collider, carried: false, delivered: false, lastSpeed: 0, cooldown: 0, halfHeight: spec.half[1] };
+    const prop: Prop = { spec, body, collider, carried: false, delivered: false, impact: new ImpactTracker(), cooldown: 0, halfHeight: spec.half[1] };
     this.props.set(spec.id, prop);
     spec.mesh.position.set(...spec.pos);
     this.root.add(spec.mesh);
@@ -109,15 +110,14 @@ export class PropWorld {
       p.spec.mesh.position.set(t.x, t.y, t.z);
       p.spec.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       const v = p.body.linvel();
-      const speed = Math.hypot(v.x, v.y, v.z);
+      const lost = p.impact.push(v);
       p.cooldown = Math.max(0, p.cooldown - dt);
-      if (p.spec.noisy !== false && p.cooldown <= 0 && p.lastSpeed - speed > PROPS.impactDelta) {
+      if (p.spec.noisy !== false && p.cooldown <= 0 && lost > PROPS.impactDelta) {
         const surface: Surface = this.physics.surfaceBelow(t.x, t.y - p.halfHeight, t.z);
-        this.bus.emit('noise:emit', { kind: 'knock', pos: [t.x, t.y - p.halfHeight, t.z], radius: knockRadius(p.lastSpeed - speed, surface), surface, source: p.spec.id });
+        this.bus.emit('noise:emit', { kind: 'knock', pos: [t.x, t.y - p.halfHeight, t.z], radius: knockRadius(lost, surface), surface, source: p.spec.id });
         this.bus.emit('sfx:play', { id: 'sfx_can_knock', pos: [t.x, t.y, t.z] });
         p.cooldown = PROPS.impactCooldown;
       }
-      p.lastSpeed = speed;
     }
   }
 
@@ -155,7 +155,7 @@ export class PropWorld {
     p.spec.mesh.position.set(...pos);
     p.spec.mesh.quaternion.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
     this.root.add(p.spec.mesh);
-    p.lastSpeed = 0;
+    p.impact.reset();
     p.cooldown = PROPS.impactCooldown; // the drop itself is reported as a `drop` noise, not a knock
     return p;
   }

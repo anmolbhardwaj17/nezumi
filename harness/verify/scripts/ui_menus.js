@@ -117,6 +117,9 @@ try {
   await key('ArrowDown');
   await key('Enter'); // lightning off
   if (item('lightning').value !== false) return fail('lightning did not turn off');
+  await key('ArrowDown');
+  await key('Enter'); // colorblind detection icons on (P2-012)
+  if (item('colorblind').value !== true) return fail('colorblind detection icons did not turn on');
   await window.__shot('ui_settings_access');
   await key('Escape');
   await key('Escape');
@@ -126,7 +129,7 @@ try {
   if (ui().screen !== 'play' || ui().paused) return fail(`Escape at the root should resume: ${ui().screen} ${ui().paused}`);
   const s = ui().settings;
   log.push(`settings ${JSON.stringify(s)}`);
-  if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.subtitleSize !== 'large') return fail('settings not stored');
+  if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.colorblind !== true || s.access.subtitleSize !== 'large') return fail('settings not stored');
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));

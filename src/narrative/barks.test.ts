@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus, type GameEvents } from '../core/events';
+import type { DialogueDef } from './dialogue';
+import { BARK_STATES, BarkSystem, FALLBACK_BARKS, barkId, barkStateFor } from './barks';
+import { defsFromFile } from './dialogueData';
+import { DialogueQueue, type QueuePlayer } from './queue';
+import ch1 from '../data/dialogue/CH1.json';
+
+const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+const rig = (known: DialogueDef[] = []) => {
+  const bus = new EventBus<GameEvents>();
+  const played: string[] = [];
+  const registered = new Map<string, DialogueDef>(known.map((d) => [d.id, d]));
+  const player: QueuePlayer = {
+    active: false,
+    play: async (id) => {
+      played.push(id);
+      return registered.has(id);
+    },
+  };
+  const queue = new DialogueQueue(player);
+  const barks = new BarkSystem(bus, queue, { load: async (id) => registered.get(id) ?? null, register: (d) => void registered.set(d.id, d) });
+  const emit = (from: string, to: string, reason: string, archetype = 'night_cook'): void => bus.emit('ai:state', { id: 'cook', from, to, reason, archetype });
+  return { bus, barks, queue, played, registered, emit };
+};
+
+describe('bark mapping', () => {
+  it('maps state changes to the five bark states', () => {
+    expect(barkStateFor({ from: 'patrol', to: 'suspicious', reason: 'seen' })).toBe('suspicious');
+    expect(barkStateFor({ from: 'suspicious', to: 'investigate', reason: 'escalated' })).toBeNull();
+    expect(barkStateFor({ from: 'patrol', to: 'investigate', reason: 'heard' })).toBe('investigating');
+    expect(barkStateFor({ from: 'investigate', to: 'alert', reason: 'spotted' })).toBe('alert');
+    expect(barkStateFor({ from: 'search', to: 'alert', reason: 'spotted' })).toBeNull();
+    expect(barkStateFor({ from: 'alert', to: 'search', reason: 'lost' })).toBe('lost');
+    expect(barkStateFor({ from: 'return', to: 'patrol', reason: 'resumed' })).toBe('back_to_work');
+    expect(barkStateFor({ from: 'investigate', to: 'return', reason: 'searched' })).toBeNull();
+  });
+
+  it('every CH1 archetype has a line for every bark state in the writer file', () => {
+    const ids = new Set(defsFromFile(ch1).map((d) => d.id));
+    for (const a of ['night_cook', 'officer', 'officer_bike', 'sweeper', 'shopkeeper', 'jogger']) for (const s of BARK_STATES) expect(ids.has(barkId(a, s))).toBe(true);
+  });
+});
+
+describe('BarkSystem', () => {
+  it('plays the CH1 line for a state change', async () => {
+    const r = rig([{ id: 'CH1_bark_night_cook_alert', lines: [{ speaker: 'night_cook', text: 'Nezumi da!' }] }]);
+    r.emit('investigate', 'alert', 'spotted');
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['CH1_bark_night_cook_alert']);
+    expect(r.barks.fallbacks).toEqual([]);
+  });
+
+  it('falls back to a built in line when the file has none', async () => {
+    const r = rig();
+    r.emit('patrol', 'suspicious', 'seen', 'mori');
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['CH1_bark_mori_suspicious']);
+    expect(r.barks.fallbacks).toEqual(['CH1_bark_mori_suspicious']);
+    expect(r.registered.get('CH1_bark_mori_suspicious')?.lines[0]?.text).toBe(FALLBACK_BARKS.suspicious.text);
+  });
+
+  it('over a story line the alert shout waits its turn and the other barks are dropped', async () => {
+    const r = rig();
+    r.queue.say('M01_beat1');
+    r.emit('patrol', 'suspicious', 'seen');
+    r.emit('investigate', 'alert', 'spotted');
+    await tick();
+    await tick();
+    expect(r.queue.waiting).toEqual(['M01_beat1', 'CH1_bark_night_cook_alert']);
+  });
+
+  it('the suspicious bark is not lost to a bark still on screen, and the alert shout cuts it', async () => {
+    const r = rig();
+    r.emit('return', 'patrol', 'resumed');
+    await tick();
+    r.barks.step();
+    await tick();
+    r.emit('patrol', 'suspicious', 'seen');
+    await tick();
+    expect(r.queue.waiting).toEqual(['CH1_bark_night_cook_suspicious']);
+    r.barks.step();
+    await tick();
+    r.emit('investigate', 'alert', 'spotted');
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['CH1_bark_night_cook_back_to_work', 'CH1_bark_night_cook_suspicious', 'CH1_bark_night_cook_alert']);
+  });
+
+  it('a bark never cuts a running dialogue', async () => {
+    const r = rig();
+    r.queue.say('M01_beat1');
+    r.emit('patrol', 'suspicious', 'seen');
+    await tick();
+    expect(r.queue.waiting).toEqual(['M01_beat1']);
+  });
+});

@@ -153,6 +153,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       },
       { kind: 'toggle', id: 'marker', label: 'Objective marker', get: () => s.access.objectiveMarker, set: (v) => void s.setAccess({ objectiveMarker: v }) },
       { kind: 'toggle', id: 'lightning', label: 'Lightning flashes', get: () => s.access.lightning, set: (v) => void s.setAccess({ lightning: v }) },
+      { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },
       back,
     ],
   });

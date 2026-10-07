@@ -37,7 +37,7 @@ export interface GameEvents {
   /** A region finished loading and is now current (its scene, physics and player exist). */
   'region:loaded': { id: string };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
-  'dialogue:line': { speaker: string; text: string; index: number; total: number };
+  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null };
   'dialogue:end': { id: string };
   /** The subtitle box shows or hides (the follow camera lifts the rat clear of it while it is up). */
   'subtitle:visible': { visible: boolean };
@@ -48,7 +48,9 @@ export interface GameEvents {
   /** Mission scripts drive the den's flood: `level` 0 (dry) to 1 (the trench is brimming and the pipe is awash); `blocked` takes the pipe away. */
   'world:flood': { level: number; blocked: boolean };
   /** A guard changed what it is doing (see actors/ai/brain.ts): `id` is the spawn id, `reason` says why (seen, heard, escalated, calmed, searched, resumed ...). */
-  'ai:state': { id: string; from: string; to: string; reason: string };
+  'ai:state': { id: string; from: string; to: string; reason: string; /** Human variant (night_cook, officer ...), for barks. */ archetype?: string };
+  /** A guard caught the rat (stomp or grab). */
+  'ai:caught': { id: string; how: 'stomp' | 'grab' };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
 }

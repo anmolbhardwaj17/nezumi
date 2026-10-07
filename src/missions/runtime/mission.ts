@@ -96,6 +96,8 @@ interface Run {
   cheeseSpots: Array<{ id: string; pos: Vec3Tuple; visual: Object3D | null; remove: () => void }>;
   links: LinkTrigger;
   loading: boolean;
+  /** Reason of the `fail` the graph reported (read when the results are built). */
+  failReason?: string;
   script: MissionScript | null;
   /** Removes the actors the mission spawned (null when it has none). */
   actors: (() => void) | null;
@@ -467,6 +469,7 @@ export class MissionRuntime {
         this.finish(run, 'complete');
         break;
       case 'fail':
+        run.failReason = e.reason;
         this.emit('fail', { reason: e.reason });
         this.finish(run, 'failed');
         break;
@@ -527,6 +530,7 @@ export class MissionRuntime {
       pickupValue: CHEESE_PICKUP_VALUE,
       ...(run.def.optional ? { optional: run.def.optional } : {}),
       objectives: counts,
+      ...(run.failReason !== undefined ? { failReason: run.failReason } : {}),
     });
     if (outcome === 'complete') {
       const before = this.deps.save.get().missions[run.def.id];
@@ -560,6 +564,7 @@ export class MissionRuntime {
       const def = run.tracker.forZone(data.id);
       if (def) this.saveCheckpoint(run, def);
     } else if (e.type === 'detected') run.detections++;
+    else if (e.type === 'caught') run.graph.failMission('caught'); // a guard stomped or grabbed the rat
     const api: MissionApi = {
       complete: (id) => void run.graph.forceComplete(id),
       fail: (reason) => run.graph.failMission(reason),

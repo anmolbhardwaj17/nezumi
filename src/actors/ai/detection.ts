@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, NOTICE_FLOOR, THRESHOLDS, type ArchetypeId, type ArchetypeTuning } from './tuning';
+import { ARCHETYPES, NOTICE_FLOOR, THRESHOLDS, escalationSpeed, type ArchetypeId, type ArchetypeTuning } from './tuning';
 
 /**
  * Detection meter of one AI (pure). Fills by the perceived rate, decays after the rat has been out of sight for a short
@@ -40,7 +40,7 @@ export class DetectionMeter {
     if (seen && seen.rate >= NOTICE_FLOOR) {
       this.unseenFor = 0;
       this.lastKnown = seen.pos;
-      this.value = Math.min(1, this.value + seen.rate * Math.max(0.1, 1 + this.detectionRate) * dt);
+      this.value = Math.min(1, this.value + seen.rate * escalationSpeed(this.value) * Math.max(0.1, 1 + this.detectionRate) * dt);
     } else {
       this.unseenFor += dt;
       if (this.unseenFor > this.decayDelay) this.value = Math.max(0, this.value - this.decayPerSec * dt);
@@ -55,6 +55,12 @@ export class DetectionMeter {
     this.lastKnown = pos;
     this.value = Math.min(1, this.value + gain);
     return this.settle();
+  }
+
+  /** Brings the meter down to at most `max` (a guard that gave up searching goes back to work calm). */
+  calm(max = 0): void {
+    if (this.value > max) this.value = max;
+    this.settle();
   }
 
   reset(): void {

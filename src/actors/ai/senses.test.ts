@@ -4,7 +4,7 @@ import { actionRadius, stepRadius } from '../../systems/noise';
 import { DetectionMeter, stateForValue } from './detection';
 import { hear, maskingAt, meterGain, stimulusFromNoise, type MaskingZone } from './hearing';
 import { lightMultiplier, perceive, type Observer, type SightEnv, type Target } from './perception';
-import { ARCHETYPE_IDS, ARCHETYPES, MOVE_MULT } from './tuning';
+import { ARCHETYPE_IDS, ARCHETYPES, MOVE_MULT, NOTICE_FLOOR, escalationSpeed } from './tuning';
 
 const open: SightEnv = { light: 1, occluded: () => false };
 // Observer at the origin facing +z (yaw 0); the rat is straight ahead.
@@ -28,6 +28,62 @@ describe('vision', () => {
     const t = timeTo(new DetectionMeter('night_cook'), cook, ahead(3), open, 5);
     expect(t).toBeLessThan(1.5);
     expect(t).toBeGreaterThan(0.4);
+  });
+
+  it('in a lamp pool (light 0.45, 2.5 m) the climb from suspicious to alert takes 3 to 6 s: slow enough to read the HUD eye, and starting is not slower than before', () => {
+    const m = new DetectionMeter('night_cook');
+    const env: SightEnv = { ...open, light: 0.45 };
+    let time = 0;
+    let tSusp = -1;
+    let tAlert = -1;
+    while (time < 40 && tAlert < 0) {
+      const p = perceive(cook, ahead(2.5), env);
+      m.update(DT, { rate: p.rate, pos: [0, 0, 2.5] });
+      time += DT;
+      if (tSusp < 0 && m.value >= 0.3) tSusp = time;
+      if (m.value >= 1) tAlert = time;
+    }
+    expect(tSusp).toBeGreaterThan(0);
+    expect(tAlert - tSusp).toBeGreaterThan(3);
+    expect(tAlert - tSusp).toBeLessThan(6);
+  });
+
+  it('a sprinting rat in a lamp pool 1.7 m ahead always reaches alert, even when the cook looks away for a second every few seconds (no plateau under 1)', () => {
+    for (const awayEvery of [1.5, 2, 2.5, 3, 4]) {
+      const m = new DetectionMeter('night_cook');
+      const env: SightEnv = { ...open, light: 0.45 };
+      let time = 0;
+      let alertAt = -1;
+      while (time < 30 && alertAt < 0) {
+        // His gaze sweeps 90 degrees off the rat for 1 s out of every `awayEvery` s.
+        const away = time % awayEvery > awayEvery - 1;
+        const p = perceive({ ...cook, yaw: away ? Math.PI / 2 : 0 }, ahead(1.7, { movement: 'sprint' }), env);
+        m.update(DT, { rate: p.rate, pos: [0, 0, 1.7] });
+        time += DT;
+        if (m.value >= 1) alertAt = time;
+      }
+      expect(alertAt, `look away every ${awayEvery} s`).toBeGreaterThan(0);
+      expect(alertAt).toBeLessThan(12);
+    }
+  });
+
+  it('a rat registered this step never lets the meter fall', () => {
+    const m = new DetectionMeter('night_cook');
+    m.update(1, { rate: 1, pos: [0, 0, 1] });
+    for (let i = 0; i < 120; i++) {
+      const before = m.value;
+      m.update(DT, { rate: NOTICE_FLOOR, pos: [0, 0, 1] });
+      expect(m.value).toBeGreaterThanOrEqual(before);
+    }
+  });
+
+  it('the escalation slows only the sight fill: a heard noise adds its full gain', () => {
+    const m = new DetectionMeter('night_cook');
+    m.stimulate(0.7, [0, 0, 1]);
+    expect(m.value).toBeCloseTo(0.7, 9);
+    expect(escalationSpeed(0.1)).toBe(1);
+    expect(escalationSpeed(0.45)).toBe(0.7);
+    expect(escalationSpeed(0.8)).toBe(0.6);
   });
 
   it('sneaking at light 0.1 at 3 m never passes suspicious in 10 s', () => {

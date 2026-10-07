@@ -141,3 +141,67 @@ export const formatClock = (sec: number): string => {
   const s = Math.max(0, Math.ceil(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** Perimeter of the border rectangle inset by `margin`, clockwise from the top left corner (px). */
+export const borderLength = (w: number, h: number, margin: number): number => 2 * (Math.max(1, w - 2 * margin) + Math.max(1, h - 2 * margin));
+
+/** Point at distance `s` along the border rectangle inset by `margin` (clockwise from the top left corner, wraps). */
+export function borderPoint(s: number, w: number, h: number, margin: number): { x: number; y: number } {
+  const iw = Math.max(1, w - 2 * margin);
+  const ih = Math.max(1, h - 2 * margin);
+  const per = 2 * (iw + ih);
+  let t = ((s % per) + per) % per;
+  if (t < iw) return { x: margin + t, y: margin };
+  t -= iw;
+  if (t < ih) return { x: margin + iw, y: margin + t };
+  t -= ih;
+  if (t < iw) return { x: margin + iw - t, y: margin + ih };
+  t -= iw;
+  return { x: margin, y: margin + ih - t };
+}
+
+/** Distance along the border of the point nearest to (x, y). */
+export function borderParam(x: number, y: number, w: number, h: number, margin: number): number {
+  const iw = Math.max(1, w - 2 * margin);
+  const ih = Math.max(1, h - 2 * margin);
+  const cx = Math.min(iw, Math.max(0, x - margin));
+  const cy = Math.min(ih, Math.max(0, y - margin));
+  const dTop = cy;
+  const dBottom = ih - cy;
+  const dLeft = cx;
+  const dRight = iw - cx;
+  const m = Math.min(dTop, dBottom, dLeft, dRight);
+  if (m === dTop) return cx;
+  if (m === dRight) return iw + cy;
+  if (m === dBottom) return iw + ih + (iw - cx);
+  return 2 * iw + ih + (ih - cy);
+}
+
+/**
+ * An edge marker that overlaps a HUD panel slides along the screen border to the nearest spot where its rectangle is
+ * clear of every panel, instead of vanishing (its arrow keeps pointing at the target). Searches both ways from the
+ * marker's own position in `step` px steps. Returns the new position, `moved` false when it was already clear, or null
+ * when the whole border is covered.
+ */
+export function slideAlongBorder(
+  at: { x: number; y: number },
+  panels: readonly Rect[],
+  w: number,
+  h: number,
+  margin: number,
+  o: { step?: number; pad?: number } = {},
+): { x: number; y: number; moved: boolean } | null {
+  const step = o.step ?? 8;
+  const pad = o.pad ?? 6;
+  const free = (p: { x: number; y: number }): boolean => markerOpacity(markerRect(p.x, p.y, true), panels, pad) === 1;
+  if (free(at)) return { x: at.x, y: at.y, moved: false };
+  const per = borderLength(w, h, margin);
+  const s0 = borderParam(at.x, at.y, w, h, margin);
+  for (let k = 1; k * step <= per / 2 + step; k++) {
+    for (const dir of [1, -1]) {
+      const p = borderPoint(s0 + dir * k * step, w, h, margin);
+      if (free(p)) return { x: p.x, y: p.y, moved: true };
+    }
+  }
+  return null;
+}

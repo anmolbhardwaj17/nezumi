@@ -297,3 +297,22 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .sub-portrait { width: 56px; height: 56px; font-size: 24px; }
   .subtitle-box { bottom: 64px; gap: 10px; padding: 8px 14px 8px 8px; }
 }
+
+/* ---------- Detection eyes (P2-012): one per nearby AI, on an ellipse around the screen centre ---------- */
+.hud-eyes { position: absolute; inset: 0; pointer-events: none; }
+.hud-eye { position: absolute; left: 0; top: 0; width: 66px; height: 61px; margin: -30px 0 0 -33px; will-change: transform; --eye: #f2c14e; transition: opacity 160ms ease-out; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85)); }
+.hud-eye-svg { display: block; overflow: visible; }
+.hud-eye .eye-back { fill: rgba(11, 14, 20, 0.88); }
+.hud-eye .eye-fill { fill: var(--eye); opacity: 0.92; transition: y 120ms linear, height 120ms linear; }
+.hud-eye .eye-line { fill: none; stroke: var(--eye); stroke-width: 3.4; stroke-linejoin: round; }
+.hud-eye .eye-iris { fill: none; stroke: var(--ink); stroke-width: 2; opacity: 0.85; }
+.hud-eye .eye-pupil { fill: var(--ink); }
+.hud-eye .eye-lid { stroke: var(--eye); stroke-width: 3; stroke-linecap: round; fill: none; }
+.hud-eye .eye-bar { fill: var(--eye); stroke: var(--ink); stroke-width: 1; }
+.hud-eye .eye-burst line { stroke: var(--eye); stroke-width: 3.2; stroke-linecap: round; }
+.hud-eye-pointer { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform; }
+.hud-eye-pointer::before { content: ''; position: absolute; left: 0; top: -9px; border-left: 14px solid var(--eye); border-top: 9px solid transparent; border-bottom: 9px solid transparent; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7)); }
+.hud-eye[data-kind='noticing'] { opacity: 0.62 !important; }
+.hud-eye[data-kind='alert'] .eye-line { stroke-width: 3.6; }
+@media (max-width: 640px) { .hud-eye { transform-origin: center; scale: 0.82; } }
+@media (prefers-reduced-motion: reduce) { .hud-eye, .hud-eye .eye-fill { transition: none; } }

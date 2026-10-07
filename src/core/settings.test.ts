@@ -62,12 +62,12 @@ describe('full settings', () => {
     const s = normalizeSettings({
       audio: { master: 4, music: -1, sfx: 'x', voice: 0.25 },
       graphics: { quality: 'ultra' },
-      access: { subtitleSize: 'huge', subtitles: false, lightning: 3, objectiveMarker: false },
+      access: { subtitleSize: 'huge', subtitles: false, lightning: 3, objectiveMarker: false, colorblind: 'yes' },
       controls: { toggleSneak: true },
     });
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25 });
     expect(s.graphics.quality).toBe('medium');
-    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, objectiveMarker: false });
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, objectiveMarker: false, colorblind: false });
     expect(s.controls.toggleSneak).toBe(true);
   });
 

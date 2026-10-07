@@ -2,7 +2,9 @@ import type * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
+import { COMBAT } from './combat';
 import { Guard, type GuardEnv, type GuardInfo } from './guard';
+import { hypot2 } from './math';
 import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
 
 /**
@@ -28,9 +30,18 @@ export class GuardSystem {
     const { spawn, missing } = resolveSpawn(spec, this.anchor);
     if (!spawn) return { guard: null, missing };
     const guard = new Guard(spawn, this.bus, this.physics, this.nav);
+    guard.onAlert = (g, at) => this.call(g, at);
     this.scene.add(guard.object);
     this.list.set(spec.id, guard);
     return { guard, missing: [] };
+  }
+
+  /** A guard shouted: every other human within `COMBAT.callRadius` goes to investigate where the rat was. */
+  private call(from: Guard, at: Vec3Tuple): void {
+    for (const g of this.list.values()) {
+      if (g === from || hypot2(g.pos, from.pos) > COMBAT.callRadius) continue;
+      g.called(at);
+    }
   }
 
   /** Removes one guard (a mission that ends, a retry). */

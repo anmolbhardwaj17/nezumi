@@ -85,7 +85,7 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     const wrap = el('div', 'results-head');
     if (!r) return wrap;
     const done = r.outcome === 'complete';
-    wrap.append(el('p', `menu-kicker ${done ? '' : 'bad'}`, done ? 'Mission complete' : 'Mission failed'), el('h2', 'menu-title', r.title));
+    wrap.append(el('p', `menu-kicker ${done ? '' : 'bad'}`, done ? 'Mission complete' : r.failReason === 'caught' ? 'Caught' : 'Mission failed'), el('h2', 'menu-title', r.title));
     const body = el('div', 'results-body');
     const grade = el('div', `results-grade g-${done ? r.grade : 'F'}`, done ? r.grade : 'X');
     grade.setAttribute('aria-label', done ? `Grade ${r.grade}` : 'Failed');
