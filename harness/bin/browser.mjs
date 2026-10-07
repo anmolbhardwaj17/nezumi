@@ -86,8 +86,8 @@ export async function launch({ headed = false } = {}) {
 }
 
 // Open a page and collect console errors / warnings / failed requests.
-export async function openPage(browser, url, { width = 1280, height = 720 } = {}) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+export async function openPage(browser, url, { width = 1280, height = 720, dpr = 1 } = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr });
   const log = { errors: [], warnings: [], failedRequests: [] };
   page.on('console', (msg) => {
     const text = msg.text();

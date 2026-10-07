@@ -3,7 +3,7 @@ import { buildEnvironment, type EnvKind } from './environment';
 import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
-import { QUALITY_PRESETS, type QualityLevel, type QualityPreset } from './quality';
+import { QUALITY_PRESETS, effectivePixelRatio, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 
@@ -43,7 +43,7 @@ export class RenderSystem {
   constructor(parent: HTMLElement, level: QualityLevel) {
     this.quality = QUALITY_PRESETS[level];
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatioCap));
+    this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, window.innerWidth, window.innerHeight));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -128,7 +128,7 @@ export class RenderSystem {
   setQuality(level: QualityLevel): void {
     if (this.quality.level === level) return;
     this.quality = QUALITY_PRESETS[level];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatioCap));
+    this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, this.size.x, this.size.y));
     this.renderer.setSize(this.size.x, this.size.y);
     this.post?.dispose();
     this.post = null;
@@ -145,6 +145,8 @@ export class RenderSystem {
 
   setSize(w: number, h: number): void {
     this.size.set(w, h);
+    const ratio = effectivePixelRatio(window.devicePixelRatio, this.quality, w, h);
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h);
     this.post?.setSize(w, h);
   }

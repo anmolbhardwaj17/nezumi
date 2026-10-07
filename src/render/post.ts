@@ -3,6 +3,7 @@ import {
   BlendFunction,
   BloomEffect,
   Effect,
+  EffectAttribute,
   EffectComposer,
   EffectPass,
   NoiseEffect,
@@ -53,6 +54,14 @@ class SepiaGradeEffect extends Effect {
   }
 }
 
+/** Bloom with mipmap blur never uses the target it allocates for the deprecated blur path; keep it at 1 x 1. */
+class LeanBloomEffect extends BloomEffect {
+  override setSize(width: number, height: number): void {
+    super.setSize(width, height);
+    (this as unknown as { renderTarget: THREE.WebGLRenderTarget }).renderTarget.setSize(1, 1);
+  }
+}
+
 export interface PostLook {
   bloomIntensity: number;
   bloomThreshold: number;
@@ -78,11 +87,18 @@ export class PostStack {
   private readonly noise: NoiseEffect;
   private readonly mainPass: EffectPass;
   private readonly smaaPass: EffectPass | null;
+  private readonly compact: boolean;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset) {
+    // HDR frame buffers stay RGBA16F: R11G11B10F halves them but its conversion rounds down, which darkened the whole
+    // picture by about 1.5/255 (measured). The bloom targets are blurred glow, so those use the compact format.
+    this.compact = renderer.extensions.has('EXT_color_buffer_float');
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
+    // Only the render pass draws geometry (into inputBuffer, every frame); the effect passes draw full screen quads into the
+    // output buffer, which therefore needs no depth renderbuffer (8 MB at 1080p).
+    this.composer.outputBuffer.depthBuffer = false;
     this.renderPass = new RenderPass(scene, camera);
-    this.bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.8, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, radius: 0.72, levels: 7 });
+    this.bloom = new LeanBloomEffect({ mipmapBlur: true, intensity: 0.8, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, radius: 0.72, levels: 7 });
     this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.5 });
     this.grade = new SepiaGradeEffect();
     this.noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
@@ -92,10 +108,31 @@ export class PostStack {
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.mainPass);
     if (quality.smaa) {
-      this.smaaPass = new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM }));
+      const smaa = new SMAAEffect({ preset: SMAAPreset.MEDIUM });
+      // SMAA declares a depth attribute (for predicated edge detection, which is off). Left in, the composer allocates
+      // three full-res depth textures plus a full-res colour target (about 4 x 8 MB at 1080p). We do not read depth.
+      (smaa as unknown as { setAttributes(a: number): void }).setAttributes(smaa.getAttributes() & ~EffectAttribute.DEPTH);
+      // The edge buffer only holds two channels (horizontal and vertical edges).
+      (smaa as unknown as { renderTargetEdges: THREE.WebGLRenderTarget }).renderTargetEdges.texture.format = THREE.RGFormat;
+      this.smaaPass = new EffectPass(camera, smaa);
       this.composer.addPass(this.smaaPass);
     } else {
       this.smaaPass = null;
+    }
+    if (this.compact) this.compactTargets();
+  }
+
+  /**
+   * Bloom targets (the threshold pass at full resolution and the blur chain) hold blurred glow: no alpha and no fine
+   * gradients, so RGB with R11G11B10F (4 bytes a pixel, floating point so values above 1 survive) instead of RGBA16F.
+   */
+  private compactTargets(): void {
+    const targets: THREE.WebGLRenderTarget[] = [(this.bloom.luminancePass as unknown as { renderTarget: THREE.WebGLRenderTarget }).renderTarget];
+    const blur = this.bloom.mipmapBlurPass as unknown as { downsamplingMipmaps: THREE.WebGLRenderTarget[]; upsamplingMipmaps: THREE.WebGLRenderTarget[] };
+    targets.push(...blur.downsamplingMipmaps, ...blur.upsamplingMipmaps);
+    for (const t of targets) {
+      t.texture.format = THREE.RGBFormat;
+      t.texture.type = THREE.UnsignedInt101111Type;
     }
   }
 

@@ -162,3 +162,11 @@ Decision: the dashboard sidebar shows a rough whole-game percent (phases weighte
 Why: Anmol asked for time estimates and percent done in the dashboard.
 
 2026-10-07 P1-013: texture memory is measured by wrapping WebGL2 allocation calls (debug builds only) instead of walking the scene, because render targets, PMREM and shadow maps are not reachable from scene materials. Over-budget is a report warning, not a failure, so the number is never hidden.
+
+## 2026-10-07: Texture memory budget is judged at devicePixelRatio 2
+Decision: the 256 MB texture budget applies to medium quality at DPR 2 (a Retina Mac, the real player setup), not DPR 1. High quality may use up to 384 MB at DPR 2 (it is opt-in for strong GPUs). verify gets DPR 2 perf scenarios so the warning fires on the real footprint.
+Why: the P1-013 verifier measured den medium at 268 MB and den high at 390 MB on DPR 2, while every harness run used DPR 1 and showed 210 and 250 MB.
+
+## 2026-10-07 P1-024: fit the texture budget at DPR 2 by removing waste, with a pixel cap as the safety net
+Decision: (1) verify gets DPR 2 scenarios with `budgetMB` that fail over budget (medium 256, high 384). (2) The post stack drops waste instead of quality: no SMAA depth textures, no depth renderbuffer on the output target, R11G11B10F for bloom targets only, RG8 SMAA edges. Main HDR buffers stay RGBA16F (R11G11B10F darkened the image). (3) Presets get `maxPixels` (medium 3.2 M, high 6.2 M) so a big Retina window lowers the pixel ratio slightly instead of exceeding the budget. Results at DPR 2, 1280x720 CSS: den medium 268 to 220 MB, den high 390 to 304, street high 356 to 269. Before and after shots match within run to run noise.
+Why: the biggest items were allocations nobody used (depth textures for SMAA, 4 MB to 8 MB each), so cutting them costs no quality. The pixel cap is sized from the measured cost per megapixel (about 27 MB) so the budget holds in any window. Not done: shadow map colour targets (three internals), shadow map size per preset.

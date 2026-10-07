@@ -28,6 +28,7 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
   --frames 4 --every 500  take a sequence of shots (animation checks)
   --out name              file name (default shot_<time>) -> harness/reports/shots/<name>.png
   --size 1280x720 | --headed
+  --dpr 2                 device pixel ratio of the page (default 1; 2 is a Retina Mac)
 
 Prints the screenshot paths, console errors and __nezumi.debug.state().`;
 
@@ -46,7 +47,7 @@ async function main() {
   const base = args.play ? 'http://localhost:4477/play/' : server.url;
   let url = base + (args.url && args.url !== true ? String(args.url).replace(/^\//, '') : 'index.html?debug=1');
   if (args.quality && args.quality !== true) url += `${url.includes('?') ? '&' : '?'}quality=${encodeURIComponent(String(args.quality))}`;
-  const { page, log } = await openPage(browser, url, { width: w, height: h });
+  const { page, log } = await openPage(browser, url, { width: w, height: h, dpr: args.dpr && args.dpr !== true ? Number(args.dpr) : 1 });
   const ctx = { page, shotsDir: PATHS.shots, shots: [], perf: null };
   const problems = [];
   const step = async (s) => {

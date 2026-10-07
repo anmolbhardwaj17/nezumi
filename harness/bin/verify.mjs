@@ -36,8 +36,8 @@ function missionTimeout(id) {
   return Math.round((maxMin * 60000 * 2) / timeScale) + 60000;
 }
 
-async function freshPage(browser, base, quality) {
-  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}`);
+async function freshPage(browser, base, quality, dpr = 1) {
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}`, { dpr });
   const ready = await waitReady(page);
   return { page, log, ready };
 }
@@ -71,7 +71,8 @@ function artBenchCheck(res, ms) {
   if (missing.length) { res.ok = false; res.errors.push(`art bench is missing shots for ${missing.length} ready id(s), first: ${missing[0]}`); }
 }
 
-// TECH.md: textures resident < 256 MB (medium preset). Over budget is a warning in the report, not a failure.
+// TECH.md: textures resident < 256 MB (medium preset) and < 384 MB (high), judged at devicePixelRatio 2 (scenarios with
+// `dpr: 2` and `budgetMB`): over budget there is a FAILURE. Other perf scenarios (DPR 1) only warn above 256 MB.
 const TEXTURE_BUDGET_MB = 256;
 
 async function runScenarios(browser, base) {
@@ -80,7 +81,7 @@ async function runScenarios(browser, base) {
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
   for (const sc of list) {
     const scT0 = Date.now();
-    const { page, log, ready } = await freshPage(browser, base, sc.quality);
+    const { page, log, ready } = await freshPage(browser, base, sc.quality, sc.dpr || 1);
     const ctx = { page, shotsDir, shots: [], perf: null };
     const res = { ok: true, shots: ctx.shots, errors: [] };
     if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }
@@ -90,7 +91,7 @@ async function runScenarios(browser, base) {
         if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
       }
       if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
-      if (sc.perf && mode === 'all') {
+      if (sc.perf && (mode === 'all' || (mode === 'only' && sc.budgetMB))) {
         const r = await runStep(ctx, { perf: 5000 });
         if (r.ok) res.perf = ctx.perf; else res.errors.push(`perf: ${r.error}`);
       }
@@ -100,8 +101,16 @@ async function runScenarios(browser, base) {
     if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
     absorb(log);
     report.scenarios[sc.name] = res;
+    // The budget is GPU memory: textures plus renderbuffers (depth and multisample buffers count too).
+    const gpuMB = res.perf ? Math.round(((res.perf.textureMB || 0) + (res.perf.renderbufferMB || 0)) * 10) / 10 : 0;
+    if (res.perf) res.perf.gpuMB = gpuMB;
+    if (res.perf && sc.budgetMB && gpuMB > sc.budgetMB) {
+      const msg = `GPU memory ${gpuMB} MB (textures ${res.perf.textureMB} + renderbuffers ${res.perf.renderbufferMB || 0}) in ${sc.name} is over the ${sc.budgetMB} MB budget at devicePixelRatio ${sc.dpr || 1} (top: ${(res.perf.textureTop || []).join(', ')})`;
+      res.ok = false;
+      res.errors.push(msg);
+    }
     if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
-    if (res.perf && res.perf.textureMB > TEXTURE_BUDGET_MB) {
+    if (res.perf && !sc.budgetMB && res.perf.textureMB > TEXTURE_BUDGET_MB) {
       const msg = `texture memory ${res.perf.textureMB} MB in ${sc.name} is over the ${TEXTURE_BUDGET_MB} MB budget (top: ${(res.perf.textureTop || []).join(', ')})`;
       report.warnings.push(msg);
       console.log(`  WARN ${msg}`);

@@ -124,6 +124,7 @@ Action layer: `move`, `look`, `sprint`, `sneak`, `jump`, `interact`, `gnaw`, `sq
 
 - 60 fps target, 16.6 ms frame; never below 45 fps in verify perf scenes.
 - Draw calls < 250, triangles < 600k, textures resident < 256 MB.
+- Texture memory is judged at devicePixelRatio 2 (a Retina Mac, the real player setup) in a 1280 x 720 CSS window: medium under 256 MB, high under 384 MB (`verify --all` fails above these). Measured (MB, before then after P1-024): den medium 268 then 220, den high 390 then 304, street high 356 then 269. The post targets scale with pixels, so each preset also caps drawing buffer pixels (`maxPixels`: medium 3.2 M, high 6.2 M, which only bites in windows larger than about 1500 x 1000 CSS) and the post stack avoids waste: no SMAA depth textures, no depth buffer on the output target, R11G11B10F bloom targets, RG8 SMAA edges.
 - Use InstancedMesh for repeated props, merge static geometry per region, LOD or culling for far props, shadows only from the key light with a tight frustum.
 - Low preset: no post except tone mapping, half-res shadows, fewer rain streaks. High: SMAA, planar puddle reflections on hero puddles.
 

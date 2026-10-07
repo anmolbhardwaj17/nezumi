@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T07:34:16.901Z",
+  "updated": "2026-10-07T07:57:30.316Z",
   "phases": [
     {
       "id": "P0",
@@ -759,11 +759,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-06T15:25:17.430Z",
-      "started": "2026-10-07T07:34:16.901Z"
+      "started": "2026-10-07T07:34:16.901Z",
+      "done": "2026-10-07T07:57:23.805Z",
+      "summary": "Debug texture memory probe (wraps WebGL2 allocations, counts mips, cube faces, render targets) in perf and latest.json with a 256 MB warning; allOnly test_street_high_night_rain scenario with rat-height, high and side shots; street alternates. Verifier: textureMB in all perf blocks, high puddle mirror clearly differs from medium, verify --all OK, estimator logic and numbers cross-checked.",
+      "commit": "6dbd463"
     },
     {
       "id": "P1-014",
@@ -1004,6 +1007,27 @@
       "done": "2026-10-07T07:01:13.882Z",
       "summary": "Flood FX (teal glowing water with foam and splashes) obvious from the follow camera, water sfx cues registered; camera tilt while subtitles show plus smaller box; verify overlap check on every shot fails if the subtitle box covers the rat's projected body box. Verifier: flood shots read, all beat and dialogue shots clear at desktop and phone, --mission M01 5/5, verify --all OK, 483 tests.",
       "commit": "f3f89f4"
+    },
+    {
+      "id": "P1-024",
+      "phase": "P1",
+      "title": "Retina memory: fit the texture budget at devicePixelRatio 2",
+      "desc": "P1-013 verifier measured texture memory at DPR 2 (Retina Mac, Anmol's setup): den medium 268 MB (over the 256 MB budget), den high 390 MB, street high 356 MB. The post stack (3 HalfFloat full-res targets, bloom mip chain, SMAA) scales with pixels; shadow maps and the planar reflection target do not. Decision (decisions.md 2026-10-07): medium must fit 256 MB at DPR 2, high must fit 384 MB at DPR 2. (1) Let scenarios set deviceScaleFactor in browser.mjs and add perf scenarios den_medium_dpr2 and den_high_dpr2 (and street_high_dpr2) so verify measures the real footprint; turn the budget check into a failure for these (medium over 256, high over 384) instead of only a warning. (2) Reduce memory without a visible quality drop: e.g. share or drop one HalfFloat target, use RGBA8 where HDR is not needed, render post at a capped internal resolution, smaller bloom chain at medium, shadow map size per preset. (3) Update TECH.md and VERIFY.md to state the DPR basis and the measured numbers. Compare screenshots before and after at DPR 2 so nothing visibly degrades.",
+      "accept": [
+        "verify --all has den_medium_dpr2 and den_high_dpr2 perf scenarios that fail over budget",
+        "den medium at DPR 2 is under 256 MB and den high under 384 MB in latest.json",
+        "before and after DPR 2 screenshots of the den look the same quality (verifier reads them)",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-07T07:57:23.865Z",
+      "started": "2026-10-07T07:57:30.316Z"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
- "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}, {script: 'harness/verify/scripts/x.js', timeout: ms} (page-side async function body that uses window.__nezumi only and returns {ok, reason, log, checkpoints}; it may call await window.__shot(name); the verify report keeps its result under scenarios.<name>.script). Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium).",
+ "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}, {script: 'harness/verify/scripts/x.js', timeout: ms} (page-side async function body that uses window.__nezumi only and returns {ok, reason, log, checkpoints}; it may call await window.__shot(name); the verify report keeps its result under scenarios.<name>.script). Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium). \"dpr\": 2 opens the page at devicePixelRatio 2 (a Retina Mac; default 1). \"budgetMB\": n makes the texture memory measured by perf a FAILURE above n MB (without it, above 256 MB is a warning); perf also runs under --only for scenarios that name it.",
  "scenarios": [
   {
    "name": "title",
@@ -65,8 +65,16 @@
      "call": "setCamera",
      "args": [
       {
-       "pos": [-1.6, 1.3, 2.4],
-       "target": [0.6, 0.0, -1.2]
+       "pos": [
+        -1.6,
+        1.3,
+        2.4
+       ],
+       "target": [
+        0.6,
+        0,
+        -1.2
+       ]
       }
      ]
     },
@@ -80,8 +88,16 @@
      "call": "setCamera",
      "args": [
       {
-       "pos": [3.2, 0.12, 0.6],
-       "target": [-0.6, 0.3, -1.6]
+       "pos": [
+        3.2,
+        0.12,
+        0.6
+       ],
+       "target": [
+        -0.6,
+        0.3,
+        -1.6
+       ]
       }
      ]
     },
@@ -362,8 +378,16 @@
      "call": "setCamera",
      "args": [
       {
-       "pos": [-1.6, 1.3, 2.4],
-       "target": [0.6, 0.0, -1.2]
+       "pos": [
+        -1.6,
+        1.3,
+        2.4
+       ],
+       "target": [
+        0.6,
+        0,
+        -1.2
+       ]
       }
      ]
     },
@@ -377,8 +401,16 @@
      "call": "setCamera",
      "args": [
       {
-       "pos": [3.2, 0.12, 0.6],
-       "target": [-0.6, 0.3, -1.6]
+       "pos": [
+        3.2,
+        0.12,
+        0.6
+       ],
+       "target": [
+        -0.6,
+        0.3,
+        -1.6
+       ]
       }
      ]
     },
@@ -1208,7 +1240,7 @@
        "feet": [
         -1.5,
         0,
-        -1.0
+        -1
        ],
        "yaw": 0,
        "pitch": 0.5
@@ -1233,7 +1265,7 @@
        "feet": [
         -1.5,
         0,
-        -1.0
+        -1
        ],
        "yaw": 1.5708,
        "pitch": 0.16
@@ -1930,6 +1962,123 @@
     {
      "script": "harness/verify/scripts/m01_subtitles.js",
      "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "den_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "den_medium_dpr2"
+    }
+   ]
+  },
+  {
+   "name": "den_high_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "den_high_dpr2"
+    }
+   ]
+  },
+  {
+   "name": "street_high_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "call": "setCamera",
+     "args": [
+      "puddle"
+     ]
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "street_high_dpr2"
     }
    ]
   }

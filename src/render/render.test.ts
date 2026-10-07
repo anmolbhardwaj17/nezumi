@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUALITY_PRESETS, readQualityLevel } from './quality';
+import { QUALITY_PRESETS, effectivePixelRatio, readQualityLevel } from './quality';
 import { DEFAULT_VARIANT, LIGHTING_PRESETS, parseVariant, resolveLook, TIMES, WEATHERS } from './look';
 import { practicalLevel, wetState, WET_DEFAULT } from './materials';
 import { puddleGeometry, puddleShape } from './puddle';
@@ -15,6 +15,20 @@ describe('quality presets', () => {
     expect(low.rainStreaks).toBeLessThan(medium.rainStreaks);
     expect(medium.rainStreaks).toBeLessThan(high.rainStreaks);
     expect(low.shadowMapSize).toBeLessThan(high.shadowMapSize);
+  });
+  it('keeps the pixel ratio caps in the reference window (1280 x 720, devicePixelRatio 2) and bounds the pixels in a big one', () => {
+    const { low, medium, high } = QUALITY_PRESETS;
+    expect(effectivePixelRatio(2, low, 1280, 720)).toBe(1);
+    expect(effectivePixelRatio(2, medium, 1280, 720)).toBe(1.5);
+    expect(effectivePixelRatio(2, high, 1280, 720)).toBe(2);
+    expect(effectivePixelRatio(1, high, 1280, 720)).toBe(1);
+    for (const p of [medium, high]) {
+      const r = effectivePixelRatio(2, p, 1728, 1117);
+      expect(1728 * 1117 * r * r).toBeLessThanOrEqual(p.maxPixels + 1);
+      expect(r).toBeGreaterThan(1.2);
+    }
+    // never below 1, even for a huge window
+    expect(effectivePixelRatio(2, medium, 7680, 4320)).toBe(1);
   });
   it('reads url, then storage, then defaults to medium', () => {
     expect(readQualityLevel('?quality=low')).toBe('low');
