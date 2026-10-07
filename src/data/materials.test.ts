@@ -28,7 +28,7 @@ describe('materials table (src/data/materials.json)', () => {
       const d = DECAL_MATERIALS[id];
       expect(d, id).toBeDefined();
       expect(d?.size ?? 0).toBeGreaterThan(0.03);
-      expect(d?.size ?? 9).toBeLessThanOrEqual(1);
+      expect(d?.size ?? 9).toBeLessThanOrEqual(1.5); // a trail of 27 cm human shoe prints needs about 1.2 m
       expect(['ground', 'wall']).toContain(d?.surface);
     }
   });

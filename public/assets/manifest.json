@@ -759,6 +759,190 @@
       "normal": "assets/textures/tex_bamboo_mat_n.webp",
       "kind": "texture",
       "ingestedAt": "2026-10-06T21:47:51.686Z"
+    },
+    "icon_candle_stub": {
+      "path": "assets/icons/icon_candle_stub.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:56:45.385Z"
+    },
+    "icon_chashu_end": {
+      "path": "assets/icons/icon_chashu_end.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:56:50.195Z"
+    },
+    "icon_cheese_rind": {
+      "path": "assets/icons/icon_cheese_rind.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:56:54.803Z"
+    },
+    "icon_coin_bag": {
+      "path": "assets/icons/icon_coin_bag.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:00.880Z"
+    },
+    "icon_menma": {
+      "path": "assets/icons/icon_menma.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:05.102Z"
+    },
+    "icon_noodle_clump": {
+      "path": "assets/icons/icon_noodle_clump.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:12.798Z"
+    },
+    "icon_rice_clump": {
+      "path": "assets/icons/icon_rice_clump.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:18.340Z"
+    },
+    "icon_sake_drop": {
+      "path": "assets/icons/icon_sake_drop.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:24.778Z"
+    },
+    "icon_salt_pinch": {
+      "path": "assets/icons/icon_salt_pinch.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:32.526Z"
+    },
+    "icon_scallion_end": {
+      "path": "assets/icons/icon_scallion_end.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:37.823Z"
+    },
+    "icon_sesame_seed": {
+      "path": "assets/icons/icon_sesame_seed.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:42.704Z"
+    },
+    "icon_soy_drop": {
+      "path": "assets/icons/icon_soy_drop.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "ingestedAt": "2026-10-07T16:57:49.887Z"
+    },
+    "decal_broth_spill": {
+      "path": "assets/decals/decal_broth_spill.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-07T17:00:29.604Z"
+    },
+    "decal_mop_streaks": {
+      "path": "assets/decals/decal_mop_streaks.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-07T17:00:45.820Z"
+    },
+    "decal_chewed_wrapper": {
+      "path": "assets/decals/decal_chewed_wrapper.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-07T17:00:50.068Z"
+    },
+    "decal_clog_prints": {
+      "path": "assets/decals/decal_clog_prints.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-07T17:01:04.912Z"
+    },
+    "decal_torn_flyer": {
+      "path": "assets/decals/decal_torn_flyer.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "decal",
+      "ingestedAt": "2026-10-07T17:01:10.906Z"
+    },
+    "portrait_human_jogger": {
+      "path": "assets/portraits/portrait_human_jogger.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-07T17:03:53.790Z"
+    },
+    "portrait_human_mori": {
+      "path": "assets/portraits/portrait_human_mori.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-07T17:03:58.786Z"
+    },
+    "portrait_human_night_cook": {
+      "path": "assets/portraits/portrait_human_night_cook.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-07T17:04:06.563Z"
+    },
+    "portrait_human_officer": {
+      "path": "assets/portraits/portrait_human_officer.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-07T17:04:11.185Z"
+    },
+    "portrait_human_shopkeeper": {
+      "path": "assets/portraits/portrait_human_shopkeeper.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-07T17:04:15.565Z"
+    },
+    "portrait_human_sweeper": {
+      "path": "assets/portraits/portrait_human_sweeper.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "ingestedAt": "2026-10-07T17:04:22.240Z"
     }
   },
   "audio": {}

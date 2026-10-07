@@ -3349,7 +3349,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.666Z"
+      "created": "2026-10-07T12:44:32.666Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.384Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:56:54.803Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_scallion_end",
@@ -3376,7 +3384,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.709Z"
+      "created": "2026-10-07T12:44:32.709Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.435Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:37.823Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_menma",
@@ -3403,7 +3419,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.752Z"
+      "created": "2026-10-07T12:44:32.752Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.810Z",
+        "verdict": "ok",
+        "note": "Reads a bit like wooden planks rather than bamboo shoot, but amber and glossy enough with the label beside it.",
+        "ingestedAt": "2026-10-07T16:57:05.102Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine. Make sure the 3D menma pickup is pale amber strips, not wood, so the two do not get confused."
+      }
     },
     {
       "id": "icon_sesame_seed",
@@ -3430,7 +3454,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.794Z"
+      "created": "2026-10-07T12:44:32.794Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.479Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:42.704Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_soy_drop",
@@ -3457,7 +3489,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.846Z"
+      "created": "2026-10-07T12:44:32.846Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.521Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:49.887Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_rice_clump",
@@ -3484,7 +3524,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.897Z"
+      "created": "2026-10-07T12:44:32.897Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.562Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:18.340Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_sake_drop",
@@ -3511,7 +3559,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.939Z"
+      "created": "2026-10-07T12:44:32.939Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.600Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:24.778Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_salt_pinch",
@@ -3538,7 +3594,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:32.982Z"
+      "created": "2026-10-07T12:44:32.982Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.642Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:32.526Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_chashu_end",
@@ -3565,7 +3629,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:33.026Z"
+      "created": "2026-10-07T12:44:33.026Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.681Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:56:50.195Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_noodle_clump",
@@ -3592,7 +3664,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:33.066Z"
+      "created": "2026-10-07T12:44:33.066Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.723Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:57:12.798Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_candle_stub",
@@ -3619,7 +3699,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:33.104Z"
+      "created": "2026-10-07T12:44:33.104Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.766Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T16:56:45.385Z",
+        "fit": "pending",
+        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+      }
     },
     {
       "id": "icon_coin_bag",
@@ -3646,7 +3734,15 @@
       ],
       "priority": 1,
       "batch": "B11 icons: Chapter 1 ingredients",
-      "created": "2026-10-07T12:44:33.143Z"
+      "created": "2026-10-07T12:44:33.143Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.849Z",
+        "verdict": "ok",
+        "note": "Indigo patched pouch with coins showing, as asked.",
+        "ingestedAt": "2026-10-07T16:57:00.880Z",
+        "fit": "pending",
+        "fitNote": "Coin pouch pickup in M06 (shotengai) not built yet: check the icon at 64 px and that the 3D pouch prop is indigo with patches and a rope tie."
+      }
     },
     {
       "id": "decal_broth_spill",
@@ -3673,7 +3769,15 @@
       ],
       "priority": 1,
       "batch": "B12 decals: Chapter 1",
-      "created": "2026-10-07T12:44:33.184Z"
+      "created": "2026-10-07T12:44:33.184Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.894Z",
+        "verdict": "ok",
+        "note": "Bright and saturated at night; fine as a spill, sits on the floor without a sticker edge.",
+        "ingestedAt": "2026-10-07T17:00:29.604Z",
+        "fit": "ok",
+        "fitNote": "Art bench concrete_night at 0.45 m: reads as a broth puddle next to the rat, edges blend."
+      }
     },
     {
       "id": "decal_mop_streaks",
@@ -3700,7 +3804,15 @@
       ],
       "priority": 1,
       "batch": "B12 decals: Chapter 1",
-      "created": "2026-10-07T12:44:33.222Z"
+      "created": "2026-10-07T12:44:33.222Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.934Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-07T17:00:45.820Z",
+        "fit": "ok",
+        "fitNote": "Art bench concrete_night at 0.8 m: wet curved streaks read, catch the lamp, no hard edge."
+      }
     },
     {
       "id": "decal_clog_prints",
@@ -3727,7 +3839,15 @@
       ],
       "priority": 2,
       "batch": "B12 decals: Chapter 1",
-      "created": "2026-10-07T12:44:33.260Z"
+      "created": "2026-10-07T12:44:33.260Z",
+      "review": {
+        "at": "2026-10-07T17:14:59.067Z",
+        "verdict": "ok",
+        "note": "Good prints with tread and toe vent. The problem is the in-game size, not the image.",
+        "ingestedAt": "2026-10-07T17:01:04.912Z",
+        "fit": "mismatch",
+        "fitNote": "materials.json size 0.35 m makes each print about 8 cm, smaller than the rat. Four 27 cm prints on the diagonal need about 1.1 to 1.2 m. Builder task added."
+      }
     },
     {
       "id": "decal_torn_flyer",
@@ -3754,7 +3874,15 @@
       ],
       "priority": 2,
       "batch": "B12 decals: Chapter 1",
-      "created": "2026-10-07T12:44:33.300Z"
+      "created": "2026-10-07T12:44:33.300Z",
+      "review": {
+        "at": "2026-10-07T17:14:59.020Z",
+        "verdict": "ok",
+        "note": "No writing, abstract blocks only. Prompt said lying on the floor but materials.json puts it on a wall; it works as a posted flyer too.",
+        "ingestedAt": "2026-10-07T17:01:10.906Z",
+        "fit": "ok",
+        "fitNote": "Art bench wall_night at 0.3 m: reads as a torn posted flyer, no text, curled corner."
+      }
     },
     {
       "id": "decal_chewed_wrapper",
@@ -3781,7 +3909,15 @@
       ],
       "priority": 2,
       "batch": "B12 decals: Chapter 1",
-      "created": "2026-10-07T12:44:33.334Z"
+      "created": "2026-10-07T12:44:33.334Z",
+      "review": {
+        "at": "2026-10-07T17:14:58.978Z",
+        "verdict": "ok",
+        "note": "No text on the wrapper. Chewed corner is lost at 12 cm, which is fine.",
+        "ingestedAt": "2026-10-07T17:00:50.068Z",
+        "fit": "ok",
+        "fitNote": "Art bench concrete_night at 0.12 m: small red wrapper reads at rat scale."
+      }
     },
     {
       "id": "portrait_human_night_cook",
@@ -3811,7 +3947,15 @@
       ],
       "priority": 1,
       "batch": "B13 humans: character sheets (one chat)",
-      "created": "2026-10-07T16:51:06.386Z"
+      "created": "2026-10-07T16:51:06.386Z",
+      "review": {
+        "at": "2026-10-07T17:15:36.639Z",
+        "verdict": "ok",
+        "note": "One character head to shoes, white vented clogs, black trousers rolled, stained apron, towel at the waist, grey string mop, headband. Apron ends near the knee, look sheet says mid shin: follow the look sheet in 3D.",
+        "ingestedAt": "2026-10-07T17:04:06.563Z",
+        "fit": "pending",
+        "fitNote": "3D humans rebuilt to match in P2-037"
+      }
     },
     {
       "id": "portrait_human_officer",
@@ -3840,7 +3984,15 @@
       ],
       "priority": 1,
       "batch": "B13 humans: character sheets (one chat)",
-      "created": "2026-10-07T16:51:06.434Z"
+      "created": "2026-10-07T16:51:06.434Z",
+      "review": {
+        "at": "2026-10-07T17:15:36.684Z",
+        "verdict": "ok",
+        "note": "Navy uniform with a light trouser stripe, cap, polished black shoes. Cap badge is a plain emblem, no text. Bicycle is a separate prop.",
+        "ingestedAt": "2026-10-07T17:04:11.185Z",
+        "fit": "pending",
+        "fitNote": "3D humans rebuilt to match in P2-037"
+      }
     },
     {
       "id": "portrait_human_mori",
@@ -3869,7 +4021,15 @@
       ],
       "priority": 1,
       "batch": "B13 humans: character sheets (one chat)",
-      "created": "2026-10-07T16:51:06.482Z"
+      "created": "2026-10-07T16:51:06.482Z",
+      "review": {
+        "at": "2026-10-07T17:15:36.728Z",
+        "verdict": "ok",
+        "note": "Tall lean 50s, grey streaked hair, grey brown coat, brown shoes, flashlight with a cold beam, notebook. Coat hem sits just below the knee, look sheet says mid calf: make it a bit longer in 3D.",
+        "ingestedAt": "2026-10-07T17:03:58.786Z",
+        "fit": "pending",
+        "fitNote": "3D humans rebuilt to match in P2-037"
+      }
     },
     {
       "id": "portrait_human_sweeper",
@@ -3897,7 +4057,15 @@
       ],
       "priority": 1,
       "batch": "B13 humans: character sheets (one chat)",
-      "created": "2026-10-07T16:51:06.529Z"
+      "created": "2026-10-07T16:51:06.529Z",
+      "review": {
+        "at": "2026-10-07T17:15:36.769Z",
+        "verdict": "ok",
+        "note": "Yellow rain suit, green boots, green coiled hose, older stocky man. Matches the look sheet.",
+        "ingestedAt": "2026-10-07T17:04:22.240Z",
+        "fit": "pending",
+        "fitNote": "3D humans rebuilt to match in P2-037"
+      }
     },
     {
       "id": "portrait_human_shopkeeper",
@@ -3925,7 +4093,15 @@
       ],
       "priority": 1,
       "batch": "B13 humans: character sheets (one chat)",
-      "created": "2026-10-07T16:51:06.572Z"
+      "created": "2026-10-07T16:51:06.572Z",
+      "review": {
+        "at": "2026-10-07T17:15:36.807Z",
+        "verdict": "ok",
+        "note": "Older man, wooden geta sandals, dark work clothes with a brown apron, a tea cup in both hands.",
+        "ingestedAt": "2026-10-07T17:04:15.565Z",
+        "fit": "pending",
+        "fitNote": "3D humans rebuilt to match in P2-037"
+      }
     },
     {
       "id": "portrait_human_jogger",
@@ -3953,7 +4129,15 @@
       ],
       "priority": 1,
       "batch": "B13 humans: character sheets (one chat)",
-      "created": "2026-10-07T16:51:06.618Z"
+      "created": "2026-10-07T16:51:06.618Z",
+      "review": {
+        "at": "2026-10-07T17:15:36.846Z",
+        "verdict": "ok",
+        "note": "Orange top, black tights with reflective strips, white sneakers, running pose. Shoes show a small swoosh-like mark but no readable logo or text.",
+        "ingestedAt": "2026-10-07T17:03:53.790Z",
+        "fit": "pending",
+        "fitNote": "3D humans rebuilt to match in P2-037"
+      }
     }
   ]
 }

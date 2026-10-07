@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T16:50:26.306Z",
+  "updated": "2026-10-07T17:16:16.270Z",
   "phases": [
     {
       "id": "P0",
@@ -2087,7 +2087,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Anmol (2026-10-07): 'humans dont look nice, feels rounded and all, no features, we can do something about it'. Priority: do this right after P2-012/P2-038 (orchestrator starts it next). Go beyond smooth: real features and character. Faces with structure (brow ridge, nose, cheekbones, jaw, ears, eyes with lids and a dark iris, mouth; age lines for Mori), distinct silhouettes per archetype (cook stocky with a belly and rolled sleeves, officer upright and broad shouldered, Mori tall and lean with a hunched noir posture, sweeper bulky in rain gear, shopkeeper older and slightly stooped, jogger slim and athletic), clothing details (collars, buttons, pockets, belts, seams, apron ties, rolled cuffs, reflective strips, boot treads, shoe laces and soles), hands with fingers, hair and hat shapes with volume. Use normal-map style detail baked or procedural (vertex colour darkening in creases, a cloth weave noise) so it reads at game distance. Stylized like the smooth rat, not realistic. Compare against the rat_lineup for a consistent look. If useful, ask the art director to register reference concept images (front and side turnaround per archetype) for Anmol; do not wait for them."
+        "Anmol (2026-10-07): 'humans dont look nice, feels rounded and all, no features, we can do something about it'. Priority: do this right after P2-012/P2-038 (orchestrator starts it next). Go beyond smooth: real features and character. Faces with structure (brow ridge, nose, cheekbones, jaw, ears, eyes with lids and a dark iris, mouth; age lines for Mori), distinct silhouettes per archetype (cook stocky with a belly and rolled sleeves, officer upright and broad shouldered, Mori tall and lean with a hunched noir posture, sweeper bulky in rain gear, shopkeeper older and slightly stooped, jogger slim and athletic), clothing details (collars, buttons, pockets, belts, seams, apron ties, rolled cuffs, reflective strips, boot treads, shoe laces and soles), hands with fingers, hair and hat shapes with volume. Use normal-map style detail baked or procedural (vertex colour darkening in creases, a cloth weave noise) so it reads at game distance. Stylized like the smooth rat, not realistic. Compare against the rat_lineup for a consistent look. If useful, ask the art director to register reference concept images (front and side turnaround per archetype) for Anmol; do not wait for them.",
+        "Reference art requested: portrait_human_{night_cook,officer,mori,sweeper,shopkeeper,jogger} (batch B13, full body three-quarter). If any are delivered (public/assets/portraits), match the 3D humans to them; if not, follow the look sheet."
       ],
       "created": "2026-10-07T16:16:41.430Z"
     },
@@ -2110,6 +2111,24 @@
       "notes": [],
       "created": "2026-10-07T16:16:41.474Z",
       "started": "2026-10-07T16:16:48.651Z"
+    },
+    {
+      "id": "P2-039",
+      "phase": "P2",
+      "title": "Match decal_clog_prints size to delivered art",
+      "desc": "decal_clog_prints in src/data/materials.json has size 0.35 m, so each of the four clog prints in the delivered image is about 8 cm, smaller than the rat. The look sheet says a human shoe is about 27 cm. Raise the decal size so each print is about 27 cm (around 1.1 to 1.2 m across for the diagonal trail of four), and check any region placement still fits.",
+      "accept": [
+        "Art bench shot of decal_clog_prints (concrete_night and asphalt_day) shows each print longer than the rat body, about 27 cm; size label reads about 1.1 to 1.2 m; no clipping into walls where placed."
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-07T17:15:44.111Z",
+      "started": "2026-10-07T17:16:16.270Z"
     }
   ]
 }

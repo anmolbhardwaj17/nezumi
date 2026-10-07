@@ -421,10 +421,10 @@
       "note": "wet mop arcs on kitchen and alley floors"
     },
     "decal_clog_prints": {
-      "size": 0.35,
+      "size": 1.15,
       "surface": "ground",
       "roughness": 0.6,
-      "note": "night cook rubber clog prints, a short trail"
+      "note": "night cook rubber clog prints, a short trail; 1.15 m so each print is about 27 cm like the cook clog"
     },
     "decal_torn_flyer": {
       "size": 0.3,
