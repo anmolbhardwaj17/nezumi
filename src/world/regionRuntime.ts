@@ -15,6 +15,7 @@ import { PropWorld } from '../systems/props';
 import type { VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
+import type { QualityLevel } from '../render/quality';
 import { assets } from '../assets/registry';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
@@ -174,13 +175,30 @@ export class RegionRuntime {
     this.setupPhysics(built, scene, opts);
     this.applyPose(world, 'default');
     this.render.variant = variant;
-    this.render.setScene(scene, camera, { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true });
+    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true };
+    this.render.setScene(scene, camera, this.sceneSetup);
     this.onWorld(world, id);
     this.render.warm();
     this.game.bus.emit('region:loaded', { id });
   }
 
   private world: World | null = null;
+  private sceneSetup: Parameters<RenderSystem['setScene']>[2] = null;
+
+  /**
+   * Quality preset change at runtime (settings menu). The render system rebuilds the post stack; the lighting rig and the
+   * rain buffers are sized per preset, so the current scene goes through `setScene` again. Per region choices made at
+   * build time (planar puddle reflections) apply from the next region load.
+   */
+  setQuality(level: QualityLevel): void {
+    if (this.render.quality.level === level) return;
+    this.render.setQuality(level);
+    if (this.world && this.sceneSetup) {
+      this.render.setScene(this.world.scene, this.world.camera, this.sceneSetup);
+      this.render.warm();
+    }
+  }
+
   private lastPoseSim = -1;
   private lastPoseWall = -1;
 

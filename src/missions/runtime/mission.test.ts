@@ -194,6 +194,26 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(events).toEqual(expect.arrayContaining(['start', 'objective_start', 'objective_complete', 'checkpoint', 'travel', 'complete']));
   });
 
+  it('objectiveTarget points at the anchor here and at the link toward another region', async () => {
+    const { host, mr } = rig();
+    expect(mr.objectiveTarget()).toBeNull();
+    await mr.start('TEST');
+    expect(mr.facts().title).toBe('Runtime Test');
+    expect(mr.objectiveTarget()).toEqual(WORLD['test_room']!.anchors['lane_step']);
+    mr.command('complete', { id: 'reach_lane' });
+    expect(mr.objectiveTarget()).toEqual(WORLD['test_room']!.anchors['talk_spot']);
+    mr.command('complete', { id: 'talk' });
+    // The last objective lives in test_course: from test_room the marker points at the door link.
+    expect(mr.objectiveTarget()).toEqual(WORLD['test_room']!.anchors['door_course']);
+    host.tick(0.05); // the first look at the links primes the trigger
+    host.stand('door_course');
+    host.tick(0.1);
+    await flush();
+    expect(mr.objectiveTarget()).toEqual(WORLD['test_course']!.anchors['a_hop']);
+    mr.abandon();
+    expect(mr.objectiveTarget()).toBeNull();
+  });
+
   it('does not bounce back through the arrival link', async () => {
     const { host, mr } = rig();
     await mr.start('TEST');
@@ -242,6 +262,8 @@ describe('MissionRuntime (TEST mission)', () => {
     mr.fail('caught');
     expect(mr.status).toBe('failed');
     expect(mr.results?.outcome).toBe('failed');
+    expect(mr.results?.optional?.done).toBe(false); // a failed run never earns the optional objective
+    expect(mr.results?.grade).not.toBe('S');
     await mr.restart();
     expect(host.loads.at(-1)).toBe('test_room@lane_step');
     const f = mr.facts();

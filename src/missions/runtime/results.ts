@@ -73,7 +73,8 @@ export interface ResultsInput {
 }
 
 export function buildResults(i: ResultsInput): MissionResults {
-  const optDone = evaluateOptional(i.optional, i.stats);
+  // A failed run never earns the optional objective ("under 2 minutes" would otherwise count a run that ended at 0:00).
+  const optDone = i.outcome === 'complete' && evaluateOptional(i.optional, i.stats);
   return {
     missionId: i.missionId,
     title: i.title,

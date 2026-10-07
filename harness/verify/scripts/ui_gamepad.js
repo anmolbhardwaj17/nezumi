@@ -1,0 +1,90 @@
+// Gamepad navigation (P1-008). Page-side script. Replaces navigator.getGamepads with a fake standard pad, so the real
+// GamepadDevice -> bindings -> ui_* path is exercised: D-pad moves, A selects, B goes back, Start pauses and resumes,
+// and a pad button can be captured as a rebind.
+const D = window.__nezumi.debug;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const fail = (reason) => ({ ok: false, reason, log });
+const pad = { connected: true, id: 'fake pad', index: 0, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+navigator.getGamepads = () => [pad];
+const tap = async (b) => {
+  pad.buttons[b] = { pressed: true, value: 1 };
+  await sleep(100);
+  pad.buttons[b] = { pressed: false, value: 0 };
+  await sleep(100);
+};
+const A = 0, B = 1, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15, LT = 6;
+const ui = () => D.ui('state');
+const cur = () => ui().pause || ui().title;
+try {
+  if (ui().screen !== 'title') return fail(`expected title, got ${ui().screen}`);
+  if (cur().focus !== 'new') return fail(`title focus ${cur().focus}`);
+  await tap(DOWN); // skips the disabled Continue and Chapter Select
+  if (cur().focus !== 'settings') return fail(`D-pad down should reach Settings, got ${cur().focus}`);
+  await tap(UP);
+  if (cur().focus !== 'new') return fail(`D-pad up should return to New Game, got ${cur().focus}`);
+  await tap(DOWN);
+  await tap(A);
+  if (cur().page !== 'settings') return fail(`A should open settings, got ${cur().page}`);
+  await tap(DOWN);
+  if (cur().focus !== 'graphics') return fail(`focus ${cur().focus}`);
+  await tap(B);
+  if (cur().page !== 'title') return fail(`B should go back to the title, got ${cur().page}`);
+  if (ui().device !== 'gamepad') return fail(`device should be gamepad, got ${ui().device}`);
+  await sleep(150);
+  await window.__shot('ui_title_pad');
+
+  // In game: Start pauses.
+  await D.loadRegion('den', { time: 'night', weather: 'rain' });
+  for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+  await tap(START);
+  if (ui().screen !== 'pause') return fail(`Start should pause, got ${ui().screen}`);
+  await tap(DOWN);
+  if (ui().pause.focus !== 'settings') return fail(`pause focus ${ui().pause.focus}`);
+  await tap(A);
+  await tap(DOWN);
+  await tap(DOWN);
+  await tap(A); // Controls
+  if (ui().pause.page !== 'settings_controls') return fail(`expected controls, got ${ui().pause.page}`);
+  const s0 = ui().settings.camera.sensitivity;
+  await tap(RIGHT);
+  await tap(RIGHT);
+  const s1 = ui().settings.camera.sensitivity;
+  log.push(`sensitivity ${s0} -> ${s1}`);
+  if (!(s1 > s0 + 0.15)) return fail('D-pad right did not raise sensitivity');
+  await tap(LEFT);
+  // Rebind gnaw's pad button to LT.
+  for (let i = 0; i < 6 && ui().pause.focus !== 'bindings'; i++) await tap(DOWN);
+  await tap(A);
+  for (let i = 0; i < 8 && ui().pause.focus !== 'bind_gnaw'; i++) await tap(DOWN);
+  if (ui().pause.focus !== 'bind_gnaw') return fail('could not focus the gnaw row');
+  await tap(A);
+  if (!ui().pause.capturing) return fail('A on a rebind row should start capture');
+  await tap(LT);
+  const row = ui().pause.items.find((i) => i.id === 'bind_gnaw');
+  log.push(`gnaw bound to key ${row.key} pad ${row.pad}`);
+  if (row.pad !== 'LT' || row.key !== 'F') return fail(`gnaw should be F and LT, got ${row.key} and ${row.pad}`);
+  await window.__shot('ui_bindings_pad');
+  // Back out with B, Start from the root resumes.
+  await tap(B);
+  await tap(B);
+  await tap(B);
+  if (ui().pause.page !== 'pause') return fail(`expected pause root, got ${ui().pause.page}`);
+  await tap(START);
+  if (ui().screen !== 'play' || ui().paused) return fail(`Start at the root should resume: ${ui().screen}`);
+
+  // Prompt glyphs follow the device: with the pad in use the Talk prompt shows the pad's interact button (X), not E.
+  await D.startMission('TEST');
+  for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+  await D.mission('complete', { id: 'reach_lane' });
+  D.respawn('talk_spot');
+  await tap(4); // LB, a harmless pad press that makes the pad the active device
+  for (let i = 0; i < 60 && !(ui().hud.prompt && ui().hud.prompt.includes('Talk')); i++) await sleep(60);
+  log.push(`pad prompt ${ui().hud.prompt}`);
+  if (!ui().hud.prompt || !ui().hud.prompt.startsWith('X')) return fail(`pad prompt should start with X, got ${ui().hud.prompt}`);
+  await sleep(250);
+  await window.__shot('hud_prompt_pad');
+  return { ok: true, log };
+} catch (e) {
+  return fail(String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
+}

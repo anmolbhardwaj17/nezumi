@@ -6,3 +6,6 @@ export { KeyboardMouseDevice } from './keyboardMouse';
 export { GamepadDevice, padToSources, type PadLike } from './gamepad';
 export { InputManager, type ActionSnapshot } from './manager';
 export { attachPointerLock, type PointerLockHandle } from './pointerLock';
+export * from './labels';
+export { applyRebind, type RebindResult } from './rebind';
+export { BINDINGS_KEY, loadBindings, saveBindings } from './bindingStore';

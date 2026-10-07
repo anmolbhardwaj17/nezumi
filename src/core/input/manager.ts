@@ -16,6 +16,7 @@ import {
   type SourceFrame,
 } from './bindings';
 import type { InputDevice } from './device';
+import { isCapturable, isKeyboardSource, isPadSource, type DeviceKind } from './labels';
 import { InjectedDevice, type InjectValue } from './injected';
 
 export interface ActionSnapshot {
@@ -46,6 +47,10 @@ export class InputManager {
   private releasedLatch = new Set<ButtonActionId>();
   private axes = new Map<AxisActionId, Vec2>();
   private listeners = new Map<ButtonActionId, Set<PressListener>>();
+  /** Device the player touched last (prompts show its glyphs). Injected input never changes it. */
+  private lastKind: DeviceKind = 'keyboard';
+  private captureCb: ((source: string) => void) | null = null;
+  private heldRaw = new Set<string>();
 
   constructor(bindings: BindingMap = defaultBindings()) {
     this.bindings = bindings;
@@ -70,9 +75,60 @@ export class InputManager {
     this.injected.set(action, value);
   }
 
+  private serial = 0;
+
+  /** Counts polls. A menu opened by a press remembers it so the same press does not also act inside the new menu. */
+  get pollSerial(): number {
+    return this.serial;
+  }
+
+  /** Keyboard or gamepad, whichever produced input last. */
+  get lastDevice(): DeviceKind {
+    return this.lastKind;
+  }
+
+  /**
+   * Rebinding: calls `cb` with the next key, mouse button or pad button that goes down (never sticks, mouse movement or
+   * injected input). While waiting, no action edge or press listener fires, so the key cannot also pause or confirm.
+   * Returns a cancel function.
+   */
+  captureNext(cb: (source: string) => void): () => void {
+    this.captureCb = cb;
+    return () => {
+      if (this.captureCb === cb) this.captureCb = null;
+    };
+  }
+
+  private trackDevice(frame: SourceFrame): void {
+    const down = new Set<string>();
+    for (const [s, v] of frame) {
+      if (Math.abs(v) < 0.5 || !isCapturable(s)) continue;
+      down.add(s);
+      if (!this.heldRaw.has(s)) {
+        if (isPadSource(s)) this.lastKind = 'gamepad';
+        else if (isKeyboardSource(s)) this.lastKind = 'keyboard';
+      }
+    }
+    // Sticks count as the gamepad too (menus are driven by the stick on some pads).
+    for (const s of ['pad:ls:x', 'pad:ls:y', 'pad:rs:x', 'pad:rs:y']) if (Math.abs(frame.get(s) ?? 0) > 0.6) this.lastKind = 'gamepad';
+    if (this.captureCb) {
+      for (const s of down) {
+        if (this.heldRaw.has(s)) continue;
+        const cb = this.captureCb;
+        this.captureCb = null;
+        cb(s);
+        break;
+      }
+    }
+    this.heldRaw = down;
+  }
+
   poll(dtSec: number): void {
+    this.serial++;
     const frame: SourceFrame = new Map();
     for (const d of this.devices) d.poll(frame, dtSec);
+    const capturing = this.captureCb !== null;
+    this.trackDevice(frame);
 
     for (const a of BUTTON_ACTIONS) {
       const r = resolveButton([...this.bindings[a], injectedBinding(a)], frame);
@@ -80,6 +136,7 @@ export class InputManager {
       this.downNow.set(a, r.down);
       this.value.set(a, r.value);
       if (r.down && !was) {
+        if (capturing) continue;
         this.pressedLatch.add(a);
         for (const fn of [...(this.listeners.get(a) ?? [])]) fn();
       } else if (!r.down && was) {

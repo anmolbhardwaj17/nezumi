@@ -8,6 +8,7 @@ import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
+import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
@@ -97,6 +98,8 @@ export class PlayerSystem {
   private speed3 = 0;
   private turnRate = 0;
   private sneaking = false;
+  /** Sneak wanted by the player: the button held, or the toggle state (settings.controls.toggleSneak). */
+  private sneakWanted = false;
   private sprinting = false;
   /** Debug: a state that overrides the one picked by the verbs (`debug.region('playerState', {state})`). */
   forcedState: RatState | null = null;
@@ -176,6 +179,7 @@ export class PlayerSystem {
   /** Fixed step, before `physics.step`: reads input, decides the verb mode and queues the controller move. */
   preStep(dt: number): void {
     this.rig.applyLook(this.input.axis('look'), settings.camera);
+    this.sneakWanted = nextSneak(this.sneakWanted, this.input.down('sneak'), this.input.pressed('sneak'), settings.controls.toggleSneak);
     this.squeakCooldown = Math.max(0, this.squeakCooldown - dt);
     this.climbLock = Math.max(0, this.climbLock - dt);
     this.ledgeLock = Math.max(0, this.ledgeLock - dt);
@@ -192,11 +196,11 @@ export class PlayerSystem {
     const feet = this.pos3();
 
     // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
-    const wantsSprint = this.input.down('sprint') && !this.input.down('sneak') && len > 0.1 && this.mode === 'ground';
+    const wantsSprint = this.input.down('sprint') && !this.sneakWanted && len > 0.1 && this.mode === 'ground';
     const wasExhausted = this.stamina.exhausted;
     const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul });
     if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
-    this.sneaking = this.input.down('sneak') && this.mode === 'ground';
+    this.sneaking = this.sneakWanted && this.mode === 'ground';
     this.sprinting = sprintActive;
 
     // Coyote time: the ground mode and the jump survive a few frames after leaving a ledge.
@@ -289,9 +293,9 @@ export class PlayerSystem {
   private moveFree(dt: number, dx: number, dz: number, len: number, mag: number, sprintActive: boolean): void {
     const air = this.mode === 'air';
     const sprint = air ? this.airSprint : sprintActive;
-    let speed = sprint ? PLAYER_SPEED.sprint : this.input.down('sneak') && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
+    let speed = sprint ? PLAYER_SPEED.sprint : this.sneakWanted && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
     speed *= this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
-    this.style = sprint ? 'sprint' : this.input.down('sneak') ? 'sneak' : 'walk';
+    this.style = sprint ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
     if (len > 1e-4) {
       const target = Math.atan2(dx, dz);
       const d = angleDelta(this.facing, target);
@@ -488,7 +492,7 @@ export class PlayerSystem {
     const id = f?.id ?? null;
     if (id === this.focusId) return;
     this.focusId = id;
-    this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : this.carried ? null : null });
+    this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : null, ...(f ? { pos: f.pos } : {}) });
   }
 
   private interactAndSqueak(feet: Vec3Tuple): void {

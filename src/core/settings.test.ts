@@ -56,3 +56,49 @@ describe('camera settings', () => {
     expect(s.setCamera({ sensitivity: 2 }).camera.sensitivity).toBe(2);
   });
 });
+
+describe('full settings', () => {
+  it('clamps volumes, rejects bad enums and keeps the rest', () => {
+    const s = normalizeSettings({
+      audio: { master: 4, music: -1, sfx: 'x', voice: 0.25 },
+      graphics: { quality: 'ultra' },
+      access: { subtitleSize: 'huge', subtitles: false, lightning: 3, objectiveMarker: false },
+      controls: { toggleSneak: true },
+    });
+    expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25 });
+    expect(s.graphics.quality).toBe('medium');
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, objectiveMarker: false });
+    expect(s.controls.toggleSneak).toBe(true);
+  });
+
+  it('an old version 1 file (camera only) loads with defaults for the new blocks', () => {
+    const s = normalizeSettings({ version: 1, camera: { sensitivity: 2, invertX: true, invertY: false } });
+    expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false });
+    expect(s.audio).toEqual(defaultSettings().audio);
+    expect(s.version).toBe(2);
+  });
+
+  it('every block persists across a reload and reset restores defaults', () => {
+    const storage = mem();
+    const a = new SettingsStore(storage);
+    a.setAudio({ music: 0.1 });
+    a.setQuality('high');
+    a.setAccess({ subtitleSize: 'large', subtitles: false });
+    a.setControls({ toggleSneak: true });
+    a.setCamera({ invertY: true });
+    const b = new SettingsStore(storage).load();
+    expect(b.audio.music).toBe(0.1);
+    expect(b.graphics.quality).toBe('high');
+    expect(b.access.subtitleSize).toBe('large');
+    expect(b.access.subtitles).toBe(false);
+    expect(b.controls.toggleSneak).toBe(true);
+    expect(b.camera.invertY).toBe(true);
+    expect(a.reset()).toEqual(defaultSettings());
+  });
+
+  it('get() hands out a copy', () => {
+    const s = new SettingsStore(null);
+    s.get().audio.master = 0;
+    expect(s.audio.master).toBe(0.8);
+  });
+});

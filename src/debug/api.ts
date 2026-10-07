@@ -39,6 +39,8 @@ export interface DebugHost {
   startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
   /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`). */
   missionCommand(cmd: string, args?: Record<string, unknown>): unknown;
+  /** UI commands: `state`, `demoObjective`, `light` (see main.ts). */
+  uiCommand(cmd: string, args?: Record<string, unknown>): unknown;
   /** Current mission id, status and objective for `state()`. */
   missionFacts(): { id: string | null; status: string; objective: string | null };
 }
@@ -126,6 +128,12 @@ export interface NezumiApi {
     startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
     /** Mission control: `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`. Returns the command's result. */
     mission(cmd: string, args?: Record<string, unknown>): unknown;
+    /**
+     * UI state and helpers. `ui('state')`: screen (title, play, pause, results), the open menu page with its rows and values,
+     * the HUD, settings and key bindings. `ui('demoObjective', {title, text, step, total, anchor?, progress?})` shows an
+     * objective without a mission (null clears it), `ui('light', {v})` sets the light gem.
+     */
+    ui(cmd: string, args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,
@@ -234,6 +242,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       screenshotPoses: () => host.cameraPoses(),
       startMission: (id, opts) => host.startMission(id, opts),
       mission: (cmd, args) => host.missionCommand(cmd, args),
+      ui: (cmd, args) => host.uiCommand(cmd, args),
       loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
     },

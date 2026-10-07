@@ -1,0 +1,132 @@
+import type { MissionResults } from '../../missions/runtime/results';
+import { el, iconImg } from './dom';
+import type { MenuItem, MenuPage } from './model';
+import { settingsRoot, type SettingsServices } from './settingsPages';
+import { createMenuShell, type MenuInput, type MenuShell } from './shell';
+
+export interface PauseFacts {
+  /** Mission title, or null in free roam. */
+  mission: string | null;
+  objective: string | null;
+  /** A mission is running, so there is a checkpoint to restart from. */
+  canRestart: boolean;
+}
+
+export interface PauseOptions {
+  input: MenuInput;
+  settings: SettingsServices;
+  facts(): PauseFacts;
+  onResume(): void;
+  onRestart(): void;
+  onQuit(): void;
+}
+
+/** Pause menu: Resume, Restart from checkpoint, Settings, Quit to title. Created hidden; `show()` opens it on the first page. */
+export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuShell {
+  let shell: MenuShell;
+  const settingsPage = settingsRoot(opts.settings, () => shell.stack, 'Paused');
+  shell = createMenuShell(parent, {
+    variant: 'pause',
+    input: opts.input,
+    hidden: true,
+    handleCancel: false,
+    root: (): MenuPage => {
+      const f = opts.facts();
+      const items: MenuItem[] = [
+        { kind: 'button', id: 'resume', label: 'Resume', run: opts.onResume },
+        f.canRestart
+          ? { kind: 'button', id: 'restart', label: 'Restart checkpoint', run: opts.onRestart }
+          : { kind: 'button', id: 'restart', label: 'Restart checkpoint', tag: 'No mission', disabled: true, run: () => undefined },
+        { kind: 'button', id: 'settings', label: 'Settings', run: () => shell.stack.push(settingsPage) },
+        { kind: 'button', id: 'quit', label: 'Quit to title', danger: true, run: opts.onQuit },
+      ];
+      const page: MenuPage = { id: 'pause', title: f.mission ?? 'Paused', kicker: f.mission ? 'Paused' : undefined, items };
+      if (f.objective) page.footnote = `Objective: ${f.objective}`;
+      return page;
+    },
+  });
+  shell.root.setAttribute('aria-label', 'Pause menu');
+  return shell;
+}
+
+export interface ResultsOptions {
+  input: MenuInput;
+  imageUrl(id: string): string | null;
+  onRetry(): void;
+  onQuit(): void;
+  /** Starts the next story mission; null when there is none to start yet. */
+  nextMission(): { id: string; title: string } | null;
+  onNext(id: string): void;
+}
+
+export interface ResultsScreen {
+  readonly shell: MenuShell;
+  show(results: MissionResults): void;
+  hide(): void;
+  readonly current: MissionResults | null;
+}
+
+const row = (term: string, value: string, extra?: HTMLElement | null, cls = ''): HTMLElement => {
+  const r = el('div', `results-row ${cls}`.trim());
+  const dt = el('dt', '', term);
+  const dd = el('dd');
+  if (extra) dd.append(extra);
+  dd.append(el('span', '', value));
+  r.append(dt, dd);
+  return r;
+};
+
+/** Mission results: grade, time, detections, cheese, optional objective, then Retry, Next mission, Quit to title. */
+export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): ResultsScreen {
+  let results: MissionResults | null = null;
+
+  const header = (): HTMLElement => {
+    const r = results;
+    const wrap = el('div', 'results-head');
+    if (!r) return wrap;
+    const done = r.outcome === 'complete';
+    wrap.append(el('p', `menu-kicker ${done ? '' : 'bad'}`, done ? 'Mission complete' : 'Mission failed'), el('h2', 'menu-title', r.title));
+    const body = el('div', 'results-body');
+    const grade = el('div', `results-grade g-${done ? r.grade : 'F'}`, done ? r.grade : 'X');
+    grade.setAttribute('aria-label', done ? `Grade ${r.grade}` : 'Failed');
+    const list = el('dl', 'results-list');
+    list.append(row('Time', r.timeText, null, r.newBest && done ? 'best' : ''));
+    if (r.newBest && done) list.lastElementChild?.append(el('em', 'results-best', 'New best'));
+    list.append(row('Seen', r.detections === 0 ? 'Never' : `${r.detections} time${r.detections === 1 ? '' : 's'}`));
+    list.append(row('Hidden cheese', `${r.cheese.found} of ${r.cheese.total}`, iconImg(opts.imageUrl('icon_cheese'), 22, '')));
+    list.append(row('Objectives', `${r.objectives.done} of ${r.objectives.total}`, iconImg(opts.imageUrl('icon_objective'), 22, '')));
+    if (r.optional) list.append(row(r.optional.text, r.optional.done ? 'Done' : 'Missed', null, r.optional.done ? 'ok' : 'miss'));
+    if (done) list.append(row('Cheese earned', `+${r.cheeseGained}`, iconImg(opts.imageUrl('icon_cheese'), 22, ''), 'earn'));
+    body.append(grade, list);
+    wrap.append(body);
+    return wrap;
+  };
+
+  const shell = createMenuShell(parent, {
+    variant: 'results',
+    input: opts.input,
+    hidden: true,
+    root: (): MenuPage => {
+      const next = results?.outcome === 'complete' ? opts.nextMission() : null;
+      const items: MenuItem[] = [];
+      if (next) items.push({ kind: 'button', id: 'next', label: `Next: ${next.title}`, run: () => opts.onNext(next.id) });
+      items.push({ kind: 'button', id: 'retry', label: results?.outcome === 'complete' ? 'Play again' : 'Retry', run: opts.onRetry });
+      items.push({ kind: 'button', id: 'quit', label: 'Quit to title', run: opts.onQuit });
+      return { id: 'results', title: results?.title ?? 'Results', header, items };
+    },
+  });
+  shell.root.setAttribute('aria-label', 'Mission results');
+  return {
+    shell,
+    get current() {
+      return results;
+    },
+    show(r) {
+      results = r;
+      shell.show();
+    },
+    hide() {
+      shell.hide();
+    },
+  };
+}

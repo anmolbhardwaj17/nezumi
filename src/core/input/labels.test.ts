@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import { defaultBindings } from './bindings';
+import { BINDINGS_KEY, loadBindings, saveBindings } from './bindingStore';
+import type { InputDevice } from './device';
+import { actionLabel, isCapturable, REBINDABLE_ACTIONS, sourceLabel } from './labels';
+import { InputManager } from './manager';
+import { applyRebind } from './rebind';
+
+const mem = (): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, string> } => {
+  const data = new Map<string, string>();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+};
+
+describe('labels', () => {
+  it('names keys, pad buttons and mouse buttons', () => {
+    expect(sourceLabel('key:KeyE')).toBe('E');
+    expect(sourceLabel('key:ShiftLeft')).toBe('Shift');
+    expect(sourceLabel('key:Digit3')).toBe('3');
+    expect(sourceLabel('pad:b0')).toBe('A');
+    expect(sourceLabel('pad:b9')).toBe('Start');
+    expect(sourceLabel('mouse:2')).toBe('RMB');
+  });
+  it('prompt label follows the device with a fallback', () => {
+    const b = defaultBindings();
+    expect(actionLabel(b, 'interact', 'keyboard')).toBe('E');
+    expect(actionLabel(b, 'interact', 'gamepad')).toBe('X');
+    expect(actionLabel(b, 'attack', 'keyboard')).toBe('LMB');
+  });
+  it('sticks and injected sources cannot be captured', () => {
+    expect(isCapturable('key:KeyH')).toBe(true);
+    expect(isCapturable('pad:b3')).toBe(true);
+    expect(isCapturable('pad:ls:x')).toBe(false);
+    expect(isCapturable('act:jump')).toBe(false);
+    expect(isCapturable('mouse:dx')).toBe(false);
+  });
+});
+
+describe('rebinding', () => {
+  it('replaces the keyboard binding and leaves the pad one', () => {
+    const r = applyRebind(defaultBindings(), 'interact', 'key:KeyH');
+    expect(r.ok).toBe(true);
+    expect(actionLabel(r.map, 'interact', 'keyboard')).toBe('H');
+    expect(actionLabel(r.map, 'interact', 'gamepad')).toBe('X');
+  });
+  it('replaces the pad binding when a pad button is captured', () => {
+    const r = applyRebind(defaultBindings(), 'gnaw', 'pad:b6');
+    expect(actionLabel(r.map, 'gnaw', 'gamepad')).toBe('LT');
+    expect(actionLabel(r.map, 'gnaw', 'keyboard')).toBe('F');
+  });
+  it('swaps with another gameplay action that used the key', () => {
+    const r = applyRebind(defaultBindings(), 'interact', 'key:KeyF');
+    expect(r.swapped).toBe('gnaw');
+    expect(actionLabel(r.map, 'interact', 'keyboard')).toBe('F');
+    expect(actionLabel(r.map, 'gnaw', 'keyboard')).toBe('E');
+  });
+  it('refuses movement keys and keeps the map', () => {
+    const b = defaultBindings();
+    const r = applyRebind(b, 'jump', 'key:KeyW');
+    expect(r.ok).toBe(false);
+    expect(r.map).toBe(b);
+    expect(r.reason).toMatch(/Move/);
+  });
+  it('shared menu sources (Space is jump and confirm) can be rebound', () => {
+    const r = applyRebind(defaultBindings(), 'interact', 'key:Space');
+    expect(r.ok).toBe(true);
+    expect(r.swapped).toBe('jump');
+  });
+  it('persists only overrides and reloads them; bad storage gives defaults', () => {
+    const s = mem();
+    const r = applyRebind(defaultBindings(), 'squeak', 'key:KeyV');
+    saveBindings(r.map, s);
+    expect(s.data.has(BINDINGS_KEY)).toBe(true);
+    expect(actionLabel(loadBindings(s), 'squeak', 'keyboard')).toBe('V');
+    s.data.set(BINDINGS_KEY, '{nope');
+    expect(actionLabel(loadBindings(s), 'squeak', 'keyboard')).toBe('Q');
+    const bad = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } };
+    expect(actionLabel(loadBindings(bad), 'jump', 'keyboard')).toBe('Space');
+    expect(() => saveBindings(r.map, bad)).not.toThrow();
+  });
+  it('every rebindable action has a keyboard and a pad binding by default', () => {
+    for (const a of REBINDABLE_ACTIONS) {
+      expect(actionLabel(defaultBindings(), a, 'keyboard')).not.toBe(a);
+      expect(actionLabel(defaultBindings(), a, 'gamepad')).not.toBe(a);
+    }
+  });
+});
+
+class FakeDevice implements InputDevice {
+  readonly id = 'fake';
+  src = new Map<string, number>();
+  poll(frame: Map<string, number>): void {
+    for (const [k, v] of this.src) frame.set(k, v);
+  }
+  dispose(): void {}
+}
+
+describe('InputManager device tracking and capture', () => {
+  it('lastDevice follows physical input only', () => {
+    const m = new InputManager();
+    const d = new FakeDevice();
+    m.addDevice(d);
+    expect(m.lastDevice).toBe('keyboard');
+    d.src.set('pad:b0', 1);
+    m.poll(0.016);
+    expect(m.lastDevice).toBe('gamepad');
+    d.src.clear();
+    m.inject('jump', true);
+    m.poll(0.016);
+    expect(m.lastDevice).toBe('gamepad');
+    d.src.set('key:KeyW', 1);
+    m.poll(0.016);
+    expect(m.lastDevice).toBe('keyboard');
+  });
+
+  it('captureNext takes the next new key, swallows its action and ignores held keys and sticks', () => {
+    const m = new InputManager();
+    const d = new FakeDevice();
+    m.addDevice(d);
+    let pauses = 0;
+    m.onPress('pause', () => pauses++);
+    d.src.set('key:Enter', 1); // held when the capture starts
+    m.poll(0.016);
+    const got: string[] = [];
+    m.captureNext((s) => got.push(s));
+    m.poll(0.016);
+    expect(got).toEqual([]);
+    d.src.set('pad:ls:x', 1);
+    m.poll(0.016);
+    expect(got).toEqual([]);
+    d.src.set('key:Escape', 1);
+    m.poll(0.016);
+    expect(got).toEqual(['key:Escape']);
+    expect(pauses).toBe(0);
+    d.src.set('key:Escape', 0);
+    m.poll(0.016);
+    d.src.set('key:Escape', 1);
+    m.poll(0.016);
+    expect(pauses).toBe(1); // capture is over, Escape pauses again
+  });
+
+  it('cancel stops a capture', () => {
+    const m = new InputManager();
+    const d = new FakeDevice();
+    m.addDevice(d);
+    const got: string[] = [];
+    const cancel = m.captureNext((s) => got.push(s));
+    cancel();
+    d.src.set('key:KeyH', 1);
+    m.poll(0.016);
+    expect(got).toEqual([]);
+  });
+});

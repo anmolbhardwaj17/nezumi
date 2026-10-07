@@ -1,0 +1,75 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { arcDash, clampToEdge, decayNoise, formatClock, gemColor, noiseRingPx, projectToScreen } from './layout';
+
+const cam = (): THREE.PerspectiveCamera => {
+  const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
+  c.position.set(0, 0, 0);
+  c.lookAt(0, 0, 1);
+  c.updateMatrixWorld();
+  return c;
+};
+
+describe('projectToScreen', () => {
+  it('puts a point straight ahead in the middle and flags points behind', () => {
+    const c = cam();
+    const p = projectToScreen(c, [0, 0, 2], 1280, 720);
+    expect(p.x).toBeCloseTo(640, 0);
+    expect(p.y).toBeCloseTo(360, 0);
+    expect(p.onScreen).toBe(true);
+    expect(projectToScreen(c, [0, 0, -2], 1280, 720).behind).toBe(true);
+  });
+  it('+x world is left on screen when looking down +z (three is right handed)', () => {
+    const c = cam();
+    expect(projectToScreen(c, [0.3, 0, 1], 1280, 720).x).toBeLessThan(640);
+  });
+});
+
+describe('clampToEdge', () => {
+  it('leaves an inside point alone', () => {
+    const m = clampToEdge({ x: 300, y: 200, behind: false, onScreen: true }, 1280, 720, 40);
+    expect(m).toMatchObject({ x: 300, y: 200, clamped: false });
+  });
+  it('moves a far right point to the right border, arrow pointing right', () => {
+    const m = clampToEdge({ x: 3000, y: 360, behind: false, onScreen: false }, 1280, 720, 40);
+    expect(m.clamped).toBe(true);
+    expect(m.x).toBeCloseTo(1240);
+    expect(m.angle).toBeCloseTo(0);
+  });
+  it('a point behind the camera points away from its mirrored position', () => {
+    const m = clampToEdge({ x: 100, y: 360, behind: true, onScreen: false }, 1280, 720, 40);
+    expect(m.clamped).toBe(true);
+    expect(m.x).toBeGreaterThan(640);
+  });
+  it('straight behind still gives a finite arrow', () => {
+    const m = clampToEdge({ x: 640, y: 360, behind: true, onScreen: false }, 1280, 720, 40);
+    expect(Number.isFinite(m.angle)).toBe(true);
+  });
+});
+
+describe('ring, noise and gem helpers', () => {
+  it('arcDash shows the asked fraction and clamps', () => {
+    const { dasharray, circumference } = arcDash(40, 0.25);
+    expect(Number(dasharray.split(' ')[0])).toBeCloseTo(circumference * 0.25, 1);
+    expect(Number(arcDash(40, 3).dasharray.split(' ')[0])).toBeCloseTo(circumference, 1);
+    expect(Number(arcDash(40, -1).dasharray.split(' ')[0])).toBe(0);
+  });
+  it('noise ring grows with loudness and stays bounded', () => {
+    expect(noiseRingPx(0)).toBe(24);
+    expect(noiseRingPx(0.35)).toBeLessThan(noiseRingPx(1.4));
+    expect(noiseRingPx(1.4)).toBeLessThan(noiseRingPx(2.8));
+    expect(noiseRingPx(99)).toBeCloseTo(154);
+  });
+  it('standing noise jumps to a louder step and halves over the half life', () => {
+    expect(decayNoise(0.3, 1.4, 0, 0.5)).toBeCloseTo(1.4);
+    expect(decayNoise(1.4, null, 0.5, 0.5)).toBeCloseTo(0.7);
+    expect(decayNoise(2, 0.3, 0, 0.5)).toBeCloseTo(2);
+  });
+  it('gem colour runs dark to lit and clock formats', () => {
+    expect(gemColor(0)).toBe('rgb(26, 70, 120)');
+    expect(gemColor(0.5)).toBe('rgb(232, 224, 208)');
+    expect(gemColor(1)).toBe('rgb(255, 158, 61)');
+    expect(formatClock(65.2)).toBe('1:06');
+    expect(formatClock(-3)).toBe('0:00');
+  });
+});

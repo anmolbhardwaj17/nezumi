@@ -9,12 +9,18 @@ import { MissionRuntime } from './missions/runtime/mission';
 import { save } from './meta/save';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
-import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice } from './core/input';
+import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, serializeBindings } from './core/input';
+import { settings } from './core/settings';
+import { createHud } from './ui/hud/hud';
+import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
+import type { MenuShell } from './ui/menu/shell';
+import { bindSettings } from './ui/settingsApply';
+import { MISSION_ORDER, nextMission } from './meta/progress';
 import { frameStats, installDebugApi } from './debug/api';
 import { createInputOverlay, type InputOverlay } from './debug/inputOverlay';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
-import { readQualityLevel } from './render/quality';
+import { isQualityLevel } from './render/quality';
 import { initRapier } from './physics/rapier';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
@@ -26,19 +32,16 @@ async function boot(): Promise<void> {
   const hudRoot = document.getElementById('hud-root') as HTMLElement;
   const uiRoot = document.getElementById('ui-root') as HTMLElement;
   const game = new Game();
-  const input = new InputManager();
+  settings.load();
+  const input = new InputManager(loadBindings());
   input.addDevice(new KeyboardMouseDevice());
   input.addDevice(new GamepadDevice());
   game.addLateSystem(() => input.endStep());
   attachPointerLock(gameRoot, () => game.scene === 'test');
 
-  let storage: Storage | undefined;
-  try {
-    storage = window.localStorage;
-  } catch {
-    storage = undefined;
-  }
-  const render = new RenderSystem(gameRoot, readQualityLevel(location.search, storage));
+  // `?quality=` (verification) wins over the saved setting.
+  const urlQuality = new URLSearchParams(location.search).get('quality');
+  const render = new RenderSystem(gameRoot, isQualityLevel(urlQuality) ? urlQuality : settings.graphics.quality);
   const renderer = render.renderer;
   render.setSize(window.innerWidth, window.innerHeight);
 
@@ -71,16 +74,15 @@ async function boot(): Promise<void> {
   });
 
   game.addSystem(() => world.update(game.loop.simTime));
-  input.onPress('pause', () => {
-    if (game.scene === 'test') game.setPaused(!game.loop.paused);
-  });
+  bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), doc: document });
   let overlay: InputOverlay | null = null;
   let title: TitleScreen | null = null;
+  /** The title screen is dismissed and the loop runs (also after a quit to title and back). */
   const startGame = (): void => {
     if (game.scene !== 'title') return;
     game.setScene('test');
+    game.setPaused(false);
     void title?.hide();
-    title = null;
   };
   const missions = new MissionRuntime({
     host: {
@@ -108,6 +110,131 @@ async function boot(): Promise<void> {
     cheeseVisual: makeCheeseVisual,
   });
 
+  // ---- HUD, pause menu, results, title flow --------------------------------------------------------
+  const hud = createHud(hudRoot, {
+    bus: game.bus,
+    settings,
+    save,
+    camera: () => world.camera,
+    player: () => regions.playerSnapshot() ?? null,
+    facts: () => missions.facts(),
+    objectiveTarget: () => missions.objectiveTarget(),
+    bindings: () => input.getBindings(),
+    lastDevice: () => input.lastDevice,
+    imageUrl: (id) => assets.getImageUrl(id),
+  });
+  const imageUrl = (id: string): string | null => assets.getImageUrl(id);
+  const shellCapture = (get: () => MenuShell | null) => (text: string, done: (source: string | null) => void): void => get()?.capture(text, done);
+  const hasProgress = (): boolean => {
+    const s = save.get();
+    return Object.keys(s.missions).length > 0 || s.lastMission !== null || s.cheese > 0;
+  };
+  const firstStory = (): string | undefined => MISSION_ORDER.find((id) => getMissionDef(id));
+  const startStory = async (id: string | null | undefined): Promise<void> => {
+    if (id && getMissionDef(id)) await missions.start(id);
+    else startGame(); // no story mission is built yet: the P0 test scene
+  };
+
+  let pauseMenu: MenuShell | null = null;
+  const resultsScreen = createResultsScreen(uiRoot, {
+    input,
+    imageUrl,
+    onRetry: () => {
+      const r = resultsScreen.current;
+      leaveResults();
+      void (r && r.outcome === 'failed' ? missions.restart() : missions.start(r?.missionId ?? 'TEST'));
+    },
+    onQuit: () => quitToTitle(),
+    nextMission: () => {
+      const id = nextMission(save.get());
+      const def = id ? getMissionDef(id) : undefined;
+      return id && def ? { id, title: missionDesign(id)?.title ?? def.title } : null;
+    },
+    onNext: (id) => {
+      leaveResults();
+      void missions.start(id);
+    },
+  });
+  function leaveResults(): void {
+    if (!resultsScreen.shell.visible) return;
+    resultsScreen.hide();
+    game.setPaused(false);
+    input.endStep();
+  }
+  const pause = createPauseMenu(uiRoot, {
+    input,
+    settings: { settings, input, capture: shellCapture(() => pauseMenu) },
+    facts: () => {
+      const f = missions.facts();
+      const running = f.status === 'running' || f.status === 'starting';
+      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, canRestart: running };
+    },
+    onResume: () => closePause(),
+    onRestart: () => {
+      closePause();
+      void missions.restart();
+    },
+    onQuit: () => quitToTitle(),
+  });
+  pauseMenu = pause;
+  function openPause(): void {
+    if (pause.visible) return;
+    game.setPaused(true);
+    pause.show();
+    try {
+      document.exitPointerLock();
+    } catch {
+      /* not locked */
+    }
+  }
+  function closePause(): void {
+    if (!pause.visible) return;
+    pause.hide();
+    game.setPaused(false);
+    input.endStep(); // a confirm press must not become a jump
+  }
+  function quitToTitle(): void {
+    pause.hide();
+    leaveResults();
+    missions.abandon();
+    game.setPaused(true);
+    game.setScene('title');
+    title?.show();
+  }
+  // Escape, P and Start all fire `pause`, and Escape also fires `ui_cancel`: one handler, de-duplicated within a frame.
+  let lastBackAt = -1000;
+  const pauseOrBack = (opens: boolean): void => {
+    const now = performance.now();
+    if (now - lastBackAt < 60) return;
+    if (game.scene !== 'test' || resultsScreen.shell.visible) return;
+    if (!pause.visible) {
+      if (!opens) return;
+      lastBackAt = now;
+      openPause();
+      return;
+    }
+    lastBackAt = now;
+    if (pause.capturing) return;
+    if (pause.stack.cancel() === 'root') closePause();
+  };
+  input.onPress('pause', () => pauseOrBack(true));
+  input.onPress('ui_cancel', () => pauseOrBack(false));
+  // Losing the mouse (Escape while locked) opens the pause menu, like most games.
+  let wasLocked = false;
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement !== null;
+    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !game.loop.paused) openPause();
+    wasLocked = locked;
+  });
+  game.bus.on('mission:results', (r) => {
+    resultsScreen.show(r);
+    game.setPaused(true);
+  });
+  game.bus.on('mission:event', (e) => {
+    if (e.type === 'start' || e.type === 'restart') leaveResults();
+  });
+
+  let hudWasOn = false;
   let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
@@ -119,12 +246,31 @@ async function boot(): Promise<void> {
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
+    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible;
+    if (hudOn !== hudWasOn) {
+      hud.setActive(hudOn);
+      hudWasOn = hudOn;
+    }
+    hud.update(dtMs / 1000);
+    title?.tick();
+    pause.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
   });
 
   await loadUiFonts();
 
-  title = createTitleScreen(uiRoot, { version: __BUILD_ID__, input, onStart: startGame });
+  title = createTitleScreen(uiRoot, {
+    version: __BUILD_ID__,
+    input,
+    settings: { settings, input, capture: shellCapture(() => title?.shell ?? null) },
+    keyartUrl: imageUrl('keyart_title'),
+    hasSave: hasProgress,
+    onNewGame: () => {
+      if (hasProgress()) save.reset();
+      void startStory(firstStory());
+    },
+    onContinue: () => void startStory(save.get().lastMission ?? nextMission(save.get())),
+  });
   game.setScene('title');
 
   if (new URLSearchParams(location.search).has('debug')) {
@@ -163,6 +309,81 @@ async function boot(): Promise<void> {
         now: () => game.loop.simTime,
         startMission: (id, opts) => missions.start(id, opts),
         missionCommand: (cmd, args) => missions.command(cmd, args),
+        uiCommand: (cmd, args = {}) => {
+          const describeShell = (sh: MenuShell | null): unknown =>
+            sh && sh.visible
+              ? {
+                  page: sh.stack.page.id,
+                  title: sh.stack.page.title,
+                  depth: sh.stack.depth,
+                  focus: sh.stack.focused?.id ?? null,
+                  capturing: sh.capturing,
+                  footnote: sh.stack.page.footnote ?? null,
+                  items: sh.stack.page.items.map((it) => ({
+                    id: it.id,
+                    label: it.label,
+                    kind: it.kind,
+                    ...(it.kind === 'slider' ? { value: it.get() } : {}),
+                    ...(it.kind === 'toggle' ? { value: it.get() } : {}),
+                    ...(it.kind === 'choice' ? { value: it.get() } : {}),
+                    ...(it.kind === 'rebind' ? { key: it.keyLabel(), pad: it.padLabel() } : {}),
+                    ...(it.kind === 'button' && it.disabled ? { disabled: true } : {}),
+                  })),
+                }
+              : null;
+          switch (cmd) {
+            case 'state':
+              return {
+                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : game.scene === 'title' ? 'title' : 'play',
+                paused: game.loop.paused,
+                title: describeShell(title?.shell ?? null),
+                pause: describeShell(pause),
+                results: describeShell(resultsScreen.shell),
+                hud: hud.describe(),
+                settings: settings.get(),
+                bindings: JSON.parse(serializeBindings(input.getBindings())),
+                device: input.lastDevice,
+                // What the settings did to the running game (not only what was stored).
+                applied: {
+                  quality: render.quality.level,
+                  volumes: { master: audio.volume('master'), music: audio.volume('music'), sfx: audio.volume('sfx'), voice: audio.volume('voice') },
+                  subtitles: dialogue.subtitles,
+                  subtitleSize: document.documentElement.dataset['subSize'] ?? null,
+                  lightning: render.lightningEnabled,
+                },
+              };
+            case 'demoObjective': {
+              if (args['text'] === undefined) {
+                hud.setDemo(null);
+                return true;
+              }
+              const anchor = typeof args['anchor'] === 'string' ? regions.anchorPos(args['anchor']) : null;
+              hud.setDemo({
+                title: String(args['title'] ?? 'Demo'),
+                text: String(args['text']),
+                step: Number(args['step'] ?? 1),
+                total: Number(args['total'] ?? 1),
+                target: anchor ?? (Array.isArray(args['target']) ? (args['target'] as [number, number, number]) : null),
+                ...(args['progress'] ? { progress: args['progress'] as { have: number; need: number } } : {}),
+              });
+              return true;
+            }
+            case 'setting': {
+              // Debug: set one stored setting by path ('access.objectiveMarker'). The menu is the real way; this is for scripts.
+              const [group, name] = String(args['path']).split('.');
+              settings.update((d) => {
+                const g = (d as unknown as Record<string, Record<string, unknown>>)[group ?? ''];
+                if (g && name !== undefined) g[name] = args['value'];
+              });
+              return settings.get();
+            }
+            case 'light':
+              hud.setLight(args['v'] === null || args['v'] === undefined ? null : Number(args['v']));
+              return true;
+            default:
+              return undefined;
+          }
+        },
         missionFacts: () => {
           const f = missions.facts();
           return { id: f.id, status: f.status, objective: f.objective ? `${f.objective.id}: ${f.objective.text}` : null };

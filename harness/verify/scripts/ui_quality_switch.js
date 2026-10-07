@@ -1,0 +1,29 @@
+// Quality preset switching at runtime (P1-008). Page-side script. Cycles low, high, medium through the settings store and
+// checks that the preset is applied, the scene still draws, and nothing leaks (live geometries and programs stay put).
+const D = window.__nezumi.debug;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const fail = (reason) => ({ ok: false, reason, log });
+const mem = () => {
+  const m = D.region('memory');
+  return { geo: m.liveGeometries, prog: m.programs };
+};
+await D.loadRegion('den', { time: 'night', weather: 'rain' });
+await sleep(1200);
+const set = async (q) => {
+  D.ui('setting', { path: 'graphics.quality', value: q });
+  await sleep(500);
+  return D.ui('state').applied.quality;
+};
+let base = null;
+for (const q of ['low', 'high', 'medium', 'low', 'high', 'medium', 'low', 'high', 'medium']) {
+  const applied = await set(q);
+  if (applied !== q) return fail(`quality ${q} not applied, got ${applied}`);
+  const m = mem();
+  log.push(`${q} ${JSON.stringify(m)}`);
+  if (base === null) base = m;
+  if (m.geo !== base.geo) return fail(`geometry count drifted: ${m.geo} vs ${base.geo}`);
+  if (m.prog > 100) return fail(`program count grew: ${m.prog}`);
+  if (q === 'low') await window.__shot('ui_quality_low');
+}
+return { ok: true, log };

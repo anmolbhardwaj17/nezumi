@@ -165,6 +165,16 @@ export async function runStep(ctx, step) {
       return { ok: true, value: v };
     } catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
   }
+  if (step.viewport) { await page.setViewportSize({ width: step.viewport[0], height: step.viewport[1] }); await page.waitForTimeout(step.wait || 400); return { ok: true }; }
+  if (step.reload) {
+    // Reloads the page (localStorage survives) and waits for the game to be ready again. Page-side state is lost.
+    try {
+      await page.reload({ waitUntil: 'load', timeout: 60000 });
+      const r = await waitReady(page);
+      if (!r.ok) return { ok: false, error: `reload: ${r.reason}` };
+      return { ok: true };
+    } catch (e) { return { ok: false, error: String(e.message || e).split('\n')[0] }; }
+  }
   if (step.click) { await page.mouse.click(step.click[0], step.click[1]); return { ok: true }; }
   if (step.perf) { const r = await debugCall(page, 'perf', [step.perf], step.perf + 30000); if (r.ok) ctx.perf = r.value; return r; }
   if (step.shot) {

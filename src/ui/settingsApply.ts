@@ -1,0 +1,36 @@
+import type { AudioBus } from '../audio/audioBus';
+import type { QualityLevel } from '../render/quality';
+import type { Settings, SettingsStore } from '../core/settings';
+
+/** The things a setting changes. Narrow interfaces so the mapping is testable with fakes. */
+export interface SettingsTargets {
+  audio: Pick<AudioBus, 'setVolume'>;
+  dialogue: { subtitles: boolean };
+  render: { lightningEnabled: boolean };
+  /** Switches the quality preset at runtime (render system plus the active region's rig and rain). */
+  setQuality(level: QualityLevel): void;
+  /** Where the subtitle size goes (`data-sub-size` on the root element). */
+  doc?: { documentElement: { dataset: DOMStringMap | Record<string, string | undefined> } };
+}
+
+/** Pushes `s` into the running game. `prev` is the previous value: quality is only switched when it changed. */
+export function applySettings(s: Settings, t: SettingsTargets, prev?: Settings): void {
+  t.audio.setVolume('master', s.audio.master);
+  t.audio.setVolume('music', s.audio.music);
+  t.audio.setVolume('sfx', s.audio.sfx);
+  t.audio.setVolume('voice', s.audio.voice);
+  t.dialogue.subtitles = s.access.subtitles;
+  t.render.lightningEnabled = s.access.lightning;
+  if (t.doc) t.doc.documentElement.dataset['subSize'] = s.access.subtitleSize;
+  if (prev && prev.graphics.quality !== s.graphics.quality) t.setQuality(s.graphics.quality);
+}
+
+/** Applies the stored settings now and again on every change. Returns the unsubscribe. */
+export function bindSettings(store: SettingsStore, t: SettingsTargets): () => void {
+  let prev = store.get();
+  applySettings(prev, t);
+  return store.subscribe((s) => {
+    applySettings(s, t, prev);
+    prev = s;
+  });
+}

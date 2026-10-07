@@ -1,117 +1,112 @@
 import './styles.css';
-import type { InputManager } from '../core/input';
+import { el } from './menu/dom';
+import { createMenuShell, type MenuInput, type MenuShell } from './menu/shell';
+import type { MenuItem, MenuPage, PageFactory } from './menu/model';
+import { settingsRoot, type SettingsServices } from './menu/settingsPages';
+
+export const TITLE_TAGLINE = 'Small rat. Big clan. Long night.';
 
 export interface TitleScreen {
   readonly root: HTMLElement;
-  /** Fade out and remove. Resolves when gone. */
+  readonly shell: MenuShell;
+  /** Shows the title again (quit to title); the menu starts on its first page. */
+  show(): void;
+  /** Fade out. Resolves when gone (the element stays for `show`). */
   hide(): Promise<void>;
+  tick(): void;
   destroy(): void;
 }
 
 export interface TitleOptions {
   version: string;
-  /** Menu navigation and confirm go through the action layer (ui_up, ui_down, ui_confirm). */
-  input: InputManager;
-  onStart(): void;
+  /** Menu navigation goes through the action layer (ui_up, ui_down, ui_confirm, ...). */
+  input: MenuInput;
+  settings: SettingsServices;
+  /** keyart_title url, or null to draw the plain ink background. */
+  keyartUrl?: string | null;
+  /** True when the save has any progress: Continue is on and New Game asks before erasing. */
+  hasSave?: () => boolean;
+  /** Start a fresh game (the host erases the save when needed). */
+  onNewGame(): void;
+  onContinue?(): void;
 }
 
-interface MenuItem {
-  label: string;
-  tag?: string;
-  enabled: boolean;
-  action?: () => void;
-}
-
-/** DOM title screen in the STYLE_BIBLE UI style: ink panel, thin neon-cyan border, bone text. */
+/** DOM title screen: key art on the right, ink menu panel on the left (STYLE_BIBLE UI). */
 export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): TitleScreen {
-  const root = document.createElement('section');
-  root.className = 'title-screen';
-  root.setAttribute('aria-label', 'Title screen');
+  const hasSave = (): boolean => opts.hasSave?.() === true;
+  let shell: MenuShell;
 
-  const items: MenuItem[] = [
-    { label: 'Start', enabled: true, action: opts.onStart },
-    { label: 'Continue', tag: 'No save', enabled: false },
-    { label: 'Settings', tag: 'Soon', enabled: false },
-  ];
-
-  const panel = document.createElement('div');
-  panel.className = 'title-panel';
-
-  // ネズミ is "nezumi" (rat) in katakana.
-  const jp = el('p', 'title-jp', 'ネズミ');
-  jp.lang = 'ja';
-  const h1 = el('h1', 'title-main', 'NEZUMI');
-  const sub = el('p', 'title-sub', 'One small rat. One long night.');
-  const menu = el('ul', 'title-menu');
-  const buttons: HTMLButtonElement[] = [];
-  for (const item of items) {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'title-btn';
-    b.append(el('span', 'pip'), el('span', 'label', item.label));
-    if (item.tag) b.append(el('span', 'tag', item.tag));
-    if (!item.enabled) b.setAttribute('aria-disabled', 'true');
-    b.addEventListener('click', () => item.enabled && item.action?.());
-    li.append(b);
-    menu.append(li);
-    buttons.push(b);
-  }
-  const foot = el('div', 'title-foot');
-  foot.append(el('span', '', 'Enter to select'), el('span', '', `Build ${opts.version}`));
-
-  panel.append(jp, h1, sub, menu, foot);
-  root.append(panel);
-  parent.append(root);
-
-  const focusIndex = (): number => buttons.indexOf(document.activeElement as HTMLButtonElement);
-  const move = (d: number): void => {
-    buttons[(Math.max(focusIndex(), 0) + d + buttons.length) % buttons.length]?.focus();
+  const header = (): HTMLElement => {
+    const wrap = el('div', 'title-head');
+    // ネズミ is "nezumi" (rat) in katakana.
+    const jp = el('p', 'title-jp', 'ネズミ');
+    jp.lang = 'ja';
+    wrap.append(jp, el('h1', 'title-main', 'NEZUMI'), el('p', 'title-sub', TITLE_TAGLINE));
+    return wrap;
   };
-  const confirm = (): void => {
-    const idx = focusIndex();
-    const item = items[idx < 0 ? 0 : idx];
-    if (item?.enabled) item.action?.();
-  };
-  // Native Enter/Space on a focused button would also click it; the action layer does the activation.
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'ArrowUp') e.preventDefault();
-  };
-  window.addEventListener('keydown', onKey);
-  const offs = [
-    opts.input.onPress('ui_down', () => move(1)),
-    opts.input.onPress('ui_up', () => move(-1)),
-    opts.input.onPress('ui_confirm', confirm),
-  ];
-  buttons[0]?.focus({ preventScroll: true });
 
-  let destroyed = false;
-  const destroy = (): void => {
-    if (destroyed) return;
-    destroyed = true;
-    window.removeEventListener('keydown', onKey);
-    for (const off of offs) off();
-    root.remove();
+  const confirmNew: PageFactory = () => ({
+    id: 'title_confirm_new',
+    title: 'Start over?',
+    kicker: 'New game',
+    focusId: 'no',
+    items: [
+      { kind: 'button', id: 'no', label: 'No, go back', run: () => void shell.stack.cancel() },
+      { kind: 'button', id: 'yes', label: 'Yes, erase my progress', danger: true, run: opts.onNewGame },
+    ],
+    footnote: 'Your saved missions, cheese and wardrobe will be erased.',
+  });
+
+  const credits: PageFactory = () => ({
+    id: 'title_credits',
+    title: 'Credits',
+    items: [
+      { kind: 'note', id: 'c1', label: 'NEZUMI is made by Anmol and built with Claude Code.' },
+      { kind: 'note', id: 'c2', label: 'Art and portraits: Anmol. Full credits are coming.' },
+      { kind: 'button', id: 'back', label: 'Back', run: () => void shell.stack.cancel() },
+    ],
+  });
+
+  const settingsPage = settingsRoot(opts.settings, () => shell.stack);
+
+  const root: PageFactory = (): MenuPage => {
+    const items: MenuItem[] = [
+      { kind: 'button', id: 'new', label: 'New Game', run: () => (hasSave() ? shell.stack.push(confirmNew) : opts.onNewGame()) },
+      hasSave()
+        ? { kind: 'button', id: 'continue', label: 'Continue', run: () => opts.onContinue?.() }
+        : { kind: 'button', id: 'continue', label: 'Continue', tag: 'No save', disabled: true, run: () => undefined },
+      { kind: 'button', id: 'chapters', label: 'Chapter Select', tag: 'Soon', disabled: true, run: () => undefined },
+      { kind: 'button', id: 'settings', label: 'Settings', run: () => shell.stack.push(settingsPage) },
+      { kind: 'button', id: 'credits', label: 'Credits', run: () => shell.stack.push(credits) },
+    ];
+    return { id: 'title', title: 'NEZUMI', header, focusId: hasSave() ? 'continue' : 'new', items };
   };
+
+  shell = createMenuShell(parent, { variant: 'title', root, input: opts.input, keyartUrl: opts.keyartUrl ?? null, footRight: `Build ${opts.version}` });
+  shell.root.setAttribute('aria-label', 'Title screen');
+  shell.root.classList.add('title-screen');
+
   return {
-    root,
+    root: shell.root,
+    shell,
+    show: () => {
+      shell.root.classList.remove('leaving');
+      shell.show();
+    },
     hide: () =>
       new Promise<void>((resolve) => {
-        root.classList.add('leaving');
-        const done = (): void => {
-          destroy();
+        shell.root.classList.add('leaving');
+        let done = false;
+        const finish = (): void => {
+          if (done) return;
+          done = true;
+          shell.hide();
           resolve();
         };
-        root.addEventListener('animationend', done, { once: true });
-        setTimeout(done, 500);
+        shell.root.addEventListener('animationend', finish, { once: true });
+        setTimeout(finish, 500);
       }),
-    destroy,
+    tick: () => shell.tick(),
+    destroy: () => shell.destroy(),
   };
-}
-
-function el(tag: string, cls = '', text = ''): HTMLElement {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
 }

@@ -1,0 +1,133 @@
+// Pause menu and settings pages (P1-008). Page-side script. Drives the menus with real keyboard events (Escape, arrows,
+// Enter) and debug.input, reads the open page back with debug.ui('state'), takes the review shots.
+const D = window.__nezumi.debug;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const fail = (reason) => ({ ok: false, reason, log });
+const key = async (code, ms = 70) => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  await sleep(ms);
+  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+  await sleep(90);
+};
+const ui = () => D.ui('state');
+const focusId = () => (ui().pause || ui().title || {}).focus;
+const page = () => (ui().pause || {}).page;
+const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
+const moveTo = async (id) => {
+  for (let i = 0; i < 12 && focusId() !== id; i++) await key('ArrowDown');
+  return focusId() === id;
+};
+try {
+  await D.loadRegion('den', { time: 'night', weather: 'rain' });
+  for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+  D.ui('demoObjective', { title: 'Nest to hatch', text: 'Reach the hatch before the pups wake', step: 2, total: 4, anchor: 'hatch' });
+  await sleep(300);
+  if (ui().screen !== 'play') return fail(`expected play, got ${ui().screen}`);
+
+  // Escape opens the pause menu and pauses the sim (one press, even though Escape is also ui_cancel).
+  await key('Escape');
+  if (ui().screen !== 'pause' || !ui().paused) return fail(`Escape did not open pause: ${JSON.stringify([ui().screen, ui().paused])}`);
+  if (page() !== 'pause') return fail(`pause page is ${page()}`);
+  if (focusId() !== 'resume') return fail(`pause should focus Resume, got ${focusId()}`);
+  if (!item('restart').disabled) log.push('note: restart enabled in free roam');
+  await sleep(200);
+  await window.__shot('ui_pause');
+
+  // Settings, Audio: sliders move with Left and Right.
+  if (!(await moveTo('settings'))) return fail('could not focus Settings');
+  await key('Enter');
+  if (page() !== 'settings') return fail(`expected settings page, got ${page()}`);
+  await window.__shot('ui_settings');
+  await key('Enter'); // Audio
+  if (page() !== 'settings_audio') return fail(`expected audio page, got ${page()}`);
+  const before = item('vol_master').value;
+  await key('ArrowLeft');
+  await key('ArrowLeft');
+  const after = item('vol_master').value;
+  log.push(`master ${before} -> ${after}`);
+  if (!(after < before - 0.05)) return fail('master volume did not drop with Left');
+  await key('ArrowDown');
+  for (let i = 0; i < 4; i++) await key('ArrowLeft');
+  if (!(item('vol_music').value < 0.45)) return fail(`music slider did not move: ${item('vol_music').value}`);
+  await window.__shot('ui_settings_audio');
+  // Escape goes back one page, not out of the menu.
+  await key('Escape');
+  if (ui().screen !== 'pause' || page() !== 'settings') return fail(`Escape in a sub page should go back: ${ui().screen} ${page()}`);
+
+  // Graphics: quality choice switches at runtime.
+  await key('ArrowDown');
+  await key('Enter');
+  if (page() !== 'settings_graphics') return fail(`expected graphics, got ${page()}`);
+  const q0 = item('quality').value;
+  await key('ArrowRight');
+  const q1 = item('quality').value;
+  log.push(`quality ${q0} -> ${q1}`);
+  if (q0 === q1) return fail('quality did not change');
+  await key('ArrowLeft');
+  await key('ArrowLeft');
+  await sleep(600); // rebuilt post stack and rig
+  await key('Escape');
+
+  // Controls: toggles and the bindings page.
+  await key('ArrowDown');
+  await key('Enter');
+  if (page() !== 'settings_controls') return fail(`expected controls, got ${page()}`);
+  await key('ArrowDown');
+  await key('Enter'); // Invert Y
+  if (item('invert_y').value !== true) return fail('Invert Y did not toggle');
+  await key('ArrowDown');
+  await key('ArrowDown');
+  await key('Enter'); // Toggle sneak
+  if (item('toggle_sneak').value !== true) return fail('Toggle sneak did not toggle');
+  await window.__shot('ui_settings_controls');
+  if (!(await moveTo('bindings'))) return fail('could not focus Key bindings');
+  await key('Enter');
+  if (page() !== 'settings_bindings') return fail(`expected bindings, got ${page()}`);
+  if (!(await moveTo('bind_interact'))) return fail('could not focus the interact row');
+  await key('Enter');
+  if (!ui().pause.capturing) return fail('rebind did not start capturing');
+  await sleep(150);
+  await window.__shot('ui_rebind_capture');
+  await key('KeyH');
+  await sleep(150);
+  if (ui().pause.capturing) return fail('capture did not end after a key');
+  if (item('bind_interact').key !== 'H') return fail(`interact key is ${item('bind_interact').key}, expected H`);
+  log.push('interact rebound to H');
+  await window.__shot('ui_bindings');
+  // A movement key is refused and the binding stays.
+  await key('Enter');
+  await key('KeyW');
+  if (item('bind_interact').key !== 'H') return fail('W (move) should be refused');
+  if (!String(ui().pause.footnote).includes('Move')) return fail(`refusal not explained: ${ui().pause.footnote}`);
+  // Escape while capturing cancels it without leaving the page.
+  await key('Enter');
+  await key('Escape');
+  if (ui().pause.capturing || page() !== 'settings_bindings') return fail('Escape should only cancel the capture');
+  await key('Escape'); // controls
+  await key('Escape'); // settings
+  // Accessibility
+  if (!(await moveTo('access'))) return fail('could not focus Accessibility');
+  await key('Enter');
+  if (page() !== 'settings_access') return fail(`expected accessibility, got ${page()}`);
+  await key('ArrowDown');
+  await key('ArrowRight'); // subtitle size medium -> large
+  if (item('subtitle_size').value !== 'large') return fail(`subtitle size ${item('subtitle_size').value}`);
+  await key('ArrowDown');
+  await key('ArrowDown');
+  await key('Enter'); // lightning off
+  if (item('lightning').value !== false) return fail('lightning did not turn off');
+  await window.__shot('ui_settings_access');
+  await key('Escape');
+  await key('Escape');
+  if (page() !== 'pause') return fail(`expected pause root, got ${page()}`);
+  // Escape at the root resumes.
+  await key('Escape');
+  if (ui().screen !== 'play' || ui().paused) return fail(`Escape at the root should resume: ${ui().screen} ${ui().paused}`);
+  const s = ui().settings;
+  log.push(`settings ${JSON.stringify(s)}`);
+  if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.subtitleSize !== 'large') return fail('settings not stored');
+  return { ok: true, log };
+} catch (e) {
+  return fail(String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));
+}

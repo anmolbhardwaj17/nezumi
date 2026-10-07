@@ -1,0 +1,103 @@
+import * as THREE from 'three';
+
+/** Pure HUD math (no DOM), so it can be tested. */
+
+export interface ScreenPoint {
+  /** CSS pixels from the left edge. */
+  x: number;
+  /** CSS pixels from the top edge. */
+  y: number;
+  /** The point is behind the camera (x and y are mirrored then and should not be drawn as is). */
+  behind: boolean;
+  onScreen: boolean;
+}
+
+const tmp = new THREE.Vector3();
+
+/** World point to CSS pixels for a camera whose matrices are current. */
+export function projectToScreen(camera: THREE.Camera, world: readonly [number, number, number], width: number, height: number): ScreenPoint {
+  tmp.set(world[0], world[1], world[2]);
+  // Depth in camera space decides "behind"; project() alone returns a mirrored point there.
+  const behind = tmp.clone().applyMatrix4(camera.matrixWorldInverse).z > 0;
+  tmp.project(camera);
+  const x = (tmp.x * 0.5 + 0.5) * width;
+  const y = (-tmp.y * 0.5 + 0.5) * height;
+  const onScreen = !behind && x >= 0 && x <= width && y >= 0 && y <= height;
+  return { x, y, behind, onScreen };
+}
+
+export interface EdgeMarker {
+  x: number;
+  y: number;
+  /** Direction the arrow points, radians (0 is right, positive turns clockwise on screen). */
+  angle: number;
+  /** True when the point was off screen and the marker sits on the border. */
+  clamped: boolean;
+}
+
+/**
+ * Keeps a marker inside the screen: a point already inside (with `margin`) stays; one outside moves along the ray from
+ * the screen centre to the border, with an arrow angle pointing at it. A point behind the camera points away from the
+ * mirrored position, so the player turns the right way.
+ */
+export function clampToEdge(p: ScreenPoint, width: number, height: number, margin: number): EdgeMarker {
+  const cx = width / 2;
+  const cy = height / 2;
+  let dx = p.x - cx;
+  let dy = p.y - cy;
+  if (p.behind) {
+    dx = -dx;
+    dy = -dy;
+    // Straight behind: pick a side so the arrow is never undefined.
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) dx = 1;
+  }
+  const inside = !p.behind && p.x >= margin && p.x <= width - margin && p.y >= margin && p.y <= height - margin;
+  if (inside) return { x: p.x, y: p.y, angle: Math.atan2(dy, dx), clamped: false };
+  const hw = Math.max(1, cx - margin);
+  const hh = Math.max(1, cy - margin);
+  const k = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh, 1e-6);
+  return { x: cx + dx * k, y: cy + dy * k, angle: Math.atan2(dy, dx), clamped: true };
+}
+
+/** Stroke dash for a ring of `radius` px that shows `frac` (0..1) of its circumference. */
+export function arcDash(radius: number, frac: number): { dasharray: string; circumference: number } {
+  const c = 2 * Math.PI * radius;
+  const f = Math.min(1, Math.max(0, frac));
+  return { dasharray: `${(c * f).toFixed(2)} ${(c * (1 - f) + 0.01).toFixed(2)}`, circumference: c };
+}
+
+/**
+ * On screen radius (px) of the noise ring for a noise that carries `meters`. Not true to scale (at a rat's camera
+ * distance 1.4 m would fill the screen): a square root curve from the rat's own size (24 px) to a squeak (5 m, 154 px).
+ */
+export function noiseRingPx(meters: number): number {
+  const m = Math.min(5, Math.max(0, meters));
+  return 24 + 130 * Math.sqrt(m / 5);
+}
+
+/** Exponential decay of the standing noise level: it jumps up to a new step's radius and fades with this half life. */
+export function decayNoise(level: number, emitted: number | null, dt: number, halfLifeSec = 0.55): number {
+  const next = emitted !== null ? Math.max(level, emitted) : level;
+  return next * Math.pow(0.5, dt / halfLifeSec);
+}
+
+/** Light gem colour: deep shadow blue when hidden, bone mid way, sodium when fully exposed. `t` is 0 (dark) to 1 (lit). */
+export function gemColor(t: number): string {
+  const k = Math.min(1, Math.max(0, t));
+  const stops: Array<[number, number, number]> = [
+    [26, 70, 120],
+    [232, 224, 208],
+    [255, 158, 61],
+  ];
+  const seg = k < 0.5 ? 0 : 1;
+  const f = (k - seg * 0.5) / 0.5;
+  const a = stops[seg] as [number, number, number];
+  const b = stops[seg + 1] as [number, number, number];
+  const c = a.map((v, i) => Math.round(v + ((b[i] ?? 0) - v) * f));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+export const formatClock = (sec: number): string => {
+  const s = Math.max(0, Math.ceil(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};

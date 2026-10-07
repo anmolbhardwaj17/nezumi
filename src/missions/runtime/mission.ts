@@ -60,6 +60,8 @@ export type MissionStatus = 'idle' | 'starting' | 'running' | 'complete' | 'fail
 
 export interface MissionFacts {
   id: string | null;
+  /** Mission title (HUD tracker, pause menu). */
+  title: string | null;
   status: MissionStatus;
   objective: { id: string; text: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
   active: string[];
@@ -194,6 +196,7 @@ export class MissionRuntime {
     const cur = run?.graph.current() ?? null;
     return {
       id: run?.def.id ?? null,
+      title: run ? (this.deps.design?.(run.def.id)?.title ?? run.def.title) : null,
       status: this.status,
       objective: cur
         ? {
@@ -215,6 +218,32 @@ export class MissionRuntime {
       dialogue: this.deps.dialogue.currentId,
       results: this.results,
     };
+  }
+
+  /**
+   * Where the HUD marker points: the current objective's anchor when it is in this region, else the walk-onto link that
+   * leads toward its region. Null when there is nothing to point at (a timer, a talk that plays on its own).
+   */
+  objectiveTarget(): Vec3Tuple | null {
+    const run = this.run;
+    if (!run || this.status !== 'running' || run.loading) return null;
+    const cur = run.graph.current();
+    if (!cur) return null;
+    const { host } = this.deps;
+    if (cur.region !== undefined && cur.region !== host.regionId()) {
+      const link = host.links().find((l) => l.to === cur.region) ?? host.links().find((l) => run.def.regions.includes(l.to));
+      return link?.pos ?? null;
+    }
+    switch (cur.type) {
+      case 'reach':
+        return host.anchor(cur.anchor);
+      case 'talk':
+        return cur.anchor ? host.anchor(cur.anchor) : null;
+      case 'deliver':
+        return host.anchor(cur.at);
+      default:
+        return null;
+    }
   }
 
   /** Debug and scripted control (`debug.mission(cmd, args)`). */

@@ -1,6 +1,7 @@
 /**
  * Player settings model. Pure data plus a small store that persists to localStorage (always inside try/catch, it can
- * throw in private windows). The P1-008 settings UI edits this; gameplay reads it. Only the camera block exists so far.
+ * throw in private windows). The settings UI (src/ui/menu) edits this; gameplay, audio and render read it through
+ * `applySettings` (src/ui/settingsApply.ts). Control rebinding is stored separately (`bindingStore`).
  */
 export interface CameraSettings {
   /** Multiplier on look input (mouse and stick), 0.2 to 3. 1 is the default feel. */
@@ -11,17 +12,53 @@ export interface CameraSettings {
   invertY: boolean;
 }
 
+export type QualityName = 'low' | 'medium' | 'high';
+export type SubtitleSize = 'small' | 'medium' | 'large';
+
+export interface AudioSettings {
+  /** Linear volumes 0..1. */
+  master: number;
+  music: number;
+  sfx: number;
+  voice: number;
+}
+
+export interface AccessSettings {
+  subtitles: boolean;
+  subtitleSize: SubtitleSize;
+  /** Storm lightning flashes (off for photosensitive players). */
+  lightning: boolean;
+  /** The world-space objective marker. */
+  objectiveMarker: boolean;
+}
+
+export interface ControlSettings {
+  /** Sneak toggles on each press instead of being held. */
+  toggleSneak: boolean;
+}
+
 export interface Settings {
-  version: 1;
+  version: 2;
   camera: CameraSettings;
+  audio: AudioSettings;
+  graphics: { quality: QualityName };
+  access: AccessSettings;
+  controls: ControlSettings;
 }
 
 export const SENSITIVITY_RANGE = { min: 0.2, max: 3 } as const;
 export const SETTINGS_KEY = 'nezumi.settings';
 
+export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['small', 'medium', 'large'];
+export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
+
 export const defaultSettings = (): Settings => ({
-  version: 1,
+  version: 2,
   camera: { sensitivity: 1, invertX: false, invertY: false },
+  audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
+  graphics: { quality: 'medium' },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, objectiveMarker: true },
+  controls: { toggleSneak: false },
 });
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -39,6 +76,23 @@ export function normalizeSettings(raw: unknown): Settings {
     if (typeof c['invertX'] === 'boolean') d.camera.invertX = c['invertX'];
     if (typeof c['invertY'] === 'boolean') d.camera.invertY = c['invertY'];
   }
+  const rec = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null);
+  const vol = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);
+  const audio = rec((raw as { audio?: unknown }).audio);
+  if (audio) {
+    for (const k of ['master', 'music', 'sfx', 'voice'] as const) d.audio[k] = vol(audio[k], d.audio[k]);
+  }
+  const gfx = rec((raw as { graphics?: unknown }).graphics);
+  if (gfx && (QUALITY_NAMES as readonly unknown[]).includes(gfx['quality'])) d.graphics.quality = gfx['quality'] as QualityName;
+  const acc = rec((raw as { access?: unknown }).access);
+  if (acc) {
+    if (typeof acc['subtitles'] === 'boolean') d.access.subtitles = acc['subtitles'];
+    if ((SUBTITLE_SIZES as readonly unknown[]).includes(acc['subtitleSize'])) d.access.subtitleSize = acc['subtitleSize'] as SubtitleSize;
+    if (typeof acc['lightning'] === 'boolean') d.access.lightning = acc['lightning'];
+    if (typeof acc['objectiveMarker'] === 'boolean') d.access.objectiveMarker = acc['objectiveMarker'];
+  }
+  const ctl = rec((raw as { controls?: unknown }).controls);
+  if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];
   return d;
 }
 
@@ -52,6 +106,8 @@ export function lookDelta(look: { x: number; y: number }, cam: CameraSettings): 
     dpitch: look.y * s * (cam.invertY ? -1 : 1),
   };
 }
+
+const cloneSettings = (s: Settings): Settings => JSON.parse(JSON.stringify(s)) as Settings;
 
 export class SettingsStore {
   private value: Settings = defaultSettings();
@@ -71,7 +127,7 @@ export class SettingsStore {
   }
 
   get(): Settings {
-    return { version: 1, camera: { ...this.value.camera } };
+    return cloneSettings(this.value);
   }
 
   /** Current camera block without copying; callers must not mutate it. */
@@ -79,8 +135,27 @@ export class SettingsStore {
     return this.value.camera;
   }
 
-  setCamera(patch: Partial<CameraSettings>): Settings {
-    this.value = normalizeSettings({ camera: { ...this.value.camera, ...patch } });
+  get audio(): Readonly<AudioSettings> {
+    return this.value.audio;
+  }
+
+  get access(): Readonly<AccessSettings> {
+    return this.value.access;
+  }
+
+  get controls(): Readonly<ControlSettings> {
+    return this.value.controls;
+  }
+
+  get graphics(): Readonly<{ quality: QualityName }> {
+    return this.value.graphics;
+  }
+
+  /** Applies a change to a copy, normalizes it, stores it and tells subscribers. */
+  update(change: (draft: Settings) => void): Settings {
+    const draft = this.get();
+    change(draft);
+    this.value = normalizeSettings(draft);
     try {
       this.storage?.setItem(SETTINGS_KEY, JSON.stringify(this.value));
     } catch {
@@ -88,6 +163,33 @@ export class SettingsStore {
     }
     for (const fn of [...this.listeners]) fn(this.get());
     return this.get();
+  }
+
+  setCamera(patch: Partial<CameraSettings>): Settings {
+    return this.update((d) => Object.assign(d.camera, patch));
+  }
+
+  setAudio(patch: Partial<AudioSettings>): Settings {
+    return this.update((d) => Object.assign(d.audio, patch));
+  }
+
+  setAccess(patch: Partial<AccessSettings>): Settings {
+    return this.update((d) => Object.assign(d.access, patch));
+  }
+
+  setControls(patch: Partial<ControlSettings>): Settings {
+    return this.update((d) => Object.assign(d.controls, patch));
+  }
+
+  setQuality(quality: QualityName): Settings {
+    return this.update((d) => {
+      d.graphics.quality = quality;
+    });
+  }
+
+  /** Back to defaults (settings only; control rebinding has its own reset). */
+  reset(): Settings {
+    return this.update((d) => Object.assign(d, defaultSettings()));
   }
 
   subscribe(fn: (s: Settings) => void): () => void {

@@ -22,7 +22,7 @@ function fakeGame(opts: { anchors: Record<string, [number, number, number]>; com
     state: () => ({ scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: [...pos], hidden: false, detected: false, mode: 'ground', focus } }),
     events: () => [],
     region: (cmd, args) => (cmd === 'cameraYaw' ? 0 : (opts.anchors[(args as { name: string }).name] ?? null)),
-    mission: () => ({ id: 'X', status, objective: { id: 'o', text: '', type: 'reach', region: null }, active: [], done: [], counts: { done: 0, total: 1 }, elapsed: t, detections: 2, cheese: { found: [], total: 0 }, checkpoint: null, dialogue: null, results: null }),
+    mission: () => ({ id: 'X', title: 'X', status, objective: { id: 'o', text: '', type: 'reach', region: null }, active: [], done: [], counts: { done: 0, total: 1 }, elapsed: t, detections: 2, cheese: { found: [], total: 0 }, checkpoint: null, dialogue: null, results: null }),
     timeScale: () => undefined,
     startMission: async () => undefined,
   };

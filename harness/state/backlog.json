@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T01:12:43.079Z",
+  "updated": "2026-10-07T03:05:00.841Z",
   "phases": [
     {
       "id": "P0",
@@ -553,8 +553,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-005: rebinding model exists (serializeBindings/parseBindings in src/core/input). Settings UI should expose rebinding and persist it. Gamepad prompt glyphs not done yet.",
         "From P0-006: quality setting UI plus runtime rebuild on setQuality (rig and rain buffers sized at setup); lightning accessibility toggle (RenderSystem.lightningEnabled exists).",
@@ -570,7 +570,8 @@
         "screenshots of HUD in the den, pause menu and settings",
         "settings persist across reload (save)",
         "keyboard and gamepad navigate menus"
-      ]
+      ],
+      "started": "2026-10-07T02:27:19.214Z"
     },
     {
       "id": "P1-009",
@@ -667,7 +668,8 @@
       "attempts": 0,
       "notes": [
         "From P1-011: emit mission triggers event:reached_shrine, event:pup_stirred, event:pup_woke, event:no_pups_woken, event:fell, idle:25, idle:40 (M01.json top-level triggers map); wire the top-level barks array (pup barks: voice speaker is now 'pup', M01.json still says pup1/pup2 for the two pups). Title tagline recommendation for P1-008: 'Small rat. Big clan. Long night.'",
-        "From P1-007: M01 def and checkpoints use den anchors a_ladder, a_chest_west/east, a_bridge_west/east, a_pups; den_verbs.js already runs the M01 route (climb chopstick ladder, squeeze drawer slot, pipe across trench, sneak to hatch) and can seed the solution script. Replace static den_pup lumps with real pup actors (rat model variant, sleep idle, stir and wake on noise:emit). Hide spots exist as data (BuiltRegion.hideSpots); hide verb comes in P2."
+        "From P1-007: M01 def and checkpoints use den anchors a_ladder, a_chest_west/east, a_bridge_west/east, a_pups; den_verbs.js already runs the M01 route (climb chopstick ladder, squeeze drawer slot, pipe across trench, sneak to hatch) and can seed the solution script. Replace static den_pup lumps with real pup actors (rat model variant, sleep idle, stir and wake on noise:emit). Hide spots exist as data (BuiltRegion.hideSpots); hide verb comes in P2.",
+        "From P1-008: New Game starts the first story mission that has a def (falls back to the test scene until M01 exists): M01 def makes New Game start M01. HUD: objectiveTarget() drives the world marker; gnaw and climb prompts are not emitted yet (only interactables emit interact:focus), add them if M01 needs them. Den hub menu (Ginko, Miso, Denki, wardrobe) not built."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -831,7 +833,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P1-010: also a first-run flake in verify --mission TEST: 'step 4 interact: timed out waiting for focus talk_talk' on the very first run after a build, then 11/11 ok. test_room_walk also flaked under load (waitFor timeout then 5 console errors on a re-run). Suspect cold start (shader compile, first physics steps, region warm-up) racing timed steps. Look for one shared cause: e.g. a ready-to-play signal after the first rendered frames and physics warm step that scenarios and the autopilot wait for.",
@@ -843,7 +845,10 @@
         "From P1-007 verifier: region_travel flakes 3 of 5 --all runs ('round trip 10: geometries 54 -> 50'), test_room and test_course only, exact compare. knowledge.md: renderer.info.memory.geometries counts only drawn geometry and flips by 4 to 8. Preferred fix: measure leaks with a count that does not depend on what was drawn (e.g. track created/disposed BufferGeometry via a registry or scene traversal) so region_leak, region_travel and prefab_gallery can all go back to exact equality. Only if impossible, use the same small slack as region_leak. This now blocks a green --all for the P1 gate, so it is next."
       ],
       "created": "2026-10-06T17:28:36.647Z",
-      "started": "2026-10-07T01:11:44.885Z"
+      "started": "2026-10-07T01:11:44.885Z",
+      "done": "2026-10-07T02:27:14.918Z",
+      "summary": "Root causes fixed: debug geometry registry (live created minus disposed) makes region_leak, region_travel and prefab_gallery exact with no slack, and exposed real leaks now disposed (rat parts, rain quads, flat(), pointsOf); region_leak_negative proves the check; RenderSystem.warm() at load end removes the cold-start time skip; test_room_walk holds input until on the step; guard strip string-aware; lightPass fails on ERROR; settleFade warns; art bench exact names; pickFocus 6 cm test. Verifier: --all 2/2 (builder 3/3), test_room_walk 5/5 (builder 10/10), --mission TEST 5/5 (builder 20/20), 393 tests, no check weakened.",
+      "commit": "639b52a"
     },
     {
       "id": "P1-018",

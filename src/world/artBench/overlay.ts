@@ -1,5 +1,7 @@
 import { createSubtitleBox } from '../../ui/dialogue/subtitles';
 import { createTitleScreen } from '../../ui/title';
+import { hudChip, promptPill } from '../../ui/hud/parts';
+import { settings } from '../../core/settings';
 import type { InputManager } from '../../core/input';
 import { UI_SIZES } from './plan';
 
@@ -19,11 +21,9 @@ const CSS = `
 #art-bench { position: fixed; inset: 0; pointer-events: none; z-index: 40; font-family: var(--font-ui); color: var(--bone); }
 #art-bench .ab-label { position: absolute; top: 8px; right: 8px; padding: 3px 8px; font: 12px/1.3 ui-monospace, Menlo, monospace; background: rgba(11,14,20,0.88); border: 1px solid rgba(232,224,208,0.35); color: var(--bone); max-width: 46%; text-align: right; }
 #art-bench .ab-note { position: absolute; bottom: 8px; left: 8px; padding: 3px 8px; font: 12px/1.3 ui-monospace, Menlo, monospace; background: rgba(11,14,20,0.88); border: 1px solid var(--sodium); color: var(--sodium); }
-#art-bench .ab-hud { position: absolute; top: 16px; left: 16px; display: flex; gap: 10px; }
-#art-bench .ab-chip { display: flex; align-items: center; gap: 6px; padding: 5px 9px 5px 5px; background: rgba(11,14,20,0.78); border: 1px solid rgba(46,230,214,0.4); }
-#art-bench .ab-chip.focus { border-color: var(--sodium); box-shadow: 0 0 0 1px rgba(255,158,61,0.4); }
-#art-bench .ab-chip img { display: block; object-fit: contain; }
-#art-bench .ab-chip span { font-size: 18px; font-weight: 600; letter-spacing: 0.06em; }
+#art-bench .ab-hud { position: absolute; top: 16px; left: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+#art-bench .ab-hud .hud-prompt { transform: none; margin: 0; }
+#art-bench .ab-hud .hud-chip.focus { border-color: var(--sodium); box-shadow: 0 0 0 1px rgba(255,158,61,0.4); }
 #art-bench .ab-zoom { position: absolute; right: 16px; bottom: 16px; padding: 8px; background: rgba(11,14,20,0.82); border: 1px solid rgba(46,230,214,0.4); text-align: center; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(232,224,208,0.7); }
 #art-bench .ab-zoom img { display: block; margin: 0 auto 4px; object-fit: contain; }
 #art-bench .ab-panel { position: absolute; padding: 14px; background: rgba(11,14,20,0.86); border: 1px solid rgba(46,230,214,0.5); box-shadow: 0 0 18px rgba(46,230,214,0.14), inset 0 0 24px rgba(0,0,0,0.45); }
@@ -38,7 +38,7 @@ const CSS = `
 #art-bench .ab-card-full { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 40px 26px; background: linear-gradient(0deg, rgba(11,14,20,0.92), rgba(11,14,20,0)); }
 #art-bench .ab-card-full b { display: block; font-size: 52px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
 #art-bench .ab-card-full i { display: block; font-style: normal; font-size: 20px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sodium); }
-#art-bench .title-screen { animation: none; }
+#art-bench .menu-shell { animation: none; }
 `;
 
 const NO_FILE = 'no file delivered';
@@ -63,7 +63,7 @@ export class BenchOverlay {
     this.labelEl.className = 'ab-label';
     this.root.append(this.body, this.labelEl);
     document.body.appendChild(this.root);
-    // The debug input overlay sits bottom left and would be in every shot.
+    // The debug input overlay sits bottom right and would be in every shot.
     this.inputOverlay = document.getElementById('debug-input-overlay');
     if (this.inputOverlay) this.inputOverlay.style.display = 'none';
   }
@@ -88,19 +88,22 @@ export class BenchOverlay {
     this.root.hidden = false;
   }
 
-  /** HUD strip at the top left: the icon at HUD size among its neighbours, plus a 4x zoom bottom right. */
+  /**
+   * HUD strip at the top left: the icon drawn by the real HUD chip builder (src/ui/hud/parts.ts) among its neighbours,
+   * the real interact prompt beside it, plus a 4x zoom bottom right.
+   */
   hud(focus: ImageRef, neighbors: ImageRef[]): void {
     const strip = el('div', 'ab-hud');
-    const px = UI_SIZES.hudIcon;
     const chips = [focus, ...neighbors.slice(0, 5)];
     chips.forEach((ref, i) => {
-      const chip = el('div', `ab-chip${i === 0 ? ' focus' : ''}`);
-      chip.append(img(ref, px, px), el('span', '', i === 0 ? 'x3' : '1'));
+      const chip = hudChip(ref.url, i === 0 ? 'x3' : '1', { cls: i === 0 ? 'focus' : '', alt: ref.id, size: UI_SIZES.hudIcon });
+      if (!ref.url) chip.prepend(img(ref, UI_SIZES.hudIcon, UI_SIZES.hudIcon));
       strip.append(chip);
     });
+    strip.append(promptPill('E', 'Gnaw'));
     this.body.append(strip);
     const zoom = el('div', 'ab-zoom');
-    zoom.append(img(focus, UI_SIZES.hudZoom, UI_SIZES.hudZoom), el('div', '', `zoom ${Math.round(UI_SIZES.hudZoom / px)}x`));
+    zoom.append(img(focus, UI_SIZES.hudZoom, UI_SIZES.hudZoom), el('div', '', `zoom ${Math.round(UI_SIZES.hudZoom / UI_SIZES.hudIcon)}x`));
     this.body.append(zoom);
     this.root.hidden = false;
   }
@@ -145,13 +148,16 @@ export class BenchOverlay {
     this.root.hidden = false;
   }
 
-  /** The real title panel over a full-bleed key art layer. */
+  /** The real title screen (key art on the right, menu panel on the left). */
   title(keyart: ImageRef): void {
-    const bg = el('div', 'ab-keyart');
-    if (keyart.url) bg.style.backgroundImage = `url("${keyart.url}")`;
-    this.body.append(bg);
-    const noInput = { onPress: () => () => undefined } as unknown as InputManager;
-    const screen = createTitleScreen(this.body, { version: 'art bench', input: noInput, onStart: () => undefined });
+    const noInput = { onPress: () => () => undefined, lastDevice: 'keyboard', captureNext: () => () => undefined } as unknown as InputManager;
+    const screen = createTitleScreen(this.body, {
+      version: 'art bench',
+      input: noInput,
+      settings: { settings, input: noInput, capture: () => undefined },
+      keyartUrl: keyart.url,
+      onNewGame: () => undefined,
+    });
     this.titleDestroy = () => screen.destroy();
     this.root.hidden = false;
   }
@@ -169,7 +175,7 @@ export class BenchOverlay {
   /** Resolves when every image in the overlay has loaded (or failed), so the shot is not taken half drawn. */
   async ready(timeoutMs = 4000): Promise<void> {
     const imgs = [...this.root.querySelectorAll('img')] as HTMLImageElement[];
-    const bgs = [...this.root.querySelectorAll<HTMLElement>('.ab-keyart, .sub-portrait')]
+    const bgs = [...this.root.querySelectorAll<HTMLElement>('.ab-keyart, .sub-portrait, .menu-art')]
       .map((e) => /url\("(.+)"\)/.exec(e.style.backgroundImage)?.[1])
       .filter((u): u is string => !!u);
     const waits = [

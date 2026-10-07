@@ -1,0 +1,387 @@
+import type * as THREE from 'three';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import { actionLabel, type BindingMap, type DeviceKind } from '../../core/input';
+import type { SettingsStore } from '../../core/settings';
+import type { MissionFacts } from '../../missions/runtime/mission';
+import type { SaveStore } from '../../meta/save';
+import { el, iconImg } from '../menu/dom';
+import { arcDash, clampToEdge, decayNoise, formatClock, gemColor, noiseRingPx, projectToScreen } from './layout';
+import { hudChip, promptPill } from './parts';
+
+/** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
+export interface HudSource {
+  bus: EventBus<GameEvents>;
+  settings: SettingsStore;
+  save: SaveStore;
+  /** The playing camera (matrices current), or null when nothing is drawn. */
+  camera(): THREE.Camera | null;
+  /** The rat, or null in a region without a player (art bench, rat lab). */
+  player(): HudPlayer | null;
+  facts(): MissionFacts;
+  /** Marker target in world space (mission objective), or null. */
+  objectiveTarget(): Vec3Tuple | null;
+  bindings(): BindingMap;
+  lastDevice(): DeviceKind;
+  imageUrl(id: string): string | null;
+  /** 0 dark to 1 lit. Stub until stealth exists (P2). */
+  lightLevel?(): number;
+}
+
+export interface HudPlayer {
+  pos: Vec3Tuple;
+  stamina?: number;
+  exhausted?: boolean;
+  carrying?: string | null;
+}
+
+/** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
+export interface DemoObjective {
+  title: string;
+  text: string;
+  step: number;
+  total: number;
+  /** World position of the marker. */
+  target?: Vec3Tuple | null;
+  progress?: { have: number; need: number };
+}
+
+export interface Hud {
+  readonly root: HTMLElement;
+  /** Per render frame, after the camera pose is set. */
+  update(dt: number): void;
+  /** Hidden while a menu or the title is up. */
+  setActive(on: boolean): void;
+  setDemo(d: DemoObjective | null): void;
+  /** Light gem value 0..1 (stealth drives this later). */
+  setLight(v: number | null): void;
+  /** Snapshot for `debug.ui('state')`. */
+  describe(): Record<string, unknown>;
+  destroy(): void;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string> = {}): SVGElementTagNameMap[K] => {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+
+const RING_R = 58; // stamina arc radius in px around the rat
+const CHEESE_SHOW_MS = 3200;
+
+const itemName = (id: string): string => id.replace(/^item_/, '').replace(/_/g, ' ');
+
+export function createHud(parent: HTMLElement, src: HudSource): Hud {
+  const root = el('div', 'hud hud-off');
+  root.dataset['hud'] = 'root';
+
+  // ---- Objective tracker, top left -------------------------------------------------------------
+  const tracker = el('div', 'hud-tracker');
+  tracker.hidden = true;
+  const trackerIcon = iconImg(src.imageUrl('icon_objective'), 40, '');
+  const trackerBody = el('div', 'hud-tracker-body');
+  const trackerKick = el('div', 'hud-kicker');
+  const trackerText = el('div', 'hud-objective');
+  const trackerSub = el('div', 'hud-sub');
+  trackerBody.append(trackerKick, trackerText, trackerSub);
+  if (trackerIcon) tracker.append(trackerIcon);
+  tracker.append(trackerBody);
+
+  // ---- Status chips, top right -----------------------------------------------------------------
+  const status = el('div', 'hud-status');
+  const cheeseChip = hudChip(src.imageUrl('icon_cheese'), '', { cls: 'hud-cheese', alt: 'Cheese' });
+  cheeseChip.classList.add('fade');
+  const carryChip = el('div', 'hud-carry');
+  const buffChip = el('div', 'hud-buff');
+  status.append(cheeseChip, carryChip, buffChip);
+
+  // ---- World layer: marker, prompt, rings ------------------------------------------------------
+  const marker = el('div', 'hud-marker');
+  marker.hidden = true;
+  const markerImg = iconImg(src.imageUrl('icon_objective'), 36, '');
+  const markerArrow = el('span', 'hud-marker-arrow');
+  const markerDist = el('span', 'hud-marker-dist');
+  if (markerImg) marker.append(markerImg);
+  marker.append(markerArrow, markerDist);
+
+  const prompt = el('div', 'hud-prompt-slot');
+  prompt.hidden = true;
+
+  const world = svgEl('svg', { class: 'hud-rings', width: '100%', height: '100%' });
+  const noiseRing = svgEl('ellipse', { class: 'hud-noise', cx: '0', cy: '0', rx: '24', ry: '10' });
+  const noisePulse = svgEl('ellipse', { class: 'hud-noise-pulse', cx: '0', cy: '0', rx: '24', ry: '10' });
+  const staminaGroup = svgEl('g', { class: 'hud-stamina' });
+  const staminaTrack = svgEl('circle', { class: 'track', r: String(RING_R), cx: '0', cy: '0' });
+  const staminaArc = svgEl('circle', { class: 'arc', r: String(RING_R), cx: '0', cy: '0', transform: 'rotate(-90)' });
+  staminaGroup.append(staminaTrack, staminaArc);
+  world.append(noiseRing, noisePulse, staminaGroup);
+  const staminaIcon = iconImg(src.imageUrl('icon_stamina'), 34, '');
+  if (staminaIcon) {
+    staminaIcon.className = 'hud-stamina-icon';
+    staminaIcon.hidden = true;
+  }
+
+  // ---- Light gem, bottom left ------------------------------------------------------------------
+  const gem = el('div', 'hud-gem');
+  gem.setAttribute('aria-label', 'Light level');
+  const gemShape = el('span', 'hud-gem-shape');
+  gem.append(gemShape, el('span', 'hud-gem-label', 'Light'));
+
+  root.append(world, tracker, status, marker, prompt, gem);
+  if (staminaIcon) root.append(staminaIcon);
+  parent.append(root);
+
+  // ---- State -----------------------------------------------------------------------------------
+  let active = false;
+  let demo: DemoObjective | null = null;
+  let lightOverride: number | null = null;
+  let noiseLevel = 0;
+  let noiseEmit: number | null = null;
+  let pulse = { r: 0, age: 9 };
+  let focus: { id: string; verb: string; pos: Vec3Tuple } | null = null;
+  let cheeseUntil = 0;
+  let cheeseText = '';
+  let frame = 0;
+  let facts: MissionFacts | null = null;
+  let lastObjectiveText = '';
+  let stamina = 1;
+  let exhaustedFlash = 0;
+  let lastDevice: DeviceKind | null = null;
+
+  const offs = [
+    src.bus.on('interact:focus', (e) => {
+      focus = e.id && e.prompt && e.pos ? { id: e.id, verb: e.prompt, pos: e.pos } : null;
+    }),
+    src.bus.on('noise:emit', (e) => {
+      if (e.source !== 'player') return;
+      noiseEmit = Math.max(noiseEmit ?? 0, e.radius);
+      if (e.radius >= 1) pulse = { r: e.radius, age: 0 };
+    }),
+    src.bus.on('cheese:collect', (e) => {
+      cheeseText = `${e.found} / ${e.total}`;
+      cheeseUntil = performance.now() + CHEESE_SHOW_MS;
+    }),
+    src.bus.on('stamina:exhausted', (e) => {
+      if (e.exhausted) exhaustedFlash = 1;
+    }),
+    src.bus.on('mission:event', (e) => {
+      if (e.type === 'objective_complete') flashTracker();
+    }),
+  ];
+
+  function flashTracker(): void {
+    tracker.classList.remove('flash');
+    void tracker.offsetWidth; // restart the CSS animation
+    tracker.classList.add('flash');
+  }
+
+  const place = (e: HTMLElement | SVGElement, x: number, y: number): void => {
+    (e as HTMLElement).style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  };
+
+  function renderTracker(f: MissionFacts): void {
+    const d = demo;
+    let kicker = '';
+    let text = '';
+    let sub = '';
+    if (d) {
+      kicker = `${d.title}  ·  Step ${d.step} of ${d.total}`;
+      text = d.text;
+      if (d.progress) sub = `${d.progress.have} / ${d.progress.need}`;
+    } else if (f.objective && (f.status === 'running' || f.status === 'starting')) {
+      const step = Math.min(f.counts.total, f.counts.done + 1);
+      kicker = `${f.title ?? f.id ?? ''}  ·  Step ${step} of ${f.counts.total}`;
+      text = f.objective.text;
+      if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
+      if (f.objective.timerLeft !== undefined) sub = formatClock(f.objective.timerLeft);
+    }
+    tracker.hidden = text === '';
+    if (text === '') return;
+    trackerKick.textContent = kicker;
+    trackerText.textContent = text;
+    trackerSub.textContent = sub;
+    trackerSub.hidden = sub === '';
+    if (text !== lastObjectiveText) {
+      if (lastObjectiveText !== '') flashTracker();
+      lastObjectiveText = text;
+    }
+  }
+
+  function renderStatus(p: HudPlayer | null): void {
+    const carrying = p?.carrying ?? null;
+    carryChip.replaceChildren();
+    if (carrying) {
+      const capsule = /capsule/.test(carrying);
+      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : null, capsule ? 'Capsule' : itemName(carrying), { cls: 'hud-carry-chip', alt: 'Carrying' }));
+    }
+    const buff = src.save.get().buff;
+    buffChip.replaceChildren();
+    if (buff) buffChip.append(hudChip(src.imageUrl('icon_buff'), `${itemName(buff.dish.replace(/^dish_/, ''))} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Buff' }));
+  }
+
+  function update(dt: number): void {
+    frame++;
+    if (!active) return;
+    const cam = src.camera();
+    const p = src.player();
+    const w = root.clientWidth || window.innerWidth;
+    const h = root.clientHeight || window.innerHeight;
+    const dev = src.lastDevice();
+    if (frame % 6 === 0 || facts === null) {
+      facts = src.facts();
+      renderTracker(facts);
+      renderStatus(p);
+    }
+    // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
+    const visible = !!p && !!cam;
+    gem.hidden = !visible;
+    status.hidden = !visible;
+    world.style.display = visible ? '' : 'none';
+    if (!visible) {
+      marker.hidden = true;
+      prompt.hidden = true;
+      tracker.hidden = tracker.hidden || demo === null;
+      return;
+    }
+    const camera = cam as THREE.Camera;
+    camera.updateMatrixWorld();
+    const feet = (p as HudPlayer).pos;
+    const centre = projectToScreen(camera, [feet[0], feet[1] + 0.05, feet[2]], w, h);
+    const ground = projectToScreen(camera, feet, w, h);
+
+    // Light gem (stub value until stealth exists).
+    const light = lightOverride ?? src.lightLevel?.() ?? 0.55;
+    gem.style.setProperty('--gem', gemColor(light));
+    gem.dataset['light'] = light.toFixed(2);
+
+    // Noise ring at the rat's feet: standing level plus a pulse for loud sounds.
+    noiseLevel = decayNoise(noiseLevel, noiseEmit, dt);
+    noiseEmit = null;
+    const showNoise = noiseLevel > 0.12 && ground.onScreen;
+    noiseRing.style.display = showNoise ? '' : 'none';
+    if (showNoise) {
+      const rx = noiseRingPx(noiseLevel);
+      noiseRing.setAttribute('cx', ground.x.toFixed(1));
+      noiseRing.setAttribute('cy', ground.y.toFixed(1));
+      noiseRing.setAttribute('rx', rx.toFixed(1));
+      noiseRing.setAttribute('ry', (rx * 0.38).toFixed(1));
+      noiseRing.style.opacity = String(Math.min(0.95, 0.25 + noiseLevel * 0.3));
+    }
+    pulse.age += dt;
+    const pulseOn = pulse.age < 0.45 && ground.onScreen;
+    noisePulse.style.display = pulseOn ? '' : 'none';
+    if (pulseOn) {
+      const k = pulse.age / 0.45;
+      const rx = noiseRingPx(pulse.r) * (0.7 + 0.5 * k);
+      noisePulse.setAttribute('cx', ground.x.toFixed(1));
+      noisePulse.setAttribute('cy', ground.y.toFixed(1));
+      noisePulse.setAttribute('rx', rx.toFixed(1));
+      noisePulse.setAttribute('ry', (rx * 0.38).toFixed(1));
+      noisePulse.style.opacity = String(0.7 * (1 - k));
+    }
+
+    // Stamina arc around the rat while it is not full.
+    const target = (p as HudPlayer).stamina ?? 1;
+    stamina += (target - stamina) * Math.min(1, dt * 14);
+    exhaustedFlash = Math.max(0, exhaustedFlash - dt * 1.6);
+    const showStamina = (stamina < 0.995 || (p as HudPlayer).exhausted === true) && centre.onScreen;
+    staminaGroup.style.display = showStamina ? '' : 'none';
+    if (staminaIcon) staminaIcon.hidden = !showStamina;
+    if (showStamina) {
+      staminaGroup.setAttribute('transform', `translate(${centre.x.toFixed(1)} ${centre.y.toFixed(1)})`);
+      const { dasharray } = arcDash(RING_R, stamina);
+      staminaArc.setAttribute('stroke-dasharray', dasharray);
+      staminaGroup.classList.toggle('exhausted', (p as HudPlayer).exhausted === true);
+      staminaGroup.classList.toggle('low', stamina < 0.3);
+      if (staminaIcon) place(staminaIcon, centre.x + RING_R + 8, centre.y - 17);
+    }
+
+    // Interact prompt in world space, above the focused spot; "Drop" over the rat while carrying with nothing else in reach.
+    const carrying = (p as HudPlayer).carrying ?? null;
+    let promptAt: { x: number; y: number } | null = null;
+    let verb = '';
+    if (focus) {
+      const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);
+      if (pt.onScreen) promptAt = pt;
+      verb = focus.verb;
+    } else if (carrying && centre.onScreen) {
+      promptAt = { x: centre.x, y: centre.y - 62 };
+      verb = 'Drop';
+    }
+    prompt.hidden = !promptAt;
+    if (promptAt) {
+      if (verb !== prompt.dataset['verb'] || dev !== lastDevice) {
+        prompt.dataset['verb'] = verb;
+        prompt.replaceChildren(promptPill(actionLabel(src.bindings(), 'interact', dev), verb));
+      }
+      place(prompt, promptAt.x, promptAt.y);
+    }
+    lastDevice = dev;
+
+    // Objective marker (can be turned off in the settings).
+    const tgt = demo?.target ?? src.objectiveTarget();
+    const tgtDist = tgt ? Math.hypot(tgt[0] - feet[0], tgt[2] - feet[2]) : 0;
+    // The marker steps aside once the rat is on the spot (the prompt takes over).
+    const markerOn = src.settings.access.objectiveMarker && !!tgt && !tracker.hidden && tgtDist > 0.3;
+    marker.hidden = !markerOn;
+    if (markerOn && tgt) {
+      const above = projectToScreen(camera, [tgt[0], tgt[1] + 0.12, tgt[2]], w, h);
+      const m = clampToEdge(above, w, h, 44);
+      // The prompt sits on the same spot when the rat is there: lift the marker clear of it.
+      if (promptAt && !m.clamped && Math.abs(m.x - promptAt.x) < 110 && Math.abs(m.y - promptAt.y) < 90) m.y = Math.max(60, promptAt.y - 78);
+      place(marker, m.x, m.y);
+      marker.classList.toggle('edge', m.clamped);
+      markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
+      markerDist.textContent = `${tgtDist.toFixed(1)} m`;
+    }
+
+    // Cheese counter fades after a pickup.
+    const showCheese = performance.now() < cheeseUntil;
+    cheeseChip.classList.toggle('show', showCheese);
+    if (showCheese) {
+      const t = cheeseChip.querySelector('.hud-chip-text');
+      if (t) t.textContent = cheeseText;
+      else cheeseChip.append(el('span', 'hud-chip-text', cheeseText));
+    }
+    root.classList.toggle('exhausted-flash', exhaustedFlash > 0.05);
+  }
+
+  return {
+    root,
+    update,
+    setActive(on) {
+      active = on;
+      root.classList.toggle('hud-off', !on);
+      if (on) facts = null;
+    },
+    setDemo(d) {
+      demo = d;
+      lastObjectiveText = '';
+      facts = null;
+    },
+    setLight(v) {
+      lightOverride = v;
+    },
+    describe() {
+      return {
+        active,
+        tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent },
+        marker: !marker.hidden,
+        markerEdge: marker.classList.contains('edge'),
+        prompt: prompt.hidden ? null : prompt.textContent,
+        stamina: Number(stamina.toFixed(3)),
+        staminaArc: staminaGroup.style.display !== 'none',
+        noise: Number(noiseLevel.toFixed(2)),
+        noiseRing: noiseRing.style.display !== 'none',
+        cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
+        carry: carryChip.textContent,
+        light: gem.dataset['light'] ?? null,
+        gemHidden: gem.hidden,
+      };
+    },
+    destroy() {
+      for (const off of offs) off();
+      root.remove();
+    },
+  };
+}

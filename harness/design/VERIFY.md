@@ -23,7 +23,7 @@ Run `node harness/bin/shoot.mjs` with no arguments for the option list. Order of
 
 ### Scenario options
 
-Each entry in `harness/verify/scenarios.json` has `name`, `steps`, and optional `perf` (measure fps in `--all`), `allOnly` (skip in `--quick`) and `quality` (`low`, `medium` or `high`, passed as the `quality` URL param; default is the game default, medium). Perf budgets are judged on medium only, so do not set `quality` on a `perf` scenario.
+Steps also include `{viewport: [w, h]}` (resize, for phone width checks) and `{reload: true}` (reload the page, localStorage survives, waits for ready; use it for persistence checks, page-side state is lost). Each entry in `harness/verify/scenarios.json` has `name`, `steps`, and optional `perf` (measure fps in `--all`), `allOnly` (skip in `--quick`) and `quality` (`low`, `medium` or `high`, passed as the `quality` URL param; default is the game default, medium). Perf budgets are judged on medium only, so do not set `quality` on a `perf` scenario.
 
 Reports: `harness/reports/latest.json` (+ `history/`), screenshots in `harness/reports/shots/`. The dashboard shows both.
 
@@ -49,6 +49,7 @@ window.__nezumi = {
     colliders(visible?: boolean): boolean,   // Rapier collider debug lines (off by default); no argument reads the state; state().colliders mirrors it
     respawn(anchor?: string): boolean,        // debug only: put the player on a region anchor (default 'start'); autopilot must never use it. state().player has pos, grounded, yaw
     input(action: string, value: boolean | number | null | [number, number] | {x:number;y:number}): void,  // injects through the real action layer; buttons true/false, axes (move, look) [x,y]; held until released
+    ui(cmd: string, args?: object): unknown,  // UI state: open menu page and rows, HUD facts, stored and applied settings, bindings; demoObjective, light, setting
     screenshotPoses(): string[],          // named camera poses for the current region (for visual review)
   }
 }
@@ -93,7 +94,7 @@ Shots are `harness/reports/shots/art_<id>_<view>.png`, labelled with the id, vie
 |---|---|---|
 | texture | `floor_rat`, `floor_high`, `wall_rat`, `wall_high`, each under `night` (night rain) and `day`; plus `prop` (on a cardboard box, crate, pipe, tatami mat, sack ...) when `materials.json` lists a prop | Obvious repeat or a stain that stamps a grid, tile size against the rat, texel density from rat height (camera 0.1 m) and from 1.5 m, normal map under the lamps, wet look |
 | decal | `asphalt_night`, `concrete_night`, `asphalt_day`, and `wall_night`, `wall_day` for wall decals; `art_decals_sheet_night/day` shows all of them | Real size next to a rat, edges blend, not a sticker floating on top |
-| icon | `hud` (HUD icons and gadgets: 40 px chip in a mock strip with a 4x zoom), `grid` (gadgets and dishes: 72 px slots), `wardrobe` (card next to the 3D cosmetic on the rat, note says "no 3D item yet" when there is none) | Readable at real size, wardrobe icon shows the same item as the 3D cosmetic |
+| icon | `hud` (HUD icons and gadgets: the real HUD chip and interact prompt builders from `src/ui/hud/parts.ts` at 40 px, with a 4x zoom), `grid` (gadgets and dishes: 72 px slots), `wardrobe` (card next to the 3D cosmetic on the rat, note says "no 3D item yet" when there is none) | Readable at real size, wardrobe icon shows the same item as the 3D cosmetic |
 | portrait | `subtitle` (the real subtitle box over a game frame), `vs3d` (portrait card beside that character's 3D rat) | Face survives the 64 px square crop, matches the 3D variant |
 | keyart | `title_panel` (the real title panel over the art), `card` (chapter card) | Nothing fights the UI text |
 | backdrop | `sky_rat`, `sky_high`, under the look that matches (night, dawn, day, storm) | Reads as a sky behind a parapet |

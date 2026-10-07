@@ -1,0 +1,59 @@
+// Settings persistence, part 1 (P1-008): changes one setting in every group through the real menu (keyboard events),
+// including a rebound key. Part 2 (ui_settings_check.js) runs after a page reload.
+const D = window.__nezumi.debug;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const fail = (reason) => ({ ok: false, reason, log });
+const key = async (code) => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  await sleep(70);
+  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+  await sleep(90);
+};
+const ui = () => D.ui('state');
+const cur = () => ui().title || ui().pause;
+const moveTo = async (id) => {
+  for (let i = 0; i < 12 && cur().focus !== id; i++) await key('ArrowDown');
+  return cur().focus === id;
+};
+const open = async (id, page) => {
+  if (!(await moveTo(id))) throw new Error(`cannot focus ${id}`);
+  await key('Enter');
+  if (cur().page !== page) throw new Error(`expected page ${page}, got ${cur().page}`);
+};
+try {
+  // From the title screen: Settings.
+  await open('settings', 'settings');
+  await open('audio', 'settings_audio');
+  await key('ArrowDown');
+  for (let i = 0; i < 5; i++) await key('ArrowLeft'); // music 0.6 -> 0.35
+  await key('Escape');
+  await open('graphics', 'settings_graphics');
+  await key('ArrowLeft'); // medium -> low
+  await key('Escape');
+  await open('controls', 'settings_controls');
+  await key('ArrowDown');
+  await key('Enter'); // invert Y on
+  await moveTo('toggle_sneak');
+  await key('Enter');
+  await open('bindings', 'settings_bindings');
+  await open('bind_gnaw', 'settings_bindings');
+  if (!cur().capturing) throw new Error('capture did not start');
+  await key('KeyV');
+  await key('Escape');
+  await key('Escape');
+  await open('access', 'settings_access');
+  await key('ArrowDown');
+  await key('ArrowRight'); // subtitle size large
+  await key('Escape');
+  await key('Escape');
+  const st = ui();
+  log.push(`before reload: ${JSON.stringify(st.settings)} applied ${JSON.stringify(st.applied)}`);
+  if (st.settings.audio.music > 0.4 || st.settings.graphics.quality !== 'low' || !st.settings.camera.invertY || !st.settings.controls.toggleSneak || st.settings.access.subtitleSize !== 'large') {
+    return fail('settings not changed as expected before the reload');
+  }
+  if (st.applied.quality !== 'low') return fail(`quality was not applied at runtime: ${st.applied.quality}`);
+  return { ok: true, log };
+} catch (e) {
+  return fail(String(e && e.message ? e.message : e));
+}

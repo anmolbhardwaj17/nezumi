@@ -1650,6 +1650,121 @@
      "timeout": 120000
     }
    ]
+  },
+  {
+   "name": "ui_hud_den",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/ui_hud_den.js",
+     "timeout": 60000
+    },
+    {
+     "viewport": [
+      390,
+      800
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "shot": "hud_den_mobile"
+    }
+   ]
+  },
+  {
+   "name": "ui_menus",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/ui_menus.js",
+     "timeout": 90000
+    }
+   ]
+  },
+  {
+   "name": "ui_gamepad",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/ui_gamepad.js",
+     "timeout": 90000
+    }
+   ]
+  },
+  {
+   "name": "ui_settings_persist",
+   "steps": [
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/ui_settings_set.js",
+     "timeout": 60000
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/ui_settings_check.js",
+     "timeout": 30000
+    },
+    {
+     "shot": "ui_after_reload"
+    }
+   ]
+  },
+  {
+   "name": "ui_hud_mission",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/ui_hud_mission.js",
+     "timeout": 120000
+    }
+   ]
+  },
+  {
+   "name": "ui_quality_switch",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/ui_quality_switch.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "ui_mobile",
+   "steps": [
+    {
+     "viewport": [
+      390,
+      800
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/ui_mobile.js",
+     "timeout": 60000
+    }
+   ]
   }
  ]
 }

@@ -1,0 +1,295 @@
+import type { InputManager } from '../../core/input';
+import { el } from './dom';
+import { MenuStack, type MenuItem, type MenuPage, type PageFactory, type SliderItem } from './model';
+
+export type MenuVariant = 'title' | 'pause' | 'results';
+
+/** The part of InputManager a menu needs (the art bench passes a stub for the title panel). */
+export type MenuInput = Pick<InputManager, 'onPress' | 'lastDevice' | 'captureNext'> & { readonly pollSerial?: number };
+
+export interface MenuShellOptions {
+  variant: MenuVariant;
+  root: PageFactory;
+  input: MenuInput;
+  /** Cancel pressed on the root page. */
+  onRootCancel?(): void;
+  /** Register `ui_cancel` (default true). The pause menu turns it off: its host handles Escape, P and Start together. */
+  handleCancel?: boolean;
+  /** Full bleed art behind the panel (title). */
+  keyartUrl?: string | null;
+  /** Small text at the bottom of the panel, left. */
+  footLeft?: string;
+  footRight?: string;
+  /** Start hidden (pause and results are created once and shown on demand). */
+  hidden?: boolean;
+}
+
+export interface MenuShell {
+  readonly root: HTMLElement;
+  readonly stack: MenuStack;
+  readonly visible: boolean;
+  /** True while a rebind is waiting for a key or button. */
+  readonly capturing: boolean;
+  show(): void;
+  hide(): void;
+  /** Re-reads the current page (values changed from outside). */
+  refresh(): void;
+  /** Waits for the next key or pad button. Escape cancels. `onSource(null)` means cancelled. */
+  capture(text: string, onSource: (source: string | null) => void): void;
+  /** Per frame: swaps the key hints when the player switches between keyboard and gamepad. */
+  tick(): void;
+  destroy(): void;
+}
+
+const HINTS = {
+  keyboard: 'Up Down: move · Left Right: change · Enter: select · Esc: back',
+  gamepad: 'D-pad: move · A: select · B: back',
+} as const;
+
+/**
+ * The DOM half of the menus: one MenuStack drawn as an ink panel with thin neon borders (STYLE_BIBLE UI). Used for the
+ * title screen, the pause menu and the results screen, so all three navigate the same way (ui_up, ui_down, ui_left,
+ * ui_right, ui_confirm, ui_cancel through the action layer) and the mouse works too.
+ */
+export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): MenuShell {
+  const root = el('section', `menu-shell variant-${opts.variant}`);
+  root.dataset['menu'] = opts.variant;
+  if (opts.keyartUrl !== undefined) {
+    const art = el('div', 'menu-art');
+    if (opts.keyartUrl) art.style.backgroundImage = `url("${opts.keyartUrl}")`;
+    root.append(art);
+  }
+  const panel = el('div', 'menu-panel');
+  const head = el('div', 'menu-head');
+  const list = el('ul', 'menu-list');
+  list.setAttribute('role', 'menu');
+  const note = el('p', 'menu-note-line');
+  const keys = el('div', 'menu-keys');
+  const foot = el('div', 'menu-foot');
+  const banner = el('div', 'menu-capture');
+  banner.hidden = true;
+  banner.setAttribute('role', 'alert');
+  if (opts.footLeft || opts.footRight) foot.append(el('span', '', opts.footLeft ?? ''), el('span', '', opts.footRight ?? ''));
+  panel.append(head, list, note, keys, foot, banner);
+  root.append(panel);
+  parent.append(root);
+
+  const stack = new MenuStack(opts.root);
+  let visible = !opts.hidden;
+  let capturing = false;
+  let cancelCapture: (() => void) | null = null;
+  let renderedPage: MenuPage | null = null;
+  let device: 'keyboard' | 'gamepad' | null = null;
+  root.hidden = !visible;
+
+  const rowFor = (it: MenuItem, index: number): HTMLElement => {
+    const li = el('li', `menu-row kind-${it.kind}`);
+    li.dataset['id'] = it.id;
+    li.dataset['index'] = String(index);
+    if (it.kind === 'heading') {
+      li.className = 'menu-heading';
+      li.textContent = it.label;
+      return li;
+    }
+    if (it.kind === 'note') {
+      li.className = 'menu-note-row';
+      li.textContent = it.label;
+      return li;
+    }
+    li.setAttribute('role', 'menuitem');
+    if (it.kind === 'button' && it.disabled) li.setAttribute('aria-disabled', 'true');
+    if (it.kind === 'button' && it.danger) li.classList.add('danger');
+    li.append(el('span', 'pip'), el('span', 'label', it.label));
+    switch (it.kind) {
+      case 'button':
+        if (it.tag) li.append(el('span', 'tag', it.tag));
+        break;
+      case 'slider': {
+        const v = it.get();
+        const frac = (v - it.min) / (it.max - it.min);
+        const track = el('span', 'slider');
+        track.dataset['id'] = it.id;
+        const fill = el('span', 'slider-fill');
+        fill.style.width = `${Math.round(frac * 100)}%`;
+        const knob = el('span', 'slider-knob');
+        knob.style.left = `${Math.round(frac * 100)}%`;
+        track.append(fill, knob);
+        li.append(track, el('span', 'value', it.format ? it.format(v) : String(v)));
+        li.setAttribute('role', 'slider');
+        li.setAttribute('aria-valuemin', String(it.min));
+        li.setAttribute('aria-valuemax', String(it.max));
+        li.setAttribute('aria-valuenow', String(v));
+        break;
+      }
+      case 'toggle': {
+        const on = it.get();
+        li.append(el('span', `switch ${on ? 'on' : 'off'}`, on ? 'On' : 'Off'));
+        li.setAttribute('role', 'menuitemcheckbox');
+        li.setAttribute('aria-checked', String(on));
+        break;
+      }
+      case 'choice': {
+        const cur = it.options.find((o) => o.value === it.get());
+        const c = el('span', 'choice');
+        c.append(el('span', 'arrow', '<'), el('span', 'value', cur?.label ?? it.get()), el('span', 'arrow', '>'));
+        li.append(c);
+        break;
+      }
+      case 'rebind':
+        li.append(el('span', 'keycap', it.keyLabel()), el('span', 'keycap pad', it.padLabel()));
+        break;
+    }
+    return li;
+  };
+
+  const sliderFromPointer = (it: SliderItem, track: HTMLElement, clientX: number): void => {
+    const r = track.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (clientX - r.left) / Math.max(1, r.width)));
+    stack.setSlider(it.id, it.min + frac * (it.max - it.min));
+  };
+
+  const updateFocus = (): void => {
+    const idx = stack.focusIndex;
+    for (const li of list.children) {
+      const on = (li as HTMLElement).dataset['index'] === String(idx);
+      li.classList.toggle('focus', on);
+      if (on) (li as HTMLElement).scrollIntoView?.({ block: 'nearest' });
+    }
+  };
+
+  const render = (): void => {
+    const page = stack.page;
+    if (page === renderedPage) return updateFocus();
+    renderedPage = page;
+    const scroll = list.scrollTop;
+    head.replaceChildren();
+    if (page.header) head.append(page.header());
+    else {
+      if (page.kicker) head.append(el('p', 'menu-kicker', page.kicker));
+      head.append(el('h2', 'menu-title', page.title));
+    }
+    list.replaceChildren(...page.items.map(rowFor));
+    list.scrollTop = scroll;
+    note.textContent = page.footnote ?? '';
+    note.hidden = !page.footnote;
+    root.dataset['page'] = page.id;
+    updateFocus();
+  };
+
+  const setKeys = (): void => {
+    const d = opts.input.lastDevice;
+    if (d === device) return;
+    device = d;
+    keys.textContent = HINTS[d];
+  };
+
+  list.addEventListener('pointermove', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('.menu-row');
+    if (li?.dataset['id'] && !capturing) stack.focusId(li.dataset['id']);
+  });
+  list.addEventListener('click', (e) => {
+    if (capturing) return;
+    const target = e.target as HTMLElement;
+    const li = target.closest<HTMLElement>('.menu-row');
+    const id = li?.dataset['id'];
+    if (!li || !id) return;
+    if (!stack.focusId(id)) return;
+    const it = stack.focused;
+    if (it?.kind === 'slider') {
+      const track = li.querySelector<HTMLElement>('.slider');
+      if (track) sliderFromPointer(it, track, e.clientX);
+      return;
+    }
+    if (it?.kind === 'choice' && target.classList.contains('arrow')) {
+      stack.adjust(target.textContent === '<' ? -1 : 1);
+      return;
+    }
+    stack.confirm();
+  });
+
+  const offStack = stack.subscribe(render);
+  // A press that opened this menu (confirm on "Quit to title") must not also act on it: ignore the poll that showed it.
+  let shownSerial = -1;
+  const guard = (fn: () => void) => (): void => {
+    if (visible && !capturing && opts.input.pollSerial !== shownSerial) fn();
+  };
+  const offs = [
+    opts.input.onPress('ui_up', guard(() => stack.up())),
+    opts.input.onPress('ui_down', guard(() => stack.down())),
+    opts.input.onPress('ui_left', guard(() => stack.left())),
+    opts.input.onPress('ui_right', guard(() => stack.right())),
+    opts.input.onPress('ui_confirm', guard(() => stack.confirm())),
+    ...(opts.handleCancel === false
+      ? []
+      : [
+          opts.input.onPress(
+            'ui_cancel',
+            guard(() => {
+              if (stack.cancel() === 'root') opts.onRootCancel?.();
+            }),
+          ),
+        ]),
+  ];
+  // Keys the menus use must not also scroll the page or click the focused browser element.
+  const onKey = (e: KeyboardEvent): void => {
+    if (!visible) return;
+    if (e.code === 'Enter' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  };
+  window.addEventListener('keydown', onKey);
+
+  render();
+  setKeys();
+
+  const shell: MenuShell = {
+    root,
+    stack,
+    get visible() {
+      return visible;
+    },
+    get capturing() {
+      return capturing;
+    },
+    show() {
+      shownSerial = opts.input.pollSerial ?? -1;
+      visible = true;
+      root.hidden = false;
+      root.classList.remove('leaving');
+      stack.reset();
+      renderedPage = null;
+      render();
+    },
+    hide() {
+      cancelCapture?.();
+      visible = false;
+      root.hidden = true;
+    },
+    refresh() {
+      stack.refresh();
+    },
+    capture(text, onSource) {
+      capturing = true;
+      banner.textContent = text;
+      banner.hidden = false;
+      const finish = (s: string | null): void => {
+        capturing = false;
+        cancelCapture = null;
+        banner.hidden = true;
+        onSource(s);
+      };
+      const off = opts.input.captureNext((s) => finish(s === 'key:Escape' ? null : s));
+      cancelCapture = () => {
+        off();
+        finish(null);
+      };
+    },
+    tick: setKeys,
+    destroy() {
+      cancelCapture?.();
+      offStack();
+      for (const off of offs) off();
+      window.removeEventListener('keydown', onKey);
+      root.remove();
+    },
+  };
+  return shell;
+}
