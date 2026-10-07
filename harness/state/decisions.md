@@ -196,3 +196,17 @@ Why: Anmol asked whether we are efficient. P1 grew from 12 to 26 tasks through f
 ## 2026-10-07: Faster loop: verification tiers, batching, gate-only full runs (Anmol)
 Decision: (1) The verifier agent checks only tasks that change visuals, gameplay, regions or missions, plus phase gates. Tooling, data, content, docs and pure-logic tasks are self-checked by the orchestrator with typecheck, tests and verify --quick. (2) The verifier runs at effort medium; the builder stays at high. (3) When the next 2 or 3 tasks in a phase are small, related and their deps are done, one builder run does them; each is started and marked done separately. (4) Content-writer, art-director and art-reviewer work runs in parallel with the builder. (5) verify.mjs --all runs only at phase gates; tasks use --quick plus --mission or targeted --only runs. CLAUDE.md step 5, builder.md and verifier.md updated.
 Why: Anmol asked to speed up the loop. Trade-off: a regression in an allOnly scenario (perf, DPR 2, art bench, leak cycles) can now surface only at the phase gate, so gate failures need fix tasks before closing the phase.
+
+## 2026-10-07: P2 plan (Chapter 1) choices
+- Look first: STYLE_BIBLE.md gained a "Chapter 1 look sheet" (humans, detection colors, kitchen, arcade, alley) before any P2 building, so region and actor tasks build to one target and polish is not redone.
+- Verification tier by task kind: `feature`, `bug` and `polish` get a verifier; `logic` (pure code with tests), `tooling`, `content` and `art` are self-checked (typecheck, tests, verify --quick, file parse).
+- Stealth core is split into separate tasks with deps: light sampling, perception and detection (pure), human navmesh, human actor kit, AI brain (patrol, suspicious, investigate, distractions), AI alert and catch (search, HUD eyes, barks), hide verb. Every region task carries readability (practicals, lightcheck), the small-detail rule, materials.json textures and a DPR 2 perf scenario.
+- Mission data clarified (missions.json): M06 needs 6 of 8 coins (all 8 is the optional) and the coin bag is a bulky carry; M08 capsules wait at the noren stash and go one at a time in either order; M10 rice comes from Obaa Miso, so the player gathers only candle, sake and salt.
+- Capsule rule (M04 on): an AI reaching alert while Haru carries a capsule fails the mission ("capsule seen").
+- The laundry line (M05) is a thin walkable rope with climbable hanging clothes, not a new rope traverse verb. Denki is a new small mouse variant of the rat model (scale about 0.6, white and tan, LED bead), added in the M05 task.
+- Kobu escort follows Haru's recorded trail (including climb and squeeze segments) instead of a rat-size navmesh: it reuses the verbs and never needs a second navmesh in Chapter 1.
+- Mission reward unlocks and rank are applied by progress.applyRun (cooking integration task), so every later mission gets them for free.
+
+## 2026-10-07: Verifier back to effort high (Anmol)
+Decision: revert point 2 of the speed-up change. The verifier agent runs at effort high again. Verification tiers, batching, parallel content and art work, and --all only at phase gates stay as they are.
+Why: Anmol asked to keep the verifier at effort high.
