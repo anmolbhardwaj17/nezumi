@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T12:49:47.289Z",
+  "updated": "2026-10-07T13:06:02.553Z",
   "phases": [
     {
       "id": "P0",
@@ -1195,11 +1195,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T12:42:29.511Z",
-      "started": "2026-10-07T12:43:10.212Z"
+      "started": "2026-10-07T12:43:10.212Z",
+      "done": "2026-10-07T13:05:48.790Z",
+      "summary": "verify fails perf scenarios under 45 fps after one re-measure and records power and battery; high preset budget (500 calls, 1 M tris at DPR 2) enforced; HUD world marker fades over HUD panels (rect tests); den spawn camera pitch so the rat is fully visible (asserted on-screen and unblocked). Verifier: both negative controls failed as expected, ladder and spawn shots read, quick and M01 OK, 60 fps on AC.",
+      "commit": "4f339bc"
     },
     {
       "id": "P2-003",
@@ -1313,10 +1316,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T13:06:02.484Z"
     },
     {
       "id": "P2-008",
@@ -1333,10 +1337,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "logic",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T13:06:02.518Z"
     },
     {
       "id": "P2-009",
@@ -1353,10 +1358,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "logic",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T13:06:02.553Z"
     },
     {
       "id": "P2-010",
@@ -1424,7 +1430,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-002 verifier: the HUD world marker fades to 0 with no fallback when it overlaps a panel, so an off-screen objective near the top-left (objective panel) or bottom (subtitles, light chip) loses its direction hint. While building the detection eyes HUD, make edge markers slide along the screen border to the nearest free spot (or show the arrow only) instead of vanishing, with a vitest."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {

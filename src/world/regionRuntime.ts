@@ -12,6 +12,10 @@ import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld } from '../systems/props';
+import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
+import { collectRegionLights } from '../systems/lightSources';
+import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
+import { navReady } from './nav/recast';
 import type { VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
@@ -52,6 +56,15 @@ export class RegionRuntime {
   private debugDraw: ColliderDebugDraw | null = null;
   private props: PropWorld | null = null;
   private checkpointsSeen = new Set<string>();
+  /** Human navmesh of the current region (null when the region has no navSources), cached per region and variant while it is current. */
+  private nav: HumanNav | null = null;
+  private navCache: { key: string; sig: string; nav: HumanNav } | null = null;
+  private navHelper: THREE.Object3D | null = null;
+  /** Navmesh debug draw state survives region loads, like the collider draw. */
+  private navDebugOn = false;
+  /** Light sources of the current region (its lights, plus flashlights that register later) and the player's 10 Hz sample. */
+  readonly lights = new LightRegistry();
+  private readonly lightSampler = new PlayerLightSampler();
   private stopStep: (() => void) | null = null;
   /** Collider debug draw state survives region loads. */
   private colliderDebugOn = false;
@@ -179,7 +192,7 @@ export class RegionRuntime {
       },
     };
     this.world = world;
-    this.setupPhysics(built, scene, opts);
+    this.setupPhysics(built, scene, opts, variant);
     this.applyPose(world, 'default');
     this.render.variant = variant;
     this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true };
@@ -214,9 +227,10 @@ export class RegionRuntime {
   private lastPoseSim = -1;
   private lastPoseWall = -1;
 
-  private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions): void {
+  private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant): void {
     const physics = new PhysicsWorld();
     physics.addStatics(built.colliders);
+    this.setupNav(built, scene, variant);
     const draw = new ColliderDebugDraw(physics);
     scene.add(draw.object);
     draw.setEnabled(this.colliderDebugOn);
@@ -236,6 +250,9 @@ export class RegionRuntime {
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
     this.checkpointsSeen = new Set();
+    this.lights.clear();
+    for (const src of collectRegionLights(built.root)) this.lights.add(src);
+    this.lightSampler.level = 0.5;
     const spawnName = opts.spawn ?? (opts.from ? this.manager.arrivalAnchor(built, opts.from) : undefined) ?? this.manager.arrivalAnchor(built, '');
     const start = spawnName ? built.anchors[spawnName] : undefined;
     if (built.colliders.length > 0 && start) {
@@ -254,8 +271,91 @@ export class RegionRuntime {
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
+      if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
       this.checkCheckpoints(built);
     });
+  }
+
+  private occluder(): (from: Vec3Tuple, to: Vec3Tuple) => boolean {
+    const physics = this.physics;
+    if (!physics) return () => false;
+    return (from, to) => {
+      const dx = to[0] - from[0];
+      const dy = to[1] - from[1];
+      const dz = to[2] - from[2];
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 1e-4) return false;
+      return physics.raycastWorld({ x: from[0], y: from[1], z: from[2] }, { x: dx / d, y: dy / d, z: dz / d }, d - RAY_MARGIN, false) !== null;
+    };
+  }
+
+  /** Light level 0..1 at `pos` (feet): region and registered lights with shadow rays, plus the look's ambient. */
+  sampleLight(pos: Vec3Tuple): number {
+    return lightLevel(pos, this.lights.sources, ambientFromLook(this.render.look), this.occluder());
+  }
+
+  /** Debug: the level with shadow rays, the level with every ray treated as clear, and the lights whose ray was blocked. */
+  lightDetail(pos: Vec3Tuple): { level: number; unshadowed: number; blocked: string[] } {
+    const occ = this.occluder();
+    const blocked: string[] = [];
+    const ambient = ambientFromLook(this.render.look);
+    const level = lightLevel(pos, this.lights.sources, ambient, (from, to) => {
+      const hit = occ(from, to);
+      if (hit) blocked.push(this.lights.sources.find((s) => s.pos === from)?.id ?? '?');
+      return hit;
+    });
+    return { level: Number(level.toFixed(4)), unshadowed: Number(lightLevel(pos, this.lights.sources, ambient, () => false).toFixed(4)), blocked };
+  }
+
+  /** The player's light at the last 10 Hz sample (0 dark to 1 lit), or null in a region without a player. */
+  playerLight(): number | null {
+    return this.player ? this.lightSampler.level : null;
+  }
+
+  /** Registers a moving or later light (a flashlight). Returns the remover; the registry is cleared on the next region load. */
+  addLight(src: LightSource): () => void {
+    return this.lights.add(src);
+  }
+
+  /** Builds (or reuses) the human navmesh after the colliders exist. Regions without navSources have none and drop the cached one. */
+  private setupNav(built: BuiltRegion, scene: THREE.Scene, variant: RegionVariant): void {
+    this.nav = null;
+    const input = navReady() ? navInputFromRegion({ navSources: built.navSources, colliders: built.colliders, groundY: built.groundY }) : null;
+    const key = `${built.id}|${variant.time}|${variant.weather}|${variant.era}`;
+    const sig = input ? navSignature(input) : '';
+    const hit = this.navCache;
+    if (hit && (!input || hit.key !== key || hit.sig !== sig || hit.nav.disposed)) {
+      hit.nav.dispose();
+      this.navCache = null;
+    }
+    if (!input) return;
+    if (!this.navCache) {
+      const nav = buildHumanNav(input);
+      if (nav) this.navCache = { key, sig, nav };
+    }
+    this.nav = this.navCache?.nav ?? null;
+    if (this.navDebugOn) this.showNavHelper(scene);
+  }
+
+  private showNavHelper(scene: THREE.Scene): void {
+    this.hideNavHelper();
+    if (!this.nav) return;
+    this.navHelper = this.nav.createHelper();
+    scene.add(this.navHelper);
+  }
+
+  private hideNavHelper(): void {
+    if (this.navHelper && this.nav) this.nav.disposeHelper(this.navHelper);
+    else if (this.navHelper) this.navHelper.removeFromParent();
+    this.navHelper = null;
+  }
+
+  /** Debug: the nav debug draw on or off. Returns the new state. */
+  setNavDebug(on: boolean): boolean {
+    this.navDebugOn = on;
+    if (on && this.world) this.showNavHelper(this.world.scene);
+    else this.hideNavHelper();
+    return on;
   }
 
   /** Emits `mission:event` checkpoint once per zone the player enters. */
@@ -274,6 +374,8 @@ export class RegionRuntime {
   }
 
   private teardownPhysics(): void {
+    this.hideNavHelper();
+    this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
     this.player?.dispose();
@@ -365,6 +467,7 @@ export class RegionRuntime {
       programs: info.programs?.length ?? 0,
       colliders: this.physics?.colliderCount() ?? 0,
       physicsWorlds: PhysicsWorld.live,
+      navMeshes: HumanNav.live,
       registryTextures: assets.residentCount,
       registryFileTextures: assets.residentFileCount,
       regions: this.manager.resident(),
@@ -379,6 +482,42 @@ export class RegionRuntime {
     }
     const a = (args ?? {}) as Record<string, unknown>;
     if (cmd === 'memory') return this.memory();
+    if (cmd === 'navInfo') return this.nav ? { present: true, ...this.nav.info, cacheKey: this.navCache?.key ?? null, debugDraw: this.navHelper !== null } : { present: false };
+    if (cmd === 'navPath') {
+      // Read only: the human navmesh path between two points (corner points), its length and whether the end could be reached.
+      const from = a['from'] as Vec3Tuple | undefined;
+      const to = a['to'] as Vec3Tuple | undefined;
+      if (!this.nav || !from || !to) return { ok: false, path: null, length: 0 };
+      const path = this.nav.findPath(from, to);
+      const length = path ? path.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - (path[i] as Vec3Tuple)[0], q[1] - (path[i] as Vec3Tuple)[1], q[2] - (path[i] as Vec3Tuple)[2]), 0) : 0;
+      return { ok: path !== null, path, length: Number(length.toFixed(3)) };
+    }
+    if (cmd === 'navClosest') {
+      const p = a['pos'] as Vec3Tuple | undefined;
+      return this.nav && p ? this.nav.closestPoint(p) : null;
+    }
+    if (cmd === 'navDebug') return { on: this.setNavDebug(a['on'] !== false) };
+    if (cmd === 'lightAt') {
+      // Light level at `pos` (default: the player's feet) now, not the 10 Hz sample.
+      const pos = (a['pos'] as Vec3Tuple | undefined) ?? this.playerFeet();
+      if (!pos) return null;
+      return a['detail'] === true ? this.lightDetail(pos) : Number(this.sampleLight(pos).toFixed(4));
+    }
+    if (cmd === 'lightInfo') {
+      return { ambient: Number(ambientFromLook(this.render.look).toFixed(4)), sources: this.lights.sources.map((s) => ({ id: s.id, kind: s.kind, pos: s.pos, intensity: Number(s.intensity.toFixed(3)), distance: s.distance, decay: s.decay })), sampled: this.playerLight() };
+    }
+    if (cmd === 'lightBench') {
+      // 1000 samples around `pos` timed with performance.now: ms per call.
+      const n = typeof a['n'] === 'number' ? Math.min(20000, Math.max(1, a['n'])) : 1000;
+      const base = (a['pos'] as Vec3Tuple | undefined) ?? this.playerFeet() ?? [0, 0, 0];
+      let sink = 0;
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) sink += this.sampleLight([base[0] + (i % 17) * 0.05, base[1], base[2] + (i % 13) * 0.05]);
+      const ms = performance.now() - t0;
+      return { calls: n, totalMs: Number(ms.toFixed(3)), msPerCall: Number((ms / n).toFixed(5)), sources: this.lights.sources.length, sink: Number(sink.toFixed(3)) };
+    }
+    // Scales the readability fill and rim lights (0 = off). They are a render aid and must never change the light level.
+    if (cmd === 'readability') return this.render.setReadabilityScale(typeof a['scale'] === 'number' ? a['scale'] : 1);
     // Negative control for the leak checks: dispose becomes a no-op while on (debug only, off by default).
     if (cmd === 'geometrySummary') return liveGeometrySummary();
     if (cmd === 'captureStacks') {
@@ -579,8 +718,9 @@ export class RegionRuntime {
     return this.physics?.colliderCount() ?? 0;
   }
 
-  playerSnapshot(): PlayerSnapshot | undefined {
-    return this.player?.snapshot();
+  playerSnapshot(): (PlayerSnapshot & { light: number }) | undefined {
+    const p = this.player;
+    return p ? { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)) } : undefined;
   }
 
   /** Debug and checkpoints: puts the player on a named anchor and hands the camera back to the follow rig. */

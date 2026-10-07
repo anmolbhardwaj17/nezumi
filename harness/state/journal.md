@@ -137,3 +137,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-07 18:19 [P2-003] done: M02 to M04 dialogue plus CH1.json (30 human barks in short Japanese, Miso cooking tips and grades, den hub lines); 6 new voice profiles. Self-checked: parse, 0 missing voice ids, 0 em dashes, tests pass.
 - 2026-10-07 18:19 [P2-004] done: M05 to M07 dialogue incl. Denki babble and Kobu escort barks (follow, freeze, left_behind, spotted, stuck, happy). Self-checked: parse, 0 missing voice ids, 0 em dashes.
 - 2026-10-07 18:19 [P2-005] done: M08 to M10 dialogue (Mori short Japanese barks only), CH1_end.json finale shot list (8 shots, Tetsu's line exact, gold chain, cut to Mori), 2 chapter cards, 12 loading tips; mori voice profile. Self-checked: parse, every shot line id in M10, 0 missing voice ids, 0 em dashes, 507 tests pass.
+- 2026-10-07 18:35 [P2-002] done: verify fails perf scenarios under 45 fps after one re-measure and records power and battery; high preset budget (500 calls, 1 M tris at DPR 2) enforced; HUD world marker fades over HUD panels (rect tests); den spawn camera pitch so the rat is fully visible (asserted on-screen and unblocked). Verifier: both negative controls failed as expected, ladder and spawn shots read, quick and M01 OK, 60 fps on AC.
+- 2026-10-07 18:36 [P2-007] start (attempt 1): Light sampling and the light gem
+- 2026-10-07 18:36 [P2-008] start (attempt 1): AI senses: perception, detection meter and hearing (pure)
+- 2026-10-07 18:36 [P2-009] start (attempt 1): Human navmesh with recast-navigation

@@ -15,7 +15,7 @@ const mem = async () => {
   await frames(4);
   return D.region('memory');
 };
-const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
+const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures'];
 
 await D.loadRegion('test_room', { time: 'night', weather: 'clear' });
 await frames(5);

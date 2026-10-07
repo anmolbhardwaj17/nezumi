@@ -54,6 +54,12 @@ export interface RegionPhysicsApi {
 export interface BuiltRegion {
   id: string;
   root: THREE.Group;
+  /**
+   * Meshes the human navmesh is built from (`world/nav/navmesh.ts`): `userData.nav` is 'floor' (walkable, the default) or
+   * 'obstacle' (a solid volume over its bounding box). Solid colliders taller than a step are added as obstacles. Regions
+   * without navSources have no human navmesh. The meshes stay in the scene graph; nothing here is disposed by the nav.
+   */
+  navSources?: THREE.Mesh[];
   /** Static physics colliders (meters, world space). A region with colliders and a `start` anchor gets a player. */
   colliders: ColliderDesc[];
   anchors: Record<string, THREE.Vector3 | { pos: THREE.Vector3; yaw: number; /** Camera orbit pitch (rad) to start with, higher shows more of a rat hidden behind low cover. */ pitch?: number }>;

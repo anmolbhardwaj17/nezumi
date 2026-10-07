@@ -94,6 +94,7 @@ export class RenderSystem {
     if (!this.scene || !this.setup || !this.rig) return;
     const l = this.look;
     this.rig.apply(l.lighting, true);
+    this.applyReadability();
     const envKind: EnvKind = l.flashback || variant.time === 'day' ? 'overcast' : 'neon';
     let env = this.envs.get(envKind);
     if (!env) {
@@ -107,6 +108,24 @@ export class RenderSystem {
     this.rain?.setAmount(l.rain);
     this.rain?.setWind(l.wind, rainTint, variant.time === 'day' || l.flashback ? 0.3 : 0.4);
     this.applyPostLook(l);
+  }
+
+  private readability = 1;
+
+  /**
+   * Debug: scales the readability fill and rim lights (0 switches them off without hiding them, so no shader recompiles).
+   * The stealth light sampling never counts them, and scenarios use this to prove it.
+   */
+  setReadabilityScale(k: number): number {
+    this.readability = Math.max(0, k);
+    this.applyReadability();
+    return this.readability;
+  }
+
+  private applyReadability(): void {
+    if (!this.rig) return;
+    this.rig.fill.intensity = this.look.lighting.fillIntensity * this.readability;
+    this.rig.rim.intensity = this.look.lighting.rimIntensity * this.readability;
   }
 
   private applyPostLook(l: ResolvedLook | null): void {

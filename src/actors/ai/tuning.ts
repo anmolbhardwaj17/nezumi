@@ -1,0 +1,69 @@
+/**
+ * AI sense tuning per archetype (GAME.md stealth model). Pure data. The numbers are rat scale: a human sees a 20 cm rat
+ * far less well than a human, so `fillRate` is "meter units per second for a walking rat in full light at point blank,
+ * straight ahead", already including that the rat is small. Everything else (distance, light, movement, angle) scales it.
+ */
+export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat';
+
+export interface ArchetypeTuning {
+  /** Eye height above the feet (m); the occlusion ray starts here. */
+  eyeHeight: number;
+  /** Central vision cone: half angle (degrees) and range (m). */
+  visionHalfAngleDeg: number;
+  visionRange: number;
+  /** Peripheral cone (wider, much shorter): half angle (degrees) and range (m). */
+  peripheralHalfAngleDeg: number;
+  peripheralRange: number;
+  /** Meter fill per second at distance 0, straight ahead, light 1, walking. */
+  fillRate: number;
+  /** Floor of the light multiplier: a cat still sees something in the dark. 0.05 for humans. */
+  lightFloor: number;
+  /** Multiplier on every noise radius this AI hears (1 = the radius as emitted). */
+  hearing: number;
+  /** Meter lost per second once the rat has been out of sight for `decayDelay`. */
+  decayPerSec: number;
+  decayDelay: number;
+}
+
+export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
+  // The M01 kitchen guard: tired, looking at his work. Average everything, the reference the others scale from.
+  night_cook: { eyeHeight: 1.55, visionHalfAngleDeg: 55, visionRange: 8, peripheralHalfAngleDeg: 100, peripheralRange: 3, fillRate: 1.6, lightFloor: 0.05, hearing: 1, decayPerSec: 0.18, decayDelay: 0.8 },
+  // Patrol officer on foot: trained, narrower and longer cone than a cook, alert but slow to decay (keeps looking).
+  officer: { eyeHeight: 1.6, visionHalfAngleDeg: 50, visionRange: 10, peripheralHalfAngleDeg: 95, peripheralRange: 3.5, fillRate: 1.9, lightFloor: 0.06, hearing: 1.1, decayPerSec: 0.16, decayDelay: 1.0 },
+  // Officer on a bicycle: sees far down the street but is moving fast, so a tighter cone and quicker to lose you.
+  officer_bike: { eyeHeight: 1.5, visionHalfAngleDeg: 40, visionRange: 12, peripheralHalfAngleDeg: 80, peripheralRange: 3, fillRate: 1.7, lightFloor: 0.06, hearing: 0.7, decayPerSec: 0.22, decayDelay: 0.6 },
+  // Inspector Mori: the best human senses in the game (a boss). Wide long cone, quick fill, slowest to forget (every archetype is back to unaware within 6 s, tested).
+  mori: { eyeHeight: 1.68, visionHalfAngleDeg: 60, visionRange: 12, peripheralHalfAngleDeg: 110, peripheralRange: 4, fillRate: 2.3, lightFloor: 0.08, hearing: 1.3, decayPerSec: 0.17, decayDelay: 1.0 },
+  // Street sweeper: hat brim and a hose, looks at the ground ahead, hears little over the water.
+  sweeper: { eyeHeight: 1.55, visionHalfAngleDeg: 45, visionRange: 6, peripheralHalfAngleDeg: 85, peripheralRange: 2.5, fillRate: 1.3, lightFloor: 0.05, hearing: 0.7, decayPerSec: 0.25, decayDelay: 0.6 },
+  // Shopkeeper: knows every corner of the shop, so a rat is noticed quickly at short range, but his attention is on customers.
+  shopkeeper: { eyeHeight: 1.6, visionHalfAngleDeg: 60, visionRange: 6, peripheralHalfAngleDeg: 105, peripheralRange: 3, fillRate: 1.8, lightFloor: 0.05, hearing: 1.0, decayPerSec: 0.2, decayDelay: 0.8 },
+  // Jogger: looks straight ahead, earbuds in (poor hearing), only sees a rat that is near the path and quickly forgets.
+  jogger: { eyeHeight: 1.65, visionHalfAngleDeg: 35, visionRange: 7, peripheralHalfAngleDeg: 70, peripheralRange: 2, fillRate: 1.4, lightFloor: 0.05, hearing: 0.35, decayPerSec: 0.35, decayDelay: 0.3 },
+  // Alley cat: 45 cm body so a low eye, fast fill and great hearing, sees in the dark (high light floor), loses interest fast.
+  cat: { eyeHeight: 0.25, visionHalfAngleDeg: 70, visionRange: 7, peripheralHalfAngleDeg: 120, peripheralRange: 3.5, fillRate: 2.4, lightFloor: 0.35, hearing: 1.8, decayPerSec: 0.3, decayDelay: 0.4 },
+};
+
+export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
+
+/** Meter thresholds (GAME.md): unaware, then suspicious, investigating, alert. */
+export const THRESHOLDS = { suspicious: 0.3, investigating: 0.6, alert: 1.0 } as const;
+
+/** Visibility multiplier per way of moving: still < sneak < walk < sprint. */
+export const MOVE_MULT = { still: 0.12, sneak: 0.3, walk: 1, sprint: 1.8 } as const;
+export type Movement = keyof typeof MOVE_MULT;
+
+/** In central vision the rate is full inside this fraction of the cone and eases to `CONE_EDGE_MULT` at the edge. */
+export const CONE_CORE_FRACTION = 0.7;
+export const CONE_EDGE_MULT = 0.6;
+/** Peripheral vision registers movement only: a fraction of the central rate (before its own distance falloff). */
+export const PERIPHERAL_GAIN = 0.3;
+
+/** A rat registers below this central rate (per second) not at all: too faint to notice, so it does not hold the meter up. */
+export const NOTICE_FLOOR = 0.03;
+
+/** A hidden rat is only found by an observer that is searching its spot and stands this close to the rat (m). */
+export const SEARCH_REVEAL_RADIUS = 0.5;
+
+/** The searched spot counts as this rat's hiding place when its centre is within this distance (m). */
+export const SEARCH_SPOT_RADIUS = 0.6;

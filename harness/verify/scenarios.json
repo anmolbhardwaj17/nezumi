@@ -2340,6 +2340,81 @@
      "shot": "rat_follow_den"
     }
    ]
+  },
+  {
+   "name": "den_light_gem",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "script": "harness/verify/scripts/den_light.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "nav_test_room",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_room",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_room'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "script": "harness/verify/scripts/nav_test_room.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "region_leak_nav",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['test_room', 'test_course', 'test_street'], cycles: 6 }; window.__nezumi.debug.region('navDebug', { on: true }); return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ]
   }
  ]
 }

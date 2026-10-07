@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, noiseRingPx, projectToScreen } from './layout';
+import { arcDash, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, noiseRingPx, projectToScreen } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -65,10 +65,17 @@ describe('ring, noise and gem helpers', () => {
     expect(decayNoise(1.4, null, 0.5, 0.5)).toBeCloseTo(0.7);
     expect(decayNoise(2, 0.3, 0, 0.5)).toBeCloseTo(2);
   });
-  it('gem colour runs dark to lit and clock formats', () => {
+  it('gem has four steps, navy when hidden to bone white when lit, and holds a step near an edge', () => {
+    expect([0, 0.2, 0.3, 0.5, 0.69, 0.8, 1].map((l) => gemStep(l))).toEqual([0, 0, 1, 2, 2, 3, 3]);
     expect(gemColor(0)).toBe('rgb(26, 70, 120)');
-    expect(gemColor(0.5)).toBe('rgb(232, 224, 208)');
-    expect(gemColor(1)).toBe('rgb(255, 158, 61)');
+    expect(gemColor(1)).toBe('rgb(250, 246, 232)');
+    expect(new Set([0, 0.3, 0.5, 0.9].map((l) => gemColor(l))).size).toBe(4);
+    expect(gemStep(0.26, 0)).toBe(0);
+    expect(gemStep(0.29, 0)).toBe(1);
+    expect(gemStep(0.24, 1)).toBe(1);
+    expect(gemStep(0.2, 1)).toBe(0);
+  });
+  it('clock formats', () => {
     expect(formatClock(65.2)).toBe('1:06');
     expect(formatClock(-3)).toBe('0:00');
   });

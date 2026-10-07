@@ -111,19 +111,29 @@ export function decayNoise(level: number, emitted: number | null, dt: number, ha
   return next * Math.pow(0.5, dt / halfLifeSec);
 }
 
-/** Light gem colour: deep shadow blue when hidden, bone mid way, sodium when fully exposed. `t` is 0 (dark) to 1 (lit). */
-export function gemColor(t: number): string {
-  const k = Math.min(1, Math.max(0, t));
-  const stops: Array<[number, number, number]> = [
-    [26, 70, 120],
-    [232, 224, 208],
-    [255, 158, 61],
-  ];
-  const seg = k < 0.5 ? 0 : 1;
-  const f = (k - seg * 0.5) / 0.5;
-  const a = stops[seg] as [number, number, number];
-  const b = stops[seg + 1] as [number, number, number];
-  const c = a.map((v, i) => Math.round(v + ((b[i] ?? 0) - v) * f));
+/**
+ * Light gem (STYLE_BIBLE Chapter 1 look sheet): four readable steps from dark navy (hidden in shadow) to bone white (fully lit).
+ * `edges` are the light levels (0..1, `systems/light.ts`) where the next step starts.
+ */
+export const GEM_STEPS: ReadonlyArray<{ name: string; rgb: readonly [number, number, number] }> = [
+  { name: 'Hidden', rgb: [26, 70, 120] },
+  { name: 'Dim', rgb: [88, 128, 168] },
+  { name: 'Lit', rgb: [214, 204, 176] },
+  { name: 'Bright', rgb: [250, 246, 232] },
+];
+export const GEM_EDGES: readonly number[] = [0.25, 0.45, 0.7];
+
+/** Step 0..3 for a light level. With `prev` the level must pass an edge by `margin` to change step (no flicker at an edge). */
+export function gemStep(level: number, prev?: number, margin = 0.03): number {
+  const raw = GEM_EDGES.filter((e) => level >= e).length;
+  if (prev === undefined || prev === raw) return raw;
+  if (raw > prev) return level >= (GEM_EDGES[prev] ?? 1) + margin ? raw : prev;
+  return level < (GEM_EDGES[prev - 1] ?? 0) - margin ? raw : prev;
+}
+
+/** Light gem colour for a light level (the colour of its step). */
+export function gemColor(level: number, step: number = gemStep(level)): string {
+  const c = (GEM_STEPS[Math.min(GEM_STEPS.length - 1, Math.max(0, step))] ?? GEM_STEPS[0]!).rgb;
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 }
 

@@ -22,6 +22,7 @@ import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
 import { isQualityLevel } from './render/quality';
 import { initRapier } from './physics/rapier';
+import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
 import { RegionRuntime } from './world/regionRuntime';
@@ -45,7 +46,7 @@ async function boot(): Promise<void> {
   const renderer = render.renderer;
   render.setSize(window.innerWidth, window.innerHeight);
 
-  await initRapier(); // WASM must be ready before any physics world exists
+  await Promise.all([initRapier(), initNav()]); // both WASM modules must be ready before any physics world or navmesh exists
   await assets.init(import.meta.env.BASE_URL);
   let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
   render.setScene(world.scene, world.camera, null);
@@ -118,6 +119,7 @@ async function boot(): Promise<void> {
     save,
     camera: () => world.camera,
     player: () => regions.playerSnapshot() ?? null,
+    lightLevel: () => regions.playerLight(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     bindings: () => input.getBindings(),

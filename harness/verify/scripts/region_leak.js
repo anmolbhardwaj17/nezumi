@@ -13,7 +13,7 @@ const frames = (n) =>
   });
 // liveGeometries is the debug registry's created-minus-disposed BufferGeometry count: exact, independent of what was drawn
 // (renderer.info.memory.geometries only counts drawn geometry and flipped by 4 to 8). No slack anywhere.
-const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
+const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures'];
 const log = [];
 const snap = async () => {
   // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the

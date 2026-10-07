@@ -61,6 +61,8 @@ interface Visual {
   size: [number, number, number];
   pos: [number, number, number];
   mat: THREE.Material;
+  /** Human navmesh role (P2-009): walkable surface or a solid volume. */
+  nav: 'floor' | 'obstacle';
 }
 
 async function build(_ctx: BuildContext): Promise<BuiltRegion> {
@@ -75,15 +77,16 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const wallMat = kit.surface({ color: 0x8d949c, roughness: 0.92 });
 
   // Floor (top at y = 0) and four walls.
-  const addBox = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string): void => {
+  const addBox = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string, nav: Visual['nav'] = 'obstacle'): void => {
     colliders.push(boxFromBounds(min, max, { tag }));
     visuals.push({
       size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
       pos: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
       mat,
+      nav,
     });
   };
-  addBox([-R.halfX, -0.3, -R.halfZ], [R.halfX, 0, R.halfZ], floorMat, 'floor');
+  addBox([-R.halfX, -0.3, -R.halfZ], [R.halfX, 0, R.halfZ], floorMat, 'floor', 'floor');
   addBox([-R.halfX - 0.1, 0, -R.halfZ - 0.1], [R.halfX + 0.1, R.wallHeight, -R.halfZ], wallMat, 'wall_back');
   addBox([-R.halfX - 0.1, 0, R.halfZ], [R.halfX + 0.1, R.wallHeight, R.halfZ + 0.1], wallMat, 'wall_front');
   addBox([-R.halfX - 0.1, 0, -R.halfZ], [-R.halfX, R.wallHeight, R.halfZ], wallMat, 'wall_left');
@@ -101,7 +104,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   };
   for (const lane of R.lanes) {
     const tinted = kit.surface({ color: lane.color, roughness: 0.7 });
-    addBox([R.slabX[0], 0, lane.z - R.laneHalfWidth], [R.slabX[1], lane.height, lane.z + R.laneHalfWidth], tinted, `slab_${lane.name}`);
+    addBox([R.slabX[0], 0, lane.z - R.laneHalfWidth], [R.slabX[1], lane.height, lane.z + R.laneHalfWidth], tinted, `slab_${lane.name}`, 'floor');
     anchors[`lane_${lane.name}`] = { pos: new THREE.Vector3(-0.8, 0, lane.z), yaw: Math.PI / 2 };
   }
 
@@ -132,10 +135,13 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     practicals.push(...l.practicals);
     geos.push(...l.geos);
   }
+  const navSources: THREE.Mesh[] = [];
   for (const v of visuals) {
     const g = tiledBox(v.size[0], v.size[1], v.size[2], tileForMaterial(v.mat));
     geos.push(g);
     const m = new THREE.Mesh(g, v.mat);
+    m.userData['nav'] = v.nav;
+    navSources.push(m);
     m.position.set(...v.pos);
     m.castShadow = true;
     m.receiveShadow = true;
@@ -146,6 +152,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     id: 'test_room',
     root,
     colliders,
+    navSources,
     anchors,
     links: [
       { to: 'test_course', via: 'door_course' },

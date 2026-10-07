@@ -255,7 +255,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 
 .hud-gem { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 14px; --gem: rgb(26, 70, 120); background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
 .hud-gem-shape { display: block; width: 20px; height: 20px; transform: rotate(45deg); background: var(--gem); border: 2px solid var(--bone); box-shadow: 0 0 14px var(--gem), inset 0 0 6px rgba(255, 255, 255, 0.35); transition: background 200ms, box-shadow 200ms; }
-.hud-gem-label { font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.hud-gem-pips { display: flex; flex-direction: column-reverse; gap: 3px; }
+.hud-gem-pips i { display: block; width: 14px; height: 4px; background: rgba(232, 224, 208, 0.18); transition: background 200ms; }
+.hud-gem-pips i.on { background: var(--gem); box-shadow: 0 0 6px var(--gem); }
+.hud-gem-label { min-width: 4.4em; font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 
 @media (max-width: 640px) {
   .hud-objective { font-size: 18px; }

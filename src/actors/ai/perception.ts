@@ -1,0 +1,112 @@
+import type { Vec3Tuple } from '../../core/events';
+import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type Movement } from './tuning';
+
+/**
+ * Vision (pure). `perceive` returns how fast one observer's detection meter fills (per second) for one target:
+ * cone (central, then a shorter peripheral one), distance falloff, light, movement, rat size, occlusion through an
+ * injected ray function, and the hidden flag. Only the horizontal angle counts: a human looks down at a rat on the floor.
+ */
+export interface Observer {
+  archetype: ArchetypeId;
+  /** Feet position. */
+  pos: Vec3Tuple;
+  /** Facing; forward is (sin yaw, cos yaw), the same convention as the rat. */
+  yaw: number;
+  /** Where this observer is searching (a hiding spot it was drawn to), if any. */
+  searchAt?: Vec3Tuple | null;
+}
+
+export interface Target {
+  /** Feet position. */
+  pos: Vec3Tuple;
+  movement: Movement;
+  /** True while the rat is in a hide spot. */
+  hidden: boolean;
+  /** Rat size relative to Haru (1). Bigger rats are easier to see. */
+  scale?: number;
+}
+
+export interface SightEnv {
+  /** Light level at the target, 0..1 (`lightLevel`). */
+  light: number;
+  /** True when something solid lies between the two points (PhysicsWorld.raycastWorld in the game). */
+  occluded(from: Vec3Tuple, to: Vec3Tuple): boolean;
+}
+
+export type SightZone = 'central' | 'peripheral' | 'none';
+
+export interface Perception {
+  /** Meter fill per second before the detection_rate buff. 0 when not seen. */
+  rate: number;
+  zone: SightZone;
+  /** Why the rate is 0, for the debug overlay. */
+  reason: 'seen' | 'out_of_range' | 'out_of_cone' | 'hidden' | 'blocked';
+  distance: number;
+  /** Angle between the facing and the target (degrees). */
+  angleDeg: number;
+}
+
+/** Height of the point the occlusion ray aims at (the rat's centre). */
+export const TARGET_AIM_HEIGHT = 0.06;
+
+export const lightMultiplier = (light: number, floor: number): number => {
+  const l = Math.min(1, Math.max(0, light));
+  return floor + (1 - floor) * l * l;
+};
+
+/** Bigger rats are easier to see: Haru (1) is 0.75, Gonzo-size rats reach 1.2. Always between 0.4 and 1.5. */
+export const sizeFactor = (scale: number = 1): number => Math.min(1.5, Math.max(0.4, 0.75 * scale));
+
+/** Fraction of the central rate at an angle inside the cone: 1 in the core, easing down to the edge value at the cone edge. */
+export function coneFalloff(angleDeg: number, halfAngleDeg: number): number {
+  if (angleDeg > halfAngleDeg) return 0;
+  const core = halfAngleDeg * CONE_CORE_FRACTION;
+  if (angleDeg <= core) return 1;
+  const t = (angleDeg - core) / (halfAngleDeg - core);
+  return 1 + (CONE_EDGE_MULT - 1) * t;
+}
+
+const rangeFalloff = (d: number, range: number): number => (d >= range ? 0 : 1 - (d / range) * (d / range));
+
+export function perceive(observer: Observer, target: Target, env: SightEnv): Perception {
+  const a = ARCHETYPES[observer.archetype];
+  const dx = target.pos[0] - observer.pos[0];
+  const dy = target.pos[1] - observer.pos[1];
+  const dz = target.pos[2] - observer.pos[2];
+  const dist = Math.hypot(dx, dy, dz);
+  const flat = Math.hypot(dx, dz);
+  // Straight under the feet there is no bearing: call it dead ahead.
+  let angleDeg = 0;
+  if (flat > 0.15) {
+    const fx = Math.sin(observer.yaw);
+    const fz = Math.cos(observer.yaw);
+    const cos = Math.min(1, Math.max(-1, (dx * fx + dz * fz) / flat));
+    angleDeg = (Math.acos(cos) * 180) / Math.PI;
+  }
+  const none = (reason: Perception['reason']): Perception => ({ rate: 0, zone: 'none', reason, distance: dist, angleDeg });
+
+  if (target.hidden) {
+    const s = observer.searchAt;
+    // Found only by an observer that is searching this very spot and stands within reach of the rat.
+    const found = !!s && Math.hypot(s[0] - target.pos[0], s[1] - target.pos[1], s[2] - target.pos[2]) <= SEARCH_SPOT_RADIUS && dist <= SEARCH_REVEAL_RADIUS;
+    if (!found) return none('hidden');
+  }
+
+  let zone: SightZone = 'none';
+  let falloff = 0;
+  if (angleDeg <= a.visionHalfAngleDeg && dist < a.visionRange) {
+    zone = 'central';
+    falloff = coneFalloff(angleDeg, a.visionHalfAngleDeg) * rangeFalloff(dist, a.visionRange);
+  } else if (angleDeg <= a.peripheralHalfAngleDeg && dist < a.peripheralRange) {
+    zone = 'peripheral';
+    falloff = PERIPHERAL_GAIN * rangeFalloff(dist, a.peripheralRange);
+  }
+  if (zone === 'none') return none(dist >= Math.max(a.visionRange, a.peripheralRange) ? 'out_of_range' : 'out_of_cone');
+
+  const from: Vec3Tuple = [observer.pos[0], observer.pos[1] + a.eyeHeight, observer.pos[2]];
+  const to: Vec3Tuple = [target.pos[0], target.pos[1] + TARGET_AIM_HEIGHT, target.pos[2]];
+  if (env.occluded(from, to)) return none('blocked');
+
+  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * MOVE_MULT[target.movement] * sizeFactor(target.scale);
+  return { rate, zone, reason: 'seen', distance: dist, angleDeg };
+}

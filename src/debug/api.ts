@@ -59,6 +59,8 @@ export interface PlayerFacts {
   carryingBulky?: boolean;
   squeakCooldown?: number;
   focus?: string | null;
+  /** Light level 0..1 at the rat (10 Hz sample, src/systems/light.ts). */
+  light?: number;
 }
 
 export interface NezumiDebugState {
@@ -83,6 +85,8 @@ export interface NezumiDebugState {
     carryingBulky?: boolean;
     squeakCooldown?: number;
     focus?: string | null;
+    /** How lit the rat is, 0 (dark) to 1 (lit); 10 Hz sample. */
+    light?: number;
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
@@ -207,6 +211,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.carrying !== undefined ? { carrying: p.carrying, carryingBulky: p.carryingBulky ?? false } : {}),
                   ...(p.squeakCooldown !== undefined ? { squeakCooldown: p.squeakCooldown } : {}),
                   ...(p.focus !== undefined ? { focus: p.focus } : {}),
+                  ...(p.light !== undefined ? { light: p.light } : {}),
                 },
               }
             : {}),

@@ -5,7 +5,7 @@ import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { SaveStore } from '../../meta/save';
 import { el, iconImg } from '../menu/dom';
-import { arcDash, clampToEdge, decayNoise, formatClock, gemColor, markerOpacity, markerRect, noiseRingPx, projectToScreen, type Rect } from './layout';
+import { arcDash, clampToEdge, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, noiseRingPx, projectToScreen, type Rect } from './layout';
 import { hudChip, promptPill } from './parts';
 
 /** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
@@ -23,8 +23,8 @@ export interface HudSource {
   bindings(): BindingMap;
   lastDevice(): DeviceKind;
   imageUrl(id: string): string | null;
-  /** 0 dark to 1 lit. Stub until stealth exists (P2). */
-  lightLevel?(): number;
+  /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
+  lightLevel?(): number | null;
 }
 
 export interface HudPlayer {
@@ -52,7 +52,7 @@ export interface Hud {
   /** Hidden while a menu or the title is up. */
   setActive(on: boolean): void;
   setDemo(d: DemoObjective | null): void;
-  /** Light gem value 0..1 (stealth drives this later). */
+  /** Overrides the light gem value 0..1 (debug `ui('light')`); null returns to the real light sample. */
   setLight(v: number | null): void;
   /** Snapshot for `debug.ui('state')`. */
   describe(): Record<string, unknown>;
@@ -125,7 +125,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const gem = el('div', 'hud-gem');
   gem.setAttribute('aria-label', 'Light level');
   const gemShape = el('span', 'hud-gem-shape');
-  gem.append(gemShape, el('span', 'hud-gem-label', 'Light'));
+  const gemLabel = el('span', 'hud-gem-label', 'Hidden');
+  // Four pips under the shape show the step (1 to 4 lit), so the state never depends on colour alone.
+  const gemPips = el('span', 'hud-gem-pips');
+  const pips = [0, 1, 2, 3].map(() => gemPips.appendChild(el('i')));
+  gem.append(gemShape, gemLabel, gemPips);
 
   root.append(world, tracker, status, marker, prompt, gem);
   if (staminaIcon) root.append(staminaIcon);
@@ -135,6 +139,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let active = false;
   let demo: DemoObjective | null = null;
   let lightOverride: number | null = null;
+  let gemStepNow = 1;
   let noiseLevel = 0;
   let noiseEmit: number | null = null;
   let pulse = { r: 0, age: 9 };
@@ -264,10 +269,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const centre = projectToScreen(camera, [feet[0], feet[1] + 0.05, feet[2]], w, h);
     const ground = projectToScreen(camera, feet, w, h);
 
-    // Light gem (stub value until stealth exists).
-    const light = lightOverride ?? src.lightLevel?.() ?? 0.55;
-    gem.style.setProperty('--gem', gemColor(light));
+    // Light gem: four steps from the player's light sample (hysteresis keeps it from flickering at an edge).
+    const light = lightOverride ?? src.lightLevel?.() ?? 0.5;
+    gemStepNow = gemStep(light, gemStepNow);
+    gem.style.setProperty('--gem', gemColor(light, gemStepNow));
     gem.dataset['light'] = light.toFixed(2);
+    if (gem.dataset['step'] !== String(gemStepNow)) {
+      gem.dataset['step'] = String(gemStepNow);
+      gemLabel.textContent = GEM_STEPS[gemStepNow]?.name ?? '';
+      pips.forEach((p, i) => p.classList.toggle('on', i <= gemStepNow));
+    }
 
     // Noise ring at the rat's feet: standing level plus a pulse for loud sounds.
     noiseLevel = decayNoise(noiseLevel, noiseEmit, dt);
@@ -398,6 +409,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
         carry: carryChip.textContent,
         light: gem.dataset['light'] ?? null,
+        lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),
+        lightLabel: gemLabel.textContent,
         gemHidden: gem.hidden,
       };
     },
