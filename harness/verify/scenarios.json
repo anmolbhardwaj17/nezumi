@@ -2532,6 +2532,42 @@
     }
    ],
    "_note": "P2-011 leak check with a guard (human model, kinematic body, nav) in the home region"
+  },
+  {
+   "name": "human_lab_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "script": "harness/verify/scripts/human_lab_perf.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-036 six smooth humans walking at DPR 2 medium: at most 3 draw calls and 25000 triangles each, 55+ fps on the real GPU"
   }
  ]
 }

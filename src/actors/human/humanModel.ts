@@ -3,13 +3,13 @@ import { makeWettable } from '../../render/materials';
 import type { HumanPose } from './gait';
 import { buildHumanArrays } from './outfits';
 import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, humanVariant } from './params';
-import type { FinishedHuman } from './parts';
+import type { FinishedGroup, FinishedHuman } from './parts';
 import { BONE_NAMES, type BoneName, PARENT, REST } from './skeleton';
 
 /**
  * One procedural human: ONE skinned mesh for the body (matte cloth and rubber, plus a glossy group for polished leather
  * and wet rubber, so two draw calls) and, for Mori's beam and the jogger's reflective strips, a second skinned mesh that
- * shares the skeleton (one more call, no shadow). At most 3 draw calls and well under 8k triangles per human.
+ * shares the skeleton (one more call, no shadow). At most 3 draw calls and under 25k triangles per human (smooth surfaces, P2-036).
  * The model faces +z, +x is its left, the origin is between the feet on the floor. Held items are part of the mesh.
  */
 
@@ -30,13 +30,23 @@ export interface HumanStats {
 const wetMatte = { wetRoughness: 0.45, darken: 0.75, envBoost: 1.1 } as const;
 const wetGloss = { wetRoughness: 0.12, darken: 0.88, envBoost: 1.6 } as const;
 
-function sliceGeometry(a: FinishedHuman, start: number, count: number): THREE.BufferGeometry {
+/** A geometry of contiguous groups (vertex arrays copied, indices rebased to the slice). */
+function sliceGeometry(a: FinishedHuman, groups: readonly FinishedGroup[]): THREE.BufferGeometry {
+  const first = groups[0] as FinishedGroup;
+  const last = groups[groups.length - 1] as FinishedGroup;
+  const v0 = first.vStart;
+  const v1 = last.vStart + last.vCount;
+  const i0 = first.iStart;
+  const i1 = last.iStart + last.iCount;
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(a.position.slice(start * 3, (start + count) * 3), 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(a.normal.slice(start * 3, (start + count) * 3), 3));
-  g.setAttribute('color', new THREE.BufferAttribute(a.color.slice(start * 3, (start + count) * 3), 3));
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(a.skinIndex.slice(start * 4, (start + count) * 4), 4));
-  g.setAttribute('skinWeight', new THREE.BufferAttribute(a.skinWeight.slice(start * 4, (start + count) * 4), 4));
+  g.setAttribute('position', new THREE.BufferAttribute(a.position.slice(v0 * 3, v1 * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(a.normal.slice(v0 * 3, v1 * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(a.color.slice(v0 * 3, v1 * 3), 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(a.skinIndex.slice(v0 * 4, v1 * 4), 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(a.skinWeight.slice(v0 * 4, v1 * 4), 4));
+  const ix = new Uint32Array(i1 - i0);
+  for (let i = 0; i < ix.length; i++) ix[i] = (a.index[i0 + i] as number) - v0;
+  g.setIndex(new THREE.BufferAttribute(ix, 1));
   return g;
 }
 
@@ -89,14 +99,12 @@ export class HumanModel {
     this.disposables.push(matte, gloss);
     const body = arrays.groups.filter((g) => g.group !== 'fx');
     const fx = arrays.groups.find((g) => g.group === 'fx');
-    const bodyCount = body.reduce((n, g) => n + g.count, 0);
-    const bodyGeo = sliceGeometry(arrays, 0, bodyCount);
-    let at = 0;
+    const bodyGeo = sliceGeometry(arrays, body);
+    const bodyI0 = (body[0] as FinishedGroup).iStart;
     const mats: THREE.Material[] = [];
     for (const g of body) {
-      bodyGeo.addGroup(at, g.count, mats.length);
+      bodyGeo.addGroup(g.iStart - bodyI0, g.iCount, mats.length);
       mats.push(g.group === 'gloss' ? gloss : matte);
-      at += g.count;
     }
     this.disposables.push(bodyGeo);
     this.mesh = new THREE.SkinnedMesh(bodyGeo, mats);
@@ -109,7 +117,7 @@ export class HumanModel {
 
     let fxMesh: THREE.SkinnedMesh | null = null;
     if (fx) {
-      const geo = sliceGeometry(arrays, fx.start, fx.count);
+      const geo = sliceGeometry(arrays, [fx]);
       const mat =
         v.fx === 'beam'
           ? new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xb5d4ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })

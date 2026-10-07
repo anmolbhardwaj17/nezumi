@@ -330,14 +330,20 @@ export function solveGait(p: HumanPose, cycle: number, v: number, st: HumanStyle
   return p;
 }
 
-/** Coat and apron panels follow the legs. */
+/**
+ * Coat and apron panels drape: front panels follow the thighs and fold over them in a deep crouch, back panels hang
+ * under the pelvis (they cancel most of its forward pitch) and lift behind a deep crouch so the hem does not sink into
+ * the floor. A bone rotation about x is negative toward the front.
+ */
 function coat(p: HumanPose): void {
-  const f = (x: number): number => clamp(x, -0.9, 0.3);
-  const b = (x: number): number => clamp(x, -0.5, 0.3);
-  p.coatFL = f(-0.45 * p.thighL);
-  p.coatFR = f(-0.45 * p.thighR);
-  p.coatBL = b(-0.22 * p.thighL);
-  p.coatBR = b(-0.22 * p.thighR);
+  const fold = (x: number): number => 0.45 * x + 0.5 * Math.max(0, x - 0.5);
+  const crouch = clamp((0.8 - (BODY.hipY + p.hipsY)) / 0.3, 0, 1);
+  const front = (th: number): number => clamp(-fold(th) - 0.3 * p.pelvisPitch, -1.3, 0.3);
+  const back = (th: number): number => clamp(-0.22 * th - 0.7 * p.pelvisPitch + 0.45 * crouch, -0.8, 0.5);
+  p.coatFL = front(p.thighL);
+  p.coatFR = front(p.thighR);
+  p.coatBL = back(p.thighL);
+  p.coatBR = back(p.thighR);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -538,7 +544,7 @@ export function solveRide(p: HumanPose, crank: number, t: number, st: HumanStyle
   p.spinePitch = 0.2;
   p.chestPitch = 0.1;
   p.pelvisRoll = 0.015 * Math.sin(th);
-  p.headPitch = -0.5;
+  p.headPitch = -0.25;
   p.headYaw = 0;
   const gx = BIKE.grips.z - 0.03;
   setArm(p, 'L', gx, BIKE.grips.y + 0.03, Math.atan2(BIKE.gripX - BODY.shoulderX, 0.55));

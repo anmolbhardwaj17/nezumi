@@ -16,7 +16,7 @@ describe('human bounds and budget (STYLE_BIBLE Chapter 1)', () => {
   });
 
   for (const id of HUMAN_VARIANT_IDS) {
-    it(`${id}: height ${id === 'mori' ? '1.78' : '1.70'} m, shoe 0.25 to 0.30 m, at most 3 draw calls and 8000 triangles`, () => {
+    it(`${id}: height ${id === 'mori' ? '1.78' : '1.70'} m, shoe 0.25 to 0.30 m, at most 3 draw calls and 25000 triangles`, () => {
       const s = model(id).stats;
       const want = id === 'mori' ? 1.78 : 1.7;
       expect(Math.abs(s.height - want)).toBeLessThan(0.012);
@@ -26,7 +26,7 @@ describe('human bounds and budget (STYLE_BIBLE Chapter 1)', () => {
       expect(s.shoeWidth).toBeGreaterThan(0.09);
       expect(s.shoeWidth).toBeLessThan(0.13);
       expect(s.drawCalls).toBeLessThanOrEqual(3);
-      expect(s.triangles).toBeLessThanOrEqual(8000);
+      expect(s.triangles).toBeLessThanOrEqual(25000);
       expect(s.triangles).toBeGreaterThan(800);
       // A shoe is longer than the rat (0.2 m nose to tail base).
       expect(s.shoeLength).toBeGreaterThan(0.2);

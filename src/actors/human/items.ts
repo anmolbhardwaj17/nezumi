@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BODY, WRIST_Y, type ArmHold, type HeldItemId } from './params';
-import { type HumanParts, type V3, boxGeo, cylBetween, cylGeo, loft, tubeGeo } from './parts';
+import { type HumanParts, type V3, ballGeo, boxGeo, cylBetween, cylGeo, loft, tubeGeo } from './parts';
 import { bone } from './skeleton';
 
 /**
@@ -58,7 +58,7 @@ function mop(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const head: V3 = [g[0] + 0.02, 0.03, g[2] + 0.5];
   const dir = new THREE.Vector3(g[0] - head[0], g[1] - head[1], g[2] - head[2]).normalize();
   const top = add3(g, [dir.x * 0.3, dir.y * 0.3, dir.z * 0.3]);
-  add(P, side, f, 'matte', 0x9c7a4a, cylBetween(head, top, 0.012, 0.012, 6));
+  add(P, side, f, 'matte', 0x9c7a4a, cylBetween(head, top, 0.012, 0.012, 12));
   // Holder block and the string head: strands fan out on the floor, longest at the front.
   add(P, side, f, 'matte', 0x6d737c, boxGeo([0.2, 0.03, 0.05], [head[0], 0.045, head[2]]));
   for (let i = 0; i < 9; i++) {
@@ -66,7 +66,7 @@ function mop(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
     const len = 0.2 - 0.02 * Math.abs(i - 4) * 0.5;
     const cx = head[0] + Math.sin(a) * len * 0.5 + (i - 4) * 0.02;
     const cz = head[2] + Math.cos(a) * len * 0.5 + 0.02;
-    add(P, side, f, 'matte', i % 2 ? 0xa4a49c : 0x8d8d88, boxGeo([0.017, 0.012, len], [cx, 0.01 + 0.002 * (i % 3), cz], [0, a, 0]));
+    add(P, side, f, 'matte', i % 2 ? 0xa4a49c : 0x8d8d88, ballGeo([0.0095, 0.0075, len / 2], [cx, 0.009 + 0.002 * (i % 3), cz], 8, [0, a, 0]));
   }
 }
 
@@ -75,8 +75,8 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const g = f.grip;
   const d = new THREE.Vector3(0, -0.28, 0.96).normalize();
   const at = (t: number): V3 => [g[0] + d.x * t, g[1] + d.y * t, g[2] + d.z * t];
-  add(P, side, f, 'gloss', 0x2a2d33, cylBetween(at(-0.09), at(0.07), 0.021, 0.021, 8));
-  add(P, side, f, 'gloss', 0xb7bcc4, cylBetween(at(0.07), at(0.15), 0.03, 0.03, 8));
+  add(P, side, f, 'gloss', 0x2a2d33, cylBetween(at(-0.09), at(0.07), 0.021, 0.021, 18));
+  add(P, side, f, 'gloss', 0xb7bcc4, cylBetween(at(0.07), at(0.15), 0.03, 0.03, 18));
   const lens = at(0.152);
   // Beam: three nested additive cones (a soft edge), fading with distance (the vertex colour is the alpha of an additive material).
   const len = 2.6;
@@ -89,7 +89,7 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
         { y: 1, rx: 0.3 * k, rz: 0.3 * k },
         { y: 2, rx: 0.62 * k, rz: 0.62 * k },
       ],
-      { n: 10 },
+      { n: 10, step: 0 },
     );
     beam.scale(1, len / 2, 1);
     beam.applyMatrix4(place);
@@ -104,7 +104,7 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
     beam.computeVertexNormals();
     P.parts.push({ group: 'fx', geo: toRest(beam, f), color: new THREE.Color(0xffffff), bind: bone(side === 'L' ? 'handL' : 'handR') });
   }
-  add(P, side, f, 'gloss', 0xe8f2ff, cylBetween(at(0.148), at(0.154), 0.026, 0.026, 8));
+  add(P, side, f, 'gloss', 0xe8f2ff, cylBetween(at(0.148), at(0.154), 0.026, 0.026, 18));
 }
 
 /** Notebook held open in the other hand, tilted toward the face. */
@@ -119,9 +119,9 @@ function notebook(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
 function cup(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const g = f.grip;
   const c: V3 = add3(g, [0, 0.01, 0.045]);
-  add(P, side, f, 'gloss', 0xe8e6de, cylGeo(0.036, 0.027, 0.07, c, [0, 0, 0], 10));
-  add(P, side, f, 'gloss', 0x2a4f7a, cylGeo(0.0365, 0.0355, 0.012, add3(c, [0, 0.012, 0]), [0, 0, 0], 10));
-  add(P, side, f, 'matte', 0x4a6a35, cylGeo(0.031, 0.031, 0.004, add3(c, [0, 0.03, 0]), [0, 0, 0], 10));
+  add(P, side, f, 'gloss', 0xe8e6de, cylGeo(0.036, 0.027, 0.07, c, [0, 0, 0], 22));
+  add(P, side, f, 'gloss', 0x2a4f7a, cylGeo(0.0365, 0.0355, 0.012, add3(c, [0, 0.012, 0]), [0, 0, 0], 22));
+  add(P, side, f, 'matte', 0x4a6a35, cylGeo(0.031, 0.031, 0.004, add3(c, [0, 0.03, 0]), [0, 0, 0], 22));
 }
 
 /** Hose: a brass nozzle in the hand and a green hose looping down and trailing on the floor behind. */
@@ -129,15 +129,15 @@ function hose(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const g = f.grip;
   const d = new THREE.Vector3(0, -0.35, 0.94).normalize();
   const at = (t: number): V3 => [g[0] + d.x * t, g[1] + d.y * t, g[2] + d.z * t];
-  add(P, side, f, 'gloss', 0xb09040, cylBetween(at(-0.02), at(0.17), 0.016, 0.022, 8));
-  add(P, side, f, 'gloss', 0x2d6f3a, cylBetween(at(-0.12), at(0.0), 0.02, 0.02, 8));
+  add(P, side, f, 'gloss', 0xb09040, cylBetween(at(-0.02), at(0.17), 0.016, 0.022, 14));
+  add(P, side, f, 'gloss', 0x2d6f3a, cylBetween(at(-0.12), at(0.0), 0.02, 0.02, 14));
   // The part of the hose that stays with the hand ...
   const x = g[0];
   const arm = tubeGeo(
     [at(-0.1), [x + 0.01, g[1] - 0.12, g[2] - 0.14], [x + 0.04, g[1] - 0.34, g[2] - 0.2], [x + 0.08, 0.2, g[2] - 0.24]],
     0.017,
-    14,
-    6,
+    16,
+    10,
   );
   add(P, side, f, 'matte', 0x2f8a40, arm);
   // ... and the part that lies on the floor and follows the body (bound to the root).
@@ -153,7 +153,7 @@ function hose(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
     ],
     0.019,
     44,
-    6,
+    10,
   );
   P.add('matte', 0x2f8a40, floor, bone('root'));
 }

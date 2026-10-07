@@ -88,17 +88,17 @@ export function weightsAt(y: number, bind: Bind, outI: number[], outW: number[])
 export const legChain = (side: 'L' | 'R'): Bind => ({
   chain: ['pelvis', `thigh${side}`, `shin${side}`, `foot${side}`] as BoneName[],
   ys: [BODY.hipY, BODY.hipY - BODY.thigh, BODY.ankleY + 0.02],
-  blends: [0.06, 0.045, 0.025],
+  blends: [0.06, 0.055, 0.025],
 });
 
 export const armChain = (side: 'L' | 'R'): Bind => ({
   chain: ['chest', `arm${side}`, `fore${side}`, `hand${side}`] as BoneName[],
   ys: [BODY.shoulderY - 0.02, BODY.shoulderY - BODY.upperArm, BODY.shoulderY - BODY.upperArm - BODY.foreArm + 0.01],
-  blends: [0.04, 0.04, 0.02],
+  blends: [0.04, 0.05, 0.02],
 });
 
 export const torsoChain: Bind = { chain: ['pelvis', 'spine', 'chest'], ys: [BODY.spineY, BODY.chestY], blends: [0.06, 0.06] };
-export const neckChain: Bind = { chain: ['chest', 'head'], ys: [BODY.neckY], blends: [0.03] };
+export const neckChain: Bind = { chain: ['chest', 'head'], ys: [BODY.neckY], blends: [0.05] };
 
 /** Coat or apron panel: follows the chest above the waist, the pelvis at the belt, and swings with its flap bone below. */
 export const flapChain = (flap: BoneName, fromChest = false): Bind =>

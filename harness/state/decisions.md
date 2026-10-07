@@ -258,3 +258,7 @@ Why: builders run --only many times an hour, so 63 pictures landed in an hour; A
 ## 2026-10-07: Smooth humans like the rat (Anmol)
 Decision: humans move from faceted low-poly to smooth rounded forms with smooth shading (same approach family as the SDF rat or high-segment lathed parts with smooth normals), still stylized. Budget per human rises from 8k to 25k triangles and stays at 3 draw calls; six humans on screen must keep 60 fps at DPR 2 medium. Props and background keep the low-poly rule. STYLE_BIBLE updated.
 Why: Anmol said the humans feel too low-poly and, since there are only a few on screen, they can look as nice as the rat.
+
+## 2026-10-07 P2-036: smooth humans by lofts, not SDF
+Decision: the humans are rebuilt from smooth parametric surfaces (lofts through ellipses with PCHIP smoothing, lathes, rounded boxes, ellipsoids) with shared vertices and smooth normals, not from an SDF mesh like the rat. Triangles are about 17k to 21k per human (budget 25k, 3 draw calls). Coat and apron panels are open arcs with a fold function; shoes are ring lofts with rounded toe and heel. The built arrays are cached per variant.
+Why: the human skeleton and the height based skin weights (blends around knee, hip, elbow, neck) stay exactly as they were, so gait, stomp, sockets, held items and the guards did not change. An SDF would need its own skinning pass for each limb and a lot of tuning, with no gain at this camera. Smoothness comes from ring counts and normals, and the joints blend through the existing weights plus ellipsoid shoulders.

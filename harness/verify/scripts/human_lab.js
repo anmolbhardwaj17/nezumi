@@ -1,5 +1,5 @@
 // human_lab (P2-010): the human actor kit. Page-side script (async function body). Uses window.__nezumi.debug only.
-// Budget (at most 3 draw calls and 8000 triangles per human, measured from the scene graph), bounds, foot plants with
+// Budget (at most 3 draw calls and 25000 triangles per human, measured from the scene graph), bounds, foot plants with
 // their sound ids and noise, the stomp timing, the bicycle, six humans at 60 fps, and the review shots.
 const D = window.__nezumi.debug;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,8 +19,8 @@ try {
     const id = h.variant;
     log.push(`${id}: ${h.measured.drawCalls} draw calls, ${h.measured.triangles} triangles, height ${h.stats.height.toFixed(3)}, shoe ${h.stats.shoeLength.toFixed(3)} x ${h.stats.shoeWidth.toFixed(3)}`);
     need(h.measured.drawCalls <= 3, `${id}: ${h.measured.drawCalls} draw calls (max 3)`);
-    need(h.measured.triangles <= 8000, `${id}: ${h.measured.triangles} triangles (max 8000)`);
-    need(h.stats.drawCalls <= 3 && h.stats.triangles <= 8000, `${id}: stats over budget`);
+    need(h.measured.triangles <= 25000, `${id}: ${h.measured.triangles} triangles (max 25000)`);
+    need(h.stats.drawCalls <= 3 && h.stats.triangles <= 25000, `${id}: stats over budget`);
     need(h.stats.shoeLength >= 0.25 && h.stats.shoeLength <= 0.3, `${id}: shoe length ${h.stats.shoeLength}`);
     const want = id === 'mori' ? 1.78 : 1.7;
     need(Math.abs(h.stats.height - want) < 0.012, `${id}: height ${h.stats.height} (want ${want})`);
@@ -106,7 +106,7 @@ try {
   // 8. Bicycle: the officer riding the white bike with the pedals turning, and a parked one on its kickstand.
   await R('humanBike', { view: 'bike' });
   const bi = await R('humanInfo');
-  need(bi.riding && bi.riding.drawCalls <= 3 && bi.riding.triangles <= 8000, 'rider over budget');
+  need(bi.riding && bi.riding.drawCalls <= 3 && bi.riding.triangles <= 25000, 'rider over budget');
   need(bi.riding.bike.drawCalls <= 12, `bike drew ${bi.riding.bike.drawCalls} calls`);
   log.push(`rider ${bi.riding.drawCalls} calls, bicycle rig ${bi.riding.bike.drawCalls} calls ${bi.riding.bike.triangles} triangles`);
   await shot('human_bicycle', 600);
