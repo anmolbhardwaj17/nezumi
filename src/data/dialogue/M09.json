@@ -1,0 +1,314 @@
+{
+  "mission": "M09",
+  "triggers": {
+    "M09_watch": "start",
+    "M09_wrapper": "event:wrapper_cutscene",
+    "M09_retrieve": "beat:2",
+    "M09_picked": "event:capsule_picked",
+    "M09_suspicious": "beat:3",
+    "M09_hiding": "event:hiding",
+    "M09_spotted": "event:mori_alert",
+    "M09_escape": "beat:4",
+    "M09_end": "end",
+    "M09_never_suspicious": "event:mori_never_suspicious",
+    "M09_idle": "idle:30"
+  },
+  "dialogues": {
+    "M09_watch": {
+      "lines": [
+        {
+          "id": "M09_010",
+          "speaker": "haru",
+          "text": "A man in a long coat. Shining a light into the machine.",
+          "emotion": "whisper",
+          "trigger": "start",
+          "voice": "vo_M09_010",
+          "note": "quiet, tense, thinking aloud"
+        },
+        {
+          "id": "M09_020",
+          "speaker": "haru",
+          "text": "Shiny shoes. Stiff back. He is not a normal officer.",
+          "emotion": "whisper",
+          "trigger": "start",
+          "voice": "vo_M09_020",
+          "note": "quiet, observing"
+        },
+        {
+          "id": "M09_030",
+          "speaker": "ginko",
+          "text": "That is Inspector Mori. Do not let him see you.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M09_030",
+          "note": "low, warning"
+        }
+      ]
+    },
+    "M09_wrapper": {
+      "lines": [
+        {
+          "id": "M09_040",
+          "speaker": "mori",
+          "text": "Hm... kore wa.",
+          "romaji": "Hm... kore wa.",
+          "meaning": "Hm... what is this.",
+          "emotion": "thoughtful",
+          "trigger": "event:wrapper_cutscene",
+          "voice": "vo_M09_040",
+          "note": "slow, low, curious, Japanese only"
+        },
+        {
+          "id": "M09_050",
+          "speaker": "haru",
+          "text": "My capsule. The wrapper. He found it.",
+          "emotion": "whisper",
+          "trigger": "event:wrapper_cutscene",
+          "voice": "vo_M09_050",
+          "note": "quiet, worried, to himself"
+        },
+        {
+          "id": "M09_060",
+          "speaker": "mori",
+          "text": "Nezumi no shiwaza ka.",
+          "romaji": "Nezumi no shiwaza ka.",
+          "meaning": "The work of rats, is it.",
+          "emotion": "thoughtful",
+          "trigger": "event:wrapper_cutscene",
+          "voice": "vo_M09_060",
+          "note": "slow, low, dry, Japanese only"
+        }
+      ]
+    },
+    "M09_retrieve": {
+      "lines": [
+        {
+          "id": "M09_070",
+          "speaker": "ginko",
+          "text": "The capsule is still in the coin return. Fetch it while he checks the bikes.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M09_070",
+          "note": "calm"
+        },
+        {
+          "id": "M09_080",
+          "speaker": "haru",
+          "text": "His light moves like a lighthouse.",
+          "emotion": "whisper",
+          "trigger": "beat:2",
+          "voice": "vo_M09_080",
+          "note": "quiet, thinking aloud"
+        },
+        {
+          "id": "M09_090",
+          "speaker": "ginko",
+          "text": "Lighthouse light does not see you in the dark. Move when it turns away.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M09_090",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M09_picked": {
+      "lines": [
+        {
+          "id": "M09_100",
+          "speaker": "haru",
+          "text": "Got it. Do not breathe, Haru. Do not breathe.",
+          "emotion": "whisper",
+          "trigger": "event:capsule_picked",
+          "voice": "vo_M09_100",
+          "note": "tight, tense"
+        }
+      ]
+    },
+    "M09_suspicious": {
+      "lines": [
+        {
+          "id": "M09_110",
+          "speaker": "haru",
+          "text": "He is looking at the machine. Right at it.",
+          "emotion": "whisper",
+          "trigger": "beat:3",
+          "voice": "vo_M09_110",
+          "note": "quiet, tense"
+        },
+        {
+          "id": "M09_120",
+          "speaker": "ginko",
+          "text": "He is searching. Umbrella stand or shutter gap. Hide. Now.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M09_120",
+          "note": "low, urgent"
+        }
+      ]
+    },
+    "M09_hiding": {
+      "lines": [
+        {
+          "id": "M09_130",
+          "speaker": "haru",
+          "text": "Umbrellas. They smell like wet dog. Great.",
+          "emotion": "whisper",
+          "trigger": "event:hiding",
+          "voice": "vo_M09_130",
+          "note": "strained, trying to joke"
+        }
+      ]
+    },
+    "M09_spotted": {
+      "lines": [
+        {
+          "id": "M09_140",
+          "speaker": "ginko",
+          "text": "He has you. Break the light and get out.",
+          "emotion": "tense",
+          "trigger": "event:mori_alert",
+          "voice": "vo_M09_140",
+          "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M09_escape": {
+      "lines": [
+        {
+          "id": "M09_150",
+          "speaker": "ginko",
+          "text": "The way is clear. Back to the noren.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M09_150",
+          "note": "calm, quiet"
+        }
+      ]
+    },
+    "M09_end": {
+      "lines": [
+        {
+          "id": "M09_160",
+          "speaker": "ginko",
+          "text": "He knows rats are working in his arcade. That man will not stop.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M09_160",
+          "note": "serious, low"
+        },
+        {
+          "id": "M09_170",
+          "speaker": "haru",
+          "text": "He never saw my face.",
+          "emotion": "whisper",
+          "trigger": "end",
+          "voice": "vo_M09_170",
+          "note": "quiet, relieved"
+        },
+        {
+          "id": "M09_180",
+          "speaker": "ginko",
+          "text": "Not yet. Rest. Tomorrow we find out how much he knows.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M09_180",
+          "note": "quiet, fond"
+        }
+      ]
+    },
+    "M09_never_suspicious": {
+      "lines": [
+        {
+          "id": "M09_190",
+          "speaker": "haru",
+          "text": "He did not even look up. Is it weird that I am a little offended?",
+          "emotion": "cheeky",
+          "trigger": "event:mori_never_suspicious",
+          "voice": "vo_M09_190",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M09_idle": {
+      "lines": [
+        {
+          "id": "M09_200",
+          "speaker": "ginko",
+          "text": "Watch his light. Count how long it is away from you.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M09_200",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M09_b01",
+      "speaker": "mori",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What is it?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_mori_suspicious",
+      "note": "low, calm, curious; Japanese only"
+    },
+    {
+      "id": "M09_b02",
+      "speaker": "mori",
+      "text": "Dare ka iru na.",
+      "romaji": "Dare ka iru na.",
+      "meaning": "Someone is here, aren't they.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_mori_investigating",
+      "note": "slow, quiet, deliberate; Japanese only"
+    },
+    {
+      "id": "M09_b03",
+      "speaker": "mori",
+      "text": "Dare da!",
+      "romaji": "Dare da!",
+      "meaning": "Who is there!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_mori_alert",
+      "note": "sharp, commanding; Japanese only"
+    },
+    {
+      "id": "M09_b04",
+      "speaker": "mori",
+      "text": "Okashii na.",
+      "romaji": "Okashii na.",
+      "meaning": "Strange.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_mori_lost",
+      "note": "low, thinking aloud; Japanese only"
+    },
+    {
+      "id": "M09_b05",
+      "speaker": "mori",
+      "text": "Sate, tsugi da.",
+      "romaji": "Sate, tsugi da.",
+      "meaning": "Well then, on to the next.",
+      "emotion": "calm",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_mori_back_to_work",
+      "note": "dry, tired, businesslike; Japanese only"
+    },
+    {
+      "id": "M09_b06",
+      "speaker": "mori",
+      "text": "Hm.",
+      "romaji": "Hm.",
+      "meaning": "Hm.",
+      "emotion": "thoughtful",
+      "trigger": "idle:20",
+      "voice": "vo_bark_mori_hm",
+      "note": "short thoughtful hum, Japanese style"
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "mission": "M08",
+  "triggers": {
+    "M08_brief": "start",
+    "M08_lure": "event:squeak_used",
+    "M08_can": "event:can_knocked",
+    "M08_capsuleA": "beat:2",
+    "M08_loop": "beat:3",
+    "M08_lured": "event:guard_lured",
+    "M08_seen": "event:capsule_seen",
+    "M08_return": "beat:4",
+    "M08_end": "end",
+    "M08_idle": "idle:35",
+    "M08_never_seen": "event:never_detected"
+  },
+  "dialogues": {
+    "M08_brief": {
+      "lines": [
+        {
+          "id": "M08_010",
+          "speaker": "ginko",
+          "text": "There was a robbery. Two officers walk the arcade now.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M08_010",
+          "note": "calm briefing"
+        },
+        {
+          "id": "M08_020",
+          "speaker": "ginko",
+          "text": "Two capsules, two drops. Both wait at the noren stash.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M08_020",
+          "note": "dry"
+        },
+        {
+          "id": "M08_030",
+          "speaker": "ginko",
+          "text": "Squeak where you want them to look. They always go and look.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M08_030",
+          "note": "a hint of a smile"
+        },
+        {
+          "id": "M08_040",
+          "speaker": "haru",
+          "text": "And if I want them to look away?",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M08_040",
+          "note": "quick"
+        },
+        {
+          "id": "M08_050",
+          "speaker": "ginko",
+          "text": "Knock something over. Cans are loud, and loud is a lure.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M08_050",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M08_lure": {
+      "lines": [
+        {
+          "id": "M08_060",
+          "speaker": "ginko",
+          "text": "Good. Now see how he walks toward the sound.",
+          "emotion": "dry",
+          "trigger": "event:squeak_used",
+          "voice": "vo_M08_060",
+          "note": "quiet approval"
+        }
+      ]
+    },
+    "M08_can": {
+      "lines": [
+        {
+          "id": "M08_070",
+          "speaker": "haru",
+          "text": "Clang! That was a very dramatic can.",
+          "emotion": "cheeky",
+          "trigger": "event:can_knocked",
+          "voice": "vo_M08_070",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M08_capsuleA": {
+      "lines": [
+        {
+          "id": "M08_080",
+          "speaker": "ginko",
+          "text": "Carry one at a time. Either one first. Capsule A goes to the tobacco machine.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M08_080",
+          "note": "calm"
+        },
+        {
+          "id": "M08_090",
+          "speaker": "haru",
+          "text": "Capsule A. Tobacco. Got it.",
+          "emotion": "focused",
+          "trigger": "beat:2",
+          "voice": "vo_M08_090",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M08_loop": {
+      "lines": [
+        {
+          "id": "M08_100",
+          "speaker": "ginko",
+          "text": "Capsule B goes in the red bicycle basket. Take the back alley.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M08_100",
+          "note": "calm"
+        },
+        {
+          "id": "M08_110",
+          "speaker": "ginko",
+          "text": "The officers walk a loop. Learn it. Then be somewhere else.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M08_110",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M08_lured": {
+      "lines": [
+        {
+          "id": "M08_120",
+          "speaker": "ginko",
+          "text": "He took the bait. Go. Quickly.",
+          "emotion": "tense",
+          "trigger": "event:guard_lured",
+          "voice": "vo_M08_120",
+          "note": "low, pleased"
+        }
+      ]
+    },
+    "M08_seen": {
+      "lines": [
+        {
+          "id": "M08_130",
+          "speaker": "ginko",
+          "text": "He saw the capsule. Come home. We try again.",
+          "emotion": "tense",
+          "trigger": "event:capsule_seen",
+          "voice": "vo_M08_130",
+          "note": "flat, quiet"
+        }
+      ]
+    },
+    "M08_return": {
+      "lines": [
+        {
+          "id": "M08_140",
+          "speaker": "ginko",
+          "text": "Both drops done. Back to the noren. Do not celebrate yet.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M08_140",
+          "note": "calm"
+        }
+      ]
+    },
+    "M08_end": {
+      "lines": [
+        {
+          "id": "M08_150",
+          "speaker": "ginko",
+          "text": "Two capsules, two drops, zero mistakes. Almost.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M08_150",
+          "note": "warm, a rare smile"
+        },
+        {
+          "id": "M08_160",
+          "speaker": "haru",
+          "text": "Almost?",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M08_160",
+          "note": "quick"
+        },
+        {
+          "id": "M08_170",
+          "speaker": "ginko",
+          "text": "You squeaked once too loud. We will fix that.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M08_170",
+          "note": "deadpan, fond"
+        }
+      ]
+    },
+    "M08_idle": {
+      "lines": [
+        {
+          "id": "M08_180",
+          "speaker": "ginko",
+          "text": "Cans, squeaks, shadows. You already have what you need.",
+          "emotion": "dry",
+          "trigger": "idle:35",
+          "voice": "vo_M08_180",
+          "note": "quiet nudge"
+        }
+      ]
+    },
+    "M08_never_seen": {
+      "lines": [
+        {
+          "id": "M08_190",
+          "speaker": "haru",
+          "text": "Not one look. I am a ghost with a tail.",
+          "emotion": "cocky",
+          "trigger": "event:never_detected",
+          "voice": "vo_M08_190",
+          "note": "whisper, delighted"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M08_b01",
+      "speaker": "officer",
+      "text": "Mata dorobou ka.",
+      "romaji": "Mata dorobou ka.",
+      "meaning": "Another thief, huh.",
+      "emotion": "bored",
+      "trigger": "idle:25",
+      "voice": "vo_M08_b01",
+      "note": "tired, to himself, Japanese only"
+    },
+    {
+      "id": "M08_b02",
+      "speaker": "officer",
+      "text": "Kono hen wa kowai na.",
+      "romaji": "Kono hen wa kowai na.",
+      "meaning": "This area is creepy.",
+      "emotion": "uneasy",
+      "trigger": "idle:50",
+      "voice": "vo_M08_b02",
+      "note": "low mutter, Japanese only"
+    }
+  ]
+}

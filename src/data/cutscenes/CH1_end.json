@@ -1,0 +1,219 @@
+{
+  "id": "CH1_end",
+  "mission": "M10",
+  "note": "In engine cutscene after the rice ball is served. Letterbox on. Subtitles on. Camera poses are anchor based and the sequencer falls back to a safe pose if a pose is blocked.",
+  "shots": [
+    {
+      "id": "CH1_end_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Wide, low angle from the den floor. The whole clan sits in a half circle around Tetsu's mat. A single candle stub flickers. Warm light, rain sounds above.",
+      "duration": 5,
+      "actors": [
+        {
+          "who": "tetsu",
+          "action": "sits on the mat, hands folded, haori glinting"
+        },
+        {
+          "who": "ginko",
+          "action": "stands at his right, still"
+        },
+        {
+          "who": "miso",
+          "action": "wipes her spectacles, sniffling"
+        },
+        {
+          "who": "haru",
+          "action": "walks in from the hatch side and stops before the mat, ears flat with nerves"
+        }
+      ],
+      "lines": [
+        "M10_180"
+      ]
+    },
+    {
+      "id": "CH1_end_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Medium shot over Haru's shoulder. Tetsu is lit warm from the candle, cloudy eye toward the camera.",
+      "duration": 6,
+      "actors": [
+        {
+          "who": "tetsu",
+          "action": "looks at Haru, a faint smile"
+        },
+        {
+          "who": "haru",
+          "action": "shifts his weight, scratches his nicked ear"
+        }
+      ],
+      "lines": [
+        "M10_190",
+        "M10_200",
+        "M10_210"
+      ]
+    },
+    {
+      "id": "CH1_end_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Close on the thimble of sake and Tetsu's old paws pouring from a bottle cap. Candle glow on the rim.",
+      "duration": 4,
+      "actors": [
+        {
+          "who": "tetsu",
+          "action": "pours sake into the thimble, steady hands"
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "CH1_end_s4",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Two shot, level with the rats, Tetsu on the left and Haru on the right, thimble between them. Slow push in.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "tetsu",
+          "action": "lifts the thimble and holds it out to Haru"
+        },
+        {
+          "who": "haru",
+          "action": "takes it in both paws, drinks, coughs once, grins"
+        }
+      ],
+      "lines": [
+        "M10_220",
+        "M10_230"
+      ],
+      "key_line": "Drink, Haru. From tonight the gutter is your family, and your family is the gutter."
+    },
+    {
+      "id": "CH1_end_s5",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Close on the gold chain as Tetsu lifts it from a tea tin lid. The chain swings, catches the candle, then settles on Haru's chest.",
+      "duration": 7,
+      "actors": [
+        {
+          "who": "tetsu",
+          "action": "lifts the gold chain and hangs it around Haru's neck"
+        },
+        {
+          "who": "haru",
+          "action": "looks down at the chain, eyes wide"
+        },
+        {
+          "who": "haru",
+          "action": "equips cosmetic gold_chain"
+        }
+      ],
+      "lines": [
+        "M10_250",
+        "M10_260",
+        "M10_270"
+      ]
+    },
+    {
+      "id": "CH1_end_s6",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Wide again, a gentle crane up. The clan gathers around Haru. Pups bounce, Miso cries into her apron, Ginko allows a very small smile. Denki waves from the back.",
+      "duration": 6,
+      "actors": [
+        {
+          "who": "miso",
+          "action": "hugs Haru, sobbing happily"
+        },
+        {
+          "who": "ginko",
+          "action": "nods once at Haru"
+        },
+        {
+          "who": "denki",
+          "action": "waves both arms from the back, LED flickering"
+        },
+        {
+          "who": "kobu",
+          "action": "jumps up and down"
+        }
+      ],
+      "lines": [
+        "M10_240",
+        "M10_280"
+      ]
+    },
+    {
+      "id": "CH1_end_s7",
+      "place": {
+        "region": "shotengai",
+        "anchor": "drop_tobacco_machine"
+      },
+      "framing": "Hard cut to rain at street level. Low angle: polished shoes and a long coat hem beside the tobacco machine. The den sounds fade out.",
+      "duration": 3,
+      "actors": [
+        {
+          "who": "mori",
+          "action": "crouches at the tobacco machine's coin return, flashlight in hand"
+        }
+      ],
+      "lines": []
+    },
+    {
+      "id": "CH1_end_s8",
+      "place": {
+        "region": "shotengai",
+        "anchor": "drop_tobacco_machine"
+      },
+      "framing": "Close on a gloved hand lifting a chewed capsule out of the coin return. Flashlight beam, rain drops. Rack focus up to Mori's frown.",
+      "duration": 6,
+      "actors": [
+        {
+          "who": "mori",
+          "action": "holds up the chewed capsule, studies it, frowns"
+        }
+      ],
+      "lines": [
+        "M10_290"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "CH1_card_complete",
+      "after": "CH1_end_s8",
+      "duration": 5,
+      "title": {
+        "ja": "溝生まれ",
+        "en": "Gutter Born"
+      },
+      "heading": "Chapter 1 complete",
+      "text": "Chapter 1 complete: 溝生まれ Gutter Born"
+    },
+    {
+      "id": "CH1_card_next",
+      "after": "CH1_card_complete",
+      "duration": 4,
+      "title": {
+        "ja": "提灯",
+        "en": "Paper Lanterns"
+      },
+      "heading": "Chapter 2",
+      "text": "Chapter 2: 提灯 Paper Lanterns"
+    }
+  ],
+  "tetsu_line": "Drink, Haru. From tonight the gutter is your family, and your family is the gutter."
+}

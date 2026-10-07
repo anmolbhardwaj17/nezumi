@@ -1,0 +1,400 @@
+{
+  "mission": "M10",
+  "triggers": {
+    "M10_brief": "start",
+    "M10_candle": "event:candle_taken",
+    "M10_salt": "event:salt_taken",
+    "M10_cook": "beat:2",
+    "M10_sake": "event:sake_taken",
+    "M10_cooking": "beat:3",
+    "M10_plate": "event:cook_tip_plate",
+    "M10_den": "beat:4",
+    "M10_ceremony": "event:ceremony_start",
+    "M10_mori_cut": "event:cutscene_mori",
+    "M10_end": "end",
+    "M10_never_cook": "event:cook_never_noticed",
+    "M10_idle": "idle:35",
+    "M10_grade_A": "event:rice_grade_A",
+    "M10_fell": "event:detected"
+  },
+  "dialogues": {
+    "M10_brief": {
+      "lines": [
+        {
+          "id": "M10_010",
+          "speaker": "ginko",
+          "text": "Tonight is your sakazuki, Haru.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M10_010",
+          "note": "solemn, quiet"
+        },
+        {
+          "id": "M10_020",
+          "speaker": "haru",
+          "text": "My... cup ceremony? Tonight?",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M10_020",
+          "note": "quick, breathless"
+        },
+        {
+          "id": "M10_030",
+          "speaker": "ginko",
+          "text": "A candle stub, a drop of the cook's sake, a pinch of salt. Obaa Miso has the rice.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M10_030",
+          "note": "calm"
+        },
+        {
+          "id": "M10_040",
+          "speaker": "haru",
+          "text": "And I just... borrow these from the kitchen?",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M10_040",
+          "note": "whisper"
+        },
+        {
+          "id": "M10_050",
+          "speaker": "ginko",
+          "text": "Borrow. That is the word.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M10_050",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M10_candle": {
+      "lines": [
+        {
+          "id": "M10_060",
+          "speaker": "haru",
+          "text": "One candle stub. Checked.",
+          "emotion": "focused",
+          "trigger": "event:candle_taken",
+          "voice": "vo_M10_060",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M10_salt": {
+      "lines": [
+        {
+          "id": "M10_070",
+          "speaker": "haru",
+          "text": "Salt for luck. Do not sneeze, Haru. Do not sneeze.",
+          "emotion": "whisper",
+          "trigger": "event:salt_taken",
+          "voice": "vo_M10_070",
+          "note": "tight, trying not to laugh"
+        }
+      ]
+    },
+    "M10_cook": {
+      "lines": [
+        {
+          "id": "M10_080",
+          "speaker": "ginko",
+          "text": "The night cook is drinking at the counter. His cup is by the edge.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M10_080",
+          "note": "calm, quiet"
+        },
+        {
+          "id": "M10_090",
+          "speaker": "ginko",
+          "text": "Just one drop. Take it from the rim.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M10_090",
+          "note": "dry"
+        },
+        {
+          "id": "M10_100",
+          "speaker": "haru",
+          "text": "Sake from a sleepy human cup. Of course.",
+          "emotion": "cheeky",
+          "trigger": "beat:2",
+          "voice": "vo_M10_100",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M10_sake": {
+      "lines": [
+        {
+          "id": "M10_110",
+          "speaker": "haru",
+          "text": "Got it. Smells like old rice and bad decisions.",
+          "emotion": "cheeky",
+          "trigger": "event:sake_taken",
+          "voice": "vo_M10_110",
+          "note": "whisper, wrinkling nose"
+        }
+      ]
+    },
+    "M10_cooking": {
+      "lines": [
+        {
+          "id": "M10_120",
+          "speaker": "miso",
+          "text": "Rice is ready. Season it, then plate it.",
+          "emotion": "warm",
+          "trigger": "beat:3",
+          "voice": "vo_M10_120",
+          "note": "raspy, brisk"
+        },
+        {
+          "id": "M10_130",
+          "speaker": "miso",
+          "text": "Salt a little. Plate it round, like a rising moon.",
+          "emotion": "warm",
+          "trigger": "beat:3",
+          "voice": "vo_M10_130",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "M10_plate": {
+      "lines": [
+        {
+          "id": "M10_140",
+          "speaker": "miso",
+          "text": "Plate it like you love it. Tonight, the whole clan will see.",
+          "emotion": "warm",
+          "trigger": "event:cook_tip_plate",
+          "voice": "vo_M10_140",
+          "note": "raspy, proud"
+        }
+      ]
+    },
+    "M10_den": {
+      "lines": [
+        {
+          "id": "M10_150",
+          "speaker": "ginko",
+          "text": "Everyone is waiting. Go to Tetsu-san.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M10_150",
+          "note": "quiet, a small smile"
+        },
+        {
+          "id": "M10_160",
+          "speaker": "miso",
+          "text": "Straighten your ear! Wipe your whiskers! Breathe!",
+          "emotion": "scolding",
+          "trigger": "beat:4",
+          "voice": "vo_M10_160",
+          "note": "raspy, tearful, fussing"
+        },
+        {
+          "id": "M10_170",
+          "speaker": "haru",
+          "text": "I am breathing! Mostly.",
+          "emotion": "nervous",
+          "trigger": "beat:4",
+          "voice": "vo_M10_170",
+          "note": "quick, shaky laugh"
+        }
+      ]
+    },
+    "M10_ceremony": {
+      "lines": [
+        {
+          "id": "M10_180",
+          "speaker": "tetsu",
+          "text": "Haru. Come forward.",
+          "emotion": "warm",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_180",
+          "note": "slow, low, gravelly"
+        },
+        {
+          "id": "M10_190",
+          "speaker": "tetsu",
+          "text": "You came to us small, loud and hungry.",
+          "emotion": "warm",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_190",
+          "note": "slow, low, fond"
+        },
+        {
+          "id": "M10_200",
+          "speaker": "haru",
+          "text": "I am still loud.",
+          "emotion": "cheeky",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_200",
+          "note": "whisper, trying not to cry"
+        },
+        {
+          "id": "M10_210",
+          "speaker": "tetsu",
+          "text": "Hm. A little.",
+          "emotion": "warm",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_210",
+          "note": "slow, dry, a small smile"
+        },
+        {
+          "id": "M10_220",
+          "speaker": "tetsu",
+          "text": "Drink, Haru. From tonight the gutter is your family, and your family is the gutter.",
+          "emotion": "solemn",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_220",
+          "note": "slow, low, deliberate, a pause after \"Haru\""
+        },
+        {
+          "id": "M10_230",
+          "speaker": "haru",
+          "text": "Itadakimasu.",
+          "emotion": "solemn",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_230",
+          "note": "soft, quiet, nervous"
+        },
+        {
+          "id": "M10_240",
+          "speaker": "miso",
+          "text": "Look at him! My little runner is a courier!",
+          "emotion": "delighted",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_240",
+          "note": "raspy, loud, crying"
+        },
+        {
+          "id": "M10_250",
+          "speaker": "tetsu",
+          "text": "This chain was mine once. It is yours now.",
+          "emotion": "warm",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_250",
+          "note": "slow, low, tender"
+        },
+        {
+          "id": "M10_260",
+          "speaker": "haru",
+          "text": "Tetsu-san... I will earn it.",
+          "emotion": "earnest",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_260",
+          "note": "small voice, breaking"
+        },
+        {
+          "id": "M10_270",
+          "speaker": "tetsu",
+          "text": "You already have.",
+          "emotion": "warm",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_270",
+          "note": "slow, low, quiet"
+        },
+        {
+          "id": "M10_280",
+          "speaker": "ginko",
+          "text": "Otsukare, Haru.",
+          "emotion": "dry",
+          "trigger": "event:ceremony_start",
+          "voice": "vo_M10_280",
+          "note": "quiet, warm, rare smile"
+        }
+      ]
+    },
+    "M10_mori_cut": {
+      "lines": [
+        {
+          "id": "M10_290",
+          "speaker": "mori",
+          "text": "Kore wa... kajiri ato ka.",
+          "romaji": "Kore wa... kajiri ato ka.",
+          "meaning": "These are... teeth marks, aren't they.",
+          "emotion": "thoughtful",
+          "trigger": "event:cutscene_mori",
+          "voice": "vo_M10_290",
+          "note": "slow, low, curious, Japanese only"
+        }
+      ]
+    },
+    "M10_end": {
+      "lines": [
+        {
+          "id": "M10_300",
+          "speaker": "haru",
+          "text": "Courier Haru. Hm. I like the sound of that.",
+          "emotion": "cocky",
+          "trigger": "end",
+          "voice": "vo_M10_300",
+          "note": "light, warm, still emotional"
+        },
+        {
+          "id": "M10_310",
+          "speaker": "ginko",
+          "text": "Do not get a big head. Sleep.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M10_310",
+          "note": "deadpan, fond"
+        }
+      ]
+    },
+    "M10_never_cook": {
+      "lines": [
+        {
+          "id": "M10_320",
+          "speaker": "haru",
+          "text": "He did not even see me. Humans are so sleepy.",
+          "emotion": "cheeky",
+          "trigger": "event:cook_never_noticed",
+          "voice": "vo_M10_320",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M10_idle": {
+      "lines": [
+        {
+          "id": "M10_330",
+          "speaker": "ginko",
+          "text": "Candle, sake, salt. In that order, if you like.",
+          "emotion": "dry",
+          "trigger": "idle:35",
+          "voice": "vo_M10_330",
+          "note": "quiet nudge"
+        }
+      ]
+    },
+    "M10_grade_A": {
+      "lines": [
+        {
+          "id": "M10_340",
+          "speaker": "miso",
+          "text": "A beautiful rice ball. Even the moon would eat it.",
+          "emotion": "delighted",
+          "trigger": "event:rice_grade_A",
+          "voice": "vo_M10_340",
+          "note": "raspy, loud, moved"
+        }
+      ]
+    },
+    "M10_fell": {
+      "lines": [
+        {
+          "id": "M10_350",
+          "speaker": "ginko",
+          "text": "He saw you. Hide, wait, then try again.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M10_350",
+          "note": "sharp, low"
+        }
+      ]
+    }
+  },
+  "barks": []
+}

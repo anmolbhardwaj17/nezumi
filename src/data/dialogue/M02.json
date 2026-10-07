@@ -1,0 +1,353 @@
+{
+  "mission": "M02",
+  "triggers": {
+    "M02_brief": "start",
+    "M02_cone": "beat:2",
+    "M02_scraps": "beat:3",
+    "M02_picked": "event:scrap_picked",
+    "M02_dropped": "event:scrap_dropped",
+    "M02_search": "beat:4",
+    "M02_hid": "event:hid",
+    "M02_gave_up": "event:cook_gave_up",
+    "M02_pantry": "beat:5",
+    "M02_detected": "event:detected",
+    "M02_end": "end",
+    "M02_idle_cone": "idle:30",
+    "M02_idle_shadow": "idle:55"
+  },
+  "dialogues": {
+    "M02_brief": {
+      "lines": [
+        {
+          "id": "M02_010",
+          "speaker": "ginko",
+          "text": "Hotaru Ramen is closed. The cook is not.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M02_010",
+          "note": "deadpan, calm briefing"
+        },
+        {
+          "id": "M02_020",
+          "speaker": "ginko",
+          "text": "Three scraps down the floor drain: chashu, noodles, cheese rind.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M02_020",
+          "note": "dry"
+        },
+        {
+          "id": "M02_030",
+          "speaker": "haru",
+          "text": "Food run. Easy. I was born for this.",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M02_030",
+          "note": "light, cheeky"
+        },
+        {
+          "id": "M02_040",
+          "speaker": "ginko",
+          "text": "You were born in a drain. Different thing.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M02_040",
+          "note": "deadpan, a hint of fondness"
+        }
+      ]
+    },
+    "M02_cone": {
+      "lines": [
+        {
+          "id": "M02_050",
+          "speaker": "ginko",
+          "text": "See the pale cone on the floor? That is where he is looking.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M02_050",
+          "note": "dry"
+        },
+        {
+          "id": "M02_060",
+          "speaker": "ginko",
+          "text": "Inside the cone, he sees you. Outside, he only guesses.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M02_060",
+          "note": "dry"
+        },
+        {
+          "id": "M02_070",
+          "speaker": "haru",
+          "text": "And the glow at the edge of my eye?",
+          "emotion": "curious",
+          "trigger": "beat:2",
+          "voice": "vo_M02_070",
+          "note": "quick, whispering"
+        },
+        {
+          "id": "M02_080",
+          "speaker": "ginko",
+          "text": "Bright means seen. Dim means safe. Counters throw shadow. Use them.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M02_080",
+          "note": "dry"
+        },
+        {
+          "id": "M02_090",
+          "speaker": "haru",
+          "text": "Stay dim. Got it.",
+          "emotion": "focused",
+          "trigger": "beat:2",
+          "voice": "vo_M02_090",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M02_scraps": {
+      "lines": [
+        {
+          "id": "M02_100",
+          "speaker": "ginko",
+          "text": "Chashu end by the stove. Noodle clump on the floor. Rind by the bin.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M02_100",
+          "note": "dry"
+        },
+        {
+          "id": "M02_110",
+          "speaker": "ginko",
+          "text": "Scraps are heavy. One at a time, and you cannot jump with a full mouth.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M02_110",
+          "note": "deadpan, almost amused"
+        },
+        {
+          "id": "M02_120",
+          "speaker": "haru",
+          "text": "Mmm, chashu. Do I get a taste?",
+          "emotion": "cheeky",
+          "trigger": "beat:3",
+          "voice": "vo_M02_120",
+          "note": "whisper, grinning"
+        },
+        {
+          "id": "M02_130",
+          "speaker": "ginko",
+          "text": "Drain first. Then Miso decides.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M02_130",
+          "note": "dry"
+        }
+      ]
+    },
+    "M02_picked": {
+      "lines": [
+        {
+          "id": "M02_140",
+          "speaker": "haru",
+          "text": "Heavy! My jaw has opinions.",
+          "emotion": "strained",
+          "trigger": "event:scrap_picked",
+          "voice": "vo_M02_140",
+          "note": "muffled, mouth full, whispering"
+        }
+      ]
+    },
+    "M02_dropped": {
+      "lines": [
+        {
+          "id": "M02_150",
+          "speaker": "ginko",
+          "text": "One down. Next one.",
+          "emotion": "dry",
+          "trigger": "event:scrap_dropped",
+          "voice": "vo_M02_150",
+          "note": "quiet, approving"
+        }
+      ]
+    },
+    "M02_search": {
+      "lines": [
+        {
+          "id": "M02_160",
+          "speaker": "ginko",
+          "text": "He heard something. He is searching now.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M02_160",
+          "note": "low, urgent"
+        },
+        {
+          "id": "M02_170",
+          "speaker": "ginko",
+          "text": "The fridge. Get under it. Now.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M02_170",
+          "note": "low, urgent"
+        },
+        {
+          "id": "M02_180",
+          "speaker": "haru",
+          "text": "It is very dusty down here...",
+          "emotion": "nervous",
+          "trigger": "beat:4",
+          "voice": "vo_M02_180",
+          "note": "whisper, stifling a sneeze"
+        }
+      ]
+    },
+    "M02_hid": {
+      "lines": [
+        {
+          "id": "M02_190",
+          "speaker": "ginko",
+          "text": "Stay still. Let him grumble.",
+          "emotion": "dry",
+          "trigger": "event:hid",
+          "voice": "vo_M02_190",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M02_gave_up": {
+      "lines": [
+        {
+          "id": "M02_200",
+          "speaker": "ginko",
+          "text": "He gave up. Back to the drain.",
+          "emotion": "dry",
+          "trigger": "event:cook_gave_up",
+          "voice": "vo_M02_200",
+          "note": "relieved, quiet"
+        }
+      ]
+    },
+    "M02_pantry": {
+      "lines": [
+        {
+          "id": "M02_210",
+          "speaker": "ginko",
+          "text": "Last scrap. The drain is right there.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M02_210",
+          "note": "dry"
+        },
+        {
+          "id": "M02_220",
+          "speaker": "haru",
+          "text": "And then I fall?",
+          "emotion": "curious",
+          "trigger": "beat:5",
+          "voice": "vo_M02_220",
+          "note": "whisper"
+        },
+        {
+          "id": "M02_230",
+          "speaker": "ginko",
+          "text": "Then you fall. Aim for the pantry.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M02_230",
+          "note": "a rare smile in the voice"
+        }
+      ]
+    },
+    "M02_detected": {
+      "lines": [
+        {
+          "id": "M02_240",
+          "speaker": "ginko",
+          "text": "He saw you. Break his line of sight.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M02_240",
+          "note": "sharp, urgent"
+        },
+        {
+          "id": "M02_250",
+          "speaker": "haru",
+          "text": "Shimatta!",
+          "emotion": "panicked",
+          "trigger": "event:detected",
+          "voice": "vo_M02_250",
+          "note": "squeaky, gasping"
+        }
+      ]
+    },
+    "M02_end": {
+      "lines": [
+        {
+          "id": "M02_260",
+          "speaker": "miso",
+          "text": "Chashu AND a cheese rind? Haru, you will make a cook of me yet.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M02_260",
+          "note": "raspy, delighted, loud"
+        },
+        {
+          "id": "M02_270",
+          "speaker": "haru",
+          "text": "I just carried things, Obaa.",
+          "emotion": "sheepish",
+          "trigger": "end",
+          "voice": "vo_M02_270",
+          "note": "light, proud under the modesty"
+        },
+        {
+          "id": "M02_280",
+          "speaker": "miso",
+          "text": "Carrying is half of cooking. Come see me at the stove. Eat first, then talk.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M02_280",
+          "note": "scolding and tender"
+        }
+      ]
+    },
+    "M02_idle_cone": {
+      "lines": [
+        {
+          "id": "M02_290",
+          "speaker": "ginko",
+          "text": "His cone sweeps left, then right. Count it.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M02_290",
+          "note": "quiet nudge"
+        }
+      ]
+    },
+    "M02_idle_shadow": {
+      "lines": [
+        {
+          "id": "M02_300",
+          "speaker": "haru",
+          "text": "Shadows are my friends. Shadows are my friends.",
+          "emotion": "nervous",
+          "trigger": "idle:55",
+          "voice": "vo_M02_300",
+          "note": "whispering to self"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M02_b01",
+      "speaker": "ginko",
+      "text": "He turns his back every few steps. Count the mop.",
+      "emotion": "dry",
+      "trigger": "idle:75",
+      "voice": "vo_M02_b01",
+      "note": "deadpan hint, quiet"
+    }
+  ]
+}

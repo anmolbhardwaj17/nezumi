@@ -1,0 +1,344 @@
+{
+  "mission": "M04",
+  "triggers": {
+    "M04_brief": "start",
+    "M04_picked": "event:capsule_picked",
+    "M04_noren": "beat:2",
+    "M04_tight": "event:capsule_too_big",
+    "M04_row": "beat:3",
+    "M04_loud": "event:loud_step",
+    "M04_quiet": "event:quiet_step",
+    "M04_bike": "event:officer_passing",
+    "M04_seen": "event:capsule_seen",
+    "M04_drop": "beat:4",
+    "M04_delivered": "event:capsule_delivered",
+    "M04_back": "beat:5",
+    "M04_end": "end",
+    "M04_idle": "idle:40",
+    "M04_idle_slow": "idle:70"
+  },
+  "dialogues": {
+    "M04_brief": {
+      "lines": [
+        {
+          "id": "M04_010",
+          "speaker": "ginko",
+          "text": "Your first message, Haru. Sit. Listen.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M04_010",
+          "note": "calm, serious"
+        },
+        {
+          "id": "M04_020",
+          "speaker": "ginko",
+          "text": "A capsule has a letter inside. The humans want it kept secret.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M04_020",
+          "note": "dry"
+        },
+        {
+          "id": "M04_030",
+          "speaker": "ginko",
+          "text": "Rule one: never be seen carrying it.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M04_030",
+          "note": "slow, firm"
+        },
+        {
+          "id": "M04_040",
+          "speaker": "ginko",
+          "text": "Rule two: it is wider than you are. It will not fit through tight gaps.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M04_040",
+          "note": "dry"
+        },
+        {
+          "id": "M04_050",
+          "speaker": "haru",
+          "text": "So... plan the route, then run?",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M04_050",
+          "note": "quick"
+        },
+        {
+          "id": "M04_060",
+          "speaker": "ginko",
+          "text": "Plan the route, then sneak. Running is how rats get caught.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M04_060",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M04_picked": {
+      "lines": [
+        {
+          "id": "M04_070",
+          "speaker": "haru",
+          "text": "It is heavier than it looks.",
+          "emotion": "strained",
+          "trigger": "event:capsule_picked",
+          "voice": "vo_M04_070",
+          "note": "whispering, mouth full"
+        },
+        {
+          "id": "M04_080",
+          "speaker": "ginko",
+          "text": "Then do not drop it.",
+          "emotion": "dry",
+          "trigger": "event:capsule_picked",
+          "voice": "vo_M04_080",
+          "note": "dry"
+        }
+      ]
+    },
+    "M04_noren": {
+      "lines": [
+        {
+          "id": "M04_090",
+          "speaker": "ginko",
+          "text": "Out through the kitchen. Slip under the noren.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M04_090",
+          "note": "dry"
+        },
+        {
+          "id": "M04_100",
+          "speaker": "haru",
+          "text": "The arcade at night. All wet and glowing.",
+          "emotion": "awed",
+          "trigger": "beat:2",
+          "voice": "vo_M04_100",
+          "note": "quiet, wondering"
+        },
+        {
+          "id": "M04_110",
+          "speaker": "ginko",
+          "text": "Pretty. Dangerous. Eyes up.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M04_110",
+          "note": "dry"
+        }
+      ]
+    },
+    "M04_tight": {
+      "lines": [
+        {
+          "id": "M04_120",
+          "speaker": "ginko",
+          "text": "It will not fit. Find another way around.",
+          "emotion": "dry",
+          "trigger": "event:capsule_too_big",
+          "voice": "vo_M04_120",
+          "note": "calm, patient"
+        }
+      ]
+    },
+    "M04_row": {
+      "lines": [
+        {
+          "id": "M04_130",
+          "speaker": "ginko",
+          "text": "The vending row. A policeman cycles past once a minute.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M04_130",
+          "note": "dry"
+        },
+        {
+          "id": "M04_140",
+          "speaker": "ginko",
+          "text": "Tile is loud. Wet tin is louder. Cardboard and cloth are quiet.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M04_140",
+          "note": "teacherly"
+        },
+        {
+          "id": "M04_150",
+          "speaker": "haru",
+          "text": "Tile is loud. Cardboard is my friend.",
+          "emotion": "cheeky",
+          "trigger": "beat:3",
+          "voice": "vo_M04_150",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M04_loud": {
+      "lines": [
+        {
+          "id": "M04_160",
+          "speaker": "ginko",
+          "text": "Too loud. Slow down on that floor.",
+          "emotion": "tense",
+          "trigger": "event:loud_step",
+          "voice": "vo_M04_160",
+          "note": "sharp whisper"
+        }
+      ]
+    },
+    "M04_quiet": {
+      "lines": [
+        {
+          "id": "M04_170",
+          "speaker": "haru",
+          "text": "Soft cardboard. Like walking on a cloud.",
+          "emotion": "happy",
+          "trigger": "event:quiet_step",
+          "voice": "vo_M04_170",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M04_bike": {
+      "lines": [
+        {
+          "id": "M04_180",
+          "speaker": "ginko",
+          "text": "Bicycle. Stay in the shadow. Do not move.",
+          "emotion": "tense",
+          "trigger": "event:officer_passing",
+          "voice": "vo_M04_180",
+          "note": "low, urgent"
+        }
+      ]
+    },
+    "M04_seen": {
+      "lines": [
+        {
+          "id": "M04_190",
+          "speaker": "ginko",
+          "text": "He saw the capsule. The mission is over. Come home.",
+          "emotion": "tense",
+          "trigger": "event:capsule_seen",
+          "voice": "vo_M04_190",
+          "note": "flat, disappointed, quiet"
+        }
+      ]
+    },
+    "M04_drop": {
+      "lines": [
+        {
+          "id": "M04_200",
+          "speaker": "ginko",
+          "text": "The tobacco machine. Drop it in the coin return.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M04_200",
+          "note": "dry"
+        },
+        {
+          "id": "M04_210",
+          "speaker": "haru",
+          "text": "A letter inside a coin slot. Humans are strange.",
+          "emotion": "amused",
+          "trigger": "beat:4",
+          "voice": "vo_M04_210",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M04_delivered": {
+      "lines": [
+        {
+          "id": "M04_220",
+          "speaker": "haru",
+          "text": "Delivered! Did I just do a crime?",
+          "emotion": "cheeky",
+          "trigger": "event:capsule_delivered",
+          "voice": "vo_M04_220",
+          "note": "whisper, delighted"
+        },
+        {
+          "id": "M04_230",
+          "speaker": "ginko",
+          "text": "You did a job. Come home.",
+          "emotion": "dry",
+          "trigger": "event:capsule_delivered",
+          "voice": "vo_M04_230",
+          "note": "a hint of a smile"
+        }
+      ]
+    },
+    "M04_back": {
+      "lines": [
+        {
+          "id": "M04_240",
+          "speaker": "ginko",
+          "text": "Back to the noren. Any route you like. Just do not be seen.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M04_240",
+          "note": "dry"
+        }
+      ]
+    },
+    "M04_end": {
+      "lines": [
+        {
+          "id": "M04_250",
+          "speaker": "ginko",
+          "text": "Not bad. You are a runner now.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M04_250",
+          "note": "warm, quiet, rare approval"
+        },
+        {
+          "id": "M04_260",
+          "speaker": "tetsu",
+          "text": "Runner... The gutter is a little prouder tonight.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M04_260",
+          "note": "slow, low, gravelly"
+        },
+        {
+          "id": "M04_270",
+          "speaker": "haru",
+          "text": "I will not let you down, Tetsu-san.",
+          "emotion": "earnest",
+          "trigger": "end",
+          "voice": "vo_M04_270",
+          "note": "young, sincere"
+        }
+      ]
+    },
+    "M04_idle": {
+      "lines": [
+        {
+          "id": "M04_280",
+          "speaker": "ginko",
+          "text": "The officer comes by again soon. Listen for the bicycle bell.",
+          "emotion": "dry",
+          "trigger": "idle:40",
+          "voice": "vo_M04_280",
+          "note": "quiet nudge"
+        }
+      ]
+    },
+    "M04_idle_slow": {
+      "lines": [
+        {
+          "id": "M04_290",
+          "speaker": "haru",
+          "text": "If I wait much longer, the capsule gets heavier.",
+          "emotion": "dry",
+          "trigger": "idle:70",
+          "voice": "vo_M04_290",
+          "note": "whisper, joking"
+        }
+      ]
+    }
+  },
+  "barks": []
+}

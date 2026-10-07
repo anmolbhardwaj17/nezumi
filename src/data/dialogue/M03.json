@@ -1,0 +1,279 @@
+{
+  "mission": "M03",
+  "triggers": {
+    "M03_order": "start",
+    "M03_shelf": "beat:2",
+    "M03_wobble": "event:jar_wobble",
+    "M03_menma": "event:menma_taken",
+    "M03_scallion": "beat:3",
+    "M03_knocked": "event:scallion_knocked",
+    "M03_stove": "beat:4",
+    "M03_serve": "beat:5",
+    "M03_end": "end",
+    "M03_idle": "idle:40",
+    "M03_fell": "event:fell"
+  },
+  "dialogues": {
+    "M03_order": {
+      "lines": [
+        {
+          "id": "M03_010",
+          "speaker": "miso",
+          "text": "Haru! Come here. You are thinner than a chopstick.",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M03_010",
+          "note": "raspy, loud, loving"
+        },
+        {
+          "id": "M03_020",
+          "speaker": "miso",
+          "text": "Tonight I make Cheese Rind Ramen for the whole clan.",
+          "emotion": "warm",
+          "trigger": "start",
+          "voice": "vo_M03_020",
+          "note": "proud"
+        },
+        {
+          "id": "M03_030",
+          "speaker": "miso",
+          "text": "I need a scallion end and menma from the kitchen. Move those little legs.",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M03_030",
+          "note": "raspy, brisk"
+        },
+        {
+          "id": "M03_040",
+          "speaker": "haru",
+          "text": "Menma. Scallion. Got it, Obaa.",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M03_040",
+          "note": "quick, eager"
+        }
+      ]
+    },
+    "M03_shelf": {
+      "lines": [
+        {
+          "id": "M03_050",
+          "speaker": "miso",
+          "text": "The menma jar is high on the spice shelf. Climb slow and test each jar.",
+          "emotion": "scolding",
+          "trigger": "beat:2",
+          "voice": "vo_M03_050",
+          "note": "calls up from the den, raspy"
+        },
+        {
+          "id": "M03_060",
+          "speaker": "haru",
+          "text": "The jars wobble!",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M03_060",
+          "note": "whisper, strained"
+        },
+        {
+          "id": "M03_070",
+          "speaker": "miso",
+          "text": "Then you step soft! Soft feet, Haru!",
+          "emotion": "scolding",
+          "trigger": "beat:2",
+          "voice": "vo_M03_070",
+          "note": "loud, worried"
+        }
+      ]
+    },
+    "M03_wobble": {
+      "lines": [
+        {
+          "id": "M03_080",
+          "speaker": "haru",
+          "text": "Easy... easy... please do not fall...",
+          "emotion": "nervous",
+          "trigger": "event:jar_wobble",
+          "voice": "vo_M03_080",
+          "note": "whisper, holding breath"
+        }
+      ]
+    },
+    "M03_menma": {
+      "lines": [
+        {
+          "id": "M03_090",
+          "speaker": "haru",
+          "text": "Menma, got it! Smells like a salty forest.",
+          "emotion": "proud",
+          "trigger": "event:menma_taken",
+          "voice": "vo_M03_090",
+          "note": "whisper, pleased"
+        }
+      ]
+    },
+    "M03_scallion": {
+      "lines": [
+        {
+          "id": "M03_100",
+          "speaker": "haru",
+          "text": "The scallion end is on the counter edge. I cannot reach it.",
+          "emotion": "thinking",
+          "trigger": "beat:3",
+          "voice": "vo_M03_100",
+          "note": "whispering, puzzled"
+        },
+        {
+          "id": "M03_110",
+          "speaker": "miso",
+          "text": "Then push it, silly! A good shove brings dinner down.",
+          "emotion": "amused",
+          "trigger": "beat:3",
+          "voice": "vo_M03_110",
+          "note": "raspy, laughing"
+        }
+      ]
+    },
+    "M03_knocked": {
+      "lines": [
+        {
+          "id": "M03_120",
+          "speaker": "haru",
+          "text": "Timber!",
+          "emotion": "cocky",
+          "trigger": "event:scallion_knocked",
+          "voice": "vo_M03_120",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M03_stove": {
+      "lines": [
+        {
+          "id": "M03_130",
+          "speaker": "miso",
+          "text": "Good. Now the stove. Watch the pot, and watch me.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M03_130",
+          "note": "raspy, brisk"
+        },
+        {
+          "id": "M03_140",
+          "speaker": "miso",
+          "text": "I tell you the steps. You do the work. That is how I learned.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M03_140",
+          "note": "softer, nostalgic"
+        }
+      ]
+    },
+    "M03_serve": {
+      "lines": [
+        {
+          "id": "M03_150",
+          "speaker": "miso",
+          "text": "Everybody sit! Pups, wash your paws! Ginko, stop pretending you are not hungry.",
+          "emotion": "amused",
+          "trigger": "beat:5",
+          "voice": "vo_M03_150",
+          "note": "raspy, loud, rapid"
+        },
+        {
+          "id": "M03_160",
+          "speaker": "ginko",
+          "text": "I am not pretending.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M03_160",
+          "note": "deadpan"
+        },
+        {
+          "id": "M03_170",
+          "speaker": "haru",
+          "text": "Itadakimasu!",
+          "emotion": "happy",
+          "trigger": "beat:5",
+          "voice": "vo_M03_170",
+          "note": "bright, eager"
+        },
+        {
+          "id": "M03_180",
+          "speaker": "miso",
+          "text": "Itadakimasu!",
+          "emotion": "happy",
+          "trigger": "beat:5",
+          "voice": "vo_M03_180",
+          "note": "warm, loud, quick laugh"
+        }
+      ]
+    },
+    "M03_end": {
+      "lines": [
+        {
+          "id": "M03_190",
+          "speaker": "tetsu",
+          "text": "Hm. Good broth, Miso. And a good runner to fetch the rind.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M03_190",
+          "note": "slow, low, gravelly, a pause before runner"
+        },
+        {
+          "id": "M03_200",
+          "speaker": "haru",
+          "text": "Thank you, Tetsu-san!",
+          "emotion": "happy",
+          "trigger": "end",
+          "voice": "vo_M03_200",
+          "note": "light, a little overwhelmed"
+        },
+        {
+          "id": "M03_210",
+          "speaker": "miso",
+          "text": "Eat, eat! Tomorrow you scrub the pot.",
+          "emotion": "scolding",
+          "trigger": "end",
+          "voice": "vo_M03_210",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "M03_idle": {
+      "lines": [
+        {
+          "id": "M03_220",
+          "speaker": "miso",
+          "text": "Haru! The soup does not climb to the shelf by itself!",
+          "emotion": "scolding",
+          "trigger": "idle:40",
+          "voice": "vo_M03_220",
+          "note": "raspy, loud, from the den"
+        }
+      ]
+    },
+    "M03_fell": {
+      "lines": [
+        {
+          "id": "M03_230",
+          "speaker": "miso",
+          "text": "Oya oya! Is anything broken? Tell me nothing is broken!",
+          "emotion": "worried",
+          "trigger": "event:fell",
+          "voice": "vo_M03_230",
+          "note": "raspy, loud"
+        },
+        {
+          "id": "M03_240",
+          "speaker": "haru",
+          "text": "Only my pride!",
+          "emotion": "cheeky",
+          "trigger": "event:fell",
+          "voice": "vo_M03_240",
+          "note": "groaning, then laughing"
+        }
+      ]
+    }
+  },
+  "barks": []
+}

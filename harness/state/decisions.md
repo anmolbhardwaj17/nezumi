@@ -210,3 +210,15 @@ Why: Anmol asked to speed up the loop. Trade-off: a regression in an allOnly sce
 ## 2026-10-07: Verifier back to effort high (Anmol)
 Decision: revert point 2 of the speed-up change. The verifier agent runs at effort high again. Verification tiers, batching, parallel content and art work, and --all only at phase gates stay as they are.
 Why: Anmol asked to keep the verifier at effort high.
+
+## 2026-10-07 P2-003 to P2-005: Chapter 1 dialogue conventions
+- Human barks live once in src/data/dialogue/CH1.json (ids CH1_bark_<archetype>_<state>, voice ids vo_bark_<archetype>_<state>, trigger ai:<state>, states suspicious, investigating, alert, lost, back_to_work). The speaker field is the archetype (night_cook, officer, officer_bike, sweeper, shopkeeper, jogger), so the AI barks system picks by speaker. Mission files do not repeat them, to avoid double plays on the same trigger.
+- Inspector Mori's barks are in M09.json (speaker mori, same ai:<state> triggers, voice ids vo_bark_mori_<state>). His lines in dialogues carry romaji and meaning fields.
+- Triggers: `start` is beat 1, so every mission has `beat:2` to `beat:N` plus `end`. Event names used by the mission scripts: scrap_picked, scrap_dropped, hid, cook_gave_up, detected, capsule_picked, capsule_delivered, capsule_seen, coin_collected, coins_enough, timer_60, timer_30, kobu_freed, kobu_left_behind, kobu_spotted, cage_disarmed, squeak_used, can_knocked, guard_lured, wrapper_cutscene, mori_alert, hiding, candle_taken, salt_taken, sake_taken, ceremony_start, cutscene_mori. The builder can wire the ones it supports; unplayed triggers are harmless.
+- Voice ids for mission lines are vo_<line id> (for example vo_M05_130). New speaker voice profiles: night_cook, officer, officer_bike, sweeper, shopkeeper, jogger, mori.
+- Cutscene file shape for CH1_end.json: shots (id, place{region,anchor}, framing, duration, actors[{who,action}], lines[ids from M10.json]) plus cards. Tips file: {tips:[{id,chapter,text}]}.
+- Miso's tip lines are plain triggers (event:cook_tip_chop etc.) in CH1.json; M10 has its own plate tip line.
+
+## 2026-10-07: High preset budget and fps floor in verify (P2-002)
+Decision: (1) High preset budget is draw calls under 500 and triangles under 1.0 M at DPR 2 (medium stays 250 and 600k, warn only). verify fails a `quality: high` perf scenario above it. (2) verify fails any judged perf scenario under 45 fps average after one re-measure, and records power source and battery percent in each perf block. (3) The world objective marker fades while its rectangle touches the objective panel, chips, prompt or subtitle box (pure rule in src/ui/hud/layout.ts). (4) Region anchors may carry a camera `pitch`; the den spawn uses 0.45 so the rat is not hidden by the nest rim.
+Why: the planar puddle pass draws the scene twice, so den high measures 459 calls and 861k triangles, which is within what an M-class laptop runs at 60 fps, so the budget records reality with a little room instead of cutting the puddle pass. The P1 gate saw 27 to 30 fps on a laptop at 15 percent battery, which looked like a regression, so the floor and the power note make that case obvious.

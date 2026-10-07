@@ -1,0 +1,661 @@
+{
+  "mission": "CH1",
+  "triggers": {
+    "CH1_tip_chop": "event:cook_tip_chop",
+    "CH1_tip_stir": "event:cook_tip_stir",
+    "CH1_tip_heat": "event:cook_tip_heat",
+    "CH1_tip_season": "event:cook_tip_season",
+    "CH1_tip_plate": "event:cook_tip_plate",
+    "CH1_grade_S": "event:cook_grade_S",
+    "CH1_grade_A": "event:cook_grade_A",
+    "CH1_grade_B": "event:cook_grade_B",
+    "CH1_grade_C": "event:cook_grade_C",
+    "CH1_den_ginko_1": "event:den_ginko_1",
+    "CH1_den_ginko_2": "event:den_ginko_2",
+    "CH1_den_ginko_3": "event:den_ginko_3",
+    "CH1_den_ginko_4": "event:den_ginko_4",
+    "CH1_den_miso_shop_1": "event:den_miso_shop_1",
+    "CH1_den_miso_shop_2": "event:den_miso_shop_2",
+    "CH1_den_miso_shop_3": "event:den_miso_shop_3",
+    "CH1_den_miso_shop_4": "event:den_miso_shop_4",
+    "CH1_den_wardrobe_1": "event:den_wardrobe_1",
+    "CH1_den_wardrobe_2": "event:den_wardrobe_2",
+    "CH1_den_wardrobe_3": "event:den_wardrobe_3",
+    "CH1_den_tetsu_pup": "event:den_tetsu_pup",
+    "CH1_den_tetsu_runner": "event:den_tetsu_runner",
+    "CH1_den_tetsu_courier": "event:den_tetsu_courier"
+  },
+  "dialogues": {
+    "CH1_tip_chop": {
+      "lines": [
+        {
+          "id": "CH1_010",
+          "speaker": "miso",
+          "text": "Small and even! Chop like you mean it, not like you fear the knife.",
+          "emotion": "scolding",
+          "trigger": "event:cook_tip_chop",
+          "voice": "vo_CH1_010",
+          "note": "raspy, brisk"
+        }
+      ]
+    },
+    "CH1_tip_stir": {
+      "lines": [
+        {
+          "id": "CH1_020",
+          "speaker": "miso",
+          "text": "Round and round, slow! The pot is not running away.",
+          "emotion": "scolding",
+          "trigger": "event:cook_tip_stir",
+          "voice": "vo_CH1_020",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "CH1_tip_heat": {
+      "lines": [
+        {
+          "id": "CH1_030",
+          "speaker": "miso",
+          "text": "Watch the flame. Too hot burns it, too cold makes it sad.",
+          "emotion": "scolding",
+          "trigger": "event:cook_tip_heat",
+          "voice": "vo_CH1_030",
+          "note": "raspy, teacherly"
+        }
+      ]
+    },
+    "CH1_tip_season": {
+      "lines": [
+        {
+          "id": "CH1_040",
+          "speaker": "miso",
+          "text": "Salt like a whisper, not a shout. You can add, you cannot remove.",
+          "emotion": "scolding",
+          "trigger": "event:cook_tip_season",
+          "voice": "vo_CH1_040",
+          "note": "raspy, wise"
+        }
+      ]
+    },
+    "CH1_tip_plate": {
+      "lines": [
+        {
+          "id": "CH1_050",
+          "speaker": "miso",
+          "text": "Plate it pretty. Everyone eats with their eyes first.",
+          "emotion": "warm",
+          "trigger": "event:cook_tip_plate",
+          "voice": "vo_CH1_050",
+          "note": "raspy, proud"
+        }
+      ]
+    },
+    "CH1_grade_S": {
+      "lines": [
+        {
+          "id": "CH1_060",
+          "speaker": "miso",
+          "text": "Perfect! Even my own mother would cry. Itadakimasu!",
+          "emotion": "delighted",
+          "trigger": "event:cook_grade_S",
+          "voice": "vo_CH1_060",
+          "note": "raspy, loud, laughing"
+        }
+      ]
+    },
+    "CH1_grade_A": {
+      "lines": [
+        {
+          "id": "CH1_070",
+          "speaker": "miso",
+          "text": "Very good! Hot and tasty. You listen, Haru.",
+          "emotion": "delighted",
+          "trigger": "event:cook_grade_A",
+          "voice": "vo_CH1_070",
+          "note": "raspy, warm"
+        }
+      ]
+    },
+    "CH1_grade_B": {
+      "lines": [
+        {
+          "id": "CH1_080",
+          "speaker": "miso",
+          "text": "Not bad. Not Miso bad, not Miso good. Practice.",
+          "emotion": "amused",
+          "trigger": "event:cook_grade_B",
+          "voice": "vo_CH1_080",
+          "note": "raspy, teasing"
+        }
+      ]
+    },
+    "CH1_grade_C": {
+      "lines": [
+        {
+          "id": "CH1_090",
+          "speaker": "miso",
+          "text": "Hm. The clan will eat it. The clan is polite. Try again.",
+          "emotion": "dry",
+          "trigger": "event:cook_grade_C",
+          "voice": "vo_CH1_090",
+          "note": "raspy, wry, loving"
+        }
+      ]
+    },
+    "CH1_den_ginko_1": {
+      "lines": [
+        {
+          "id": "CH1_100",
+          "speaker": "ginko",
+          "text": "Mission board is open. Choose when you are ready.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_1",
+          "voice": "vo_CH1_100",
+          "note": "calm"
+        }
+      ]
+    },
+    "CH1_den_ginko_2": {
+      "lines": [
+        {
+          "id": "CH1_110",
+          "speaker": "ginko",
+          "text": "Do not stand there looking proud. It makes the pups lazy.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_2",
+          "voice": "vo_CH1_110",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "CH1_den_ginko_3": {
+      "lines": [
+        {
+          "id": "CH1_120",
+          "speaker": "ginko",
+          "text": "Rest if you need it. Tomorrow is another wet night.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_3",
+          "voice": "vo_CH1_120",
+          "note": "a little warm"
+        }
+      ]
+    },
+    "CH1_den_ginko_4": {
+      "lines": [
+        {
+          "id": "CH1_130",
+          "speaker": "ginko",
+          "text": "Your tail stays quiet when you think. Keep doing that.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_4",
+          "voice": "vo_CH1_130",
+          "note": "quiet praise"
+        }
+      ]
+    },
+    "CH1_den_miso_shop_1": {
+      "lines": [
+        {
+          "id": "CH1_140",
+          "speaker": "miso",
+          "text": "Come in, come in! Cheese on the left, style on the right.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_shop_1",
+          "voice": "vo_CH1_140",
+          "note": "raspy, loud, merry"
+        }
+      ]
+    },
+    "CH1_den_miso_shop_2": {
+      "lines": [
+        {
+          "id": "CH1_150",
+          "speaker": "miso",
+          "text": "Honest prices for everyone, except Denki, who pays in wires.",
+          "emotion": "amused",
+          "trigger": "event:den_miso_shop_2",
+          "voice": "vo_CH1_150",
+          "note": "raspy, cackling"
+        }
+      ]
+    },
+    "CH1_den_miso_shop_3": {
+      "lines": [
+        {
+          "id": "CH1_160",
+          "speaker": "miso",
+          "text": "Look at you, all thin. Buy a snack. Buy two.",
+          "emotion": "scolding",
+          "trigger": "event:den_miso_shop_3",
+          "voice": "vo_CH1_160",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "CH1_den_miso_shop_4": {
+      "lines": [
+        {
+          "id": "CH1_170",
+          "speaker": "miso",
+          "text": "That one? Oh, very handsome. Very rat. Take it, take it.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_shop_4",
+          "voice": "vo_CH1_170",
+          "note": "raspy, flattering"
+        }
+      ]
+    },
+    "CH1_den_wardrobe_1": {
+      "lines": [
+        {
+          "id": "CH1_180",
+          "speaker": "haru",
+          "text": "A little style never hurt a runner.",
+          "emotion": "cocky",
+          "trigger": "event:den_wardrobe_1",
+          "voice": "vo_CH1_180",
+          "note": "light, grinning"
+        }
+      ]
+    },
+    "CH1_den_wardrobe_2": {
+      "lines": [
+        {
+          "id": "CH1_190",
+          "speaker": "haru",
+          "text": "Sunglasses at night. Very stealthy. Obviously.",
+          "emotion": "cheeky",
+          "trigger": "event:den_wardrobe_2",
+          "voice": "vo_CH1_190",
+          "note": "light, laughing at himself"
+        }
+      ]
+    },
+    "CH1_den_wardrobe_3": {
+      "lines": [
+        {
+          "id": "CH1_200",
+          "speaker": "miso",
+          "text": "Stand straight! Turn! Ah. A real rat of the Nezumi-gumi.",
+          "emotion": "warm",
+          "trigger": "event:den_wardrobe_3",
+          "voice": "vo_CH1_200",
+          "note": "raspy, proud"
+        }
+      ]
+    },
+    "CH1_den_tetsu_pup": {
+      "lines": [
+        {
+          "id": "CH1_210",
+          "speaker": "tetsu",
+          "text": "Pup... you are small. But you are here. That is how it begins.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_pup",
+          "voice": "vo_CH1_210",
+          "note": "slow, low, gravelly"
+        }
+      ]
+    },
+    "CH1_den_tetsu_runner": {
+      "lines": [
+        {
+          "id": "CH1_220",
+          "speaker": "tetsu",
+          "text": "Runner. The capsule weighs more than the paper. Remember that.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_runner",
+          "voice": "vo_CH1_220",
+          "note": "slow, low, pausing"
+        }
+      ]
+    },
+    "CH1_den_tetsu_courier": {
+      "lines": [
+        {
+          "id": "CH1_230",
+          "speaker": "tetsu",
+          "text": "Courier... Good. Ginko speaks well of you. She does not speak often.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_courier",
+          "voice": "vo_CH1_230",
+          "note": "slow, low, a dry smile in it"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "CH1_bark_night_cook_suspicious",
+      "speaker": "night_cook",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_night_cook_suspicious",
+      "note": "short, wary, questioning; Japanese only; night cook"
+    },
+    {
+      "id": "CH1_bark_night_cook_investigating",
+      "speaker": "night_cook",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Is somebody there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_night_cook_investigating",
+      "note": "low, careful, calling out; Japanese only; night cook"
+    },
+    {
+      "id": "CH1_bark_night_cook_alert",
+      "speaker": "night_cook",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_night_cook_alert",
+      "note": "sharp shout, alarmed; Japanese only; night cook"
+    },
+    {
+      "id": "CH1_bark_night_cook_lost",
+      "speaker": "night_cook",
+      "text": "Doko ni itta?",
+      "romaji": "Doko ni itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_night_cook_lost",
+      "note": "puzzled, trailing off; Japanese only; night cook"
+    },
+    {
+      "id": "CH1_bark_night_cook_back_to_work",
+      "speaker": "night_cook",
+      "text": "Yare yare.",
+      "romaji": "Yare yare.",
+      "meaning": "Good grief.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_night_cook_back_to_work",
+      "note": "relaxed, bored sigh; Japanese only; night cook"
+    },
+    {
+      "id": "CH1_bark_officer_suspicious",
+      "speaker": "officer",
+      "text": "Oi... nan da?",
+      "romaji": "Oi... nan da?",
+      "meaning": "Hey... what is that?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_suspicious",
+      "note": "short, wary, questioning; Japanese only; officer"
+    },
+    {
+      "id": "CH1_bark_officer_investigating",
+      "speaker": "officer",
+      "text": "Dare ka iru?",
+      "romaji": "Dare ka iru?",
+      "meaning": "Anyone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_investigating",
+      "note": "low, careful, calling out; Japanese only; officer"
+    },
+    {
+      "id": "CH1_bark_officer_alert",
+      "speaker": "officer",
+      "text": "Tomare!",
+      "romaji": "Tomare!",
+      "meaning": "Stop!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_alert",
+      "note": "sharp shout, alarmed; Japanese only; officer"
+    },
+    {
+      "id": "CH1_bark_officer_lost",
+      "speaker": "officer",
+      "text": "Nigeta ka.",
+      "romaji": "Nigeta ka.",
+      "meaning": "It got away.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_lost",
+      "note": "puzzled, trailing off; Japanese only; officer"
+    },
+    {
+      "id": "CH1_bark_officer_back_to_work",
+      "speaker": "officer",
+      "text": "Ijou nashi.",
+      "romaji": "Ijou nashi.",
+      "meaning": "Nothing unusual.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_back_to_work",
+      "note": "relaxed, bored sigh; Japanese only; officer"
+    },
+    {
+      "id": "CH1_bark_officer_bike_suspicious",
+      "speaker": "officer_bike",
+      "text": "Ima no oto wa?",
+      "romaji": "Ima no oto wa?",
+      "meaning": "What was that sound?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_bike_suspicious",
+      "note": "short, wary, questioning; Japanese only; officer bike"
+    },
+    {
+      "id": "CH1_bark_officer_bike_investigating",
+      "speaker": "officer_bike",
+      "text": "Chotto miru ka.",
+      "romaji": "Chotto miru ka.",
+      "meaning": "Let me take a look.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_bike_investigating",
+      "note": "low, careful, calling out; Japanese only; officer bike"
+    },
+    {
+      "id": "CH1_bark_officer_bike_alert",
+      "speaker": "officer_bike",
+      "text": "Mate! Nezumi da!",
+      "romaji": "Mate! Nezumi da!",
+      "meaning": "Wait! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_bike_alert",
+      "note": "sharp shout, alarmed; Japanese only; officer bike"
+    },
+    {
+      "id": "CH1_bark_officer_bike_lost",
+      "speaker": "officer_bike",
+      "text": "Mou inai na.",
+      "romaji": "Mou inai na.",
+      "meaning": "It is gone.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_bike_lost",
+      "note": "puzzled, trailing off; Japanese only; officer bike"
+    },
+    {
+      "id": "CH1_bark_officer_bike_back_to_work",
+      "speaker": "officer_bike",
+      "text": "Junkai ni modoru.",
+      "romaji": "Junkai ni modoru.",
+      "meaning": "Back to my patrol.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_bike_back_to_work",
+      "note": "relaxed, bored sigh; Japanese only; officer bike"
+    },
+    {
+      "id": "CH1_bark_sweeper_suspicious",
+      "speaker": "sweeper",
+      "text": "Nani?",
+      "romaji": "Nani?",
+      "meaning": "Huh?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_sweeper_suspicious",
+      "note": "short, wary, questioning; Japanese only; sweeper"
+    },
+    {
+      "id": "CH1_bark_sweeper_investigating",
+      "speaker": "sweeper",
+      "text": "Nanika iru zo.",
+      "romaji": "Nanika iru zo.",
+      "meaning": "Something is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_sweeper_investigating",
+      "note": "low, careful, calling out; Japanese only; sweeper"
+    },
+    {
+      "id": "CH1_bark_sweeper_alert",
+      "speaker": "sweeper",
+      "text": "Nezumi da zo!",
+      "romaji": "Nezumi da zo!",
+      "meaning": "It is a rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_sweeper_alert",
+      "note": "sharp shout, alarmed; Japanese only; sweeper"
+    },
+    {
+      "id": "CH1_bark_sweeper_lost",
+      "speaker": "sweeper",
+      "text": "Kieta na.",
+      "romaji": "Kieta na.",
+      "meaning": "It vanished.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_sweeper_lost",
+      "note": "puzzled, trailing off; Japanese only; sweeper"
+    },
+    {
+      "id": "CH1_bark_sweeper_back_to_work",
+      "speaker": "sweeper",
+      "text": "Sa, souji da.",
+      "romaji": "Sa, souji da.",
+      "meaning": "Right, back to cleaning.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_sweeper_back_to_work",
+      "note": "relaxed, bored sigh; Japanese only; sweeper"
+    },
+    {
+      "id": "CH1_bark_shopkeeper_suspicious",
+      "speaker": "shopkeeper",
+      "text": "Nan da yo?",
+      "romaji": "Nan da yo?",
+      "meaning": "What is it?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_shopkeeper_suspicious",
+      "note": "short, wary, questioning; Japanese only; shopkeeper"
+    },
+    {
+      "id": "CH1_bark_shopkeeper_investigating",
+      "speaker": "shopkeeper",
+      "text": "Dare ka iru no?",
+      "romaji": "Dare ka iru no?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_shopkeeper_investigating",
+      "note": "low, careful, calling out; Japanese only; shopkeeper"
+    },
+    {
+      "id": "CH1_bark_shopkeeper_alert",
+      "speaker": "shopkeeper",
+      "text": "Dorobou!",
+      "romaji": "Dorobou!",
+      "meaning": "Thief!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_shopkeeper_alert",
+      "note": "sharp shout, alarmed; Japanese only; shopkeeper"
+    },
+    {
+      "id": "CH1_bark_shopkeeper_lost",
+      "speaker": "shopkeeper",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Must be my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_shopkeeper_lost",
+      "note": "puzzled, trailing off; Japanese only; shopkeeper"
+    },
+    {
+      "id": "CH1_bark_shopkeeper_back_to_work",
+      "speaker": "shopkeeper",
+      "text": "Sate, eigyou da.",
+      "romaji": "Sate, eigyou da.",
+      "meaning": "Now, open for business.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_shopkeeper_back_to_work",
+      "note": "relaxed, bored sigh; Japanese only; shopkeeper"
+    },
+    {
+      "id": "CH1_bark_jogger_suspicious",
+      "speaker": "jogger",
+      "text": "Eh?",
+      "romaji": "Eh?",
+      "meaning": "Huh?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_jogger_suspicious",
+      "note": "short, wary, questioning; Japanese only; jogger"
+    },
+    {
+      "id": "CH1_bark_jogger_investigating",
+      "speaker": "jogger",
+      "text": "Nani ka na?",
+      "romaji": "Nani ka na?",
+      "meaning": "What was that?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_jogger_investigating",
+      "note": "low, careful, calling out; Japanese only; jogger"
+    },
+    {
+      "id": "CH1_bark_jogger_alert",
+      "speaker": "jogger",
+      "text": "Wa! Nezumi!",
+      "romaji": "Wa! Nezumi!",
+      "meaning": "Whoa! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_jogger_alert",
+      "note": "sharp shout, alarmed; Japanese only; jogger"
+    },
+    {
+      "id": "CH1_bark_jogger_lost",
+      "speaker": "jogger",
+      "text": "Ki no sei ka na.",
+      "romaji": "Ki no sei ka na.",
+      "meaning": "Probably nothing.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_jogger_lost",
+      "note": "puzzled, trailing off; Japanese only; jogger"
+    },
+    {
+      "id": "CH1_bark_jogger_back_to_work",
+      "speaker": "jogger",
+      "text": "Ichi, ni, ichi, ni!",
+      "romaji": "Ichi, ni, ichi, ni!",
+      "meaning": "One, two, one, two!",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_jogger_back_to_work",
+      "note": "relaxed, bored sigh; Japanese only; jogger"
+    }
+  ]
+}

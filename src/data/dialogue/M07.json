@@ -1,0 +1,407 @@
+{
+  "mission": "M07",
+  "triggers": {
+    "M07_brief": "start",
+    "M07_stuck": "beat:2",
+    "M07_gnaw": "event:gnaw_start",
+    "M07_gnaw_stop": "event:gnaw_noise",
+    "M07_freed": "event:kobu_freed",
+    "M07_cage": "beat:3",
+    "M07_disarmed": "event:cage_disarmed",
+    "M07_escort": "beat:4",
+    "M07_left": "event:kobu_left_behind",
+    "M07_spotted": "event:kobu_spotted",
+    "M07_end": "end",
+    "M07_idle": "idle:30",
+    "M07_end_clean": "event:kobu_never_spotted"
+  },
+  "dialogues": {
+    "M07_brief": {
+      "lines": [
+        {
+          "id": "M07_010",
+          "speaker": "ginko",
+          "text": "Kobu is missing. His bed is cold.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M07_010",
+          "note": "low, serious"
+        },
+        {
+          "id": "M07_020",
+          "speaker": "ginko",
+          "text": "The night cook set traps in the kitchen. Glue, and a cage by the drain.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M07_020",
+          "note": "tense"
+        },
+        {
+          "id": "M07_030",
+          "speaker": "haru",
+          "text": "That little idiot. I will bring him back.",
+          "emotion": "determined",
+          "trigger": "start",
+          "voice": "vo_M07_030",
+          "note": "quick, fond"
+        },
+        {
+          "id": "M07_040",
+          "speaker": "ginko",
+          "text": "Listen for his squeaks. They will lead you.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M07_040",
+          "note": "calm"
+        }
+      ]
+    },
+    "M07_stuck": {
+      "lines": [
+        {
+          "id": "M07_050",
+          "speaker": "kobu",
+          "text": "Haru! My feet are stuck! It is like... cheese, but evil!",
+          "emotion": "scared",
+          "trigger": "beat:2",
+          "voice": "vo_M07_050",
+          "note": "squeaky, child-like, tearful"
+        },
+        {
+          "id": "M07_060",
+          "speaker": "haru",
+          "text": "Kobu! Hold still! What were you doing up here?",
+          "emotion": "worried",
+          "trigger": "beat:2",
+          "voice": "vo_M07_060",
+          "note": "quick, trying to sound calm"
+        },
+        {
+          "id": "M07_070",
+          "speaker": "kobu",
+          "text": "I wanted to find a scrap for Obaa. A big one. A hero one.",
+          "emotion": "sheepish",
+          "trigger": "beat:2",
+          "voice": "vo_M07_070",
+          "note": "squeaky, small voice"
+        },
+        {
+          "id": "M07_080",
+          "speaker": "haru",
+          "text": "Heroes do not stick to paper. Hold on.",
+          "emotion": "warm",
+          "trigger": "beat:2",
+          "voice": "vo_M07_080",
+          "note": "light, reassuring"
+        }
+      ]
+    },
+    "M07_gnaw": {
+      "lines": [
+        {
+          "id": "M07_090",
+          "speaker": "ginko",
+          "text": "Gnaw the backing, not the glue. He will pull free.",
+          "emotion": "dry",
+          "trigger": "event:gnaw_start",
+          "voice": "vo_M07_090",
+          "note": "calm, teacherly"
+        },
+        {
+          "id": "M07_100",
+          "speaker": "ginko",
+          "text": "Gnawing is loud. Stop when the cook turns around.",
+          "emotion": "tense",
+          "trigger": "event:gnaw_start",
+          "voice": "vo_M07_100",
+          "note": "low, urgent"
+        }
+      ]
+    },
+    "M07_gnaw_stop": {
+      "lines": [
+        {
+          "id": "M07_110",
+          "speaker": "ginko",
+          "text": "Too loud. Stop. Wait for his back.",
+          "emotion": "tense",
+          "trigger": "event:gnaw_noise",
+          "voice": "vo_M07_110",
+          "note": "sharp whisper"
+        }
+      ]
+    },
+    "M07_freed": {
+      "lines": [
+        {
+          "id": "M07_120",
+          "speaker": "kobu",
+          "text": "I am free! My paws are free! Haru, you are the best!",
+          "emotion": "happy",
+          "trigger": "event:kobu_freed",
+          "voice": "vo_M07_120",
+          "note": "squeaky, delighted, a little too loud"
+        },
+        {
+          "id": "M07_130",
+          "speaker": "haru",
+          "text": "Shh! Quiet! Heroes are quiet!",
+          "emotion": "amused",
+          "trigger": "event:kobu_freed",
+          "voice": "vo_M07_130",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M07_cage": {
+      "lines": [
+        {
+          "id": "M07_140",
+          "speaker": "ginko",
+          "text": "The cage blocks the floor drain. Its trigger is tied with string.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M07_140",
+          "note": "calm"
+        },
+        {
+          "id": "M07_150",
+          "speaker": "ginko",
+          "text": "Gnaw the string. Then it cannot snap shut.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M07_150",
+          "note": "dry"
+        },
+        {
+          "id": "M07_160",
+          "speaker": "kobu",
+          "text": "Will it bite me?",
+          "emotion": "scared",
+          "trigger": "beat:3",
+          "voice": "vo_M07_160",
+          "note": "squeaky, small"
+        },
+        {
+          "id": "M07_170",
+          "speaker": "haru",
+          "text": "Not if I am quick. Stay back.",
+          "emotion": "warm",
+          "trigger": "beat:3",
+          "voice": "vo_M07_170",
+          "note": "light, calm"
+        }
+      ]
+    },
+    "M07_disarmed": {
+      "lines": [
+        {
+          "id": "M07_180",
+          "speaker": "haru",
+          "text": "Click. That is the sound of me being clever.",
+          "emotion": "cocky",
+          "trigger": "event:cage_disarmed",
+          "voice": "vo_M07_180",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M07_escort": {
+      "lines": [
+        {
+          "id": "M07_190",
+          "speaker": "ginko",
+          "text": "He follows you. If you creep, he creeps. If you freeze, he freezes.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M07_190",
+          "note": "teacherly"
+        },
+        {
+          "id": "M07_200",
+          "speaker": "kobu",
+          "text": "Haru, wait for me!",
+          "emotion": "happy",
+          "trigger": "beat:4",
+          "voice": "vo_M07_200",
+          "note": "squeaky"
+        },
+        {
+          "id": "M07_210",
+          "speaker": "haru",
+          "text": "Stay close, and stay quiet. Like a shadow.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M07_210",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M07_left": {
+      "lines": [
+        {
+          "id": "M07_220",
+          "speaker": "ginko",
+          "text": "You are too far ahead. He is alone in the kitchen.",
+          "emotion": "tense",
+          "trigger": "event:kobu_left_behind",
+          "voice": "vo_M07_220",
+          "note": "sharp, quiet"
+        }
+      ]
+    },
+    "M07_spotted": {
+      "lines": [
+        {
+          "id": "M07_230",
+          "speaker": "ginko",
+          "text": "The cook saw Kobu. Pull his eyes away.",
+          "emotion": "tense",
+          "trigger": "event:kobu_spotted",
+          "voice": "vo_M07_230",
+          "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M07_end": {
+      "lines": [
+        {
+          "id": "M07_240",
+          "speaker": "miso",
+          "text": "Kobu! Little one! Where were you? Do you want to give me a heart attack?",
+          "emotion": "scolding",
+          "trigger": "end",
+          "voice": "vo_M07_240",
+          "note": "raspy, loud, tears"
+        },
+        {
+          "id": "M07_250",
+          "speaker": "kobu",
+          "text": "Obaa, I am sorry! Haru saved me!",
+          "emotion": "scared",
+          "trigger": "end",
+          "voice": "vo_M07_250",
+          "note": "squeaky, tearful"
+        },
+        {
+          "id": "M07_260",
+          "speaker": "miso",
+          "text": "Of course he did. Haru, come here. You too, Kobu. Hugs first, scolding after.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M07_260",
+          "note": "raspy, tender"
+        },
+        {
+          "id": "M07_270",
+          "speaker": "ginko",
+          "text": "Kobu. Do not go alone again.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M07_270",
+          "note": "quiet, fond"
+        },
+        {
+          "id": "M07_280",
+          "speaker": "kobu",
+          "text": "I promise! Maybe!",
+          "emotion": "happy",
+          "trigger": "end",
+          "voice": "vo_M07_280",
+          "note": "squeaky, sheepish"
+        }
+      ]
+    },
+    "M07_idle": {
+      "lines": [
+        {
+          "id": "M07_290",
+          "speaker": "ginko",
+          "text": "Listen. His squeaks come from the left.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M07_290",
+          "note": "quiet nudge"
+        }
+      ]
+    },
+    "M07_end_clean": {
+      "lines": [
+        {
+          "id": "M07_300",
+          "speaker": "haru",
+          "text": "Not one glance. We are professionals.",
+          "emotion": "cocky",
+          "trigger": "event:kobu_never_spotted",
+          "voice": "vo_M07_300",
+          "note": "light, proud"
+        },
+        {
+          "id": "M07_310",
+          "speaker": "kobu",
+          "text": "What is a professional?",
+          "emotion": "happy",
+          "trigger": "event:kobu_never_spotted",
+          "voice": "vo_M07_310",
+          "note": "squeaky, curious"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M07_bark_kobu_follow",
+      "speaker": "kobu",
+      "text": "Wait for me, Haru!",
+      "emotion": "happy",
+      "trigger": "event:kobu_follow",
+      "voice": "vo_bark_kobu_follow",
+      "note": "squeaky, child-like, hurrying"
+    },
+    {
+      "id": "M07_bark_kobu_freeze",
+      "speaker": "kobu",
+      "text": "Eep! Okay, okay, I am still!",
+      "emotion": "scared",
+      "trigger": "event:kobu_freeze",
+      "voice": "vo_bark_kobu_freeze",
+      "note": "squeaky, whispering, trembling"
+    },
+    {
+      "id": "M07_bark_kobu_left_behind",
+      "speaker": "kobu",
+      "text": "Haru? Haru, where are you?",
+      "emotion": "scared",
+      "trigger": "event:kobu_left_behind",
+      "voice": "vo_bark_kobu_left_behind",
+      "note": "squeaky, tearful, small"
+    },
+    {
+      "id": "M07_bark_kobu_spotted",
+      "speaker": "kobu",
+      "text": "Eeek! He sees me! Haru!",
+      "emotion": "panicked",
+      "trigger": "event:kobu_spotted",
+      "voice": "vo_bark_kobu_spotted",
+      "note": "squeaky, shrill, panicked"
+    },
+    {
+      "id": "M07_bark_kobu_stuck",
+      "speaker": "kobu",
+      "text": "Squeak... squeak... anybody?",
+      "emotion": "scared",
+      "trigger": "ai:stuck_calling",
+      "voice": "vo_bark_kobu_stuck",
+      "note": "tiny squeaks, tearful"
+    },
+    {
+      "id": "M07_bark_kobu_happy",
+      "speaker": "kobu",
+      "text": "Hee hee! This is fun!",
+      "emotion": "happy",
+      "trigger": "event:kobu_happy",
+      "voice": "vo_bark_kobu_happy",
+      "note": "squeaky, giggling, a little too loud"
+    }
+  ]
+}

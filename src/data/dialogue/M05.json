@@ -1,0 +1,339 @@
+{
+  "mission": "M05",
+  "triggers": {
+    "M05_brief": "start",
+    "M05_hose": "event:hose_push",
+    "M05_water": "beat:2",
+    "M05_splash": "event:fell_in_water",
+    "M05_cat": "beat:3",
+    "M05_cat_stir": "event:cat_stirred",
+    "M05_cat_past": "event:cat_passed",
+    "M05_denki": "beat:4",
+    "M05_end": "end",
+    "M05_idle": "idle:35",
+    "M05_idle_cat": "idle:60",
+    "M05_detected_cat": "event:cat_woke"
+  },
+  "dialogues": {
+    "M05_brief": {
+      "lines": [
+        {
+          "id": "M05_010",
+          "speaker": "ginko",
+          "text": "The arcade is being hosed down. Sweepers. You cannot cross it.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M05_010",
+          "note": "calm"
+        },
+        {
+          "id": "M05_020",
+          "speaker": "ginko",
+          "text": "Take the back alley. Denki has a workshop behind a broken vent.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M05_020",
+          "note": "dry"
+        },
+        {
+          "id": "M05_030",
+          "speaker": "haru",
+          "text": "Denki? The mouse who chews wires for fun?",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M05_030",
+          "note": "quick"
+        },
+        {
+          "id": "M05_040",
+          "speaker": "ginko",
+          "text": "That one. Do not touch anything that blinks.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M05_040",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M05_hose": {
+      "lines": [
+        {
+          "id": "M05_050",
+          "speaker": "haru",
+          "text": "Whoa! Rain AND a firehose?",
+          "emotion": "panicked",
+          "trigger": "event:hose_push",
+          "voice": "vo_M05_050",
+          "note": "gasping, laughing"
+        }
+      ]
+    },
+    "M05_water": {
+      "lines": [
+        {
+          "id": "M05_060",
+          "speaker": "ginko",
+          "text": "The alley floor is a river. Go up. Air conditioners, then the laundry line.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M05_060",
+          "note": "calm"
+        },
+        {
+          "id": "M05_070",
+          "speaker": "haru",
+          "text": "Climb the AC units. Walk the line. Sure, sure.",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M05_070",
+          "note": "light, joking to hide fear"
+        },
+        {
+          "id": "M05_080",
+          "speaker": "ginko",
+          "text": "Hanging clothes grip your paws. The line is thin. Do not look down.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M05_080",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M05_splash": {
+      "lines": [
+        {
+          "id": "M05_090",
+          "speaker": "haru",
+          "text": "Cold! Cold! Cold!",
+          "emotion": "panicked",
+          "trigger": "event:fell_in_water",
+          "voice": "vo_M05_090",
+          "note": "squeaking, gasping"
+        },
+        {
+          "id": "M05_100",
+          "speaker": "ginko",
+          "text": "Out of the water. It pulls you toward the drain.",
+          "emotion": "tense",
+          "trigger": "event:fell_in_water",
+          "voice": "vo_M05_100",
+          "note": "sharp, clear"
+        }
+      ]
+    },
+    "M05_cat": {
+      "lines": [
+        {
+          "id": "M05_110",
+          "speaker": "ginko",
+          "text": "A cat sleeps on the beer crate. Right on your route.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M05_110",
+          "note": "low, serious"
+        },
+        {
+          "id": "M05_120",
+          "speaker": "haru",
+          "text": "A... cat. Cool. Totally cool.",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M05_120",
+          "note": "whisper, strained"
+        },
+        {
+          "id": "M05_130",
+          "speaker": "ginko",
+          "text": "Quiet feet. Cardboard, not tin. It wakes if you are loud.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M05_130",
+          "note": "whisper, urgent"
+        }
+      ]
+    },
+    "M05_cat_stir": {
+      "lines": [
+        {
+          "id": "M05_140",
+          "speaker": "ginko",
+          "text": "It moved. Freeze. Do not breathe.",
+          "emotion": "tense",
+          "trigger": "event:cat_stirred",
+          "voice": "vo_M05_140",
+          "note": "whisper, urgent"
+        }
+      ]
+    },
+    "M05_cat_past": {
+      "lines": [
+        {
+          "id": "M05_150",
+          "speaker": "haru",
+          "text": "I am never doing that again.",
+          "emotion": "relieved",
+          "trigger": "event:cat_passed",
+          "voice": "vo_M05_150",
+          "note": "whisper, shaky laugh"
+        }
+      ]
+    },
+    "M05_denki": {
+      "lines": [
+        {
+          "id": "M05_160",
+          "speaker": "denki",
+          "text": "Wait wait wait, is that a person? No, a rat! Nezumi! Hi! Can you hold this?",
+          "emotion": "excited",
+          "trigger": "beat:4",
+          "voice": "vo_M05_160",
+          "note": "very fast, high, no pauses"
+        },
+        {
+          "id": "M05_170",
+          "speaker": "haru",
+          "text": "Are you... Denki?",
+          "emotion": "curious",
+          "trigger": "beat:4",
+          "voice": "vo_M05_170",
+          "note": "cautious"
+        },
+        {
+          "id": "M05_180",
+          "speaker": "denki",
+          "text": "Yes! No! Sort of! Denki, yes, I fix things, I break things, mostly I fix, the vent is stuck, I do not know why!",
+          "emotion": "excited",
+          "trigger": "beat:4",
+          "voice": "vo_M05_180",
+          "note": "very fast, breathless"
+        },
+        {
+          "id": "M05_190",
+          "speaker": "denki",
+          "text": "Ginko sent you? She never sends rats. She sends notes. Notes are slow. Hello!",
+          "emotion": "excited",
+          "trigger": "beat:4",
+          "voice": "vo_M05_190",
+          "note": "fast, delighted"
+        },
+        {
+          "id": "M05_200",
+          "speaker": "haru",
+          "text": "Hello. What is that on your head?",
+          "emotion": "amused",
+          "trigger": "beat:4",
+          "voice": "vo_M05_200",
+          "note": "quick, grinning"
+        },
+        {
+          "id": "M05_210",
+          "speaker": "denki",
+          "text": "An LED! It is lit! It was a gift! It does not turn off and I love it.",
+          "emotion": "excited",
+          "trigger": "beat:4",
+          "voice": "vo_M05_210",
+          "note": "proud, fast"
+        }
+      ]
+    },
+    "M05_end": {
+      "lines": [
+        {
+          "id": "M05_220",
+          "speaker": "denki",
+          "text": "Okay, okay, okay. Come by any time. I have gadgets. Some of them even work.",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M05_220",
+          "note": "fast, hopeful"
+        },
+        {
+          "id": "M05_230",
+          "speaker": "haru",
+          "text": "Some?",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M05_230",
+          "note": "dry, amused"
+        },
+        {
+          "id": "M05_240",
+          "speaker": "denki",
+          "text": "Most! Okay, a few! Bring wires! I love wires!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M05_240",
+          "note": "fast, laughing"
+        },
+        {
+          "id": "M05_250",
+          "speaker": "ginko",
+          "text": "Haru. Come home before dawn. And keep your whiskers dry.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M05_250",
+          "note": "quiet, calling from afar"
+        }
+      ]
+    },
+    "M05_idle": {
+      "lines": [
+        {
+          "id": "M05_260",
+          "speaker": "ginko",
+          "text": "The alley is a stairway. Look up, not across.",
+          "emotion": "dry",
+          "trigger": "idle:35",
+          "voice": "vo_M05_260",
+          "note": "quiet nudge"
+        }
+      ]
+    },
+    "M05_idle_cat": {
+      "lines": [
+        {
+          "id": "M05_270",
+          "speaker": "haru",
+          "text": "If I wait, the cat does not get any less sleepy.",
+          "emotion": "nervous",
+          "trigger": "idle:60",
+          "voice": "vo_M05_270",
+          "note": "whisper, thinking aloud"
+        }
+      ]
+    },
+    "M05_detected_cat": {
+      "lines": [
+        {
+          "id": "M05_280",
+          "speaker": "ginko",
+          "text": "It is awake! Run for the vent!",
+          "emotion": "tense",
+          "trigger": "event:cat_woke",
+          "voice": "vo_M05_280",
+          "note": "sharp, urgent"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M05_b01",
+      "speaker": "denki",
+      "text": "Oops. That was supposed to be a different button.",
+      "emotion": "sheepish",
+      "trigger": "idle:20",
+      "voice": "vo_M05_b01",
+      "note": "fast, embarrassed mumble"
+    },
+    {
+      "id": "M05_b02",
+      "speaker": "denki",
+      "text": "Spark spark spark... oh. Hello again!",
+      "emotion": "excited",
+      "trigger": "event:denki_bench_idle",
+      "voice": "vo_M05_b02",
+      "note": "fast, humming to himself"
+    }
+  ]
+}

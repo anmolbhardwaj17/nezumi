@@ -1,0 +1,350 @@
+{
+  "mission": "M06",
+  "triggers": {
+    "M06_brief": "start",
+    "M06_coin": "event:coin_collected",
+    "M06_squeeze": "beat:2",
+    "M06_timer60": "event:timer_60",
+    "M06_timer30": "event:timer_30",
+    "M06_shutter": "event:shutter_opening",
+    "M06_jogger": "event:jogger_coming",
+    "M06_enough": "event:coins_enough",
+    "M06_drag": "beat:3",
+    "M06_sweeper": "event:sweeper_machine_near",
+    "M06_all_eight": "event:coins_all",
+    "M06_shop": "beat:4",
+    "M06_wardrobe": "event:wardrobe_enter",
+    "M06_late": "event:timer_out",
+    "M06_end": "end",
+    "M06_idle": "idle:30"
+  },
+  "dialogues": {
+    "M06_brief": {
+      "lines": [
+        {
+          "id": "M06_010",
+          "speaker": "ginko",
+          "text": "Dawn in three minutes. Collect coins under the vending machines and bikes.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M06_010",
+          "note": "calm, brisk"
+        },
+        {
+          "id": "M06_020",
+          "speaker": "ginko",
+          "text": "Six at least, eight if you are proud. They go in the coin bag.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M06_020",
+          "note": "dry"
+        },
+        {
+          "id": "M06_030",
+          "speaker": "haru",
+          "text": "Coins? What do rats buy with coins?",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M06_030",
+          "note": "quick"
+        },
+        {
+          "id": "M06_040",
+          "speaker": "ginko",
+          "text": "Style. Cheese. A reason to be remembered. Go.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M06_040",
+          "note": "a hint of humour"
+        }
+      ]
+    },
+    "M06_coin": {
+      "lines": [
+        {
+          "id": "M06_050",
+          "speaker": "haru",
+          "text": "Ching! Coin number one!",
+          "emotion": "happy",
+          "trigger": "event:coin_collected",
+          "voice": "vo_M06_050",
+          "note": "whisper, delighted"
+        }
+      ]
+    },
+    "M06_squeeze": {
+      "lines": [
+        {
+          "id": "M06_060",
+          "speaker": "ginko",
+          "text": "Some coins are in tight gaps. Duck down and squeeze through.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M06_060",
+          "note": "calm"
+        },
+        {
+          "id": "M06_070",
+          "speaker": "ginko",
+          "text": "The shopkeeper opens his shutter soon. And a jogger runs the arcade at dawn.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M06_070",
+          "note": "warning"
+        }
+      ]
+    },
+    "M06_timer60": {
+      "lines": [
+        {
+          "id": "M06_080",
+          "speaker": "ginko",
+          "text": "One minute left. Move.",
+          "emotion": "tense",
+          "trigger": "event:timer_60",
+          "voice": "vo_M06_080",
+          "note": "crisp"
+        }
+      ]
+    },
+    "M06_timer30": {
+      "lines": [
+        {
+          "id": "M06_090",
+          "speaker": "ginko",
+          "text": "Thirty seconds. Take what you have.",
+          "emotion": "tense",
+          "trigger": "event:timer_30",
+          "voice": "vo_M06_090",
+          "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M06_shutter": {
+      "lines": [
+        {
+          "id": "M06_100",
+          "speaker": "ginko",
+          "text": "The shutter is going up. Get out of his sight.",
+          "emotion": "tense",
+          "trigger": "event:shutter_opening",
+          "voice": "vo_M06_100",
+          "note": "low, urgent"
+        }
+      ]
+    },
+    "M06_jogger": {
+      "lines": [
+        {
+          "id": "M06_110",
+          "speaker": "ginko",
+          "text": "Jogger. He does not look down, but he does not look away either.",
+          "emotion": "tense",
+          "trigger": "event:jogger_coming",
+          "voice": "vo_M06_110",
+          "note": "dry, urgent"
+        }
+      ]
+    },
+    "M06_enough": {
+      "lines": [
+        {
+          "id": "M06_120",
+          "speaker": "ginko",
+          "text": "Six. That is enough. Now the bag to the drain grate.",
+          "emotion": "dry",
+          "trigger": "event:coins_enough",
+          "voice": "vo_M06_120",
+          "note": "calm"
+        }
+      ]
+    },
+    "M06_drag": {
+      "lines": [
+        {
+          "id": "M06_130",
+          "speaker": "ginko",
+          "text": "The coin bag is heavy. Dragging it means no jumping and no gaps.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M06_130",
+          "note": "teacherly"
+        },
+        {
+          "id": "M06_140",
+          "speaker": "haru",
+          "text": "So... like pulling Obaa Miso up a ladder.",
+          "emotion": "cheeky",
+          "trigger": "beat:3",
+          "voice": "vo_M06_140",
+          "note": "whisper, grinning"
+        },
+        {
+          "id": "M06_150",
+          "speaker": "ginko",
+          "text": "Do not say that where she can hear.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M06_150",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M06_sweeper": {
+      "lines": [
+        {
+          "id": "M06_160",
+          "speaker": "ginko",
+          "text": "The sweeping machine is coming. Bags and bristles do not mix. Go!",
+          "emotion": "tense",
+          "trigger": "event:sweeper_machine_near",
+          "voice": "vo_M06_160",
+          "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M06_all_eight": {
+      "lines": [
+        {
+          "id": "M06_170",
+          "speaker": "haru",
+          "text": "Eight! Did I mention I am amazing?",
+          "emotion": "cocky",
+          "trigger": "event:coins_all",
+          "voice": "vo_M06_170",
+          "note": "laughing"
+        }
+      ]
+    },
+    "M06_shop": {
+      "lines": [
+        {
+          "id": "M06_180",
+          "speaker": "miso",
+          "text": "Come in, come in! My little coin runner! Look at all that shine!",
+          "emotion": "delighted",
+          "trigger": "beat:4",
+          "voice": "vo_M06_180",
+          "note": "raspy, loud, merry"
+        },
+        {
+          "id": "M06_190",
+          "speaker": "miso",
+          "text": "Sunglasses for the cool, a toothpick for the sly. Pick one. Not both. Not yet.",
+          "emotion": "amused",
+          "trigger": "beat:4",
+          "voice": "vo_M06_190",
+          "note": "raspy, bargaining"
+        },
+        {
+          "id": "M06_200",
+          "speaker": "haru",
+          "text": "The sunglasses. They are very me.",
+          "emotion": "cocky",
+          "trigger": "beat:4",
+          "voice": "vo_M06_200",
+          "note": "light, pleased"
+        },
+        {
+          "id": "M06_210",
+          "speaker": "miso",
+          "text": "Good eye. Pay the cheese. Then go to the wardrobe and put them on.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M06_210",
+          "note": "raspy"
+        }
+      ]
+    },
+    "M06_wardrobe": {
+      "lines": [
+        {
+          "id": "M06_220",
+          "speaker": "miso",
+          "text": "Turn! Turn! Ah, handsome. Even Ginko would nod. Slightly.",
+          "emotion": "delighted",
+          "trigger": "event:wardrobe_enter",
+          "voice": "vo_M06_220",
+          "note": "raspy, loud, laughing"
+        },
+        {
+          "id": "M06_230",
+          "speaker": "haru",
+          "text": "I look like a rat who owns a boat.",
+          "emotion": "cocky",
+          "trigger": "event:wardrobe_enter",
+          "voice": "vo_M06_230",
+          "note": "grinning, light"
+        }
+      ]
+    },
+    "M06_late": {
+      "lines": [
+        {
+          "id": "M06_240",
+          "speaker": "ginko",
+          "text": "Dawn is here. Home, quickly, before the humans see you.",
+          "emotion": "tense",
+          "trigger": "event:timer_out",
+          "voice": "vo_M06_240",
+          "note": "crisp, a little regret"
+        }
+      ]
+    },
+    "M06_end": {
+      "lines": [
+        {
+          "id": "M06_250",
+          "speaker": "ginko",
+          "text": "Fifty yen of treasure. The clan is a little richer.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M06_250",
+          "note": "warm, quiet"
+        },
+        {
+          "id": "M06_260",
+          "speaker": "haru",
+          "text": "And I look good doing it.",
+          "emotion": "cocky",
+          "trigger": "end",
+          "voice": "vo_M06_260",
+          "note": "light"
+        },
+        {
+          "id": "M06_270",
+          "speaker": "ginko",
+          "text": "Nobody asked. Go and sleep.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M06_270",
+          "note": "deadpan, fond"
+        }
+      ]
+    },
+    "M06_idle": {
+      "lines": [
+        {
+          "id": "M06_280",
+          "speaker": "ginko",
+          "text": "Under the vending machines, Haru. Where the light does not reach.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M06_280",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M06_b01",
+      "speaker": "miso",
+      "text": "Cheese is not free, little one! But smiles are half price.",
+      "emotion": "amused",
+      "trigger": "event:shop_idle",
+      "voice": "vo_M06_b01",
+      "note": "raspy, cackling"
+    }
+  ]
+}
