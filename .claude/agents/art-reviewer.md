@@ -73,3 +73,7 @@ When the brief says FIT RECHECK: run `node harness/bin/assets.mjs fit-pending`, 
 ## Return (short)
 
 Counts (reviewed, ok, redo, removed; fit ok, pending, mismatch), the tasks you added, then one line per redo: id, what was wrong, what the new prompt changes. Mention any pattern (for example "ChatGPT keeps adding a backdrop to icons") so the art-director can fix future prompts.
+
+## Waiting for long commands
+
+Run long commands (verify --all, builds, mission loops) in the foreground with a long Bash timeout (up to 600000 ms) and wait for them. Never start background `sleep` or polling loops to wait: every background shell shows up as a separate monitor for Anmol. If you truly need a background job, start one, and stop it when done.

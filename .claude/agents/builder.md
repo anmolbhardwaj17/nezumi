@@ -47,3 +47,7 @@ KNOWLEDGE: <lines added, or none>
 FOLLOW-UPS: <work you found that should become tasks, or none>
 ISSUES: <anything not working, or none>
 ```
+
+## Waiting for long commands
+
+Run long commands (verify --all, builds, mission loops) in the foreground with a long Bash timeout (up to 600000 ms) and wait for them. Never start background `sleep` or polling loops to wait: every background shell shows up as a separate monitor for Anmol. If you truly need a background job, start one, and stop it when done.
