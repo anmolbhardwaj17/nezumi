@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T11:32:56.556Z",
+  "updated": "2026-10-07T12:29:29.001Z",
   "phases": [
     {
       "id": "P0",
@@ -29,7 +29,7 @@
     {
       "id": "P1",
       "name": "Core feel and Mission 1",
-      "status": "active",
+      "status": "done",
       "missions": [
         "M01",
         "M01"
@@ -40,12 +40,25 @@
         "den holds the frame budget on the GPU path",
         "playtest checklist written for Anmol"
       ],
-      "playtest": []
+      "playtest": [
+        "Move around the den for a minute on keyboard and mouse (and gamepad if you have one). Does the rat feel responsive, and do jump, sprint and sneak do what you expect?",
+        "Camera: does it stay low and behind the rat without clipping into walls or snapping? Does the tilt while Ginko talks feel natural?",
+        "M01 wake and chopstick ladder: without any help, could you tell where to go and how to climb up to the shrine?",
+        "M01 matchbox drawer: did you spot the squeeze gap on your own, and did squeezing through feel clear?",
+        "M01 flooding pipe: did you make the sprint on the first or second try? Was the timing fair, and was it clear why you failed if you did?",
+        "M01 sleeping pups: could you read the noise ring well enough to sneak past? Did waking a pup feel fair?",
+        "Did you find any of the 3 hidden cheeses? Note how many and whether the hiding spots felt fair.",
+        "Den at night on your Retina screen: does it look good, and can you always see the rat and the path? Note any spot that is too dark.",
+        "The smooth rat: does it look right while running and turning? Please look at it from the front (the known weak spot) and say what feels off.",
+        "Title menu, pause and settings: is anything confusing? Try rebinding one key and changing the camera sensitivity.",
+        "Smoothness: did it ever stutter or feel slow? Note if your Mac was plugged in or on battery."
+      ],
+      "doneAt": "2026-10-07T12:29:29.001Z"
     },
     {
       "id": "P2",
       "name": "Chapter 1: Gutter Born",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M02",
         "M10"
@@ -1075,14 +1088,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "FIRST: performance regression from the uncommitted P1-014 changes now in the tree: DPR 2 scenarios fell from 60 fps to 22-39 fps (den_high_dpr2 22 fps p95 67 ms) and verify --all took 81 min instead of 8, with timeouts in art_bench and ui_* scenarios. Prime suspect: the camera fade in src/actors/rat/ratModel.ts around lines 665-675 toggles material.transparent per frame (a transparent change recompiles shaders; see knowledge.md about setFocus toggling recompiling shaders); also the fur shader floor-bounce injection. Find and fix the cause first, confirm DPR 2 scenarios back at 60 fps and --all back near 8 min. Keep from P1-014 (verified good): bounding run stride and spine flex, tail stiffness 6.5 and floor friction, tail whip scenario, eye glint removed. Carry over from P1-014 (not yet met): (a) lineup: Tetsu's torn right ear and stitched snout scar readable (turn him so the torn ear faces the camera or move his slot closer, scar high contrast like portrait_tetsu); (b) chin and mouth readable from the front: a mouth line or shape and a lighter chin, judged in an in-game night front shot of the player rat outside the nest; (c) camera_poses fade assertion must use a clearly sub-threshold arm (about 0.08 m), and camera_rat_faded.png must visibly show the fade next to a reference; (d) tail wall and ceiling collision or clamp, or a test proving it cannot poke through walls; (e) verify --all fully green on an idle machine.",
         "attempt 1 failed: Smoothing works (no facets, criteria 1-5 and P1-014 carry-overs a-e all met), but the rat reads as a cute pet mouse from front, three-quarter and lineup: Mickey-size perfectly round ears, ball head with short snout, plump bean body, thin pink tail with no scale. Belly and legs glow near-white in lab scenes (fake bounce 0.11 in ratModel.ts 129-160 plus pale belly). Cosmetics look pasted on (haori panel with gaps, blocky chain away from the neck, sunglasses high on the brow). Mouth line is a crooked stroke."
       ],
       "created": "2026-10-07T09:00:35.185Z",
-      "started": "2026-10-07T11:32:56.555Z"
+      "started": "2026-10-07T11:32:56.555Z",
+      "done": "2026-10-07T12:06:22.293Z",
+      "summary": "SDF rat meshed with surface nets and smooth normals: flat skull, long tapering snout, small oval set-back ears, lean chest and heavy haunches, thick ringed tail, cleaner mouth, darker bellies, Tetsu dark grey and lean; cosmetics refit to the new body; visible camera fade; tail wall and ceiling collision; P1-014 stride and tail whip kept. Verifier: no facets, reads as a rat in side, three-quarter, run, lineup and den follow camera, 503 tests, verify --all OK, M01 OK, 60 fps at DPR 2.",
+      "commit": "c761988"
     },
     {
       "id": "P7-001",
@@ -1115,7 +1131,10 @@
       "kind": "art",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-026 verifier: Tetsu's haori is a flat yellow dotted cape; retint and pattern toward the tan leaf-print haori in portrait_tetsu.",
+        "From P1 gate fit recheck: also give Tetsu his haori and a leaner build to match portrait_tetsu, and put Gonzo's pull-tab chain back on the 3D model (the smooth rebuild lost it). Refitted gold chain reads as links but is thinner than icon_gold_chain's chunky curb chain."
+      ],
       "created": "2026-10-07T11:20:18.368Z"
     },
     {
@@ -1135,8 +1154,30 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P1-026 verifier: rat front view still leans mouse or hamster: shrink ears 15 to 20 percent, tilt outward, narrow cheeks and brow so the head is a wedge head-on; darker or more saturated fur on face and nose bridge. Follow camera shows the rat small in frame (camera distance).",
+        "Moved from P2-001 (art fit recheck at the P1 gate): Den wall grime decals look pasted on: In the den (den_day_spawn, den_night_spawn shots) decal_grime_smudge on the brick walls (wallDecal calls near DEN.z0 and PIER.x0, sizes 1.3 to 1.9) reads as two big brown mud splats with a pale rim at rat eye height, like stickers. The image is fine on floors. On walls use decal_rust_streak or smaller (0.5 to 0.8) darker, lower-opacity grime placed near the floor line and pipes, so walls get soft staining, not splats."
+      ],
       "created": "2026-10-07T11:20:18.368Z"
+    },
+    {
+      "id": "P2-001",
+      "phase": "P2",
+      "title": "Den wall grime decals look pasted on",
+      "desc": "In the den (den_day_spawn, den_night_spawn shots) decal_grime_smudge on the brick walls (wallDecal calls near DEN.z0 and PIER.x0, sizes 1.3 to 1.9) reads as two big brown mud splats with a pale rim at rat eye height, like stickers. The image is fine on floors. On walls use decal_rust_streak or smaller (0.5 to 0.8) darker, lower-opacity grime placed near the floor line and pipes, so walls get soft staining, not splats.",
+      "accept": [
+        "den_day_spawn and den_night_spawn shots show no big splat stickers on the walls; staining sits near the floor and pipes and blends with the bricks"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Moved into P7-003 so P2 stays empty and gets planned by the planner."
+      ],
+      "created": "2026-10-07T12:09:51.957Z"
     }
   ]
 }
