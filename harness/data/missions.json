@@ -52,7 +52,7 @@
     {"id": "M06", "chapter": 1, "title": "Fifty Yen Run", "types": ["timed", "scavenge"], "time": "dawn", "weather": "clear", "era": "present", "play_as": "haru",
      "regions": ["shotengai", "den"], "start": "shotengai.vending_row", "end": "den.shop_stall",
      "summary": "At dawn, before the sweeping machine passes, collect coins dropped under vending machines and bicycles. Then the first visit to Obaa Miso's shop.",
-     "beats": ["3:00 timer: collect 8 coins under vending machines and bicycles (some need squeeze).", "Avoid the early shopkeeper opening his shutter and a jogger.", "Drag the coin bag to the drain grate before the sweeper machine arrives.", "In the den, buy your first cosmetic at Miso's stall and equip it in the wardrobe."],
+     "beats": ["3:00 timer: collect at least 6 of the 8 coins under vending machines and bicycles (some need squeeze); they go into the coin bag.", "Avoid the early shopkeeper opening his shutter and a jogger.", "Drag the coin bag (a bulky carry: slow, no squeeze, no jump) to the drain grate before the sweeper machine arrives.", "In the den, buy your first cosmetic at Miso's stall and equip it in the wardrobe."],
      "introduces": ["timer", "shop", "cosmetics", "wardrobe"], "enemies": ["shopkeeper", "jogger"],
      "reward": {"cheese": 30, "unlocks": ["sunglasses", "toothpick", "menma_crunch"]}, "optional": "Collect all 8 coins.", "length_min": [6, 8]},
 
@@ -66,7 +66,7 @@
     {"id": "M08", "chapter": 1, "title": "Two Drops", "types": ["courier", "stealth"], "time": "night", "weather": "rain", "era": "present", "play_as": "haru",
      "regions": ["shotengai", "back_alley"], "start": "shotengai.ramen_noren", "end": "shotengai.ramen_noren",
      "summary": "After a robbery the arcade has two officers on foot. Two capsules, two drops. Learn to pull guards with a squeak or a knocked can.",
-     "beats": ["Ginko teaches the squeak lure and knocking cans as distractions.", "Capsule A into the tobacco machine drop.", "Loop through the back alley to the bicycle rack; capsule B goes into the red bicycle's basket.", "Return to the noren."],
+     "beats": ["Ginko teaches the squeak lure and knocking cans as distractions.", "Both capsules wait at the noren stash; carry one at a time, in either order. Capsule A goes into the tobacco machine drop.", "Loop through the back alley to the bicycle rack; capsule B goes into the red bicycle's basket.", "Return to the noren."],
      "introduces": ["squeak_lure", "distraction", "objective_order_choice"], "enemies": ["officer_foot", "officer_foot"],
      "reward": {"cheese": 30}, "optional": "Never detected.", "length_min": [7, 9]},
 
@@ -80,7 +80,7 @@
     {"id": "M10", "chapter": 1, "title": "Sakazuki", "types": ["scavenge", "cook", "story"], "time": "night", "weather": "clear", "era": "present", "play_as": "haru",
      "regions": ["den", "ramen_kitchen"], "start": "den.tetsu_mat", "end": "den.tetsu_mat",
      "summary": "Haru's cup ceremony. Gather offerings, cook the ceremonial rice ball, and drink from Tetsu's thimble. Chapter 1 finale.",
-     "beats": ["Ginko: tonight is your sakazuki. Gather a candle stub, a drop of the cook's sake and a pinch of salt from the kitchen.", "The night cook is drinking at the counter: take the sake drop from his cup's rim.", "Cook the Sake Rice Ball (season, plate).", "Ceremony cutscene: Tetsu pours the sake, gives Haru the gold chain. Above, Mori finds a chewed capsule."],
+     "beats": ["Ginko: tonight is your sakazuki. Gather a candle stub, a drop of the cook's sake and a pinch of salt from the kitchen (Obaa Miso has the rice).", "The night cook is drinking at the counter: take the sake drop from his cup's rim.", "Cook the Sake Rice Ball (season, plate).", "Ceremony cutscene: Tetsu pours the sake, gives Haru the gold chain. Above, Mori finds a chewed capsule."],
      "introduces": ["chapter_finale"], "enemies": ["night_cook"],
      "reward": {"cheese": 50, "unlocks": ["gold_chain", "sake_rice_ball"], "rank": "courier"}, "optional": "Grade A rice ball.", "length_min": [6, 8],
      "cutscene_end": "Sakazuki: 'Drink, Haru. From tonight the gutter is your family, and your family is the gutter.' Gold chain. Cut to Mori with the chewed capsule."},

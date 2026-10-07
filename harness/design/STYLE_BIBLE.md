@@ -70,6 +70,46 @@ Night is moody, never unplayable. The rat, the floor around it and the next obje
 - Humans: simple low-poly, mostly legs and feet (shoes are detailed: police shoes polished, cook's rubber clogs, exterminator boots with covers).
 - Cosmetics are visible geometry on sockets: eyes (sunglasses), neck (chain, scarf), mouth (cigarette, toothpick), head (fedora, bandana), body (haori, vest).
 
+## Chapter 1 look sheet (decided 2026-10-07, before building, so polish is not redone)
+
+Every Chapter 1 region, actor and mission task builds to this. Change it here first, then build.
+
+### Humans (seen from rat height)
+
+- Height 1.70 m (Mori 1.78 m). Detail goes below the knee: shoe length about 27 cm, so a shoe is longer than the rat. Above the knee: simple faceted shapes, flat colors, no faces in gameplay (a plain head with a hat or hair block for cutscene shots from far below).
+- Budget per human: at most 3 draw calls and 8k triangles. Walk is heavy and slow (1.1 m/s patrol, 2.2 m/s chase), every step lands with a visible foot plant and a `sfx_human_step_*` noise.
+- Night cook: white rubber clogs with a toe vent, black trousers rolled once, white apron hem to mid shin, a towel tucked at the waist, mop with a grey string head.
+- Patrol officer: navy (#1E2A55) trousers with a thin light stripe, polished black shoes with a bright specular, white bicycle with a front basket and a warm white headlight.
+- Inspector Mori: long grey brown coat hem to mid calf (sways when he turns), polished brown shoes, a flashlight with a cold white cone, notebook in the other hand in cutscenes.
+- Sweeper: green rubber boots, yellow rain trousers, green hose. Shopkeeper: wooden sandals, dark work trousers. Jogger: white sneakers with reflective strips that catch the light, black tights.
+- Alley cat: smooth rounded forms like the rats (no facets), grey tabby, 45 cm body, curled sleeping pose, eyes glow faintly when open.
+
+### Detection colors
+
+- HUD eye per AI: unaware hidden, suspicious yellow (#F2C14E), investigating orange (#FF9E3D), alert red (#E2382B). Colorblind option: blue (#4D9DE0) to orange with a shape change (open eye, half eye, eye with a bar, eye with a burst), so state never depends on hue alone.
+- Light gem: dark navy when hidden in shadow, bone white when fully lit, four readable steps.
+
+### Ramen kitchen (night, rain)
+
+- A steel canyon. Counters 0.90 m, gas range with stock pots, a spice shelf at 1.2 to 1.6 m, fridge with a 6 cm warm gap under it.
+- Light: two cool fluorescent tubes (one flickers), the warm blue pilot glow of the range, a warm amber glow leaking from under the fridge, a red exit sign by the back door. Under the counters is shadow (light gem low) but never black: lightcheck applies.
+- Materials: `tex_steel_brushed` counters and fridge, `tex_tile_kitchen_grimy` floor and walls, `tex_wood_old` shelves. Wet floor near the mop bucket with puddles.
+- Small details: scallion offcuts, broth spills, chopstick wrappers, bottle caps, rubber bands, a dropped ticket, rubber clog prints.
+
+### Shotengai arcade (night, rain; dawn and day later)
+
+- 40 m long, 8 m wide, glass roof at 8 m with rain drumming on it and drips falling through two broken panes. Painted shutters (`tex_shutter_painted`) on both sides, floor of wet tiles (loud) with flattened cardboard and cloth mats in front of shops (quiet), so surface noise is visible in the layout.
+- Light: vending machines (cool white and cyan), paper lanterns (lantern red), the Hotaru Ramen noren lit warm from inside, one sodium lamp per 10 m. The tobacco machine drop has its own distinct teal accent so the objective reads from far away.
+- Signs only from `words.json` (ラーメン, 商店街 and others); the noren reads ほたる if it is added to the word list with its glyph test passing.
+- Small details: coins, cigarette butts, flyers, receipts, cable bundles overhead, bicycle locks, umbrella stand, puddles mirroring the vending glow.
+
+### Back alley (night, heavy rain)
+
+- 25 m long, 3 m wide, tall and vertical: AC units stacked on brackets, a laundry line across at 1.4 m with clothes hanging, external metal stairs, gas meters, beer crates (yellow and red plastic), trash bags, the police junction box with a blue tag.
+- Light: one sodium lamp over the kitchen back door, green LEDs on the AC units, a warm window high up, a cold blue TV flicker from a second floor window.
+- Heavy rain floods the floor: dark moving water with foam streaks (reuse the den flood overlay approach), the route goes up and over it.
+- Materials: `tex_concrete_wet`, `tex_asphalt_wet`, `tex_corrugated_metal`, `tex_metal_rust`.
+
 ## UI
 
 - Dark ink panels with thin neon-cyan borders, slight scanline texture, bone-colored text.
