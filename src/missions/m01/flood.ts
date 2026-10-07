@@ -65,3 +65,47 @@ export class FloodCycle {
     return this.phase === 'filling' ? ((this.t.blockAt - this.level) * this.t.fillSeconds) : 0;
   }
 }
+
+export interface FloodCue {
+  id: 'sfx_water_trickle_loop' | 'sfx_water_rush' | 'sfx_water_drain';
+  loop?: 'start' | 'stop';
+  gain?: number;
+}
+
+/**
+ * Which water sounds the flood needs, as edges: a trickle loop while it fills and holds, one rush when the pipe goes
+ * under, one gurgle when it starts to drain. Pure, so the sequence is testable without audio.
+ */
+export class FloodSound {
+  private looping = false;
+  private wasBlocked = false;
+  private wasDraining = false;
+
+  /** Call every step while the flood runs. Returns the cues that start now. */
+  step(phase: FloodPhase, blocked: boolean): FloodCue[] {
+    const cues: FloodCue[] = [];
+    const draining = phase === 'draining';
+    if (!draining && !this.looping) {
+      this.looping = true;
+      cues.push({ id: 'sfx_water_trickle_loop', loop: 'start', gain: 0.55 });
+    }
+    if (draining && this.looping) {
+      this.looping = false;
+      cues.push({ id: 'sfx_water_trickle_loop', loop: 'stop' });
+    }
+    if (blocked && !this.wasBlocked) cues.push({ id: 'sfx_water_rush', gain: 0.9 });
+    if (draining && !this.wasDraining) cues.push({ id: 'sfx_water_drain', gain: 0.7 });
+    this.wasBlocked = blocked;
+    this.wasDraining = draining;
+    return cues;
+  }
+
+  /** The flood ends or restarts (fall, beat over): stop the loop and forget the edges. */
+  reset(): FloodCue[] {
+    const cues: FloodCue[] = this.looping ? [{ id: 'sfx_water_trickle_loop', loop: 'stop' }] : [];
+    this.looping = false;
+    this.wasBlocked = false;
+    this.wasDraining = false;
+    return cues;
+  }
+}

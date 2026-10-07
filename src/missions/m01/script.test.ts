@@ -125,6 +125,18 @@ describe('M01 director', () => {
     expect(b.floods).toEqual([]);
   });
 
+  it('plays the water sounds during the flood and stops the trickle when the beat ends', async () => {
+    const a = setup({ current: M01.pipe });
+    const sfx: string[] = [];
+    a.bus.on('sfx:play', (e) => sfx.push(`${e.id}${e.loop ? ':' + e.loop : ''}`));
+    await a.run(30);
+    expect(sfx).toContain('sfx_water_trickle_loop:start');
+    expect(sfx).toContain('sfx_water_rush');
+    a.st.current = M01.pups;
+    await a.run(0.2);
+    expect(sfx.at(-1)).toBe('sfx_water_trickle_loop:stop');
+  });
+
   it('never takes the pipe away from under the rat', async () => {
     const a = setup({ current: M01.pipe });
     a.st.feet = [0.6, 0.06, -0.5];

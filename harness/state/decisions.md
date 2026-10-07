@@ -145,3 +145,8 @@ Related choices: (1) The flood is a cycle (fill 24 s, hold 6, drain 8), never a 
 
 ## 2026-10-07 P1-022: public before dist for shoot, verify and dashboard /play/
 Decision: browser.mjs startServer and the dashboard /play/ route look in public/ first, then dist/. Why: Vite copies public/ into dist/ at build time, so dist held stale art after an ingest. public/ has only art, audio and manifest.json, so hashed build files and index.html still come from dist/. Everything is no-store, so no stale manifest.
+
+## 2026-10-07 P1-023: the camera, not the subtitle box, makes room for the rat; the flood is shown with light and foam
+Decision: while a subtitle line is up the follow camera tips its view down by 0.25 rad (eased, held 0.6 s after the box hides) so the rat is lifted clear of the bottom box. The box also got a little smaller (64 px portrait, lower bottom margin). A verify rule backs it: on every shot, the rat's projected oriented box (`debug.region('ratScreen')`) must not intersect `.subtitle-box`. For the flood, an additive foam and streak shader overlay, a brighter emissive water, a teal point light, splash droplets and a stronger pipe sheet all scale with the eased flood level, and `FloodSound` gives the water sfx cues (trickle loop, rush, drain gurgle; ids registered with assets.mjs).
+Why: per shot tweaks to the framing do not survive new dialogue; a rule on the rig does, and the overlap check turns it into a regression test. The flood must be readable from the default camera where the trench is a thin strip at grazing angle, so it needed glow and motion, not just a higher water plane. Cost: the view tilts about 14 degrees while a line plays, so the player's aim point shifts a little during dialogue.
+

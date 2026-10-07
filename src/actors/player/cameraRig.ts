@@ -34,9 +34,16 @@ export const CAMERA = {
   maxElevation: 1.45,
   /** The view is tilted up by this much beyond looking straight at the pivot, so the world towers. */
   lookUp: 0.3,
+  /**
+   * While a subtitle box covers the bottom of the screen the view tips down by this much, which lifts the rat (and the
+   * world) up the screen so the box never hides it. Measured at 1280x720 and 390x800 (verify checks the overlap).
+   */
+  subtitleTilt: 0.25,
+  /** Seconds the subtitle framing outlasts the box. */
+  subtitleHold: 0.6,
   fov: { base: 70, sprint: 74 },
   /** Smoothing time constants in seconds. */
-  tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25 },
+  tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25, subtitle: 0.22 },
 } as const;
 
 /** A cutscene framing: shifts the pivot, optionally aims the view at a world point, and can override the distance. */
@@ -100,6 +107,11 @@ export class CameraRig {
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
   private shotW = 0;
+  /** 1 while a subtitle box is on screen (target) and its smoothed value. */
+  private subtitleOn = 0;
+  private subtitleS = 0;
+  /** Seconds the framing is kept after the box hides, so the gap between two lines does not make the view bob. */
+  private subtitleHold = 0;
   private readonly dir = new THREE.Vector3();
   private readonly pivot = new THREE.Vector3();
   private readonly euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -140,6 +152,13 @@ export class CameraRig {
     this.lift = 0;
     this.length = CAMERA.distance.walk;
     this.shotW = this.shot ? 1 : 0;
+    this.subtitleS = this.subtitleOn;
+    this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
+  }
+
+  /** A subtitle box is (true) or is not (false) covering the bottom of the screen: the view eases down so the rat stays clear of it. */
+  setSubtitleFraming(on: boolean): void {
+    this.subtitleOn = on ? 1 : 0;
   }
 
   /** Cutscene framing; pass null to return to the follow camera. */
@@ -209,7 +228,9 @@ export class CameraRig {
     s.position.copy(this.pivot).addScaledVector(this.dir, this.length);
 
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation, this.sYaw + Math.PI, 0, 'YXZ');
+    this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
+    this.subtitleS = approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.subtitleTilt * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     const la = this.shot?.lookAt;
     this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);

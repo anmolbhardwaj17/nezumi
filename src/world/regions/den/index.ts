@@ -19,6 +19,7 @@ import { ensureSignageFonts } from '../../signage/draw';
 import { PupGroup } from '../../../actors/pup/pup';
 import { RAT_VARIANTS } from '../../../actors/rat';
 import { DEN_PREFABS } from './props';
+import { createFloodFx } from './floodFx';
 import {
   BENCH,
   BRIDGE,
@@ -287,7 +288,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // Flood sheet: when M01 floods the trench, water runs over the top of the pipe (a thin translucent half shell).
-  const floodSheetMat = kit.track(new THREE.MeshBasicMaterial({ color: 0x6f9cc0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const floodSheetMat = kit.track(new THREE.MeshBasicMaterial({ color: 0x5fe0d0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   const floodSheet = (() => {
     const len = BRIDGE.x1 - BRIDGE.x0 - 0.04;
     const g = new THREE.CylinderGeometry(BRIDGE.radius + 0.005, BRIDGE.radius + 0.005, len, 18, 1, true, 0, Math.PI);
@@ -299,6 +300,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   })();
   const pipeCollider: ColliderDesc = boxFromBounds([BRIDGE.x0, 0, BRIDGE.z - 0.05], [BRIDGE.x1, BRIDGE.topH, BRIDGE.z + 0.05], { tag: 'wet_pipe', surface: 'metal' });
   const flood = { level: 0, shown: 0, blocked: false };
+  const floodFx = createFloodFx(root, geos, (m) => kit.track(m));
 
   // ---- Kitchen pipe: a tee on the north wall whose mouth is the way up to Hotaru Ramen (anchor kitchen_pipe).
   {
@@ -605,12 +607,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     bench: pose([1.4, 0.2, -0.6], [2.0, 0.2, -1.7]),
   };
 
+  const waterTint = new THREE.Color(0x0f3d44);
   const sconcesLevel = (look: ResolvedLook): number => look.lighting.practicals;
   const update = (t: number, dt: number, look: ResolvedLook): void => {
     pups.update(dt);
     // The flood level eases toward what the mission asked for (a wave, not a pop).
     flood.shown += (flood.level - flood.shown) * Math.min(1, dt * 3);
-    floodSheetMat.opacity = Math.max(0, Math.min(1, (flood.shown - 0.55) / 0.35)) * 0.38;
+    floodSheetMat.opacity = Math.max(0, Math.min(1, (flood.shown - 0.5) / 0.3)) * 0.55;
     floodSheet.visible = floodSheetMat.opacity > 0.01;
     // Candle flicker: two slow sines per flame; the base level follows the look (candles never go fully out).
     for (const f of flickers) {
@@ -623,7 +626,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     panelMat.emissiveIntensity = bright ? 2.8 : 1.1;
     coldLight.intensity = bright ? 2.4 : 1.4;
     // Drips: faster when it rains above; the ring only shows while it spreads.
-    const rate = (rainy ? 1.8 : 1) * (1 + 1.6 * flood.shown);
+    const rate = (rainy ? 1.8 : 1) * (1 + 3 * flood.shown);
     for (const dp of drips) {
       const u = (((t * rate + dp.offset) % dp.period) + dp.period) % dp.period;
       const fall = 0.55;
@@ -635,7 +638,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       } else {
         dp.drop.visible = false;
         const s = Math.min(1, (u - fall) / 0.45);
-        dp.ring.scale.setScalar(0.004 + s * 0.022);
+        dp.ring.scale.setScalar((0.004 + s * 0.022) * (1 + 1.2 * flood.shown));
         dp.mat.opacity = (1 - s) * 0.7;
       }
     }
@@ -643,6 +646,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const lift = look.variant.weather === 'storm' ? 0.025 : look.variant.weather === 'rain' ? 0.01 : 0;
     const baseWater = -TRENCH.depth + 0.04 + lift;
     waterPlane.position.y = Math.min(0.004, baseWater + flood.shown * (0.004 - baseWater)) + Math.sin(t * 1.3) * 0.0015;
+    // The rising water glows: brighter, greener surface, foam rim, light and splashes (floodFx) so it reads from behind the rat.
+    water.emissive.setHex(0x1fb0a6);
+    water.emissiveIntensity = 0.05 + 0.75 * flood.shown;
+    water.color.setHex(0x0a1218).lerp(waterTint, flood.shown);
+    floodFx.update(t, dt, flood.shown, flood.blocked, waterPlane.position.y);
   };
 
   return {

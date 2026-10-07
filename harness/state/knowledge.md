@@ -124,3 +124,7 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Verify: `shot('name')` in a solution only works under verify (it needs the page's `__shot`); it slows the game to 0.25 for the shot and restores the pilot's time scale.
 
 - Assets: `shoot.mjs`, `verify.mjs` and the dashboard `/play/` serve `public/` before `dist/` (both no-store), so re-ingested art and `manifest.json` show without `npm run build`; dist/ still supplies index.html and hashed JS/CSS (they are not in public/). Do not add code files to public/.
+- Camera: while a subtitle line shows, `CameraRig` tips the view down (`CAMERA.subtitleTilt`) so the rat clears the box; every verify shot taken with a subtitle up is checked (`ratScreen` vs `.subtitle-box`), so a new shot name never needs a manual look for occlusion. Change the box size or the tilt together and run `--only m01_subtitles`.
+- Water FX: `ShaderMaterial` overlays with `AdditiveBlending` take `vec4(color, alpha)` (blend is SRC_ALPHA, ONE); colour above 1 feeds the bloom. Never add or hide a light at runtime (recompiles every shader): keep one and change its intensity.
+- Verify: a `--no-build` run still runs typecheck and unit tests on the current source but serves the old dist, so a negative control is: build with the break, restore the source, run `--no-build`.
+

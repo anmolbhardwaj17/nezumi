@@ -67,6 +67,7 @@ export class DialogueSystem {
     this.runner.stop();
     this.lineToken++;
     this.sink.hide();
+    this.bus.emit('subtitle:visible', { visible: false });
     this.resolveEnd?.();
     this.resolveEnd = null;
   }
@@ -74,6 +75,7 @@ export class DialogueSystem {
   private onLine(line: DialogueLine, index: number, total: number): void {
     const token = ++this.lineToken;
     if (this.subtitles) this.sink.show(line, index, total);
+    this.bus.emit('subtitle:visible', { visible: this.subtitles });
     this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total });
     if (!line.voice) return;
     const v = this.audio.voice(line.voice);
@@ -83,6 +85,7 @@ export class DialogueSystem {
   private onEnd(id: string): void {
     this.lineToken++;
     this.sink.hide();
+    this.bus.emit('subtitle:visible', { visible: false });
     this.bus.emit('dialogue:end', { id });
     const r = this.resolveEnd;
     this.resolveEnd = null;

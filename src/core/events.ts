@@ -39,6 +39,8 @@ export interface GameEvents {
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
   'dialogue:line': { speaker: string; text: string; index: number; total: number };
   'dialogue:end': { id: string };
+  /** The subtitle box shows or hides (the follow camera lifts the rat clear of it while it is up). */
+  'subtitle:visible': { visible: boolean };
   /** A hidden cheese was picked up. `found` and `total` count this mission. */
   'cheese:collect': { id: string; found: number; total: number };
   /** A sleeper (the M01 pups) changed state: `event` is the transition, `state` and `meter` the result. */

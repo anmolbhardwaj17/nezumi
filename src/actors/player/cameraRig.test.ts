@@ -68,6 +68,52 @@ describe('spring arm in open space', () => {
   });
 });
 
+describe('subtitle framing', () => {
+  /** Screen y (0 top, 1 bottom) of a point 1 cm above the feet, with a 70 degree vertical fov. */
+  const feetScreenY = (rig: CameraRig, feet: { x: number; y: number; z: number }): number => {
+    const s = rig.last;
+    const cam = new THREE.PerspectiveCamera(s.fov, 16 / 9, 0.02, 50);
+    cam.position.copy(s.position);
+    cam.quaternion.copy(s.quaternion);
+    cam.updateMatrixWorld();
+    const p = new THREE.Vector3(feet.x, feet.y + 0.01, feet.z).project(cam);
+    return (1 - p.y) / 2;
+  };
+
+  it('tips the view down while a subtitle box is up, lifting the rat clear of the bottom of the screen, and eases back', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    const feet = feetAt(-1.5, 0);
+    rig.settle({ feet });
+    const before = feetScreenY(rig, feet);
+    rig.setSubtitleFraming(true);
+    rig.settle({ feet });
+    const during = feetScreenY(rig, feet);
+    // at 720 p the box top is at 0.83 of the screen height (0.9 on a 390x800 phone): the feet must sit above it
+    expect(before - during).toBeGreaterThan(0.1);
+    expect(during).toBeLessThan(0.8);
+    // the arm is untouched: only the view direction changes
+    expect(rig.last.length).toBeCloseTo(CAMERA.distance.walk, 2);
+    rig.setSubtitleFraming(false);
+    rig.settle({ feet });
+    expect(feetScreenY(rig, feet)).toBeCloseTo(before, 3);
+  });
+
+  it('keeps the framing for a moment after the box hides, so the gap between two lines does not bob', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    const feet = feetAt(-1.5, 0);
+    rig.setSubtitleFraming(true);
+    rig.settle({ feet });
+    const up = feetScreenY(rig, feet);
+    rig.setSubtitleFraming(false);
+    rig.update(0.2, { feet });
+    expect(feetScreenY(rig, feet)).toBeCloseTo(up, 2);
+    for (let i = 0; i < 20; i++) rig.update(0.1, { feet });
+    expect(feetScreenY(rig, feet)).toBeGreaterThan(up + 0.05);
+  });
+});
+
 describe('collision avoidance', () => {
   it('pulls in against a wall behind the rat and does not clip', () => {
     const w = makeWorld();

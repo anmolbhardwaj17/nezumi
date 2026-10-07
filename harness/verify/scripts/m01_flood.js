@@ -46,6 +46,11 @@ try {
 
   // Wait for the water to come up (24 s fill at time scale 4 is about 6 s).
   D.timeScale(4);
+  await until('the water to start rising', () => flood().level > 0.25, 20000);
+  D.timeScale(1);
+  await sleep(500);
+  await window.__shot('m01_flood_early');
+  D.timeScale(4);
   await until('the water to rise', () => flood().level > 0.5, 20000);
   D.timeScale(1);
   await sleep(600);

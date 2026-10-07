@@ -929,6 +929,45 @@
       "created": "2026-10-06T16:32:11.060Z",
       "promptAt": "2026-10-06T21:46:32.215Z",
       "batch": "B-sfx"
+    },
+    {
+      "id": "sfx_water_trickle_loop",
+      "desc": "water trickling and lapping into a narrow stone drain trench, steadily building, indoor vault echo",
+      "prompt": "water trickling and lapping into a narrow stone drain trench in a small echoing brick vault, steady, close, gently building, seamless loop",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M01"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T06:35:19.071Z"
+    },
+    {
+      "id": "sfx_water_rush",
+      "desc": "short surge of water gushing over a pipe and filling a trench",
+      "prompt": "short surge of water gushing and splashing over a small pipe as a drain trench overflows, close, brief, echoing brick vault",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M01"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T06:35:19.109Z"
+    },
+    {
+      "id": "sfx_water_drain",
+      "desc": "water gurgling away down a drain as the trench empties",
+      "prompt": "water gurgling and draining away down a stone trench, slowing to drips, close, brick vault echo",
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M01"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T06:35:19.144Z"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dial
 import { DialogueQueue } from '../../narrative/queue';
 import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
-import { FloodCycle } from './flood';
+import { FloodCycle, FloodSound, type FloodCue } from './flood';
 
 /** Objective ids of M01 (the def in `defs/M01.ts` builds the graph from these). */
 export const M01 = { move: 'm01_move', climb: 'm01_climb', squeeze: 'm01_squeeze', pipe: 'm01_pipe', pups: 'm01_pups', end: 'm01_end' } as const;
@@ -46,6 +46,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   const known = new Set(defsFromFile(m01Dialogue).map((d) => d.id));
   const queue = new DialogueQueue(host.dialogue);
   const flood = new FloodCycle();
+  const floodSound = new FloodSound();
   let floodOn = false;
   const sent = { level: -1, blocked: false };
   let cur: string | null = null;
@@ -78,10 +79,16 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     host.bus.emit('world:flood', { level, blocked });
   };
 
+  const playCues = (cues: FloodCue[]): void => {
+    const pos: [number, number, number] = [(BRIDGE.x0 + BRIDGE.x1) / 2, 0, BRIDGE.z];
+    for (const c of cues) host.bus.emit('sfx:play', { id: c.id, pos, ...(c.gain !== undefined ? { gain: c.gain } : {}), ...(c.loop ? { loop: c.loop } : {}) });
+  };
+
   const enter = (id: string, prev: string | null): void => {
     const beat = BEAT_OF[id] ?? 0;
     queue.dropBefore(beat);
     floodOn = id === M01.pipe;
+    if (!floodOn) playCues(floodSound.reset());
     switch (id) {
       case M01.move:
         if (host.fresh && prev === null) fire('start', beat);
@@ -116,6 +123,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     if (again) fire('event:fell', 4);
     host.placePlayer(host.checkpointAnchor());
     flood.reset();
+    playCues(floodSound.reset());
     sendFlood(0, false, true);
   };
 
@@ -152,6 +160,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
       const feet = host.feet();
       if (floodOn && feet) {
         flood.update(dt);
+        playCues(floodSound.step(flood.phase, flood.blocked));
         sendFlood(flood.level, flood.blocked && !onWetPipe(feet));
         if (inTrench(feet)) fell();
       }
@@ -178,6 +187,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     dispose(): void {
       offPups();
       queue.clear();
+      playCues(floodSound.reset());
       sendFlood(0, false, true);
     },
   };

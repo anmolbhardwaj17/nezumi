@@ -265,9 +265,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 
 /* ---------- Subtitle box ---------- */
 .subtitle-box {
-  position: absolute; left: 50%; bottom: clamp(16px, 3.5vh, 40px); transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: clamp(10px, 2.2vh, 26px); transform: translateX(-50%);
   display: flex; gap: 14px; align-items: center;
-  width: min(780px, calc(100vw - 32px)); box-sizing: border-box; padding: 10px 22px 10px 10px;
+  width: min(780px, calc(100vw - 32px)); box-sizing: border-box; padding: 8px 20px 8px 8px;
   background: linear-gradient(90deg, rgba(11, 14, 20, 0.94), rgba(11, 14, 20, 0.84));
   border: 1px solid var(--edge); box-shadow: var(--glow);
   pointer-events: none; z-index: 20;
@@ -276,7 +276,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .subtitle-box::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-right: 2px solid var(--lantern-red); border-bottom: 2px solid var(--lantern-red); }
 .subtitle-box[hidden] { display: none; }
 .sub-portrait {
-  flex: none; position: relative; width: 76px; height: 76px; border: 1px solid var(--sodium); background: var(--night) center top / cover no-repeat;
+  flex: none; position: relative; width: 64px; height: 64px; border: 1px solid var(--sodium); background: var(--night) center top / cover no-repeat;
   display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: var(--sodium);
   box-shadow: 0 0 12px rgba(255, 158, 61, 0.25);
 }

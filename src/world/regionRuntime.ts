@@ -72,7 +72,14 @@ export class RegionRuntime {
     }));
     // Wardrobe: whatever the save says is equipped shows on the rat, now and whenever the save changes.
     this.saveStore?.subscribe(() => this.applyCosmetics());
+    // The subtitle box covers the bottom of the screen: the follow camera lifts the rat clear of it while it is up.
+    this.game.bus.on('subtitle:visible', (e) => {
+      this.subtitleUp = e.visible;
+      this.player?.rig.setSubtitleFraming(e.visible);
+    });
   }
+
+  private subtitleUp = false;
 
   /** Cosmetics currently on the player model, per slot, so a save change only touches the slots that changed. */
   private appliedCosmetics: Partial<Record<SocketName, CosmeticId | null>> = {};
@@ -291,7 +298,10 @@ export class RegionRuntime {
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
-      if (!world.manualCamera) p.updateCamera(world.camera, feet, frameDt);
+      if (!world.manualCamera) {
+        p.rig.setSubtitleFraming(this.subtitleUp);
+        p.updateCamera(world.camera, feet, frameDt);
+      }
       this.followShadow(world.manualCamera ? null : feet);
       this.focusScratch.set(feet.x, feet.y, feet.z);
       this.toCamScratch.set(world.camera.position.x - feet.x, 0, world.camera.position.z - feet.z);
@@ -436,6 +446,7 @@ export class RegionRuntime {
       return { ok: true };
     }
     if (cmd === 'cameraInfo') return this.cameraInfo();
+    if (cmd === 'ratScreen') return this.ratScreen();
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
       for (const [slot, id] of Object.entries(ids) as Array<[SocketName, CosmeticId | null]>) {
@@ -444,6 +455,45 @@ export class RegionRuntime {
       return { ok: true };
     }
     return undefined;
+  }
+
+  /**
+   * Debug: the rat's screen rectangle in CSS pixels of the canvas (its oriented body box, 9 cm wide, 12 cm tall with
+   * ears, 26 cm with the tail, projected with the live camera), plus the canvas size. `visible` is false when any
+   * corner is behind the camera. The subtitle overlap check in the verify harness reads it.
+   */
+  ratScreen(): { x0: number; y0: number; x1: number; y1: number; w: number; h: number; visible: boolean } | undefined {
+    const p = this.player;
+    const w = this.world;
+    if (!p || !w) return undefined;
+    const fx = p.object.position.x;
+    const fy = p.object.position.y;
+    const fz = p.object.position.z;
+    const cam = w.camera;
+    cam.updateMatrixWorld();
+    const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+    const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+    const sin = Math.sin(p.object.rotation.y);
+    const cos = Math.cos(p.object.rotation.y);
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    let visible = true;
+    const v = new THREE.Vector3();
+    for (const lx of [-0.045, 0.045]) for (const ly of [0, 0.12]) for (const lz of [-0.13, 0.1]) {
+      // local +z is the rat's forward (maps to (sin yaw, cos yaw))
+      v.set(fx + lx * cos + lz * sin, fy + ly, fz - lx * sin + lz * cos);
+      v.project(cam);
+      if (v.z > 1 || v.z < -1) visible = false;
+      const sx = (v.x * 0.5 + 0.5) * W;
+      const sy = (-v.y * 0.5 + 0.5) * H;
+      x0 = Math.min(x0, sx);
+      x1 = Math.max(x1, sx);
+      y0 = Math.min(y0, sy);
+      y1 = Math.max(y1, sy);
+    }
+    return { x0, y0, x1, y1, w: W, h: H, visible };
   }
 
   /** Debug: where the follow camera is and whether it touches world geometry (it must never). */

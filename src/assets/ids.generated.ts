@@ -175,6 +175,9 @@ export const Sfx_IDS = [
   'sfx_ui_click',
   'sfx_ui_hover',
   'sfx_ui_purchase',
+  'sfx_water_drain',
+  'sfx_water_rush',
+  'sfx_water_trickle_loop',
 ] as const;
 export type SfxId = (typeof Sfx_IDS)[number];
 

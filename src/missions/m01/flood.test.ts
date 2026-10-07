@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOD, FloodCycle } from './flood';
+import { FLOOD, FloodCycle, FloodSound } from './flood';
 
 const run = (c: FloodCycle, seconds: number, dt = 0.1): void => {
   for (let t = 0; t < seconds; t += dt) c.update(dt);
@@ -43,5 +43,29 @@ describe('FloodCycle', () => {
     expect(c.level).toBe(0);
     expect(c.blocked).toBe(false);
     expect(c.phase).toBe('filling');
+  });
+});
+
+describe('FloodSound', () => {
+  it('starts the trickle once, rushes once when the pipe goes under, gurgles once when it drains, then silences', () => {
+    const c = new FloodCycle();
+    const s = new FloodSound();
+    const ids: string[] = [];
+    for (let t = 0; t < 80; t += 0.1) {
+      c.update(0.1);
+      for (const cue of s.step(c.phase, c.blocked)) ids.push(`${cue.id}${cue.loop ? ':' + cue.loop : ''}`);
+    }
+    expect(ids.slice(0, 2)).toEqual(['sfx_water_trickle_loop:start', 'sfx_water_rush']);
+    expect(ids).toContain('sfx_water_drain');
+    expect(ids).toContain('sfx_water_trickle_loop:stop');
+    expect(ids.filter((i) => i === 'sfx_water_rush').length).toBe(2); // a second cycle started and filled again
+  });
+
+  it('reset stops a running loop and forgets the edges', () => {
+    const s = new FloodSound();
+    s.step('filling', false);
+    expect(s.reset()).toEqual([{ id: 'sfx_water_trickle_loop', loop: 'stop' }]);
+    expect(s.reset()).toEqual([]);
+    expect(s.step('filling', false)[0]?.loop).toBe('start');
   });
 });

@@ -92,6 +92,7 @@ async function runScenarios(browser, base) {
         if (r.ok) res.perf = ctx.perf; else res.errors.push(`perf: ${r.error}`);
       }
     }
+    if (ctx.problems && ctx.problems.length) { res.ok = false; res.errors.push(...ctx.problems.slice(0, 3)); }
     if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
     if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
     absorb(log);
@@ -159,6 +160,7 @@ async function runMission(browser, base, id) {
     try { await runStep(ctx, { shot: `${id}_error` }); } catch { /* ignore */ }
   }
   res.consoleErrors = log.errors.length;
+  if (ctx.problems && ctx.problems.length) { res.ok = false; res.reason = res.reason || ctx.problems[0]; }
   if (log.errors.length) { res.ok = false; res.reason = res.reason || `${log.errors.length} console error(s)`; }
   absorb(log);
   res.ms = Date.now() - t0;
