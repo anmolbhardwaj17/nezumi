@@ -76,8 +76,8 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 
 ### Humans (seen from rat height)
 
-- Height 1.70 m (Mori 1.78 m). Detail goes below the knee: shoe length about 27 cm, so a shoe is longer than the rat. Above the knee: simple faceted shapes, flat colors, no faces in gameplay (a plain head with a hat or hair block for cutscene shots from far below).
-- Budget per human: at most 3 draw calls and 8k triangles. Walk is heavy and slow (1.1 m/s patrol, 2.2 m/s chase), every step lands with a visible foot plant and a `sfx_human_step_*` noise.
+- Height 1.70 m (Mori 1.78 m). Detail goes below the knee: shoe length about 27 cm, so a shoe is longer than the rat. Above the knee: simple smooth rounded shapes (no facets, like the rats), soft flat colors, no faces in gameplay (a plain head with a hat or hair block for cutscene shots from far below).
+- Budget per human: at most 3 draw calls and 25k triangles (raised 2026-10-07 for smooth humans). Walk is heavy and slow (1.1 m/s patrol, 2.2 m/s chase), every step lands with a visible foot plant and a `sfx_human_step_*` noise.
 - Night cook: white rubber clogs with a toe vent, black trousers rolled once, white apron hem to mid shin, a towel tucked at the waist, mop with a grey string head.
 - Patrol officer: navy (#1E2A55) trousers with a thin light stripe, polished black shoes with a bright specular, white bicycle with a front basket and a warm white headlight.
 - Inspector Mori: long grey brown coat hem to mid calf (sways when he turns), polished brown shoes, a flashlight with a cold white cone, notebook in the other hand in cutscenes.
