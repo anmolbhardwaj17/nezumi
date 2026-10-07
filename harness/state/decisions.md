@@ -254,3 +254,7 @@ Why: Anmol wants a history of how the game looked over time, without repeats.
 ## 2026-10-07: Gallery is a trickle, not a flood
 Decision: gallery.mjs saves at most 3 game shots plus 1 other per batch, at most one batch every 2 hours (--force overrides), and verify only calls it on --quick, --mission and --all runs, never on focused --only runs.
 Why: builders run --only many times an hour, so 63 pictures landed in an hour; Anmol asked for not a lot.
+
+## 2026-10-07: Smooth humans like the rat (Anmol)
+Decision: humans move from faceted low-poly to smooth rounded forms with smooth shading (same approach family as the SDF rat or high-segment lathed parts with smooth normals), still stylized. Budget per human rises from 8k to 25k triangles and stays at 3 draw calls; six humans on screen must keep 60 fps at DPR 2 medium. Props and background keep the low-poly rule. STYLE_BIBLE updated.
+Why: Anmol said the humans feel too low-poly and, since there are only a few on screen, they can look as nice as the rat.
