@@ -3782,6 +3782,178 @@
       "priority": 2,
       "batch": "B12 decals: Chapter 1",
       "created": "2026-10-07T12:44:33.334Z"
+    },
+    {
+      "id": "portrait_human_night_cook",
+      "kind": "portrait",
+      "intent": "Night cook, full-body character reference for the 3D builder and cutscene still",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a stocky middle-aged ramen night cook with a round belly and strong forearms, shirt sleeves rolled to the elbow, tired kind face with a heavy brow, broad nose, round cheekbones, a stubbled square jaw, small narrow eyes and a flat mouth, short cropped black hair under a thin white headband, long white apron hanging to mid shin with stained hem, a grey towel tucked at the waist, black trousers rolled once at the ankle, white rubber clogs with a toe vent, holding a wooden mop with a grey string head, muted palette of white, black and warm sodium orange, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_night_cook.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "ramen_kitchen",
+        "M02",
+        "M03",
+        "M10",
+        "human_lab"
+      ],
+      "priority": 1,
+      "batch": "B13 humans: character sheets (one chat)",
+      "created": "2026-10-07T16:51:06.386Z"
+    },
+    {
+      "id": "portrait_human_officer",
+      "kind": "portrait",
+      "intent": "Patrol officer, full-body character reference for the 3D builder and cutscene still",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, an upright patrol officer with broad shoulders and a straight back, strong brow, straight nose, high cheekbones, firm square jaw, alert dark eyes, thin serious mouth, navy uniform cap with a small plain badge, navy uniform jacket, navy #1E2A55 uniform trousers with a thin light stripe down the side, black belt, polished black shoes with a bright specular shine, hands relaxed at his sides, palette of navy, black and bone white, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_officer.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M04",
+        "M08",
+        "human_lab"
+      ],
+      "priority": 1,
+      "batch": "B13 humans: character sheets (one chat)",
+      "created": "2026-10-07T16:51:06.434Z"
+    },
+    {
+      "id": "portrait_human_mori",
+      "kind": "portrait",
+      "intent": "Inspector Mori, full-body character reference for the 3D builder and cutscene still",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Inspector Mori, a tall lean man in his 50s with a hunched noir posture and slightly forward head, tired deeply lined face, heavy drooping brow, long straight nose, sharp cheekbones, hollow cheeks, tight stubbled jaw, sad watchful eyes with dark bags, thin downturned mouth, grey streaked black hair, long grey brown coat to mid calf with the collar up, dark trousers, polished brown shoes, a flashlight in one hand casting a cold white beam, a small plain notebook in the other hand, palette of grey brown, cold white and deep blue-black, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_mori.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M09",
+        "M10",
+        "human_lab"
+      ],
+      "priority": 1,
+      "batch": "B13 humans: character sheets (one chat)",
+      "created": "2026-10-07T16:51:06.482Z"
+    },
+    {
+      "id": "portrait_human_sweeper",
+      "kind": "portrait",
+      "intent": "Street sweeper, full-body character reference for the 3D builder and cutscene still",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a bulky street sweeper in a loose yellow rain suit with hood down and trousers, wide shoulders, weathered round face with a thick brow, wide nose, heavy cheeks, short grey stubble, small squinting eyes and a relaxed mouth, short grey hair, green rubber boots, holding a coiled green hose, palette of rain yellow, rubber green and wet blue-black, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_sweeper.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "M05",
+        "human_lab"
+      ],
+      "priority": 1,
+      "batch": "B13 humans: character sheets (one chat)",
+      "created": "2026-10-07T16:51:06.529Z"
+    },
+    {
+      "id": "portrait_human_shopkeeper",
+      "kind": "portrait",
+      "intent": "Shopkeeper, full-body character reference for the 3D builder and cutscene still",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, an older shopkeeper, slightly stooped with rounded shoulders, thin lined face with a high forehead, bushy white eyebrows, prominent nose, sunken cheeks, narrow chin with a short white beard, kind tired eyes behind no glasses, small mouth, thin white hair, plain dark work shirt with sleeves pushed up, dark work trousers, wooden sandals over bare feet, holding a small ceramic cup in both hands, palette of indigo, wood brown and warm lantern light, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_shopkeeper.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M06",
+        "human_lab"
+      ],
+      "priority": 1,
+      "batch": "B13 humans: character sheets (one chat)",
+      "created": "2026-10-07T16:51:06.572Z"
+    },
+    {
+      "id": "portrait_human_jogger",
+      "kind": "portrait",
+      "intent": "Night jogger, full-body character reference for the 3D builder and cutscene still",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a slim athletic night jogger in mid stride pose, sharp focused face with arched brows, straight nose, defined cheekbones, narrow jaw, bright determined eyes, set mouth, dark hair tied back in a short ponytail, bright orange athletic top, black tights, white sneakers with reflective strips that catch the light, palette of orange, black and white, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_jogger.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M06",
+        "human_lab"
+      ],
+      "priority": 1,
+      "batch": "B13 humans: character sheets (one chat)",
+      "created": "2026-10-07T16:51:06.618Z"
     }
   ]
 }
