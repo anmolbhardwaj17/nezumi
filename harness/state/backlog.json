@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T20:00:31.945Z",
+  "updated": "2026-10-07T21:44:01.472Z",
   "phases": [
     {
       "id": "P0",
@@ -1449,7 +1449,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "From P2-002 verifier: the HUD world marker fades to 0 with no fallback when it overlaps a panel, so an off-screen objective near the top-left (objective panel) or bottom (subtitles, light chip) loses its direction hint. While building the detection eyes HUD, make edge markers slide along the screen border to the nearest free spot (or show the arrow only) instead of vanishing, with a vitest.",
@@ -1458,7 +1458,10 @@
         "attempt 1 failed: stealth_lab_alert flaky under verify.mjs: 5 of 32 idle runs failed: 'barks missing: CH1_bark_night_cook_suspicious' (x2), 'the cook never reached alert (state investigate, meter 0.979/0.985)' for 60 s with the rat sprinting at 1.7 m, and 'the eye at alert is wrong: kind investigating fill 0.99' (HUD one frame behind live state). Load sensitive (6 of 12 failed when overlapping other runs). Likely: meter plateau just under 1 when the cook turns (ESCALATION 0.6 near the top plus decay), suspicious bark dropped by DialogueQueue.bark() when the stage is busy (src/narrative/queue.ts:40), HUD eyes race in the script. Everything else met."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-07T19:03:06.706Z"
+      "started": "2026-10-07T19:03:06.706Z",
+      "done": "2026-10-07T20:22:11.152Z",
+      "summary": "Alert chase on the navmesh calling nearby AIs, telegraphed stomp (0.6 s, foot shadow, 0.18 m) and grab, caught = fail with fast checkpoint restart, humans blocked by squeeze gaps and low furniture, search then return, arrival search of noise points, HUD detection eyes with colourblind set, barks with newest-wins queue, edge markers slide along the border, knock radius about 6 m. Verifier: 10/10 alert, escape and eyes runs, lure 5/5, M01 OK, distraction still usable with sneaking.",
+      "commit": "46b26ce"
     },
     {
       "id": "P2-013",
@@ -2085,14 +2088,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "skipped",
+      "attempts": 1,
       "notes": [
         "Anmol (2026-10-07): 'humans dont look nice, feels rounded and all, no features, we can do something about it'. Priority: do this right after P2-012/P2-038 (orchestrator starts it next). Go beyond smooth: real features and character. Faces with structure (brow ridge, nose, cheekbones, jaw, ears, eyes with lids and a dark iris, mouth; age lines for Mori), distinct silhouettes per archetype (cook stocky with a belly and rolled sleeves, officer upright and broad shouldered, Mori tall and lean with a hunched noir posture, sweeper bulky in rain gear, shopkeeper older and slightly stooped, jogger slim and athletic), clothing details (collars, buttons, pockets, belts, seams, apron ties, rolled cuffs, reflective strips, boot treads, shoe laces and soles), hands with fingers, hair and hat shapes with volume. Use normal-map style detail baked or procedural (vertex colour darkening in creases, a cloth weave noise) so it reads at game distance. Stylized like the smooth rat, not realistic. Compare against the rat_lineup for a consistent look. If useful, ask the art director to register reference concept images (front and side turnaround per archetype) for Anmol; do not wait for them.",
         "Reference art requested: portrait_human_{night_cook,officer,mori,sweeper,shopkeeper,jogger} (batch B13, full body three-quarter). If any are delivered (public/assets/portraits), match the 3D humans to them; if not, follow the look sheet.",
-        "Anmol delivered all six human character sheets (portrait_human_*), approved. Match the 3D humans to them. Follow the look sheet where they differ: cook apron hem to mid shin (sheet art ends near the knee), Mori coat hem to mid calf (art ends just below the knee)."
+        "Anmol delivered all six human character sheets (portrait_human_*), approved. Match the 3D humans to them. Follow the look sheet where they differ: cook apron hem to mid shin (sheet art ends near the knee), Mori coat hem to mid calf (art ends just below the knee).",
+        "attempt 1 failed: Verifier: much better clothing identity and rat-height lineup, budgets and tests OK, but up close still stiff symmetric A-pose mannequins next to Anmol's portraits (egg heads with painted eyes, blob nose, bubble mouth, same tube body per variant). Glitches: Mori's tie or cord over his mouth, the sweeper's zipper through his face, the officer's floating shoulder boards, spikes on the cook's hair. Procedural loft bodies have hit their limit for faces.",
+        "skipped: Superseded: P2-041 (interim fixes to this procedural version: glitches, per-character poses) and P2-042 (rigged GLB character models from Anmol's portraits, procedural humans as fallback). The P2-037 working-tree changes are P2-041's starting point."
       ],
-      "created": "2026-10-07T16:16:41.430Z"
+      "created": "2026-10-07T16:16:41.430Z",
+      "started": "2026-10-07T20:22:17.827Z"
     },
     {
       "id": "P2-038",
@@ -2108,11 +2114,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T16:16:41.474Z",
-      "started": "2026-10-07T16:16:48.651Z"
+      "started": "2026-10-07T16:16:48.651Z",
+      "done": "2026-10-07T20:22:11.216Z",
+      "summary": "ImpactTracker measures vertical and horizontal speed lost separately against the fastest of the last 3 steps, so a can landing with sideways speed knocks; retry loop removed. Verifier: lure 12/12 then 5/5, nudge tests pass.",
+      "commit": "46b26ce"
     },
     {
       "id": "P2-039",
@@ -2153,6 +2162,48 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-07T20:00:31.944Z"
+    },
+    {
+      "id": "P2-041",
+      "phase": "P2",
+      "title": "Interim human fixes: glitches and per-character poses",
+      "desc": "Continue from the uncommitted P2-037 work in the tree (verifier: identity matches the portraits and the rat-height lineup reads well, but glitches and stiff A-poses). Fix: Mori's dark tie or cord hanging over his mouth and chin (human_char_mori.png); the sweeper's zipper line running through his face (vs_face_sweeper.png); the officer's shoulder boards floating off the shoulders (human_bust_officer.png); spikes on the cook's hair (vs_face_night_cook.png). Add per-archetype idle pose offsets from the portraits: cook leaning on the mop, sweeper hands on the hose, shopkeeper holding the cup at the chest, Mori hunched with flashlight and notebook, officer upright with arms in, jogger mid stride idle; arms in from the A-pose; distinct silhouettes (cook stocky with belly, sweeper bulky, Mori tall and lean, shopkeeper stooped). Clean up the face geometry (nose blended into the face, no pasted lip bubble). This is the fallback until the GLB pipeline (P2-042) gets real models; it does not need to reach portrait quality.",
+      "accept": [
+        "the four glitches are gone in close-ups (verifier reads human_char_mori, vs_face_sweeper, human_bust_officer, vs_face_night_cook)",
+        "each variant's idle pose and silhouette echoes its portrait in vs_char.png, no shared symmetric A-pose",
+        "rat-height lineup still readable; budgets 3 calls and 25k tris; human_lab_dpr2 60 fps",
+        "tests, verify --quick, M01 and stealth scenarios pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "feature",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-07T21:44:01.394Z",
+      "started": "2026-10-07T21:44:01.472Z"
+    },
+    {
+      "id": "P2-042",
+      "phase": "P2",
+      "title": "Rigged GLB character pipeline for humans (Anmol's models, procedural fallback)",
+      "desc": "Let the game load real rigged character models that Anmol makes from his approved portraits (portrait_human_*): image-to-3D (Meshy, Tripo, Rodin or Hunyuan3D) to a textured mesh, auto-rig (Mixamo or the tool's own rigger), export .glb. (1) assets.mjs: new kind 'model' (ids model_human_<archetype>, target: .glb, at most 25k triangles and 3 materials after ingest, humanoid skeleton). Dashboard upload accepts .glb. ingest.mjs validates the file (glTF parses, has a skinned mesh and a humanoid skeleton with recognisable Mixamo or standard bone names), optionally decimates or warns over budget, writes public/assets/models/<id>.glb and the manifest entry. (2) src/actors/human: when the manifest has model_human_<archetype>, load the GLB (GLTFLoader, shared cache), scale to the archetype height (1.70 m, Mori 1.78 m), retarget our procedural skeleton's animation (gait, idle, stomp, poses) onto the model's bones with a bone name map (Mixamo names plus common alternatives), attach hand sockets for held items to the matching hand bones, keep foot plants and step noise from our gait. If no model, or loading fails, use the procedural human (no errors, no network 404). (3) Test the whole path without Anmol: export one procedural human to a rigged GLB with GLTFExporter in a script, ingest it as model_human_officer in a scratch copy or a test fixture, and prove it loads, walks, stomps and holds items. (4) Register the six model requests with assets.mjs, each with step by step instructions Anmol can follow (which tool, use the matching portrait as the input image, T-pose or A-pose, auto-rig with Mixamo, download as glb with skin, keep under 25k triangles) and the portrait id to use, batch B14.",
+      "accept": [
+        "assets.mjs and ingest.mjs accept and validate a .glb model; the dashboard upload accepts .glb",
+        "a GLB exported from a procedural human loads through the manifest, walks, stomps and holds its item in human_lab (shots read); removing it falls back to procedural with no console errors",
+        "a malformed or unrigged .glb is rejected by ingest with a clear message",
+        "six model_human_* requests registered with clear step-by-step instructions in plain English",
+        "tests, verify --quick, M01 and stealth scenarios pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-07T21:44:01.435Z"
     }
   ]
 }

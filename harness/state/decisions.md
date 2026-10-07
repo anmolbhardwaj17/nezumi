@@ -279,3 +279,14 @@ Why: the human skeleton and the height based skin weights (blends around knee, h
 - The "cook stuck at 0.98" flake was not an AI plateau: LAB's `reach_lamp` objective (pool_a, radius 0.25) completed the mission when the pacing rat touched it, and the results screen paused the game. LAB now ends at `far_corner` (`reach_corner`). The meter has no plateau (a visible rat never lowers it, vitest with a gaze that looks away every 1.5 to 4 s still reaches alert).
 - Barks: a state change cuts the guard's earlier bark and replaces a waiting one; story lines are never cut and drop the barks. Chosen over a priority queue because a guard's newest state is always the one worth saying.
 - Knock noise radius raised (base 2.0, 2.6 per m/s) so a can falling on the tray is heard across the 6 m lab; the 0.7 m/s impact threshold keeps gentle nudges silent.
+
+## 2026-10-08 P2-037 human characters
+- Humans are built from a sculpted shared body (`body.ts`) plus per variant dressing (`outfits.ts`), not from capsules. Faces are painted in the fragment shader from the rest pose position (no UVs, no textures, zero triangles, sharp at any distance); only the big forms (brow, nose, lips, chin, ears) are geometry.
+- Follow Anmol's six character sheets; where they differ from the look sheet the look sheet wins (cook apron mid shin, Mori coat mid calf). Mori has no fedora and the sweeper no rain hat (the sheets show hair and a hood), recorded in STYLE_BIBLE. Shopkeeper is barefoot on geta, jogger has no headband (the reflective strips stay on legs, shoes and shirt hem).
+- Both human materials are double sided: open cloth arcs are seen from inside from rat height. Cost is small at 20k triangles (human_lab_dpr2 still 60 fps).
+- Heads are scaled 1.16 to 1.2 at `finish` time (about the head centre, top height kept), so one head model serves all and every hat or hair fits. Posture (stoop, head pitch) is also applied at `finish` (Mori hunched over his notebook, the shopkeeper stooped).
+
+
+## 2026-10-08: Humans move to rigged GLB models made from Anmol portraits
+Decision: procedural humans hit their quality limit (P2-037 FAIL: stiff mannequins, crude faces). P2-041 fixes glitches and adds per-character poses as the fallback. P2-042 adds a GLB character pipeline: Anmol turns each approved portrait_human_* into a rigged .glb with an image-to-3D tool and Mixamo and uploads it; the game retargets our animations onto it and falls back to procedural humans when no model exists.
+Why: the verifier and the orchestrator both judged that code-built faces and bodies cannot reach the portrait quality Anmol asked for; real models made from his own portraits can, without blocking the build.
