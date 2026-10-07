@@ -171,6 +171,21 @@
       ],
       "priority": 3,
       "created": "2026-10-06T11:00:00.000Z"
+    },
+    {
+      "id": "mus_sakazuki",
+      "desc": "Sakazuki ceremony theme, end of Chapter 1",
+      "prompt": "solemn Japanese ceremonial theme, slow shakuhachi flute melody over low taiko hits and a soft shamisen, sparse and tense, dignity with a hint of warmth, rain ambience at the very back, instrumental, no vocals, 90 seconds, one-shot with a calm ending",
+      "duration_s": 90,
+      "loop": false,
+      "mood": "solemn",
+      "used_by": [
+        "M10",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.955Z",
+      "promptAt": "2026-10-07T12:44:40.243Z"
     }
   ]
 }

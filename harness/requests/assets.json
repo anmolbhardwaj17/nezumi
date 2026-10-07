@@ -3322,6 +3322,465 @@
         "fit": "ok",
         "fitNote": "Art bench floor, wall and sushi rolling mat prop, night and day: no visible repeat, reads as a pale slatted mat at 24 cm. Painted slats are about 4 mm at tile 0.12 m while the modelled makisu slats are 10 mm; builder task aligns the tile."
       }
+    },
+    {
+      "id": "icon_cheese_rind",
+      "kind": "icon",
+      "intent": "a dried hard rind of yellow cheese",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a dried hard rind of yellow cheese, a curved wedge crust with a dark waxy edge, cracked and slightly chewed corner, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cheese_rind.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M03",
+        "M05"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.666Z"
+    },
+    {
+      "id": "icon_scallion_end",
+      "kind": "icon",
+      "intent": "a cut end of green scallion with pale white root base and a few thin roots",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a cut end of green scallion with pale white root base and a few thin roots, one frayed green leaf tip, slightly wilted, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_scallion_end.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.709Z"
+    },
+    {
+      "id": "icon_menma",
+      "kind": "icon",
+      "intent": "three strips of fermented bamboo shoot (menma)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, three strips of fermented bamboo shoot (menma), pale amber with fine vertical fibers, glossy with soy glaze, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_menma.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.752Z"
+    },
+    {
+      "id": "icon_sesame_seed",
+      "kind": "icon",
+      "intent": "a small pinch pile of toasted sesame seeds",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small pinch pile of toasted sesame seeds, cream and tan, a few seeds scattered beside it, oversized for readability, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_sesame_seed.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.794Z"
+    },
+    {
+      "id": "icon_soy_drop",
+      "kind": "icon",
+      "intent": "one large glossy drop of dark soy sauce with a tiny splash crown",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, one large glossy drop of dark soy sauce with a tiny splash crown, near black brown with an orange highlight, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_soy_drop.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M08",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.846Z"
+    },
+    {
+      "id": "icon_rice_clump",
+      "kind": "icon",
+      "intent": "a small sticky clump of steamed white rice with a few loose grains",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small sticky clump of steamed white rice with a few loose grains, rounded and slightly squeezed, a hint of steam, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_rice_clump.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M08",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.897Z"
+    },
+    {
+      "id": "icon_sake_drop",
+      "kind": "icon",
+      "intent": "one large clear drop of sake with a pale cyan tint and a bone white highlight",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, one large clear drop of sake with a pale cyan tint and a bone white highlight, tiny ripple ring under it, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_sake_drop.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M10",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.939Z"
+    },
+    {
+      "id": "icon_salt_pinch",
+      "kind": "icon",
+      "intent": "a small cone-shaped pinch pile of coarse white salt crystals",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small cone-shaped pinch pile of coarse white salt crystals, a few grains scattered, faint cyan shading in the shadow side, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_salt_pinch.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:32.982Z"
+    },
+    {
+      "id": "icon_chashu_end",
+      "kind": "icon",
+      "intent": "a rounded end slice of braised chashu pork with a pink center",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a rounded end slice of braised chashu pork with a pink center, brown glazed rim and a thin white fat band, a trace of string mark, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_chashu_end.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M08",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:33.026Z"
+    },
+    {
+      "id": "icon_noodle_clump",
+      "kind": "icon",
+      "intent": "a small tangled nest of wavy yellow ramen noodles",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small tangled nest of wavy yellow ramen noodles, a couple of loose strands curling out, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_noodle_clump.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:33.066Z"
+    },
+    {
+      "id": "icon_candle_stub",
+      "kind": "icon",
+      "intent": "a short stub of white wax candle with melted drips down the side",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a short stub of white wax candle with melted drips down the side, a blackened wick and a small sodium orange flame, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_candle_stub.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M10",
+        "shotengai"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:33.104Z"
+    },
+    {
+      "id": "icon_coin_bag",
+      "kind": "icon",
+      "intent": "a small drawstring cloth pouch",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small drawstring cloth pouch, faded indigo cotton with patches, tied at the neck with rough cord, a few round coins peeking from the top, bulging and heavy, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_coin_bag.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M06",
+        "shotengai"
+      ],
+      "priority": 1,
+      "batch": "B8 icons: Chapter 1 ingredients",
+      "created": "2026-10-07T12:44:33.143Z"
+    },
+    {
+      "id": "decal_broth_spill",
+      "kind": "decal",
+      "intent": "a spilled pool of pork broth on a floor",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a spilled pool of pork broth on a floor, irregular puddle edge with a glossy sheen, milky brown with a few floating oil beads and a tiny scallion ring, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_broth_spill.webp"
+      },
+      "placeholder": {
+        "color": "#3a4252",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B9 decals: Chapter 1",
+      "created": "2026-10-07T12:44:33.184Z"
+    },
+    {
+      "id": "decal_mop_streaks",
+      "kind": "decal",
+      "intent": "wide curved wet mop streaks on a floor",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, wide curved wet mop streaks on a floor, overlapping grey-blue damp arcs with thin string-head lines and a few drips at the edges, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_mop_streaks.webp"
+      },
+      "placeholder": {
+        "color": "#3a4252",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B9 decals: Chapter 1",
+      "created": "2026-10-07T12:44:33.222Z"
+    },
+    {
+      "id": "decal_clog_prints",
+      "kind": "decal",
+      "intent": "a trail of four rubber clog sole prints",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a trail of four rubber clog sole prints, wet and slightly smeared, each with a ribbed tread and a round toe vent mark, about 27 cm long each, in dark grey damp tone, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_clog_prints.webp"
+      },
+      "placeholder": {
+        "color": "#3a4252",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M07",
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "batch": "B9 decals: Chapter 1",
+      "created": "2026-10-07T12:44:33.260Z"
+    },
+    {
+      "id": "decal_torn_flyer",
+      "kind": "decal",
+      "intent": "a torn paper flyer lying flat on a wet floor",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a torn paper flyer lying flat on a wet floor, ragged torn edges, curled corner, faded red and cream with abstract colored blocks only and blank areas, no writing on any surface, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_torn_flyer.webp"
+      },
+      "placeholder": {
+        "color": "#3a4252",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M04",
+        "shotengai"
+      ],
+      "priority": 2,
+      "batch": "B9 decals: Chapter 1",
+      "created": "2026-10-07T12:44:33.300Z"
+    },
+    {
+      "id": "decal_chewed_wrapper",
+      "kind": "decal",
+      "intent": "a crumpled snack wrapper chewed at one corner with small tooth marks",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a crumpled snack wrapper chewed at one corner with small tooth marks, foil silver inside, red and cream outside with abstract shapes only, no writing on any surface, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_chewed_wrapper.webp"
+      },
+      "placeholder": {
+        "color": "#3a4252",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M05",
+        "back_alley"
+      ],
+      "priority": 2,
+      "batch": "B9 decals: Chapter 1",
+      "created": "2026-10-07T12:44:33.334Z"
     }
   ]
 }

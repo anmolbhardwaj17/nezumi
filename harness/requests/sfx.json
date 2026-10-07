@@ -968,6 +968,230 @@
       ],
       "priority": 2,
       "created": "2026-10-07T06:35:19.144Z"
+    },
+    {
+      "id": "sfx_mop_slosh",
+      "desc": "a wet string mop dragged across a tiled floor",
+      "prompt": "a wet string mop dragged across a tiled floor, soft sloshing and a faint squeak, a bucket handle clinks once, close, dry",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M02",
+        "M07"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.368Z"
+    },
+    {
+      "id": "sfx_hose_spray_loop",
+      "desc": "a street hose spraying water on wet concrete",
+      "prompt": "a street hose spraying water on wet concrete, steady hiss with splashing and gurgling run-off, medium distance, outdoor, light reverb, seamless loop",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M05",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.405Z"
+    },
+    {
+      "id": "sfx_sweeper_machine_loop",
+      "desc": "a small street sweeping machine idling and rolling",
+      "prompt": "a small street sweeping machine idling and rolling, low motor hum with rotating bristle brushes scraping on tile, medium distance, echo under a glass roof, seamless loop",
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M06",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.442Z"
+    },
+    {
+      "id": "sfx_shutter_roll_up",
+      "desc": "a metal shop shutter rolling up",
+      "prompt": "a metal shop shutter rolling up, rattling slats and a rising scrape ending with a hard clack at the top, medium distance, reverberant arcade, one-shot",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M04",
+        "shotengai"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.484Z"
+    },
+    {
+      "id": "sfx_bicycle_bell",
+      "desc": "a single bright bicycle bell ring",
+      "prompt": "a single bright bicycle bell ring, two quick dings, clear metal, medium distance, light outdoor reverb, one-shot",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M06",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.522Z"
+    },
+    {
+      "id": "sfx_flashlight_sweep",
+      "desc": "a flashlight click on",
+      "prompt": "a flashlight click on, then a slow handheld sweep with soft fabric coat movement and a faint plastic creak, close, dry, one-shot",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M09",
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.559Z"
+    },
+    {
+      "id": "sfx_jar_wobble",
+      "desc": "a glass jar wobbling on a wooden shelf",
+      "prompt": "a glass jar wobbling on a wooden shelf, rocking clinks and rattling lid, ending with a quick settle, close, dry, one-shot",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M03",
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.594Z"
+    },
+    {
+      "id": "sfx_cage_trap_slam",
+      "desc": "a wire cage trap door slamming shut",
+      "prompt": "a wire cage trap door slamming shut, a spring snap then a metal rattle and a short vibration, close, dry, one-shot",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.632Z"
+    },
+    {
+      "id": "sfx_coin_bag_drag",
+      "desc": "a cloth bag of coins dragged along wet tile",
+      "prompt": "a cloth bag of coins dragged along wet tile, jingling with a soft fabric scrape, close, dry, short loop",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M06",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.665Z"
+    },
+    {
+      "id": "sfx_sake_pour",
+      "desc": "sake poured from a small ceramic bottle into a cup",
+      "prompt": "sake poured from a small ceramic bottle into a cup, gentle liquid glug, a clink of ceramic, close, quiet room, dry, one-shot",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M10",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.703Z"
+    },
+    {
+      "id": "sfx_cat_purr_asleep",
+      "desc": "a large cat purring softly while asleep",
+      "prompt": "a large cat purring softly while asleep, slow deep rumble with slow breathing, close, dry, seamless loop",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M08",
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.739Z"
+    },
+    {
+      "id": "sfx_cat_wake_chirp",
+      "desc": "a cat waking with a short sleepy chirp and a small yawn trill",
+      "prompt": "a cat waking with a short sleepy chirp and a small yawn trill, then a sniff, close, dry, one-shot",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M08",
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.777Z"
+    },
+    {
+      "id": "sfx_boot_step_rubber",
+      "desc": "heavy rubber boot footsteps on wet concrete",
+      "prompt": "heavy rubber boot footsteps on wet concrete, slow splashy steps with a squelch, medium distance, outdoor, light reverb, one-shot",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M05",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.811Z"
+    },
+    {
+      "id": "sfx_sneaker_step_jog",
+      "desc": "fast jogger sneaker footsteps on wet tile",
+      "prompt": "fast jogger sneaker footsteps on wet tile, rhythmic squeaky rubber slaps, medium distance, echo under a glass roof, short loop",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M06",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T12:44:33.847Z"
+    },
+    {
+      "id": "sfx_cook_beat_tick",
+      "desc": "a single soft wooden tick like a kitchen timer metronome",
+      "prompt": "a single soft wooden tick like a kitchen timer metronome, crisp and short, close, dry, one-shot",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.882Z"
+    },
+    {
+      "id": "sfx_grade_stinger",
+      "desc": "a short rising reward stinger",
+      "prompt": "a short rising reward stinger, a bright koto pluck run with a soft chime ending, clean, dry, one-shot",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M02",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-10-07T12:44:33.918Z"
     }
   ]
 }
