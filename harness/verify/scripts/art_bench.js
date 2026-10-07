@@ -15,11 +15,13 @@ try {
   // Group by look so the weather and time change as rarely as possible.
   jobs.sort((a, b) => LOOK_ORDER.indexOf(a.look) - LOOK_ORDER.indexOf(b.look));
   const shot = {};
+  const byId = {}; // id -> the exact shot names its views produce, so verify.mjs can check id plus view, not a name prefix
   for (const j of jobs) {
     const r = await D.region('artBench', { id: j.id, view: j.view, look: j.look });
     if (!r || !r.ok) return { ok: false, reason: `artBench ${j.id} ${j.view}: ${r && r.error}`, log };
     await window.__shot(r.shot);
     shot[j.id] = (shot[j.id] || 0) + 1;
+    (byId[j.id] = byId[j.id] || []).push(r.shot);
   }
   if (!filter) {
     for (const o of plan.overview) {
@@ -33,7 +35,7 @@ try {
   for (const j of jobs) byKind[j.kind] = (byKind[j.kind] || 0) + 1;
   log.push(`art bench: ${jobs.length} shots for ${Object.keys(shot).length} of ${items.length} delivered ids in ${Math.round((performance.now() - t0) / 1000)} s`, `by kind: ${JSON.stringify(byKind)}`);
   if (missing.length) return { ok: false, reason: `no shot for: ${missing.join(', ')}`, log };
-  return { ok: true, log };
+  return { ok: true, log, byId };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };
 }

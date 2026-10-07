@@ -68,9 +68,9 @@ try {
   const base = await cycle();
   let last = base;
   for (let i = 0; i < 4; i++) last = await cycle();
-  log.push(`leak baseline textures=${base.textures} registry=${base.registryTextures} colliders=${base.colliders} worlds=${base.physicsWorlds} geometries=${base.geometries}; after 4 more cycles textures=${last.textures} registry=${last.registryTextures} colliders=${last.colliders} worlds=${last.physicsWorlds} geometries=${last.geometries}`);
-  for (const k of ['textures', 'registryTextures', 'colliders', 'physicsWorlds']) need(last[k] === base[k], `leak: ${k} ${base[k]} -> ${last[k]}`);
-  need(Math.abs(last.geometries - base.geometries) <= 8, `leak: geometries ${base.geometries} -> ${last.geometries}`);
+  log.push(`leak baseline textures=${base.textures} registry=${base.registryTextures} colliders=${base.colliders} worlds=${base.physicsWorlds} live geometries=${base.liveGeometries}; after 4 more cycles textures=${last.textures} registry=${last.registryTextures} colliders=${last.colliders} worlds=${last.physicsWorlds} live geometries=${last.liveGeometries}`);
+  for (const k of ['liveGeometries', 'textures', 'registryTextures', 'colliders', 'physicsWorlds']) need(last[k] === base[k], `leak: ${k} ${base[k]} -> ${last[k]}`);
+  need(base.liveGeometries > 0, 'geometry registry is off (liveGeometries < 1), the leak check would be blind');
   need(last.regions.length === 1, `leak: resident regions ${last.regions.join(',')}`);
   // End on the gallery overview so the perf probe verify --all runs after this script measures the gallery itself.
   await D.loadRegion('prefab_gallery', variant);

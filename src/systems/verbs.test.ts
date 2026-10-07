@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, toLocal, type Climbable } from './climb';
 import { findGnawable, GNAW, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from './gnaw';
 import { findSqueeze, SQUEEZE, squeezePoint, stepSqueeze, type SqueezeGap } from './squeeze';
-import { pickFocus, type Interactable } from './interact';
+import { INTERACT, pickFocus, type Interactable } from './interact';
 
 const cloth: Climbable = { id: 'c', kind: 'cloth', base: [0, 0, 5], normal: [0, -1], halfWidth: 0.06, height: 0.6 };
 
@@ -129,6 +129,20 @@ describe('interact focus', () => {
   it('a full mouth skips pickups and prefers a delivery spot', () => {
     expect(pickFocus([pickup], [0, 0, 1], [0, 1], true)).toBeNull();
     expect(pickFocus([lever, drop], [0, 0, 1.02], [0, 1], true)?.id).toBe('out');
+  });
+
+  it('within 6 cm the facing test is skipped, beyond it a rat facing away loses the focus', () => {
+    // Facing +z, the lever is directly behind (-z) at the given distance.
+    const behind = (d: number): Interactable => ({ ...lever, pos: [0, 0, -d] });
+    expect(INTERACT.alwaysReach).toBe(0.06);
+    expect(pickFocus([behind(0.05)], [0, 0, 0], [0, 1], false)?.id).toBe('lever');
+    expect(pickFocus([behind(0.059)], [0, 0, 0], [0, 1], false)?.id).toBe('lever');
+    expect(pickFocus([behind(0)], [0, 0, 0], [0, 1], false)?.id).toBe('lever'); // exactly on the spot: no divide by zero
+    expect(pickFocus([behind(0.061)], [0, 0, 0], [0, 1], false)).toBeNull();
+    expect(pickFocus([behind(0.3)], [0, 0, 0], [0, 1], false)).toBeNull();
+    // The exemption only skips facing: reach and height still apply.
+    expect(pickFocus([{ ...behind(0.05), radius: 0.04 }], [0, 0, 0], [0, 1], false)).toBeNull();
+    expect(pickFocus([{ ...behind(0.05), pos: [0, 0.5, -0.05] }], [0, 0, 0], [0, 1], false)).toBeNull();
   });
 
   it('disabled interactables are ignored', () => {

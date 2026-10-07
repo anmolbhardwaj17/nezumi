@@ -1,3 +1,4 @@
+import './debug/installRegistry';
 import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';

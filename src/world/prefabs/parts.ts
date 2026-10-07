@@ -34,7 +34,7 @@ export function xfMatrix(xf: Xf | undefined, out = new THREE.Matrix4()): THREE.M
   return out.compose(tmpP, tmpQ, tmpS);
 }
 
-/** Unique vertex positions of a geometry as a flat list (for a convex hull collider). */
+/** Unique vertex positions of a geometry as a flat list (for a convex hull collider). Consumes `geo`: it is disposed. */
 export function pointsOf(geo: THREE.BufferGeometry, xf?: Xf): number[] {
   const g = geo.clone();
   g.applyMatrix4(xfMatrix(xf));
@@ -49,6 +49,7 @@ export function pointsOf(geo: THREE.BufferGeometry, xf?: Xf): number[] {
     out.push(x, y, z);
   }
   g.dispose();
+  geo.dispose();
   return out;
 }
 
@@ -119,6 +120,7 @@ export function flipped(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 /** Faceted look for crumpled things (paper, bags): one normal per triangle. */
 export function flat(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose(); // the indexed original is a temporary once the flat copy exists
   g.deleteAttribute('normal');
   g.computeVertexNormals();
   return g;

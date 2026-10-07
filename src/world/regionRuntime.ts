@@ -1,3 +1,4 @@
+import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import type { CameraShot } from '../actors/player/cameraRig';
@@ -175,6 +176,7 @@ export class RegionRuntime {
     this.render.variant = variant;
     this.render.setScene(scene, camera, { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true });
     this.onWorld(world, id);
+    this.render.warm();
     this.game.bus.emit('region:loaded', { id });
   }
 
@@ -323,6 +325,8 @@ export class RegionRuntime {
     const info = this.render.renderer.info;
     return {
       geometries: info.memory.geometries,
+      // Created and not disposed BufferGeometry (debug registry, -1 when off): exact, unlike the drawn-only renderer count.
+      liveGeometries: liveGeometryCount(),
       textures: info.memory.textures,
       programs: info.programs?.length ?? 0,
       colliders: this.physics?.colliderCount() ?? 0,
@@ -341,6 +345,16 @@ export class RegionRuntime {
     }
     const a = (args ?? {}) as Record<string, unknown>;
     if (cmd === 'memory') return this.memory();
+    // Negative control for the leak checks: dispose becomes a no-op while on (debug only, off by default).
+    if (cmd === 'geometrySummary') return liveGeometrySummary();
+    if (cmd === 'captureStacks') {
+      setCaptureStacks(a['on'] === true);
+      return null;
+    }
+    if (cmd === 'suppressDispose') {
+      setSuppressDispose(a['on'] === true);
+      return { suppressDispose: a['on'] === true };
+    }
     if (cmd === 'travel') return this.travel(String(a['via'] ?? ''));
     if (cmd === 'links') return this.manager.links();
     if (cmd === 'preload') return this.manager.preload(String(a['id']), this.manager.variantFor(String(a['id']), this.lastVariant ?? this.render.variant)).then(() => this.manager.resident());

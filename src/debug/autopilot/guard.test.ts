@@ -19,7 +19,42 @@ function files(dir: string): string[] {
   return out;
 }
 
-const strip = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+/**
+ * Removes comments but keeps string contents, so a `//` inside a string (a URL, "//") cannot hide the rest of the line
+ * and a forbidden word inside a string is still seen. Handles '...', "..." and `...` with escapes (template `${}` bodies
+ * are kept as text, which is the safe direction for a guard).
+ */
+export function strip(src: string): string {
+  let out = '';
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i] as string;
+    const n = src[i + 1];
+    if (c === '/' && n === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+    } else if (c === '/' && n === '*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end < 0 ? src.length : end + 2;
+    } else if (c === "'" || c === '"' || c === '`') {
+      out += c;
+      i++;
+      while (i < src.length && src[i] !== c) {
+        if (src[i] === '\\') {
+          out += src[i] as string;
+          i++;
+        }
+        if (i < src.length) out += src[i] as string;
+        i++;
+      }
+      if (i < src.length) out += c;
+      i++;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
 
 const FORBIDDEN: Array<[RegExp, string]> = [
   [/respawn/i, 'debug.respawn puts the player on an anchor'],
@@ -32,7 +67,12 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   [/forceComplete|skipDialogue/, 'skipping objectives or dialogue'],
   [/loadRegion|\.travel\b|regions\.|world\./, 'loading or traveling regions directly'],
   [/\bsetTime\b|setWeather/, 'changing the environment'],
+  // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
+  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw)['"`]\s*[,)]|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw)'],
 ];
+
+/** The one place that forwards a variable command: it checks the whitelist itself (asserted below). */
+const REGION_FORWARDER = join('debug', 'autopilot', 'index.ts');
 
 export const BAD_SNIPPETS = [
   "d.respawn('start')",
@@ -41,12 +81,24 @@ export const BAD_SNIPPETS = [
   "mesh.position.set(1, 2, 3)",
   "d.mission('complete')",
   "region.travel('x')",
+  // A '//' inside a string must not hide what follows it on the same line.
+  "const u = 'http://x'; d.respawn('start')",
+  'const u = "//"; d.respawn("start")',
+  'const u = `//${1}`; d.respawn(`start`)',
+  // Region command names built from pieces or variables.
+  "D.region('camera' + 'Place', {})",
+  "D.region(`camera${'Place'}`, {})",
+  "D.region(['camera', 'Place'].join(''), {})",
+  "D.region(cmdName, {})",
 ];
 
 describe('autopilot anti-cheat guard', () => {
   it('catches the things it is meant to forbid', () => {
     for (const bad of BAD_SNIPPETS) expect(FORBIDDEN.some(([re]) => re.test(strip(bad))), bad).toBe(true);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.input('move', [0, 1]); // respawn is forbidden")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("/* respawn */ d.input('move', [0, 1]) // teleport")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('cameraYaw'); d.region('anchorPos', { name }); w.region()")))).toBe(false);
+    expect(strip("const a = 'x//y'; // gone")).toBe("const a = 'x//y'; ");
   });
   const list = DIRS.flatMap(files);
   it('finds the autopilot and solution sources', () => {
@@ -56,7 +108,7 @@ describe('autopilot anti-cheat guard', () => {
   for (const file of list) {
     it(`${file.slice(ROOT.length + 1)} has no teleports, respawns or state writes`, () => {
       const src = strip(readFileSync(file, 'utf8'));
-      const hits = FORBIDDEN.filter(([re]) => re.test(src)).map(([, why]) => why);
+      const hits = FORBIDDEN.filter(([re, why]) => !(file.endsWith(REGION_FORWARDER) && why.startsWith('region command')) && re.test(src)).map(([, why]) => why);
       expect(hits).toEqual([]);
     });
   }

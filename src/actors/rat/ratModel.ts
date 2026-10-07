@@ -85,6 +85,7 @@ class PartBuilder {
   /** `geo` is already in model space. Becomes flat shaded, vertex colored and skinned. */
   add(geo: THREE.BufferGeometry, skin: SkinFn, color: ColorFn): void {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    geo.dispose(); // the caller's temporary: only the converted copy is kept
     if (this.dy !== 0) g.translate(0, this.dy, 0);
     g.deleteAttribute('uv');
     g.computeVertexNormals();

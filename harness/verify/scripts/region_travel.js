@@ -15,7 +15,7 @@ const mem = async () => {
   await frames(4);
   return D.region('memory');
 };
-const KEYS = ['geometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
+const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
 
 await D.loadRegion('test_room', { time: 'night', weather: 'clear' });
 await frames(5);
@@ -65,6 +65,7 @@ for (let i = 0; i < 2; i++) {
   await D.region('travel', { via: 'door_room' });
 }
 const base = await mem();
+if (base.liveGeometries < 1) return fail('geometry registry is off (liveGeometries < 1), the leak check would be blind');
 log.push(`baseline ${KEYS.map((k) => `${k}=${base[k]}`).join(' ')}`);
 for (let i = 1; i <= 10; i++) {
   if (i % 2 === 0) await D.region('preload', { id: 'test_course' });

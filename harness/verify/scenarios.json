@@ -390,12 +390,14 @@
      "wait": 300
     },
     {
-     "input": "move",
-     "value": [
-      0,
-      1
-     ],
-     "ms": 2500
+     "call": "input",
+     "args": [
+      "move",
+      [
+       0,
+       1
+      ]
+     ]
     },
     {
      "waitFor": "(() => { const p = window.__nezumi.debug.state().player.pos; return p[0] > 0.3 && p[1] > 0.012 && p[1] < 0.02; })()",
@@ -403,6 +405,16 @@
     },
     {
      "shot": "test_room_walk_step"
+    },
+    {
+     "call": "input",
+     "args": [
+      "move",
+      [
+       0,
+       0
+      ]
+     ]
     },
     {
      "call": "respawn",
@@ -452,7 +464,8 @@
     {
      "shot": "test_room_walk_ledge"
     }
-   ]
+   ],
+   "_note": "The step is only about 1.4 m long: a fixed 2.5 s hold ended right at its far edge (rat speed times the hold), so scheduling jitter decided pass or fail. Hold the input until the rat is on the step, shoot, then release."
   },
   {
    "name": "rat_idle_views",
@@ -1540,6 +1553,21 @@
     {
      "script": "harness/verify/scripts/region_leak.js",
      "timeout": 180000
+    }
+   ]
+  },
+  {
+   "name": "region_leak_negative",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['test_room', 'test_course', 'test_street'], negative: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 120000
     }
    ]
   },

@@ -149,6 +149,18 @@ export class RenderSystem {
     this.post?.setSize(w, h);
   }
 
+  /**
+   * Pays the first-draw cost now instead of in the first frames the player sees: draws the scene once through the real
+   * pipeline (post passes included), so shaders compile and textures and buffers upload here. Without it the first frame
+   * after a region load took 130 to 750 ms, longer than the fixed-step loop's 250 ms clamp, so held input in that window
+   * simulated less time than the wall clock said (the test_room_walk and talk focus flakes).
+   * Not `renderer.compileAsync`: it compiles the plain screen variants (tone mapped), which the post pipeline never uses,
+   * and those extra programs made the `programs` leak count flip by one between runs.
+   */
+  warm(): void {
+    this.render(0, this.simTime);
+  }
+
   /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
   render(dt: number, simTime: number): void {
     const scene = this.scene;

@@ -48,17 +48,27 @@ function absorb(log) {
   report.failedRequests.push(...log.failedRequests.slice(0, 20));
 }
 
-// Art bench (P1-018): every delivered image id (the ones `assets.mjs stats` counts as ready) must have at least one
-// art_<id>_<view>.png shot. Skipped when the scenario was filtered out.
+// Art bench (P1-018): every delivered image id (the ones `assets.mjs stats` counts as ready) must have every shot the
+// bench planned for it: the exact file art_<id>_<view>.png per view, never a name prefix (art_backdrop_city_dawn_ would also
+// match art_backdrop_city_dawn_sky_...). The script reports its planned shot names per id in `byId`. Skipped when the scenario
+// was filtered out.
 function artBenchCheck(res, ms) {
   const reqs = readJSON(PATHS.reqAssets, { requests: [] }).requests || [];
   const man = manifest().images || {};
   const ready = reqs.filter((r) => man[r.id]).map((r) => r.id);
-  const files = (res.shots || []).map((f) => path.basename(f));
-  const missing = ready.filter((id) => !files.some((f) => f.startsWith(`art_${id}_`)));
-  report.artBench = { ready: ready.length, ids: ready.length - missing.length, shots: files.length, missing, ms };
-  console.log(`  art bench: ${files.length} shots for ${ready.length - missing.length} of ${ready.length} ready ids in ${Math.round(ms / 1000)} s${missing.length ? ` (missing: ${missing.slice(0, 5).join(', ')})` : ''}`);
-  if (missing.length) { res.ok = false; res.errors.push(`art bench has no shot for ${missing.length} ready id(s), first: ${missing[0]}`); }
+  const files = new Set((res.shots || []).map((f) => path.basename(f)));
+  const byId = res.script?.byId || {};
+  const fileOf = (shot) => `${String(shot).replace(/[^a-zA-Z0-9_.-]/g, '_')}.png`;
+  const missing = [];
+  for (const id of ready) {
+    const planned = byId[id] || [];
+    const lost = planned.filter((s) => !files.has(fileOf(s)));
+    if (!planned.length) missing.push(`${id} (no view planned)`);
+    else if (lost.length) missing.push(`${id} (${lost.length} of ${planned.length} views, first ${lost[0]})`);
+  }
+  report.artBench = { ready: ready.length, ids: ready.length - missing.length, shots: files.size, missing, ms };
+  console.log(`  art bench: ${files.size} shots for ${ready.length - missing.length} of ${ready.length} ready ids in ${Math.round(ms / 1000)} s${missing.length ? ` (missing: ${missing.slice(0, 5).join(', ')})` : ''}`);
+  if (missing.length) { res.ok = false; res.errors.push(`art bench is missing shots for ${missing.length} ready id(s), first: ${missing[0]}`); }
 }
 
 async function runScenarios(browser, base) {
@@ -76,7 +86,7 @@ async function runScenarios(browser, base) {
         const r = await runStep(ctx, step);
         if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
       }
-      if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null };
+      if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
       if (sc.perf && mode === 'all') {
         const r = await runStep(ctx, { perf: 5000 });
         if (r.ok) res.perf = ctx.perf; else res.errors.push(`perf: ${r.error}`);
@@ -93,8 +103,15 @@ async function runScenarios(browser, base) {
 }
 
 // A shot taken in the middle of a region transition is a black frame (the fade overlay), not a lighting problem: wait it out.
-async function settleFade(page) {
-  await page.waitForFunction(() => { const f = document.getElementById('fade-overlay'); return !f || parseFloat(getComputedStyle(f).opacity) < 0.04; }, null, { timeout: 3000, polling: 50 }).catch(() => {});
+// A timeout is not swallowed: it is recorded as a warning in the report (the shot that follows may be a black frame).
+async function settleFade(page, what = 'shot') {
+  try {
+    await page.waitForFunction(() => { const f = document.getElementById('fade-overlay'); return !f || parseFloat(getComputedStyle(f).opacity) < 0.04; }, null, { timeout: 3000, polling: 50 });
+  } catch {
+    const msg = `settleFade: fade overlay still visible after 3 s before ${what}`;
+    report.warnings.push(msg);
+    console.log(`  WARN ${msg}`);
+  }
 }
 
 async function runMission(browser, base, id) {
@@ -107,7 +124,7 @@ async function runMission(browser, base, id) {
     const st = await debugCall(page, 'startMission', [id], 90000);
     if (!st.ok) throw new Error(`startMission: ${st.error}`);
     await page.waitForTimeout(1200);
-    await settleFade(page);
+    await settleFade(page, `${id}_start`);
     await runStep(ctx, { shot: `${id}_start` });
     const timeoutMs = missionTimeout(id);
     let done = false; let seen = 0; let shotsTaken = 0;
@@ -120,7 +137,7 @@ async function runMission(browser, base, id) {
           const fresh = ev.value.slice(seen); seen = ev.value.length;
           for (const e of fresh) {
             if (['checkpoint', 'objective_complete'].includes(e.type) && shotsTaken < 8) {
-              shotsTaken++; await settleFade(page); await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
+              shotsTaken++; await settleFade(page, `${id}_${e.type}`); await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
             }
           }
         }
@@ -132,7 +149,7 @@ async function runMission(browser, base, id) {
     const v = ap.value || {};
     res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null;
     await page.waitForTimeout(800);
-    await settleFade(page);
+    await settleFade(page, `${id}_end`);
     await runStep(ctx, { shot: `${id}_end` });
   } catch (e) {
     res.ok = false; res.reason = String(e.message || e);
@@ -217,11 +234,12 @@ async function lightPass() {
     const verdict = r.verdict === 'FAIL' && x.darkOk ? 'dark-ok' : r.verdict;
     report.visibility[x.f] = { mean: r.mean ?? null, dark: r.dark ?? null, verdict, from: x.from };
     if (verdict === 'WARN') console.log(`  WARN too dim: ${x.f} (${x.from}) mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`);
+    if (verdict === 'ERROR') { console.log(`  FAIL unreadable shot: ${x.f} (${x.from}) ${r.error || ''}`); fails.push(`${x.f} (${x.from}) unreadable`); }
     if (verdict === 'FAIL') { console.log(`  FAIL too dark: ${x.f} (${x.from}) mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`); fails.push(`${x.f} (${x.from})`); }
   });
   const n = (v) => rows.filter((r, i) => (r.verdict === 'FAIL' && list[i].darkOk ? 'dark-ok' : r.verdict) === v).length;
-  console.log(`  lightcheck: ${fails.length ? 'FAIL' : 'OK'} (${rows.length} shots, ${fails.length} too dark, ${n('WARN')} borderline)`);
-  if (fails.length) fail(`${fails.length} screenshot(s) too dark to play (lightcheck), first: ${fails[0]}`);
+  console.log(`  lightcheck: ${fails.length ? 'FAIL' : 'OK'} (${rows.length} shots, ${fails.length} too dark or unreadable, ${n('WARN')} borderline)`);
+  if (fails.length) fail(`${fails.length} screenshot(s) too dark to play or unreadable (lightcheck), first: ${fails[0]}`);
 }
 
 async function finish() {

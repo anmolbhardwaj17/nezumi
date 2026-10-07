@@ -100,6 +100,7 @@ function instancedFrom(base: THREE.BufferGeometry): THREE.InstancedBufferGeometr
   g.setAttribute('position', pos);
   g.setAttribute('uv', uv);
   if (idx) g.setIndex(idx);
+  base.dispose(); // the instanced geometry shares its attributes; the plane itself is a temporary
   return g;
 }
 

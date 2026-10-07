@@ -11,8 +11,9 @@ const frames = (n) =>
     const f = () => (++i >= n ? resolve() : requestAnimationFrame(f));
     requestAnimationFrame(f);
   });
-const GEOMETRY_SLACK = 4;
-const KEYS = ['geometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
+// liveGeometries is the debug registry's created-minus-disposed BufferGeometry count: exact, independent of what was drawn
+// (renderer.info.memory.geometries only counts drawn geometry and flipped by 4 to 8). No slack anywhere.
+const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'registryTextures'];
 const log = [];
 const snap = async () => {
   // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the
@@ -32,9 +33,30 @@ const cycle = async () => {
   return snap();
 };
 
+if (cfg.negative) {
+  // Negative control: with dispose turned into a no-op the check must see a leak. Passes only when it does.
+  await cycle();
+  const b = await cycle();
+  D.region('suppressDispose', { on: true });
+  let seen = null;
+  try {
+    for (let c = 1; c <= 2 && !seen; c++) {
+      const m = await cycle();
+      log.push(`leaky cycle ${c} ${fmt(m)}`);
+      if (m.liveGeometries !== b.liveGeometries) seen = `liveGeometries ${b.liveGeometries} -> ${m.liveGeometries}`;
+    }
+  } finally {
+    D.region('suppressDispose', { on: false });
+  }
+  if (!seen) return { ok: false, reason: 'negative control: disabled disposal did not change liveGeometries, the leak check is blind', log };
+  log.push(`negative control detected: ${seen}`);
+  return { ok: true, log };
+}
+
 await cycle(); // warm up: shader programs, environment maps and file textures are created once and cached
 const baseline = await cycle();
 log.push(`baseline ${fmt(baseline)}`);
+if (baseline.liveGeometries < 1) return { ok: false, reason: 'geometry registry is off (liveGeometries < 1), the leak check would be blind', log };
 if (baseline.regions.length !== 1) return { ok: false, reason: `expected only the home region resident, got ${baseline.regions.join(',')}`, log };
 
 const series = [];
@@ -43,11 +65,7 @@ for (let c = 1; c <= cfg.cycles; c++) {
   series.push(m);
   log.push(`cycle ${c} ${fmt(m)}`);
   for (const k of KEYS) {
-    // renderer.info.memory.geometries only counts geometry that was drawn, and a few (rain splashes, instanced effects) are
-    // drawn only some frames, so it flips between two values run to run (the baseline flaked too, 56 vs 60). A real leak grows
-    // every cycle, so allow that small band and fail on anything beyond it.
-    const slack = k === 'geometries' ? GEOMETRY_SLACK : 0;
-    if (Math.abs(m[k] - baseline[k]) > slack) return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)`, log, baseline, last: m };
+    if (m[k] !== baseline[k]) return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)`, log, baseline, last: m };
   }
   if (m.regions.length !== 1) return { ok: false, reason: `cycle ${c}: resident regions ${m.regions.join(',')}`, log };
 }
