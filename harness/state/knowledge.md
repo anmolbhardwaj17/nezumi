@@ -128,3 +128,8 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Water FX: `ShaderMaterial` overlays with `AdditiveBlending` take `vec4(color, alpha)` (blend is SRC_ALPHA, ONE); colour above 1 feeds the bloom. Never add or hide a light at runtime (recompiles every shader): keep one and change its intensity.
 - Verify: a `--no-build` run still runs typecheck and unit tests on the current source but serves the old dist, so a negative control is: build with the break, restore the source, run `--no-build`.
 
+- Materials: a wettable textured material is lit by the dim night rig, so a dark texture (burlap avg 100,76,52) needs `emissiveMap = map` with a low `emissiveIntensity` (0.55) to read; a flat emissive colour or tint paints it orange and hides the weave.
+- Materials: tile sizes come from the picture, not a guess: count repeats in the file (dock planks 8 per repeat, so 1.2 m is 15 cm; bamboo mat 28 slats per repeat, so 0.28 m is 10 mm; shrine stone 2.0 m gives 40 to 60 cm slabs). The tile test cap is now 2.0 m.
+- Decals: `decals.<id>.brightness` (0..1) in materials.json multiplies the decal colour; `makeDecalMaterial` in prefabs/decals.ts is shared by `DecalBatch` and the art bench, so use it for any new decal material.
+- UI title: the key art box starts right of the menu panel (calc from the panel padding and width) so the rat never sits under the panel; on phones taller than 560 px the art gets the strip above the panel (height max(40%, 100% - 400px)) so the whole rat shows.
+- Tooling: macOS `sed -i` needs a suffix argument (`sed -i '' ...`); use a python replace for edits. zsh does not word-split `set -- $var`.

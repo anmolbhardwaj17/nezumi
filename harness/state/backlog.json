@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T06:50:24.549Z",
+  "updated": "2026-10-07T07:01:22.161Z",
   "phases": [
     {
       "id": "P0",
@@ -790,7 +790,8 @@
         "From P1-007 verifiers: den east side and shop stall are dim and cold (stall a dark silhouette at rat eye, chest side near black): add a small warm practical near the stall and chest. Hanging orange lantern cord is invisible at night so it looks like it floats: give the cord an emissive or rim tint. Past-era den is dim: a bit more candle pool.",
         "From P1-008 verifier: on 390 px title the menu panel covers the rat's body (anchor keyart higher or shorten panel on narrow screens); lighten the rebind-capture dim (ui_rebind_capture lightcheck borderline 0.085); hide the ?debug=1 input overlay in player-view shots (it overlaps the Build line on mobile).",
         "From P1-012: subtitle box covers the lower middle while Ginko talks, partly hiding the rat (raise camera framing or move or shrink the box during dialogue); consider a HUD climb hint for the ladder if playtests show players miss it; sleeping pup collider feel.",
-        "From P1-023: AudioBus loops ignore a changed gain on repeated start, so the flood trickle cannot ramp up as water rises (add a gain update event); playtest the ~14 degree view tilt during dialogue; flood overlay is fairly bright from the close side camera."
+        "From P1-023: AudioBus loops ignore a changed gain on repeated start, so the flood trickle cannot ramp up as water rises (add a gain update event); playtest the ~14 degree view tilt during dialogue; flood overlay is fairly bright from the close side camera.",
+        "From P1-023 verifier: flooded trench is very bright from the close side camera (white-hot zigzag highlights): cap emissive or foam intensity at close range in src/world/regions/den/floodFx.ts. At spawn the nest hides much of the rat's body (M01_start)."
       ],
       "created": "2026-10-06T16:07:07.263Z"
     },
@@ -825,10 +826,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-06T17:19:04.788Z"
+      "created": "2026-10-06T17:19:04.788Z",
+      "started": "2026-10-07T07:01:22.010Z"
     },
     {
       "id": "P1-017",
@@ -922,10 +924,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-06T21:40:27.063Z"
+      "created": "2026-10-06T21:40:27.063Z",
+      "started": "2026-10-07T07:01:22.086Z"
     },
     {
       "id": "P1-021",
@@ -939,10 +942,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-06T21:54:40.886Z"
+      "created": "2026-10-06T21:54:40.886Z",
+      "started": "2026-10-07T07:01:22.161Z"
     },
     {
       "id": "P1-022",
@@ -981,11 +985,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T06:13:04.589Z",
-      "started": "2026-10-07T06:31:43.822Z"
+      "started": "2026-10-07T06:31:43.822Z",
+      "done": "2026-10-07T07:01:13.882Z",
+      "summary": "Flood FX (teal glowing water with foam and splashes) obvious from the follow camera, water sfx cues registered; camera tilt while subtitles show plus smaller box; verify overlap check on every shot fails if the subtitle box covers the rat's projected body box. Verifier: flood shots read, all beat and dialogue shots clear at desktop and phone, --mission M01 5/5, verify --all OK, 483 tests.",
+      "commit": "f3f89f4"
     }
   ]
 }

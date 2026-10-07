@@ -34,6 +34,8 @@ export interface DecalMaterial {
   size: number;
   surface: 'ground' | 'wall';
   roughness: number;
+  /** Colour multiplier 0..1 (default 1): below 1 darkens a decal that glows under bright night lights. */
+  brightness?: number;
   note: string;
 }
 

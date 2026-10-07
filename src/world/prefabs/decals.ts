@@ -19,6 +19,16 @@ export interface DecalPlacement {
  * Delivered decal art (receipts, butts, grime, rings) as instanced quads, one draw call per decal id and cell.
  * Ground decals sit 1.5 mm above their surface and never write depth, so they cannot z-fight and stay soft.
  */
+/** Decal material from the table entry (roughness, brightness); shared by the batch and the art bench so they look the same. */
+export function makeDecalMaterial(id: string, map: THREE.Texture): THREE.MeshStandardMaterial {
+  const spec = decalFor(id);
+  const mat = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setScalar(spec?.brightness ?? 1), transparent: true, roughness: spec?.roughness ?? 0.85, metalness: 0, depthWrite: false });
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = -2;
+  mat.polygonOffsetUnits = -2;
+  return mat;
+}
+
 export class DecalBatch {
   private readonly items: DecalPlacement[] = [];
   constructor(private readonly cell = 10, private readonly origin: readonly [number, number] = [0, 0]) {}
@@ -59,11 +69,7 @@ export class DecalBatch {
       const id = key.slice(0, key.indexOf('|'));
       let mat = texMats.get(id);
       if (!mat) {
-        const spec = decalFor(id);
-        mat = new THREE.MeshStandardMaterial({ map: getTexture(id as ImageId), transparent: true, roughness: spec?.roughness ?? 0.85, metalness: 0, depthWrite: false });
-        mat.polygonOffset = true;
-        mat.polygonOffsetFactor = -2;
-        mat.polygonOffsetUnits = -2;
+        mat = makeDecalMaterial(id, getTexture(id as ImageId));
         mat.name = `decal_${id}`;
         texMats.set(id, mat);
         mats.push(mat);

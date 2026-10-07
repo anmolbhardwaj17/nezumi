@@ -52,15 +52,16 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 }
 .menu-shell.variant-results { background: rgba(5, 7, 11, 0.62); }
 
-/* Key art sits to the right so the menu panel never covers the rat; the far right edge is cropped (it has faint fake writing). */
+/* Key art starts just right of the menu panel (panel left padding + panel width + a gap) so the rat is never under it. The art image has the rat
+   in its left half, so the position keeps that part in view; the far right edge is cropped (it has faint fake writing). */
 .menu-art {
-  position: absolute; top: 0; bottom: 0; left: 24%; right: -9%;
-  background: var(--ink) center / cover no-repeat;
+  position: absolute; top: 0; bottom: 0; left: calc(clamp(24px, 8vw, 140px) + min(540px, 100vw - 32px) + 8px); right: -9%;
+  background: var(--ink) 65% center / cover no-repeat;
 }
 .menu-art::before {
   content: ''; position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, var(--ink) 0%, rgba(11, 14, 20, 0.55) 12%, rgba(11, 14, 20, 0) 34%),
+    linear-gradient(90deg, var(--ink) 0%, rgba(11, 14, 20, 0.6) 6%, rgba(11, 14, 20, 0) 20%),
     linear-gradient(270deg, rgba(11, 14, 20, 0.9) 0%, rgba(11, 14, 20, 0) 14%),
     linear-gradient(0deg, rgba(11, 14, 20, 0.55) 0%, rgba(11, 14, 20, 0) 30%);
 }
@@ -179,6 +180,11 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .menu-shell.variant-title { padding: 0 12px 14px; align-items: flex-end; }
   .menu-art { inset: 0; background-position: 41% 16%; }
   .menu-art::before { background: linear-gradient(0deg, var(--ink) 0%, rgba(11, 14, 20, 0.7) 42%, rgba(11, 14, 20, 0) 70%); }
+  /* Tall phones: the art gets the strip above the panel (about 410 px tall) so the whole rat shows instead of only its head. */
+  @media (min-height: 560px) {
+    .menu-art { inset: 0 0 auto 0; height: max(40%, calc(100% - 400px)); background-position: 31% center; }
+    .menu-art::before { background: linear-gradient(0deg, var(--ink) 0%, rgba(11, 14, 20, 0) 22%); }
+  }
   .menu-panel { padding: 18px 16px 14px; gap: 8px; }
   .variant-title .menu-panel { width: 100%; background: rgba(11, 14, 20, 0.78); }
   .title-main { font-size: 56px; }

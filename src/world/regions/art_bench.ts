@@ -6,6 +6,7 @@ import { DECAL_MATERIALS, materialFor, type PropSpec } from '../../data/material
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../region';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
 import { wallSconce } from '../prefabs/lamp';
+import { makeDecalMaterial } from '../prefabs/decals';
 import type { Practical } from '../../render/materials';
 import { BenchOverlay, type ImageRef } from '../artBench/overlay';
 import {
@@ -209,10 +210,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     const size = spec?.size ?? 0.3;
     const tex = getTexture(id);
     decalIds.push(id);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: spec?.roughness ?? 0.85, metalness: 0, depthWrite: false });
-    mat.polygonOffset = true;
-    mat.polygonOffsetFactor = -2;
-    mat.polygonOffsetUnits = -2;
+    const mat = makeDecalMaterial(id, tex);
     decalMats.push(mat);
     const geo = new THREE.PlaneGeometry(size, size);
     decalGeos.push(geo);

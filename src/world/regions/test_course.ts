@@ -78,7 +78,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const doorMat = kit.surface({ color: 0x6f8397, roughness: 0.85 });
   const cardboardMat = kit.surface({ texture: 'tex_cardboard', wet: false });
   const lacquerMat = kit.surface({ texture: 'tex_red_lacquer', wet: false });
-  const burlapMat = kit.surface({ texture: 'tex_burlap_climb', color: 0xf0d6a8, emissive: 0x4a3820 });
+  // Lit by its own weave (emissive map = the colour map) so the fibres stay visible and the strip is lighter than the dark shelf.
+  const burlapMat = kit.surface({ texture: 'tex_burlap_climb', wet: false, emissive: 0xffffff, emissiveIntensity: 0.55 });
+  burlapMat.emissiveMap = burlapMat.map;
   const metalMat = kit.surface({ color: 0xb8bcc4, roughness: 0.4, metalness: 0.6 });
   const cyanMat = kit.surface({ color: 0x0b2f2c, emissive: 0x2ee6d6, emissiveIntensity: 1.6, roughness: 0.5 });
 

@@ -10,7 +10,7 @@
    "note": "fine road grit, one tile spans about a road patch"
   },
   "tex_bamboo_mat": {
-   "tile": 0.12,
+   "tile": 0.28,
    "roughness": 0.75,
    "metalness": 0,
    "wet": null,
@@ -20,7 +20,7 @@
     "size": [0.24, 0.01, 0.24],
     "label": "sushi rolling mat"
    },
-   "note": "split bamboo slats about 6 mm wide, one repeat covers a handful of slats"
+   "note": "painted slats about 10 mm wide (28 per repeat), matches the makisu prefab slats"
   },
   "tex_burlap_climb": {
    "tile": 0.2,
@@ -81,12 +81,12 @@
    "note": "roof and fence sheet, ridge pitch about 7 cm"
   },
   "tex_dock_planks_wet": {
-   "tile": 1.0,
+   "tile": 1.2,
    "roughness": 0.75,
    "metalness": 0,
    "wet": { "wetRoughness": 0.4, "darken": 0.6, "envBoost": 1.2 },
    "normalScale": 0.3,
-   "note": "planks about 14 cm wide"
+   "note": "planks about 15 cm wide (8 planks per repeat, tile 1.2 m)"
   },
   "tex_drain_slime": {
    "tile": 1.2,
@@ -168,12 +168,12 @@
    "note": "brushed sheet, no scale features"
   },
   "tex_stone_shrine": {
-   "tile": 1.2,
+   "tile": 2.0,
    "roughness": 0.9,
    "metalness": 0,
    "wet": { "wetRoughness": 0.6, "darken": 0.65, "envBoost": 1.0 },
    "normalScale": 0.3,
-   "note": "paving slabs about 60 cm"
+   "note": "paving slabs about 40 to 50 cm"
   },
   "tex_styrofoam": {
    "tile": 0.8,
@@ -248,7 +248,8 @@
    "size": 0.35,
    "surface": "wall",
    "roughness": 0.8,
-   "note": "hangs down a wall under a joint"
+   "brightness": 0.55,
+   "note": "hangs down a wall under a joint; darkened so it does not glow orange under sodium lights"
   },
   "decal_water_ring": {
    "size": 0.09,
@@ -296,7 +297,8 @@
    "size": 0.32,
    "surface": "ground",
    "roughness": 0.9,
-   "note": "a human shoe print, 30 cm long"
+   "brightness": 0.55,
+   "note": "a human shoe print, 30 cm long; darkened so it does not glow orange under sodium lights"
   }
  }
 }

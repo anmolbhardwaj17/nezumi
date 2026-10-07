@@ -8,9 +8,9 @@ describe('materials table (src/data/materials.json)', () => {
     for (const id of Texture_IDS) {
       const m = TEXTURE_MATERIALS[id];
       expect(m, id).toBeDefined();
-      // Rat scale (STYLE_BIBLE): a repeat covers a few centimeters (burlap, mosaic) up to about 1.5 m (ground).
+      // Rat scale (STYLE_BIBLE): a repeat covers a few centimeters (burlap, mosaic) up to about 1.5 m (ground) and 2 m (shrine slabs).
       expect(m.tile, `${id} tile`).toBeGreaterThanOrEqual(0.1);
-      expect(m.tile, `${id} tile`).toBeLessThanOrEqual(1.6);
+      expect(m.tile, `${id} tile`).toBeLessThanOrEqual(2.0);
       expect(m.roughness).toBeGreaterThan(0);
       expect(m.roughness).toBeLessThanOrEqual(1);
       expect(m.normalScale).toBeGreaterThanOrEqual(0);
