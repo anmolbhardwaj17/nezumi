@@ -166,3 +166,4 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Nav: recast-navigation config values are voxels, and `detailSampleDist` under 0.9 or in meters crashes the WASM ("memory access out of bounds"); use 6 and 1. Hollow boxes leave walkable islands inside and on top, so obstacles go in as down-facing solid volumes (`addObstacle`).
 - Nav: `await initNav()` (src/world/nav/recast.ts) before building a navmesh in vitest; destroy the `HumanNav` (its WASM objects are not garbage collected). The three helper `NavMeshHelper` has no dispose: use `HumanNav.disposeHelper`.
 - AI senses: yaw 0 faces +z (forward is (sin yaw, cos yaw)); vision uses the horizontal angle only, because a human looks down at a rat on the floor.
+- harness/bin/gallery.mjs writes outside the repo to ~/Downloads/ratgame on purpose (Anmol's game history); verify runs it at the end, NEZUMI_NO_GALLERY=1 disables it.
