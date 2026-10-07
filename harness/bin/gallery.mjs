@@ -3,7 +3,7 @@
 // one already saved. Similarity is a 64-bit difference hash (dHash) of a small grey thumbnail, so re-rendered
 // regression shots (same scene, slightly different rain) count as repeats, while new scenes or a changed look count as new.
 // This is the one place the harness writes outside the repo, by Anmol's request (decisions.md 2026-10-07).
-// Usage: node harness/bin/gallery.mjs [--max 6] [--all]   (--all considers every shot, default only the newest 120)
+// Usage: node harness/bin/gallery.mjs [--max 6] [--others 1] [--all]   (--all considers every shot, default only the newest 120)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +11,8 @@ import sharp from 'sharp';
 import { PATHS } from './lib.mjs';
 
 const args = process.argv.slice(2);
-const max = Number(args[args.indexOf('--max') + 1]) || 6;
+const opt = (name, def) => { const i = args.indexOf(name); const v = i >= 0 ? Number(args[i + 1]) : NaN; return Number.isFinite(v) ? v : def; };
+const max = opt('--max', 6);
 const OUT = path.join(os.homedir(), 'Downloads', 'ratgame');
 const INDEX = path.join(OUT, '.index.json');
 const SAME = 10; // Hamming distance at or under this (of 64 bits) counts as the same picture
@@ -30,25 +31,35 @@ fs.mkdirSync(OUT, { recursive: true });
 const index = fs.existsSync(INDEX) ? JSON.parse(fs.readFileSync(INDEX, 'utf8')) : { saved: [] };
 const known = index.saved.map((s) => BigInt('0x' + s.hash));
 
-let shots = fs.readdirSync(PATHS.shots).filter((f) => f.endsWith('.png') && !SKIP.test(f))
-  .map((f) => ({ f, t: fs.statSync(path.join(PATHS.shots, f)).mtimeMs })).sort((a, b) => b.t - a.t);
-if (!args.includes('--all')) shots = shots.slice(0, 120);
+const listShots = (keep) => {
+  let l = fs.readdirSync(PATHS.shots).filter((f) => f.endsWith('.png') && keep(f))
+    .map((f) => ({ f, t: fs.statSync(path.join(PATHS.shots, f)).mtimeMs })).sort((a, b) => b.t - a.t);
+  return args.includes('--all') ? l : l.slice(0, 120);
+};
+let shots = listShots((f) => !SKIP.test(f));
+// "Others" (art bench, verifier angles, debug views): Anmol wants a few of these too, so at most one per run.
+const others = listShots((f) => SKIP.test(f));
+const maxOthers = opt('--others', 1);
 // Random order so each run picks a different mix, as asked.
 for (let i = shots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shots[i], shots[j]] = [shots[j], shots[i]]; }
 
 const d = new Date(); const p2 = (n) => String(n).padStart(2, '0');
 const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`; // local time
 let added = 0;
-for (const { f } of shots) {
-  if (added >= max) break;
+for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+let addedOthers = 0;
+const pool = [...shots.map((x) => ({ ...x, other: false })), ...others.map((x) => ({ ...x, other: true }))];
+for (const { f, other } of pool) {
+  if (other ? addedOthers >= maxOthers : added >= max) continue;
+  if (added >= max && addedOthers >= maxOthers) break;
   const src = path.join(PATHS.shots, f);
   let h; try { h = await dhash(src); } catch { continue; }
   if (known.some((k) => dist(k, h) <= SAME)) continue;
   const name = `${stamp}_${f}`;
   fs.copyFileSync(src, path.join(OUT, name));
   known.push(h);
-  index.saved.push({ file: name, from: f, hash: h.toString(16).padStart(16, '0'), at: new Date().toISOString() });
-  added++;
+  index.saved.push({ file: name, from: f, hash: h.toString(16).padStart(16, '0'), at: new Date().toISOString(), other });
+  if (other) addedOthers++; else added++;
 }
 fs.writeFileSync(INDEX, JSON.stringify(index, null, 2));
-console.log(`gallery: ${added} new picture${added === 1 ? '' : 's'} saved to ${OUT} (${index.saved.length} in total)`);
+console.log(`gallery: ${added + addedOthers} new picture${added + addedOthers === 1 ? '' : 's'} (${addedOthers} other) saved to ${OUT} (${index.saved.length} in total)`);
