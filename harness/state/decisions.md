@@ -150,3 +150,13 @@ Decision: browser.mjs startServer and the dashboard /play/ route look in public/
 Decision: while a subtitle line is up the follow camera tips its view down by 0.25 rad (eased, held 0.6 s after the box hides) so the rat is lifted clear of the bottom box. The box also got a little smaller (64 px portrait, lower bottom margin). A verify rule backs it: on every shot, the rat's projected oriented box (`debug.region('ratScreen')`) must not intersect `.subtitle-box`. For the flood, an additive foam and streak shader overlay, a brighter emissive water, a teal point light, splash droplets and a stronger pipe sheet all scale with the eased flood level, and `FloodSound` gives the water sfx cues (trickle loop, rush, drain gurgle; ids registered with assets.mjs).
 Why: per shot tweaks to the framing do not survive new dialogue; a rule on the rig does, and the overlap check turns it into a regression test. The flood must be readable from the default camera where the trench is a thin strip at grazing angle, so it needed glow and motion, not just a higher water plane. Cost: the view tilts about 14 degrees while a line plays, so the player's aim point shifts a little during dialogue.
 
+
+## 2026-10-07 P1-016, P1-020, P1-021 art fit fixes
+- Burlap strip: lit by its own weave (emissiveMap = colour map, intensity 0.55) instead of a tint and flat emissive, so the fibres show and it stays brighter than the dark shelf.
+- Dock planks tile set to 1.2 m, not the 1.5 m in the brief: the delivered image holds 8 planks per repeat, so 1.2 m is the 15 cm the acceptance asks for. Shrine stone 2.0 m (tile test cap raised from 1.6 to 2.0). Bamboo mat 0.28 m.
+- Decals get an optional `brightness` knob in materials.json (0.55 on rust streak and muddy footprint) rather than a night only rule: it is one number per decal and the art bench shows the result.
+- Title key art: the art box is positioned from the panel edge instead of a fixed 24 percent, and phones get a dedicated strip above the panel.
+
+## 2026-10-07: Progress percent and time estimates on the dashboard
+Decision: the dashboard sidebar shows a rough whole-game percent (phases weighted: P0 3, P1 4, each chapter by its mission count, P7 5), the active phase percent and tasks left, a time range for the rest of the phase (tasks left times the median and 75th percentile of real task times, started to done, ignoring runs over 6 h that were usage-limit pauses), and how long the running tasks have taken. Later phases get an estimate when they are planned.
+Why: Anmol asked for time estimates and percent done in the dashboard.

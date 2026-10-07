@@ -24,6 +24,38 @@ function shotsList() {
     .sort((a, b) => b.first - a.first).slice(0, 80);
 }
 
+// Progress and time estimates, all derived from the backlog (no guessing beyond what is recorded).
+// Task time = started to done (build plus independent verification). Runs over 6 h are usage-limit pauses and are left out.
+// Overall percent weights each phase: P0 setup 3, P1 core 4, chapter phases by mission count, P7 polish 5. Rough by design.
+function progressInfo(tasks, phases) {
+  const mins = tasks.filter((t) => t.started && t.done).map((t) => (Date.parse(t.done) - Date.parse(t.started)) / 60000).filter((m) => m > 0 && m < 360).sort((a, b) => a - b);
+  const q = (f) => (mins.length ? mins[Math.min(mins.length - 1, Math.floor(mins.length * f))] : null);
+  const median = q(0.5), p75 = q(0.75);
+  const doneLike = (t) => t.status === 'done' || t.status === 'skipped';
+  const weight = (ph) => {
+    if (ph.id === 'P0') return 3; if (ph.id === 'P1') return 4; if (ph.id === 'P7') return 5;
+    const m = ph.missions || []; const n = m.length === 2 ? Number(String(m[1]).slice(1)) - Number(String(m[0]).slice(1)) + 1 : m.length;
+    return Math.max(1, n || 1);
+  };
+  let wSum = 0, wDone = 0;
+  const per = phases.map((ph) => {
+    const list = tasks.filter((t) => t.phase === ph.id); const d = list.filter(doneLike).length;
+    const frac = ph.status === 'done' ? 1 : list.length ? d / list.length : 0;
+    const w = weight(ph); wSum += w; wDone += w * frac;
+    return { id: ph.id, status: ph.status, done: d, total: list.length, pct: Math.round(frac * 100) };
+  });
+  const active = phases.find((ph) => ph.status === 'active');
+  const doing = tasks.filter((t) => t.status === 'doing').map((t) => ({ id: t.id, title: t.title, elapsedMin: t.started ? Math.round((Date.now() - Date.parse(t.started)) / 60000) : null }));
+  let phaseEta = null;
+  if (active && median) {
+    const left = tasks.filter((t) => t.phase === active.id && !doneLike(t));
+    const todo = left.filter((t) => t.status !== 'doing').length;
+    const curLeft = doing.length ? Math.max(5, median - Math.max(...doing.map((d) => d.elapsedMin || 0))) : 0;
+    phaseEta = { phase: active.id, tasksLeft: left.length, lowMin: Math.round(curLeft + todo * median), highMin: Math.round(curLeft + todo * (p75 || median)) };
+  }
+  return { overallPct: Math.round((100 * wDone) / Math.max(1, wSum)), phases: per, taskMinutes: { median: median && Math.round(median), p75: p75 && Math.round(p75), samples: mins.length }, doing, phaseEta };
+}
+
 function buildState() {
   const backlog = readJSON(PATHS.backlog, { phases: [], tasks: [] });
   const st = readJSON(PATHS.state, {});
@@ -47,6 +79,7 @@ function buildState() {
     progress: { tasksDone: done, tasksTotal: tasks.length, missionsPlayable: playable, missionsTotal: missions.missions.length },
     state: st,
     current: tasks.find((t) => t.status === 'doing') || null,
+    eta: progressInfo(tasks, backlog.phases || []),
     missions: missions.missions.map((m) => ({ id: m.id, chapter: m.chapter, title: m.title, time: m.time, weather: m.weather, era: m.era, types: m.types, regions: m.regions, summary: m.summary, status: mstatus[m.id]?.status || 'planned', verify: report?.missions?.[m.id] || null })),
     chapters: missions.chapters,
     report: report && { mode: report.mode, ok: report.ok, finishedAt: report.finishedAt, durationMs: report.durationMs, gl: report.gl, failReason: report.failReason, consoleErrors: (report.consoleErrors || []).slice(0, 5), checks: Object.fromEntries(Object.entries(report.checks || {}).map(([k, v]) => [k, { ran: v.ran, ok: v.ok }])), scenarios: Object.fromEntries(Object.entries(report.scenarios || {}).map(([k, v]) => [k, { ok: v.ok, perf: v.perf || null }])), missionsRun: Object.keys(report.missions || {}).length, missionsOk: Object.values(report.missions || {}).filter((m) => m.ok).length },
