@@ -86,7 +86,7 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 
 ### Detection colors
 
-- HUD eye per AI: unaware hidden, suspicious yellow (#F2C14E), investigating orange (#FF9E3D), alert red (#E2382B). Colorblind option: blue (#4D9DE0) to orange with a shape change (open eye, half eye, eye with a bar, eye with a burst), so state never depends on hue alone.
+- HUD eye per AI: unaware hidden, suspicious yellow (#F2C14E), investigating orange (#FF9E3D), alert red (#E2382B). Colorblind option: blue (#4D9DE0) to orange with a shape change (open eye, half eye, eye with a bar, eye with a burst), so state never depends on hue alone. For planks, tiles and bricks also add "every plank (tile, brick) different, knots and marks scattered irregularly, never in a row or column" (fixed tex_dock_planks_wet, 2026-10-07).
 - Light gem: dark navy when hidden in shadow, bone white when fully lit, four readable steps.
 
 ### Ramen kitchen (night, rain)

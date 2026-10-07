@@ -708,11 +708,12 @@
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-07T07:34:11.368Z",
-        "verdict": "redo",
-        "note": "Close, but two plank rows came out as copies with the same knots in the same places, so on a long dock floor or wall the knots line up in dotted rows. Please make it once more: the new prompt asks for every plank to be different.",
-        "ingestedAt": "2026-10-06T21:45:55.231Z",
-        "removed": false
+        "at": "2026-10-07T15:20:09.581Z",
+        "verdict": "ok",
+        "note": "Redo fixed it: all 8 planks differ, knots scattered, no repeated rows. Nail columns at the tile edges read as joist lines every 1.2 m, which looks right.",
+        "ingestedAt": "2026-10-07T15:04:10.755Z",
+        "fit": "ok",
+        "fitNote": "Art bench, floor rat/high and wall, night and day: no repeated rows, no knot columns, planks about 15 cm at the 1.2 m tile, wet sheen works under the lamps."
       },
       "redo": {
         "at": "2026-10-07T07:34:11.368Z",
