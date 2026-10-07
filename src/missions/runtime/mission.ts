@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
+import type { ActorSpawn } from '../../actors/ai/spawn';
 import { applyRun } from '../../meta/progress';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
@@ -30,6 +31,8 @@ export interface MissionHost {
   travel(via: string): Promise<unknown>;
   addInteractable(i: Interactable): () => void;
   addObject(o: Object3D): () => void;
+  /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
+  spawnActors?(list: readonly ActorSpawn[]): () => void;
   setNeeded(ids: string[]): void;
   preload(id: string): Promise<void>;
   /** Puts the player on an anchor of the current region (scripted falls, checkpoints). Optional so tests need none. */
@@ -94,6 +97,8 @@ interface Run {
   links: LinkTrigger;
   loading: boolean;
   script: MissionScript | null;
+  /** Removes the actors the mission spawned (null when it has none). */
+  actors: (() => void) | null;
 }
 
 /**
@@ -312,6 +317,7 @@ export class MissionRuntime {
       links: new LinkTrigger([]),
       loading: false,
       script: null,
+      actors: null,
     };
     return run;
   }
@@ -469,6 +475,7 @@ export class MissionRuntime {
 
   private startScript(run: Run, fresh: boolean): void {
     this.stopScript(run);
+    if (run.def.actors?.length && this.deps.host.spawnActors) run.actors = this.deps.host.spawnActors(run.def.actors);
     const make = run.def.script;
     if (!make) return;
     const { host } = this.deps;
@@ -487,6 +494,8 @@ export class MissionRuntime {
   }
 
   private stopScript(run: Run): void {
+    run.actors?.();
+    run.actors = null;
     run.script?.dispose();
     run.script = null;
   }

@@ -11,6 +11,8 @@ import type { Interactable } from '../systems/interact';
 import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { HideSpot } from '../systems/hide';
+import type { ActorSpawn } from '../actors/ai/spawn';
+import type { MaskingZone } from '../actors/ai/hearing';
 
 export type { RegionVariant } from '../render/look';
 
@@ -79,6 +81,10 @@ export interface BuiltRegion {
   hideSpots?: HideSpot[];
   /** Windowless interior: the render system drops rain and daylight and lights the room from its practicals (`indoorLook`). */
   indoor?: boolean;
+  /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
+  actors?: ActorSpawn[];
+  /** Ambient noise (running water, a pachinko hall) that masks what guards hear. */
+  masking?: MaskingZone[];
   gnawables?: Gnawable[];
   interactables?: Interactable[];
   props?: PropSpec[];

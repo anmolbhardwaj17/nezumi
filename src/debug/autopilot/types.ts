@@ -1,5 +1,6 @@
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiDebugState } from '../api';
+import type { GuardInfo } from '../../actors/ai/guard';
 
 /**
  * The only debug surface the autopilot may touch. `input` is the real action layer; everything else is read only.
@@ -9,8 +10,8 @@ export interface AutopilotDebug {
   input(action: string, value: boolean | number | null | [number, number]): void;
   state(): NezumiDebugState;
   events(): Array<{ t: number; type: string; data?: unknown }>;
-  /** Read only: `anchorPos {name}` and `cameraYaw`. */
-  region(cmd: 'anchorPos' | 'cameraYaw', args?: unknown): unknown;
+  /** Read only: `anchorPos {name}`, `cameraYaw` and `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone). */
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -27,6 +28,8 @@ export interface World {
   /** Player feet position, or null while no player exists (loading). */
   pos(): [number, number, number] | null;
   region(): string | undefined;
+  /** Read only snapshot of the guard spawned with this id (position, gaze, state, meter, cone), or null when there is none. */
+  guard(id: string): GuardInfo | null;
 }
 
 /** A place to walk to: an anchor name of the current region, or a world position [x, z] in meters. */
@@ -46,6 +49,7 @@ export type Step =
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
+  | { kind: 'squeak' }
   | { kind: 'shot'; name: string };
 
 /** A mission solution: an ordered list of steps. */

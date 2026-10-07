@@ -173,3 +173,10 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Humans: a SkinnedMesh with a transparent additive group (the flashlight beam) draws that group in the shadow pass too, so it lives in its own mesh with castShadow false; three does not look at castShadow per material.
 - Humans lab: `humanPose` takes `hold: false` to keep the sim running and `humanRun {seconds}` returns the plant log; the white clogs, sneakers and bike paint blow out under the lab key light above colour 0xdede, keep whites around 0xd0 to 0xdc.
 
+- AI: guards are stepped by `RegionRuntime` after `player.preStep` and before `physics.step`; the brain sees `arrived` from the PREVIOUS step, so after a goal change it must not read it in the same tick (Brain breaks out after a retarget) and the guard replans before it moves.
+- AI: a guard's eyes are body yaw plus pelvis, spine, chest and head yaw of the animator pose (a walking head cancels to 0); the 'look' pose sweeps up to 86 degrees, so a waiting guard really covers a half circle. `region('aiState')` reports that gaze as `yaw`.
+- AI: the event log keeps the last 600 entries, so a script must not slice it by an index taken earlier; mark a sim time and filter `e.t > mark` (stealth_lab scripts do).
+- AI: a prop knock needs a speed drop above 0.7 m/s in one step; a can shoved along the floor or rolled off a ledge while still pushed often misses it. The lab can sits on a 10 cm book on a steel tray (metal x1.4) and the script stops pushing once the can is over the edge; a free fall gives 2.7 to 3.4 m radius.
+- AI: a lit pool is Lit only within about 0.8 m of a 5 cd lamp at 1 m height (Dim to 2 m); sconces at 2 cd never leave Hidden/Dim, so a real stealth light needs 4 to 6 cd and a distance cutoff of about 3.3 m for a clean edge.
+- Nav: `findPath` returns the heights of the points you ask for, `closestPoint` returns mesh heights (floor + 5 cm); do not mix them for the feet position.
+

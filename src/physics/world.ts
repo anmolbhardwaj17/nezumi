@@ -25,6 +25,15 @@ export interface RayHit {
  * Thin wrapper over a Rapier world: static colliders from region descriptions, rat controllers, a fixed step and
  * debug line data. The core loop steps it through `game.addSystem((dt) => physics.step(dt))`.
  */
+/** A moving collider driven by code (guards): see `PhysicsWorld.createKinematicCylinder`. */
+export interface KinematicBody {
+  body: RAPIERNS.RigidBody;
+  collider: RAPIERNS.Collider;
+  /** Queues the next position (feet); it commits on the next `PhysicsWorld.step`. */
+  setFeet(x: number, y: number, z: number): void;
+  dispose(): void;
+}
+
 export class PhysicsWorld {
   /** Rapier worlds alive right now (not yet disposed); the region leak check asserts it returns to its baseline. */
   static live = 0;
@@ -132,6 +141,27 @@ export class PhysicsWorld {
     const c = new RatController(this.R, this.world, feet, group);
     this.controllers.push(c);
     return c;
+  }
+
+  /**
+   * A kinematic upright cylinder in the `ai` group (a human guard: the rat cannot walk through his legs). `feet` is the
+   * floor position; move it with `KinematicBody.setFeet` before `step`.
+   */
+  createKinematicCylinder(feet: [number, number, number], radius: number, height: number, group: 'ai' | 'player' = 'ai'): KinematicBody {
+    const { R, world } = this;
+    const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(feet[0], feet[1] + height / 2, feet[2]));
+    const collider = world.createCollider(R.ColliderDesc.cylinder(height / 2, radius).setCollisionGroups(interactionGroups(group)), body);
+    let freed = false;
+    return {
+      body,
+      collider,
+      setFeet: (x, y, z) => body.setNextKinematicTranslation({ x, y: y + height / 2, z }),
+      dispose: () => {
+        if (freed || this.freed) return;
+        freed = true;
+        world.removeRigidBody(body);
+      },
+    };
   }
 
   removeRat(c: RatController): void {

@@ -1,3 +1,4 @@
+import type { GuardInfo } from '../../actors/ai/guard';
 import { dist2d, moveAxis, StuckWatch } from './nav';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, Target, World } from './types';
 
@@ -44,6 +45,7 @@ export class Pilot {
       mission: () => d.mission('state'),
       events: () => d.events(),
       anchor: (name) => this.anchorOf(name),
+      guard: (id) => this.guardOf(id),
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -127,6 +129,12 @@ export class Pilot {
         return this.retry(step);
       case 'shot':
         return this.shot(step.name);
+      case 'squeak': {
+        // The squeak has a cooldown and is refused with a full mouth: wait until the game reports it ready, then press.
+        await this.waitFor('the squeak to be ready', () => (this.d.state().player?.squeakCooldown ?? 0) <= 0, 6);
+        await this.press('squeak');
+        return;
+      }
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();
@@ -285,6 +293,11 @@ export class Pilot {
   private yaw(): number {
     const y = this.d.region('cameraYaw');
     return typeof y === 'number' ? y : 0;
+  }
+
+  private guardOf(id: string): GuardInfo | null {
+    const r = this.d.region('aiState', { id });
+    return Array.isArray(r) && r.length > 0 ? (r[0] as GuardInfo) : null;
   }
 
   private anchorOf(name: string): [number, number, number] | null {

@@ -1,0 +1,280 @@
+import * as THREE from 'three';
+import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
+import type { PropSpec } from '../../systems/props';
+import type { SqueezeGap } from '../../systems/squeeze';
+import type { HideSpot } from '../../systems/hide';
+import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { Practical } from '../../render/materials';
+import type { BuildContext, BuiltRegion, RegionModule } from '../region';
+import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
+
+/**
+ * stealth_lab: the AI test room (a debug region, not in the story). 6 x 6 m, real meters, x east, z north:
+ *
+ *   rat start      (-2.5, -2.5) in the dark south west corner
+ *   table          1.4 x 0.8 m in the middle, top at 0.76 m (the rat walks under it, the cook cannot)
+ *   crate A        0.6 m cube south west of the table: stand behind it (west side) to squeak where the cook cannot see
+ *   two lamp pools lamp A over the north middle, lamp B over the south middle; cut off at 3.3 m so the corners and the
+ *                  west wall stay under the Hidden edge (0.25) of the light gem. Everything else is lit only by the
+ *                  indoor ambient (0.195), so "dark" is real for the AI as well, not only on screen.
+ *   dark wall      the west wall strip, from the start corner to the north west corner
+ *   cloth tent     a hide spot in the north east corner
+ *   squeeze gap    a 6.5 cm slot through a low partition into a closed pocket in the south east (the cook cannot follow)
+ *   can            a knockable tin can on a 10 cm lacquer book on a steel drip tray south of crate A: jump onto the book and push the
+ *                  can off its north edge (11.5 cm fall onto metal, a knock noise 1.4 times louder, heard by the cook at his south post)
+ *   night_cook     patrols between cook_a and cook_b along the east side, looking around at each end
+ *
+ * Verification: scenarios stealth_lab_sight and stealth_lab_lure (harness/verify/scripts) drive the rat with `debug.input` only.
+ */
+
+export const LAB = {
+  half: 3,
+  wallHeight: 2.6,
+  table: { min: [-0.7, -0.4] as [number, number], max: [0.7, 0.4] as [number, number], top: 0.72, thick: 0.04, leg: 0.05 },
+  crateA: { min: [-1.5, -1.9] as [number, number], max: [-0.9, -1.3] as [number, number], h: 0.45 },
+  tray: { min: [-1.7, -2.5] as [number, number], max: [-0.7, -1.9] as [number, number], h: 0.015 },
+  crateB: { min: [2.35, 0.5] as [number, number], max: [2.9, 1.0] as [number, number], h: 0.35 },
+  /** Closed pocket in the south east behind a 0.5 m high partition with a squeeze slot at x = 2.2. */
+  pocket: { x0: 1.4, z1: -2.0, wall: 0.2, h: 0.5, gapX: 2.2, gapHalf: 0.06, gapH: 0.065 },
+  lamps: [
+    { id: 'lamp_a', pos: [-0.4, 1.9] as [number, number], height: 1.0, intensity: 5, distance: 3.3, color: 0xffc27a },
+    { id: 'lamp_b', pos: [0.4, -1.8] as [number, number], height: 1.0, intensity: 5, distance: 3.3, color: 0xffc27a },
+  ],
+  book: { min: [-1.4, -2.3] as [number, number], max: [-1.0, -2.05] as [number, number], h: 0.1 },
+  /** The can rests on top of the book near its north edge (x, z); it falls 11.5 cm onto the steel tray when the rat pushes it off. */
+  can: { x: -1.2, z: -2.09 },
+} as const;
+
+interface Visual {
+  size: [number, number, number];
+  pos: [number, number, number];
+  mat: THREE.Material;
+  nav: 'floor' | 'obstacle';
+}
+
+async function build(_ctx: BuildContext): Promise<BuiltRegion> {
+  const root = new THREE.Group();
+  root.name = 'stealth_lab';
+  const kit = new SurfaceKit();
+  const colliders: ColliderDesc[] = [];
+  const visuals: Visual[] = [];
+  const geos: THREE.BufferGeometry[] = [];
+  const practicals: Practical[] = [];
+  const H = LAB.half;
+
+  const floorMat = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false });
+  const wallMat = kit.surface({ color: 0x7d858f, roughness: 0.92 });
+  const woodMat = kit.surface({ texture: 'tex_wood_old', wet: false, tint: 0xd9b48a });
+  const cardboard = kit.surface({ texture: 'tex_cardboard', wet: false });
+  const partitionMat = kit.surface({ color: 0x6f8397, roughness: 0.85 });
+
+  const addBox = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string, nav: Visual['nav'] = 'obstacle', surface: 'tile' | 'wood' | 'cardboard' | 'concrete' = 'wood'): void => {
+    colliders.push(boxFromBounds(min, max, { tag, surface }));
+    visuals.push({ size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], pos: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], mat, nav });
+  };
+
+  // Floor (top at y = 0, tile: loud) and four walls.
+  addBox([-H, -0.3, -H], [H, 0, H], floorMat, 'floor', 'floor', 'tile');
+  addBox([-H - 0.1, 0, -H - 0.1], [H + 0.1, LAB.wallHeight, -H], wallMat, 'wall_s', 'obstacle', 'concrete');
+  addBox([-H - 0.1, 0, H], [H + 0.1, LAB.wallHeight, H + 0.1], wallMat, 'wall_n', 'obstacle', 'concrete');
+  addBox([-H - 0.1, 0, -H], [-H, LAB.wallHeight, H], wallMat, 'wall_w', 'obstacle', 'concrete');
+  addBox([H, 0, -H], [H + 0.1, LAB.wallHeight, H], wallMat, 'wall_e', 'obstacle', 'concrete');
+
+  // Table: top plus four legs (the rat walks under; the top blocks lamp rays, so under it is dark).
+  const T = LAB.table;
+  addBox([T.min[0], T.top - T.thick, T.min[1]], [T.max[0], T.top, T.max[1]], woodMat, 'table_top');
+  for (const [lx, lz] of [[T.min[0], T.min[1]], [T.max[0] - T.leg, T.min[1]], [T.min[0], T.max[1] - T.leg], [T.max[0] - T.leg, T.max[1] - T.leg]] as Array<[number, number]>) {
+    addBox([lx, 0, lz], [lx + T.leg, T.top - T.thick, lz + T.leg], woodMat, 'table_leg');
+  }
+  const A = LAB.crateA;
+  addBox([A.min[0], 0, A.min[1]], [A.max[0], A.h, A.max[1]], cardboard, 'crate_a', 'obstacle', 'cardboard');
+  // A steel drip tray in front of crate A (1.5 cm high, walked over by the rat and the cook): a knock on metal is louder (x 1.4).
+  const trayMat = kit.surface({ texture: 'tex_steel_brushed', wet: false, metalness: 0.2, roughness: 0.65 });
+  const TR = LAB.tray;
+  colliders.push(boxFromBounds([TR.min[0], 0, TR.min[1]], [TR.max[0], TR.h, TR.max[1]], { tag: 'tray', surface: 'metal' }));
+  const trayGeo = tiledBox(TR.max[0] - TR.min[0], TR.h, TR.max[1] - TR.min[1], tileForMaterial(trayMat));
+  geos.push(trayGeo);
+  const tray = new THREE.Mesh(trayGeo, trayMat);
+  tray.position.set((TR.min[0] + TR.max[0]) / 2, TR.h / 2, (TR.min[1] + TR.max[1]) / 2);
+  tray.castShadow = true;
+  tray.receiveShadow = true;
+  root.add(tray);
+  // A thick lacquer book on the tray: the rat jumps onto it (10 cm) and pushes the can off its far edge.
+  const BK = LAB.book;
+  const bookMat = kit.surface({ texture: 'tex_red_lacquer', wet: false });
+  colliders.push(boxFromBounds([BK.min[0], TR.h, BK.min[1]], [BK.max[0], TR.h + BK.h, BK.max[1]], { tag: 'book', surface: 'wood' }));
+  const bookGeo = tiledBox(BK.max[0] - BK.min[0], BK.h, BK.max[1] - BK.min[1], tileForMaterial(bookMat));
+  geos.push(bookGeo);
+  const book = new THREE.Mesh(bookGeo, bookMat);
+  book.position.set((BK.min[0] + BK.max[0]) / 2, TR.h + BK.h / 2, (BK.min[1] + BK.max[1]) / 2);
+  book.castShadow = true;
+  book.receiveShadow = true;
+  root.add(book);
+  const B = LAB.crateB;
+  addBox([B.min[0], 0, B.min[1]], [B.max[0], B.h, B.max[1]], cardboard, 'crate_b', 'obstacle', 'cardboard');
+
+  // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 6.5 cm slot, and along x0 down to the south wall.
+  const P = LAB.pocket;
+  const zA = P.z1 - P.wall;
+  addBox([P.x0, 0, zA], [P.gapX - P.gapHalf, P.h, P.z1], partitionMat, 'pocket_w1');
+  addBox([P.gapX + P.gapHalf, 0, zA], [H, P.h, P.z1], partitionMat, 'pocket_w2');
+  addBox([P.gapX - P.gapHalf, P.gapH, zA], [P.gapX + P.gapHalf, P.h, P.z1], partitionMat, 'pocket_lintel');
+  addBox([P.x0 - P.wall, 0, -H], [P.x0, P.h, P.z1], partitionMat, 'pocket_w3');
+  const squeezeGaps: SqueezeGap[] = [{ id: 'pocket_gap', a: [P.gapX, 0, P.z1 + 0.04], b: [P.gapX, 0, zA - 0.04], height: P.gapH, width: P.gapHalf * 2 }];
+
+  const navSources: THREE.Mesh[] = [];
+  for (const v of visuals) {
+    const g = tiledBox(v.size[0], v.size[1], v.size[2], tileForMaterial(v.mat));
+    geos.push(g);
+    const m = new THREE.Mesh(g, v.mat);
+    m.userData['nav'] = v.nav;
+    m.position.set(...v.pos);
+    // Big flat walls skimmed by the key light show acne; everything else casts.
+    m.castShadow = v.size[1] < LAB.wallHeight;
+    m.receiveShadow = true;
+    root.add(m);
+    navSources.push(m);
+  }
+
+  // ---- Lamps: a stand lamp with a hood, one point light each (a real light source for the light gem and the AI).
+  const ironMat = kit.surface({ color: 0x20252c, roughness: 0.5, metalness: 0.6 });
+  for (const L of LAB.lamps) {
+    const bulbMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: L.color, emissiveIntensity: 3 }));
+    const base = new THREE.CylinderGeometry(0.07, 0.08, 0.02, 14);
+    const pole = new THREE.CylinderGeometry(0.008, 0.008, L.height, 8);
+    const hood = new THREE.ConeGeometry(0.1, 0.08, 14, 1, true);
+    const bulb = new THREE.SphereGeometry(0.03, 10, 8);
+    geos.push(base, pole, hood, bulb);
+    const g = new THREE.Group();
+    g.position.set(L.pos[0], 0, L.pos[1]);
+    const b = new THREE.Mesh(base, ironMat);
+    b.position.y = 0.01;
+    const p = new THREE.Mesh(pole, ironMat);
+    p.position.y = L.height / 2;
+    const h = new THREE.Mesh(hood, new THREE.MeshStandardMaterial({ color: 0x2a2f37, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide }));
+    kit.track(h.material as THREE.Material);
+    h.position.y = L.height + 0.02;
+    const bu = new THREE.Mesh(bulb, bulbMat);
+    bu.position.y = L.height - 0.01;
+    const light = new THREE.PointLight(L.color, L.intensity, L.distance, 1.7);
+    light.position.set(0, L.height - 0.04, 0);
+    light.name = L.id;
+    g.add(b, p, h, bu, light);
+    root.add(g);
+    practicals.push({ light, lightBase: L.intensity, material: bulbMat, emissiveBase: 3, minOn: 0.9 });
+    colliders.push({ shape: 'cylinder', pos: [L.pos[0], 0.01, L.pos[1]], halfHeight: 0.01, radius: 0.07, tag: L.id });
+  }
+
+  // ---- Cloth tent (hide spot) in the north east corner: a sheet over two shoeboxes, open at the ends.
+  const clothMat = kit.surface({ color: 0xc9a3d8, roughness: 1, emissive: 0x241a38, emissiveIntensity: 1 });
+  (clothMat as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+  const clothGeo = new THREE.BufferGeometry();
+  const cx = 2.35;
+  const cz = 2.3;
+  // A tent 0.5 m long (z) and 0.34 m wide (x), 0.2 m ridge, built from two slopes.
+  const v = new Float32Array([
+    cx - 0.17, 0, cz - 0.25, cx, 0.2, cz - 0.25, cx, 0.2, cz + 0.25, cx - 0.17, 0, cz + 0.25,
+    cx + 0.17, 0, cz - 0.25, cx + 0.17, 0, cz + 0.25,
+  ]);
+  clothGeo.setAttribute('position', new THREE.BufferAttribute(v, 3));
+  clothGeo.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2]);
+  clothGeo.computeVertexNormals();
+  geos.push(clothGeo);
+  const cloth = new THREE.Mesh(clothGeo, clothMat);
+  cloth.castShadow = true;
+  cloth.receiveShadow = true;
+  root.add(cloth);
+  const hideSpots: HideSpot[] = [
+    { id: 'cloth_tent', kind: 'cloth', pos: [cx, 0, cz], radius: 0.16 },
+    { id: 'under_table', kind: 'under', pos: [0, 0, 0], radius: 0.5 },
+  ];
+
+  // ---- The knockable can at the south wall.
+  const props: PropSpec[] = [];
+  const tinMat = kit.surface({ color: 0xc8c2b0, roughness: 0.35, metalness: 0.6 });
+  const canGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.08, 14);
+  geos.push(canGeo);
+  const canMesh = new THREE.Mesh(canGeo, tinMat);
+  canMesh.castShadow = true;
+  props.push({ id: 'can', shape: 'cylinder', half: [0.03, 0.04, 0.03], pos: [LAB.can.x, LAB.tray.h + LAB.book.h + 0.042, LAB.can.z], mass: 0.05, mesh: canMesh });
+
+  // ---- Small things within 2 m of the rat: bottle caps, a chopstick wrapper, a coin.
+  const capGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12);
+  const wrapGeo = new THREE.BoxGeometry(0.08, 0.002, 0.02);
+  geos.push(capGeo, wrapGeo);
+  const metal = kit.surface({ color: 0xb8bcc4, roughness: 0.4, metalness: 0.6 });
+  const paper = kit.surface({ color: 0xe6dcc6, roughness: 0.95 });
+  for (const [x, z] of [[-2.2, -2.0], [-1.7, 1.4], [0.2, 1.4], [1.2, 0.9], [-0.3, -2.4]] as Array<[number, number]>) {
+    const m = new THREE.Mesh(capGeo, metal);
+    m.position.set(x, 0.005, z);
+    m.castShadow = true;
+    root.add(m);
+  }
+  for (const [x, z, r] of [[-2.0, -2.7, 0.4], [0.5, 2.5, 1.1], [1.0, -0.3, 2.0]] as Array<[number, number, number]>) {
+    const m = new THREE.Mesh(wrapGeo, paper);
+    m.position.set(x, 0.002, z);
+    m.rotation.y = r;
+    root.add(m);
+  }
+
+  const anchors: BuiltRegion['anchors'] = {
+    start: { pos: new THREE.Vector3(-2.5, 0, -2.5), yaw: 0 },
+    // The cook's posts (east side) and where he starts.
+    cook_a: { pos: new THREE.Vector3(0.95, 0, -1.3), yaw: -Math.PI / 2 },
+    cook_b: { pos: new THREE.Vector3(1.5, 0, 1.4), yaw: -Math.PI / 2 },
+    // Helpers for scripts and shots.
+    far_corner: { pos: new THREE.Vector3(-2.5, 0, 2.5), yaw: 0 },
+    squeak_spot: { pos: new THREE.Vector3(-1.85, 0, -1.6), yaw: 0 },
+    can_spot: { pos: new THREE.Vector3(LAB.can.x, LAB.tray.h + LAB.book.h, LAB.can.z), yaw: 0 },
+    can_approach: { pos: new THREE.Vector3(LAB.can.x, 0, LAB.book.min[1] - 0.35), yaw: 0 },
+    pool_a: { pos: new THREE.Vector3(LAB.lamps[0].pos[0], 0, LAB.lamps[0].pos[1]), yaw: 0 },
+    pool_b: { pos: new THREE.Vector3(LAB.lamps[1].pos[0], 0, LAB.lamps[1].pos[1]), yaw: 0 },
+    hide_cloth: { pos: new THREE.Vector3(cx, 0, cz), yaw: 0 },
+    under_table: { pos: new THREE.Vector3(0, 0, 0), yaw: 0 },
+    pocket_in: { pos: new THREE.Vector3(P.gapX, 0, zA - 0.4), yaw: Math.PI },
+    pocket_out: { pos: new THREE.Vector3(P.gapX, 0, P.z1 + 0.4), yaw: 0 },
+  };
+
+  const actors: ActorSpawn[] = [
+    {
+      id: 'cook',
+      archetype: 'night_cook',
+      at: 'cook_b',
+      route: [
+        { anchor: 'cook_b', wait: 5, look: true, yaw: -Math.PI / 2 },
+        { anchor: 'cook_a', wait: 5, look: true, yaw: -Math.PI / 2 },
+      ],
+    },
+  ];
+
+  return {
+    id: 'stealth_lab',
+    root,
+    colliders,
+    navSources,
+    anchors,
+    indoor: true,
+    cameraPoses: {
+      overview: { pos: [-2.6, 3.4, -2.8], target: [0.4, 0, 0.2] },
+      top: { pos: [0, 7.5, 0.01], target: [0, 0, 0] },
+      rat_view: { pos: [-2.3, 0.2, -2.2], target: [0, 0.4, 0] },
+      cook_view: { pos: [2.6, 0.5, -0.2], target: [1.5, 0.5, 1.4] },
+    },
+    practicals,
+    shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
+    groundY: 0,
+    squeezeGaps,
+    hideSpots,
+    props,
+    actors,
+    dispose: () => {
+      for (const g of geos) g.dispose();
+      kit.dispose();
+    },
+  };
+}
+
+export const stealthLab: RegionModule = {
+  id: 'stealth_lab',
+  build: (ctx) => build(ctx),
+};

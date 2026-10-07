@@ -47,6 +47,8 @@ export interface GameEvents {
   'pup:state': { id: string; event: 'stirred' | 'woke' | 'calmed' | 'asleep_again'; state: 'asleep' | 'stirred' | 'awake'; meter: number; pos?: Vec3Tuple };
   /** Mission scripts drive the den's flood: `level` 0 (dry) to 1 (the trench is brimming and the pipe is awash); `blocked` takes the pipe away. */
   'world:flood': { level: number; blocked: boolean };
+  /** A guard changed what it is doing (see actors/ai/brain.ts): `id` is the spawn id, `reason` says why (seen, heard, escalated, calmed, searched, resumed ...). */
+  'ai:state': { id: string; from: string; to: string; reason: string };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
 }

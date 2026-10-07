@@ -51,6 +51,12 @@ export interface PlayerSnapshot {
   squeakCooldown: number;
   /** Interact prompt target id, or null. */
   focus: string | null;
+  /** Horizontal speed of the last fixed step (m/s) and how the rat is moving: what a guard's eyes see (AI perception). */
+  speed: number;
+  sneaking: boolean;
+  sprinting: boolean;
+  /** The rat's size relative to Haru (1), from the tuning. */
+  scale: number;
 }
 
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
@@ -681,6 +687,10 @@ export class PlayerSystem {
       carryingBulky: this.carried?.spec.carry?.bulky === true,
       squeakCooldown: this.squeakCooldown,
       focus: this.focusId,
+      speed: this.velocity,
+      sneaking: this.sneaking,
+      sprinting: this.sprinting,
+      scale: this.tuning.scale,
     };
   }
 

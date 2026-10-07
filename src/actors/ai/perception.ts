@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type Movement } from './tuning';
+import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
  * Vision (pure). `perceive` returns how fast one observer's detection meter fills (per second) for one target:
@@ -14,6 +14,8 @@ export interface Observer {
   yaw: number;
   /** Where this observer is searching (a hiding spot it was drawn to), if any. */
   searchAt?: Vec3Tuple | null;
+  /** Tuning that replaces the archetype's row (a spawn override, `ActorSpawn.overrides`). */
+  tuning?: ArchetypeTuning;
 }
 
 export interface Target {
@@ -69,7 +71,7 @@ export function coneFalloff(angleDeg: number, halfAngleDeg: number): number {
 const rangeFalloff = (d: number, range: number): number => (d >= range ? 0 : 1 - (d / range) * (d / range));
 
 export function perceive(observer: Observer, target: Target, env: SightEnv): Perception {
-  const a = ARCHETYPES[observer.archetype];
+  const a = observer.tuning ?? ARCHETYPES[observer.archetype];
   const dx = target.pos[0] - observer.pos[0];
   const dy = target.pos[1] - observer.pos[1];
   const dz = target.pos[2] - observer.pos[2];

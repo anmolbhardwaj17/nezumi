@@ -1,0 +1,281 @@
+import type { Vec3Tuple } from '../../core/events';
+import { THRESHOLDS } from './tuning';
+
+/**
+ * Human AI brain (pure state machine, GAME.md stealth model). It decides WHAT the guard does; the actor decides how
+ * (navmesh path, turning, animation) and feeds the brain the detection meter. No three.js, no physics, no clock.
+ *
+ *   idle        stands at home (no route)
+ *   patrol      walks the route, waits at each point and looks around
+ *   suspicious  stops and turns toward the stimulus while the meter is between 0.3 and 0.6
+ *   investigate walks to the last known position or noise point, then looks around for 3 s
+ *   return      walks back to the route (or home), then resumes
+ *   alert       meter full: stops and faces the rat (chase, stomp and search arrive with P2-012)
+ */
+export type AiState = 'idle' | 'patrol' | 'suspicious' | 'investigate' | 'alert' | 'return';
+
+export const AI_STATES: readonly AiState[] = ['idle', 'patrol', 'suspicious', 'investigate', 'alert', 'return'];
+
+/** One stop on a patrol route (world position, feet height). */
+export interface RoutePoint {
+  pos: Vec3Tuple;
+  /** Seconds to stand here before moving on (default 3). */
+  wait?: number;
+  /** Look around while waiting (default true). */
+  look?: boolean;
+  /** Face this yaw while waiting (default: keep the arrival heading). */
+  yaw?: number;
+}
+
+export interface BrainConfig {
+  route: RoutePoint[];
+  /** `loop` goes 0..n-1 then back to 0, `pingpong` walks back along the route (default). */
+  mode?: 'loop' | 'pingpong';
+  /** Where an idle guard stands and where a route-less guard returns to. */
+  home: { pos: Vec3Tuple; yaw: number };
+}
+
+export const BRAIN = {
+  /** Default wait at a route point (s). */
+  defaultWait: 3,
+  /** Look around at the end of an investigation (s). */
+  lookAround: 3,
+  /** A suspicious guard stays at least this long before he is satisfied (s). */
+  suspiciousMin: 0.8,
+  /** A new stimulus farther than this from the investigation target retargets it (m). */
+  retarget: 0.5,
+} as const;
+
+/** What the actor tells the brain each step. */
+export interface BrainSense {
+  /** Detection meter, 0..1. */
+  meter: number;
+  /** Where the rat was last seen or heard (null once forgotten). */
+  lastKnown: Vec3Tuple | null;
+  /** Whether the last stimulus was a noise (reasons read "heard" instead of "seen"). */
+  heard: boolean;
+  /** Feet position of the guard. */
+  pos: Vec3Tuple;
+  /** The guard has reached the current goal (the end of its navmesh path). */
+  arrived: boolean;
+}
+
+export interface Transition {
+  from: AiState;
+  to: AiState;
+  reason: string;
+}
+
+/** What the guard should do right now. `goalSerial` changes whenever the goal changes (the actor then replans its path). */
+export interface BrainCommand {
+  state: AiState;
+  /** Walk to this point (navmesh path), or null to stand still. */
+  goal: Vec3Tuple | null;
+  /** Yaw to face while standing (null keeps the heading). */
+  face: number | null;
+  /** The head sweeps left and right (waiting at a route point, the end of an investigation). */
+  lookAround: boolean;
+  goalSerial: number;
+}
+
+export class Brain {
+  state: AiState;
+  /** Seconds in the current state. */
+  stateTime = 0;
+  /** Index of the route point being walked to (or waited at). */
+  wp = 0;
+  private dir = 1;
+  /** Investigation target. */
+  target: Vec3Tuple | null = null;
+  /** Seconds waited at the current route point; null while walking to it. */
+  private waited: number | null = null;
+  /** Seconds of look around left to do at the end of an investigation; null while walking there. */
+  private lookT: number | null = null;
+  readonly command: BrainCommand;
+  private serial = 0;
+
+  constructor(readonly cfg: BrainConfig) {
+    this.state = cfg.route.length > 0 ? 'patrol' : 'idle';
+    this.command = { state: this.state, goal: null, face: null, lookAround: false, goalSerial: 0 };
+    this.enter(this.state, null, null);
+  }
+
+  private get point(): RoutePoint | undefined {
+    return this.cfg.route[this.wp];
+  }
+
+  /** Advances the brain. Returns the transition that happened this step (at most one), if any. */
+  tick(dt: number, s: BrainSense): Transition | null {
+    this.stateTime += dt;
+    const t = this.transition(s);
+    if (t) {
+      const from = this.state;
+      this.state = t.to;
+      this.stateTime = 0;
+      this.enter(t.to, s, from);
+      return { from, to: t.to, reason: t.reason };
+    }
+    this.run(dt, s);
+    return null;
+  }
+
+  /** Meter escalation shared by every calm state. */
+  private escalate(s: BrainSense): { to: AiState; reason: string } | null {
+    if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
+    if (s.meter >= THRESHOLDS.investigating) return { to: 'investigate', reason: s.heard ? 'heard' : 'seen' };
+    if (s.meter >= THRESHOLDS.suspicious) return { to: 'suspicious', reason: s.heard ? 'heard' : 'seen' };
+    return null;
+  }
+
+  private transition(s: BrainSense): { to: AiState; reason: string } | null {
+    switch (this.state) {
+      case 'idle':
+      case 'patrol':
+        return this.escalate(s);
+      case 'return': {
+        const up = this.escalate(s);
+        if (up) return up;
+        if (s.arrived) return this.cfg.route.length > 0 ? { to: 'patrol', reason: 'resumed' } : { to: 'idle', reason: 'home' };
+        return null;
+      }
+      case 'suspicious': {
+        if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
+        if (s.meter >= THRESHOLDS.investigating) return { to: 'investigate', reason: 'escalated' };
+        if (s.meter < THRESHOLDS.suspicious && this.stateTime >= BRAIN.suspiciousMin) return { to: 'return', reason: 'calmed' };
+        return null;
+      }
+      case 'investigate': {
+        if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
+        if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: 'searched' };
+        return null;
+      }
+      case 'alert':
+        if (s.meter < THRESHOLDS.investigating) return { to: 'investigate', reason: 'lost' };
+        return null;
+    }
+  }
+
+  /** Sets the goal and the flags for a freshly entered state. */
+  private enter(state: AiState, s: BrainSense | null, from: AiState | null): void {
+    const c = this.command;
+    c.state = state;
+    c.lookAround = false;
+    c.face = null;
+    this.waited = null;
+    this.lookT = null;
+    switch (state) {
+      case 'idle':
+        this.setGoal(null);
+        c.face = this.cfg.home.yaw;
+        break;
+      case 'patrol':
+        if (from === 'return' && this.point) {
+          // Back on the route point he was heading to: start its wait right here.
+          this.setGoal(null);
+          this.waited = 0;
+          c.face = this.point.yaw ?? null;
+          c.lookAround = this.point.look !== false;
+        } else this.setGoal(this.point?.pos ?? null);
+        break;
+      case 'return': {
+        // Back to the route point he was heading to (it keeps `wp` while he was away), or home.
+        this.setGoal(this.point?.pos ?? this.cfg.home.pos);
+        break;
+      }
+      case 'suspicious':
+        this.setGoal(null);
+        c.face = s?.lastKnown ? bearing(s.pos, s.lastKnown) : null;
+        break;
+      case 'investigate':
+        this.target = s?.lastKnown ?? s?.pos ?? this.target;
+        this.setGoal(this.target);
+        break;
+      case 'alert':
+        this.setGoal(null);
+        c.face = s?.lastKnown ? bearing(s.pos, s.lastKnown) : null;
+        break;
+    }
+  }
+
+  private setGoal(g: Vec3Tuple | null): void {
+    this.command.goal = g;
+    this.command.goalSerial = ++this.serial;
+  }
+
+  /** Per step behaviour inside a state. */
+  private run(dt: number, s: BrainSense): void {
+    const c = this.command;
+    switch (this.state) {
+      case 'idle':
+        break;
+      case 'patrol': {
+        const p = this.point;
+        if (!p) break;
+        if (this.waited === null) {
+          if (s.arrived) {
+            this.waited = 0;
+            c.goal = null;
+            c.face = p.yaw ?? null;
+            c.lookAround = p.look !== false;
+          }
+        } else {
+          this.waited += dt;
+          if (this.waited >= (p.wait ?? BRAIN.defaultWait)) this.nextPoint();
+        }
+        break;
+      }
+      case 'suspicious':
+        // Keep turning toward the rat while it is still known.
+        if (s.lastKnown) c.face = bearing(s.pos, s.lastKnown);
+        break;
+      case 'investigate': {
+        // A fresh stimulus somewhere else moves the target (the guard walks on to the new spot).
+        if (s.lastKnown && this.target && dist2(s.lastKnown, this.target) > BRAIN.retarget && s.meter >= THRESHOLDS.suspicious) {
+          this.target = s.lastKnown;
+          this.lookT = null;
+          c.lookAround = false;
+          this.setGoal(this.target);
+          // `arrived` still describes the old goal: wait for the actor to replan before reading it.
+          break;
+        }
+        if (this.lookT === null) {
+          if (s.arrived) {
+            this.lookT = BRAIN.lookAround;
+            c.goal = null;
+            c.lookAround = true;
+            c.face = this.target ? bearing(s.pos, this.target) : null;
+          }
+        } else {
+          this.lookT -= dt;
+        }
+        break;
+      }
+      case 'alert':
+        if (s.lastKnown) c.face = bearing(s.pos, s.lastKnown);
+        break;
+    }
+  }
+
+  private nextPoint(): void {
+    const n = this.cfg.route.length;
+    if (n <= 1) {
+      this.waited = null;
+      this.setGoal(this.point?.pos ?? null);
+      return;
+    }
+    if ((this.cfg.mode ?? 'pingpong') === 'loop') this.wp = (this.wp + 1) % n;
+    else {
+      if (this.wp + this.dir >= n || this.wp + this.dir < 0) this.dir = -this.dir;
+      this.wp += this.dir;
+    }
+    this.waited = null;
+    this.command.lookAround = false;
+    this.command.face = null;
+    this.setGoal(this.point?.pos ?? null);
+  }
+}
+
+/** Yaw (0 faces +z, forward is (sin, cos)) from `from` toward `to`. */
+export const bearing = (from: Vec3Tuple, to: Vec3Tuple): number => Math.atan2(to[0] - from[0], to[2] - from[2]);
+
+const dist2 = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);

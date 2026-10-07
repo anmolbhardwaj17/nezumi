@@ -49,9 +49,9 @@ export function maskingAt(zones: readonly MaskingZone[], pos: Vec3Tuple): number
   return m;
 }
 
-export function hear(stimulus: Stimulus, listener: { archetype: ArchetypeId; pos: Vec3Tuple }, zones: readonly MaskingZone[] = []): Heard {
+export function hear(stimulus: Stimulus, listener: { archetype: ArchetypeId; pos: Vec3Tuple; /** Hearing factor that replaces the archetype's (a spawn override). */ hearing?: number }, zones: readonly MaskingZone[] = []): Heard {
   const d = Math.hypot(stimulus.pos[0] - listener.pos[0], stimulus.pos[1] - listener.pos[1], stimulus.pos[2] - listener.pos[2]);
-  const effectiveRadius = stimulus.radius * ARCHETYPES[listener.archetype].hearing * maskingAt(zones, listener.pos);
+  const effectiveRadius = stimulus.radius * (listener.hearing ?? ARCHETYPES[listener.archetype].hearing) * maskingAt(zones, listener.pos);
   const heard = effectiveRadius > 0 && d < effectiveRadius;
   return { heard, distance: d, effectiveRadius, proximity: heard ? 1 - d / effectiveRadius : 0, lure: stimulus.lure };
 }
@@ -76,3 +76,18 @@ export function meterGain(stimulus: Stimulus, h: Heard): number {
   const g = NOISE_METER_GAIN[stimulus.kind] * (0.4 + 0.6 * h.proximity);
   return stimulus.lure ? Math.max(g, 0.62) : g;
 }
+
+/** Smallest meter gain of a distraction (a squeak lure or a prop knocked over): enough to send a calm guard to investigate. */
+export const DISTRACTION_GAIN = 0.62;
+
+/**
+ * A noise made to pull a guard to a spot: the squeak lure, or a prop hitting something (a knocked can). Footsteps, the
+ * rat's own jumps and landings and other humans' noises (`human:` sources, the stomp is a knock) are not distractions.
+ */
+export const isDistraction = (s: Stimulus): boolean => s.lure || (s.kind === 'knock' && !(s.source ?? '').startsWith('human:') && s.source !== 'player');
+
+/** `meterGain` raised to `DISTRACTION_GAIN` for a heard distraction. */
+export const guardGain = (s: Stimulus, h: Heard): number => {
+  const g = meterGain(s, h);
+  return h.heard && isDistraction(s) ? Math.max(g, DISTRACTION_GAIN) : g;
+};

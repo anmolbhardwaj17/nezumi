@@ -2446,6 +2446,92 @@
     }
    ],
    "_note": "P2-010 human actor kit: budget, bounds, foot plants, stomp timing, bicycle, six humans fps, review shots human_*.png"
+  },
+  {
+   "name": "stealth_lab_sight",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_sight.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-011 input only: sneaking the dark west wall keeps the cook unaware (light under 0.25, meter under 0.3, no ai:state); walking in the lamp A pool makes him suspicious then investigate then alert; shots stealth_lab_unaware, _suspicious, _investigate, _alert"
+  },
+  {
+   "name": "stealth_lab_lure",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_lure.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-011 input only: a squeak behind crate A brings the cook within 1 m in under 8 s, he looks around and returns to patrol; jumping onto the book and pushing the can off (knock) brings him to the can; shots stealth_lab_lure_heading, _lure_arrived, _can_arrived"
+  },
+  {
+   "name": "region_leak_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['stealth_lab', 'test_room'], cycles: 6 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-011 leak check with a guard (human model, kinematic body, nav) in the home region"
   }
  ]
 }

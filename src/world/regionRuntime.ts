@@ -12,6 +12,10 @@ import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld } from '../systems/props';
+import { GuardSystem } from '../actors/ai/guards';
+import type { PlayerView } from '../actors/ai/guard';
+import type { ActorSpawn } from '../actors/ai/spawn';
+import { hideSpotAt } from '../systems/hide';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
@@ -55,6 +59,8 @@ export class RegionRuntime {
   private player: PlayerSystem | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
   private props: PropWorld | null = null;
+  /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
+  private guards: GuardSystem | null = null;
   private checkpointsSeen = new Set<string>();
   /** Human navmesh of the current region (null when the region has no navSources), cached per region and variant while it is current. */
   private nav: HumanNav | null = null;
@@ -265,15 +271,62 @@ export class RegionRuntime {
       this.appliedCosmetics = {};
       this.applyCosmetics();
     }
-    // One fixed-step system: player intent, then the physics step, then latch the new position for rendering.
+    this.setupGuards(built, scene, physics);
+    // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.stopStep = this.game.addSystem((dt) => {
       this.player?.preStep(dt);
+      this.guards?.step(dt);
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
       if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
       this.checkCheckpoints(built);
     });
+  }
+
+  /** The rat as the guards' eyes see it: speed class, size and whether it sits in a hide spot. */
+  private playerView(built: BuiltRegion): PlayerView | null {
+    const p = this.player?.snapshot();
+    if (!p) return null;
+    const movement = p.speed < 0.05 ? 'still' : p.sprinting ? 'sprint' : p.sneaking || p.mode === 'squeeze' ? 'sneak' : 'walk';
+    // Interim rule until the hide verb lands: inside a hide spot and not sprinting counts as hidden.
+    const hidden = movement !== 'sprint' && hideSpotAt(built.hideSpots ?? [], p.pos) !== null;
+    return { pos: p.pos, movement, scale: p.scale, hidden };
+  }
+
+  private setupGuards(built: BuiltRegion, scene: THREE.Scene, physics: PhysicsWorld): void {
+    const anchor = (name: string): { pos: Vec3Tuple; yaw: number } | null => {
+      const a = built.anchors[name];
+      if (!a) return null;
+      return 'pos' in a ? { pos: [a.pos.x, a.pos.y, a.pos.z], yaw: a.yaw } : { pos: [a.x, a.y, a.z], yaw: 0 };
+    };
+    const guards = new GuardSystem(this.game.bus, physics, this.nav, scene, anchor, {
+      player: () => this.playerView(built),
+      light: () => this.lightSampler.level,
+      occluded: this.occluder(),
+      masking: () => built.masking ?? [],
+    });
+    this.guards = guards;
+    for (const spec of built.actors ?? []) {
+      const r = guards.spawn(spec);
+      if (!r.guard && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
+    }
+  }
+
+  /**
+   * Mission hook: spawns AI humans in the current region (anchor names of this region). Returns the remover. Anchors that
+   * do not exist skip that actor with a console warning.
+   */
+  spawnActors(list: readonly ActorSpawn[]): () => void {
+    const made: string[] = [];
+    for (const spec of list) {
+      const r = this.guards?.spawn(spec);
+      if (r?.guard) made.push(spec.id);
+      else if (r && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
+    }
+    return () => {
+      for (const id of made) this.guards?.remove(id);
+    };
   }
 
   private occluder(): (from: Vec3Tuple, to: Vec3Tuple) => boolean {
@@ -375,6 +428,8 @@ export class RegionRuntime {
 
   private teardownPhysics(): void {
     this.hideNavHelper();
+    this.guards?.dispose();
+    this.guards = null;
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
@@ -390,6 +445,7 @@ export class RegionRuntime {
 
   /** Per render frame: interpolate the player, follow it with the camera unless a pose was set, refresh debug lines. */
   private pose(world: World, simTime: number): void {
+    if (this.guards) this.guards.sync((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
       const focus = this.built.lightFocus?.();
       if (focus) this.render.setFocus(focus.feet, focus.toCamera);
@@ -482,6 +538,8 @@ export class RegionRuntime {
     }
     const a = (args ?? {}) as Record<string, unknown>;
     if (cmd === 'memory') return this.memory();
+    // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
+    if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     if (cmd === 'navInfo') return this.nav ? { present: true, ...this.nav.info, cacheKey: this.navCache?.key ?? null, debugDraw: this.navHelper !== null } : { present: false };
     if (cmd === 'navPath') {
       // Read only: the human navmesh path between two points (corner points), its length and whether the end could be reached.

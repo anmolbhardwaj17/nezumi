@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T15:12:16.846Z",
+  "updated": "2026-10-07T15:19:19.436Z",
   "phases": [
     {
       "id": "P0",
@@ -1449,7 +1449,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2-002 verifier: the HUD world marker fades to 0 with no fallback when it overlaps a panel, so an off-screen objective near the top-left (objective panel) or bottom (subtitles, light chip) loses its direction hint. While building the detection eyes HUD, make edge markers slide along the screen border to the nearest free spot (or show the arrow only) instead of vanishing, with a vitest."
+        "From P2-002 verifier: the HUD world marker fades to 0 with no fallback when it overlaps a panel, so an off-screen objective near the top-left (objective panel) or bottom (subtitles, light chip) loses its direction hint. While building the detection eyes HUD, make edge markers slide along the screen border to the nearest free spot (or show the arrow only) instead of vanishing, with a vitest.",
+        "From P2-011: alert is a placeholder (stop and face, emits detected); build chase, stomp, catch, search and the HUD eyes on top. MissionDef.actors only spawn in the mission's start region; later regions need BuiltRegion.actors. Guards have no ramp or stair support (feet follow a ray down)."
       ],
       "created": "2026-10-07T12:42:29.512Z"
     },
@@ -1472,7 +1473,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-011: hidden is an interim rule (inside a hide spot and not sprinting); replace it with the real hide verb."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {

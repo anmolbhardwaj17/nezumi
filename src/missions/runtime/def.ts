@@ -1,6 +1,7 @@
 import type { RegionVariant } from '../../render/look';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { QueuePlayer } from '../../narrative/queue';
+import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { CheckpointDef } from './checkpoints';
 import type { ObjectiveNode } from './graph';
 import type { OptionalObjective } from './results';
@@ -31,6 +32,8 @@ export interface MissionDef {
   optional?: OptionalObjective;
   /** Cheese paid on first completion. */
   reward: number;
+  /** AI humans this mission adds to its regions (anchor names of the region the mission is in when the run starts). Spawned when the run starts or restarts, removed when it ends. */
+  actors?: ActorSpawn[];
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**

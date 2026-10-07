@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, NOTICE_FLOOR, THRESHOLDS, type ArchetypeId } from './tuning';
+import { ARCHETYPES, NOTICE_FLOOR, THRESHOLDS, type ArchetypeId, type ArchetypeTuning } from './tuning';
 
 /**
  * Detection meter of one AI (pure). Fills by the perceived rate, decays after the rat has been out of sight for a short
@@ -29,8 +29,8 @@ export class DetectionMeter {
   private readonly decayPerSec: number;
   private readonly decayDelay: number;
 
-  constructor(archetype: ArchetypeId) {
-    const a = ARCHETYPES[archetype];
+  constructor(archetype: ArchetypeId, tuning?: ArchetypeTuning) {
+    const a = tuning ?? ARCHETYPES[archetype];
     this.decayPerSec = a.decayPerSec;
     this.decayDelay = a.decayDelay;
   }

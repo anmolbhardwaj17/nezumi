@@ -30,6 +30,7 @@ class FakeHost implements MissionHost {
   needed: string[] = [];
   preloaded: string[] = [];
   loads: string[] = [];
+  spawnActors?: MissionHost['spawnActors'];
   addSystem(fn: (dt: number) => void): () => void {
     this.systems.push(fn);
     return () => {
@@ -375,5 +376,40 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(log.some((l) => l.startsWith('make fresh=false') && l.endsWith('cp=lane_step'))).toBe(true);
     mr.abandon();
     expect(log.filter((l) => l === 'dispose')).toHaveLength(2);
+  });
+});
+
+describe('MissionDef.actors', () => {
+  it('spawns the listed actors when the run starts and again on restart, and removes them when the run ends', async () => {
+    const spawned: string[][] = [];
+    let live = 0;
+    const def: MissionDef = { ...TEST_MISSION, actors: [{ id: 'cook', archetype: 'night_cook', at: 'start', route: ['start', 'lane_step'] }] };
+    const { host, mr } = rig(def);
+    host.spawnActors = (list) => {
+      spawned.push(list.map((a) => a.id));
+      live++;
+      return () => {
+        live--;
+      };
+    };
+    await mr.start('TEST');
+    expect(spawned).toEqual([['cook']]);
+    expect(live).toBe(1);
+    await mr.restart();
+    expect(spawned).toEqual([['cook'], ['cook']]);
+    expect(live).toBe(1); // the first run's actors were removed
+    mr.abandon();
+    expect(live).toBe(0);
+  });
+
+  it('a mission without actors never asks the host', async () => {
+    const { host, mr } = rig();
+    let asked = 0;
+    host.spawnActors = () => {
+      asked++;
+      return () => undefined;
+    };
+    await mr.start('TEST');
+    expect(asked).toBe(0);
   });
 });

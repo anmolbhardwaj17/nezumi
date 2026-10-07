@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import type { Vec3Tuple } from '../../core/events';
+import { BRAIN, Brain, bearing, type AiState, type BrainConfig, type BrainSense, type Transition } from './brain';
+import { hear, meterGain, type Stimulus } from './hearing';
+import { DetectionMeter } from './detection';
+
+const A: Vec3Tuple = [0, 0, 0];
+const B: Vec3Tuple = [4, 0, 0];
+const cfg = (over: Partial<BrainConfig> = {}): BrainConfig => ({
+  route: [
+    { pos: A, wait: 2, look: true },
+    { pos: B, wait: 1 },
+  ],
+  home: { pos: A, yaw: 0 },
+  ...over,
+});
+
+/** A tiny harness: the actor's job (walking, arriving) is faked with a speed in m/s along the goal. */
+class Rig {
+  pos: Vec3Tuple = [0, 0, 0];
+  meter = 0;
+  lastKnown: Vec3Tuple | null = null;
+  heard = false;
+  arrived = false;
+  time = 0;
+  readonly log: Transition[] = [];
+  readonly states: AiState[] = [];
+  private serial = -1;
+  constructor(readonly brain: Brain, private readonly speed = 1.1) {}
+
+  step(dt = 0.1): void {
+    const sense: BrainSense = { meter: this.meter, lastKnown: this.lastKnown, heard: this.heard, pos: this.pos, arrived: this.arrived };
+    const t = this.brain.tick(dt, sense);
+    if (t) this.log.push(t);
+    const c = this.brain.command;
+    if (c.goalSerial !== this.serial) {
+      this.serial = c.goalSerial;
+      this.arrived = c.goal === null;
+    }
+    if (c.goal) {
+      const dx = c.goal[0] - this.pos[0];
+      const dz = c.goal[2] - this.pos[2];
+      const d = Math.hypot(dx, dz);
+      const m = Math.min(d, this.speed * dt);
+      if (d > 1e-6) this.pos = [this.pos[0] + (dx / d) * m, 0, this.pos[2] + (dz / d) * m];
+      this.arrived = d - m < 0.05;
+    }
+    this.time += dt;
+    this.states.push(this.brain.state);
+  }
+
+  run(seconds: number, dt = 0.1): void {
+    const n = Math.round(seconds / dt);
+    for (let i = 0; i < n; i++) this.step(dt);
+  }
+
+  until(test: () => boolean, max = 60, dt = 0.1): void {
+    for (let i = 0; i < max / dt && !test(); i++) this.step(dt);
+  }
+}
+
+describe('Brain patrol', () => {
+  it('starts on the route and walks, waits and walks back (pingpong)', () => {
+    const r = new Rig(new Brain(cfg()));
+    expect(r.brain.state).toBe('patrol');
+    expect(r.brain.command.goal).toEqual(A);
+    r.run(0.2);
+    // At A already: waits (standing, looking around).
+    expect(r.brain.command.goal).toBeNull();
+    expect(r.brain.command.lookAround).toBe(true);
+    r.until(() => r.brain.wp === 1);
+    expect(r.brain.command.goal).toEqual(B);
+    r.until(() => r.brain.command.goal === null && r.brain.wp === 1);
+    expect(r.brain.command.lookAround).toBe(true);
+    r.until(() => r.brain.wp === 0);
+    expect(r.brain.state).toBe('patrol');
+  });
+
+  it('loop mode wraps to the first point', () => {
+    const route = [{ pos: A, wait: 0.2 }, { pos: B, wait: 0.2 }, { pos: [4, 0, 4] as Vec3Tuple, wait: 0.2 }];
+    const r = new Rig(new Brain(cfg({ route, mode: 'loop' })), 5);
+    const seen = new Set<number>();
+    r.until(() => {
+      seen.add(r.brain.wp);
+      return seen.size === 3 && r.brain.wp === 0 && r.time > 2;
+    }, 30);
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+
+  it('a guard with no route stands idle at home', () => {
+    const b = new Brain(cfg({ route: [] }));
+    expect(b.state).toBe('idle');
+    expect(b.command.goal).toBeNull();
+    expect(b.command.face).toBe(0);
+  });
+});
+
+describe('Brain meter thresholds', () => {
+  it('patrol to suspicious at 0.3, to investigate at 0.6, then look around 3 s and return', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.run(1);
+    r.lastKnown = [2, 0, 3];
+    r.meter = 0.31;
+    r.step();
+    expect(r.brain.state).toBe('suspicious');
+    expect(r.log[0]).toEqual({ from: 'patrol', to: 'suspicious', reason: 'seen' });
+    // He stops and turns toward the stimulus.
+    expect(r.brain.command.goal).toBeNull();
+    expect(r.brain.command.face).toBeCloseTo(bearing(r.pos, [2, 0, 3]), 5);
+    r.run(1);
+    r.meter = 0.62;
+    r.step();
+    expect(r.brain.state).toBe('investigate');
+    expect(r.log[1]).toEqual({ from: 'suspicious', to: 'investigate', reason: 'escalated' });
+    expect(r.brain.command.goal).toEqual([2, 0, 3]);
+    // The meter falls away while he walks there; he keeps going.
+    r.meter = 0.2;
+    r.until(() => r.brain.command.lookAround);
+    expect(r.brain.state).toBe('investigate');
+    expect(dist(r.pos, [2, 0, 3])).toBeLessThan(0.1);
+    const t0 = r.time;
+    r.until(() => r.brain.state === 'return');
+    expect(r.time - t0).toBeGreaterThanOrEqual(BRAIN.lookAround - 0.15);
+    expect(r.time - t0).toBeLessThan(BRAIN.lookAround + 0.3);
+    expect(r.log[2]).toEqual({ from: 'investigate', to: 'return', reason: 'searched' });
+    r.until(() => r.brain.state === 'patrol');
+    expect(r.log[3]).toEqual({ from: 'return', to: 'patrol', reason: 'resumed' });
+    expect(r.log.map((t) => t.to)).toEqual(['suspicious', 'investigate', 'return', 'patrol']);
+  });
+
+  it('a calm suspicious guard goes back to the route after the minimum time', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.meter = 0.35;
+    r.lastKnown = [1, 0, 1];
+    r.step();
+    expect(r.brain.state).toBe('suspicious');
+    r.meter = 0.1;
+    r.step();
+    // Not yet: he looks a moment longer.
+    expect(r.brain.state).toBe('suspicious');
+    r.run(BRAIN.suspiciousMin);
+    expect(r.brain.state).toBe('return');
+    expect(r.log[1]).toEqual({ from: 'suspicious', to: 'return', reason: 'calmed' });
+  });
+
+  it('a meter jump past 0.6 goes straight to investigate; 1.0 is alert', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.meter = 0.7;
+    r.lastKnown = [3, 0, 3];
+    r.heard = true;
+    r.step();
+    expect(r.log[0]).toEqual({ from: 'patrol', to: 'investigate', reason: 'heard' });
+    r.meter = 1;
+    r.step();
+    expect(r.brain.state).toBe('alert');
+    expect(r.brain.command.goal).toBeNull();
+    // The meter decays: he goes and looks where he last saw it.
+    r.meter = 0.5;
+    r.step();
+    expect(r.log.map((t) => t.reason)).toEqual(['heard', 'spotted', 'lost']);
+    expect(r.brain.state).toBe('investigate');
+  });
+
+  it('a new stimulus elsewhere retargets an investigation and restarts the look around', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.meter = 0.65;
+    r.lastKnown = [2, 0, 2];
+    r.step();
+    r.until(() => r.brain.command.lookAround);
+    r.lastKnown = [-2, 0, 3];
+    r.meter = 0.4;
+    r.step();
+    expect(r.brain.command.goal).toEqual([-2, 0, 3]);
+    expect(r.brain.command.lookAround).toBe(false);
+    r.until(() => r.brain.command.lookAround);
+    expect(dist(r.pos, [-2, 0, 3])).toBeLessThan(0.1);
+  });
+});
+
+describe('Brain with the real meter and a lure', () => {
+  it('a lure noise sends a patrolling guard to investigate that spot', () => {
+    const meter = new DetectionMeter('night_cook');
+    const brain = new Brain(cfg());
+    const rig = new Rig(brain);
+    rig.run(0.5);
+    const lure: Stimulus = { kind: 'squeak', pos: [3, 0, 2], radius: 5, lure: true, source: 'player' };
+    const h = hear(lure, { archetype: 'night_cook', pos: rig.pos });
+    expect(h.heard).toBe(true);
+    meter.stimulate(meterGain(lure, h), lure.pos);
+    rig.meter = meter.value;
+    rig.lastKnown = meter.lastKnown;
+    rig.heard = true;
+    rig.step();
+    expect(brain.state).toBe('investigate');
+    expect(brain.command.goal).toEqual([3, 0, 2]);
+    rig.until(() => dist(rig.pos, [3, 0, 2]) < 0.5, 10);
+    expect(dist(rig.pos, [3, 0, 2])).toBeLessThan(0.5);
+  });
+});
+
+const dist = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);

@@ -1,3 +1,4 @@
+import type { AiState } from '../../actors/ai/brain';
 import type { MoveMode, Step, Target, World } from './types';
 
 /** Solution script DSL (VERIFY.md). Steps are plain data; `runner.ts` plays them through the real input actions. */
@@ -39,3 +40,31 @@ export const optionally = (steps: Step[]): Step => ({ kind: 'retry', steps, unti
 
 /** Ask the verification harness for a screenshot named `name` (does nothing outside verify). The game slows down for it. */
 export const shot = (name: string): Step => ({ kind: 'shot', name });
+
+/** Press squeak once (the lure: pulls guards that hear it to this spot). It waits out a cooldown by itself and never fires while the mouth is full. */
+export const squeak = (): Step => ({ kind: 'squeak' });
+
+// ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------
+
+const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** The guard `id` is in one of these states (`patrol`, `suspicious`, `investigate`, `alert`, `return`, `idle`). False when there is no such guard. */
+export const guardState = (id: string, ...states: AiState[]): ((w: World) => boolean) => (w) => {
+  const g = w.guard(id);
+  return !!g && states.includes(g.state);
+};
+
+/** The guard `id` sees the rat right now: in its central or peripheral cone, in range, in line of sight, light enough to count. */
+export const guardSees = (id: string): ((w: World) => boolean) => (w) => w.guard(id)?.sees === true;
+
+/**
+ * The guard `id` looks away: the rat is outside even the peripheral cone (the angle between where the guard looks and the
+ * direction to the rat is wider than the peripheral half angle). The moment to cross a lit gap.
+ */
+export const guardFacingAway = (id: string): ((w: World) => boolean) => (w) => {
+  const g = w.guard(id);
+  const p = w.pos();
+  if (!g || !p) return false;
+  const toRat = Math.atan2(p[0] - g.pos[0], p[2] - g.pos[2]);
+  return Math.abs(wrapPi(toRat - g.yaw)) * (180 / Math.PI) > g.cone.periphHalf;
+};

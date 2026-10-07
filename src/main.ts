@@ -102,6 +102,7 @@ async function boot(): Promise<void> {
       placePlayer: (anchor) => regions.respawn(anchor),
       addInteractable: (i) => regions.addInteractable(i),
       addObject: (o) => regions.addObject(o),
+      spawnActors: (list) => regions.spawnActors(list),
       setNeeded: (ids) => regions.manager.setNeeded(ids),
       preload: (id) => regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())),
     },
