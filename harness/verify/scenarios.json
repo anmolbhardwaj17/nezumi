@@ -1361,13 +1361,181 @@
    ]
   },
   {
+   "name": "den_night_views",
+   "perf": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { window.__denShots = { only: null, high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/den_shots.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "den_night_rain",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { window.__denShots = { only: [\"spawn\", \"tetsu\", \"bridge\"], high: false }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/den_shots.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "den_day",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { window.__denShots = { only: [\"spawn\", \"stove\", \"hatch\"], high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/den_shots.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "den_past",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "day",
+       "weather": "clear",
+       "era": "past"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { window.__denShots = { only: null, high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/den_shots.js",
+     "timeout": 60000
+    }
+   ]
+  },
+  {
+   "name": "den_verbs",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/den_verbs.js",
+     "timeout": 90000
+    }
+   ]
+  },
+  {
    "name": "region_leak",
    "steps": [
     {
      "wait": 500
     },
     {
-     "eval": "(() => { window.__regionLeak = { ids: ['test_room', 'test_course', 'test_street'], cycles: 10 }; return true; })()"
+     "eval": "(() => { window.__regionLeak = { ids: ['den', 'test_course', 'test_street'], cycles: 10 }; return true; })()"
     },
     {
      "script": "harness/verify/scripts/region_leak.js",

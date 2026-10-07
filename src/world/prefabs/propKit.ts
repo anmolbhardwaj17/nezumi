@@ -21,6 +21,19 @@ export class PropKit {
   readonly surfaces = new SurfaceKit();
   private readonly mats = new Map<PropMatId, THREE.Material>();
   private readonly built = new Map<string, BuiltPrefab>();
+  /** Region local prefabs (the den's shrine, stove, bench) that are not in the shared library. */
+  private readonly local = new Map<string, PrefabDef>();
+
+  /** Adds region local prefab definitions. Ids must not clash with the library. */
+  register(defs: readonly PrefabDef[]): this {
+    for (const d of defs) this.local.set(d.id, d);
+    return this;
+  }
+
+  /** The definition of a library or region local prefab. */
+  def(id: string): PrefabDef {
+    return this.local.get(id) ?? prefabDef(id);
+  }
 
   material(id: PropMatId): THREE.Material {
     const hit = this.mats.get(id);
@@ -47,7 +60,7 @@ export class PropKit {
   prefab(id: string): BuiltPrefab {
     const hit = this.built.get(id);
     if (hit) return hit;
-    const def = prefabDef(id);
+    const def = this.def(id);
     const b = new PartBuilder();
     def.build(b);
     const geos = b.build();

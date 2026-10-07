@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BoxColliderDesc, ColliderDesc, CylinderColliderDesc } from '../../physics/colliders';
 import { prefabDef } from './library';
-import type { ColliderSpec } from './library/types';
+import type { ColliderSpec, PrefabDef } from './library/types';
 import type { V3 } from './parts';
 
 /** One prop in a region: where, which way, how big. Pure data, so a region's dressing is testable. */
@@ -38,8 +38,8 @@ export interface ColliderOptions {
 }
 
 /** World space colliders for one placement (empty for prefabs lower than the rat's auto-step). */
-export function placementColliders(p: Placement, opts: ColliderOptions = {}): ColliderDesc[] {
-  const def = prefabDef(p.id);
+export function placementColliders(p: Placement, opts: ColliderOptions = {}, defOf: (id: string) => PrefabDef = prefabDef): ColliderDesc[] {
+  const def = defOf(p.id);
   const specs = def.colliders?.();
   if (!specs?.length) return [];
   const m = placementMatrix(p);
@@ -85,3 +85,8 @@ function worldCollider(spec: ColliderSpec, m: THREE.Matrix4, q: THREE.Quaternion
   }
 }
 
+
+/** Era aware dressing: in the past (flashback) era drops every placement whose prefab is marked `modern` (LED strings, vending machines). */
+export function eraFilter<T extends { id: string }>(list: readonly T[], era: 'present' | 'past', defOf: (id: string) => PrefabDef = prefabDef): T[] {
+  return era === 'past' ? list.filter((p) => !defOf(p.id).modern) : [...list];
+}

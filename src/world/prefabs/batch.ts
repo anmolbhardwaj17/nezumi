@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ColliderDesc } from '../../physics/colliders';
-import { prefabDef } from './library';
 import type { PropKit } from './propKit';
 import { placementColliders, placementMatrix, type Placement } from './placement';
 import type { PropMatId } from './propMats';
@@ -13,6 +12,8 @@ export interface BatchOptions {
   instanceMin?: number;
   /** Tag for the colliders of this batch (so a gate or crate set can be removed together). */
   tag?: string;
+  /** World [x, z] where cell (0, 0) starts (default [0, 0]). A region that straddles the origin sets its min corner so one cell covers it. */
+  origin?: [number, number];
 }
 
 export interface BatchStats {
@@ -35,7 +36,7 @@ export interface BatchResult {
   dispose(): void;
 }
 
-const cellKey = (x: number, z: number, cell: number): string => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+const cellKey = (x: number, z: number, cell: number, o: readonly [number, number]): string => `${Math.floor((x - o[0]) / cell)},${Math.floor((z - o[1]) / cell)}`;
 
 function tintColors(geo: THREE.BufferGeometry, tint: THREE.Color): void {
   const col = geo.getAttribute('color') as THREE.BufferAttribute;
@@ -52,15 +53,17 @@ export class PropBatch {
   private readonly cell: number;
   private readonly instanceMin: number;
   private readonly tag: string | undefined;
+  private readonly origin: [number, number];
 
   constructor(private readonly kit: PropKit, opts: BatchOptions = {}) {
     this.cell = opts.cell ?? 10;
     this.instanceMin = opts.instanceMin ?? 4;
     this.tag = opts.tag;
+    this.origin = opts.origin ?? [0, 0];
   }
 
   place(p: Placement): this {
-    prefabDef(p.id); // fail early on a typo
+    this.kit.def(p.id); // fail early on a typo
     this.items.push(p);
     return this;
   }
@@ -83,7 +86,7 @@ export class PropBatch {
     // Group by (prefab, cell) to choose instancing, the rest by (surface, cell, shadow) for merging.
     const byPrefabCell = new Map<string, Placement[]>();
     for (const p of this.items) {
-      const k = `${p.id}|${cellKey(p.pos[0], p.pos[2], this.cell)}`;
+      const k = `${p.id}|${cellKey(p.pos[0], p.pos[2], this.cell, this.origin)}`;
       const list = byPrefabCell.get(k) ?? [];
       list.push(p);
       byPrefabCell.set(k, list);
@@ -148,7 +151,7 @@ export class PropBatch {
     stats.meshes = stats.instancedMeshes + stats.mergedMeshes;
 
     const colliders: ColliderDesc[] = [];
-    for (const p of this.items) colliders.push(...placementColliders(p, this.tag ? { tag: this.tag } : {}));
+    for (const p of this.items) colliders.push(...placementColliders(p, this.tag ? { tag: this.tag } : {}, (id) => this.kit.def(id)));
     stats.colliders = colliders.length;
 
     return { group, colliders, stats, dispose: () => geos.forEach((g) => g.dispose()) };

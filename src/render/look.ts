@@ -168,3 +168,36 @@ export function resolveLook(variant: RegionVariant): ResolvedLook {
     grain: flashback ? 0.22 : 0,
   };
 }
+
+/**
+ * Windowless interiors (the den under the arcade): no rain inside, no daylight flood and no moonlight shaft. The look keeps its
+ * time and weather for the wet materials and the mood, but the light comes from the room: a dim overhead key, a lower
+ * ambient by day, practicals that never switch fully off (candles burn in the daytime too) and the readability lights kept
+ * on in every look. Pure, so the mapping is unit tested.
+ */
+export function indoorLook(look: ResolvedLook): ResolvedLook {
+  const l = { ...look.lighting };
+  const bright = look.variant.time === 'day' || look.flashback;
+  l.keyElevationDeg = 80;
+  l.keyIntensity = Math.min(l.keyIntensity, bright ? 0.7 : 1.15);
+  l.hemiIntensity = look.flashback ? l.hemiIntensity * 0.8 : bright ? l.hemiIntensity * 0.55 : l.hemiIntensity * 1.6;
+  // The vault and every downward face would be black against a dark ground colour: a cool bounce from the floor lifts them.
+  l.hemiGround = 0x34405a;
+  l.exposure = bright ? Math.min(l.exposure, 1.0) : l.exposure;
+  l.practicals = Math.max(l.practicals, 0.9);
+  l.envIntensity *= 1.1;
+  l.fogDensity = Math.min(l.fogDensity, 0.06);
+  if (bright) {
+    l.fogColor = 0x2b2822;
+    l.vignette = Math.min(l.vignette, 0.5);
+    l.envIntensity = Math.max(l.envIntensity, 1.4);
+  }
+  if (bright) {
+    l.fillColor = LIGHTING_PRESETS.night.fillColor;
+    l.fillIntensity = LIGHTING_PRESETS.night.fillIntensity;
+    l.rimColor = LIGHTING_PRESETS.night.rimColor;
+    l.rimIntensity = LIGHTING_PRESETS.night.rimIntensity;
+  }
+  l.fillIntensity = Math.max(l.fillIntensity, 1.0);
+  return { ...look, lighting: l, rain: 0, lightning: false };
+}

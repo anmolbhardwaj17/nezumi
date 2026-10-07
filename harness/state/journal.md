@@ -78,3 +78,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-07 03:19 mentor message mmux7nsc2 handled: Got the bamboo mat. It is now in the same review as the 3 redone textures.
 - 2026-10-07 03:24 [P1-021] added: Tune tile sizes for delivered dock planks and bamboo mat
 - 2026-10-07 03:25 [P1-022] added: New uploads show in game without a rebuild
+- 2026-10-07 03:51 [P1-005] done: 45 procedural prefabs at rat scale with box/convex/trimesh colliders and rotation, PropBatch instancing, seeded scatter with 5 themes and decals, prefab_gallery region; test_street litter replaced by scatter. Verifier: 361 tests, sizes pinned by test and checked in close-ups, gallery 119 draw calls at 60 fps, scatter deterministic, verify --all OK, lightcheck 420 OK, no leak.
+- 2026-10-07 03:51 [P1-007] start (attempt 1): Region: den (present and past)

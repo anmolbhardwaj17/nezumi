@@ -4,7 +4,7 @@ import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { QUALITY_PRESETS, type QualityLevel, type QualityPreset } from './quality';
-import { DEFAULT_VARIANT, resolveLook, type RegionVariant, type ResolvedLook } from './look';
+import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 
 /** What a scene needs from the render system besides its objects. */
@@ -12,6 +12,8 @@ export interface SceneLookSetup {
   practicals: Practical[];
   shadow: ShadowBounds;
   groundY: number;
+  /** Windowless interior: no rain, room light instead of sky light (see `indoorLook`). */
+  indoor?: boolean;
 }
 
 /**
@@ -88,6 +90,7 @@ export class RenderSystem {
   applyVariant(variant: RegionVariant): void {
     this.variant = variant;
     this.look = resolveLook(variant);
+    if (this.setup?.indoor) this.look = indoorLook(this.look);
     if (!this.scene || !this.setup || !this.rig) return;
     const l = this.look;
     this.rig.apply(l.lighting, true);

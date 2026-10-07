@@ -21,7 +21,7 @@ export interface DecalPlacement {
  */
 export class DecalBatch {
   private readonly items: DecalPlacement[] = [];
-  constructor(private readonly cell = 10) {}
+  constructor(private readonly cell = 10, private readonly origin: readonly [number, number] = [0, 0]) {}
 
   add(p: DecalPlacement): this {
     this.items.push(p);
@@ -45,7 +45,7 @@ export class DecalBatch {
     let geo: THREE.PlaneGeometry | null = null;
     const byKey = new Map<string, DecalPlacement[]>();
     for (const p of this.items) {
-      const k = `${p.id}|${Math.floor(p.pos[0] / this.cell)},${Math.floor(p.pos[2] / this.cell)}`;
+      const k = `${p.id}|${Math.floor((p.pos[0] - this.origin[0]) / this.cell)},${Math.floor((p.pos[2] - this.origin[1]) / this.cell)}`;
       const list = byKey.get(k) ?? [];
       list.push(p);
       byKey.set(k, list);

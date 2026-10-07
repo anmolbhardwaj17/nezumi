@@ -45,6 +45,7 @@ export const PROP_MATS = {
   burlap: { texture: 'tex_burlap_climb' },
   styrofoam: { texture: 'tex_styrofoam' },
   bamboo: { texture: 'tex_bamboo_mat' },
+  tatami: { texture: 'tex_tatami' },
   lacquer: { texture: 'tex_red_lacquer' },
   glow: { glow: 2.6 },
 } as const satisfies Record<string, PropMatDef>;

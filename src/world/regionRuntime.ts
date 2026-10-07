@@ -173,7 +173,7 @@ export class RegionRuntime {
     this.setupPhysics(built, scene, opts);
     this.applyPose(world, 'default');
     this.render.variant = variant;
-    this.render.setScene(scene, camera, { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY });
+    this.render.setScene(scene, camera, { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true });
     this.onWorld(world, id);
     this.game.bus.emit('region:loaded', { id });
   }

@@ -26,6 +26,8 @@ export interface PrefabDef {
   colliders?(): ColliderSpec[];
   /** Footstep surface of the top (default concrete). */
   surface?: Surface;
+  /** Newer than the flood thirty years ago: hidden when a region builds its past (flashback) era (`eraFilter`). */
+  modern?: boolean;
   /** Casts shadows (default: taller than 10 cm). Shadow passes count as draw calls, so small things stay out. */
   shadow?: boolean;
 }

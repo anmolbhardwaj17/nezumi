@@ -163,3 +163,21 @@ Props are procedural, real size in meters (the rat is about 0.2 m), origin on th
 | `src/world/prefabs/galleryLayout.ts` | Pure layout of the gallery (three rows by size). |
 | `src/world/regions/prefab_gallery.ts` | Debug region: every prefab at real scale, ruler, rat, scatter field, colliders, DOM labels. `debug.region('overview' | 'frame' {id, view} | 'frameGroup' {row|family|ids, part, parts} | 'scatter' | 'labels' | 'info')`. Scenario `prefab_gallery` (`harness/verify/scripts/prefab_gallery.js`) takes the shots, asserts under 150 draw calls and runs a leak cycle. |
 | `src/physics/colliders.ts`, `world.ts` | `ColliderDesc` gained `rot` (quaternion) on box and cylinder, `convex` (hull of world points) and `trimesh` shapes. |
+
+## The den (P1-007)
+
+The Nezumi-gumi home, a 6 x 4 m brick chamber with a barrel vault, present and past. Numbers (meters) live in `layout.ts`; the story layout is in its header comment (west room: nest, wardrobe, shrine dais with the chopstick ladder; brick pier with the matchbox drawer chest; middle room: stove, pantry, shop stall; drain trench with a wet pipe and a ramp; east room: Denki's bench, the pups' nests, Tetsu's tatami under the grate, the hatch).
+
+| Path | What |
+|---|---|
+| `src/world/regions/den/layout.ts` | Pure data: `DEN` box, `vaultShape`/`ceilingAt`, `TRENCH`, `BRIDGE`, `PIER`, `CHEST`, `SHRINE`, `LADDER`, `TETSU`, `GRATE`, `NESTS`, `DEN_ANCHORS` (every anchor of regions.json plus `a_*` helpers), `CHEST_GAP` (the squeeze), `DEN_CLIMBABLES`, `DEN_HIDE_SPOTS`, `SCATTER_AVOID`. |
+| `src/world/regions/den/props.ts` | `DEN_PREFABS`: 14 den only props (`den_shrine` with the ladder, `den_chest`, `den_stove`, `den_pantry`, `den_stall`, `den_bench` and `den_bench_past`, `den_tetsu_mat`, `den_wardrobe`, `den_hatch`, `den_nest`, `den_pup`, `den_lantern`, `den_led_garland`). Same rules as the shared library; registered with `PropKit.register`. `modern: true` props (bench, LED garland) are dropped in the past era. |
+| `src/world/regions/den/index.ts` | The `RegionModule`: floor, trench, ramp, walls, pier, vault with ribs, flood marks (faint old line in the present, fresh tide line and mud in the past), the pipe bridge, kitchen pipe, one `PropBatch`, decals, scatter (`den` theme), puddles, the grate with its cold light and two drips, six practical lights with candle flicker, signs (`本部`, `厨房`, `鼠組`, only when a DOM exists), anchors, camera poses (`overview`, `nest`, `ladder`, `chest`, `stove`, `bridge`, `tetsu`, `hatch`, `bench`), `debugCommand('denInfo' | 'hideSpots')`. |
+| `src/world/regions/den/den.test.ts` | Layout, prop and region tests, including real Rapier queries (floor heights, trench ramp, the open drawer slot, the sealed arch) and the past/present difference. |
+| `src/render/look.ts` `indoorLook`, `renderSystem.ts` | A region with `indoor: true` gets a windowless look: no rain or lightning, a dim steep key, practicals never below 0.9, fill light at least 1.0, a lifted ground bounce so the vault is not black, and for the flashback a darker ambient with the env light kept up. `render.look` holds the adjusted look. Tested in `indoor.test.ts`. |
+| `src/world/prefabs/propKit.ts`, `batch.ts`, `placement.ts`, `decals.ts` | `PropKit.register(defs)` and `kit.def(id)` for region local prefabs; `BatchOptions.origin` and the `DecalBatch` origin so a region that straddles x = 0 or z = 0 stays in one cell; `eraFilter(list, era)` drops `modern` prefabs in the past; `PrefabDef.modern`. |
+| `src/systems/hide.ts` | `HideSpot` (cloth, bag, cans, paper, under) and `hideSpotAt`. Data only: the hide verb is P2. `BuiltRegion.hideSpots` carries them. |
+| `harness/verify/scripts/den_shots.js` | Rat height stills with `cameraPlace` at 8 views plus a high overview, prefix from the variant (`den_night`, `den_rain`, `den_day`, `den_past`). |
+| `harness/verify/scripts/den_verbs.js` | The M01 route with `debug.input` only: climb the chopstick ladder, squeeze through the drawer slot, jump onto the wet pipe and cross, sneak to the hatch (turns the camera with `look`, reads `cameraYaw`). Scenario `den_verbs`. |
+
+Scenarios: `den_night_views` (perf), `den_night_rain`, `den_day`, `den_past`, `den_verbs`; `region_leak` now cycles `den`, `test_course`, `test_street`.

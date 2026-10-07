@@ -9,6 +9,7 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   rat_lab: () => import('./rat_lab').then((m) => m.ratLab),
   test_room: () => import('./test_room').then((m) => m.testRoom),
   test_course: () => import('./test_course').then((m) => m.testCourse),
+  den: () => import('./den').then((m) => m.den),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
 };

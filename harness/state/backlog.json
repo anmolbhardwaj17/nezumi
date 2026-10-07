@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-06T22:15:25.815Z",
+  "updated": "2026-10-07T01:00:40.224Z",
   "phases": [
     {
       "id": "P0",
@@ -461,7 +461,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P0-006: merge static clutter/prop meshes. test_street is 200 draw calls on medium, 275 on high (budget 250).",
@@ -478,7 +478,10 @@
         "gallery draw calls under 150 thanks to instancing (perf probe)",
         "scatter is deterministic per seed"
       ],
-      "started": "2026-10-06T21:36:04.751Z"
+      "started": "2026-10-06T21:36:04.751Z",
+      "done": "2026-10-06T22:21:25.676Z",
+      "summary": "45 procedural prefabs at rat scale with box/convex/trimesh colliders and rotation, PropBatch instancing, seeded scatter with 5 themes and decals, prefab_gallery region; test_street litter replaced by scatter. Verifier: 361 tests, sizes pinned by test and checked in close-ups, gallery 119 draw calls at 60 fps, scatter deterministic, verify --all OK, lightcheck 420 OK, no leak.",
+      "commit": "98a121f"
     },
     {
       "id": "P1-006",
@@ -515,8 +518,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P0-006: era-aware props needed (hide modern items like the vending machine in flashback/past).",
         "From P1-006: rerun the region leak check with den in place of the test_room stand-in (den -> test_course -> den 10 times).",
@@ -536,7 +539,8 @@
         "6 screenshots at night pass the visual rubric including the small-detail rule",
         "past variant screenshot is sepia and different",
         "perf probe at or above 55 fps on the GPU path"
-      ]
+      ],
+      "started": "2026-10-06T22:21:29.484Z"
     },
     {
       "id": "P1-008",
@@ -658,7 +662,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P1-011: emit mission triggers event:reached_shrine, event:pup_stirred, event:pup_woke, event:no_pups_woken, event:fell, idle:25, idle:40 (M01.json top-level triggers map); wire the top-level barks array (pup barks: voice speaker is now 'pup', M01.json still says pup1/pup2 for the two pups). Title tagline recommendation for P1-008: 'Small rat. Big clan. Long night.'"
+        "From P1-011: emit mission triggers event:reached_shrine, event:pup_stirred, event:pup_woke, event:no_pups_woken, event:fell, idle:25, idle:40 (M01.json top-level triggers map); wire the top-level barks array (pup barks: voice speaker is now 'pup', M01.json still says pup1/pup2 for the two pups). Title tagline recommendation for P1-008: 'Small rat. Big clan. Long night.'",
+        "From P1-007: M01 def and checkpoints use den anchors a_ladder, a_chest_west/east, a_bridge_west/east, a_pups; den_verbs.js already runs the M01 route (climb chopstick ladder, squeeze drawer slot, pipe across trench, sneak to hatch) and can seed the solution script. Replace static den_pup lumps with real pup actors (rat model variant, sleep idle, stir and wake on noise:emit). Hide spots exist as data (BuiltRegion.hideSpots); hide verb comes in P2."
       ],
       "created": "2026-10-06T11:00:00.000Z",
       "deps": [
@@ -767,7 +772,8 @@
       "notes": [
         "From P1-003: fade or hide the rat model when the camera arm is shorter than about 0.15 m (rat pressed to a wall).",
         "From P1-004: rat tail looks noisy inside the squeeze gap (verlet on the floor).",
-        "From P1-004 verifier: verb_climb_side shot has the camera inside the rat (re-aim cameraAim ~0.4 m back in harness/verify/scripts/test_course_shots.js); course_carry shot from behind hides the item."
+        "From P1-004 verifier: verb_climb_side shot has the camera inside the rat (re-aim cameraAim ~0.4 m back in harness/verify/scripts/test_course_shots.js); course_carry shot from behind hides the item.",
+        "From P1-005 verifier: trash_bag prefab reads as a dark faceted rock; soften (more rounded, a sheen, tied neck). Reframe gallery_large_3 camera so the stool does not block the frame."
       ],
       "created": "2026-10-06T16:07:07.263Z"
     },
@@ -827,7 +833,8 @@
         "From P1-010 verifier: TEST flake is always step 4 interact({focus:'talk_talk'}) with focus none at (-0.28,0,0.08) after goto('talk_spot',{tol:0.08}): likely just outside the focus range or cone. Fix: re-steer toward the interactable until focused, or tighter tolerance; confirm with about 20 --mission TEST runs. Also harden guard.test.ts strip(): string-aware comment stripping, add BAD_SNIPPETS for a '//' inside a string before a forbidden call and string-concatenated region command names.",
         "From P1-019 verifier: lightPass in verify.mjs should also fail on an ERROR verdict (unreadable PNG); add a unit test for the 6 cm facing exemption in pickFocus (src/systems/interact.ts INTERACT.alwaysReach).",
         "From P1-018 verifier: settleFade in verify.mjs swallows its timeout; record a warning in the report when it fires. artBenchCheck matches art_<id>_ by prefix; make it exact id plus view.",
-        "From P1-005: region_leak flakes by 8 geometries when a 4th region joins the cycle (pre-existing 56/60 flip, slack 4); the gallery was left out of region_leak. Find whether some geometry is created lazily or disposed late (likely the cause of the flip), then fix it and remove the slack instead of widening it."
+        "From P1-005: region_leak flakes by 8 geometries when a 4th region joins the cycle (pre-existing 56/60 flip, slack 4); the gallery was left out of region_leak. Find whether some geometry is created lazily or disposed late (likely the cause of the flip), then fix it and remove the slack instead of widening it.",
+        "From P1-005 verifier: tighten the prefab_gallery.js geometry slack from 8 to 4 (observed delta is 0)."
       ],
       "created": "2026-10-06T17:28:36.647Z"
     },

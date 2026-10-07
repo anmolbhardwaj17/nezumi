@@ -10,6 +10,7 @@ import type { Gnawable } from '../systems/gnaw';
 import type { Interactable } from '../systems/interact';
 import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
+import type { HideSpot } from '../systems/hide';
 
 export type { RegionVariant } from '../render/look';
 
@@ -66,6 +67,10 @@ export interface BuiltRegion {
   /** Tagged climbable surfaces, squeeze gaps, gnawables, fixed interactables (levers, delivery spots) and loose props. */
   climbables?: Climbable[];
   squeezeGaps?: SqueezeGap[];
+  /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
+  hideSpots?: HideSpot[];
+  /** Windowless interior: the render system drops rain and daylight and lights the room from its practicals (`indoorLook`). */
+  indoor?: boolean;
   gnawables?: Gnawable[];
   interactables?: Interactable[];
   props?: PropSpec[];

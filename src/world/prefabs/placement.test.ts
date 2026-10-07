@@ -3,7 +3,7 @@ import { PhysicsWorld } from '../../physics/world';
 import { initRapier } from '../../physics/rapier';
 import { boxFromBounds } from '../../physics/colliders';
 import { PREFABS } from './library';
-import { placementColliders, type Placement } from './placement';
+import { eraFilter, placementColliders, type Placement } from './placement';
 
 beforeAll(async () => {
   await initRapier();
@@ -90,5 +90,19 @@ describe('placement colliders (world space)', () => {
     expect(made.length).toBe(all.length);
     w.step(1 / 60);
     w.dispose();
+  });
+});
+
+describe('eraFilter (era aware dressing)', () => {
+  const list: Placement[] = [
+    { id: 'led_beads', pos: [0, 0, 0] },
+    { id: 'bottle_cap', pos: [0, 0, 0] },
+    { id: 'matchbox', pos: [0, 0, 0] },
+  ];
+  it('keeps everything in the present', () => {
+    expect(eraFilter(list, 'present').map((p) => p.id)).toEqual(['led_beads', 'bottle_cap', 'matchbox']);
+  });
+  it('drops modern props (LED strings) in the past and keeps the rest', () => {
+    expect(eraFilter(list, 'past').map((p) => p.id)).toEqual(['bottle_cap', 'matchbox']);
   });
 });

@@ -250,6 +250,7 @@ export const SMALL_PREFABS: PrefabDef[] = [
     id: 'led_beads',
     label: 'LED bead string',
     family: 'small',
+    modern: true,
     size: [0.291, 0.01, 0.074],
     usedBy: ['den'],
     surface: 'cloth',
