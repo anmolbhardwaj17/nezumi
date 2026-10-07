@@ -37,7 +37,7 @@ export interface RatParams {
 const BASE: RatParams = {
   id: 'base',
   fur: 0x6e625c,
-  belly: 0x9c9088,
+  belly: 0x867a70,
   skin: 0xc98f8f,
   tail: 0xb8938c,
   eye: 0x07070a,
@@ -56,15 +56,15 @@ const BASE: RatParams = {
 /** Named variants. Silhouette features come from STORY.md and STYLE_BIBLE.md. */
 export const RAT_VARIANTS = {
   /** Haru, the player: young brown-grey sewer rat, big ears, nicked left ear. */
-  haru: { ...BASE, id: 'haru', fur: 0x6b5d54, belly: 0x9a8b7e, earSize: 1.1, earDamage: 0.28, earDamageSide: 'left', seed: 11 },
+  haru: { ...BASE, id: 'haru', fur: 0x6b5d54, belly: 0x8a7c70, earSize: 1.05, earDamage: 0.28, earDamageSide: 'left', seed: 11 },
   /** Tetsu, the oyabun: old grey rat, torn right ear, scar across the snout, cloudy left eye. */
-  tetsu: { ...BASE, id: 'tetsu', fur: 0x70757c, belly: 0xa5a8ac, skin: 0xb98b8c, build: 1.08, earDamage: 0.55, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, seed: 23 },
+  tetsu: { ...BASE, id: 'tetsu', fur: 0x5b5f66, belly: 0x84878b, skin: 0xa87b7c, build: 1.0, earSize: 1.18, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, seed: 23 },
   /** Ginko, the wakagashira: silver-white, sleek. */
-  ginko: { ...BASE, id: 'ginko', fur: 0x9ba1ab, belly: 0xc9cdd3, skin: 0xe0a7a9, tail: 0xd9aeb0, build: 0.88, earSize: 1.05, seed: 37 },
+  ginko: { ...BASE, id: 'ginko', fur: 0x9aa0aa, belly: 0xb4b8be, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.95, seed: 37 },
   /** Gonzo, the Dobu-kai boss: huge, wet matted brown, gold tooth. */
-  gonzo: { ...BASE, id: 'gonzo', fur: 0x5a4533, belly: 0x7d6650, skin: 0xa8766f, tail: 0x8f6c63, build: 1.3, earSize: 0.85, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, seed: 41 },
+  gonzo: { ...BASE, id: 'gonzo', fur: 0x54402f, belly: 0x6a5441, skin: 0xa8766f, tail: 0x8f6c63, build: 1.3, earSize: 1.05, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, seed: 41 },
   /** Kobu: chubby pup, oversized ears. */
-  kobu: { ...BASE, id: 'kobu', fur: 0x9a8576, belly: 0xc7b6a6, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.55, scale: 0.62, tailLength: 0.85, seed: 53 },
+  kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.55, scale: 0.62, tailLength: 0.85, seed: 53 },
   /** Dobu-kai grunt: brown, bigger than Haru, scarred. */
   dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 1.12, earSize: 0.9, earDamage: 0.35, earDamageSide: 'left', scar: true, scale: 1.18, seed: 67 },
 } as const satisfies Record<string, RatParams>;

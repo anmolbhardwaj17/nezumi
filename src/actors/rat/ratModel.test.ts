@@ -27,6 +27,41 @@ describe('RatModel', () => {
     }
   });
 
+  it('is smooth shaded: shared vertices and neighbouring normals that barely turn (no facets)', () => {
+    for (const id of RAT_VARIANT_IDS) {
+      const m = new RatModel(id);
+      const g = m.mesh.geometry;
+      const pos = g.getAttribute('position');
+      const nor = g.getAttribute('normal');
+      const index = g.getIndex();
+      expect(index).not.toBeNull();
+      const tris = (index?.count ?? 0) / 3;
+      // A closed smooth mesh has about half as many vertices as triangles; a flat shaded one has three per triangle.
+      expect(pos.count).toBeLessThan(tris * 0.7);
+      // Enough triangles that curves are round: the old low poly rat had a few thousand at most.
+      expect(tris).toBeGreaterThan(8000);
+      const a = new THREE.Vector3();
+      const b = new THREE.Vector3();
+      const angles: number[] = [];
+      for (let t = 0; t < tris; t++) {
+        for (const [i, j] of [[0, 1], [1, 2]] as const) {
+          const p = index?.getX(t * 3 + i) ?? 0;
+          const q = index?.getX(t * 3 + j) ?? 0;
+          a.fromBufferAttribute(nor, p);
+          b.fromBufferAttribute(nor, q);
+          angles.push(Math.acos(Math.min(1, Math.max(-1, a.dot(b)))));
+        }
+      }
+      angles.sort((x, y) => x - y);
+      const at = (q: number): number => ((angles[Math.floor(angles.length * q)] ?? 0) * 180) / Math.PI;
+      // Round forms: 95 percent of edges turn the normal by under 28 degrees and 99 percent by under 50 (ear rims, toe
+      // tips and tube ends are the tight curves). A faceted model turns 40 degrees or more on most edges.
+      expect(at(0.95)).toBeLessThan(28);
+      expect(at(0.99)).toBeLessThan(50);
+      m.dispose();
+    }
+  });
+
   it('is about 0.2 m from nose to tail base at scale 1', () => {
     const m = new RatModel('haru');
     m.rig.updateMatrixWorld(true);
@@ -126,6 +161,69 @@ describe('RatAnimator', () => {
     expect(walked).toBeGreaterThan(0);
     a.update(1 / 60, { speed: 0, forced: 'gnaw' });
     expect(a.state).toBe('gnaw');
+    m.dispose();
+  });
+});
+
+describe('RatModel fade and run gait', () => {
+  it('fades fur, eyes and cosmetics together and restores them exactly', () => {
+    const m = new RatModel('haru');
+    m.setCosmetic('eyes', makeSunglasses());
+    const mats: THREE.Material[] = [];
+    m.object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) mats.push(...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]));
+    });
+    expect(mats.length).toBeGreaterThan(3);
+    m.setFade(0.4);
+    for (const mat of mats) expect(mat.opacity).toBeCloseTo(0.4, 5);
+    expect(m.fadeValue).toBeCloseTo(0.4, 5);
+    m.setFade(1);
+    for (const mat of mats) {
+      expect(mat.opacity).toBe(1);
+      expect(mat.transparent).toBe(false);
+    }
+    m.dispose();
+  });
+
+  it('only asks three to rebuild the shader when the rat crosses solid and see-through, never while fading', () => {
+    const m = new RatModel('haru');
+    const fur = (Array.isArray(m.mesh.material) ? m.mesh.material : [m.mesh.material])[0] as THREE.Material;
+    const v0 = fur.version;
+    m.setFade(0.8); // solid to see-through: one rebuild (without needsUpdate three keeps the opaque shader and ignores opacity)
+    expect(fur.version).toBe(v0 + 1);
+    for (const a of [0.7, 0.5, 0.3, 0.9, 0.2]) m.setFade(a);
+    expect(fur.version).toBe(v0 + 1);
+    m.setFade(1);
+    expect(fur.version).toBe(v0 + 2);
+    m.dispose();
+  });
+
+  it('run gathers (arched back, paws under) and extends (flat back, paws reaching) a lot more than walk', () => {
+    const gather = solveGait('run', 0, 0);
+    const extend = solveGait('run', Math.PI, 0);
+    // Arch: chest pitched down relative to the extended pose.
+    expect(gather.chestPitch - extend.chestPitch).toBeGreaterThan(0.6);
+    // Front paws swing from behind the shoulder to well in front of it.
+    expect(gather.flUp - extend.flUp).toBeGreaterThan(2.2);
+    // The body rises when stretched out and sinks when gathered.
+    expect(extend.bob - gather.bob).toBeGreaterThan(0.012);
+    const w0 = solveGait('walk', 0, 0);
+    const w1 = solveGait('walk', Math.PI, 0);
+    expect(Math.abs(gather.chestPitch - extend.chestPitch)).toBeGreaterThan(8 * Math.abs(w0.chestPitch - w1.chestPitch));
+  });
+
+  it('swings the tail out of a hard turn and keeps it whipping loose', () => {
+    const m = new RatModel('haru');
+    const a = new RatAnimator(m);
+    for (let i = 0; i < 40; i++) a.update(1 / 60, { speed: 1.8, sprint: true, turn: 0 });
+    let maxLag = 0;
+    for (let i = 0; i < 40; i++) {
+      m.object.rotation.y += (4 / 60) * 1;
+      a.update(1 / 60, { speed: 1.8, sprint: true, turn: 4 });
+      maxLag = Math.max(maxLag, m.tailLag());
+    }
+    expect(maxLag).toBeGreaterThan(0.03);
     m.dispose();
   });
 });

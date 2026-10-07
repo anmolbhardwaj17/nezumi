@@ -13,7 +13,8 @@ import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type M
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
 import { findSqueeze, SQUEEZE, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
-import { CameraRig, type CameraFrameState } from './cameraRig';
+import { CameraRig, ratFade, type CameraFrameState } from './cameraRig';
+import { makeTailCollide } from './tailCollide';
 import { senseLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeResult, type PlayerMode } from './playerMode';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
@@ -146,6 +147,7 @@ export class PlayerSystem {
     this.prev = this.cur.clone();
     this.model = new RatModel(variant);
     this.animator = new RatAnimator(this.model);
+    this.model.tailCollide = makeTailCollide(physics);
     this.object.add(this.model.object);
     this.object.rotation.order = 'YXZ';
     this.object.position.copy(this.cur);
@@ -644,6 +646,7 @@ export class PlayerSystem {
     // Inside a squeeze gap the rig drops its pivot to the flattened body and levels the arm.
     const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten });
     this.rig.applyTo(camera);
+    this.model.setFade(ratFade(st.length));
     return st;
   }
 
@@ -661,6 +664,7 @@ export class PlayerSystem {
     this.facing = yaw;
     this.velocity = 0;
     this.model.resetTail();
+    this.model.setFade(1);
   }
 
   snapshot(): PlayerSnapshot {

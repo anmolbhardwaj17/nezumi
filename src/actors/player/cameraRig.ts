@@ -27,6 +27,8 @@ export const CAMERA = {
   /** Hemmed in (best arm shorter than `tightBelow`): sweep a smaller sphere and use a closer near plane (corner distance 0.0175 at near 0.01). */
   tight: { radius: 0.022, near: 0.01, below: 0.25 },
   near: 0.02,
+  /** Arm lengths (m) at which the rat is fully shown and fully hidden (see `ratFade`). */
+  fadeRat: { full: 0.15, hidden: 0.06 },
   /** Orbit pitch limits in radians (positive lifts the camera). Floor of -0.05 keeps the camera sphere off the floor at 0.7 m. */
   pitch: { min: -0.05, max: 0.85, default: 0.16 },
   /** Extra pitch the spring arm may add in tight spaces. */
@@ -80,6 +82,16 @@ export interface CameraFrameState {
   lift: number;
   /** Near plane to use this frame (closer when hemmed in so the camera can sit nearer the rat without clipping). */
   near: number;
+}
+
+/**
+ * Opacity of the rat for a camera arm of `length` m. The rat is about 0.2 m long, so a camera pressed against a wall
+ * with the arm shorter than 0.15 m sits inside or against the body: the rat fades out between 0.15 and 0.06 m and is
+ * gone below that, instead of filling the screen with fur.
+ */
+export function ratFade(length: number): number {
+  const t = Math.min(1, Math.max(0, (length - CAMERA.fadeRat.hidden) / (CAMERA.fadeRat.full - CAMERA.fadeRat.hidden)));
+  return t * t * (3 - 2 * t);
 }
 
 const wrapAngle = (d: number): number => {

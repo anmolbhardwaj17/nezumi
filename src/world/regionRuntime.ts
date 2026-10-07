@@ -185,7 +185,12 @@ export class RegionRuntime {
     this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true };
     this.render.setScene(scene, camera, this.sceneSetup);
     this.onWorld(world, id);
+    // The rat's see-through variant (camera against a wall) is a second shader program: compile it here with the rest,
+    // not in the frame where the player first presses against a wall.
+    const ratModel = this.player?.model;
+    ratModel?.setFade(0.5);
     this.render.warm();
+    ratModel?.setFade(1);
     this.game.bus.emit('region:loaded', { id });
   }
 
@@ -519,6 +524,9 @@ export class RegionRuntime {
       yaw: p.rig.yaw,
       pitch: p.rig.pitch,
       length: len,
+      ratOpacity: p.model.fadeValue,
+      /** What the renderer really has: every material of the rat (fur, eyes), so a shot can be checked against the number. */
+      ratMaterials: (Array.isArray(p.model.mesh.material) ? p.model.mesh.material : [p.model.mesh.material]).map((m) => ({ opacity: m.opacity, transparent: m.transparent })),
       desired: st.desired,
       lift: st.lift,
       fov: w.camera.fov,

@@ -22,6 +22,13 @@ export interface TailStepOpts {
   radiusTip: number;
   radiusBase: number;
   iterations: number;
+  /** Share of horizontal velocity a point on the floor loses each step (0 = ice, 1 = glued). Stops a dragged tail from jittering. */
+  groundFriction: number;
+  /**
+   * World collision for the tail: given a segment's start point (already valid) and its end point, returns where the end
+   * point must be moved to stay out of walls and ceilings (`radius` is the tail radius there), or null if it is free.
+   */
+  collide?: (from: V3, to: V3, radius: number) => V3 | null;
 }
 
 export const DEFAULT_TAIL_STEP: TailStepOpts = {
@@ -32,6 +39,7 @@ export const DEFAULT_TAIL_STEP: TailStepOpts = {
   radiusTip: 0.002,
   radiusBase: 0.006,
   iterations: 6,
+  groundFriction: 0.45,
 };
 
 export class VerletChain {
@@ -146,6 +154,17 @@ export class VerletChain {
         if ((p[i * 3 + 1] ?? 0) < minY) p[i * 3 + 1] = minY;
       }
     }
+    // Points resting on the floor are rubbed: a tail dragged along the ground trails straight instead of buzzing.
+    for (let i = 1; i < n; i++) {
+      const r = o.radiusBase + (o.radiusTip - o.radiusBase) * (i / (n - 1));
+      const k = i * 3;
+      if ((p[k + 1] ?? 0) <= o.groundY + r + 1e-4) {
+        const keep = 1 - o.groundFriction;
+        q[k] = (p[k] ?? 0) - ((p[k] ?? 0) - (q[k] ?? 0)) * keep;
+        q[k + 2] = (p[k + 2] ?? 0) - ((p[k + 2] ?? 0) - (q[k + 2] ?? 0)) * keep;
+        q[k + 1] = p[k + 1] ?? 0;
+      }
+    }
     // Final pass leaves segment lengths exact (the ground clamp may have nudged them by a hair).
     for (let i = 0; i < n - 1; i++) {
       const a = i * 3;
@@ -158,6 +177,21 @@ export class VerletChain {
       p[b] = (p[a] ?? 0) + dx * s;
       p[b + 1] = (p[a + 1] ?? 0) + dy * s;
       p[b + 2] = (p[a + 2] ?? 0) + dz * s;
+      if (o.collide) {
+        // Walls and ceilings: the tail may end up shorter than its length (it bunches up against the wall) but never inside it.
+        const r = o.radiusBase + (o.radiusTip - o.radiusBase) * ((i + 1) / (n - 1));
+        // The length fix can sink a point a few mm into the floor, under the foot of a wall: keep it on the floor first.
+        if ((p[b + 1] ?? 0) < o.groundY + r) p[b + 1] = o.groundY + r;
+        const hit = o.collide({ x: p[a] ?? 0, y: p[a + 1] ?? 0, z: p[a + 2] ?? 0 }, { x: p[b] ?? 0, y: p[b + 1] ?? 0, z: p[b + 2] ?? 0 }, r);
+        if (hit) {
+          p[b] = hit.x;
+          p[b + 1] = hit.y;
+          p[b + 2] = hit.z;
+          q[b] = hit.x;
+          q[b + 1] = hit.y;
+          q[b + 2] = hit.z;
+        }
+      }
     }
   }
 }

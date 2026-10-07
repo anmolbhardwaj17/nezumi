@@ -4,7 +4,7 @@ import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { TEST_ROOM, TEST_ROOM_FURNITURE } from '../../world/regions/test_room';
-import { CAMERA, CameraRig, armDirection } from './cameraRig';
+import { CAMERA, CameraRig, armDirection, ratFade } from './cameraRig';
 import { defaultSettings } from '../../core/settings';
 
 beforeAll(async () => {
@@ -231,5 +231,18 @@ describe('cutscene shots', () => {
     rig.setShot(null);
     const back = rig.settle({ feet: feetAt(0.5, 0.5) }, 60);
     expect(new THREE.Vector3(0, 0, -1).applyQuaternion(back.quaternion).dot(want)).toBeLessThan(0.9);
+  });
+});
+
+describe('ratFade', () => {
+  it('shows the rat at 0.15 m and above, hides it by 0.06 m, and fades smoothly between', () => {
+    expect(ratFade(0.7)).toBe(1);
+    expect(ratFade(CAMERA.fadeRat.full)).toBe(1);
+    expect(ratFade(CAMERA.fadeRat.hidden)).toBe(0);
+    expect(ratFade(0.01)).toBe(0);
+    const mid = ratFade(0.105);
+    expect(mid).toBeGreaterThan(0.3);
+    expect(mid).toBeLessThan(0.7);
+    expect(ratFade(0.12)).toBeGreaterThan(ratFade(0.09));
   });
 });

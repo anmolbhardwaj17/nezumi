@@ -91,6 +91,12 @@ interface GaitCfg {
   spineYaw: number;
   /** Spine flexion (chest pitch) amplitude for bounding. */
   flex: number;
+  /** Phase of the spine flexion relative to the leg cycle (radians); PI / 2 arches the back when the front paws are back. */
+  flexPhase: number;
+  /** Steady forward lean of the whole body (positive tips the nose down). */
+  lean: number;
+  /** Extra straightening of the hind shin at the back of the swing (pushing off the ground). */
+  kick?: number;
   headDown: number;
   tailLift: number;
   whisker: number;
@@ -98,10 +104,10 @@ interface GaitCfg {
 }
 
 const GAITS: Partial<Record<RatState, GaitCfg>> = {
-  walk: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.55, ampH: 0.5, lift: 0.85, bob: 0.0025, bobFreq: 2, crouch: 0.002, spineYaw: 0.1, flex: 0.02, headDown: 0.1, tailLift: 0.05, whisker: 0.12, earBack: 0.05 },
-  run: { offs: [0, 0.35, 2.9, 3.25], ampF: 1.0, ampH: 0.9, lift: 1.2, bob: 0.012, bobFreq: 1, crouch: 0.006, spineYaw: 0.04, flex: 0.3, headDown: 0.0, tailLift: 0.0, whisker: 0.3, earBack: 0.45 },
-  sneak: { offs: [Math.PI / 2, (3 * Math.PI) / 2, 0, Math.PI], ampF: 0.36, ampH: 0.36, lift: 0.6, bob: 0.001, bobFreq: 4, crouch: 0.013, spineYaw: 0.05, flex: 0, headDown: 0.32, tailLift: -0.02, whisker: 0.1, earBack: 0.3 },
-  carry: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.5, ampH: 0.5, lift: 0.8, bob: 0.003, bobFreq: 2, crouch: 0.003, spineYaw: 0.04, flex: 0.02, headDown: -0.25, tailLift: 0.12, whisker: 0.05, earBack: 0.15 },
+  walk: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.55, ampH: 0.5, lift: 0.85, bob: 0.0025, bobFreq: 2, crouch: 0.002, spineYaw: 0.1, flex: 0.02, flexPhase: 1.2, lean: 0, headDown: 0.1, tailLift: 0.05, whisker: 0.12, earBack: 0.05 },
+  run: { offs: [0, 0.3, 3.0, 3.35], ampF: 1.25, ampH: 1.15, lift: 1.5, bob: 0.02, bobFreq: 1, crouch: 0.008, spineYaw: 0.07, flex: 0.5, flexPhase: Math.PI / 2, lean: 0.1, kick: 0.75, headDown: 0.0, tailLift: 0.3, whisker: 0.3, earBack: 0.5 },
+  sneak: { offs: [Math.PI / 2, (3 * Math.PI) / 2, 0, Math.PI], ampF: 0.36, ampH: 0.36, lift: 0.6, bob: 0.001, bobFreq: 4, crouch: 0.013, spineYaw: 0.05, flex: 0, flexPhase: 1.2, lean: 0, headDown: 0.32, tailLift: -0.02, whisker: 0.1, earBack: 0.3 },
+  carry: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.5, ampH: 0.5, lift: 0.8, bob: 0.003, bobFreq: 2, crouch: 0.003, spineYaw: 0.04, flex: 0.02, flexPhase: 1.2, lean: 0, headDown: -0.25, tailLift: 0.12, whisker: 0.05, earBack: 0.15 },
 };
 
 /** Solves the pose for `state`. `phase` is the gait phase (radians), `t` a free running clock in seconds. */
@@ -120,27 +126,28 @@ export function solveGait(state: RatState, phase: number, t: number, out: RatPos
 
   const g = GAITS[state];
   if (g) {
-    const leg = (i: number, amp: number, up: 'flUp' | 'frUp' | 'hlUp' | 'hrUp', low: 'flLow' | 'frLow' | 'hlLow' | 'hrLow'): void => {
+    const leg = (i: number, amp: number, up: 'flUp' | 'frUp' | 'hlUp' | 'hrUp', low: 'flLow' | 'frLow' | 'hlLow' | 'hrLow', kick = 0): void => {
       const a = phase + g.offs[i]!;
       p[up] += amp * Math.cos(a) + g.crouch * 12;
       p[low] -= g.crouch * 20;
       p[low] += g.lift * Math.max(0, Math.sin(a));
+      if (kick) p[low] += kick * Math.max(0, Math.cos(a));
     };
     leg(0, g.ampF, 'flUp', 'flLow');
     leg(1, g.ampF, 'frUp', 'frLow');
-    leg(2, g.ampH, 'hlUp', 'hlLow');
-    leg(3, g.ampH, 'hrUp', 'hrLow');
+    leg(2, g.ampH, 'hlUp', 'hlLow', g.kick ?? 0);
+    leg(3, g.ampH, 'hrUp', 'hrLow', g.kick ?? 0);
     p.bob = -g.crouch + g.bob * Math.abs(Math.sin(phase * (g.bobFreq / 2)));
     p.chestYaw = g.spineYaw * Math.sin(phase);
     p.hipsYaw = -g.spineYaw * 0.8 * Math.sin(phase);
-    p.chestPitch = g.flex * Math.sin(phase + 1.2);
-    p.hipsPitch = -g.flex * 0.5 * Math.sin(phase + 1.2);
+    p.chestPitch = g.flex * Math.sin(phase + g.flexPhase);
+    p.hipsPitch = g.lean - g.flex * 0.5 * Math.sin(phase + g.flexPhase);
     p.headPitch = g.headDown - p.chestPitch - p.hipsPitch * 0.5;
     p.headYaw = -p.chestYaw * 0.8;
     p.whisker = g.whisker * (0.5 + 0.5 * Math.sin(t * 30));
     p.earBack = g.earBack;
     p.tailLift = g.tailLift;
-    p.tailYaw = 0.12 * Math.sin(phase * 0.5);
+    p.tailYaw = (state === 'run' ? 0.3 : 0.12) * Math.sin(phase * 0.5);
     if (state === 'carry') p.headPitch -= 0.1 * Math.sin(phase * 2);
     return p;
   }

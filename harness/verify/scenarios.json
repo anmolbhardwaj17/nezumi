@@ -685,6 +685,24 @@
     },
     {
      "shot": "rat_idle_three_quarter"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "idle",
+       "view": "face",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_idle_face"
     }
    ]
   },
@@ -738,7 +756,8 @@
        "state": "run",
        "view": "side",
        "steps": 104,
-       "hold": true
+       "hold": true,
+       "phase": 3.14
       }
      ]
     },
@@ -747,6 +766,25 @@
     },
     {
      "shot": "rat_run_side"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "run",
+       "view": "side",
+       "steps": 104,
+       "hold": true,
+       "phase": 0
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "rat_run_side_gather"
     },
     {
      "call": "region",
@@ -1056,6 +1094,54 @@
    ]
   },
   {
+   "name": "rat_tail_whip",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "state": "run",
+       "view": "top_wide",
+       "radius": 0.28,
+       "steps": 104,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "eval": "(() => { const l = window.__nezumi.debug.region('info').tailLag; if (!(l > 0.035)) throw new Error('tail did not whip, lag ' + l); return l; })()"
+    },
+    {
+     "shot": "rat_tail_whip"
+    }
+   ]
+  },
+  {
    "name": "player_rat_gait",
    "steps": [
     {
@@ -1356,6 +1442,99 @@
     },
     {
      "shot": "camera_towering"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.3,
+        0,
+        -1.48
+       ],
+       "yaw": 0,
+       "pitch": 0.0
+      }
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); if (!(i.ratOpacity > 0.99 && i.length > 0.25)) throw new Error('reference rat should be solid, arm ' + i.length + ' opacity ' + i.ratOpacity); if (i.ratMaterials.some((m) => m.transparent || m.opacity !== 1)) throw new Error('solid rat still has see-through materials'); return i.ratOpacity; })()"
+    },
+    {
+     "shot": "camera_rat_solid"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.3,
+        0,
+        -1.55
+       ],
+       "yaw": 0,
+       "pitch": 0.0
+      }
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); if (!(i.length > 0.09 && i.length < 0.125 && i.ratOpacity > 0.25 && i.ratOpacity < 0.75)) throw new Error('rat should be about half faded, arm ' + i.length + ' opacity ' + i.ratOpacity); if (!i.ratMaterials.every((m) => m.transparent && Math.abs(m.opacity - i.ratOpacity) < 0.001)) throw new Error('renderer materials do not match the fade: ' + JSON.stringify(i.ratMaterials)); return i.ratOpacity; })()"
+    },
+    {
+     "shot": "camera_rat_faded"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.3,
+        0,
+        -1.5575
+       ],
+       "yaw": 0,
+       "pitch": 0.0
+      }
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); if (!(i.length > 0.065 && i.length < 0.095 && i.ratOpacity > 0.03 && i.ratOpacity < 0.4)) throw new Error('rat should be mostly gone with the arm near 0.08 m, arm ' + i.length + ' opacity ' + i.ratOpacity); if (!i.ratMaterials.every((m) => m.transparent && Math.abs(m.opacity - i.ratOpacity) < 0.001)) throw new Error('renderer materials do not match the fade: ' + JSON.stringify(i.ratMaterials)); return i.ratOpacity; })()"
+    },
+    {
+     "shot": "camera_rat_ghost"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.3,
+        0,
+        -1.5750000000000002
+       ],
+       "yaw": 0,
+       "pitch": 0.0
+      }
+     ]
+    },
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); if (!(i.ratOpacity < 0.02)) throw new Error('rat should be hidden against the wall, opacity ' + i.ratOpacity); return i.ratOpacity; })()"
     }
    ]
   },
@@ -2079,6 +2258,86 @@
     },
     {
      "shot": "street_high_dpr2"
+    }
+   ]
+  },
+  {
+   "name": "rat_front_night_den",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 10000
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -2.0,
+        0,
+        1.8
+       ],
+       "yaw": 3.14159,
+       "pitch": 0.1
+      }
+     ]
+    },
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__nezumi.debug.setCamera({pos:[-2.0,0.062,1.53],target:[-2.0,0.052,1.8]})"
+    },
+    {
+     "wait": 500
+    },
+    {
+     "shot": "rat_front_night_den"
+    },
+    {
+     "eval": "window.__nezumi.debug.setCamera({pos:[-2.0,0.085,1.2],target:[-2.0,0.058,1.8]})"
+    },
+    {
+     "wait": 400
+    },
+    {
+     "shot": "rat_front_night_den_wide"
+    },
+    {
+     "call": "region",
+     "args": [
+      "cameraPlace",
+      {
+       "feet": [
+        -1.6,
+        0,
+        1.2
+       ],
+       "yaw": -0.5,
+       "pitch": 0.16
+      }
+     ]
+    },
+    {
+     "wait": 900
+    },
+    {
+     "shot": "rat_follow_den"
     }
    ]
   }

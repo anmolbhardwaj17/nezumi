@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T07:57:30.316Z",
+  "updated": "2026-10-07T11:32:56.556Z",
   "phases": [
     {
       "id": "P0",
@@ -784,8 +784,8 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "skipped",
+      "attempts": 1,
       "notes": [
         "From P1-003: fade or hide the rat model when the camera arm is shorter than about 0.15 m (rat pressed to a wall).",
         "From P1-004: rat tail looks noisy inside the squeeze gap (verlet on the floor).",
@@ -796,9 +796,12 @@
         "From P1-012: subtitle box covers the lower middle while Ginko talks, partly hiding the rat (raise camera framing or move or shrink the box during dialogue); consider a HUD climb hint for the ladder if playtests show players miss it; sleeping pup collider feel.",
         "From P1-023: AudioBus loops ignore a changed gain on repeated start, so the flood trickle cannot ramp up as water rises (add a gain update event); playtest the ~14 degree view tilt during dialogue; flood overlay is fairly bright from the close side camera.",
         "From P1-023 verifier: flooded trench is very bright from the close side camera (white-hot zigzag highlights): cap emissive or foam intensity at close range in src/world/regions/den/floodFx.ts. At spawn the nest hides much of the rat's body (M01_start).",
-        "From P1-020 verifier: title art at mid widths: at 800x600 the panel covers half the rat, at 640x480 the stacked layout hides it, at 1000x700 slightly cropped (src/ui/styles.css .menu-art); add a viewport scenario for 800x600. From P1-021 verifier: makisu painted slats run perpendicular to the modelled slats (rotate UVs on that prop)."
+        "From P1-020 verifier: title art at mid widths: at 800x600 the panel covers half the rat, at 640x480 the stacked layout hides it, at 1000x700 slightly cropped (src/ui/styles.css .menu-art); add a viewport scenario for 800x600. From P1-021 verifier: makisu painted slats run perpendicular to the modelled slats (rotate UVs on that prop).",
+        "attempt 1 failed: Verifier FAIL: Tetsu torn ear and scar not readable in lineup (ear on far side at yaw 0.55, scar a thin pale box invisible at 0.98 m); chin a dark lump with no mouth shape (spec arcs read as a grin); camera_poses fade assertion fragile (arm settles at 0.1504 vs < 0.15); verify --all took 81 min (was 8) and DPR 2 scenarios fell to 22-39 fps from 60, with timeouts in art_bench and ui_* scenarios. Stride, tail whip, squeeze tail and eye glint passed.",
+        "skipped: Superseded by P1-026 (smooth rat rebuild), which takes over its remaining items. P1-014's uncommitted changes (stride, tail whip, glint, fade) stay in the working tree as P1-026's starting point."
       ],
-      "created": "2026-10-06T16:07:07.263Z"
+      "created": "2026-10-06T16:07:07.263Z",
+      "started": "2026-10-07T08:33:17.962Z"
     },
     {
       "id": "P1-015",
@@ -812,10 +815,12 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
       "notes": [
-        "Optional: Ginko's portrait has a small red string bracelet the 3D variant lacks."
+        "Optional: Ginko's portrait has a small red string bracelet the 3D variant lacks.",
+        "From P1-014: rebuild Tetsu's haori properly (it now sits over the back but is a stopgap); Tetsu's snout scar is a pale slab, make it a stitched scar like portrait_tetsu.",
+        "skipped: Deferred to P7 (re-added there): not needed for the P1 exit criteria; the wardrobe UI that shows these cosmetics comes later."
       ],
       "created": "2026-10-06T16:50:59.857Z"
     },
@@ -1023,11 +1028,115 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T07:57:23.865Z",
-      "started": "2026-10-07T07:57:30.316Z"
+      "started": "2026-10-07T07:57:30.316Z",
+      "done": "2026-10-07T08:33:12.763Z",
+      "summary": "Dropped unused SMAA depth textures and output depth, smaller bloom and SMAA formats, per-preset maxPixels; DPR 2 perf scenarios fail over budget; budget now counts textures plus renderbuffers. DPR 2: den medium 230.5 MB of 256, den high 328.8 of 384. Verifier: same look before and after (pairs and own 2560x1440 shots), normal Retina windows keep full resolution, verify --all OK.",
+      "commit": "6485f10"
+    },
+    {
+      "id": "P1-025",
+      "phase": "P1",
+      "title": "Scene and UI polish batch",
+      "desc": "Collected from verifiers (moved out of P1-014). Den: warm practical near the shop stall and the drawer chest (dark at rat eye), hanging lantern cord visible at night (emissive or rim tint), past-era den a little more candle pool, at spawn the nest hides much of the rat's body (M01_start). Flood: cap emissive and foam at close range in src/world/regions/den/floodFx.ts (white-hot from the side camera). Title: at 800x600 the panel covers half the rat, at 640x480 the stacked layout hides it, 1000x700 slightly cropped (src/ui/styles.css .menu-art); add viewport scenarios for 800x600 and 1000x700. UI: lighten the rebind-capture dim (ui_rebind_capture lightcheck borderline 0.085); hide the ?debug=1 input overlay in player-view screenshots. Props: trash_bag reads as a dark faceted rock (rounder, sheen, tied neck); makisu painted slats run perpendicular to the modelled slats (rotate UVs); reframe gallery_large_3 so the stool does not block the frame. Audio: AudioBus loops ignore a changed gain on repeated start, add a gain update so the flood trickle can ramp up. Shots: test_course_shots.js verb_climb_side camera is inside the rat (re-aim about 0.4 m back); course_carry from behind hides the item.",
+      "accept": [
+        "verifier reads before/after shots for each visual item and each is improved",
+        "lightcheck has 0 borderline on ui_rebind_capture",
+        "title rat visible at 800x600 and 1000x700",
+        "verify --all and --mission M01 OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Deferred to P7 (re-added there): polish, not needed for the P1 exit criteria."
+      ],
+      "created": "2026-10-07T08:33:29.809Z"
+    },
+    {
+      "id": "P1-026",
+      "phase": "P1",
+      "title": "Smooth the rat: rounded organic body, no faceted look",
+      "desc": "Anmol: 'rat feels too geometric, can we smooth it'. STYLE_BIBLE rat rule now asks for soft rounded organic forms, smooth shading and no visible polygon edges at the play camera, still stylized (chunky head, big round ears, beady glossy eyes). Rebuild the procedural rat body, head, snout, ears, legs, paws and tail with smooth surfaces: e.g. higher segment counts, a metaball or SDF style blended body, or a subdivision pass, smooth vertex normals, blended joints instead of boxy parts, a tapering smooth tail (tube with enough radial segments, smooth along its length). Keep the skeleton, gait, verlet tail, sockets, variants (Tetsu, Ginko, Gonzo, Kobu, Dobu, pups) and draw calls (about 3 per rat) and keep 60 fps with 5 rats on screen. Use Anmol's portraits as the look reference. Cosmetic sockets must still fit.",
+      "accept": [
+        "side, front and three-quarter close-ups at rat_lab show no visible polygon facets on body, head, ears or tail (verifier compares with before shots)",
+        "player rat in the den at the follow camera reads as a smooth soft rat",
+        "all rat, gait, tail and socket tests and scenarios pass, M01 still passes",
+        "perf: rat_lineup and den at 60 fps, draw calls per rat about the same",
+        "verify --all OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "doing",
+      "attempts": 2,
+      "notes": [
+        "FIRST: performance regression from the uncommitted P1-014 changes now in the tree: DPR 2 scenarios fell from 60 fps to 22-39 fps (den_high_dpr2 22 fps p95 67 ms) and verify --all took 81 min instead of 8, with timeouts in art_bench and ui_* scenarios. Prime suspect: the camera fade in src/actors/rat/ratModel.ts around lines 665-675 toggles material.transparent per frame (a transparent change recompiles shaders; see knowledge.md about setFocus toggling recompiling shaders); also the fur shader floor-bounce injection. Find and fix the cause first, confirm DPR 2 scenarios back at 60 fps and --all back near 8 min. Keep from P1-014 (verified good): bounding run stride and spine flex, tail stiffness 6.5 and floor friction, tail whip scenario, eye glint removed. Carry over from P1-014 (not yet met): (a) lineup: Tetsu's torn right ear and stitched snout scar readable (turn him so the torn ear faces the camera or move his slot closer, scar high contrast like portrait_tetsu); (b) chin and mouth readable from the front: a mouth line or shape and a lighter chin, judged in an in-game night front shot of the player rat outside the nest; (c) camera_poses fade assertion must use a clearly sub-threshold arm (about 0.08 m), and camera_rat_faded.png must visibly show the fade next to a reference; (d) tail wall and ceiling collision or clamp, or a test proving it cannot poke through walls; (e) verify --all fully green on an idle machine.",
+        "attempt 1 failed: Smoothing works (no facets, criteria 1-5 and P1-014 carry-overs a-e all met), but the rat reads as a cute pet mouse from front, three-quarter and lineup: Mickey-size perfectly round ears, ball head with short snout, plump bean body, thin pink tail with no scale. Belly and legs glow near-white in lab scenes (fake bounce 0.11 in ratModel.ts 129-160 plus pale belly). Cosmetics look pasted on (haori panel with gaps, blocky chain away from the neck, sunglasses high on the brow). Mouth line is a crooked stroke."
+      ],
+      "created": "2026-10-07T09:00:35.185Z",
+      "started": "2026-10-07T11:32:56.555Z"
+    },
+    {
+      "id": "P7-001",
+      "phase": "P7",
+      "title": "Plan the full P7 polish phase",
+      "desc": "PLAN_PHASE P7 for the planner. P7 already holds tasks deferred from P1 (cosmetics matching Anmol wardrobe icons, scene and UI polish batch); plan the rest of the phase around them as if it were empty (missions polish, accessibility, perf, release), keeping the deferred tasks.",
+      "accept": [
+        "P7 has a full ordered plan in the backlog written by the planner"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 1,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-07T11:20:18.368Z"
+    },
+    {
+      "id": "P7-002",
+      "phase": "P7",
+      "title": "Match 3D cosmetics to the delivered wardrobe icons",
+      "desc": "Anmol's wardrobe and shop icons (public/assets/icons/icon_*.webp, batch B6) are approved and are the better design. The P1-002 code cosmetics in src/actors/rat/cosmetics.ts do not match them: the gold chain is 16 separate orange boxes (icon: chunky gold curb chain with round interlocking links), the sunglasses are flat black boxes (icon: thick black wayfarer frame with trapezoid lenses and a cyan glint), the bandana maker defaults to Dobu olive and sits as a thin band (icon: red kerchief with a white paisley pattern and a knot), and the haori is only Tetsu's tan tea-bag version (shop icon_haori_mini: black haori with red lining). The capsule carried in the mouth is plain red (icon_capsule: brass tube with end caps and a red string tie). Gonzo's chain should be pull-tab rings in mixed silver and gold like portrait_gonzo, not box links. Do: (1) rebuild chain (rounded torus links that interlock, gold 0xd9a82a metal), sunglasses (rounded thick frame, dark glossy lenses with a slight cyan sheen), red bandana variant, black/red shop haori variant, brass capsule with red tie, and a pull-tab chain for Gonzo and Dobu grunts; (2) build the missing shop cosmetics as small low-poly models on the right sockets: cigarette (unlit, mouth), hachimaki (white band with red disc, head), knit scarf (mustard, neck), fedora (dark grey with black band, head), eye patch (black leather with strap, eyes), leather vest (black, body), gold aviators (eyes), foil tooth (gold cap, mouth), silent bell collar (red collar with brass bell, neck); register each in COSMETIC_MAKERS with ids matching the icon ids without the icon_ prefix. Keep them at rat scale and readable from the 0.6 to 1.2 m camera. Compare each against its icon side by side. Notes carried from P1-015: Optional: Ginko's portrait has a small red string bracelet the 3D variant lacks. | From P1-014: rebuild Tetsu's haori properly (it now sits over the back but is a stopgap); Tetsu's snout scar is a pale slab, make it a stitched scar like portrait_tetsu. (Deferred from P1-015 on 2026-10-07 so P1 can close.)",
+      "accept": [
+        "rat_lab hero shots (three_quarter and front) of Haru wearing each cosmetic, read next to the matching icon in public/assets/icons: same shape, colour and material for all 14 items; chain reads as linked rings, not blocks; sunglasses read as framed glasses; lineup shows Gonzo with a pull-tab chain; no console errors; existing cosmetics tests still pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-07T11:20:18.368Z"
+    },
+    {
+      "id": "P7-003",
+      "phase": "P7",
+      "title": "Scene and UI polish batch",
+      "desc": "Collected from verifiers (moved out of P1-014). Den: warm practical near the shop stall and the drawer chest (dark at rat eye), hanging lantern cord visible at night (emissive or rim tint), past-era den a little more candle pool, at spawn the nest hides much of the rat's body (M01_start). Flood: cap emissive and foam at close range in src/world/regions/den/floodFx.ts (white-hot from the side camera). Title: at 800x600 the panel covers half the rat, at 640x480 the stacked layout hides it, 1000x700 slightly cropped (src/ui/styles.css .menu-art); add viewport scenarios for 800x600 and 1000x700. UI: lighten the rebind-capture dim (ui_rebind_capture lightcheck borderline 0.085); hide the ?debug=1 input overlay in player-view screenshots. Props: trash_bag reads as a dark faceted rock (rounder, sheen, tied neck); makisu painted slats run perpendicular to the modelled slats (rotate UVs); reframe gallery_large_3 so the stool does not block the frame. Audio: AudioBus loops ignore a changed gain on repeated start, add a gain update so the flood trickle can ramp up. Shots: test_course_shots.js verb_climb_side camera is inside the rat (re-aim about 0.4 m back); course_carry from behind hides the item. (Deferred from P1-025 on 2026-10-07 so P1 can close.)",
+      "accept": [
+        "verifier reads before/after shots for each visual item and each is improved",
+        "lightcheck has 0 borderline on ui_rebind_capture",
+        "title rat visible at 800x600 and 1000x700",
+        "verify --all and --mission M01 OK with 0 console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-07T11:20:18.368Z"
     }
   ]
 }

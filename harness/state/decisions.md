@@ -188,3 +188,7 @@ Related: (1) the camera fade did nothing visible before because three keeps the 
 ## 2026-10-07: Close P1 on its exit criteria, defer polish, reuse fresh reports
 Decision: (1) P1-015 (3D cosmetics matching the wardrobe icons) and P1-025 (scene and UI polish batch) move to P7 (P7-002, P7-003). They are not in the P1 exit criteria, and the wardrobe UI comes later. P7-001 tells the planner to plan the rest of P7 when it starts. (2) Verifiers run harness/bin/freshreport.mjs first. If the latest --all passed and covers exactly the current tree, they reuse it and spend their time on targeted checks instead of re-running the 8 minute suite.
 Why: Anmol asked whether we are efficient. P1 grew from 12 to 26 tasks through follow-ups (mostly art fit and bugs), one task was redone (rat polish, then the smooth rebuild), and each task ran the full suite at least twice. The game still needs 49 more missions, so P1 should close on its exit criteria.
+
+## 2026-10-07 P1-026 attempt 2: rat proportions and cosmetics on the body field
+- Decision: kept the SDF rat, changed proportions (flat skull, long snout, ears about 70 percent and set back, heavy haunches, tail root 9.8 mm with ring scales) and built haori and chain from the shared `TORSO` ellipsoid table instead of fixed cylinders.
+- Why: the verifier read attempt 1 as a pet mouse. The white belly in lab shots was not the fur bounce but the shared lighting rig's fill and rim lights sitting at the origin because `rat_lab` had no `lightFocus`; fixing that let the bounce stay at 0.05.

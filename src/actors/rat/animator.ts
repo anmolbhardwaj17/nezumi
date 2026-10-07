@@ -50,6 +50,8 @@ export class RatAnimator {
     const turn = Math.max(-6, Math.min(6, m.turn ?? 0));
     this.target.hipsRoll -= turn * 0.02;
     this.target.headYaw += turn * 0.04;
+    // The tail swings to the outside of a turn; the loose verlet chain then lags further out and whips back.
+    this.target.tailYaw -= turn * 0.2;
     const k = this.first ? 1 : 1 - Math.exp(-BLEND_RATE * h);
     this.first = false;
     lerpPose(this.pose, this.target, k);

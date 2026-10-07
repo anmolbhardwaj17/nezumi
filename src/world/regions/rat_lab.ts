@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANT_IDS, RAT_VARIANTS, isRatVariantId, RAT_STATES, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 
@@ -9,7 +9,7 @@ import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
  * A lineup mode shows the clan and the Dobu-kai side by side. Driven by `debug.region(cmd, args)`.
  */
 
-export type LabView = 'front' | 'side' | 'three_quarter' | 'rear' | 'top' | 'head';
+export type LabView = 'front' | 'side' | 'three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face';
 
 const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number] }> = {
   front: { offset: [0, 0.075, 0.5], look: [0, 0.05, 0] },
@@ -17,16 +17,27 @@ const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, 
   three_quarter: { offset: [0.34, 0.14, 0.36], look: [0, 0.045, 0] },
   rear: { offset: [0.0, 0.1, -0.5], look: [0, 0.05, 0] },
   top: { offset: [0.0, 0.62, -0.05], look: [0, 0.03, -0.02] },
+  top_wide: { offset: [0.0, 0.85, -0.12], look: [0, 0.03, -0.12] },
   head: { offset: [0.14, 0.085, 0.22], look: [0, 0.058, 0.07] },
+  face: { offset: [0.0, 0.075, 0.3], look: [0, 0.052, 0.08] },
 };
 
 const LINEUP: Array<{ variant: RatVariantId; cosmetics: Array<[SocketName, CosmeticId]> }> = [
-  { variant: 'tetsu', cosmetics: [['body', 'haori']] },
   { variant: 'ginko', cosmetics: [['earL', 'earring']] },
+  { variant: 'tetsu', cosmetics: [['body', 'haori']] },
   { variant: 'gonzo', cosmetics: [['neck', 'silverChain']] },
   { variant: 'kobu', cosmetics: [['tail', 'bandage']] },
   { variant: 'dobu', cosmetics: [['neck', 'silverChain'], ['head', 'bandana']] },
 ];
+
+/** Lineup stands (x, z, yaw). Every rat turns about 30 degrees toward the middle so the near ear and the snout both show. */
+const LINEUP_SLOTS: Record<Exclude<RatVariantId, 'haru'>, { x: number; z: number; yaw: number }> = {
+  ginko: { x: -0.43, z: 0.02, yaw: 0.35 },
+  tetsu: { x: -0.19, z: 0.22, yaw: 0.3 },
+  gonzo: { x: 0.12, z: -0.12, yaw: 0.4 },
+  kobu: { x: 0.34, z: 0.14, yaw: -0.3 },
+  dobu: { x: 0.5, z: 0.0, yaw: -0.5 },
+};
 
 interface HeroOpts {
   variant?: string;
@@ -44,6 +55,8 @@ interface HeroOpts {
   steps?: number;
   /** Freeze the lab after those steps (a still of one exact frame). */
   hold?: boolean;
+  /** Pins the gait phase (radians) so a still shows one exact moment: 0 gathered, PI fully extended (run). */
+  phase?: number;
 }
 
 const DEFAULT_SPEED: Partial<Record<RatState, number>> = { walk: 0.9, run: 1.8, sneak: 0.4, carry: 0.8, climb: 0.25 };
@@ -101,7 +114,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   rimMagenta.position.set(0.75, 0.4, -0.7);
   const fill = new THREE.PointLight(0xd2e0ff, 0.7, 4, 1.5);
   fill.position.set(0.8, 0.5, 0.9);
-  root.add(key, key.target, rimCyan, rimMagenta, fill);
+  // Soft sky and floor bounce, as every game region has, so undersides (chin, belly) are not pure black.
+  const hemi = new THREE.HemisphereLight(0x6a78a8, 0x6e5e50, 0.6);
+  root.add(key, key.target, rimCyan, rimMagenta, fill, hemi);
 
   type Mode = 'hero' | 'lineup';
   let mode: Mode = 'hero';
@@ -112,18 +127,19 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   let heroYaw = 0;
   let forced: RatState | null = null;
   let held = false;
-  const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number }> = [];
+  let phaseLock: number | null = null;
+  const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number }> = [];
 
   const clearRats = (): void => {
     for (const r of rats) r.model.dispose();
     rats.length = 0;
   };
 
-  const spawn = (variant: RatVariantId, offset: number): { model: RatModel; anim: RatAnimator; baseX: number } => {
+  const spawn = (variant: RatVariantId, offset: number): { model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number } => {
     const model = new RatModel(variant);
     const anim = new RatAnimator(model, offset);
     root.add(model.object);
-    const r = { model, anim, baseX: 0 };
+    const r = { model, anim, baseX: 0, baseZ: 0, yaw: 0 };
     rats.push(r);
     return r;
   };
@@ -140,6 +156,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const setHero = (o: HeroOpts): unknown => {
     clearRats();
     mode = 'hero';
+    matchbox.visible = true;
+    cap.visible = true;
     const variant: RatVariantId = o.variant && isRatVariantId(o.variant) ? o.variant : 'haru';
     const state = (RAT_STATES as readonly string[]).includes(o.state ?? '') ? (o.state as RatState) : 'idle';
     forced = state;
@@ -149,6 +167,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     radius = o.radius ?? (moving ? 0.45 : 0);
     heroYaw = o.yaw ?? 0;
     angle = 0;
+    phaseLock = typeof o.phase === 'number' ? o.phase : null;
     const r = spawn(variant, 0.3);
     applyCosmetics(r.model, o.cosmetics);
     if (state === 'carry' && !(o.cosmetics && o.cosmetics !== 'none')) r.model.setCosmetic('mouth', COSMETIC_MAKERS.capsule());
@@ -163,18 +182,19 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const setLineup = (o: { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean }): unknown => {
     clearRats();
     mode = 'lineup';
+    matchbox.visible = false;
+    cap.visible = false;
+    phaseLock = null;
     forced = (RAT_STATES as readonly string[]).includes(o.state ?? '') ? (o.state as RatState) : 'idle';
     const withCos = o.cosmetics !== false;
-    // Spread by body size so Gonzo does not sit on top of Kobu.
-    const widths = LINEUP.map((e) => RAT_VARIANTS[e.variant].scale * 0.2 * 0.95 + 0.14);
-    const total = widths.reduce((a, b) => a + b, 0);
-    let x = -total / 2;
+    // A shallow arc facing the camera: the big ones stand back so nobody hides a face, the pup stands in front.
     LINEUP.forEach((entry, i) => {
       const r = spawn(entry.variant, i * 1.7);
-      const w = widths[i] ?? 0.3;
-      r.baseX = x + w / 2;
-      x += w;
-      if (withCos) for (const [slot, id] of entry.cosmetics) r.model.setCosmetic(slot, COSMETIC_MAKERS[id]());
+      const slot = LINEUP_SLOTS[entry.variant as keyof typeof LINEUP_SLOTS];
+      r.baseX = slot.x;
+      r.baseZ = slot.z;
+      r.yaw = slot.yaw;
+      if (withCos) for (const [s2, id] of entry.cosmetics) r.model.setCosmetic(s2, COSMETIC_MAKERS[id]());
     });
     stepAll(0, true);
     held = false;
@@ -201,14 +221,15 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         r.model.object.position.set(0, 0, 0);
         r.model.object.rotation.y = heroYaw;
       }
+      if (phaseLock !== null) r.anim.phase = phaseLock;
       r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving ? speed / radius : 0 });
       r.model.object.updateMatrixWorld(true);
       r.model.object.getWorldPosition(heroPos);
       r.model.object.getWorldQuaternion(heroQuat);
     } else {
       for (const r of rats) {
-        r.model.object.position.set(r.baseX, 0, 0);
-        r.model.object.rotation.y = 0.5;
+        r.model.object.position.set(r.baseX, 0, r.baseZ);
+        r.model.object.rotation.y = r.yaw;
         r.anim.update(dt, { speed: 0, forced });
       }
     }
@@ -219,6 +240,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const right = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   /** Lights ride with the camera so every view is lit the same way: key high and to the camera's left, rims behind the subject. */
+  const lightMul = { key: 1, fill: 1, rim: 1 };
   const placeLights = (cam: THREE.Vector3, look: THREE.Vector3): void => {
     lv.copy(look).sub(cam);
     const dist = lv.length();
@@ -227,10 +249,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     right.crossVectors(lv, up).normalize();
     // Intensity follows the square of the distance so a lineup is lit like a close-up.
     const d2 = Math.max(dist, 0.62) ** 2;
-    key.intensity = 10 * d2;
-    fill.intensity = 1.6 * d2;
-    rimCyan.intensity = 1.3 * d2;
-    rimMagenta.intensity = 1.1 * d2;
+    key.intensity = (mode === 'lineup' ? 4.6 : 10) * d2 * lightMul.key;
+    fill.intensity = 1.6 * d2 * lightMul.fill;
+    rimCyan.intensity = 1.3 * d2 * lightMul.rim;
+    rimMagenta.intensity = 1.1 * d2 * lightMul.rim;
     key.position.copy(cam).addScaledVector(right, -0.35 * dist).addScaledVector(up, 0.55 + 0.3 * dist);
     key.target.position.copy(look);
     fill.position.copy(cam).addScaledVector(right, 0.5 * dist).addScaledVector(up, 0.25);
@@ -238,6 +260,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     rimMagenta.position.copy(look).addScaledVector(lv, 0.5 * dist + 0.2).addScaledVector(right, 0.45).addScaledVector(up, 0.28);
   };
   const camLook = new THREE.Vector3();
+  // The shared lighting rig keeps a fill and a rim light that follow the subject; without a focus they sit at the origin,
+  // right under the rat, and blow out its belly and the floor. Point them at the subject like the game does.
+  const focusFeet = new THREE.Vector3();
+  const focusToCam = new THREE.Vector3(0, 0, 1);
+  const lightFocus = (): { feet: THREE.Vector3; toCamera: THREE.Vector3 } => ({ feet: focusFeet, toCamera: focusToCam });
   const FOV = 36;
   const LINEUP_FOV = 40;
 
@@ -250,9 +277,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       camera.updateProjectionMatrix();
     }
     if (mode === 'lineup') {
-      camera.position.set(0, 0.24, 1.3);
-      camera.lookAt(0, 0.07, 0);
-      placeLights(camera.position, new THREE.Vector3(0, 0.07, 0));
+      camera.position.set(0, 0.2, 0.98);
+      camera.lookAt(0, 0.075, 0);
+      placeLights(camera.position, new THREE.Vector3(0, 0.075, 0));
+      focusFeet.set(0, 0, 0);
+      focusToCam.set(camera.position.x, 0, camera.position.z);
       return true;
     }
     const v = VIEWS[view];
@@ -266,6 +295,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     placeLights(camPos, camLook);
+    focusFeet.set(camLook.x, 0, camLook.z);
+    focusToCam.set(camPos.x - camLook.x, 0, camPos.z - camLook.z);
     return true;
   };
 
@@ -276,6 +307,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setHero(a as HeroOpts);
       case 'lineup':
         return setLineup(a as { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean });
+      case 'lights': {
+        // Debug: multiply the light levels (the placeLights scale still applies on top for key, fill and rims).
+        if (typeof a.hemi === 'number') hemi.intensity = a.hemi;
+        lightMul.key = typeof a.key === 'number' ? a.key : lightMul.key;
+        lightMul.fill = typeof a.fill === 'number' ? a.fill : lightMul.fill;
+        lightMul.rim = typeof a.rim === 'number' ? a.rim : lightMul.rim;
+        return { ...lightMul, hemi: hemi.intensity };
+      }
       case 'info': {
         const r = rats[0];
         return {
@@ -309,6 +348,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 1.6 },
     groundY: 0,
     cameraRig,
+    lightFocus,
     debugCommand,
     update: (_t, dt) => {
       if (held) return;

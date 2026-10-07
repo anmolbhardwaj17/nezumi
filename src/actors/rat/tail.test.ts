@@ -72,4 +72,16 @@ describe('VerletChain (rat tail)', () => {
     for (let i = 0; i < 100; i++) c.step(1 / 60, root, low, { groundY: 0, radiusTip: 0.002, radiusBase: 0.006 });
     for (let i = 1; i < c.n; i++) expect(c.point(i).y).toBeGreaterThanOrEqual(0.0015);
   });
+
+  it('keeps the tail out of a wall with the collide hook (chain only)', () => {
+    const wallZ = -0.1;
+    const collide = (from: V3, to: V3, r: number): V3 | null => (to.z < wallZ + r ? { x: to.x, y: to.y, z: wallZ + r } : (void from, null));
+    let root = { x: 0, y: 0.05, z: 0 };
+    const c = new VerletChain(new Array<number>(N).fill(SEG), root, { x: 0, y: 0, z: -1 });
+    for (let i = 0; i < 120; i++) {
+      root = { ...root, x: Math.sin(i * 0.2) * 0.05 };
+      c.step(1 / 60, root, restTargets(root), { groundY: -1, collide });
+      for (let k = 1; k < c.n; k++) expect(c.point(k).z).toBeGreaterThanOrEqual(wallZ + 0.0019 - 1e-9);
+    }
+  });
 });
