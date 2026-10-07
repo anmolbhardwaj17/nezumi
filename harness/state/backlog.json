@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T13:06:02.553Z",
+  "updated": "2026-10-07T14:19:20.209Z",
   "phases": [
     {
       "id": "P0",
@@ -1316,11 +1316,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-07T13:06:02.484Z"
+      "started": "2026-10-07T13:06:02.484Z",
+      "done": "2026-10-07T13:36:14.888Z",
+      "summary": "lightLevel from region point and spot lights with up to 4 world shadow rays plus look ambient, 10 Hz player sampler, lightAt and addLight, four-step HUD gem; readability lights excluded structurally. Verifier: tests, den scenario (0.84 lantern, 0.27 pier, unchanged with fill/rim off), 0.005 ms per sample, gem shots read, quick OK.",
+      "commit": "8d6709d"
     },
     {
       "id": "P2-008",
@@ -1337,11 +1340,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "logic",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-07T13:06:02.518Z"
+      "started": "2026-10-07T13:06:02.518Z",
+      "done": "2026-10-07T13:36:14.948Z",
+      "summary": "Pure perception, detection meter, hearing and archetype tuning for 8 archetypes. Self-checked: 20 vitest cases matching every listed case, typecheck, 551 tests, quick OK.",
+      "commit": "8d6709d"
     },
     {
       "id": "P2-009",
@@ -1358,11 +1364,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "logic",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-07T13:06:02.553Z"
+      "started": "2026-10-07T13:06:02.553Z",
+      "done": "2026-10-07T13:36:15.007Z",
+      "summary": "recast navmesh (human agent) built per region after colliders, cached and disposed, findPath/closestPoint/randomPointNear, nav debug, test_room navSources; leak checks compare navMeshes. Self-checked: 11 vitest cases, 9 ms build, exact leaks, quick OK.",
+      "commit": "8d6709d"
     },
     {
       "id": "P2-010",
@@ -1379,10 +1388,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-07T13:36:25.103Z"
     },
     {
       "id": "P2-011",
@@ -1407,7 +1417,10 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-007 verifier: enemy detection should use the raw light level (or the gem step with the same edges 0.25/0.45/0.7), not a flat lit threshold. Night ambient is 0.195, just under the Hidden edge 0.25, so one distant light tips Hidden to Dim; consider hide spots needing a blocked ray or a lower Hidden edge if Hidden is hard to earn.",
+        "From P2-010: HumanActor returns events and emits sfx:play and noise:emit with source human:<id>; wire it into the brain and regions. Stomp uses noise kind knock (a new NoiseKind would break noise.ts tables)."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1627,7 +1640,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-010: Mori's flashlight is only a visual beam (5 nested additive cones, no light cast); add a real SpotLight registered via RegionRuntime.addLight so it affects stealth light; BicycleRig headlight SpotLight also needs addLight."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {

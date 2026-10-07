@@ -1,0 +1,569 @@
+import { BIKE } from './bikeSpec';
+import { BODY, type ArmHold } from './params';
+
+/**
+ * Procedural human poses. Pure functions: a state, a gait cycle, a clock and a style go in, a flat numeric pose comes
+ * out. The animator blends poses and the model applies them to bones.
+ *
+ * Conventions (model faces +z, +y up, +x is the human's left, meters and radians):
+ *  - thigh, arm: swing forward is positive. knee, elbow: flexion is positive (shin back, forearm forward).
+ *  - foot: world pitch of the foot, toes up positive. ab: arm abduction outward positive.
+ *  - pelvis, spine, chest pitch: leaning forward is positive. head pitch: looking down is positive.
+ *  - hipsY is the hip joint height minus its standing height (negative is lower).
+ * Legs are solved with two bone IK in the sagittal plane, so a planted foot stays planted exactly.
+ */
+export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride';
+
+export const HUMAN_STATES: readonly HumanState[] = ['idle', 'walk', 'run', 'turn', 'look', 'peer', 'stomp', 'reach', 'sit', 'ride'];
+
+export const POSE_KEYS = [
+  'hipsX', 'hipsY', 'hipsZ',
+  'pelvisPitch', 'pelvisYaw', 'pelvisRoll',
+  'spinePitch', 'spineYaw', 'spineRoll',
+  'chestPitch', 'chestYaw', 'chestRoll',
+  'headPitch', 'headYaw', 'headRoll',
+  'thighL', 'kneeL', 'footL', 'rollL',
+  'thighR', 'kneeR', 'footR', 'rollR',
+  'armL', 'abL', 'elbowL',
+  'armR', 'abR', 'elbowR',
+  'coatFL', 'coatFR', 'coatBL', 'coatBR', 'coatYaw', 'coatRoll',
+] as const;
+
+export type PoseKey = (typeof POSE_KEYS)[number];
+export type HumanPose = Record<PoseKey, number>;
+
+export const neutralPose = (): HumanPose => {
+  const p = {} as HumanPose;
+  for (const k of POSE_KEYS) p[k] = 0;
+  return p;
+};
+
+export function lerpPose(a: HumanPose, b: HumanPose, t: number, out: HumanPose = a): HumanPose {
+  for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
+  return out;
+}
+
+export const copyPose = (from: HumanPose, to: HumanPose): HumanPose => {
+  for (const k of POSE_KEYS) to[k] = from[k];
+  return to;
+};
+
+/** What the solver needs to know about the person (from `HumanVariant`). */
+export interface HumanStyle {
+  holdL: ArmHold;
+  holdR: ArmHold;
+  swingL: number;
+  swingR: number;
+  /** Cadence multiplier (more than 1 is slower and heavier). */
+  heavy: number;
+}
+
+export const DEFAULT_STYLE: HumanStyle = {
+  holdL: { arm: 0, ab: 0.1, elbow: 0.2 },
+  holdR: { arm: 0, ab: 0.1, elbow: 0.2 },
+  swingL: 1,
+  swingR: 1,
+  heavy: 1,
+};
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+const clamp01 = (x: number): number => clamp(x, 0, 1);
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const smooth = (x: number): number => {
+  const t = clamp01(x);
+  return t * t * (3 - 2 * t);
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Two bone IK
+
+const tmp = { a: 0, b: 0 };
+
+/** Planar two bone IK from a joint to a target (z forward, y up, relative to the joint). Writes `[swing, flex]`. */
+function ik2(tz: number, ty: number, a: number, b: number, forwardKnee: boolean, out: { a: number; b: number }): void {
+  const dMax = (a + b) * 0.9995;
+  const dMin = Math.abs(a - b) + 0.02;
+  const d = clamp(Math.hypot(tz, ty), dMin, dMax);
+  const phi = Math.atan2(tz, -ty);
+  const delta = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
+  const flex = Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+  out.a = forwardKnee ? phi + delta : phi - delta;
+  out.b = flex;
+}
+
+type Side = 'L' | 'R';
+
+/** Points a leg at an ankle position (world z forward, world ankle height) and sets the foot pitch. */
+function setLeg(p: HumanPose, side: Side, ankleZ: number, ankleY: number, pitch: number): void {
+  const hz = p.hipsZ;
+  const hy = BODY.hipY + p.hipsY;
+  ik2(ankleZ - hz, ankleY - hy, BODY.thigh, BODY.shin, true, tmp);
+  if (side === 'L') {
+    p.thighL = tmp.a;
+    p.kneeL = tmp.b;
+    p.footL = pitch;
+  } else {
+    p.thighR = tmp.a;
+    p.kneeR = tmp.b;
+    p.footR = pitch;
+  }
+}
+
+/** Leans legs sideways so the feet stay under the hips when the hips shift sideways. */
+function legRoll(p: HumanPose): void {
+  const r = -p.hipsX / 0.8;
+  p.rollL = r;
+  p.rollR = r;
+}
+
+/** Torso lean (rad, forward positive) summed over pelvis, spine and chest. */
+const lean = (p: HumanPose): number => p.pelvisPitch + p.spinePitch + p.chestPitch;
+
+/** Shoulder position in the sagittal plane (z, y) for the current hips and torso lean. */
+export function shoulderPos(p: HumanPose): { z: number; y: number } {
+  const th = lean(p);
+  const up = BODY.shoulderY - BODY.hipY;
+  return { z: p.hipsZ + up * Math.sin(th), y: BODY.hipY + p.hipsY + up * Math.cos(th) };
+}
+
+/** Points an arm so the wrist reaches (z, y) in the sagittal plane. Wrist target, not fingertip. */
+function setArm(p: HumanPose, side: Side, wristZ: number, wristY: number, ab: number): void {
+  const s = shoulderPos(p);
+  ik2(wristZ - s.z, wristY - s.y, BODY.upperArm, BODY.foreArm, false, tmp);
+  const swing = tmp.a + lean(p);
+  if (side === 'L') {
+    p.armL = swing;
+    p.elbowL = tmp.b;
+    p.abL = ab;
+  } else {
+    p.armR = swing;
+    p.elbowR = tmp.b;
+    p.abR = ab;
+  }
+}
+
+/** Sets an arm to a hold pose (shoulder swing, abduction, elbow), compensating for the torso lean. */
+function holdArm(p: HumanPose, side: Side, h: ArmHold, add = 0, addElbow = 0): void {
+  if (side === 'L') {
+    p.armL = h.arm + add;
+    p.abL = h.ab;
+    p.elbowL = h.elbow + addElbow;
+  } else {
+    p.armR = h.arm + add;
+    p.abR = h.ab;
+    p.elbowR = h.elbow + addElbow;
+  }
+}
+
+/** Ankle position (relative to the root, z forward and height) from a solved pose, by forward kinematics. */
+export function ankleOf(p: HumanPose, side: Side): { z: number; y: number } {
+  const thigh = side === 'L' ? p.thighL : p.thighR;
+  const knee = side === 'L' ? p.kneeL : p.kneeR;
+  const hz = p.hipsZ;
+  const hy = BODY.hipY + p.hipsY;
+  const kz = hz + BODY.thigh * Math.sin(thigh);
+  const ky = hy - BODY.thigh * Math.cos(thigh);
+  const sw = thigh - knee;
+  return { z: kz + BODY.shin * Math.sin(sw), y: ky - BODY.shin * Math.cos(sw) };
+}
+
+/** Wrist position (relative to the root) by forward kinematics, for tests and lab checks. */
+export function wristOf(p: HumanPose, side: Side): { z: number; y: number } {
+  const s = shoulderPos(p);
+  const arm = (side === 'L' ? p.armL : p.armR) - lean(p);
+  const elbow = side === 'L' ? p.elbowL : p.elbowR;
+  const ez = s.z + BODY.upperArm * Math.sin(arm);
+  const ey = s.y - BODY.upperArm * Math.cos(arm);
+  const fa = arm + elbow;
+  return { z: ez + BODY.foreArm * Math.sin(fa), y: ey - BODY.foreArm * Math.cos(fa) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Walk and run
+
+/** Cycle time (s) of one full gait cycle (two steps) at ground speed `v`. */
+export function cycleTime(v: number, heavy = 1): number {
+  return lerp(1.05 * heavy, 0.7, clamp01((v - 1.1) / 1.4));
+}
+
+/** Meters travelled per full cycle (two steps). */
+export const cycleLength = (v: number, heavy = 1): number => Math.max(0.05, v) * cycleTime(v, heavy);
+
+export interface GaitShape {
+  /** Fraction of a foot's cycle spent on the ground. */
+  stance: number;
+  /** Stance fraction at which the foot is flat, and at which the heel lifts. */
+  flat: number;
+  heelOff: number;
+  /** Ankle clearance of the swing foot (m). */
+  lift: number;
+  /** Hip travel during one stance (m). */
+  travel: number;
+  hipLow: number;
+  bob: number;
+  sway: number;
+  armAmp: number;
+  /** 0 walking, 1 running. */
+  run: number;
+}
+
+export function gaitShape(v: number, heavy = 1): GaitShape {
+  const r = clamp01((v - 1.4) / 0.8);
+  const stance = lerp(0.62, 0.36, r);
+  return {
+    stance,
+    flat: lerp(0.2, 0.12, r),
+    heelOff: lerp(0.62, 0.5, r),
+    lift: lerp(0.07, 0.2, r),
+    travel: stance * cycleLength(v, heavy),
+    hipLow: lerp(0.826, 0.8, r),
+    bob: lerp(0.048, 0.07, r),
+    sway: lerp(0.014, 0.008, r),
+    armAmp: lerp(0.4, 0.95, r),
+    run: r,
+  };
+}
+
+const HEEL_PITCH = 0.3;
+const TOE_PITCH = -0.55;
+
+const rotZY = (zr: number, yr: number, g: number): [number, number] => [zr * Math.cos(g) - yr * Math.sin(g), zr * Math.sin(g) + yr * Math.cos(g)];
+
+export interface FootSample {
+  /** Ankle position relative to the hip centre (z forward) and above the ground. */
+  z: number;
+  y: number;
+  /** Foot pitch, toes up positive. */
+  pitch: number;
+  /** True while the foot is on the ground. */
+  stance: boolean;
+}
+
+/** Heel to ball distance of the shoe (m). */
+const FOOT_ROLL = BODY.ballZ - BODY.heelZ;
+
+function stanceSample(k: number, g: GaitShape, out: FootSample): void {
+  // The heel (then the ball) is a fixed point on the ground; the hip moves forward by `travel * k`.
+  const heel = g.travel / 2 + BODY.heelZ;
+  const hip = g.travel * k;
+  let pitch = 0;
+  let az: number;
+  let ay: number;
+  if (k < g.heelOff) {
+    pitch = k < g.flat ? HEEL_PITCH * (1 - smooth(k / g.flat)) : 0;
+    const [dz, dy] = rotZY(-BODY.heelZ, BODY.ankleY, pitch);
+    az = heel + dz;
+    ay = dy;
+  } else {
+    pitch = TOE_PITCH * smooth((k - g.heelOff) / (1 - g.heelOff));
+    const [dz, dy] = rotZY(-BODY.ballZ, BODY.ankleY, pitch);
+    az = heel + FOOT_ROLL + dz;
+    ay = dy;
+  }
+  out.z = az - hip;
+  out.y = ay;
+  out.pitch = pitch;
+  out.stance = true;
+}
+
+const sA: FootSample = { z: 0, y: 0, pitch: 0, stance: true };
+const sB: FootSample = { z: 0, y: 0, pitch: 0, stance: true };
+
+/** One foot of the gait at cycle fraction `u` in [0, 1): 0 is heel strike. */
+export function footSample(u: number, g: GaitShape, out: FootSample): FootSample {
+  if (u < g.stance) {
+    stanceSample(u / g.stance, g, out);
+    return out;
+  }
+  const w = (u - g.stance) / (1 - g.stance);
+  stanceSample(1, g, sA);
+  stanceSample(0, g, sB);
+  const e = smooth(w);
+  out.z = sA.z + (sB.z - sA.z) * e;
+  out.y = sA.y + (sB.y - sA.y) * e + g.lift * Math.sin(Math.PI * w);
+  out.pitch = lerp(TOE_PITCH, HEEL_PITCH, smooth(w * 1.15));
+  out.stance = false;
+  return out;
+}
+
+const fL: FootSample = { z: 0, y: 0, pitch: 0, stance: true };
+const fR: FootSample = { z: 0, y: 0, pitch: 0, stance: true };
+
+/**
+ * Walk and run. `cycle` is the gait cycle (an integer is the left heel strike, a half integer the right one), `v` the
+ * ground speed. The stance foot is fixed on the ground and the hips travel over it.
+ */
+export function solveGait(p: HumanPose, cycle: number, v: number, st: HumanStyle = DEFAULT_STYLE, stepIn = 1): HumanPose {
+  const g = gaitShape(v, st.heavy);
+  const c = cycle - Math.floor(cycle);
+  const uL = c;
+  const uR = (c + 0.5) % 1;
+  const k = stepIn;
+  p.hipsY = g.hipLow + g.bob * ((1 - Math.cos(4 * Math.PI * c)) / 2) - BODY.hipY;
+  p.hipsX = g.sway * k * Math.sin(2 * Math.PI * uL);
+  p.hipsZ = 0;
+  legRoll(p);
+  footSample(uL, g, fL);
+  footSample(uR, g, fR);
+  setLeg(p, 'L', fL.z, fL.y, fL.pitch);
+  setLeg(p, 'R', fR.z, fR.y, fR.pitch);
+  const twist = Math.cos(2 * Math.PI * uL);
+  p.pelvisYaw = -0.07 * twist * (1 + g.run);
+  p.chestYaw = 0.1 * twist * (1 + g.run);
+  p.spineYaw = 0.03 * twist;
+  p.pelvisRoll = -0.02 * Math.sin(2 * Math.PI * uL);
+  p.spineRoll = -p.pelvisRoll * 0.6;
+  p.pelvisPitch = 0.02 + 0.1 * g.run;
+  p.spinePitch = 0.02 + 0.07 * g.run;
+  p.chestPitch = 0.02 + 0.03 * g.run;
+  p.headYaw = -(p.pelvisYaw + p.spineYaw + p.chestYaw);
+  p.headPitch = -0.6 * lean(p) + 0.06 + 0.02 * Math.cos(4 * Math.PI * c);
+  p.headRoll = -(p.pelvisRoll + p.spineRoll) * 0.5;
+  // Arms swing against the legs. A held item (a mop) damps the swing of that arm through the style.
+  const aL = Math.cos(2 * Math.PI * uR);
+  const aR = Math.cos(2 * Math.PI * uL);
+  const kL = st.swingL;
+  const kR = st.swingR;
+  holdArm(p, 'L', st.holdL, kL * g.armAmp * aL, kL * (0.12 * Math.max(0, aL) + g.run * 1.0));
+  holdArm(p, 'R', st.holdR, kR * g.armAmp * aR, kR * (0.12 * Math.max(0, aR) + g.run * 1.0));
+  coat(p);
+  return p;
+}
+
+/** Coat and apron panels follow the legs. */
+function coat(p: HumanPose): void {
+  const f = (x: number): number => clamp(x, -0.9, 0.3);
+  const b = (x: number): number => clamp(x, -0.5, 0.3);
+  p.coatFL = f(-0.45 * p.thighL);
+  p.coatFR = f(-0.45 * p.thighR);
+  p.coatBL = b(-0.22 * p.thighL);
+  p.coatBR = b(-0.22 * p.thighR);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Standing poses
+
+const STAND_Y = 0.886;
+
+function stand(p: HumanPose, st: HumanStyle, t: number, shift = 1): void {
+  const sx = 0.012 * shift * Math.sin(0.6 * t);
+  p.hipsX = sx;
+  p.hipsY = STAND_Y - BODY.hipY - 0.004 * Math.sin(0.6 * t + 1);
+  p.hipsZ = 0;
+  legRoll(p);
+  setLeg(p, 'L', 0.03, BODY.ankleY, 0);
+  setLeg(p, 'R', -0.03, BODY.ankleY, 0);
+  p.pelvisRoll = -sx * 0.8;
+  p.pelvisPitch = 0.02;
+  p.spinePitch = 0.01 + 0.012 * Math.sin(1.6 * t);
+  p.chestPitch = 0.01 + 0.01 * Math.sin(1.6 * t + 0.4);
+  p.headPitch = 0.05 - 0.02 * Math.sin(1.6 * t);
+  p.headYaw = 0.05 * Math.sin(0.35 * t);
+  holdArm(p, 'L', st.holdL, 0.015 * Math.sin(1.6 * t), 0);
+  holdArm(p, 'R', st.holdR, 0.015 * Math.sin(1.6 * t + 1), 0);
+  coat(p);
+}
+
+/** Standing still, breathing and shifting weight. */
+export function solveIdle(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  stand(p, st, t);
+  return p;
+}
+
+/** Standing and looking around: the head leads, the shoulders follow, with pauses at each side. */
+export function solveLook(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  stand(p, st, t, 0.5);
+  const s = Math.tanh(2.2 * Math.sin(0.7 * t));
+  p.headYaw = 1.0 * s;
+  p.chestYaw = 0.3 * s;
+  p.spineYaw = 0.15 * s;
+  p.pelvisYaw = 0.05 * s;
+  p.headPitch = 0.1 + 0.08 * Math.sin(0.7 * t * 2);
+  p.coatYaw = -0.05 * s;
+  return p;
+}
+
+/** Stepping in place while turning (`turn` is the turn rate in rad/s): head and shoulders lead the feet. */
+export function solveTurn(p: HumanPose, cycle: number, turn: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  solveGait(p, cycle, 0.35, st, 0.6);
+  const lead = clamp(turn, -4, 4);
+  p.headYaw += lead * 0.22;
+  p.chestYaw += lead * 0.1;
+  p.spineYaw += lead * 0.05;
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Crouch, reach, stomp
+
+/** Crouch to peer at something on the floor: `amount` 0 standing, 1 deep crouch, hands on the knees. */
+export function solvePeer(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1 - a);
+  p.hipsY = lerp(p.hipsY, 0.52 - BODY.hipY, a);
+  p.hipsZ = -0.12 * a;
+  legRoll(p);
+  setLeg(p, 'L', lerp(0.03, 0.06, a), BODY.ankleY, 0);
+  setLeg(p, 'R', lerp(-0.03, 0.02, a), BODY.ankleY, 0);
+  p.pelvisPitch = lerp(0.02, 0.4, a);
+  p.spinePitch = lerp(0.01, 0.35, a);
+  p.chestPitch = lerp(0.01, 0.2, a);
+  p.headPitch = lerp(p.headPitch, 0.1 + 0.05 * Math.sin(1.1 * t), a);
+  // Hands on the knees (knee is about 20 cm ahead of the hip and 20 cm over the floor).
+  const kz = ankleOf(p, 'L').z + 0.02;
+  setArm(p, 'L', lerp(0.0, kz, a), lerp(BODY.shoulderY - 0.56, 0.42, a), 0.12);
+  setArm(p, 'R', lerp(0.0, kz - 0.02, a), lerp(BODY.shoulderY - 0.56, 0.4, a), 0.12);
+  coat(p);
+  return p;
+}
+
+/** Grab reach toward a point on the floor (root frame: z forward, y height) with the right hand. */
+export function solveReach(p: HumanPose, amount: number, t: number, target: { z: number; y: number } = { z: 0.5, y: 0.1 }, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1 - a);
+  p.hipsY = lerp(p.hipsY, 0.45 - BODY.hipY, a);
+  p.hipsZ = lerp(0, 0.02, a);
+  legRoll(p);
+  setLeg(p, 'L', lerp(0.03, 0.17, a), BODY.ankleY, 0);
+  setLeg(p, 'R', lerp(-0.03, -0.1, a), BODY.ankleY, 0);
+  p.pelvisPitch = lerp(0.02, 0.42, a);
+  p.spinePitch = lerp(0.01, 0.38, a);
+  p.chestPitch = lerp(0.01, 0.3, a);
+  p.headPitch = lerp(p.headPitch, 0.0, a);
+  setArm(p, 'R', lerp(0.0, target.z, a), lerp(BODY.shoulderY - 0.56, target.y + 0.04, a), 0.06);
+  p.armL = lerp(p.armL, -0.7, a);
+  p.abL = lerp(p.abL, 0.55, a);
+  p.elbowL = lerp(p.elbowL, 0.35, a);
+  coat(p);
+  return p;
+}
+
+/**
+ * The stomp. The wind-up starts at t = 0 and the foot lands at `contact` (0.6 s later): knee up and the weight over the
+ * left leg (0 to 0.4 s), a held, shaking pause (0.4 to 0.5 s), then the slam (0.5 to 0.6 s). The body sinks after the
+ * landing and the stance returns by `recover`.
+ */
+export const STOMP = { windup: 0.6, raiseEnd: 0.4, holdEnd: 0.5, contact: 0.6, pressEnd: 0.78, recover: 1.2 } as const;
+
+/** Where the stomping foot comes down (ankle, root frame) and how high the knee goes (ankle height at the top). */
+export const STOMP_SHAPE = { landZ: 0.36, topZ: 0.36, topY: 0.58 } as const;
+
+export function solveStomp(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, landZ: number = STOMP_SHAPE.landZ): HumanPose {
+  const tt = Math.max(0, t);
+  const rise = smooth(tt / STOMP.raiseEnd);
+  const slam = clamp01((tt - STOMP.holdEnd) / (STOMP.contact - STOMP.holdEnd));
+  const after = smooth((tt - STOMP.contact) / (STOMP.pressEnd - STOMP.contact));
+  const back = smooth((tt - STOMP.pressEnd) / (STOMP.recover - STOMP.pressEnd));
+  // Weight over the left foot while the right knee is up, and a lean back for balance.
+  const raised = rise * (1 - slam * slam);
+  stand(p, st, tt, 0);
+  const shake = tt > STOMP.raiseEnd && tt < STOMP.holdEnd ? 0.012 * Math.sin(tt * 90) : 0;
+  // The slam throws the weight forward and down onto the landing leg: the hips go forward and drop so the foot reaches the floor.
+  const lunge = slam * slam * (1 - back);
+  p.hipsX = 0.055 * raised * (1 - back);
+  p.hipsY = STAND_Y - BODY.hipY - 0.035 * after * (1 - back) - 0.01 * rise - 0.07 * lunge;
+  p.hipsZ = -0.03 * raised + 0.15 * lunge;
+  legRoll(p);
+  setLeg(p, 'L', 0.0, BODY.ankleY, 0);
+  // Right foot path: up and forward, hang, then fall onto the floor. After the landing it stays and returns.
+  let z: number;
+  let y: number;
+  let pitch: number;
+  if (tt < STOMP.holdEnd) {
+    z = lerp(-0.03, STOMP_SHAPE.topZ, rise);
+    y = lerp(BODY.ankleY, STOMP_SHAPE.topY + 0.015 * smooth((tt - 0.3) / 0.2), rise);
+    pitch = 0.14 * rise;
+  } else if (tt < STOMP.contact) {
+    z = lerp(STOMP_SHAPE.topZ, landZ, slam);
+    y = lerp(STOMP_SHAPE.topY + 0.015, BODY.ankleY, slam * slam);
+    pitch = 0.14 * (1 - slam);
+  } else {
+    z = lerp(landZ, 0.02, back);
+    y = BODY.ankleY + 0.06 * Math.sin(Math.PI * back);
+    pitch = 0;
+  }
+  setLeg(p, 'R', z + shake, y, pitch);
+  p.pelvisPitch = 0.02 - 0.1 * raised + 0.1 * after * (1 - back);
+  p.spinePitch = 0.01 - 0.08 * raised + 0.28 * after * (1 - back);
+  p.chestPitch = 0.01 + 0.15 * after * (1 - back);
+  p.headPitch = 0.05 + 0.35 * rise * (1 - back);
+  const armsOut = 0.75 * raised + 0.3 * after * (1 - back);
+  p.abL = st.holdL.ab + armsOut;
+  p.abR = st.holdR.ab + armsOut;
+  p.elbowL = st.holdL.elbow + 0.35 * raised;
+  p.elbowR = st.holdR.elbow + 0.35 * raised;
+  p.armL = st.holdL.arm - 0.25 * raised + 0.4 * slam * (1 - after);
+  p.armR = st.holdR.arm - 0.25 * raised + 0.4 * slam * (1 - after);
+  coat(p);
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Seated and riding
+
+/** Sitting on a stool at a counter (seat top at `seat` m, counter top at `counter` m). The root is under the hips. */
+export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.92): HumanPose {
+  stand(p, st, t, 0);
+  p.hipsY = seat + 0.08 - BODY.hipY;
+  p.hipsX = 0;
+  p.hipsZ = 0;
+  legRoll(p);
+  setLeg(p, 'L', 0.44, BODY.ankleY, 0.05);
+  setLeg(p, 'R', 0.4, BODY.ankleY, 0.05);
+  p.pelvisPitch = -0.02;
+  p.spinePitch = 0.14 + 0.02 * Math.sin(1.6 * t);
+  p.chestPitch = 0.06;
+  p.headPitch = 0.12 + 0.03 * Math.sin(0.5 * t);
+  p.headYaw = 0.06 * Math.sin(0.4 * t);
+  setArm(p, 'L', 0.42, counter + 0.02, 0.12);
+  setArm(p, 'R', 0.4, counter + 0.02, 0.12);
+  coat(p);
+  return p;
+}
+
+/** Riding a bicycle: `crank` is crank revolutions (the pedals at the top at an integer for the left foot). */
+export function solveRide(p: HumanPose, crank: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  stand(p, st, t, 0);
+  const th = 2 * Math.PI * crank;
+  p.hipsX = 0;
+  p.hipsY = BIKE.saddle.y + 0.06 - BODY.hipY + 0.004 * Math.sin(th * 2);
+  p.hipsZ = BIKE.saddle.z - 0.02;
+  legRoll(p);
+  const pedal = (a: number): { z: number; y: number } => ({ z: BIKE.crank.z + BIKE.crankLen * Math.sin(a), y: BIKE.crank.y + BIKE.crankLen * Math.cos(a) });
+  const pl = pedal(th);
+  const pr = pedal(th + Math.PI);
+  setLeg(p, 'L', pl.z - 0.12, pl.y + 0.1, -0.12 + 0.12 * Math.cos(th));
+  setLeg(p, 'R', pr.z - 0.12, pr.y + 0.1, -0.12 - 0.12 * Math.cos(th));
+  p.pelvisPitch = 0.3;
+  p.spinePitch = 0.2;
+  p.chestPitch = 0.1;
+  p.pelvisRoll = 0.015 * Math.sin(th);
+  p.headPitch = -0.5;
+  p.headYaw = 0;
+  const gx = BIKE.grips.z - 0.03;
+  setArm(p, 'L', gx, BIKE.grips.y + 0.03, Math.atan2(BIKE.gripX - BODY.shoulderX, 0.55));
+  setArm(p, 'R', gx, BIKE.grips.y + 0.03, Math.atan2(BIKE.gripX - BODY.shoulderX, 0.55));
+  coat(p);
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Foot plants
+
+export interface FootPlant {
+  foot: Side;
+  /** Gait cycle at which it happened (an integer for the left foot, a half integer for the right). */
+  cycle: number;
+}
+
+/** Foot plants between two gait cycle values (the cycle only grows): left at integers, right at half integers. */
+export function footPlants(from: number, to: number): FootPlant[] {
+  const out: FootPlant[] = [];
+  if (!(to > from)) return out;
+  let n = Math.floor(from * 2 + 1e-9) + 1;
+  while (n / 2 <= to + 1e-12 && out.length < 512) {
+    out.push({ foot: n % 2 === 0 ? 'L' : 'R', cycle: n / 2 });
+    n++;
+  }
+  return out;
+}

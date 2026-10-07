@@ -1,0 +1,546 @@
+import * as THREE from 'three';
+import {
+  HUMAN_STATES, HUMAN_VARIANT_IDS, HumanActor, type HumanActorEvent, type HumanMotion, type HumanState, type HumanVariantId, STOMP, STOMP_RADIUS, STOMP_SHAPE, isHumanVariantId,
+} from '../../actors/human';
+import { BicycleRig } from '../../actors/human/bikeRig';
+import { RatAnimator, RatModel } from '../../actors/rat';
+import { EventBus, type GameEvents } from '../../core/events';
+import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
+import { PropKit } from '../prefabs/propKit';
+import type { BuildContext, BuiltRegion, RegionModule } from '../region';
+
+/**
+ * human_lab: a staging floor for the human actor kit (not a game region). `debug.region(cmd, args)`:
+ *  - humanLineup {view, pose, steps, hold}: all six variants in a row (rat view: camera 0.1 m high, 2.6 m away).
+ *  - humanPose {variant, pose, view, t, phase, amount, speed, rat, hold}: one human in any state and view.
+ *  - humanBike {view, parked}: the officer riding the white bicycle, plus a parked one.
+ *  - humanInfo: budget numbers, bounds, sockets and the foot plant log, measured from the scene graph.
+ */
+
+export type HumanLabView =
+  | 'rat' | 'high'
+  | 'rat_front' | 'rat_side' | 'rat_34' | 'rat_back' | 'high_front' | 'high_side' | 'high_34' | 'feet' | 'feet_row' | 'stomp' | 'cutscene' | 'bike' | 'bike_rat' | 'bike_side';
+
+interface ViewDef {
+  /** World fixed (lineup) or in the subject's frame (z along its heading). */
+  frame: 'world' | 'subject';
+  pos: [number, number, number];
+  look: [number, number, number];
+  fov: number;
+}
+
+const VIEWS: Record<HumanLabView, ViewDef> = {
+  rat: { frame: 'world', pos: [0, 0.1, 2.5], look: [0, 0.62, 0], fov: 52 },
+  high: { frame: 'world', pos: [0, 1.5, 4.6], look: [0, 0.85, 0], fov: 46 },
+  rat_front: { frame: 'subject', pos: [0, 0.1, 1.9], look: [0, 0.5, 0], fov: 55 },
+  rat_side: { frame: 'subject', pos: [1.9, 0.1, 0], look: [0, 0.5, 0], fov: 55 },
+  rat_34: { frame: 'subject', pos: [1.35, 0.1, 1.35], look: [0, 0.5, 0], fov: 55 },
+  rat_back: { frame: 'subject', pos: [0, 0.1, -1.9], look: [0, 0.5, 0], fov: 55 },
+  high_front: { frame: 'subject', pos: [0, 1.4, 3.6], look: [0, 0.9, 0], fov: 42 },
+  high_side: { frame: 'subject', pos: [3.6, 1.4, 0], look: [0, 0.9, 0], fov: 42 },
+  high_34: { frame: 'subject', pos: [2.6, 1.4, 2.6], look: [0, 0.9, 0], fov: 42 },
+  feet: { frame: 'subject', pos: [0.75, 0.1, 1.0], look: [0, 0.12, 0], fov: 40 },
+  stomp: { frame: 'subject', pos: [0.3, 0.13, 1.6], look: [-0.06, 0.42, 0.45], fov: 60 },
+  feet_row: { frame: 'world', pos: [0, 0.1, 2.1], look: [0, 0.2, 0], fov: 58 },
+  cutscene: { frame: 'subject', pos: [0.2, 0.15, 1.9], look: [0, 1.25, 0], fov: 66 },
+  bike: { frame: 'world', pos: [3.6, 0.9, 3.7], look: [-0.7, 0.55, 0.45], fov: 52 },
+  bike_rat: { frame: 'world', pos: [2.0, 0.12, 1.6], look: [0, 0.5, 0], fov: 58 },
+  bike_side: { frame: 'world', pos: [4.2, 0.7, 0], look: [0, 0.6, 0], fov: 40 },
+};
+
+const isView = (s: string): s is HumanLabView => s in VIEWS;
+
+interface Slot {
+  actor: HumanActor;
+  x: number;
+  z: number;
+  yaw: number;
+  motion: HumanMotion;
+}
+
+interface LogEntry {
+  t: number;
+  variant: string;
+  type: string;
+  foot?: string;
+  sfx?: string;
+  radius?: number;
+}
+
+const LINEUP_ORDER: readonly HumanVariantId[] = ['night_cook', 'officer', 'mori', 'sweeper', 'shopkeeper', 'jogger'];
+/** Spacing and the turn of each person toward the middle, so shoes show from the front and the side. */
+const LINEUP_SPACING = 0.66;
+
+async function build(ctx: BuildContext): Promise<BuiltRegion> {
+  const root = new THREE.Group();
+  root.name = 'human_lab';
+  const kit = new SurfaceKit();
+  const propKit = new PropKit();
+  const geos: THREE.BufferGeometry[] = [];
+  const shadowsOn = ctx.quality.shadowMapSize > 0;
+
+  const floorGeo = tiledBox(14, 0.2, 14, tileOf('tex_concrete_wet'));
+  geos.push(floorGeo);
+  const floor = new THREE.Mesh(floorGeo, kit.surface({ texture: 'tex_concrete_wet', tint: 0xb8bcc2, wet: false }));
+  floor.position.y = -0.1;
+  floor.receiveShadow = true;
+  root.add(floor);
+
+  // Counter (0.92 m) for the seated pose, shown only then.
+  const counterGeo = new THREE.BoxGeometry(1.6, 0.05, 0.5);
+  geos.push(counterGeo);
+  const counter = new THREE.Mesh(counterGeo, kit.surface({ color: 0x5a4632, roughness: 0.7, wet: false }));
+  counter.position.set(0, 0.895, 0.78);
+  counter.castShadow = true;
+  counter.receiveShadow = true;
+  counter.visible = false;
+  root.add(counter);
+  const counterFront = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.87, 0.04), kit.surface({ color: 0x3e3126, roughness: 0.8, wet: false }));
+  geos.push(counterFront.geometry);
+  counterFront.position.set(0, 0.435, 1.01);
+  counterFront.visible = false;
+  root.add(counterFront);
+
+  const key = new THREE.SpotLight(0xffe2bd, 20, 14, 0.95, 0.9, 1.6);
+  key.castShadow = shadowsOn;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.01;
+  key.shadow.camera.near = 0.4;
+  key.shadow.camera.far = 14;
+  const rimCyan = new THREE.PointLight(0x2ee6d6, 1, 9, 1.6);
+  const rimMagenta = new THREE.PointLight(0xff3d8b, 1, 9, 1.6);
+  const fill = new THREE.PointLight(0xd2e0ff, 1, 9, 1.5);
+  const hemi = new THREE.HemisphereLight(0x6a78a8, 0x6e5e50, 0.7);
+  root.add(key, key.target, rimCyan, rimMagenta, fill, hemi);
+
+  type Mode = 'lineup' | 'pose' | 'bike';
+  let mode: Mode = 'lineup';
+  let view: HumanLabView = 'rat';
+  let held = false;
+  let simTime = 0;
+  let slots: Slot[] = [];
+  const log: LogEntry[] = [];
+  let plants = 0;
+  let stomps = 0;
+  let windups = 0;
+  // Foot plants and stomps also go out on a bus, the way the game wires them (sfx and noise).
+  const bus = new EventBus<GameEvents>();
+  const busLog = { sfx: 0, noise: 0, lastSfx: '', lastNoise: '' };
+  bus.on('sfx:play', (e) => {
+    busLog.sfx++;
+    busLog.lastSfx = e.id;
+  });
+  bus.on('noise:emit', (e) => {
+    busLog.noise++;
+    busLog.lastNoise = `${e.kind}:${e.source ?? ''}:${e.radius}`;
+  });
+
+  let rat: { model: RatModel; anim: RatAnimator } | null = null;
+  let ratYaw = 0;
+  let bike: { rig: BicycleRig; rider: HumanActor; parked: THREE.Group | null; speed: number } | null = null;
+  let stool: THREE.Group | null = null;
+
+  // Subject placement while circling (walk and run poses).
+  let radius = 0;
+  let angle = 0;
+  let circleSpeed = 0;
+
+  const record = (variant: string, e: HumanActorEvent): void => {
+    if (e.type === 'plant') plants++;
+    else if (e.type === 'stomp_contact') stomps++;
+    else windups++;
+    log.push({ t: +simTime.toFixed(3), variant, type: e.type, foot: 'foot' in e ? e.foot : undefined, sfx: 'sfx' in e ? e.sfx : undefined, radius: 'radius' in e ? e.radius : undefined });
+    if (log.length > 400) log.shift();
+  };
+
+  const clearActors = (): void => {
+    for (const s of slots) s.actor.dispose();
+    slots = [];
+    if (rat) {
+      rat.model.dispose();
+      rat = null;
+    }
+    counter.visible = false;
+    counterFront.visible = false;
+    if (stool) {
+      stool.removeFromParent();
+      stool = null;
+    }
+    if (bike) {
+      bike.rider.dispose();
+      bike.rig.dispose();
+      bike.parked?.removeFromParent();
+      bike = null;
+    }
+  };
+
+  const spawn = (id: HumanVariantId, x: number, z: number, yaw: number, motion: HumanMotion, offset: number): Slot => {
+    const actor = new HumanActor(id, bus, offset);
+    actor.onEvent = (e) => record(id, e);
+    root.add(actor.object);
+    const slot: Slot = { actor, x, z, yaw, motion };
+    slots.push(slot);
+    return slot;
+  };
+
+  const place = (s: Slot): void => {
+    s.actor.object.position.set(s.x, 0, s.z);
+    s.actor.object.rotation.y = s.yaw;
+  };
+
+  const stepOnce = (dt: number): void => {
+    simTime += dt;
+    if (mode === 'pose' && radius > 0 && circleSpeed > 0) {
+      const s = slots[0];
+      if (s) {
+        angle += (circleSpeed / radius) * dt;
+        s.x = Math.sin(angle) * radius;
+        s.z = Math.cos(angle) * radius - radius;
+        s.yaw = angle + Math.PI / 2;
+      }
+    }
+    for (const s of slots) {
+      place(s);
+      s.actor.object.updateMatrixWorld(true);
+      s.actor.update(dt, s.motion);
+    }
+    if (rat) {
+      rat.model.object.rotation.y = ratYaw;
+      rat.anim.update(dt, { speed: 0 });
+    }
+    if (bike) {
+      bike.rider.update(dt, { state: 'ride', speed: bike.speed });
+      bike.rig.update(dt, bike.speed, bike.rider.anim.cycle);
+    }
+  };
+
+  const settle = (steps: number): void => {
+    for (let i = 0; i < steps; i++) stepOnce(1 / 60);
+  };
+
+  const parseState = (s: unknown, fallback: HumanState): HumanState => ((HUMAN_STATES as readonly string[]).includes(String(s)) ? (s as HumanState) : fallback);
+
+  const defaultSpeed = (state: HumanState): number => (state === 'walk' ? 1.1 : state === 'run' ? 2.3 : 0);
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Commands
+
+  interface LineupOpts {
+    view?: string;
+    pose?: string;
+    steps?: number;
+    hold?: boolean;
+    variants?: string[];
+    /** Mori's flashlight beam (off by default in a lineup so it does not wash over the others). */
+    beam?: boolean;
+  }
+
+  const setLineup = (o: LineupOpts): unknown => {
+    clearActors();
+    mode = 'lineup';
+    radius = 0;
+    view = o.view && isView(o.view) ? o.view : 'rat';
+    const state = parseState(o.pose, 'idle');
+    const ids = (o.variants?.filter(isHumanVariantId) as HumanVariantId[] | undefined) ?? [...LINEUP_ORDER];
+    ids.forEach((id, i) => {
+      const x = (i - (ids.length - 1) / 2) * LINEUP_SPACING;
+      // Turn toward the camera by a different amount for each, so shoes show from the front and from the side.
+      const yaw = [0.55, -0.4, 0.15, -0.6, 0.5, -0.25][i % 6]!;
+      const z = [0, 0.12, -0.05, 0.1, 0.0, 0.08][i % 6]!;
+      spawn(id, x, z, yaw, { state, speed: defaultSpeed(state) }, i * 1.7);
+    });
+    for (const sl of slots) sl.actor.model.setBeam(o.beam === true);
+    held = false;
+    settle(o.steps ?? 90);
+    held = o.hold !== false;
+    return { view, pose: state, variants: ids };
+  };
+
+  interface PoseOpts {
+    variant?: string;
+    pose?: string;
+    view?: string;
+    /** Stomp: seconds since the wind-up started. */
+    t?: number;
+    /** Walk and run: gait cycle to pin (0..1). */
+    phase?: number;
+    amount?: number;
+    speed?: number;
+    radius?: number;
+    steps?: number;
+    hold?: boolean;
+    rat?: boolean;
+    yaw?: number;
+  }
+
+  const setPose = (o: PoseOpts): unknown => {
+    clearActors();
+    mode = 'pose';
+    const id: HumanVariantId = o.variant && isHumanVariantId(o.variant) ? o.variant : 'officer';
+    const state = parseState(o.pose, 'idle');
+    view = o.view && isView(o.view) ? o.view : state === 'stomp' ? 'stomp' : 'rat_34';
+    const moving = state === 'walk' || state === 'run';
+    circleSpeed = o.speed ?? defaultSpeed(state);
+    radius = o.radius ?? (moving ? 1.6 : 0);
+    angle = 0;
+    const motion: HumanMotion = { state, speed: circleSpeed, amount: o.amount };
+    if (state === 'sit') {
+      // A round stool under the hips and the counter in front of the knees.
+      stool = propKit.object('stool_round');
+      root.add(stool);
+      counter.visible = true;
+      counterFront.visible = true;
+      motion.seat = 0.47;
+      motion.counter = 0.92;
+    }
+    const s = spawn(id, 0, 0, o.yaw ?? 0, motion, 0.3);
+    if (o.rat ?? (state === 'stomp' || state === 'reach' || state === 'peer')) {
+      const model = new RatModel('haru');
+      const anim = new RatAnimator(model, 0.2);
+      root.add(model.object);
+      const ahead = state === 'stomp' ? STOMP_SHAPE.landZ : state === 'reach' ? 0.5 : 0.6;
+      // The rat stands where the foot comes down or the hand reaches, facing the human.
+      model.object.position.set(state === 'stomp' ? -0.09 : 0, 0, ahead);
+      ratYaw = Math.PI;
+      rat = { model, anim };
+      model.object.rotation.y = ratYaw;
+    }
+    held = false;
+    if (state === 'stomp') {
+      // t seconds into the stomp: enter the state, then run until t.
+      settle(Math.max(1, Math.round((o.t ?? 0.5) * 60)));
+    } else {
+      settle(o.steps ?? 90);
+      if (typeof o.phase === 'number' && moving) {
+        s.actor.anim.cycle = o.phase;
+        const gx = s.x;
+        const gz = s.z;
+        s.actor.update(0, { ...motion });
+        s.x = gx;
+        s.z = gz;
+      }
+    }
+    held = o.hold !== false;
+    return { variant: id, pose: state, view };
+  };
+
+  const setBike = (o: { view?: string; parked?: boolean; speed?: number; steps?: number; hold?: boolean }): unknown => {
+    clearActors();
+    mode = 'bike';
+    radius = 0;
+    view = o.view && isView(o.view) ? o.view : 'bike';
+    const rig = new BicycleRig(propKit);
+    root.add(rig.object);
+    const rider = new HumanActor('officer', bus, 0.4);
+    rider.onEvent = (e) => record('officer', e);
+    rig.object.add(rider.object);
+    rig.object.rotation.y = 0.0;
+    let parked: THREE.Group | null = null;
+    if (o.parked !== false) {
+      parked = propKit.object('bicycle');
+      parked.position.set(-1.7, 0, 0.9);
+      parked.rotation.y = 0.15;
+      root.add(parked);
+    }
+    bike = { rig, rider, parked, speed: o.speed ?? 3 };
+    held = false;
+    settle(o.steps ?? 90);
+    held = o.hold !== false;
+    return { view, parked: !!parked };
+  };
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Info, measured from the scene graph so it checks what is really drawn.
+
+  interface Measured {
+    meshes: number;
+    drawCalls: number;
+    triangles: number;
+  }
+  const measure = (obj: THREE.Object3D): Measured => {
+    const m: Measured = { meshes: 0, drawCalls: 0, triangles: 0 };
+    obj.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.visible) return;
+      const geo = mesh.geometry;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const total = geo.index ? geo.index.count : geo.getAttribute('position').count;
+      if (Array.isArray(mesh.material)) {
+        for (const g of geo.groups) {
+          m.drawCalls++;
+          m.triangles += g.count / 3;
+        }
+      } else {
+        m.drawCalls += 1;
+        m.triangles += total / 3;
+      }
+      void mats;
+      m.meshes++;
+    });
+    return m;
+  };
+
+  const info = (): unknown => {
+    const humans = slots.map((s) => {
+      const model = s.actor.model;
+      return {
+        variant: model.variant.id,
+        state: s.actor.anim.state,
+        cycle: +s.actor.anim.cycle.toFixed(3),
+        stats: model.stats,
+        measured: measure(model.object),
+        fx: model.variant.fx,
+        sockets: Object.keys(model.sockets),
+        held: [model.variant.holdL?.item, model.variant.holdR?.item].filter(Boolean),
+      };
+    });
+    const riding = bike
+      ? { drawCalls: measure(bike.rider.object).drawCalls, triangles: measure(bike.rider.object).triangles, bike: measure(bike.rig.object), state: bike.rider.anim.state, cycle: +bike.rider.anim.cycle.toFixed(3) }
+      : null;
+    return {
+      mode,
+      view,
+      humans,
+      riding,
+      counts: { plants, stompContacts: stomps, windups },
+      bus: { ...busLog },
+      stomp: { windup: STOMP.windup, contact: STOMP.contact, radius: STOMP_RADIUS },
+      log: log.slice(-24),
+      variants: HUMAN_VARIANT_IDS,
+    };
+  };
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Camera and lights
+
+  const subjectPos = new THREE.Vector3();
+  const subjectQuat = new THREE.Quaternion();
+  const camPos = new THREE.Vector3();
+  const camLook = new THREE.Vector3();
+  const lv = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const lightMul = { key: 1, fill: 1, rim: 1 };
+
+  const placeLights = (cam: THREE.Vector3, look: THREE.Vector3): void => {
+    lv.copy(look).sub(cam);
+    const dist = lv.length();
+    lv.y = 0;
+    lv.normalize();
+    right.crossVectors(lv, up).normalize();
+    const d2 = Math.max(dist, 1.2) ** 2;
+    key.intensity = 4.6 * d2 * lightMul.key;
+    fill.intensity = 1.5 * d2 * lightMul.fill;
+    rimCyan.intensity = 1.1 * d2 * lightMul.rim;
+    rimMagenta.intensity = 0.9 * d2 * lightMul.rim;
+    key.position.copy(cam).addScaledVector(right, -0.4 * dist).addScaledVector(up, 0.7 + 0.2 * dist);
+    key.target.position.copy(look);
+    fill.position.copy(cam).addScaledVector(right, 0.5 * dist).addScaledVector(up, 0.4);
+    rimCyan.position.copy(look).addScaledVector(lv, 0.5 * dist + 0.8).addScaledVector(right, -0.9).addScaledVector(up, 0.6);
+    rimMagenta.position.copy(look).addScaledVector(lv, 0.5 * dist + 0.8).addScaledVector(right, 0.9).addScaledVector(up, 0.6);
+  };
+
+  const focusFeet = new THREE.Vector3();
+  const focusToCam = new THREE.Vector3(0, 0, 1);
+  const lightFocus = (): { feet: THREE.Vector3; toCamera: THREE.Vector3 } => ({ feet: focusFeet, toCamera: focusToCam });
+
+  const cameraRig = (camera: THREE.PerspectiveCamera): boolean => {
+    if (slots.length === 0 && !bike) return false;
+    const v = VIEWS[view];
+    if (camera.fov !== v.fov || camera.near !== 0.02) {
+      camera.fov = v.fov;
+      camera.near = 0.02;
+      camera.updateProjectionMatrix();
+    }
+    if (v.frame === 'subject' && slots[0]) {
+      const o = slots[0].actor.object;
+      o.updateMatrixWorld(true);
+      subjectPos.setFromMatrixPosition(o.matrixWorld);
+      subjectQuat.setFromAxisAngle(up, o.rotation.y);
+      camPos.set(v.pos[0], v.pos[1], v.pos[2]).applyQuaternion(subjectQuat).add(subjectPos);
+      camLook.set(v.look[0], v.look[1], v.look[2]).applyQuaternion(subjectQuat).add(subjectPos);
+    } else {
+      camPos.set(v.pos[0], v.pos[1], v.pos[2]);
+      camLook.set(v.look[0], v.look[1], v.look[2]);
+    }
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+    placeLights(camPos, camLook);
+    focusFeet.set(camLook.x, 0, camLook.z);
+    focusToCam.set(camPos.x - camLook.x, 0, camPos.z - camLook.z);
+    return true;
+  };
+
+  const debugCommand = (cmd: string, args: unknown): unknown => {
+    const a = (args ?? {}) as Record<string, unknown>;
+    switch (cmd) {
+      case 'humanLineup':
+        return setLineup(a as LineupOpts);
+      case 'humanPose':
+        return setPose(a as PoseOpts);
+      case 'humanBike':
+        return setBike(a as { view?: string; parked?: boolean; speed?: number; steps?: number; hold?: boolean });
+      case 'humanInfo':
+        return info();
+      case 'humanView': {
+        if (typeof a.view === 'string' && isView(a.view)) view = a.view;
+        return { view };
+      }
+      case 'humanBeam': {
+        for (const s of slots) s.actor.model.setBeam(a.on !== false);
+        return { on: a.on !== false };
+      }
+      case 'humanLights': {
+        if (typeof a.hemi === 'number') hemi.intensity = a.hemi;
+        lightMul.key = typeof a.key === 'number' ? a.key : lightMul.key;
+        lightMul.fill = typeof a.fill === 'number' ? a.fill : lightMul.fill;
+        lightMul.rim = typeof a.rim === 'number' ? a.rim : lightMul.rim;
+        return { ...lightMul, hemi: hemi.intensity };
+      }
+      case 'humanRun': {
+        // Run the simulation (not held) for `seconds` and return the plant events it produced.
+        const before = log.length;
+        const n = Math.round((typeof a.seconds === 'number' ? a.seconds : 2) * 60);
+        const was = held;
+        held = false;
+        settle(n);
+        held = was;
+        return { plants, log: log.slice(before) };
+      }
+      default:
+        return undefined;
+    }
+  };
+
+  setLineup({});
+
+  return {
+    id: 'human_lab',
+    root,
+    colliders: [],
+    anchors: { start: { pos: new THREE.Vector3(0, 0, 0), yaw: 0 } },
+    cameraPoses: {},
+    practicals: [],
+    shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 4.5 },
+    groundY: 0,
+    cameraRig,
+    lightFocus,
+    debugCommand,
+    update: (_t, dt) => {
+      if (held) return;
+      stepOnce(dt);
+    },
+    dispose: () => {
+      clearActors();
+      for (const g of geos) g.dispose();
+      propKit.dispose();
+      kit.dispose();
+    },
+  };
+}
+
+export const humanLab: RegionModule = {
+  id: 'human_lab',
+  build: (ctx) => build(ctx),
+};

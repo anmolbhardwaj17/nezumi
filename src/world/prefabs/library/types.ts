@@ -1,7 +1,7 @@
 import type { Surface } from '../../../systems/noise';
 import type { PartBuilder, V3 } from '../parts';
 
-export type PrefabFamily = 'utility' | 'container' | 'masonry' | 'furniture' | 'trap' | 'small';
+export type PrefabFamily = 'utility' | 'container' | 'masonry' | 'furniture' | 'trap' | 'small' | 'vehicle';
 
 /** Collider pieces in prefab space (origin on the floor, meters). Euler angles are XYZ radians. */
 export type ColliderSpec =

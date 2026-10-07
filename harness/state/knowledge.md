@@ -167,3 +167,9 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Nav: `await initNav()` (src/world/nav/recast.ts) before building a navmesh in vitest; destroy the `HumanNav` (its WASM objects are not garbage collected). The three helper `NavMeshHelper` has no dispose: use `HumanNav.disposeHelper`.
 - AI senses: yaw 0 faces +z (forward is (sin yaw, cos yaw)); vision uses the horizontal angle only, because a human looks down at a rat on the floor.
 - harness/bin/gallery.mjs writes outside the repo to ~/Downloads/ratgame on purpose (Anmol's game history); verify runs it at the end, NEZUMI_NO_GALLERY=1 disables it.
+
+- Humans: faces +z, positive pose angles are swing forward, knee and elbow flexion, toes up, lean forward; bone rotation.x is the negative of thigh and arm swing (see the header of `src/actors/human/gait.ts`). Bones have identity rotation at rest, so item geometry is authored in the hold pose and moved to the bind pose with `toRest` (items.ts).
+- Humans: a stance foot is a fixed ground point (heel, then flat, then ball), the hip moves over it; do not blend poses inside a state or the foot slides. Reachability: leg 0.805 m, hips drop to 0.826 at heel strike; a stomp or reach target farther than the leg plus lean cannot be reached and IK silently clamps (check with `ankleOf` and `wristOf` in a test).
+- Humans: a SkinnedMesh with a transparent additive group (the flashlight beam) draws that group in the shadow pass too, so it lives in its own mesh with castShadow false; three does not look at castShadow per material.
+- Humans lab: `humanPose` takes `hold: false` to keep the sim running and `humanRun {seconds}` returns the plant log; the white clogs, sneakers and bike paint blow out under the lab key light above colour 0xdede, keep whites around 0xd0 to 0xdc.
+

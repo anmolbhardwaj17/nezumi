@@ -28,7 +28,7 @@ import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../reg
  */
 
 const TINTS: Record<string, number> = { bottle_cap: 0xe2382b, can_drink: 0x3a9aa0, coin: 0xdfe3ea, rubber_band: 0xe0c08c };
-const FAMILY_ORDER: PrefabFamily[] = ['utility', 'container', 'masonry', 'furniture', 'trap', 'small'];
+const FAMILY_ORDER: PrefabFamily[] = ['utility', 'container', 'masonry', 'furniture', 'vehicle', 'trap', 'small'];
 const SCATTER_SEED = 'prefab_gallery_scatter';
 
 interface LabelRef {

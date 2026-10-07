@@ -1192,6 +1192,19 @@
       ],
       "priority": 1,
       "created": "2026-10-07T12:44:33.918Z"
+    },
+    {
+      "id": "sfx_human_step_sandals",
+      "desc": "wooden sandals slapping on wet concrete, slow and flat, one step",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shopkeeper"
+      ],
+      "priority": 2,
+      "created": "2026-10-07T13:46:02.578Z"
     }
   ]
 }

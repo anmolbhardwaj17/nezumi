@@ -3,11 +3,12 @@ import { UTILITY_PREFABS } from './utility';
 import { CONTAINER_PREFABS } from './containers';
 import { FURNITURE_PREFABS } from './furniture';
 import { SMALL_PREFABS } from './small';
+import { VEHICLE_PREFABS } from './vehicles';
 
 export * from './types';
 
 /** The prefab library v1: every prop the regions place, in the order the gallery shows them. */
-export const PREFABS: readonly PrefabDef[] = [...UTILITY_PREFABS, ...CONTAINER_PREFABS, ...FURNITURE_PREFABS, ...SMALL_PREFABS];
+export const PREFABS: readonly PrefabDef[] = [...UTILITY_PREFABS, ...CONTAINER_PREFABS, ...FURNITURE_PREFABS, ...VEHICLE_PREFABS, ...SMALL_PREFABS];
 
 const BY_ID = new Map(PREFABS.map((p) => [p.id, p]));
 
