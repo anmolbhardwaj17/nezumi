@@ -333,3 +333,4 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-08 Humans stay procedural, 3D model requests parked
 - Decision: the six model_human_* requests (B14) are taken off the dashboard and kept in harness/requests/parked_models.json. The procedural humans from P2-041 are the final humans; their look gets improved in code, not by asking Anmol for models.
 - Why: Anmol said making the models asks too much of him and asked what is wrong with what we made. Nothing blocks on them, and the GLB pipeline stays in the code in case a model is ever added back.
+- Follow-up (same day): Anmol wants to keep the GLB option for later. Planner: at P7 polish, ask once on the dashboard whether to restore the parked model cards (harness/requests/parked_models.json); never before.
