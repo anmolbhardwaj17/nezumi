@@ -7,3 +7,10 @@ Give these to the planner with PLAN_PHASE P2 as early P2 tasks (do not add tasks
 4. Spawn camera: at den spawn the low camera hides most of the rat behind the nest rim (den_night_spawn.png). Slightly higher or farther spawn framing.
 
 Status 2026-10-07: all four items are planned as P2-002. Do not add them again.
+
+## P3 notes from the Chapter 2 run ahead (2026-10-08)
+- barkId() in src/narrative/barks.ts hardcodes CH1_; Chapter 2 archetype barks live in CH2.json as CH2_bark_<archetype>_<state>. Make barkId try the current chapter first, then CH1.
+- Dialogue event triggers in M11 to M20 are invented names (event:train_warning, event:camera_seen, event:cornered, event:thief_dive and others); rename to the real events when each mission is built.
+- Chapter 2 materials.json entries were added from the art requests suggested sizes; tune tile, roughness and normalScale when each region is built.
+- Dobu-kai portraits map to null in artBench PORTRAIT_VARIANT until their rat variants exist.
+- Native check wanted for the longer Japanese bark phrases (content-writer flagged them).

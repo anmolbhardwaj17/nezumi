@@ -1,0 +1,330 @@
+{
+  "mission": "M11",
+  "triggers": {
+    "M11_open": "start",
+    "M11_door": "event:door_open",
+    "M11_rows": "beat:2",
+    "M11_balls": "event:ball_rolling",
+    "M11_box": "event:ball_box_knocked",
+    "M11_duct": "beat:3",
+    "M11_bagman": "beat:4",
+    "M11_dropped": "event:capsule_delivered",
+    "M11_leave": "beat:5",
+    "M11_fast": "event:fast_finish",
+    "M11_end": "end",
+    "M11_caught": "event:detected",
+    "M11_retry": "event:retry",
+    "M11_idle": "idle:35"
+  },
+  "dialogues": {
+    "M11_open": {
+      "lines": [
+        {
+          "id": "M11_010",
+          "speaker": "ginko",
+          "text": "Golden Dragon. Loud, bright and full of steel balls. Perfect for us.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M11_010",
+          "note": "calm, deadpan"
+        },
+        {
+          "id": "M11_020",
+          "speaker": "haru",
+          "text": "Loud is perfect?",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M11_020",
+          "note": "light, doubtful"
+        },
+        {
+          "id": "M11_030",
+          "speaker": "ginko",
+          "text": "Loud is cover. The machines drown your footsteps. Mostly.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M11_030",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M11_door": {
+      "lines": [
+        {
+          "id": "M11_040",
+          "speaker": "ginko",
+          "text": "Now. Slip in behind the customer before the doors close.",
+          "emotion": "tense",
+          "trigger": "event:door_open",
+          "voice": "vo_M11_040",
+          "note": "low, quick"
+        }
+      ]
+    },
+    "M11_rows": {
+      "lines": [
+        {
+          "id": "M11_050",
+          "speaker": "ginko",
+          "text": "Stay near the machine rows. Noise hides you. Quiet floor does not.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M11_050",
+          "note": "teacherly"
+        },
+        {
+          "id": "M11_060",
+          "speaker": "haru",
+          "text": "Why is the floor rolling?",
+          "emotion": "whisper",
+          "trigger": "beat:2",
+          "voice": "vo_M11_060",
+          "note": "quiet, startled"
+        }
+      ]
+    },
+    "M11_balls": {
+      "lines": [
+        {
+          "id": "M11_070",
+          "speaker": "ginko",
+          "text": "Loose balls. Do not stand in front of one. Better, send one at them.",
+          "emotion": "dry",
+          "trigger": "event:ball_rolling",
+          "voice": "vo_M11_070",
+          "note": "calm, wry"
+        }
+      ]
+    },
+    "M11_box": {
+      "lines": [
+        {
+          "id": "M11_080",
+          "speaker": "haru",
+          "text": "Oops. That is a lot of steel balls.",
+          "emotion": "cheeky",
+          "trigger": "event:ball_box_knocked",
+          "voice": "vo_M11_080",
+          "note": "whisper, grinning"
+        },
+        {
+          "id": "M11_090",
+          "speaker": "ginko",
+          "text": "The staff will be busy for a while. Go.",
+          "emotion": "dry",
+          "trigger": "event:ball_box_knocked",
+          "voice": "vo_M11_090",
+          "note": "fond, quick"
+        }
+      ]
+    },
+    "M11_duct": {
+      "lines": [
+        {
+          "id": "M11_100",
+          "speaker": "ginko",
+          "text": "Vent above the change counter. Climb the cable and go in.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M11_100",
+          "note": "calm"
+        },
+        {
+          "id": "M11_110",
+          "speaker": "haru",
+          "text": "Dust. So much dust.",
+          "emotion": "whisper",
+          "trigger": "beat:3",
+          "voice": "vo_M11_110",
+          "note": "strained, trying not to sneeze"
+        },
+        {
+          "id": "M11_120",
+          "speaker": "ginko",
+          "text": "Ducts are quiet roads. Humans forget they exist.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M11_120",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M11_bagman": {
+      "lines": [
+        {
+          "id": "M11_130",
+          "speaker": "ginko",
+          "text": "The bagman is counting money. His cigarette box is open. Drop it in.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M11_130",
+          "note": "low"
+        }
+      ]
+    },
+    "M11_dropped": {
+      "lines": [
+        {
+          "id": "M11_140",
+          "speaker": "haru",
+          "text": "In the box. Too easy.",
+          "emotion": "cocky",
+          "trigger": "event:capsule_delivered",
+          "voice": "vo_M11_140",
+          "note": "whisper, pleased"
+        },
+        {
+          "id": "M11_150",
+          "speaker": "ginko",
+          "text": "Do not say that out loud.",
+          "emotion": "dry",
+          "trigger": "event:capsule_delivered",
+          "voice": "vo_M11_150",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M11_leave": {
+      "lines": [
+        {
+          "id": "M11_160",
+          "speaker": "ginko",
+          "text": "Back exit. Walk. Running makes noise even here.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M11_160",
+          "note": "calm"
+        }
+      ]
+    },
+    "M11_fast": {
+      "lines": [
+        {
+          "id": "M11_170",
+          "speaker": "ginko",
+          "text": "Under six minutes. Not bad, courier.",
+          "emotion": "dry",
+          "trigger": "event:fast_finish",
+          "voice": "vo_M11_170",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M11_end": {
+      "lines": [
+        {
+          "id": "M11_180",
+          "speaker": "ginko",
+          "text": "Delivered. The Golden Dragon pays well and never knows who to thank.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M11_180",
+          "note": "calm, fond"
+        },
+        {
+          "id": "M11_190",
+          "speaker": "haru",
+          "text": "I smell like machine oil.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M11_190",
+          "note": "tired, grinning"
+        },
+        {
+          "id": "M11_200",
+          "speaker": "ginko",
+          "text": "Otsukare. Go wash.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M11_200",
+          "note": "deadpan, warm"
+        }
+      ]
+    },
+    "M11_caught": {
+      "lines": [
+        {
+          "id": "M11_210",
+          "speaker": "ginko",
+          "text": "Seen. Get under a machine and let the noise cover you.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M11_210",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M11_retry": {
+      "lines": [
+        {
+          "id": "M11_220",
+          "speaker": "haru",
+          "text": "Again. Quieter this time.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M11_220",
+          "note": "determined"
+        }
+      ]
+    },
+    "M11_idle": {
+      "lines": [
+        {
+          "id": "M11_230",
+          "speaker": "ginko",
+          "text": "The machines are loud for you. Use it.",
+          "emotion": "dry",
+          "trigger": "idle:35",
+          "voice": "vo_M11_230",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M11_b01",
+      "speaker": "staff",
+      "text": "Kyou mo urusai na.",
+      "romaji": "Kyou mo urusai na.",
+      "meaning": "It is noisy again today.",
+      "emotion": "bored",
+      "trigger": "idle:25",
+      "voice": "vo_M11_b01",
+      "note": "tired mutter, Japanese only"
+    },
+    {
+      "id": "M11_b02",
+      "speaker": "staff",
+      "text": "Tama ga korogatteru zo!",
+      "romaji": "Tama ga korogatteru zo!",
+      "meaning": "The balls are rolling!",
+      "emotion": "alarmed",
+      "trigger": "event:ball_box_knocked",
+      "voice": "vo_M11_b02",
+      "note": "shout, flustered, Japanese only"
+    },
+    {
+      "id": "M11_b03",
+      "speaker": "bagman",
+      "text": "Ichi, ni, san, shi...",
+      "romaji": "Ichi, ni, san, shi...",
+      "meaning": "One, two, three, four...",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_bark_bagman_counting",
+      "note": "low, counting under his breath, Japanese only"
+    },
+    {
+      "id": "M11_b04",
+      "speaker": "bagman",
+      "text": "Mada tarinai na.",
+      "romaji": "Mada tarinai na.",
+      "meaning": "Still not enough.",
+      "emotion": "grumpy",
+      "trigger": "idle:55",
+      "voice": "vo_M11_b04",
+      "note": "low grumble, Japanese only"
+    }
+  ]
+}

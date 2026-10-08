@@ -1,0 +1,303 @@
+{
+  "mission": "M15",
+  "triggers": {
+    "M15_open": "start",
+    "M15_radio": "event:radio_crackle",
+    "M15_wake": "event:wake_rising",
+    "M15_wakeinfo": "beat:2",
+    "M15_desk": "beat:3",
+    "M15_drawer": "event:drawer_working",
+    "M15_drawer_open": "event:drawer_open",
+    "M15_swap": "beat:4",
+    "M15_swapped": "event:decoy_swapped",
+    "M15_shift": "event:shift_change_soon",
+    "M15_end": "end",
+    "M15_caught": "event:detected",
+    "M15_retry": "event:retry",
+    "M15_idle": "idle:40"
+  },
+  "dialogues": {
+    "M15_open": {
+      "lines": [
+        {
+          "id": "M15_010",
+          "speaker": "ginko",
+          "text": "A capsule got found. The koban officer locked it in drawer four.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M15_010",
+          "note": "low, serious"
+        },
+        {
+          "id": "M15_020",
+          "speaker": "haru",
+          "text": "In a police box? We go in there?",
+          "emotion": "worried",
+          "trigger": "start",
+          "voice": "vo_M15_020",
+          "note": "whisper"
+        },
+        {
+          "id": "M15_030",
+          "speaker": "ginko",
+          "text": "He is dozing. Get it back. Leave a decoy so he sees nothing missing.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M15_030",
+          "note": "calm"
+        }
+      ]
+    },
+    "M15_radio": {
+      "lines": [
+        {
+          "id": "M15_040",
+          "speaker": "ginko",
+          "text": "His radio crackles. The noise hides your steps. Use it.",
+          "emotion": "dry",
+          "trigger": "event:radio_crackle",
+          "voice": "vo_M15_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M15_wake": {
+      "lines": [
+        {
+          "id": "M15_050",
+          "speaker": "ginko",
+          "text": "He stirs. Freeze until he settles.",
+          "emotion": "tense",
+          "trigger": "event:wake_rising",
+          "voice": "vo_M15_050",
+          "note": "low, quick"
+        }
+      ]
+    },
+    "M15_wakeinfo": {
+      "lines": [
+        {
+          "id": "M15_060",
+          "speaker": "ginko",
+          "text": "Watch the wake meter. Too much noise and he opens his eyes.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M15_060",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M15_desk": {
+      "lines": [
+        {
+          "id": "M15_070",
+          "speaker": "haru",
+          "text": "Drawer four. Why is it so tall?",
+          "emotion": "whisper",
+          "trigger": "beat:3",
+          "voice": "vo_M15_070",
+          "note": "strained"
+        },
+        {
+          "id": "M15_080",
+          "speaker": "ginko",
+          "text": "Climb the chair, then the desk. Slow.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M15_080",
+          "note": "calm"
+        }
+      ]
+    },
+    "M15_drawer": {
+      "lines": [
+        {
+          "id": "M15_090",
+          "speaker": "haru",
+          "text": "Stuck. Almost... almost...",
+          "emotion": "whisper",
+          "trigger": "event:drawer_working",
+          "voice": "vo_M15_090",
+          "note": "effort, tense"
+        }
+      ]
+    },
+    "M15_drawer_open": {
+      "lines": [
+        {
+          "id": "M15_100",
+          "speaker": "haru",
+          "text": "Got it. My capsule.",
+          "emotion": "whisper",
+          "trigger": "event:drawer_open",
+          "voice": "vo_M15_100",
+          "note": "relieved"
+        }
+      ]
+    },
+    "M15_swap": {
+      "lines": [
+        {
+          "id": "M15_110",
+          "speaker": "ginko",
+          "text": "A rolled receipt is on the desk. Put it where the capsule was.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M15_110",
+          "note": "calm"
+        },
+        {
+          "id": "M15_120",
+          "speaker": "haru",
+          "text": "He gets a receipt for a secret. Fair trade.",
+          "emotion": "cheeky",
+          "trigger": "beat:4",
+          "voice": "vo_M15_120",
+          "note": "whisper, grinning"
+        }
+      ]
+    },
+    "M15_swapped": {
+      "lines": [
+        {
+          "id": "M15_130",
+          "speaker": "ginko",
+          "text": "Good. He will find paper and think he lost his mind.",
+          "emotion": "dry",
+          "trigger": "event:decoy_swapped",
+          "voice": "vo_M15_130",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M15_shift": {
+      "lines": [
+        {
+          "id": "M15_140",
+          "speaker": "ginko",
+          "text": "Shift change is coming. Out, now.",
+          "emotion": "tense",
+          "trigger": "event:shift_change_soon",
+          "voice": "vo_M15_140",
+          "note": "sharp, quick"
+        }
+      ]
+    },
+    "M15_end": {
+      "lines": [
+        {
+          "id": "M15_150",
+          "speaker": "ginko",
+          "text": "Clean work. Mori will hear of a lost capsule. He will not hear of you.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M15_150",
+          "note": "calm, fond"
+        },
+        {
+          "id": "M15_160",
+          "speaker": "haru",
+          "text": "Does he ever get tired of rats?",
+          "emotion": "curious",
+          "trigger": "end",
+          "voice": "vo_M15_160",
+          "note": "quiet"
+        },
+        {
+          "id": "M15_170",
+          "speaker": "ginko",
+          "text": "He gets tired. He does not stop.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M15_170",
+          "note": "low, serious"
+        }
+      ]
+    },
+    "M15_caught": {
+      "lines": [
+        {
+          "id": "M15_180",
+          "speaker": "ginko",
+          "text": "He is up. Hide under the desk and wait.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M15_180",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M15_retry": {
+      "lines": [
+        {
+          "id": "M15_190",
+          "speaker": "haru",
+          "text": "Softly this time. Softly.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M15_190",
+          "note": "focused"
+        }
+      ]
+    },
+    "M15_idle": {
+      "lines": [
+        {
+          "id": "M15_200",
+          "speaker": "ginko",
+          "text": "He sleeps lightly. Do not give him a reason.",
+          "emotion": "dry",
+          "trigger": "idle:40",
+          "voice": "vo_M15_200",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M15_b01",
+      "speaker": "officer_sleepy",
+      "text": "Fuwaa... nemui.",
+      "romaji": "Fuwaa... nemui.",
+      "meaning": "Yawn... I am sleepy.",
+      "emotion": "sleepy",
+      "trigger": "idle:25",
+      "voice": "vo_M15_b01",
+      "note": "long yawn, slow, Japanese only"
+    },
+    {
+      "id": "M15_b02",
+      "speaker": "officer_sleepy",
+      "text": "Mou sukoshi dake...",
+      "romaji": "Mou sukoshi dake...",
+      "meaning": "Just a little longer...",
+      "emotion": "sleepy",
+      "trigger": "idle:50",
+      "voice": "vo_M15_b02",
+      "note": "mumbling, half asleep, Japanese only"
+    },
+    {
+      "id": "M15_b03",
+      "speaker": "officer_shift",
+      "text": "Koutai da!",
+      "romaji": "Koutai da!",
+      "meaning": "Shift change!",
+      "emotion": "cheerful",
+      "trigger": "event:shift_arrive",
+      "voice": "vo_M15_b03",
+      "note": "bright, loud, Japanese only"
+    },
+    {
+      "id": "M15_b04",
+      "speaker": "officer_shift",
+      "text": "Otsukaresama.",
+      "romaji": "Otsukaresama.",
+      "meaning": "Good work today.",
+      "emotion": "cheerful",
+      "trigger": "event:shift_arrive_2",
+      "voice": "vo_M15_b04",
+      "note": "friendly, tired, Japanese only"
+    }
+  ]
+}

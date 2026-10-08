@@ -1,0 +1,397 @@
+{
+  "mission": "M14",
+  "triggers": {
+    "M14_open": "start",
+    "M14_help": "event:kobu_arrive",
+    "M14_dish1": "beat:1",
+    "M14_dish1done": "event:dish_done",
+    "M14_chaos1": "event:bottle_cap_rolling",
+    "M14_chaos1_ok": "event:bottle_cap_caught",
+    "M14_chaos2": "event:candle_out",
+    "M14_dish2": "beat:3",
+    "M14_dish2alt": "event:menma_instead",
+    "M14_dish3": "beat:4",
+    "M14_upgrade": "event:cooking_upgrade",
+    "M14_serve": "beat:5",
+    "M14_gradeA": "event:all_grade_a",
+    "M14_flood1": "event:tetsu_story",
+    "M14_flood2": "event:tetsu_story_2",
+    "M14_flood3": "event:tetsu_story_end",
+    "M14_haru": "event:tetsu_story_haru",
+    "M14_end": "end",
+    "M14_fail": "event:dish_burnt",
+    "M14_idle": "idle:35"
+  },
+  "dialogues": {
+    "M14_open": {
+      "lines": [
+        {
+          "id": "M14_010",
+          "speaker": "miso",
+          "text": "Forty guests tonight! Three dishes, back to back. Haru, you are my hands.",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M14_010",
+          "note": "raspy, loud, excited"
+        },
+        {
+          "id": "M14_020",
+          "speaker": "haru",
+          "text": "Forty? In one night?",
+          "emotion": "worried",
+          "trigger": "start",
+          "voice": "vo_M14_020",
+          "note": "squeaky"
+        },
+        {
+          "id": "M14_030",
+          "speaker": "miso",
+          "text": "Then work fast and do not complain.",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M14_030",
+          "note": "raspy, brisk"
+        }
+      ]
+    },
+    "M14_help": {
+      "lines": [
+        {
+          "id": "M14_040",
+          "speaker": "kobu",
+          "text": "I will help! I am very good at helping!",
+          "emotion": "happy",
+          "trigger": "event:kobu_arrive",
+          "voice": "vo_M14_040",
+          "note": "squeaky, proud"
+        },
+        {
+          "id": "M14_050",
+          "speaker": "miso",
+          "text": "Kobu, sit. Sit. On the cushion. Do not touch.",
+          "emotion": "scolding",
+          "trigger": "event:kobu_arrive",
+          "voice": "vo_M14_050",
+          "note": "raspy, tired"
+        }
+      ]
+    },
+    "M14_dish1": {
+      "lines": [
+        {
+          "id": "M14_060",
+          "speaker": "miso",
+          "text": "First, the rice ball. Salt, rice, a little love.",
+          "emotion": "warm",
+          "trigger": "beat:1",
+          "voice": "vo_M14_060",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "M14_dish1done": {
+      "lines": [
+        {
+          "id": "M14_070",
+          "speaker": "miso",
+          "text": "Next dish!",
+          "emotion": "delighted",
+          "trigger": "event:dish_done",
+          "voice": "vo_M14_070",
+          "note": "raspy, loud"
+        }
+      ]
+    },
+    "M14_chaos1": {
+      "lines": [
+        {
+          "id": "M14_080",
+          "speaker": "kobu",
+          "text": "The cap! It is running away!",
+          "emotion": "scared",
+          "trigger": "event:bottle_cap_rolling",
+          "voice": "vo_M14_080",
+          "note": "squeaky, panicked"
+        },
+        {
+          "id": "M14_090",
+          "speaker": "miso",
+          "text": "Catch it, Haru!",
+          "emotion": "scolding",
+          "trigger": "event:bottle_cap_rolling",
+          "voice": "vo_M14_090",
+          "note": "raspy, loud"
+        }
+      ]
+    },
+    "M14_chaos1_ok": {
+      "lines": [
+        {
+          "id": "M14_100",
+          "speaker": "kobu",
+          "text": "Yatta! You caught it!",
+          "emotion": "happy",
+          "trigger": "event:bottle_cap_caught",
+          "voice": "vo_M14_100",
+          "note": "squeaky, thrilled"
+        }
+      ]
+    },
+    "M14_chaos2": {
+      "lines": [
+        {
+          "id": "M14_110",
+          "speaker": "kobu",
+          "text": "I only blew a little bit...",
+          "emotion": "scared",
+          "trigger": "event:candle_out",
+          "voice": "vo_M14_110",
+          "note": "squeaky, small"
+        },
+        {
+          "id": "M14_120",
+          "speaker": "miso",
+          "text": "Light it again. Quickly, the stove is waiting.",
+          "emotion": "scolding",
+          "trigger": "event:candle_out",
+          "voice": "vo_M14_120",
+          "note": "raspy, brisk"
+        }
+      ]
+    },
+    "M14_dish2": {
+      "lines": [
+        {
+          "id": "M14_130",
+          "speaker": "miso",
+          "text": "Tsukune now. Small balls, firm. No gossip with the meat.",
+          "emotion": "amused",
+          "trigger": "beat:3",
+          "voice": "vo_M14_130",
+          "note": "raspy, teasing"
+        }
+      ]
+    },
+    "M14_dish2alt": {
+      "lines": [
+        {
+          "id": "M14_140",
+          "speaker": "miso",
+          "text": "No ingredients? Then menma crunch. It is not shameful.",
+          "emotion": "dry",
+          "trigger": "event:menma_instead",
+          "voice": "vo_M14_140",
+          "note": "raspy, wry"
+        }
+      ]
+    },
+    "M14_dish3": {
+      "lines": [
+        {
+          "id": "M14_150",
+          "speaker": "miso",
+          "text": "The ramen with the cheese rind. This is the one they will remember.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M14_150",
+          "note": "raspy, proud"
+        }
+      ]
+    },
+    "M14_upgrade": {
+      "lines": [
+        {
+          "id": "M14_160",
+          "speaker": "miso",
+          "text": "That pot is yours now. A good pot makes a good cook.",
+          "emotion": "warm",
+          "trigger": "event:cooking_upgrade",
+          "voice": "vo_M14_160",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "M14_serve": {
+      "lines": [
+        {
+          "id": "M14_170",
+          "speaker": "miso",
+          "text": "Serve it hot, serve it kindly. Go!",
+          "emotion": "delighted",
+          "trigger": "beat:5",
+          "voice": "vo_M14_170",
+          "note": "raspy, loud"
+        }
+      ]
+    },
+    "M14_gradeA": {
+      "lines": [
+        {
+          "id": "M14_180",
+          "speaker": "miso",
+          "text": "All dishes A or better! My mother would be jealous.",
+          "emotion": "delighted",
+          "trigger": "event:all_grade_a",
+          "voice": "vo_M14_180",
+          "note": "raspy, loud, laughing"
+        }
+      ]
+    },
+    "M14_flood1": {
+      "lines": [
+        {
+          "id": "M14_190",
+          "speaker": "tetsu",
+          "text": "Quiet now, little ones. Let an old rat tell you about the water.",
+          "emotion": "warm",
+          "trigger": "event:tetsu_story",
+          "voice": "vo_M14_190",
+          "note": "low, gravelly, slow"
+        }
+      ]
+    },
+    "M14_flood2": {
+      "lines": [
+        {
+          "id": "M14_200",
+          "speaker": "tetsu",
+          "text": "The flood came at night. The gutters ran like rivers... and we had pups to carry.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_story_2",
+          "voice": "vo_M14_200",
+          "note": "slow, gravelly, pausing"
+        },
+        {
+          "id": "M14_210",
+          "speaker": "tetsu",
+          "text": "I chose the pups. It was the right choice. It was also the hardest.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_story_2",
+          "voice": "vo_M14_210",
+          "note": "very slow, heavy"
+        },
+        {
+          "id": "M14_220",
+          "speaker": "tetsu",
+          "text": "Some things you pay for all your life.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_story_2",
+          "voice": "vo_M14_220",
+          "note": "low, tired"
+        }
+      ]
+    },
+    "M14_flood3": {
+      "lines": [
+        {
+          "id": "M14_230",
+          "speaker": "kobu",
+          "text": "Did everyone get out?",
+          "emotion": "scared",
+          "trigger": "event:tetsu_story_end",
+          "voice": "vo_M14_230",
+          "note": "small, squeaky"
+        },
+        {
+          "id": "M14_240",
+          "speaker": "tetsu",
+          "text": "Almost everyone, little one. Eat. Itadakimasu.",
+          "emotion": "warm",
+          "trigger": "event:tetsu_story_end",
+          "voice": "vo_M14_240",
+          "note": "slow, soft"
+        }
+      ]
+    },
+    "M14_haru": {
+      "lines": [
+        {
+          "id": "M14_250",
+          "speaker": "haru",
+          "text": "Almost everyone. What does he mean?",
+          "emotion": "whisper",
+          "trigger": "event:tetsu_story_haru",
+          "voice": "vo_M14_250",
+          "note": "thinking aloud, uneasy"
+        },
+        {
+          "id": "M14_260",
+          "speaker": "ginko",
+          "text": "He does not say. So we do not ask.",
+          "emotion": "dry",
+          "trigger": "event:tetsu_story_haru",
+          "voice": "vo_M14_260",
+          "note": "low, careful"
+        }
+      ]
+    },
+    "M14_end": {
+      "lines": [
+        {
+          "id": "M14_270",
+          "speaker": "miso",
+          "text": "Forty bowls, forty smiles. Otsukare, Haru.",
+          "emotion": "delighted",
+          "trigger": "end",
+          "voice": "vo_M14_270",
+          "note": "raspy, moved"
+        },
+        {
+          "id": "M14_280",
+          "speaker": "kobu",
+          "text": "Can I eat now? Please?",
+          "emotion": "hopeful",
+          "trigger": "end",
+          "voice": "vo_M14_280",
+          "note": "squeaky"
+        }
+      ]
+    },
+    "M14_fail": {
+      "lines": [
+        {
+          "id": "M14_290",
+          "speaker": "miso",
+          "text": "Burnt! Bin it. Start again, and breathe this time.",
+          "emotion": "scolding",
+          "trigger": "event:dish_burnt",
+          "voice": "vo_M14_290",
+          "note": "raspy, brisk"
+        }
+      ]
+    },
+    "M14_idle": {
+      "lines": [
+        {
+          "id": "M14_300",
+          "speaker": "miso",
+          "text": "The pot is not going to stir itself, Haru.",
+          "emotion": "scolding",
+          "trigger": "idle:35",
+          "voice": "vo_M14_300",
+          "note": "raspy, teasing"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M14_b01",
+      "speaker": "kobu",
+      "text": "Oops!",
+      "emotion": "scared",
+      "trigger": "event:kobu_knock",
+      "voice": "vo_bark_kobu_oops",
+      "note": "squeak, guilty"
+    },
+    {
+      "id": "M14_b02",
+      "speaker": "kobu",
+      "text": "I am helping!",
+      "emotion": "happy",
+      "trigger": "idle:25",
+      "voice": "vo_bark_kobu_helping",
+      "note": "squeaky, proud"
+    }
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "mission": "M20",
+  "triggers": {
+    "M20_open": "start",
+    "M20_rain": "event:rain_heavy",
+    "M20_staff": "beat:1",
+    "M20_odd": "event:parlor_quiet",
+    "M20_ambush": "event:ambush",
+    "M20_fight": "beat:2",
+    "M20_hint": "event:group_combat_hint",
+    "M20_grab": "event:thief_grab",
+    "M20_chase": "beat:3",
+    "M20_chase_rows": "event:chase_rows",
+    "M20_chase_alley": "event:chase_alley",
+    "M20_grate": "event:thief_dive",
+    "M20_hits": "event:five_hits",
+    "M20_gonzo1": "event:cutscene_gonzo",
+    "M20_gonzo2": "event:cutscene_gonzo_2",
+    "M20_end": "end",
+    "M20_caught": "event:detected",
+    "M20_retry": "event:retry",
+    "M20_idle": "idle:30"
+  },
+  "dialogues": {
+    "M20_open": {
+      "lines": [
+        {
+          "id": "M20_010",
+          "speaker": "ginko",
+          "text": "A routine drop at the Golden Dragon. Same route as before.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M20_010",
+          "note": "calm"
+        },
+        {
+          "id": "M20_020",
+          "speaker": "haru",
+          "text": "Machines, duct, bagman. I know it.",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M20_020",
+          "note": "light"
+        },
+        {
+          "id": "M20_030",
+          "speaker": "ginko",
+          "text": "Which is why I do not like it. Eyes open.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M20_030",
+          "note": "low, uneasy"
+        }
+      ]
+    },
+    "M20_rain": {
+      "lines": [
+        {
+          "id": "M20_040",
+          "speaker": "haru",
+          "text": "This rain is going to wash the whole city away.",
+          "emotion": "whisper",
+          "trigger": "event:rain_heavy",
+          "voice": "vo_M20_040",
+          "note": "awed, uneasy"
+        }
+      ]
+    },
+    "M20_staff": {
+      "lines": [
+        {
+          "id": "M20_050",
+          "speaker": "ginko",
+          "text": "Staff room next. Go in the usual way.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M20_050",
+          "note": "calm"
+        }
+      ]
+    },
+    "M20_odd": {
+      "lines": [
+        {
+          "id": "M20_060",
+          "speaker": "haru",
+          "text": "The floor is empty. Where are the staff?",
+          "emotion": "whisper",
+          "trigger": "event:parlor_quiet",
+          "voice": "vo_M20_060",
+          "note": "tense"
+        }
+      ]
+    },
+    "M20_ambush": {
+      "lines": [
+        {
+          "id": "M20_070",
+          "speaker": "dobu_grunt",
+          "text": "Surprise, runner. Nice delivery you have there.",
+          "emotion": "mocking",
+          "trigger": "event:ambush",
+          "voice": "vo_M20_070",
+          "note": "rough, male, amused"
+        },
+        {
+          "id": "M20_080",
+          "speaker": "haru",
+          "text": "Dobu-kai! They knew I was coming!",
+          "emotion": "alarmed",
+          "trigger": "event:ambush",
+          "voice": "vo_M20_080",
+          "note": "shout, tense"
+        }
+      ]
+    },
+    "M20_fight": {
+      "lines": [
+        {
+          "id": "M20_090",
+          "speaker": "ginko",
+          "text": "Three of them. Fight smart or run. Choose now.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M20_090",
+          "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M20_hint": {
+      "lines": [
+        {
+          "id": "M20_100",
+          "speaker": "ginko",
+          "text": "Do not stand where all three can reach you. Move.",
+          "emotion": "tense",
+          "trigger": "event:group_combat_hint",
+          "voice": "vo_M20_100",
+          "note": "sharp, teacherly"
+        }
+      ]
+    },
+    "M20_grab": {
+      "lines": [
+        {
+          "id": "M20_110",
+          "speaker": "dobu_grunt",
+          "text": "Got it! Run, boys, run!",
+          "emotion": "excited",
+          "trigger": "event:thief_grab",
+          "voice": "vo_M20_110",
+          "note": "rough, male, triumphant"
+        },
+        {
+          "id": "M20_120",
+          "speaker": "haru",
+          "text": "My capsule! Hey!",
+          "emotion": "alarmed",
+          "trigger": "event:thief_grab",
+          "voice": "vo_M20_120",
+          "note": "shout"
+        }
+      ]
+    },
+    "M20_chase": {
+      "lines": [
+        {
+          "id": "M20_130",
+          "speaker": "ginko",
+          "text": "He is heading out the back. After him. Do not lose him.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M20_130",
+          "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M20_chase_rows": {
+      "lines": [
+        {
+          "id": "M20_140",
+          "speaker": "haru",
+          "text": "Machines, machines, machines!",
+          "emotion": "whisper",
+          "trigger": "event:chase_rows",
+          "voice": "vo_M20_140",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M20_chase_alley": {
+      "lines": [
+        {
+          "id": "M20_150",
+          "speaker": "ginko",
+          "text": "He is fast, but you are faster. Do not stop.",
+          "emotion": "tense",
+          "trigger": "event:chase_alley",
+          "voice": "vo_M20_150",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M20_grate": {
+      "lines": [
+        {
+          "id": "M20_160",
+          "speaker": "haru",
+          "text": "He went into the drain!",
+          "emotion": "alarmed",
+          "trigger": "event:thief_dive",
+          "voice": "vo_M20_160",
+          "note": "shouting, breathless"
+        }
+      ]
+    },
+    "M20_hits": {
+      "lines": [
+        {
+          "id": "M20_170",
+          "speaker": "ginko",
+          "text": "Five hits. Remarkable.",
+          "emotion": "dry",
+          "trigger": "event:five_hits",
+          "voice": "vo_M20_170",
+          "note": "rare smile audible, impressed"
+        }
+      ]
+    },
+    "M20_gonzo1": {
+      "lines": [
+        {
+          "id": "M20_180",
+          "speaker": "haru",
+          "text": "Who... who are you?",
+          "emotion": "whisper",
+          "trigger": "event:cutscene_gonzo",
+          "voice": "vo_M20_180",
+          "note": "small, shaken"
+        },
+        {
+          "id": "M20_190",
+          "speaker": "gonzo",
+          "text": "So this is the courier. Smaller than I thought.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_gonzo",
+          "voice": "vo_M20_190",
+          "note": "very deep, booming, wet growl, amused"
+        }
+      ]
+    },
+    "M20_gonzo2": {
+      "lines": [
+        {
+          "id": "M20_200",
+          "speaker": "gonzo",
+          "text": "Tell the old man the gutters belong to the Dobu-kai now.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_gonzo_2",
+          "voice": "vo_M20_200",
+          "note": "very deep, slow, menacing, wet growl"
+        }
+      ]
+    },
+    "M20_end": {
+      "lines": [
+        {
+          "id": "M20_210",
+          "speaker": "haru",
+          "text": "He took the capsule. And the gutters.",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M20_210",
+          "note": "low, shaken"
+        },
+        {
+          "id": "M20_220",
+          "speaker": "ginko",
+          "text": "Come home. Tetsu must hear this tonight.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M20_220",
+          "note": "serious, quiet"
+        }
+      ]
+    },
+    "M20_caught": {
+      "lines": [
+        {
+          "id": "M20_230",
+          "speaker": "ginko",
+          "text": "Do not stay in the open. Get out of reach.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M20_230",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M20_retry": {
+      "lines": [
+        {
+          "id": "M20_240",
+          "speaker": "haru",
+          "text": "Not this time, Dobu-kai.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M20_240",
+          "note": "determined, low"
+        }
+      ]
+    },
+    "M20_idle": {
+      "lines": [
+        {
+          "id": "M20_250",
+          "speaker": "ginko",
+          "text": "You do not have time to rest. Move.",
+          "emotion": "tense",
+          "trigger": "idle:30",
+          "voice": "vo_M20_250",
+          "note": "quiet, urgent"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M20_b01",
+      "speaker": "dobu_grunt",
+      "text": "Nowhere to run!",
+      "emotion": "angry",
+      "trigger": "event:ambush",
+      "voice": "vo_bark_dobu_nowhere",
+      "note": "rough, male, shouting"
+    },
+    {
+      "id": "M20_b02",
+      "speaker": "dobu_grunt",
+      "text": "Bite him!",
+      "emotion": "angry",
+      "trigger": "event:fight_open",
+      "voice": "vo_bark_dobu_bite",
+      "note": "rough, female, shouting"
+    },
+    {
+      "id": "M20_b03",
+      "speaker": "dobu_thief",
+      "text": "Catch me if you can!",
+      "emotion": "mocking",
+      "trigger": "event:thief_taunt",
+      "voice": "vo_bark_dobu_thief_catch",
+      "note": "fast, cocky, laughing"
+    },
+    {
+      "id": "M20_b04",
+      "speaker": "dobu_thief",
+      "text": "Too slow, runner!",
+      "emotion": "mocking",
+      "trigger": "event:thief_taunt_2",
+      "voice": "vo_bark_dobu_thief_slow",
+      "note": "fast, cocky, breathless"
+    }
+  ]
+}

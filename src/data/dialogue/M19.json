@@ -1,0 +1,398 @@
+{
+  "mission": "M19",
+  "triggers": {
+    "M19_open": "start",
+    "M19_crowd": "event:crowd_close",
+    "M19_stomp": "event:stomp_near",
+    "M19_lanterns": "beat:2",
+    "M19_drop1": "event:drop_1",
+    "M19_drop2": "event:drop_2",
+    "M19_corner": "event:cornered",
+    "M19_fight_start": "beat:3",
+    "M19_dodge": "event:fight_dodge_hint",
+    "M19_bite": "event:fight_bite_hint",
+    "M19_lunge": "event:fight_lunge_hint",
+    "M19_hit": "event:player_hit",
+    "M19_won": "event:fight_won",
+    "M19_hitless": "event:no_hits",
+    "M19_drop3": "beat:4",
+    "M19_drop3done": "event:drop_3",
+    "M19_end": "end",
+    "M19_caught": "event:detected",
+    "M19_retry": "event:retry",
+    "M19_idle": "idle:35"
+  },
+  "dialogues": {
+    "M19_open": {
+      "lines": [
+        {
+          "id": "M19_010",
+          "speaker": "ginko",
+          "text": "Red Lantern Night. The whole district is out. Three drops, any order.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M19_010",
+          "note": "calm"
+        },
+        {
+          "id": "M19_020",
+          "speaker": "haru",
+          "text": "So many feet.",
+          "emotion": "whisper",
+          "trigger": "start",
+          "voice": "vo_M19_020",
+          "note": "awed, nervous"
+        },
+        {
+          "id": "M19_030",
+          "speaker": "ginko",
+          "text": "Feet are the danger. Stay on the edges, never in the middle.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M19_030",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M19_crowd": {
+      "lines": [
+        {
+          "id": "M19_040",
+          "speaker": "ginko",
+          "text": "Feet moving randomly. Wait for a gap before crossing.",
+          "emotion": "tense",
+          "trigger": "event:crowd_close",
+          "voice": "vo_M19_040",
+          "note": "low"
+        }
+      ]
+    },
+    "M19_stomp": {
+      "lines": [
+        {
+          "id": "M19_050",
+          "speaker": "haru",
+          "text": "That shoe nearly flattened me!",
+          "emotion": "pained",
+          "trigger": "event:stomp_near",
+          "voice": "vo_M19_050",
+          "note": "yelp, quick"
+        }
+      ]
+    },
+    "M19_lanterns": {
+      "lines": [
+        {
+          "id": "M19_060",
+          "speaker": "ginko",
+          "text": "The lanterns make it brighter. Shadows are fewer. Plan your path.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M19_060",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M19_drop1": {
+      "lines": [
+        {
+          "id": "M19_070",
+          "speaker": "haru",
+          "text": "One down. Two to go.",
+          "emotion": "cocky",
+          "trigger": "event:drop_1",
+          "voice": "vo_M19_070",
+          "note": "whisper, pleased"
+        }
+      ]
+    },
+    "M19_drop2": {
+      "lines": [
+        {
+          "id": "M19_080",
+          "speaker": "haru",
+          "text": "Two. This is going well.",
+          "emotion": "cocky",
+          "trigger": "event:drop_2",
+          "voice": "vo_M19_080",
+          "note": "whisper, tempting fate"
+        }
+      ]
+    },
+    "M19_corner": {
+      "lines": [
+        {
+          "id": "M19_090",
+          "speaker": "dobu_grunt",
+          "text": "Cornered, little runner. Nobody to carry you now.",
+          "emotion": "mocking",
+          "trigger": "event:cornered",
+          "voice": "vo_M19_090",
+          "note": "rough, female, amused"
+        }
+      ]
+    },
+    "M19_fight_start": {
+      "lines": [
+        {
+          "id": "M19_100",
+          "speaker": "ginko",
+          "text": "He will bite. Dodge sideways when he winds up. Then bite back.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M19_100",
+          "note": "sharp, teacherly"
+        }
+      ]
+    },
+    "M19_dodge": {
+      "lines": [
+        {
+          "id": "M19_110",
+          "speaker": "ginko",
+          "text": "Dodge! He is winding up.",
+          "emotion": "tense",
+          "trigger": "event:fight_dodge_hint",
+          "voice": "vo_M19_110",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M19_bite": {
+      "lines": [
+        {
+          "id": "M19_120",
+          "speaker": "ginko",
+          "text": "He is open. Bite!",
+          "emotion": "tense",
+          "trigger": "event:fight_bite_hint",
+          "voice": "vo_M19_120",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M19_lunge": {
+      "lines": [
+        {
+          "id": "M19_130",
+          "speaker": "ginko",
+          "text": "A lunge closes distance. Use it, but he can dodge it too.",
+          "emotion": "dry",
+          "trigger": "event:fight_lunge_hint",
+          "voice": "vo_M19_130",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M19_hit": {
+      "lines": [
+        {
+          "id": "M19_140",
+          "speaker": "haru",
+          "text": "Ow! That hurt!",
+          "emotion": "pained",
+          "trigger": "event:player_hit",
+          "voice": "vo_M19_140",
+          "note": "yelp"
+        }
+      ]
+    },
+    "M19_won": {
+      "lines": [
+        {
+          "id": "M19_150",
+          "speaker": "dobu_grunt",
+          "text": "You... small... rat... Gonzo will hear.",
+          "emotion": "angry",
+          "trigger": "event:fight_won",
+          "voice": "vo_M19_150",
+          "note": "rough, gasping"
+        },
+        {
+          "id": "M19_160",
+          "speaker": "haru",
+          "text": "Tell him I said hello.",
+          "emotion": "cocky",
+          "trigger": "event:fight_won",
+          "voice": "vo_M19_160",
+          "note": "breathless, grinning"
+        }
+      ]
+    },
+    "M19_hitless": {
+      "lines": [
+        {
+          "id": "M19_170",
+          "speaker": "ginko",
+          "text": "Not a scratch. Efficient.",
+          "emotion": "dry",
+          "trigger": "event:no_hits",
+          "voice": "vo_M19_170",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M19_drop3": {
+      "lines": [
+        {
+          "id": "M19_180",
+          "speaker": "ginko",
+          "text": "One more drop. Then home.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M19_180",
+          "note": "calm"
+        }
+      ]
+    },
+    "M19_drop3done": {
+      "lines": [
+        {
+          "id": "M19_190",
+          "speaker": "haru",
+          "text": "Three! Festival and fight, all in one night.",
+          "emotion": "cheeky",
+          "trigger": "event:drop_3",
+          "voice": "vo_M19_190",
+          "note": "tired, pleased"
+        }
+      ]
+    },
+    "M19_end": {
+      "lines": [
+        {
+          "id": "M19_200",
+          "speaker": "ginko",
+          "text": "Three drops and a fight. The Dobu-kai are no longer shadows.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M19_200",
+          "note": "serious, low"
+        },
+        {
+          "id": "M19_210",
+          "speaker": "haru",
+          "text": "He knew I would be at the stall.",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M19_210",
+          "note": "quiet"
+        },
+        {
+          "id": "M19_220",
+          "speaker": "ginko",
+          "text": "Someone told him. We will find out who. Otsukare.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M19_220",
+          "note": "low, grim"
+        }
+      ]
+    },
+    "M19_caught": {
+      "lines": [
+        {
+          "id": "M19_230",
+          "speaker": "ginko",
+          "text": "Watch the feet. Retreat to the edge.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M19_230",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M19_retry": {
+      "lines": [
+        {
+          "id": "M19_240",
+          "speaker": "haru",
+          "text": "Again. Edges and shadows.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M19_240",
+          "note": "focused"
+        }
+      ]
+    },
+    "M19_idle": {
+      "lines": [
+        {
+          "id": "M19_250",
+          "speaker": "ginko",
+          "text": "Feet do not look down. Remember that.",
+          "emotion": "dry",
+          "trigger": "idle:35",
+          "voice": "vo_M19_250",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M19_b01",
+      "speaker": "crowd",
+      "text": "Wasshoi!",
+      "romaji": "Wasshoi!",
+      "meaning": "Heave ho! (festival chant)",
+      "emotion": "merry",
+      "trigger": "idle:20",
+      "voice": "vo_bark_crowd_wasshoi",
+      "note": "booming chorus, joyful, Japanese only"
+    },
+    {
+      "id": "M19_b02",
+      "speaker": "crowd",
+      "text": "Kyaa! Nezumi!",
+      "romaji": "Kyaa! Nezumi!",
+      "meaning": "Eek! A rat!",
+      "emotion": "alarmed",
+      "trigger": "event:crowd_spooked",
+      "voice": "vo_bark_crowd_nezumi",
+      "note": "sharp shriek, alarmed, Japanese only"
+    },
+    {
+      "id": "M19_b03",
+      "speaker": "crowd",
+      "text": "Sugoi hito da ne!",
+      "romaji": "Sugoi hito da ne!",
+      "meaning": "What a crowd!",
+      "emotion": "merry",
+      "trigger": "idle:45",
+      "voice": "vo_bark_crowd_sugoi",
+      "note": "cheerful chatter, Japanese only"
+    },
+    {
+      "id": "M19_b04",
+      "speaker": "officer_foot",
+      "text": "Matsuri da na.",
+      "romaji": "Matsuri da na.",
+      "meaning": "It is festival time.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_bark_officer_foot_matsuri",
+      "note": "dry, bored, Japanese only"
+    },
+    {
+      "id": "M19_b05",
+      "speaker": "officer_foot",
+      "text": "Hito ga ooi na.",
+      "romaji": "Hito ga ooi na.",
+      "meaning": "So many people.",
+      "emotion": "bored",
+      "trigger": "idle:55",
+      "voice": "vo_bark_officer_foot_hito",
+      "note": "dry, tired mutter, Japanese only"
+    },
+    {
+      "id": "M19_b06",
+      "speaker": "dobu_grunt",
+      "text": "Come here, runner!",
+      "emotion": "angry",
+      "trigger": "event:cornered",
+      "voice": "vo_bark_dobu_comehere",
+      "note": "rough, female, snarling"
+    }
+  ]
+}

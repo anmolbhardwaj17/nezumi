@@ -1,0 +1,306 @@
+{
+  "mission": "M13",
+  "triggers": {
+    "M13_open": "start",
+    "M13_light": "beat:2",
+    "M13_camera": "event:camera_seen",
+    "M13_camera_caught": "event:camera_alert",
+    "M13_clerk": "event:clerk_restock",
+    "M13_cold": "event:cold_zone",
+    "M13_rice": "beat:3",
+    "M13_cable": "beat:4",
+    "M13_cable_done": "event:camera_disabled",
+    "M13_chime": "beat:5",
+    "M13_bag": "event:supplies_picked",
+    "M13_end": "end",
+    "M13_caught": "event:detected",
+    "M13_retry": "event:retry",
+    "M13_idle": "idle:40"
+  },
+  "dialogues": {
+    "M13_open": {
+      "lines": [
+        {
+          "id": "M13_010",
+          "speaker": "miso",
+          "text": "Rice, nori, umeboshi! Forty mouths to feed and my pantry is a sad little drawer.",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M13_010",
+          "note": "raspy, loud"
+        },
+        {
+          "id": "M13_020",
+          "speaker": "miso",
+          "text": "The konbini has all of it. Bring it back, Haru.",
+          "emotion": "warm",
+          "trigger": "start",
+          "voice": "vo_M13_020",
+          "note": "raspy, tender"
+        },
+        {
+          "id": "M13_030",
+          "speaker": "ginko",
+          "text": "It is the brightest room in Kurohama. Be small.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M13_030",
+          "note": "calm"
+        }
+      ]
+    },
+    "M13_light": {
+      "lines": [
+        {
+          "id": "M13_040",
+          "speaker": "ginko",
+          "text": "Bright light shows everything. Stay under shelves and behind the products.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M13_040",
+          "note": "teacherly"
+        },
+        {
+          "id": "M13_050",
+          "speaker": "haru",
+          "text": "I feel like a spot of dirt in a spotlight.",
+          "emotion": "whisper",
+          "trigger": "beat:2",
+          "voice": "vo_M13_050",
+          "note": "nervous joke"
+        }
+      ]
+    },
+    "M13_camera": {
+      "lines": [
+        {
+          "id": "M13_060",
+          "speaker": "ginko",
+          "text": "Cameras. They sweep slowly. Go while one looks away.",
+          "emotion": "tense",
+          "trigger": "event:camera_seen",
+          "voice": "vo_M13_060",
+          "note": "low"
+        }
+      ]
+    },
+    "M13_camera_caught": {
+      "lines": [
+        {
+          "id": "M13_070",
+          "speaker": "ginko",
+          "text": "The camera has you. Get out of its sight now.",
+          "emotion": "tense",
+          "trigger": "event:camera_alert",
+          "voice": "vo_M13_070",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M13_clerk": {
+      "lines": [
+        {
+          "id": "M13_080",
+          "speaker": "ginko",
+          "text": "The clerk is restocking the fridge. Use it. He will not look inside.",
+          "emotion": "dry",
+          "trigger": "event:clerk_restock",
+          "voice": "vo_M13_080",
+          "note": "calm"
+        }
+      ]
+    },
+    "M13_cold": {
+      "lines": [
+        {
+          "id": "M13_090",
+          "speaker": "haru",
+          "text": "Cold! My legs are slow.",
+          "emotion": "pained",
+          "trigger": "event:cold_zone",
+          "voice": "vo_M13_090",
+          "note": "whisper, shivering"
+        },
+        {
+          "id": "M13_100",
+          "speaker": "ginko",
+          "text": "Cold drains your stamina. Do not stay long.",
+          "emotion": "dry",
+          "trigger": "event:cold_zone",
+          "voice": "vo_M13_100",
+          "note": "dry"
+        }
+      ]
+    },
+    "M13_rice": {
+      "lines": [
+        {
+          "id": "M13_110",
+          "speaker": "haru",
+          "text": "Rice balls. Rows of them. Oh, Obaa Miso will weep.",
+          "emotion": "dreamy",
+          "trigger": "beat:3",
+          "voice": "vo_M13_110",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M13_cable": {
+      "lines": [
+        {
+          "id": "M13_120",
+          "speaker": "ginko",
+          "text": "If you can reach the storage room, a camera cable is there to chew.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M13_120",
+          "note": "calm, amused"
+        },
+        {
+          "id": "M13_130",
+          "speaker": "haru",
+          "text": "Sparks. Sparks and teeth. Sounds great.",
+          "emotion": "cheeky",
+          "trigger": "beat:4",
+          "voice": "vo_M13_130",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M13_cable_done": {
+      "lines": [
+        {
+          "id": "M13_140",
+          "speaker": "haru",
+          "text": "One camera, asleep forever.",
+          "emotion": "cocky",
+          "trigger": "event:camera_disabled",
+          "voice": "vo_M13_140",
+          "note": "whisper, pleased"
+        }
+      ]
+    },
+    "M13_chime": {
+      "lines": [
+        {
+          "id": "M13_150",
+          "speaker": "ginko",
+          "text": "The door chimes when it opens. Leave then. The clerk will think it was the wind.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M13_150",
+          "note": "low, quick"
+        }
+      ]
+    },
+    "M13_bag": {
+      "lines": [
+        {
+          "id": "M13_160",
+          "speaker": "haru",
+          "text": "Rice, nori, plum. Heavy plum.",
+          "emotion": "strained",
+          "trigger": "event:supplies_picked",
+          "voice": "vo_M13_160",
+          "note": "grunting, joking"
+        }
+      ]
+    },
+    "M13_end": {
+      "lines": [
+        {
+          "id": "M13_170",
+          "speaker": "miso",
+          "text": "Look at this! Rice! Nori! Umeboshi! You are a hero, Haru.",
+          "emotion": "delighted",
+          "trigger": "end",
+          "voice": "vo_M13_170",
+          "note": "raspy, loud, moved"
+        },
+        {
+          "id": "M13_180",
+          "speaker": "miso",
+          "text": "Now go away. I am cooking.",
+          "emotion": "scolding",
+          "trigger": "end",
+          "voice": "vo_M13_180",
+          "note": "raspy, brisk, loving"
+        }
+      ]
+    },
+    "M13_caught": {
+      "lines": [
+        {
+          "id": "M13_190",
+          "speaker": "ginko",
+          "text": "Seen. Break line of sight and wait. He will lose interest.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M13_190",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M13_retry": {
+      "lines": [
+        {
+          "id": "M13_200",
+          "speaker": "haru",
+          "text": "Shadows. Shadows. Think shadows.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M13_200",
+          "note": "determined"
+        }
+      ]
+    },
+    "M13_idle": {
+      "lines": [
+        {
+          "id": "M13_210",
+          "speaker": "ginko",
+          "text": "Cameras sweep. Count, then move.",
+          "emotion": "dry",
+          "trigger": "idle:40",
+          "voice": "vo_M13_210",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M13_b01",
+      "speaker": "clerk",
+      "text": "Irasshaimase.",
+      "romaji": "Irasshaimase.",
+      "meaning": "Welcome.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_bark_clerk_irasshaimase",
+      "note": "flat, automatic, Japanese only"
+    },
+    {
+      "id": "M13_b02",
+      "speaker": "clerk",
+      "text": "Tsukareta na...",
+      "romaji": "Tsukareta na...",
+      "meaning": "I am tired...",
+      "emotion": "tired",
+      "trigger": "idle:55",
+      "voice": "vo_M13_b02",
+      "note": "long sigh, to himself, Japanese only"
+    },
+    {
+      "id": "M13_b03",
+      "speaker": "clerk",
+      "text": "Arigatou gozaimashita.",
+      "romaji": "Arigatou gozaimashita.",
+      "meaning": "Thank you very much.",
+      "emotion": "bored",
+      "trigger": "event:door_chime",
+      "voice": "vo_M13_b03",
+      "note": "flat, automatic, Japanese only"
+    }
+  ]
+}

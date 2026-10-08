@@ -1,0 +1,360 @@
+{
+  "mission": "M16",
+  "triggers": {
+    "M16_open": "start",
+    "M16_bait": "beat:2",
+    "M16_gas": "event:gas_cloud",
+    "M16_gas_hit": "event:gas_hurt",
+    "M16_pups": "beat:3",
+    "M16_pup1": "event:pup_found_1",
+    "M16_pup2": "event:pup_found_2",
+    "M16_pup3": "event:pup_found_3",
+    "M16_pup4": "event:pup_found_4",
+    "M16_lamp": "event:flashlight_near",
+    "M16_van": "event:van_headlights",
+    "M16_left": "event:pup_left_behind",
+    "M16_drain": "beat:4",
+    "M16_safe": "event:all_pups_safe",
+    "M16_end": "end",
+    "M16_caught": "event:detected",
+    "M16_retry": "event:retry",
+    "M16_idle": "idle:35"
+  },
+  "dialogues": {
+    "M16_open": {
+      "lines": [
+        {
+          "id": "M16_010",
+          "speaker": "ginko",
+          "text": "White vans. Kujo Pest Control. They are laying bait in the alley.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M16_010",
+          "note": "low, serious"
+        },
+        {
+          "id": "M16_020",
+          "speaker": "ginko",
+          "text": "Four pups are asleep in the alley nest. Bring them to the den.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M16_020",
+          "note": "calm"
+        },
+        {
+          "id": "M16_030",
+          "speaker": "haru",
+          "text": "Four? I can do four.",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M16_030",
+          "note": "light, then worried"
+        }
+      ]
+    },
+    "M16_bait": {
+      "lines": [
+        {
+          "id": "M16_040",
+          "speaker": "ginko",
+          "text": "Do not eat the blue bait. Do not even sniff it.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M16_040",
+          "note": "low"
+        },
+        {
+          "id": "M16_050",
+          "speaker": "haru",
+          "text": "It smells like cheese. Evil cheese.",
+          "emotion": "whisper",
+          "trigger": "beat:2",
+          "voice": "vo_M16_050",
+          "note": "joking, nervous"
+        }
+      ]
+    },
+    "M16_gas": {
+      "lines": [
+        {
+          "id": "M16_060",
+          "speaker": "ginko",
+          "text": "Gas. Hold your breath and cross when it thins. Your stamina is your lungs.",
+          "emotion": "tense",
+          "trigger": "event:gas_cloud",
+          "voice": "vo_M16_060",
+          "note": "sharp, teacherly"
+        }
+      ]
+    },
+    "M16_gas_hit": {
+      "lines": [
+        {
+          "id": "M16_070",
+          "speaker": "haru",
+          "text": "Cough... cough!",
+          "emotion": "pained",
+          "trigger": "event:gas_hurt",
+          "voice": "vo_M16_070",
+          "note": "wheezing"
+        },
+        {
+          "id": "M16_080",
+          "speaker": "ginko",
+          "text": "Out of the cloud. Now.",
+          "emotion": "tense",
+          "trigger": "event:gas_hurt",
+          "voice": "vo_M16_080",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M16_pups": {
+      "lines": [
+        {
+          "id": "M16_090",
+          "speaker": "haru",
+          "text": "Pups, up! We are going home.",
+          "emotion": "whisper",
+          "trigger": "beat:3",
+          "voice": "vo_M16_090",
+          "note": "warm, quick"
+        },
+        {
+          "id": "M16_100",
+          "speaker": "ginko",
+          "text": "Squeak and they follow. Stop and they wait.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M16_100",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M16_pup1": {
+      "lines": [
+        {
+          "id": "M16_110",
+          "speaker": "haru",
+          "text": "One. Hello, little one. Stay close.",
+          "emotion": "whisper",
+          "trigger": "event:pup_found_1",
+          "voice": "vo_M16_110",
+          "note": "warm"
+        }
+      ]
+    },
+    "M16_pup2": {
+      "lines": [
+        {
+          "id": "M16_120",
+          "speaker": "haru",
+          "text": "Two. Follow my tail.",
+          "emotion": "whisper",
+          "trigger": "event:pup_found_2",
+          "voice": "vo_M16_120",
+          "note": "warm"
+        }
+      ]
+    },
+    "M16_pup3": {
+      "lines": [
+        {
+          "id": "M16_130",
+          "speaker": "haru",
+          "text": "Three. Almost there.",
+          "emotion": "whisper",
+          "trigger": "event:pup_found_3",
+          "voice": "vo_M16_130",
+          "note": "warm, quick"
+        }
+      ]
+    },
+    "M16_pup4": {
+      "lines": [
+        {
+          "id": "M16_140",
+          "speaker": "haru",
+          "text": "Four. That is all of you. Let us go.",
+          "emotion": "whisper",
+          "trigger": "event:pup_found_4",
+          "voice": "vo_M16_140",
+          "note": "relieved, warm"
+        }
+      ]
+    },
+    "M16_lamp": {
+      "lines": [
+        {
+          "id": "M16_150",
+          "speaker": "ginko",
+          "text": "The sprayer has a flashlight. Get the pups behind cover.",
+          "emotion": "tense",
+          "trigger": "event:flashlight_near",
+          "voice": "vo_M16_150",
+          "note": "low, quick"
+        }
+      ]
+    },
+    "M16_van": {
+      "lines": [
+        {
+          "id": "M16_160",
+          "speaker": "ginko",
+          "text": "Van headlights sweeping. Down, all of you.",
+          "emotion": "tense",
+          "trigger": "event:van_headlights",
+          "voice": "vo_M16_160",
+          "note": "low, sharp"
+        }
+      ]
+    },
+    "M16_left": {
+      "lines": [
+        {
+          "id": "M16_170",
+          "speaker": "haru",
+          "text": "Where is my little one?",
+          "emotion": "worried",
+          "trigger": "event:pup_left_behind",
+          "voice": "vo_M16_170",
+          "note": "whisper, urgent"
+        }
+      ]
+    },
+    "M16_drain": {
+      "lines": [
+        {
+          "id": "M16_180",
+          "speaker": "ginko",
+          "text": "Drain entrance ahead. Almost home.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M16_180",
+          "note": "calm, relieved"
+        }
+      ]
+    },
+    "M16_safe": {
+      "lines": [
+        {
+          "id": "M16_190",
+          "speaker": "ginko",
+          "text": "All four. Obaa Miso will bake you a medal.",
+          "emotion": "dry",
+          "trigger": "event:all_pups_safe",
+          "voice": "vo_M16_190",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M16_end": {
+      "lines": [
+        {
+          "id": "M16_200",
+          "speaker": "kobu",
+          "text": "Haru! Haru, are they safe? Are they safe?",
+          "emotion": "scared",
+          "trigger": "end",
+          "voice": "vo_M16_200",
+          "note": "squeaky, breathless"
+        },
+        {
+          "id": "M16_210",
+          "speaker": "haru",
+          "text": "All safe, Kobu. Everyone is home.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M16_210",
+          "note": "gentle, tired"
+        },
+        {
+          "id": "M16_220",
+          "speaker": "ginko",
+          "text": "Otsukare. The exterminators are real now. Remember that.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M16_220",
+          "note": "serious, low"
+        }
+      ]
+    },
+    "M16_caught": {
+      "lines": [
+        {
+          "id": "M16_230",
+          "speaker": "ginko",
+          "text": "You were seen. Pull them back into the shadows.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M16_230",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M16_retry": {
+      "lines": [
+        {
+          "id": "M16_240",
+          "speaker": "haru",
+          "text": "Again. Slower. They are small.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M16_240",
+          "note": "determined, gentle"
+        }
+      ]
+    },
+    "M16_idle": {
+      "lines": [
+        {
+          "id": "M16_250",
+          "speaker": "ginko",
+          "text": "The pups wait when you wait. Plan the next gap.",
+          "emotion": "dry",
+          "trigger": "idle:35",
+          "voice": "vo_M16_250",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M16_b01",
+      "speaker": "exterminator",
+      "text": "Yoshi, kaishi da.",
+      "emotion": "professional",
+      "trigger": "idle:25",
+      "voice": "vo_bark_exterminator_kaishi",
+      "note": "flat, businesslike"
+    },
+    {
+      "id": "M16_b02",
+      "speaker": "exterminator",
+      "text": "Nezumi wa inai ka?",
+      "emotion": "professional",
+      "trigger": "idle:50",
+      "voice": "vo_bark_exterminator_inai",
+      "note": "low, scanning"
+    },
+    {
+      "id": "M16_b03",
+      "speaker": "pup1",
+      "text": "Haru, wait for me!",
+      "emotion": "scared",
+      "trigger": "event:pup_left_behind",
+      "voice": "vo_bark_pup_wait",
+      "note": "tiny squeak, worried"
+    },
+    {
+      "id": "M16_b04",
+      "speaker": "pup2",
+      "text": "So cold...",
+      "emotion": "scared",
+      "trigger": "idle:30",
+      "voice": "vo_bark_pup_cold",
+      "note": "tiny squeak, shivering"
+    }
+  ]
+}

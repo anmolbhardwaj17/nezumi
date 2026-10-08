@@ -1,0 +1,688 @@
+{
+  "mission": "CH2",
+  "triggers": {
+    "CH2_intro": "event:ch2_intro",
+    "CH2_outro": "event:ch2_outro",
+    "CH2_den_ginko_1": "event:den_ginko_1",
+    "CH2_den_ginko_2": "event:den_ginko_2",
+    "CH2_den_miso_1": "event:den_miso_shop_1",
+    "CH2_den_miso_2": "event:den_miso_shop_2",
+    "CH2_den_denki": "event:den_denki_1",
+    "CH2_den_tetsu_1": "event:den_tetsu_ch2"
+  },
+  "dialogues": {
+    "CH2_intro": {
+      "lines": [
+        {
+          "id": "CH2_010",
+          "speaker": "ginko",
+          "text": "Courier now. Longer routes, tighter nights. The city is changing.",
+          "emotion": "dry",
+          "trigger": "event:ch2_intro",
+          "voice": "vo_CH2_010",
+          "note": "calm, serious"
+        },
+        {
+          "id": "CH2_020",
+          "speaker": "tetsu",
+          "text": "Paper lanterns are lit. Walk well, Haru.",
+          "emotion": "warm",
+          "trigger": "event:ch2_intro",
+          "voice": "vo_CH2_020",
+          "note": "low, slow, gravelly"
+        }
+      ]
+    },
+    "CH2_outro": {
+      "lines": [
+        {
+          "id": "CH2_030",
+          "speaker": "tetsu",
+          "text": "So. Gonzo shows his face at last.",
+          "emotion": "somber",
+          "trigger": "event:ch2_outro",
+          "voice": "vo_CH2_030",
+          "note": "low, slow, gravelly"
+        },
+        {
+          "id": "CH2_040",
+          "speaker": "tetsu",
+          "text": "The gutters have been ours for thirty years. They will not go quietly.",
+          "emotion": "somber",
+          "trigger": "event:ch2_outro",
+          "voice": "vo_CH2_040",
+          "note": "slow, heavy"
+        },
+        {
+          "id": "CH2_050",
+          "speaker": "ginko",
+          "text": "We prepare. The capsule is gone. The war is not.",
+          "emotion": "dry",
+          "trigger": "event:ch2_outro",
+          "voice": "vo_CH2_050",
+          "note": "serious, firm"
+        }
+      ]
+    },
+    "CH2_den_ginko_1": {
+      "lines": [
+        {
+          "id": "CH2_060",
+          "speaker": "ginko",
+          "text": "Pest control is out there now. Do not go alone near the alleys.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_1",
+          "voice": "vo_CH2_060",
+          "note": "calm, warning"
+        }
+      ]
+    },
+    "CH2_den_ginko_2": {
+      "lines": [
+        {
+          "id": "CH2_070",
+          "speaker": "ginko",
+          "text": "Brown rats are watching the arcade. Check your tail.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_2",
+          "voice": "vo_CH2_070",
+          "note": "low, serious"
+        }
+      ]
+    },
+    "CH2_den_miso_1": {
+      "lines": [
+        {
+          "id": "CH2_080",
+          "speaker": "miso",
+          "text": "Banquet leftovers! Half price, because I like you.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_shop_1",
+          "voice": "vo_CH2_080",
+          "note": "raspy, teasing"
+        }
+      ]
+    },
+    "CH2_den_miso_2": {
+      "lines": [
+        {
+          "id": "CH2_090",
+          "speaker": "miso",
+          "text": "You smell of smoke and rain. Wash, then eat.",
+          "emotion": "scolding",
+          "trigger": "event:den_miso_shop_2",
+          "voice": "vo_CH2_090",
+          "note": "raspy, loving"
+        }
+      ]
+    },
+    "CH2_den_denki": {
+      "lines": [
+        {
+          "id": "CH2_100",
+          "speaker": "denki",
+          "text": "Spring plus bead plus coil equals fun. Ask me about it!",
+          "emotion": "excited",
+          "trigger": "event:den_denki_1",
+          "voice": "vo_CH2_100",
+          "note": "very fast, high"
+        }
+      ]
+    },
+    "CH2_den_tetsu_1": {
+      "lines": [
+        {
+          "id": "CH2_110",
+          "speaker": "tetsu",
+          "text": "You carried more than paper tonight, Haru. Remember that.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_ch2",
+          "voice": "vo_CH2_110",
+          "note": "low, slow, gravelly"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "CH2_bark_staff_suspicious",
+      "speaker": "staff",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_staff_suspicious",
+      "note": "suspicious; Japanese only; staff"
+    },
+    {
+      "id": "CH2_bark_staff_investigating",
+      "speaker": "staff",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Anyone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_staff_investigating",
+      "note": "wary; Japanese only; staff"
+    },
+    {
+      "id": "CH2_bark_staff_alert",
+      "speaker": "staff",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_staff_alert",
+      "note": "shouting; Japanese only; staff"
+    },
+    {
+      "id": "CH2_bark_staff_lost",
+      "speaker": "staff",
+      "text": "Doko ni itta?",
+      "romaji": "Doko ni itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_staff_lost",
+      "note": "puzzled; Japanese only; staff"
+    },
+    {
+      "id": "CH2_bark_staff_back_to_work",
+      "speaker": "staff",
+      "text": "Yare yare, shigoto da.",
+      "romaji": "Yare yare, shigoto da.",
+      "meaning": "Good grief, back to work.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_staff_back_to_work",
+      "note": "bored; Japanese only; staff"
+    },
+    {
+      "id": "CH2_bark_bagman_suspicious",
+      "speaker": "bagman",
+      "text": "Dare da?",
+      "romaji": "Dare da?",
+      "meaning": "Who is it?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_bagman_suspicious",
+      "note": "suspicious; Japanese only; bagman"
+    },
+    {
+      "id": "CH2_bark_bagman_investigating",
+      "speaker": "bagman",
+      "text": "Oto ga shita zo.",
+      "romaji": "Oto ga shita zo.",
+      "meaning": "I heard something.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_bagman_investigating",
+      "note": "wary; Japanese only; bagman"
+    },
+    {
+      "id": "CH2_bark_bagman_alert",
+      "speaker": "bagman",
+      "text": "Dorobou!",
+      "romaji": "Dorobou!",
+      "meaning": "Thief!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_bagman_alert",
+      "note": "shouting; Japanese only; bagman"
+    },
+    {
+      "id": "CH2_bark_bagman_lost",
+      "speaker": "bagman",
+      "text": "Kieta ka.",
+      "romaji": "Kieta ka.",
+      "meaning": "Gone, is it.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_bagman_lost",
+      "note": "puzzled; Japanese only; bagman"
+    },
+    {
+      "id": "CH2_bark_bagman_back_to_work",
+      "speaker": "bagman",
+      "text": "Mata kazoeru ka.",
+      "romaji": "Mata kazoeru ka.",
+      "meaning": "Back to counting.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_bagman_back_to_work",
+      "note": "bored; Japanese only; bagman"
+    },
+    {
+      "id": "CH2_bark_yakitori_master_suspicious",
+      "speaker": "yakitori_master",
+      "text": "Nan da, oi?",
+      "romaji": "Nan da, oi?",
+      "meaning": "What is it, hey?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_yakitori_master_suspicious",
+      "note": "suspicious; Japanese only; yakitori master"
+    },
+    {
+      "id": "CH2_bark_yakitori_master_investigating",
+      "speaker": "yakitori_master",
+      "text": "Nanika iru zo.",
+      "romaji": "Nanika iru zo.",
+      "meaning": "Something is here.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_yakitori_master_investigating",
+      "note": "wary; Japanese only; yakitori master"
+    },
+    {
+      "id": "CH2_bark_yakitori_master_alert",
+      "speaker": "yakitori_master",
+      "text": "Nezumi da! Dete ike!",
+      "romaji": "Nezumi da! Dete ike!",
+      "meaning": "A rat! Get out!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_yakitori_master_alert",
+      "note": "shouting; Japanese only; yakitori master"
+    },
+    {
+      "id": "CH2_bark_yakitori_master_lost",
+      "speaker": "yakitori_master",
+      "text": "Mou inai ka.",
+      "romaji": "Mou inai ka.",
+      "meaning": "Gone already?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_yakitori_master_lost",
+      "note": "puzzled; Japanese only; yakitori master"
+    },
+    {
+      "id": "CH2_bark_yakitori_master_back_to_work",
+      "speaker": "yakitori_master",
+      "text": "Sa, yaku zo.",
+      "romaji": "Sa, yaku zo.",
+      "meaning": "Right, back to grilling.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_yakitori_master_back_to_work",
+      "note": "bored; Japanese only; yakitori master"
+    },
+    {
+      "id": "CH2_bark_drunk_suspicious",
+      "speaker": "drunk",
+      "text": "Ee? Nani?",
+      "romaji": "Ee? Nani?",
+      "meaning": "Huh? What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_drunk_suspicious",
+      "note": "suspicious; Japanese only; drunk"
+    },
+    {
+      "id": "CH2_bark_drunk_investigating",
+      "speaker": "drunk",
+      "text": "Dare ga iru no?",
+      "romaji": "Dare ga iru no?",
+      "meaning": "Who is there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_drunk_investigating",
+      "note": "wary; Japanese only; drunk"
+    },
+    {
+      "id": "CH2_bark_drunk_alert",
+      "speaker": "drunk",
+      "text": "Nezumi! Nezumi da!",
+      "romaji": "Nezumi! Nezumi da!",
+      "meaning": "A rat! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_drunk_alert",
+      "note": "shouting; Japanese only; drunk"
+    },
+    {
+      "id": "CH2_bark_drunk_lost",
+      "speaker": "drunk",
+      "text": "Aree? Doko?",
+      "romaji": "Aree? Doko?",
+      "meaning": "Huh? Where?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_drunk_lost",
+      "note": "puzzled; Japanese only; drunk"
+    },
+    {
+      "id": "CH2_bark_drunk_back_to_work",
+      "speaker": "drunk",
+      "text": "Maa, ii ka.",
+      "romaji": "Maa, ii ka.",
+      "meaning": "Well, never mind.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_drunk_back_to_work",
+      "note": "bored; Japanese only; drunk"
+    },
+    {
+      "id": "CH2_bark_clerk_suspicious",
+      "speaker": "clerk",
+      "text": "Nan desu ka?",
+      "romaji": "Nan desu ka?",
+      "meaning": "Yes? What is it?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_clerk_suspicious",
+      "note": "suspicious; Japanese only; clerk"
+    },
+    {
+      "id": "CH2_bark_clerk_investigating",
+      "speaker": "clerk",
+      "text": "Dare ka imasu ka?",
+      "romaji": "Dare ka imasu ka?",
+      "meaning": "Is somebody there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_clerk_investigating",
+      "note": "wary; Japanese only; clerk"
+    },
+    {
+      "id": "CH2_bark_clerk_alert",
+      "speaker": "clerk",
+      "text": "Nezumi! Shimatta!",
+      "romaji": "Nezumi! Shimatta!",
+      "meaning": "A rat! Damn it!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_clerk_alert",
+      "note": "shouting; Japanese only; clerk"
+    },
+    {
+      "id": "CH2_bark_clerk_lost",
+      "speaker": "clerk",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Must be my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_clerk_lost",
+      "note": "puzzled; Japanese only; clerk"
+    },
+    {
+      "id": "CH2_bark_clerk_back_to_work",
+      "speaker": "clerk",
+      "text": "Sate, shigoto shigoto.",
+      "romaji": "Sate, shigoto shigoto.",
+      "meaning": "Well, back to work.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_clerk_back_to_work",
+      "note": "bored; Japanese only; clerk"
+    },
+    {
+      "id": "CH2_bark_officer_sleepy_suspicious",
+      "speaker": "officer_sleepy",
+      "text": "Hm? Nan da?",
+      "romaji": "Hm? Nan da?",
+      "meaning": "Hm? What is it?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_sleepy_suspicious",
+      "note": "suspicious; Japanese only; officer sleepy"
+    },
+    {
+      "id": "CH2_bark_officer_sleepy_investigating",
+      "speaker": "officer_sleepy",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Is somebody there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_sleepy_investigating",
+      "note": "wary; Japanese only; officer sleepy"
+    },
+    {
+      "id": "CH2_bark_officer_sleepy_alert",
+      "speaker": "officer_sleepy",
+      "text": "Oi! Nezumi da!",
+      "romaji": "Oi! Nezumi da!",
+      "meaning": "Hey! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_sleepy_alert",
+      "note": "shouting; Japanese only; officer sleepy"
+    },
+    {
+      "id": "CH2_bark_officer_sleepy_lost",
+      "speaker": "officer_sleepy",
+      "text": "Nemutte ita ka.",
+      "romaji": "Nemutte ita ka.",
+      "meaning": "Was I dozing?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_sleepy_lost",
+      "note": "puzzled; Japanese only; officer sleepy"
+    },
+    {
+      "id": "CH2_bark_officer_sleepy_back_to_work",
+      "speaker": "officer_sleepy",
+      "text": "Mata nemui na.",
+      "romaji": "Mata nemui na.",
+      "meaning": "Sleepy again.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_sleepy_back_to_work",
+      "note": "bored; Japanese only; officer sleepy"
+    },
+    {
+      "id": "CH2_bark_officer_shift_suspicious",
+      "speaker": "officer_shift",
+      "text": "Oi... nan da?",
+      "romaji": "Oi... nan da?",
+      "meaning": "Hey... what?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_shift_suspicious",
+      "note": "suspicious; Japanese only; officer shift"
+    },
+    {
+      "id": "CH2_bark_officer_shift_investigating",
+      "speaker": "officer_shift",
+      "text": "Dare ka iru?",
+      "romaji": "Dare ka iru?",
+      "meaning": "Anyone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_shift_investigating",
+      "note": "wary; Japanese only; officer shift"
+    },
+    {
+      "id": "CH2_bark_officer_shift_alert",
+      "speaker": "officer_shift",
+      "text": "Tomare!",
+      "romaji": "Tomare!",
+      "meaning": "Stop!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_shift_alert",
+      "note": "shouting; Japanese only; officer shift"
+    },
+    {
+      "id": "CH2_bark_officer_shift_lost",
+      "speaker": "officer_shift",
+      "text": "Nigeta ka.",
+      "romaji": "Nigeta ka.",
+      "meaning": "Got away, did it.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_shift_lost",
+      "note": "puzzled; Japanese only; officer shift"
+    },
+    {
+      "id": "CH2_bark_officer_shift_back_to_work",
+      "speaker": "officer_shift",
+      "text": "Junkai ni modoru.",
+      "romaji": "Junkai ni modoru.",
+      "meaning": "Back to patrol.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_shift_back_to_work",
+      "note": "bored; Japanese only; officer shift"
+    },
+    {
+      "id": "CH2_bark_exterminator_suspicious",
+      "speaker": "exterminator",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_exterminator_suspicious",
+      "note": "suspicious; Japanese only; exterminator"
+    },
+    {
+      "id": "CH2_bark_exterminator_investigating",
+      "speaker": "exterminator",
+      "text": "Nanika ugoita zo.",
+      "romaji": "Nanika ugoita zo.",
+      "meaning": "Something moved.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_exterminator_investigating",
+      "note": "wary; Japanese only; exterminator"
+    },
+    {
+      "id": "CH2_bark_exterminator_alert",
+      "speaker": "exterminator",
+      "text": "Nezumi da! Kujo da!",
+      "romaji": "Nezumi da! Kujo da!",
+      "meaning": "A rat! Exterminate!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_exterminator_alert",
+      "note": "shouting; Japanese only; exterminator"
+    },
+    {
+      "id": "CH2_bark_exterminator_lost",
+      "speaker": "exterminator",
+      "text": "Doko e itta?",
+      "romaji": "Doko e itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_exterminator_lost",
+      "note": "puzzled; Japanese only; exterminator"
+    },
+    {
+      "id": "CH2_bark_exterminator_back_to_work",
+      "speaker": "exterminator",
+      "text": "Yoshi, tsuzukeru zo.",
+      "romaji": "Yoshi, tsuzukeru zo.",
+      "meaning": "Right, let us go on.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_exterminator_back_to_work",
+      "note": "bored; Japanese only; exterminator"
+    },
+    {
+      "id": "CH2_bark_maintenance_worker_suspicious",
+      "speaker": "maintenance_worker",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_maintenance_worker_suspicious",
+      "note": "suspicious; Japanese only; maintenance worker"
+    },
+    {
+      "id": "CH2_bark_maintenance_worker_investigating",
+      "speaker": "maintenance_worker",
+      "text": "Dare da?",
+      "romaji": "Dare da?",
+      "meaning": "Who is it?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_maintenance_worker_investigating",
+      "note": "wary; Japanese only; maintenance worker"
+    },
+    {
+      "id": "CH2_bark_maintenance_worker_alert",
+      "speaker": "maintenance_worker",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_maintenance_worker_alert",
+      "note": "shouting; Japanese only; maintenance worker"
+    },
+    {
+      "id": "CH2_bark_maintenance_worker_lost",
+      "speaker": "maintenance_worker",
+      "text": "Ki no sei da na.",
+      "romaji": "Ki no sei da na.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_maintenance_worker_lost",
+      "note": "puzzled; Japanese only; maintenance worker"
+    },
+    {
+      "id": "CH2_bark_maintenance_worker_back_to_work",
+      "speaker": "maintenance_worker",
+      "text": "Sate, denkyuu no koukan da.",
+      "romaji": "Sate, denkyuu no koukan da.",
+      "meaning": "Well, time to change the bulbs.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_maintenance_worker_back_to_work",
+      "note": "bored; Japanese only; maintenance worker"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_suspicious",
+      "speaker": "dobu_grunt",
+      "text": "Smell that? Runner scent.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dobu_grunt_suspicious",
+      "note": "rough suspicious, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_investigating",
+      "speaker": "dobu_grunt",
+      "text": "Come out, little rat.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dobu_grunt_investigating",
+      "note": "rough investigating, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_alert",
+      "speaker": "dobu_grunt",
+      "text": "Got you now!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_grunt_alert",
+      "note": "rough alert, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_lost",
+      "speaker": "dobu_grunt",
+      "text": "He is gone. Where?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_grunt_lost",
+      "note": "rough lost, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_back_to_work",
+      "speaker": "dobu_grunt",
+      "text": "Keep watching the arcade.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dobu_grunt_back_to_work",
+      "note": "rough back_to_work, rat speech"
+    }
+  ]
+}

@@ -1,0 +1,346 @@
+{
+  "mission": "M18",
+  "triggers": {
+    "M18_open": "start",
+    "M18_explain": "beat:1",
+    "M18_laundry": "event:laundry_line",
+    "M18_hook": "event:ac_hook",
+    "M18_fell": "event:fell",
+    "M18_test_ok": "event:course_complete",
+    "M18_parts": "beat:2",
+    "M18_spring": "event:part_spring",
+    "M18_led": "event:part_led",
+    "M18_coil": "event:part_coil",
+    "M18_worker": "beat:3",
+    "M18_worker_near": "event:worker_near",
+    "M18_return": "beat:4",
+    "M18_end": "end",
+    "M18_nofall": "event:no_falls",
+    "M18_caught": "event:detected",
+    "M18_retry": "event:retry",
+    "M18_idle": "idle:35"
+  },
+  "dialogues": {
+    "M18_open": {
+      "lines": [
+        {
+          "id": "M18_010",
+          "speaker": "denki",
+          "text": "Haru! Haru! I built a thing! A thread-line! You will love it!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M18_010",
+          "note": "very fast, high"
+        },
+        {
+          "id": "M18_020",
+          "speaker": "haru",
+          "text": "You say that before every thing.",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M18_020",
+          "note": "dry, fond"
+        },
+        {
+          "id": "M18_030",
+          "speaker": "denki",
+          "text": "This time I am correct! Probably!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M18_030",
+          "note": "very fast, giggling"
+        }
+      ]
+    },
+    "M18_explain": {
+      "lines": [
+        {
+          "id": "M18_040",
+          "speaker": "denki",
+          "text": "Spool, grapple hook, tension spring. You hold the line, you swing. No big deal.",
+          "emotion": "excited",
+          "trigger": "beat:1",
+          "voice": "vo_M18_040",
+          "note": "fast, technical"
+        },
+        {
+          "id": "M18_050",
+          "speaker": "ginko",
+          "text": "No fear, no falls. Test it on the laundry line first.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M18_050",
+          "note": "calm"
+        }
+      ]
+    },
+    "M18_laundry": {
+      "lines": [
+        {
+          "id": "M18_060",
+          "speaker": "denki",
+          "text": "Ride the laundry line! The rope handles ninety percent of the friction!",
+          "emotion": "excited",
+          "trigger": "event:laundry_line",
+          "voice": "vo_M18_060",
+          "note": "fast"
+        },
+        {
+          "id": "M18_070",
+          "speaker": "haru",
+          "text": "Whoa, whoa, whoa!",
+          "emotion": "excited",
+          "trigger": "event:laundry_line",
+          "voice": "vo_M18_070",
+          "note": "yelling, delighted"
+        }
+      ]
+    },
+    "M18_hook": {
+      "lines": [
+        {
+          "id": "M18_080",
+          "speaker": "denki",
+          "text": "Aim at the AC hook, and let the line do the pulling!",
+          "emotion": "excited",
+          "trigger": "event:ac_hook",
+          "voice": "vo_M18_080",
+          "note": "fast, high"
+        }
+      ]
+    },
+    "M18_fell": {
+      "lines": [
+        {
+          "id": "M18_090",
+          "speaker": "denki",
+          "text": "Oh no, oh no. That was within tolerances!",
+          "emotion": "scared",
+          "trigger": "event:fell",
+          "voice": "vo_M18_090",
+          "note": "fast, sheepish"
+        }
+      ]
+    },
+    "M18_test_ok": {
+      "lines": [
+        {
+          "id": "M18_100",
+          "speaker": "denki",
+          "text": "It works! It actually works! I should write that down.",
+          "emotion": "excited",
+          "trigger": "event:course_complete",
+          "voice": "vo_M18_100",
+          "note": "very fast, thrilled"
+        }
+      ]
+    },
+    "M18_parts": {
+      "lines": [
+        {
+          "id": "M18_110",
+          "speaker": "denki",
+          "text": "Now I need three parts. A spring, an LED bead and a wire coil. All up on the arcade roof.",
+          "emotion": "excited",
+          "trigger": "beat:2",
+          "voice": "vo_M18_110",
+          "note": "fast"
+        },
+        {
+          "id": "M18_120",
+          "speaker": "ginko",
+          "text": "The roof walkway. High and exposed. Be careful.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M18_120",
+          "note": "calm, warning"
+        }
+      ]
+    },
+    "M18_spring": {
+      "lines": [
+        {
+          "id": "M18_130",
+          "speaker": "haru",
+          "text": "One spring. Bouncy.",
+          "emotion": "cheeky",
+          "trigger": "event:part_spring",
+          "voice": "vo_M18_130",
+          "note": "whisper, pleased"
+        }
+      ]
+    },
+    "M18_led": {
+      "lines": [
+        {
+          "id": "M18_140",
+          "speaker": "haru",
+          "text": "LED bead. Shiny. Karasu would trade a feather for this.",
+          "emotion": "cheeky",
+          "trigger": "event:part_led",
+          "voice": "vo_M18_140",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M18_coil": {
+      "lines": [
+        {
+          "id": "M18_150",
+          "speaker": "haru",
+          "text": "Wire coil. That is the last one.",
+          "emotion": "whisper",
+          "trigger": "event:part_coil",
+          "voice": "vo_M18_150",
+          "note": "pleased"
+        }
+      ]
+    },
+    "M18_worker": {
+      "lines": [
+        {
+          "id": "M18_160",
+          "speaker": "ginko",
+          "text": "A maintenance worker is checking the roof lights. Stay out of his beam.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M18_160",
+          "note": "low"
+        }
+      ]
+    },
+    "M18_worker_near": {
+      "lines": [
+        {
+          "id": "M18_170",
+          "speaker": "ginko",
+          "text": "He turns your way. Down, behind the vent.",
+          "emotion": "tense",
+          "trigger": "event:worker_near",
+          "voice": "vo_M18_170",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M18_return": {
+      "lines": [
+        {
+          "id": "M18_180",
+          "speaker": "ginko",
+          "text": "All three. Back to Denki.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M18_180",
+          "note": "calm"
+        }
+      ]
+    },
+    "M18_end": {
+      "lines": [
+        {
+          "id": "M18_190",
+          "speaker": "denki",
+          "text": "The spring, the bead, the coil! Give them here, give them here!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M18_190",
+          "note": "very fast, breathless"
+        },
+        {
+          "id": "M18_200",
+          "speaker": "denki",
+          "text": "Thread-line, upgraded. Do not sell it to Karasu.",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M18_200",
+          "note": "fast, laughing"
+        },
+        {
+          "id": "M18_210",
+          "speaker": "haru",
+          "text": "Never. Probably.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M18_210",
+          "note": "light, grinning"
+        }
+      ]
+    },
+    "M18_nofall": {
+      "lines": [
+        {
+          "id": "M18_220",
+          "speaker": "denki",
+          "text": "No falls! The legend of Haru grows.",
+          "emotion": "excited",
+          "trigger": "event:no_falls",
+          "voice": "vo_M18_220",
+          "note": "fast, delighted"
+        }
+      ]
+    },
+    "M18_caught": {
+      "lines": [
+        {
+          "id": "M18_230",
+          "speaker": "ginko",
+          "text": "He saw you. Find shade and wait.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M18_230",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M18_retry": {
+      "lines": [
+        {
+          "id": "M18_240",
+          "speaker": "denki",
+          "text": "Again, again! Data is data!",
+          "emotion": "excited",
+          "trigger": "event:retry",
+          "voice": "vo_M18_240",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M18_idle": {
+      "lines": [
+        {
+          "id": "M18_250",
+          "speaker": "denki",
+          "text": "The line likes a clean angle. Think of the angle!",
+          "emotion": "excited",
+          "trigger": "idle:35",
+          "voice": "vo_M18_250",
+          "note": "fast, helpful"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M18_b01",
+      "speaker": "maintenance_worker",
+      "text": "Ame ga furu na.",
+      "romaji": "Ame ga furu na.",
+      "meaning": "It is going to rain.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_bark_maintenance_rain",
+      "note": "low, tired mutter, Japanese only"
+    },
+    {
+      "id": "M18_b02",
+      "speaker": "maintenance_worker",
+      "text": "Yare yare.",
+      "romaji": "Yare yare.",
+      "meaning": "Good grief.",
+      "emotion": "bored",
+      "trigger": "idle:55",
+      "voice": "vo_M18_b02",
+      "note": "sigh, tired, Japanese only"
+    }
+  ]
+}

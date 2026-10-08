@@ -337,6 +337,104 @@
         "label": "wooden crate"
       },
       "note": "boards about 12 cm wide"
+    },
+    "tex_pachinko_cabinet": {
+      "tile": 0.5,
+      "roughness": 0.55,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "pachinko machine cabinet body, dark laminate with gold trim bands (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_steel_balls": {
+      "tile": 0.3,
+      "roughness": 0.35,
+      "metalness": 0.9,
+      "normalScale": 0.5,
+      "note": "pile of pachinko steel balls (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_ceiling_tile": {
+      "tile": 1.2,
+      "roughness": 0.9,
+      "metalness": 0,
+      "normalScale": 0.25,
+      "note": "stained acoustic ceiling tile grid (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_concrete_soot": {
+      "tile": 1.4,
+      "roughness": 0.95,
+      "metalness": 0,
+      "normalScale": 0.35,
+      "note": "soot stained railway concrete (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_steel_girder": {
+      "tile": 0.8,
+      "roughness": 0.6,
+      "metalness": 0.7,
+      "normalScale": 0.45,
+      "note": "riveted railway steel girder (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_brick_railway": {
+      "tile": 1.2,
+      "roughness": 0.9,
+      "metalness": 0,
+      "normalScale": 0.5,
+      "note": "soot blackened railway arch brick (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_concrete_oily": {
+      "tile": 1.2,
+      "roughness": 0.8,
+      "metalness": 0,
+      "normalScale": 0.3,
+      "note": "oily stained stall floor concrete (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_plastic_crate": {
+      "tile": 0.4,
+      "roughness": 0.6,
+      "metalness": 0,
+      "normalScale": 0.35,
+      "note": "plastic beer crate surface (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_laminate_shelf": {
+      "tile": 0.5,
+      "roughness": 0.5,
+      "metalness": 0,
+      "normalScale": 0.15,
+      "note": "konbini shelf laminate (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_wall_panel_konbini": {
+      "tile": 1,
+      "roughness": 0.7,
+      "metalness": 0,
+      "normalScale": 0.15,
+      "note": "konbini wall panel (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_vinyl_koban_floor": {
+      "tile": 0.9,
+      "roughness": 0.65,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "police box floor vinyl (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_desk_veneer": {
+      "tile": 0.6,
+      "roughness": 0.6,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "scratched police desk surface (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_wall_navy_paint": {
+      "tile": 1,
+      "roughness": 0.8,
+      "metalness": 0,
+      "normalScale": 0.15,
+      "note": "police box navy wall paint (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_paper_lantern": {
+      "tile": 0.3,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.3,
+      "note": "red paper lantern surface (Chapter 2, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
@@ -437,6 +535,78 @@
       "surface": "ground",
       "roughness": 0.7,
       "note": "chewed snack wrapper, rat clue in M09"
+    },
+    "decal_steel_balls_scatter": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.3,
+      "note": "a loose scatter of pachinko steel balls on a floor (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_ball_box_spill": {
+      "size": 0.5,
+      "surface": "ground",
+      "roughness": 0.3,
+      "note": "a spilled tray of steel balls (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_ashtray_spill": {
+      "size": 0.3,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "spilled ashtray (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_soot_smear": {
+      "size": 0.8,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "soot smear on concrete (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_skewer_sticks": {
+      "size": 0.25,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "used yakitori skewer sticks (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_sake_puddle": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.15,
+      "note": "spilled sake and beer puddle (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_wet_shoe_prints": {
+      "size": 0.9,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "wet shoe prints (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_poison_bait": {
+      "size": 0.25,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "poison bait pellets (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_van_tire_track": {
+      "size": 1.5,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "wet van tire tracks (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_lantern_glow": {
+      "size": 1.5,
+      "surface": "ground",
+      "roughness": 0.6,
+      "note": "red lantern light pool (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_takoyaki_dropped": {
+      "size": 0.3,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "dropped takoyaki and sauce (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_scratch_marks": {
+      "size": 0.5,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "claw scratch marks (Chapter 2, size from the art request; tune when the region is built)"
     }
   }
 }

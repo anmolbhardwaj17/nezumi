@@ -1,0 +1,360 @@
+{
+  "mission": "M12",
+  "triggers": {
+    "M12_open": "start",
+    "M12_train1": "event:train_warning",
+    "M12_shake": "event:items_fall",
+    "M12_drunk": "beat:2",
+    "M12_drunkclose": "event:drunk_near",
+    "M12_smoke": "beat:3",
+    "M12_heat": "event:heat_hurt",
+    "M12_scrap": "beat:4",
+    "M12_scrap_got": "event:scrap_picked",
+    "M12_drop": "beat:5",
+    "M12_traindrop": "event:drop_during_train",
+    "M12_dropped": "event:capsule_delivered",
+    "M12_end": "end",
+    "M12_caught": "event:detected",
+    "M12_retry": "event:retry",
+    "M12_idle": "idle:40"
+  },
+  "dialogues": {
+    "M12_open": {
+      "lines": [
+        {
+          "id": "M12_010",
+          "speaker": "ginko",
+          "text": "Under the tracks. The yakitori master takes your capsule at the charcoal box.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M12_010",
+          "note": "calm"
+        },
+        {
+          "id": "M12_020",
+          "speaker": "haru",
+          "text": "Under the trains? In the rain?",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M12_020",
+          "note": "light, wary"
+        },
+        {
+          "id": "M12_030",
+          "speaker": "ginko",
+          "text": "The trains are your friends. Listen to them.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M12_030",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M12_train1": {
+      "lines": [
+        {
+          "id": "M12_040",
+          "speaker": "ginko",
+          "text": "Train coming. Move now, while it roars. Stop when it passes.",
+          "emotion": "tense",
+          "trigger": "event:train_warning",
+          "voice": "vo_M12_040",
+          "note": "quick, low"
+        }
+      ]
+    },
+    "M12_shake": {
+      "lines": [
+        {
+          "id": "M12_050",
+          "speaker": "haru",
+          "text": "Things are falling off the shelves!",
+          "emotion": "whisper",
+          "trigger": "event:items_fall",
+          "voice": "vo_M12_050",
+          "note": "startled"
+        },
+        {
+          "id": "M12_060",
+          "speaker": "ginko",
+          "text": "Stand clear of the shelf. The train shakes everything loose.",
+          "emotion": "dry",
+          "trigger": "event:items_fall",
+          "voice": "vo_M12_060",
+          "note": "calm"
+        }
+      ]
+    },
+    "M12_drunk": {
+      "lines": [
+        {
+          "id": "M12_070",
+          "speaker": "ginko",
+          "text": "Salarymen. Drunk. They go where they like, so watch them early.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M12_070",
+          "note": "wry"
+        },
+        {
+          "id": "M12_080",
+          "speaker": "haru",
+          "text": "I cannot read them at all.",
+          "emotion": "whisper",
+          "trigger": "beat:2",
+          "voice": "vo_M12_080",
+          "note": "worried"
+        }
+      ]
+    },
+    "M12_drunkclose": {
+      "lines": [
+        {
+          "id": "M12_090",
+          "speaker": "ginko",
+          "text": "He wobbles left. Now right. Go behind him.",
+          "emotion": "tense",
+          "trigger": "event:drunk_near",
+          "voice": "vo_M12_090",
+          "note": "low"
+        }
+      ]
+    },
+    "M12_smoke": {
+      "lines": [
+        {
+          "id": "M12_100",
+          "speaker": "ginko",
+          "text": "Grill smoke. Stand in it and nobody sees you.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M12_100",
+          "note": "teacherly"
+        },
+        {
+          "id": "M12_110",
+          "speaker": "haru",
+          "text": "Smells so good I could cry.",
+          "emotion": "dreamy",
+          "trigger": "beat:3",
+          "voice": "vo_M12_110",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M12_heat": {
+      "lines": [
+        {
+          "id": "M12_120",
+          "speaker": "haru",
+          "text": "Ow! Hot, hot, hot!",
+          "emotion": "pained",
+          "trigger": "event:heat_hurt",
+          "voice": "vo_M12_120",
+          "note": "yelp, quick"
+        },
+        {
+          "id": "M12_130",
+          "speaker": "ginko",
+          "text": "The grill burns more than smoke hides. Keep your distance.",
+          "emotion": "dry",
+          "trigger": "event:heat_hurt",
+          "voice": "vo_M12_130",
+          "note": "dry, concerned"
+        }
+      ]
+    },
+    "M12_scrap": {
+      "lines": [
+        {
+          "id": "M12_140",
+          "speaker": "ginko",
+          "text": "If you can spare a moment, take a chicken scrap and a little tare. Miso will be glad.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M12_140",
+          "note": "calm, amused"
+        }
+      ]
+    },
+    "M12_scrap_got": {
+      "lines": [
+        {
+          "id": "M12_150",
+          "speaker": "haru",
+          "text": "Itadakimasu... later. Later.",
+          "emotion": "cheeky",
+          "trigger": "event:scrap_picked",
+          "voice": "vo_M12_150",
+          "note": "whisper, torn"
+        }
+      ]
+    },
+    "M12_drop": {
+      "lines": [
+        {
+          "id": "M12_160",
+          "speaker": "ginko",
+          "text": "The charcoal box is next to the master. Drop it when he turns.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M12_160",
+          "note": "low"
+        }
+      ]
+    },
+    "M12_traindrop": {
+      "lines": [
+        {
+          "id": "M12_170",
+          "speaker": "ginko",
+          "text": "A drop under a train. Nobody heard a thing.",
+          "emotion": "dry",
+          "trigger": "event:drop_during_train",
+          "voice": "vo_M12_170",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M12_dropped": {
+      "lines": [
+        {
+          "id": "M12_180",
+          "speaker": "haru",
+          "text": "Done. My ears are still ringing.",
+          "emotion": "cheeky",
+          "trigger": "event:capsule_delivered",
+          "voice": "vo_M12_180",
+          "note": "tired, grinning"
+        }
+      ]
+    },
+    "M12_end": {
+      "lines": [
+        {
+          "id": "M12_190",
+          "speaker": "ginko",
+          "text": "Good. The master will smile at his charcoal for a week.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M12_190",
+          "note": "calm, fond"
+        },
+        {
+          "id": "M12_200",
+          "speaker": "haru",
+          "text": "Can we come back for the skewers?",
+          "emotion": "hopeful",
+          "trigger": "end",
+          "voice": "vo_M12_200",
+          "note": "light"
+        },
+        {
+          "id": "M12_210",
+          "speaker": "ginko",
+          "text": "We will see. Otsukare.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M12_210",
+          "note": "deadpan, warm"
+        }
+      ]
+    },
+    "M12_caught": {
+      "lines": [
+        {
+          "id": "M12_220",
+          "speaker": "ginko",
+          "text": "You are seen. Wait for the next train and slip away.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M12_220",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M12_retry": {
+      "lines": [
+        {
+          "id": "M12_230",
+          "speaker": "haru",
+          "text": "Listen for the train. Then move.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M12_230",
+          "note": "focused"
+        }
+      ]
+    },
+    "M12_idle": {
+      "lines": [
+        {
+          "id": "M12_240",
+          "speaker": "ginko",
+          "text": "Forty-five seconds between trains. Count if you must.",
+          "emotion": "dry",
+          "trigger": "idle:40",
+          "voice": "vo_M12_240",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M12_b01",
+      "speaker": "yakitori_master",
+      "text": "Hai, yaketa yo!",
+      "romaji": "Hai, yaketa yo!",
+      "meaning": "Here you go, it is cooked!",
+      "emotion": "cheerful",
+      "trigger": "idle:30",
+      "voice": "vo_bark_yakitori_yaketa",
+      "note": "warm shout, busy, Japanese only"
+    },
+    {
+      "id": "M12_b02",
+      "speaker": "yakitori_master",
+      "text": "Irasshai!",
+      "romaji": "Irasshai!",
+      "meaning": "Welcome!",
+      "emotion": "cheerful",
+      "trigger": "idle:55",
+      "voice": "vo_bark_yakitori_irasshai",
+      "note": "warm greeting, booming, Japanese only"
+    },
+    {
+      "id": "M12_b03",
+      "speaker": "drunk",
+      "text": "Mou ippai!",
+      "romaji": "Mou ippai!",
+      "meaning": "One more drink!",
+      "emotion": "merry",
+      "trigger": "idle:25",
+      "voice": "vo_M12_b03",
+      "note": "slurred, loud, happy, Japanese only"
+    },
+    {
+      "id": "M12_b04",
+      "speaker": "drunk",
+      "text": "Ii kibun da!",
+      "romaji": "Ii kibun da!",
+      "meaning": "I feel great!",
+      "emotion": "merry",
+      "trigger": "idle:45",
+      "voice": "vo_M12_b04",
+      "note": "slurred, happy, Japanese only"
+    },
+    {
+      "id": "M12_b05",
+      "speaker": "drunk",
+      "text": "Kampai!",
+      "romaji": "Kampai!",
+      "meaning": "Cheers!",
+      "emotion": "merry",
+      "trigger": "event:drunk_near",
+      "voice": "vo_M12_b05",
+      "note": "slurred, loud, Japanese only"
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+{
+  "mission": "M17",
+  "triggers": {
+    "M17_open": "start",
+    "M17_notice": "beat:1",
+    "M17_dobu": "event:tail_confirmed",
+    "M17_taunt1": "event:taunt_1",
+    "M17_taunt2": "event:taunt_2",
+    "M17_gaps": "beat:3",
+    "M17_gap_ok": "event:squeezed_through",
+    "M17_bike": "event:bicycle_pass",
+    "M17_shutter": "event:shutter_gap",
+    "M17_lost": "event:tail_lost",
+    "M17_taunt3": "event:taunt_3",
+    "M17_counter": "beat:4",
+    "M17_fast": "event:fast_lose",
+    "M17_end": "end",
+    "M17_caught": "event:detected",
+    "M17_retry": "event:retry",
+    "M17_idle": "idle:30"
+  },
+  "dialogues": {
+    "M17_open": {
+      "lines": [
+        {
+          "id": "M17_010",
+          "speaker": "ginko",
+          "text": "A routine run. Ramen noren to the izakaya counter. Nothing special.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M17_010",
+          "note": "calm"
+        },
+        {
+          "id": "M17_020",
+          "speaker": "haru",
+          "text": "My favorite kind.",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M17_020",
+          "note": "light"
+        }
+      ]
+    },
+    "M17_notice": {
+      "lines": [
+        {
+          "id": "M17_030",
+          "speaker": "haru",
+          "text": "Two rats behind me. They stop when I stop.",
+          "emotion": "whisper",
+          "trigger": "beat:1",
+          "voice": "vo_M17_030",
+          "note": "tense, noticing"
+        }
+      ]
+    },
+    "M17_dobu": {
+      "lines": [
+        {
+          "id": "M17_040",
+          "speaker": "ginko",
+          "text": "Brown. Big. Pull-tab jewelry. Dobu-kai. Do not lead them home.",
+          "emotion": "tense",
+          "trigger": "event:tail_confirmed",
+          "voice": "vo_M17_040",
+          "note": "low, serious"
+        },
+        {
+          "id": "M17_050",
+          "speaker": "haru",
+          "text": "Dobu-kai? Here?",
+          "emotion": "worried",
+          "trigger": "event:tail_confirmed",
+          "voice": "vo_M17_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M17_taunt1": {
+      "lines": [
+        {
+          "id": "M17_060",
+          "speaker": "dobu_grunt",
+          "text": "Hey, little runner. Nice chain. Looks heavy.",
+          "emotion": "mocking",
+          "trigger": "event:taunt_1",
+          "voice": "vo_M17_060",
+          "note": "rough, male, lazy"
+        }
+      ]
+    },
+    "M17_taunt2": {
+      "lines": [
+        {
+          "id": "M17_070",
+          "speaker": "dobu_grunt",
+          "text": "Big boss wants a word. Little boss will want to hear it.",
+          "emotion": "mocking",
+          "trigger": "event:taunt_2",
+          "voice": "vo_M17_070",
+          "note": "rough, female, sneering"
+        }
+      ]
+    },
+    "M17_gaps": {
+      "lines": [
+        {
+          "id": "M17_080",
+          "speaker": "ginko",
+          "text": "You are small. They are not. Go through the narrow gaps.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M17_080",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M17_gap_ok": {
+      "lines": [
+        {
+          "id": "M17_090",
+          "speaker": "dobu_grunt",
+          "text": "Get back here! You are cheating!",
+          "emotion": "angry",
+          "trigger": "event:squeezed_through",
+          "voice": "vo_M17_090",
+          "note": "rough, male, stuck"
+        }
+      ]
+    },
+    "M17_bike": {
+      "lines": [
+        {
+          "id": "M17_100",
+          "speaker": "haru",
+          "text": "A bicycle. Perfect.",
+          "emotion": "whisper",
+          "trigger": "event:bicycle_pass",
+          "voice": "vo_M17_100",
+          "note": "grinning"
+        }
+      ]
+    },
+    "M17_shutter": {
+      "lines": [
+        {
+          "id": "M17_110",
+          "speaker": "haru",
+          "text": "Shutter gap. Too small for you, big fellas.",
+          "emotion": "cheeky",
+          "trigger": "event:shutter_gap",
+          "voice": "vo_M17_110",
+          "note": "whisper, gloating"
+        }
+      ]
+    },
+    "M17_lost": {
+      "lines": [
+        {
+          "id": "M17_120",
+          "speaker": "ginko",
+          "text": "You lost them. Finish the run.",
+          "emotion": "dry",
+          "trigger": "event:tail_lost",
+          "voice": "vo_M17_120",
+          "note": "calm, relieved"
+        }
+      ]
+    },
+    "M17_taunt3": {
+      "lines": [
+        {
+          "id": "M17_130",
+          "speaker": "dobu_grunt",
+          "text": "Run, rat! We know where you eat!",
+          "emotion": "angry",
+          "trigger": "event:taunt_3",
+          "voice": "vo_M17_130",
+          "note": "rough, male, shouting"
+        }
+      ]
+    },
+    "M17_counter": {
+      "lines": [
+        {
+          "id": "M17_140",
+          "speaker": "ginko",
+          "text": "The izakaya counter. Deliver, then breathe.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M17_140",
+          "note": "calm"
+        }
+      ]
+    },
+    "M17_fast": {
+      "lines": [
+        {
+          "id": "M17_150",
+          "speaker": "ginko",
+          "text": "Under a minute. They will not like that.",
+          "emotion": "dry",
+          "trigger": "event:fast_lose",
+          "voice": "vo_M17_150",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M17_end": {
+      "lines": [
+        {
+          "id": "M17_160",
+          "speaker": "haru",
+          "text": "They knew my chain. They knew where I eat.",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M17_160",
+          "note": "low, shaken"
+        },
+        {
+          "id": "M17_170",
+          "speaker": "ginko",
+          "text": "Then they have been watching us longer than we knew. I will tell Tetsu.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M17_170",
+          "note": "serious, low"
+        },
+        {
+          "id": "M17_180",
+          "speaker": "ginko",
+          "text": "Otsukare. Be careful at night.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M17_180",
+          "note": "warm, quiet"
+        }
+      ]
+    },
+    "M17_caught": {
+      "lines": [
+        {
+          "id": "M17_190",
+          "speaker": "ginko",
+          "text": "They have you. Find a gap and squeeze.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M17_190",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M17_retry": {
+      "lines": [
+        {
+          "id": "M17_200",
+          "speaker": "haru",
+          "text": "Right. Gaps. Small is good.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M17_200",
+          "note": "determined"
+        }
+      ]
+    },
+    "M17_idle": {
+      "lines": [
+        {
+          "id": "M17_210",
+          "speaker": "ginko",
+          "text": "You are small. Use it.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M17_210",
+          "note": "quiet nudge"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M17_b01",
+      "speaker": "dobu_grunt",
+      "text": "Where did he go?",
+      "emotion": "angry",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_lost",
+      "note": "rough, male, confused"
+    },
+    {
+      "id": "M17_b02",
+      "speaker": "dobu_grunt",
+      "text": "There he is!",
+      "emotion": "angry",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_there",
+      "note": "rough, female, shouting"
+    }
+  ]
+}
