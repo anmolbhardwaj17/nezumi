@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T21:13:03.157Z",
+  "updated": "2026-10-08T21:53:25.860Z",
   "phases": [
     {
       "id": "P0",
@@ -2364,10 +2364,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:37:12.970Z"
+      "created": "2026-10-08T12:37:12.970Z",
+      "started": "2026-10-08T21:35:29.010Z"
     },
     {
       "id": "P2-046",
@@ -2567,12 +2568,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 3,
       "notes": [
         "From the P2-051 verifier: the sleeping pup in m01_pups_asleep_close.png lost its small curled pink tail (the pose adapter hides it). Give the curled and sleeping poses a tail rest pose on the new bones.",
         "attempt 1 failed: Verifier: (1) head look-at during rear_up detaches the far ear above the skull and stretches head and neck into a tube (rat_clip_look_front/three_quarter, vrf53_rear_*); HeadLook.apply slerps neck and skull to an absolute yaw/pitch and throws away the clip head pitch; add the look on top of the current rotation and an ear-to-skull check; (2) ledge_hang and pull_up start: front paws not hooked over the ledge; (3) swing shows no swing, cord vertical, body barely pumps; (4) land_roll a rigid log with splayed legs; (5) global vitest testTimeout 20 s too broad, use per-test timeouts on heavy builds.",
-        "attempt 2 failed: Verifier attempt 2: all fixed except land_roll is still a straight rigid log (belly-up frame reads as a dead rat; ROLL_TUCK keys library.ts:137-140 barely bend spine and neck); minor: in swing the body stays vertical while the cord tilts 30 degrees."
+        "attempt 2 failed: Verifier attempt 2: all fixed except land_roll is still a straight rigid log (belly-up frame reads as a dead rat; ROLL_TUCK keys library.ts:137-140 barely bend spine and neck); minor: in swing the body stays vertical while the cord tilts 30 degrees.",
+        "attempt 3 failed: Verifier attempt 3: everything met (land_roll curl fixed, look-at, ledge, flip, pull_up, rear_up) except the swing: at the forward peak (t 0.24 to 0.3) the cord passes through the snout (rat_seq_swing_side_1, three_quarter_1); rat_clip_seq does not check props against the head."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "started": "2026-10-08T21:13:03.118Z"
@@ -2614,8 +2616,8 @@
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
       "deps": [
-        "P2-053",
-        "P2-054"
+        "P2-054",
+        "P2-084"
       ],
       "agent": "builder",
       "priority": 1,
@@ -2665,8 +2667,8 @@
       ],
       "deps": [
         "P2-049",
-        "P2-053",
-        "P2-055"
+        "P2-055",
+        "P2-084"
       ],
       "agent": "builder",
       "priority": 1,
@@ -2813,8 +2815,8 @@
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
       "deps": [
-        "P2-053",
-        "P2-057"
+        "P2-057",
+        "P2-084"
       ],
       "agent": "builder",
       "priority": 1,
@@ -3232,9 +3234,9 @@
         "verify --mission M01 and M02 pass; npm run typecheck && npm test && verify --quick pass"
       ],
       "deps": [
-        "P2-053",
         "P2-056",
-        "P2-073"
+        "P2-073",
+        "P2-084"
       ],
       "agent": "builder",
       "priority": 3,
@@ -3307,12 +3309,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol's screenshot of the title screen: harness/reports/anmol_title_screen.png. The key art is visibly pixelated and blocky (stretched about 2.5x on his screen, with what looks like a scanline overlay). Use it as the before shot."
       ],
-      "created": "2026-10-08T19:09:21.141Z"
+      "created": "2026-10-08T19:09:21.141Z",
+      "started": "2026-10-08T21:35:29.048Z"
     },
     {
       "id": "P2-081",
@@ -3327,8 +3330,8 @@
         "npm run typecheck && npm test && verify --quick pass"
       ],
       "deps": [
-        "P2-053",
-        "P2-054"
+        "P2-054",
+        "P2-084"
       ],
       "agent": "builder",
       "priority": 1,
@@ -3354,12 +3357,13 @@
       "priority": 1,
       "kind": "bug",
       "status": "doing",
-      "attempts": 2,
+      "attempts": 3,
       "notes": [
-        "attempt 1 failed: Verifier: gap fixed and tests pass, but the fur root is a single small ellipsoid (ratShape.ts:1117-1122) that renders as a bead or wart under and behind each ear (rat_ear_haru_ear_side.png, ear_rear, ginko top); head-on the ears now sit close together on the crown and look mousey, the portrait has them wider and lower."
+        "attempt 1 failed: Verifier: gap fixed and tests pass, but the fur root is a single small ellipsoid (ratShape.ts:1117-1122) that renders as a bead or wart under and behind each ear (rat_ear_haru_ear_side.png, ear_rear, ginko top); head-on the ears now sit close together on the crown and look mousey, the portrait has them wider and lower.",
+        "attempt 2 failed: Verifier attempt 2: ears now wide and attached, matching the portrait, bead gone; but EAR_MOUND (ratShape.ts:592, 657-664) is a flat ellipsoid (about 6.7 x 2.6 x 5.9 mm) that sticks out as a shelf with a dark undercut slot under each ear (Haru, Kobu worst)."
       ],
       "created": "2026-10-08T20:28:28.561Z",
-      "started": "2026-10-08T21:13:03.156Z"
+      "started": "2026-10-08T21:53:25.859Z"
     },
     {
       "id": "P2-083",
@@ -3382,6 +3386,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T21:07:23.094Z"
+    },
+    {
+      "id": "P2-084",
+      "phase": "P2",
+      "title": "Swing pose: keep the snout off the cord; prop clearance check in clip sequences",
+      "desc": "Follow-up for P2-053 (blocked after 3 attempts on this one defect; the rest of the pose system is committed in e4ae2a2 and works). In the swing clip (src/actors/rat/clips/library.ts:272-288) at the forward peak (t 0.24 to 0.3) the head is pitched back with the snout on the cord line, so the cord passes through the muzzle (rat_seq_swing_side_1.png, three_quarter_1.png). Keep the snout at least 5 mm off the cord in every frame: turn the head 15 to 20 degrees to one side of the cord, move the grip forward, or reduce head pitch at the forward key. Add a prop clearance check (cord, ledge) against head and body points to rat_clip_seq.js so this fails automatically.",
+      "accept": [
+        "rat_seq_swing side and three_quarter frames 0 to 5 show the cord clear of the snout and body (Read them)",
+        "the new prop clearance check reports the minimum cord to head distance, 5 mm or more, and fails a deliberately bad pose (test)",
+        "clip continuity and interpenetration tests still pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T21:53:25.503Z"
     }
   ]
 }
