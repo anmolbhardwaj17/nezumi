@@ -483,3 +483,11 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Option 1: verify on a snapshot while the next build starts (Anmol)
 - Decision: builder work is committed as soon as the builder reports (message ends with "(verifying)"); the verifier checks that commit in the worktree .worktrees/verify (harness/bin/snapshot.mjs) while the next builder starts in the main checkout, but only when the next task does not touch the same files or systems. Still one builder at a time. A failed check becomes the next fix on top; history is never rewritten. Option 2 (a second builder) was not taken.
 - Why: Anmol wants more speed without risk. This removes the 10 to 20 minute wait after every task, about 20 to 25 percent of the remaining time, with the same checks and no merges.
+
+## 2026-10-09 Debug input box hidden on automated pages (P2-045)
+- Decision: the game decides, not each harness script: `inputOverlayWanted` hides the box on `verify=1` pages and whenever `navigator.webdriver` is true (every Playwright page: verify, shoot, lightcheck, sweep), and `input=1` opts in. Scenario option `showInput: true` and `shoot.mjs --show-input` add `input=1`. verify fails a scenario that shows the box without asking. `shoot --input` already meant "inject actions", so the opt in flag is `--show-input` (a bare `--input` also works).
+- Why: one rule covers every tool that takes screenshots, including ones added later, while the dev build a person plays keeps the box.
+
+## 2026-10-09 Key art: 2560 px ingest and one shared presentation (P2-080)
+- Decision: keyart and backdrop files are upscaled once at ingest (lanczos3 to 2560 wide, gentle unsharp, WebP q94, under 1.5 MB) instead of being stretched by the browser; the title and chapter cards use `src/ui/keyart.ts` (full bleed cover `<img>`, 56 s drift off under reduced motion, vignette, SVG grain). The scanline overlay is removed. The title art is now full bleed with the menu on the dark left side, because the style B key art puts the rat on the right third.
+- Why: Anmol saw the title art as blocky and not smooth: a 1024 px work copy upscaled to 1536 at q85, stretched 2.5x on Retina, under a 1 px scanline pattern.

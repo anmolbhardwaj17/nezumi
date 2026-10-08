@@ -118,7 +118,40 @@ function removeFlatBackground(buf, w, h) {
   return { buf, removed: true };
 }
 
+// Full screen art (P2-080, 2026-10-09): key art and backdrops fill the title screen, chapter cards and skies, so a 1536 px
+// file is stretched 1.25 to 2.5x on 1080p and Retina screens. They skip the 1024 px work copy (that halved their detail), are
+// upscaled once from the original with lanczos3 to HIRES_WIDTH, get a gentle unsharp mask whose brighten and darken limits keep
+// edges free of halos, and are encoded at WebP quality 94 (stepping down only if a file would pass HIRES_MAX_BYTES).
+// Textures, decals, icons and portraits keep the old path (1024 px work copy, quality 85).
+export const HIRES_KINDS = new Set(['keyart', 'backdrop']);
+const HIRES_WIDTH = 2560;
+const HIRES_QUALITY = [94, 92, 90, 88];
+const HIRES_MAX_BYTES = 1.5 * 1024 * 1024;
+const TEXTURE_QUALITY = 85;
+
+async function ingestHiresImage(file, req, sharp) {
+  const t = req.target;
+  const w = Math.max(t.w, HIRES_WIDTH);
+  const h = Math.round((w * t.h) / t.w);
+  const base = sharp(file).rotate().removeAlpha()
+    .resize(w, h, { fit: 'cover', kernel: 'lanczos3' })
+    .sharpen({ sigma: 0.6, m1: 0.3, m2: 0.9, x1: 2, y2: 4, y3: 6 });
+  const px = await base.raw().toBuffer({ resolveWithObject: true });
+  let out = null; let quality = 0;
+  for (const q of HIRES_QUALITY) {
+    quality = q;
+    out = await sharp(px.data, { raw: px.info }).webp({ quality: q, smartSubsample: true, effort: 6 }).toBuffer();
+    if (out.length <= HIRES_MAX_BYTES) break;
+  }
+  const outAbs = path.join(PATHS.publicAssets, t.out);
+  fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+  fs.writeFileSync(outAbs, out);
+  const entry = { path: `assets/${t.out}`, w, h, normal: null, kind: req.kind, quality, bytes: out.length, upscale: 'lanczos3', ingestedAt: nowISO() };
+  return { entry, note: ` ${w}x${h} webp q${quality} ${(out.length / 1048576).toFixed(2)} MB` };
+}
+
 async function ingestImage(file, id, req, sharp) {
+  if (HIRES_KINDS.has(req.kind) && !req.target.alpha) return ingestHiresImage(file, req, sharp);
   const t = req.target;
   const work = 1024;
   let img = sharp(file).rotate().ensureAlpha();
@@ -135,7 +168,7 @@ async function ingestImage(file, id, req, sharp) {
   if (t.tileable) { px = makeSeamless(px, t.w, t.h); note += ' seamless'; }
   const outAbs = path.join(PATHS.publicAssets, t.out);
   fs.mkdirSync(path.dirname(outAbs), { recursive: true });
-  await sharp(px, { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 85, alphaQuality: 90 }).toFile(outAbs);
+  await sharp(px, { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: TEXTURE_QUALITY, alphaQuality: 90 }).toFile(outAbs);
   let normalRel = null;
   if (t.normalMap) {
     normalRel = t.out.replace(/\.webp$/, '_n.webp');
@@ -143,7 +176,7 @@ async function ingestImage(file, id, req, sharp) {
     await sharp(normalMap(px, t.w, t.h, t.tileable, strength), { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 90 }).toFile(path.join(PATHS.publicAssets, normalRel));
     note += ` normal ${strength}`;
   }
-  return { entry: { path: `assets/${t.out}`, w: t.w, h: t.h, normal: normalRel ? `assets/${normalRel}` : null, kind: req.kind, ingestedAt: nowISO() }, note };
+  return { entry: { path: `assets/${t.out}`, w: t.w, h: t.h, normal: normalRel ? `assets/${normalRel}` : null, kind: req.kind, quality: TEXTURE_QUALITY, ingestedAt: nowISO() }, note };
 }
 
 function ingestAudio(file, id, type) {

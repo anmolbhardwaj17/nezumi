@@ -6,7 +6,25 @@ export interface InputOverlay {
   destroy(): void;
 }
 
-export function createInputOverlay(input: InputManager): InputOverlay {
+/**
+ * Whether the debug input box is shown (P2-045, VERIFY.md rubric 12). It is a tool for a person playing the dev build, so it
+ * is on by default there. Screenshots never show it: verify.mjs pages carry `verify=1` and every Playwright page (verify, shoot,
+ * lightcheck, sweep...) reports `navigator.webdriver`. A scenario or shot that wants it opts in with `input=1`
+ * (scenario option `showInput: true`, `shoot.mjs --show-input`); `input=0` hides it in the dev build too.
+ */
+export function inputOverlayWanted(search: string, webdriver: boolean): boolean {
+  const p = new URLSearchParams(search);
+  const flag = p.get('input');
+  if (flag === '1' || flag === 'true') return true;
+  if (flag === '0' || flag === 'false') return false;
+  return !webdriver && !p.has('verify');
+}
+
+const NOOP: InputOverlay = { update: () => undefined, destroy: () => undefined };
+
+/** The overlay, or a no-op when `inputOverlayWanted` says no (no element is created, so nothing can show it again). */
+export function createInputOverlay(input: InputManager, wanted = true): InputOverlay {
+  if (!wanted) return NOOP;
   const el = document.createElement('div');
   el.id = 'debug-input-overlay';
   el.style.cssText =

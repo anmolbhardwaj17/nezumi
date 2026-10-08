@@ -1,5 +1,6 @@
 import type { InputManager } from '../../core/input';
 import { el } from './dom';
+import { createKeyartView, TITLE_KEYART_FOCUS } from '../keyart';
 import { MenuStack, type MenuItem, type MenuPage, type PageFactory, type SliderItem } from './model';
 
 export type MenuVariant = 'title' | 'pause' | 'results';
@@ -15,8 +16,10 @@ export interface MenuShellOptions {
   onRootCancel?(): void;
   /** Register `ui_cancel` (default true). The pause menu turns it off: its host handles Escape, P and Start together. */
   handleCancel?: boolean;
-  /** Full bleed art behind the panel (title). */
+  /** Full bleed art behind the panel (title), drawn by createKeyartView (src/ui/keyart.ts). */
   keyartUrl?: string | null;
+  /** object-position of the art's subject (default TITLE_KEYART_FOCUS). */
+  keyartFocus?: string;
   /** Small text at the bottom of the panel, left. */
   footLeft?: string;
   footRight?: string;
@@ -55,9 +58,7 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
   const root = el('section', `menu-shell variant-${opts.variant}`);
   root.dataset['menu'] = opts.variant;
   if (opts.keyartUrl !== undefined) {
-    const art = el('div', 'menu-art');
-    if (opts.keyartUrl) art.style.backgroundImage = `url("${opts.keyartUrl}")`;
-    root.append(art);
+    root.append(createKeyartView({ url: opts.keyartUrl, focus: opts.keyartFocus ?? TITLE_KEYART_FOCUS, layout: 'title', className: 'menu-art' }));
   }
   const panel = el('div', 'menu-panel');
   const head = el('div', 'menu-head');

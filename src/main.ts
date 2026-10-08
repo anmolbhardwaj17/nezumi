@@ -19,7 +19,7 @@ import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
 import { MISSION_ORDER, nextMission } from './meta/progress';
 import { frameStats, installDebugApi } from './debug/api';
-import { createInputOverlay, type InputOverlay } from './debug/inputOverlay';
+import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
 import { isQualityLevel } from './render/quality';
@@ -288,7 +288,7 @@ async function boot(): Promise<void> {
   game.setScene('title');
 
   if (new URLSearchParams(location.search).has('debug')) {
-    overlay = createInputOverlay(input);
+    overlay = createInputOverlay(input, inputOverlayWanted(location.search, navigator.webdriver === true));
     const api = installDebugApi(
       {
         renderer,

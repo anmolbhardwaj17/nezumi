@@ -289,3 +289,6 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Ear sockets follow the seat: the earring hangs from the outer end of the marked base rim (`RatModel.marks.earBaseL/R`).
 - Rat clips: land_roll curls hard (hips -0.6, spine 1.9, head 1.0, nose to rump 33% of standing) and pitches the root nose up by half the curl (-1.0) while it barrels, which keeps the curled ball centred on the pivot; without that pitch the tucked nose sweeps 5 cm through the floor.
 
+- Debug input box (P2-045): hidden on `verify=1` and any `navigator.webdriver` page; `input=1` URL param (scenario `showInput: true`, `shoot.mjs --show-input`) shows it. Not created at all when hidden, so the art bench cannot unhide it. `shoot --input "<actions>"` injects actions, a bare `--input` shows the box.
+- Key art (P2-080): ingest keyart/backdrop from the ORIGINAL (the old 1024 px work copy halved detail), lanczos3 to 2560 wide, webp q94, about 0.6 to 0.9 MB each. Re-ingest one id with `node harness/bin/ingest.mjs --reprocess --id <id>` (plain `--reprocess` redoes every processed file).
+- Title art: never put a 1 px repeating-linear-gradient (scanlines) over an image; it beats against scaled and Retina pixels and reads as blocky. Use `src/ui/keyart.ts` (cover img, drift, vignette, SVG grain).

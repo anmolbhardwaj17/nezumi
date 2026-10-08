@@ -1,5 +1,6 @@
 import { createSubtitleBox } from '../../ui/dialogue/subtitles';
 import { createTitleScreen } from '../../ui/title';
+import { createKeyartView } from '../../ui/keyart';
 import { hudChip, promptPill } from '../../ui/hud/parts';
 import { settings } from '../../core/settings';
 import type { InputManager } from '../../core/input';
@@ -34,7 +35,7 @@ const CSS = `
 #art-bench .ab-slot img { display: block; object-fit: contain; }
 #art-bench .ab-card img { display: block; object-fit: contain; background: rgba(20,26,38,0.9); border: 1px solid rgba(232,224,208,0.2); }
 #art-bench .ab-card p { margin: 8px 0 0; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bone); }
-#art-bench .ab-keyart { position: absolute; inset: 0; background: #000 center / cover no-repeat; }
+#art-bench .ab-keyart { position: absolute; inset: 0; }
 #art-bench .ab-card-full { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 40px 26px; background: linear-gradient(0deg, rgba(11,14,20,0.92), rgba(11,14,20,0)); }
 #art-bench .ab-card-full b { display: block; font-size: 52px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
 #art-bench .ab-card-full i { display: block; font-style: normal; font-size: 20px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sodium); }
@@ -164,8 +165,8 @@ export class BenchOverlay {
 
   /** A chapter card: the key art full bleed with a caption bar. */
   chapterCard(keyart: ImageRef, title: string, sub: string): void {
-    const bg = el('div', 'ab-keyart');
-    if (keyart.url) bg.style.backgroundImage = `url("${keyart.url}")`;
+    // The same presentation as the title (src/ui/keyart.ts): cover, drift, vignette, grain.
+    const bg = createKeyartView({ url: keyart.url, layout: 'card', className: 'ab-keyart' });
     const cap = el('div', 'ab-card-full');
     cap.append(el('i', '', sub), el('b', '', title));
     this.body.append(bg, cap);

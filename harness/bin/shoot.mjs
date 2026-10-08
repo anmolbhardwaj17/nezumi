@@ -17,6 +17,8 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
   --hud off                                                   hide the HUD
   --wait 1500             ms to wait before the first shot (default 1200)
   --input "move:0,1:1500 sneak:true jump:1:100"   action:value[:holdMs] via __nezumi.debug.input (space-separated; value is a number, true/false or "x,y")
+  --show-input            show the debug input box (bottom right: input, move, look). Hidden in every shot by default (VERIFY.md
+                          rubric 12); a bare --input with no value does the same. Adds &input=1 to the page URL.
   --keys "KeyW:1500 Space ShiftLeft:800"       raw keyboard: key[:holdMs] (space-separated)
   Order: --region, --mission, --keys (then waits up to 10 s for state().scene to change if it will, e.g. Enter on the title),
          --camera, --hud, --eval, --wait, --input. So "--keys Enter --camera 'x,y,z;tx,ty,tz'" shoots the test scene from that pose.
@@ -49,6 +51,9 @@ async function main() {
   const base = args.play ? 'http://localhost:4477/play/' : server.url;
   let url = base + (args.url && args.url !== true ? String(args.url).replace(/^\//, '') : 'index.html?debug=1');
   if (args.quality && args.quality !== true) url += `${url.includes('?') ? '&' : '?'}quality=${encodeURIComponent(String(args.quality))}`;
+  // The debug input box is hidden on automated pages (P2-045); --show-input (or a bare --input) opts in.
+  const showInput = !!args['show-input'] || args.input === true;
+  if (showInput) url += `${url.includes('?') ? '&' : '?'}input=1`;
   const { page, log } = await openPage(browser, url, { width: w, height: h, dpr: args.dpr && args.dpr !== true ? Number(args.dpr) : 1 });
   const ctx = { page, shotsDir: PATHS.shots, shots: [], perf: null };
   const problems = [];
@@ -90,7 +95,7 @@ async function main() {
       }
       if (args.eval) for (const e of String(args.eval).split(';;')) await step({ eval: e });
       await page.waitForTimeout(Number(args.wait || 1200));
-      if (args.input) for (const tok of String(args.input).split(/\s+/).filter(Boolean)) {
+      if (args.input && args.input !== true) for (const tok of String(args.input).split(/\s+/).filter(Boolean)) {
         const [action, value, ms] = tok.split(':');
         const v = value === undefined ? 1 : value === 'true' ? true : value === 'false' ? false : value.includes(',') ? value.split(',').map(Number) : Number(value);
         if (typeof v === 'number' && Number.isNaN(v) || Array.isArray(v) && v.some(Number.isNaN)) { problems.push(`bad --input value in "${tok}"`); continue; }

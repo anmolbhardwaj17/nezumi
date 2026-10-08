@@ -330,3 +330,16 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 02:43 mentor message mmv019kq6 handled: Gave the pros and cons of a second builder in its own worktree. Not applied; waiting for his go.
 - 2026-10-09 02:44 mentor message mmv01b551 handled: Recommended option 1 only (verify on a snapshot while the next build starts): no risk to the code, about 20 to 25 percent faster. Option 2 later, maybe never.
 - 2026-10-09 02:45 mentor message mmv01c2b6 handled: Done: option 1 is set up (snapshot.mjs, CLAUDE.md, decisions.md). It starts with the next builder handoff.
+- 2026-10-09 03:05 [P2-045] start (attempt 1): Debug input overlay hidden in screenshots
+- 2026-10-09 03:05 [P2-080] start (attempt 1): Key art and title screen image quality: upscale, encoding, presentation
+- 2026-10-09 03:23 [P2-053] BLOCKED after 3 attempts: Verifier attempt 3: everything met (land_roll curl fixed, look-at, ledge, flip, pull_up, rear_up) except the swing: at the forward peak (t 0.24 to 0.3) the cord passes through the snout (rat_seq_swing_side_1, three_quarter_1); rat_clip_seq does not check props against the head.
+- 2026-10-09 03:23 [P2-082] failed attempt 2: Verifier attempt 2: ears now wide and attached, matching the portrait, bead gone; but EAR_MOUND (ratShape.ts:592, 657-664) is a flat ellipsoid (about 6.7 x 2.6 x 5.9 mm) that sticks out as a shelf with a dark undercut slot under each ear (Haru, Kobu worst).
+- 2026-10-09 03:23 [P2-084] added: Swing pose: keep the snout off the cord; prop clearance check in clip sequences
+- 2026-10-09 03:23 [P2-055] deps now: P2-054, P2-084
+- 2026-10-09 03:23 [P2-057] deps now: P2-049, P2-055, P2-084
+- 2026-10-09 03:23 [P2-063] deps now: P2-057, P2-084
+- 2026-10-09 03:23 [P2-077] deps now: P2-056, P2-073, P2-084
+- 2026-10-09 03:23 [P2-081] deps now: P2-054, P2-084
+- 2026-10-09 03:23 [P2-082] start (attempt 3): Rat ears float off the head: seat them into the skull
+- 2026-10-09 03:25 mentor message mmv02sk51 handled: Net faster: no idle waiting, failures cost the same build time as before. The real time cost is first-try failures on visual details; adding a stricter self-review step to the builder brief.
+- 2026-10-09 03:28 mentor message mmv02vy17 handled: The image arrived only as a file icon. Gave a title prompt that uses his reference image as a style reference; asked him to resend the picture so the style can be named.

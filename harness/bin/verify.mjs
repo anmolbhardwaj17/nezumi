@@ -38,8 +38,9 @@ function missionTimeout(id) {
   return Math.round((maxMin * 60000 * 2) / timeScale) + 60000;
 }
 
-async function freshPage(browser, base, quality, dpr = 1) {
-  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}`, { dpr });
+// `verify=1` hides the debug input box (VERIFY.md rubric 12); a scenario with `showInput: true` gets `input=1` and shows it.
+async function freshPage(browser, base, quality, dpr = 1, { showInput = false } = {}) {
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}`, { dpr });
   const ready = await waitReady(page);
   return { page, log, ready };
 }
@@ -115,7 +116,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
-  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1);
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true });
   const ctx = { page, shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done
@@ -125,6 +126,10 @@ async function runScenario(browser, base, sc, solo) {
       const r = await runStep(ctx, step);
       if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
     }
+    // Rubric 12 (P2-045): the debug input box is in a scenario's shots only when the scenario asks for it (showInput: true).
+    const inputBox = await page.evaluate(() => !!document.getElementById('debug-input-overlay')).catch(() => null);
+    if (inputBox === true && sc.showInput !== true) { res.ok = false; res.errors.push('debug input box is on screen but the scenario did not ask for it (showInput)'); }
+    if (inputBox === false && sc.showInput === true) { res.ok = false; res.errors.push('showInput is set but the debug input box is missing'); }
     if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
     // Measuring scripts (move_feel) report numbers: `metrics` (id -> measured value, range, ok), `pending` (rows not measurable yet).
     if (ctx.scriptResult && ctx.scriptResult.metrics) { res.metrics = ctx.scriptResult.metrics; res.pending = ctx.scriptResult.pending || []; if (ctx.scriptResult.summary) res.summary = ctx.scriptResult.summary; }

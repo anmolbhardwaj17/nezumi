@@ -97,3 +97,5 @@
 {"id":"mmv019kq6","ts":"2026-10-08T21:13:08.950Z","reply":"Gave the pros and cons of a second builder in its own worktree. Not applied; waiting for his go.","tasks":[]}
 {"id":"mmv01b551","ts":"2026-10-08T21:14:22.056Z","reply":"Recommended option 1 only (verify on a snapshot while the next build starts): no risk to the code, about 20 to 25 percent faster. Option 2 later, maybe never.","tasks":[]}
 {"id":"mmv01c2b6","ts":"2026-10-08T21:15:18.694Z","reply":"Done: option 1 is set up (snapshot.mjs, CLAUDE.md, decisions.md). It starts with the next builder handoff.","tasks":[]}
+{"id":"mmv02sk51","ts":"2026-10-08T21:55:54.282Z","reply":"Net faster: no idle waiting, failures cost the same build time as before. The real time cost is first-try failures on visual details; adding a stricter self-review step to the builder brief.","tasks":[]}
+{"id":"mmv02vy17","ts":"2026-10-08T21:58:32.243Z","reply":"The image arrived only as a file icon. Gave a title prompt that uses his reference image as a style reference; asked him to resend the picture so the style can be named.","tasks":[]}

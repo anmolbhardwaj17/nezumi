@@ -31,7 +31,7 @@ export interface TitleOptions {
   onContinue?(): void;
 }
 
-/** DOM title screen: key art on the right, ink menu panel on the left (STYLE_BIBLE UI). */
+/** DOM title screen: full bleed key art (src/ui/keyart.ts, the rat on the right), ink menu panel on the quiet left side (STYLE_BIBLE UI). */
 export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): TitleScreen {
   const hasSave = (): boolean => opts.hasSave?.() === true;
   let shell: MenuShell;

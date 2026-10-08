@@ -52,24 +52,50 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 }
 .menu-shell.variant-results { background: rgba(5, 7, 11, 0.62); }
 
-/* Key art starts just right of the menu panel (panel left padding + panel width + a gap) so the rat is never under it. The art image has the rat
-   in its left half, so the position keeps that part in view; the far right edge is cropped (it has faint fake writing). */
-.menu-art {
-  position: absolute; top: 0; bottom: 0; left: calc(clamp(24px, 8vw, 140px) + min(540px, 100vw - 32px) + 8px); right: -9%;
-  background: var(--ink) 65% center / cover no-repeat;
+/* ---------- Key art view (title, chapter cards; src/ui/keyart.ts, P2-080) ----------
+   Full bleed <img> with object-fit cover (sharp at any DPR and aspect), a very slow drift, a vignette and light grain.
+   --keyart-pos keeps the subject (the rat) in view when an aspect crops the art. No scanline overlay: it made the art blocky. */
+.keyart-view { position: absolute; inset: 0; overflow: hidden; background: var(--ink); pointer-events: none; }
+.keyart-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  object-fit: cover; object-position: var(--keyart-pos, 50% 50%); image-rendering: auto;
+  transform-origin: var(--keyart-pos, 50% 50%); transform: scale(1.02);
+  animation: keyart-drift 56s ease-in-out infinite alternate; will-change: transform; backface-visibility: hidden;
 }
-.menu-art::before {
-  content: ''; position: absolute; inset: 0;
+@keyframes keyart-drift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.075) translate3d(-0.9%, -0.5%, 0); }
+}
+.keyart-shade { position: absolute; inset: 0; }
+/* Title: the left side is the quiet part of the painting; deepen it for the menu panel, keep the rat side clear. */
+.keyart-view.layout-title .keyart-shade {
   background:
-    linear-gradient(90deg, var(--ink) 0%, rgba(11, 14, 20, 0.6) 6%, rgba(11, 14, 20, 0) 20%),
-    linear-gradient(270deg, rgba(11, 14, 20, 0.9) 0%, rgba(11, 14, 20, 0) 14%),
-    linear-gradient(0deg, rgba(11, 14, 20, 0.55) 0%, rgba(11, 14, 20, 0) 30%);
+    radial-gradient(ellipse 85% 95% at 64% 46%, rgba(5, 7, 11, 0) 52%, rgba(5, 7, 11, 0.62) 100%),
+    linear-gradient(90deg, rgba(11, 14, 20, 0.86) 0%, rgba(11, 14, 20, 0.62) 22%, rgba(11, 14, 20, 0.18) 44%, rgba(11, 14, 20, 0) 58%),
+    linear-gradient(0deg, rgba(11, 14, 20, 0.5) 0%, rgba(11, 14, 20, 0) 26%);
 }
-.menu-shell.variant-title::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
-  mix-blend-mode: multiply;
+/* Chapter card: even vignette, the bottom darkened for the caption bar. */
+.keyart-view.layout-card .keyart-shade {
+  background:
+    radial-gradient(ellipse 90% 95% at 50% 45%, rgba(5, 7, 11, 0) 55%, rgba(5, 7, 11, 0.6) 100%),
+    linear-gradient(0deg, rgba(11, 14, 20, 0.55) 0%, rgba(11, 14, 20, 0) 32%);
 }
+/* Film grain: fine fractal noise (an inline SVG, drawn at device pixels), very low strength, nudged a few times a second. */
+.keyart-grain {
+  position: absolute; inset: -64px; opacity: 0.075; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  animation: keyart-grain 1.2s steps(6) infinite; will-change: transform;
+}
+@keyframes keyart-grain {
+  0% { transform: translate3d(0, 0, 0); } 20% { transform: translate3d(-23px, 17px, 0); } 40% { transform: translate3d(31px, -9px, 0); }
+  60% { transform: translate3d(-11px, -29px, 0); } 80% { transform: translate3d(19px, 27px, 0); } 100% { transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keyart-img { animation: none; transform: none; }
+  .keyart-grain { animation: none; }
+}
+.menu-art { z-index: 0; }
 
 .menu-panel {
   position: relative; z-index: 1; box-sizing: border-box;
@@ -176,14 +202,22 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .menu-row, .hud-prompt-slot, .hud-chip.fade, .hud-marker { transition: none; }
   .hud-tracker.flash, .hud-marker img { animation: none; }
 }
+/* Narrower than the 3:2 art (4:3 tablets, 5:4): the art is cropped at the sides, so keep its left part (the rat stays clear of
+   the panel) and make the panel a little narrower. */
+@media (max-aspect-ratio: 3/2) and (min-width: 641px) {
+  .menu-art { --keyart-pos: 22% 45% !important; }
+  .menu-shell.variant-title { padding: 0 clamp(24px, 4vw, 64px); }
+  .variant-title .menu-panel { width: min(470px, 46vw); padding: 24px 26px 20px; }
+  .title-main { font-size: clamp(56px, 8vw, 96px); }
+}
 @media (max-width: 640px) {
   .menu-shell.variant-title { padding: 0 12px 14px; align-items: flex-end; }
-  .menu-art { inset: 0; background-position: 41% 16%; }
-  .menu-art::before { background: linear-gradient(0deg, var(--ink) 0%, rgba(11, 14, 20, 0.7) 42%, rgba(11, 14, 20, 0) 70%); }
+  .menu-art { inset: 0; --keyart-pos: 72% 30% !important; }
+  .keyart-view.layout-title.menu-art .keyart-shade { background: linear-gradient(0deg, var(--ink) 0%, rgba(11, 14, 20, 0.7) 42%, rgba(11, 14, 20, 0) 70%); }
   /* Tall phones: the art gets the strip above the panel (about 410 px tall) so the whole rat shows instead of only its head. */
   @media (min-height: 560px) {
-    .menu-art { inset: 0 0 auto 0; height: max(40%, calc(100% - 400px)); background-position: 31% center; }
-    .menu-art::before { background: linear-gradient(0deg, var(--ink) 0%, rgba(11, 14, 20, 0) 22%); }
+    .menu-art { inset: 0 0 auto 0; height: max(40%, calc(100% - 400px)); --keyart-pos: 70% 50% !important; }
+    .keyart-view.layout-title.menu-art .keyart-shade { background: linear-gradient(0deg, var(--ink) 0%, rgba(11, 14, 20, 0) 22%); }
   }
   .menu-panel { padding: 18px 16px 14px; gap: 8px; }
   .variant-title .menu-panel { width: 100%; background: rgba(11, 14, 20, 0.78); }

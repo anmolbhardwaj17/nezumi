@@ -1,5 +1,5 @@
 {
- "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}, {script: 'harness/verify/scripts/x.js', timeout: ms} (page-side async function body that uses window.__nezumi only and returns {ok, reason, log, checkpoints}; it may call await window.__shot(name); the verify report keeps its result under scenarios.<name>.script). Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium). \"dpr\": 2 opens the page at devicePixelRatio 2 (a Retina Mac; default 1). \"budgetMB\": n makes the texture memory measured by perf a FAILURE above n MB (without it, above 256 MB is a warning); perf also runs under --only for scenarios that name it.",
+ "_doc": "Screenshot scenarios run by verify.mjs (quick and all). Each runs on a fresh page load. Steps: {wait: ms}, {call: debugMethod, args: []}, {eval: 'js'}, {waitFor: 'js expr'}, {key: 'Space'}, {hold: 'KeyW', ms}, {input: action, value, ms}, {shot: name}, {script: 'harness/verify/scripts/x.js', timeout: ms} (page-side async function body that uses window.__nezumi only and returns {ok, reason, log, checkpoints}; it may call await window.__shot(name); the verify report keeps its result under scenarios.<name>.script). Add \"perf\": true to measure fps in --all runs, \"allOnly\": true to skip in --quick. Optional \"quality\": \"low|medium|high\" sets the URL quality param for that scenario (default: the game default, medium). \"dpr\": 2 opens the page at devicePixelRatio 2 (a Retina Mac; default 1). \"budgetMB\": n makes the texture memory measured by perf a FAILURE above n MB (without it, above 256 MB is a warning); perf also runs under --only for scenarios that name it. \"showInput\": true shows the debug input box (bottom right: input, move, look) in that scenario; every other scenario hides it and fails if it is on screen (VERIFY.md rubric 12). Step {emulate: {reducedMotion: \"reduce\"}} calls page.emulateMedia.",
  "scenarios": [
   {
    "name": "title",
@@ -9,6 +9,104 @@
     },
     {
      "shot": "title"
+    }
+   ]
+  },
+  {
+   "name": "title_keyart",
+   "_note": "P2-080: full bleed key art (object-fit cover, drift, vignette, grain, no scanlines) at 16:9 1080p, 4:3, 21:9 and 16:10; the drift runs.",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "waitFor": "document.querySelector('.title-screen .keyart-img')?.complete === true",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "getComputedStyle(document.querySelector('.title-screen .keyart-img')).animationName === 'keyart-drift'",
+     "timeout": 3000
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 900
+    },
+    {
+     "shot": "title_keyart_1920x1080"
+    },
+    {
+     "viewport": [
+      1024,
+      768
+     ],
+     "wait": 900
+    },
+    {
+     "shot": "title_keyart_1024x768"
+    },
+    {
+     "viewport": [
+      2560,
+      1080
+     ],
+     "wait": 900
+    },
+    {
+     "shot": "title_keyart_2560x1080"
+    },
+    {
+     "viewport": [
+      1680,
+      1050
+     ],
+     "wait": 900
+    },
+    {
+     "shot": "title_keyart_1680x1050"
+    }
+   ]
+  },
+  {
+   "name": "title_keyart_dpr2",
+   "dpr": 2,
+   "_note": "P2-080: the title on a 2560x1440 Retina screen (devicePixelRatio 2).",
+   "steps": [
+    {
+     "viewport": [
+      2560,
+      1440
+     ]
+    },
+    {
+     "waitFor": "document.querySelector('.title-screen .keyart-img')?.complete === true",
+     "timeout": 10000
+    },
+    {
+     "wait": 900
+    },
+    {
+     "shot": "title_keyart_2560x1440_dpr2"
+    }
+   ]
+  },
+  {
+   "name": "title_reduced_motion",
+   "_note": "P2-080: with prefers-reduced-motion the key art drift and the grain motion are off.",
+   "steps": [
+    {
+     "emulate": {
+      "reducedMotion": "reduce"
+     }
+    },
+    {
+     "waitFor": "getComputedStyle(document.querySelector('.title-screen .keyart-img')).animationName === 'none' && getComputedStyle(document.querySelector('.title-screen .keyart-grain')).animationName === 'none'",
+     "timeout": 3000
+    },
+    {
+     "shot": "title_reduced_motion"
     }
    ]
   },
@@ -2610,6 +2708,55 @@
     {
      "script": "harness/verify/scripts/ui_gamepad.js",
      "timeout": 90000
+    }
+   ]
+  },
+  {
+   "name": "debug_input_overlay",
+   "showInput": true,
+   "_note": "P2-045: the one scenario that opts in to the debug input box; every other shot hides it.",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "key": "Enter"
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().scene === 'test'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "input": "sneak",
+     "value": true
+    },
+    {
+     "input": "move",
+     "value": [
+      0.5,
+      1
+     ]
+    },
+    {
+     "waitFor": "(document.getElementById('debug-input-overlay')?.textContent || '').includes('sneak')",
+     "timeout": 5000
+    },
+    {
+     "shot": "debug_input_overlay"
+    },
+    {
+     "input": "move",
+     "value": [
+      0,
+      0
+     ]
+    },
+    {
+     "input": "sneak",
+     "value": false
     }
    ]
   },

@@ -207,6 +207,8 @@ export async function runStep(ctx, step) {
       return { ok: true };
     } catch (e) { return { ok: false, error: String(e.message || e).split('\n')[0] }; }
   }
+  // `{emulate: {reducedMotion: 'reduce'}}`: page.emulateMedia (reduced motion, color scheme) for accessibility checks.
+  if (step.emulate) { await page.emulateMedia(step.emulate); await page.waitForTimeout(step.wait || 200); return { ok: true }; }
   if (step.click) { await page.mouse.click(step.click[0], step.click[1]); return { ok: true }; }
   if (step.perf) { const r = await debugCall(page, 'perf', [step.perf], step.perf + 30000); if (r.ok) ctx.perf = r.value; return r; }
   if (step.shot) {

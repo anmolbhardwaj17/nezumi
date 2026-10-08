@@ -666,83 +666,113 @@
     },
     "keyart_title": {
       "path": "assets/keyart/keyart_title.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:10:53.060Z"
+      "quality": 94,
+      "bytes": 756842,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:40.779Z"
     },
     "keyart_chapter1": {
       "path": "assets/keyart/keyart_chapter1.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:10:58.321Z"
+      "quality": 94,
+      "bytes": 742060,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:31.824Z"
     },
     "keyart_chapter2": {
       "path": "assets/keyart/keyart_chapter2.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:11:04.891Z"
+      "quality": 94,
+      "bytes": 690462,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:33.533Z"
     },
     "keyart_chapter3": {
       "path": "assets/keyart/keyart_chapter3.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:11:17.337Z"
+      "quality": 94,
+      "bytes": 620066,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:35.266Z"
     },
     "keyart_chapter4": {
       "path": "assets/keyart/keyart_chapter4.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:11:21.795Z"
+      "quality": 94,
+      "bytes": 669560,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:36.612Z"
     },
     "keyart_chapter5": {
       "path": "assets/keyart/keyart_chapter5.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:11:26.460Z"
+      "quality": 94,
+      "bytes": 637874,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:37.565Z"
     },
     "backdrop_city_night": {
       "path": "assets/backdrops/backdrop_city_night.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "backdrop",
-      "ingestedAt": "2026-10-06T17:14:47.987Z"
+      "quality": 94,
+      "bytes": 765464,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:44.445Z"
     },
     "backdrop_city_dawn": {
       "path": "assets/backdrops/backdrop_city_dawn.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "backdrop",
-      "ingestedAt": "2026-10-06T17:14:52.301Z"
+      "quality": 94,
+      "bytes": 668544,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:42.022Z"
     },
     "backdrop_city_day": {
       "path": "assets/backdrops/backdrop_city_day.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "backdrop",
-      "ingestedAt": "2026-10-06T17:14:56.793Z"
+      "quality": 94,
+      "bytes": 765326,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:43.383Z"
     },
     "backdrop_city_storm": {
       "path": "assets/backdrops/backdrop_city_storm.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "backdrop",
-      "ingestedAt": "2026-10-06T17:15:01.904Z"
+      "quality": 94,
+      "bytes": 948724,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:45.620Z"
     },
     "tex_burlap_climb": {
       "path": "assets/textures/tex_burlap_climb.webp",
@@ -1298,19 +1328,25 @@
     },
     "keyart_m19_festival": {
       "path": "assets/keyart/keyart_m19_festival.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:18:27.043Z"
+      "quality": 94,
+      "bytes": 704570,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:38.542Z"
     },
     "keyart_m20_gonzo_rises": {
       "path": "assets/keyart/keyart_m20_gonzo_rises.webp",
-      "w": 1536,
-      "h": 1024,
+      "w": 2560,
+      "h": 1707,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T20:18:33.011Z"
+      "quality": 94,
+      "bytes": 685740,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-08T21:40:39.585Z"
     }
   },
   "audio": {},
