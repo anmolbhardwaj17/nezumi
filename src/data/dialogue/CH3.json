@@ -1,0 +1,870 @@
+{
+  "mission": "CH3",
+  "triggers": {
+    "CH3_intro": "event:ch3_intro",
+    "CH3_outro": "event:ch3_outro",
+    "CH3_den_ginko_1": "event:den_ginko_1",
+    "CH3_den_ginko_2": "event:den_ginko_2",
+    "CH3_den_miso_1": "event:den_miso_shop_1",
+    "CH3_den_miso_2": "event:den_miso_shop_2",
+    "CH3_den_denki": "event:den_denki_1",
+    "CH3_den_tetsu_1": "event:den_tetsu_ch3",
+    "CH3_den_tetsu_2": "event:den_tetsu_ch3_ill",
+    "CH3_den_kobu": "event:den_kobu_ch3"
+  },
+  "dialogues": {
+    "CH3_intro": {
+      "lines": [
+        {
+          "id": "CH3_010",
+          "speaker": "ginko",
+          "text": "The capsule is gone. Karasu knows where. We go see him.",
+          "emotion": "dry",
+          "trigger": "event:ch3_intro",
+          "voice": "vo_CH3_010",
+          "note": "calm"
+        },
+        {
+          "id": "CH3_020",
+          "speaker": "tetsu",
+          "text": "Gonzo is loud. Listen for the quiet ones too.",
+          "emotion": "warm",
+          "trigger": "event:ch3_intro",
+          "voice": "vo_CH3_020",
+          "note": "low, slow, gravelly"
+        }
+      ]
+    },
+    "CH3_outro": {
+      "lines": [
+        {
+          "id": "CH3_030",
+          "speaker": "haru",
+          "text": "He said: \"Tell Tetsu I remember the flood.\"",
+          "emotion": "somber",
+          "trigger": "event:ch3_outro",
+          "voice": "vo_CH3_030",
+          "note": "low, shaken"
+        },
+        {
+          "id": "CH3_040",
+          "speaker": "tetsu",
+          "text": "So. He remembers.",
+          "emotion": "somber",
+          "trigger": "event:ch3_outro",
+          "voice": "vo_CH3_040",
+          "note": "low, slow, heavy"
+        },
+        {
+          "id": "CH3_050",
+          "speaker": "ginko",
+          "text": "Tetsu. Who is he?",
+          "emotion": "dry",
+          "trigger": "event:ch3_outro",
+          "voice": "vo_CH3_050",
+          "note": "quiet"
+        },
+        {
+          "id": "CH3_060",
+          "speaker": "tetsu",
+          "text": "A debt, Ginko. The oldest one I owe.",
+          "emotion": "somber",
+          "trigger": "event:ch3_outro",
+          "voice": "vo_CH3_060",
+          "note": "slow, tired"
+        }
+      ]
+    },
+    "CH3_den_ginko_1": {
+      "lines": [
+        {
+          "id": "CH3_070",
+          "speaker": "ginko",
+          "text": "Fog at dawn. Good for runners, better for cats.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_1",
+          "voice": "vo_CH3_070",
+          "note": "calm"
+        }
+      ]
+    },
+    "CH3_den_ginko_2": {
+      "lines": [
+        {
+          "id": "CH3_080",
+          "speaker": "ginko",
+          "text": "The Dobu-kai are cleverer than they look. Do not trust a quiet street.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_2",
+          "voice": "vo_CH3_080",
+          "note": "low"
+        }
+      ]
+    },
+    "CH3_den_miso_1": {
+      "lines": [
+        {
+          "id": "CH3_090",
+          "speaker": "miso",
+          "text": "Bonito flakes! Come, taste. For once, say thank you.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_shop_1",
+          "voice": "vo_CH3_090",
+          "note": "raspy, teasing"
+        }
+      ]
+    },
+    "CH3_den_miso_2": {
+      "lines": [
+        {
+          "id": "CH3_100",
+          "speaker": "miso",
+          "text": "You smell of shrine and rain. And fear. Eat, then sleep.",
+          "emotion": "scolding",
+          "trigger": "event:den_miso_shop_2",
+          "voice": "vo_CH3_100",
+          "note": "raspy, loving"
+        }
+      ]
+    },
+    "CH3_den_denki": {
+      "lines": [
+        {
+          "id": "CH3_110",
+          "speaker": "denki",
+          "text": "Pepper, firecracker, spring: I have a pocket of wonders!",
+          "emotion": "excited",
+          "trigger": "event:den_denki_1",
+          "voice": "vo_CH3_110",
+          "note": "very fast, high"
+        }
+      ]
+    },
+    "CH3_den_tetsu_1": {
+      "lines": [
+        {
+          "id": "CH3_120",
+          "speaker": "tetsu",
+          "text": "Walk well, Haru. The roofs are higher than the gutters.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_ch3",
+          "voice": "vo_CH3_120",
+          "note": "low, slow, gravelly"
+        }
+      ]
+    },
+    "CH3_den_tetsu_2": {
+      "lines": [
+        {
+          "id": "CH3_130",
+          "speaker": "tetsu",
+          "text": "Do not worry about an old rat. Worry about the road.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_ch3_ill",
+          "voice": "vo_CH3_130",
+          "note": "weak, slow"
+        }
+      ]
+    },
+    "CH3_den_kobu": {
+      "lines": [
+        {
+          "id": "CH3_140",
+          "speaker": "kobu",
+          "text": "Haru, is there really a white cat on the roofs?",
+          "emotion": "scared",
+          "trigger": "event:den_kobu_ch3",
+          "voice": "vo_CH3_140",
+          "note": "small, squeaky"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "CH3_bark_market_worker_suspicious",
+      "speaker": "market_worker",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_market_worker_suspicious",
+      "note": "suspicious; Japanese only; market worker"
+    },
+    {
+      "id": "CH3_bark_market_worker_investigating",
+      "speaker": "market_worker",
+      "text": "Nanika ugoita?",
+      "romaji": "Nanika ugoita?",
+      "meaning": "Did something move?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_market_worker_investigating",
+      "note": "wary; Japanese only; market worker"
+    },
+    {
+      "id": "CH3_bark_market_worker_alert",
+      "speaker": "market_worker",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_market_worker_alert",
+      "note": "shouting; Japanese only; market worker"
+    },
+    {
+      "id": "CH3_bark_market_worker_lost",
+      "speaker": "market_worker",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_market_worker_lost",
+      "note": "puzzled; Japanese only; market worker"
+    },
+    {
+      "id": "CH3_bark_market_worker_back_to_work",
+      "speaker": "market_worker",
+      "text": "Sa, shigoto da.",
+      "romaji": "Sa, shigoto da.",
+      "meaning": "Well, back to work.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_market_worker_back_to_work",
+      "note": "bored; Japanese only; market worker"
+    },
+    {
+      "id": "CH3_bark_priest_suspicious",
+      "speaker": "priest",
+      "text": "Hm? Nan no oto da?",
+      "romaji": "Hm? Nan no oto da?",
+      "meaning": "What is that sound?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_priest_suspicious",
+      "note": "suspicious; Japanese only; priest"
+    },
+    {
+      "id": "CH3_bark_priest_investigating",
+      "speaker": "priest",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_priest_investigating",
+      "note": "wary; Japanese only; priest"
+    },
+    {
+      "id": "CH3_bark_priest_alert",
+      "speaker": "priest",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_priest_alert",
+      "note": "shouting; Japanese only; priest"
+    },
+    {
+      "id": "CH3_bark_priest_lost",
+      "speaker": "priest",
+      "text": "Ki no sei da.",
+      "romaji": "Ki no sei da.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_priest_lost",
+      "note": "puzzled; Japanese only; priest"
+    },
+    {
+      "id": "CH3_bark_priest_back_to_work",
+      "speaker": "priest",
+      "text": "Yare yare.",
+      "romaji": "Yare yare.",
+      "meaning": "Oh dear, oh dear.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_priest_back_to_work",
+      "note": "bored; Japanese only; priest"
+    },
+    {
+      "id": "CH3_bark_attendant_suspicious",
+      "speaker": "attendant",
+      "text": "Nan daro?",
+      "romaji": "Nan daro?",
+      "meaning": "What could that be?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_attendant_suspicious",
+      "note": "suspicious; Japanese only; attendant"
+    },
+    {
+      "id": "CH3_bark_attendant_investigating",
+      "speaker": "attendant",
+      "text": "Dare ka iru no?",
+      "romaji": "Dare ka iru no?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_attendant_investigating",
+      "note": "wary; Japanese only; attendant"
+    },
+    {
+      "id": "CH3_bark_attendant_alert",
+      "speaker": "attendant",
+      "text": "Nezumi! Dete ike!",
+      "romaji": "Nezumi! Dete ike!",
+      "meaning": "A rat! Get out!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_attendant_alert",
+      "note": "shouting; Japanese only; attendant"
+    },
+    {
+      "id": "CH3_bark_attendant_lost",
+      "speaker": "attendant",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_attendant_lost",
+      "note": "puzzled; Japanese only; attendant"
+    },
+    {
+      "id": "CH3_bark_attendant_back_to_work",
+      "speaker": "attendant",
+      "text": "Sate, souji da.",
+      "romaji": "Sate, souji da.",
+      "meaning": "Well, time to clean.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_attendant_back_to_work",
+      "note": "bored; Japanese only; attendant"
+    },
+    {
+      "id": "CH3_bark_bather_suspicious",
+      "speaker": "bather",
+      "text": "Eh? Nani?",
+      "romaji": "Eh? Nani?",
+      "meaning": "Huh? What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_bather_suspicious",
+      "note": "suspicious; Japanese only; bather"
+    },
+    {
+      "id": "CH3_bark_bather_investigating",
+      "speaker": "bather",
+      "text": "Nanika iru?",
+      "romaji": "Nanika iru?",
+      "meaning": "Is something there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_bather_investigating",
+      "note": "wary; Japanese only; bather"
+    },
+    {
+      "id": "CH3_bark_bather_alert",
+      "speaker": "bather",
+      "text": "Kyaa! Nezumi!",
+      "romaji": "Kyaa! Nezumi!",
+      "meaning": "Eek! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_bather_alert",
+      "note": "shouting; Japanese only; bather"
+    },
+    {
+      "id": "CH3_bark_bather_lost",
+      "speaker": "bather",
+      "text": "Ki no sei ka na.",
+      "romaji": "Ki no sei ka na.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_bather_lost",
+      "note": "puzzled; Japanese only; bather"
+    },
+    {
+      "id": "CH3_bark_bather_back_to_work",
+      "speaker": "bather",
+      "text": "Aa, ii yu da.",
+      "romaji": "Aa, ii yu da.",
+      "meaning": "Ahh, a good bath.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_bather_back_to_work",
+      "note": "bored; Japanese only; bather"
+    },
+    {
+      "id": "CH3_bark_technician_suspicious",
+      "speaker": "technician",
+      "text": "Okashii na.",
+      "romaji": "Okashii na.",
+      "meaning": "That is strange.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_technician_suspicious",
+      "note": "suspicious; Japanese only; technician"
+    },
+    {
+      "id": "CH3_bark_technician_investigating",
+      "speaker": "technician",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_technician_investigating",
+      "note": "wary; Japanese only; technician"
+    },
+    {
+      "id": "CH3_bark_technician_alert",
+      "speaker": "technician",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_technician_alert",
+      "note": "shouting; Japanese only; technician"
+    },
+    {
+      "id": "CH3_bark_technician_lost",
+      "speaker": "technician",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_technician_lost",
+      "note": "puzzled; Japanese only; technician"
+    },
+    {
+      "id": "CH3_bark_technician_back_to_work",
+      "speaker": "technician",
+      "text": "Sate, tenken da.",
+      "romaji": "Sate, tenken da.",
+      "meaning": "Well, time to inspect.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_technician_back_to_work",
+      "note": "bored; Japanese only; technician"
+    },
+    {
+      "id": "CH3_bark_officer_foot_suspicious",
+      "speaker": "officer_foot",
+      "text": "Nan da, ima no wa?",
+      "romaji": "Nan da, ima no wa?",
+      "meaning": "What was that just now?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_foot_suspicious",
+      "note": "suspicious; Japanese only; officer foot"
+    },
+    {
+      "id": "CH3_bark_officer_foot_investigating",
+      "speaker": "officer_foot",
+      "text": "Dare ka iru?",
+      "romaji": "Dare ka iru?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_foot_investigating",
+      "note": "wary; Japanese only; officer foot"
+    },
+    {
+      "id": "CH3_bark_officer_foot_alert",
+      "speaker": "officer_foot",
+      "text": "Tomare!",
+      "romaji": "Tomare!",
+      "meaning": "Stop!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_foot_alert",
+      "note": "shouting; Japanese only; officer foot"
+    },
+    {
+      "id": "CH3_bark_officer_foot_lost",
+      "speaker": "officer_foot",
+      "text": "Nigeta ka.",
+      "romaji": "Nigeta ka.",
+      "meaning": "Did he get away?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_foot_lost",
+      "note": "puzzled; Japanese only; officer foot"
+    },
+    {
+      "id": "CH3_bark_officer_foot_back_to_work",
+      "speaker": "officer_foot",
+      "text": "Junkai ni modoru.",
+      "romaji": "Junkai ni modoru.",
+      "meaning": "Back to patrol.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_foot_back_to_work",
+      "note": "bored; Japanese only; officer foot"
+    },
+    {
+      "id": "CH3_bark_pedestrian_suspicious",
+      "speaker": "pedestrian",
+      "text": "Eh? Nani?",
+      "romaji": "Eh? Nani?",
+      "meaning": "Huh? What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_pedestrian_suspicious",
+      "note": "suspicious; Japanese only; pedestrian"
+    },
+    {
+      "id": "CH3_bark_pedestrian_investigating",
+      "speaker": "pedestrian",
+      "text": "Nanika iru?",
+      "romaji": "Nanika iru?",
+      "meaning": "Is something there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_pedestrian_investigating",
+      "note": "wary; Japanese only; pedestrian"
+    },
+    {
+      "id": "CH3_bark_pedestrian_alert",
+      "speaker": "pedestrian",
+      "text": "Wa! Nezumi!",
+      "romaji": "Wa! Nezumi!",
+      "meaning": "Whoa! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_pedestrian_alert",
+      "note": "shouting; Japanese only; pedestrian"
+    },
+    {
+      "id": "CH3_bark_pedestrian_lost",
+      "speaker": "pedestrian",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_pedestrian_lost",
+      "note": "puzzled; Japanese only; pedestrian"
+    },
+    {
+      "id": "CH3_bark_pedestrian_back_to_work",
+      "speaker": "pedestrian",
+      "text": "Sate, kaeru ka.",
+      "romaji": "Sate, kaeru ka.",
+      "meaning": "Well, time to go home.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_pedestrian_back_to_work",
+      "note": "bored; Japanese only; pedestrian"
+    },
+    {
+      "id": "CH3_bark_shrine_helper_suspicious",
+      "speaker": "shrine_helper",
+      "text": "Ima, nanika?",
+      "romaji": "Ima, nanika?",
+      "meaning": "Was that something?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_shrine_helper_suspicious",
+      "note": "suspicious; Japanese only; shrine helper"
+    },
+    {
+      "id": "CH3_bark_shrine_helper_investigating",
+      "speaker": "shrine_helper",
+      "text": "Dare ka iru ka?",
+      "romaji": "Dare ka iru ka?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_shrine_helper_investigating",
+      "note": "wary; Japanese only; shrine helper"
+    },
+    {
+      "id": "CH3_bark_shrine_helper_alert",
+      "speaker": "shrine_helper",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_shrine_helper_alert",
+      "note": "shouting; Japanese only; shrine helper"
+    },
+    {
+      "id": "CH3_bark_shrine_helper_lost",
+      "speaker": "shrine_helper",
+      "text": "Mou inai ka.",
+      "romaji": "Mou inai ka.",
+      "meaning": "Gone already?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_shrine_helper_lost",
+      "note": "puzzled; Japanese only; shrine helper"
+    },
+    {
+      "id": "CH3_bark_shrine_helper_back_to_work",
+      "speaker": "shrine_helper",
+      "text": "Sa, junbi da.",
+      "romaji": "Sa, junbi da.",
+      "meaning": "Well, back to preparations.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_shrine_helper_back_to_work",
+      "note": "bored; Japanese only; shrine helper"
+    },
+    {
+      "id": "CH3_bark_old_cook_suspicious",
+      "speaker": "old_cook",
+      "text": "Nan da? Kono oto wa?",
+      "romaji": "Nan da? Kono oto wa?",
+      "meaning": "What? What is that sound?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_old_cook_suspicious",
+      "note": "suspicious; Japanese only; old cook"
+    },
+    {
+      "id": "CH3_bark_old_cook_investigating",
+      "speaker": "old_cook",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_old_cook_investigating",
+      "note": "wary; Japanese only; old cook"
+    },
+    {
+      "id": "CH3_bark_old_cook_alert",
+      "speaker": "old_cook",
+      "text": "Nezumi da!",
+      "romaji": "Nezumi da!",
+      "meaning": "A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_old_cook_alert",
+      "note": "shouting; Japanese only; old cook"
+    },
+    {
+      "id": "CH3_bark_old_cook_lost",
+      "speaker": "old_cook",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_old_cook_lost",
+      "note": "puzzled; Japanese only; old cook"
+    },
+    {
+      "id": "CH3_bark_old_cook_back_to_work",
+      "speaker": "old_cook",
+      "text": "Kyou mo ame ka.",
+      "romaji": "Kyou mo ame ka.",
+      "meaning": "Rain again today.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_old_cook_back_to_work",
+      "note": "bored; Japanese only; old cook"
+    },
+    {
+      "id": "CH3_bark_dogcatcher_suspicious",
+      "speaker": "dogcatcher",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dogcatcher_suspicious",
+      "note": "suspicious; Japanese only; dogcatcher"
+    },
+    {
+      "id": "CH3_bark_dogcatcher_investigating",
+      "speaker": "dogcatcher",
+      "text": "Doko da? Dete koi.",
+      "romaji": "Doko da? Dete koi.",
+      "meaning": "Where? Come out.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dogcatcher_investigating",
+      "note": "wary; Japanese only; dogcatcher"
+    },
+    {
+      "id": "CH3_bark_dogcatcher_alert",
+      "speaker": "dogcatcher",
+      "text": "Tsukamaeta zo!",
+      "romaji": "Tsukamaeta zo!",
+      "meaning": "Got it!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dogcatcher_alert",
+      "note": "shouting; Japanese only; dogcatcher"
+    },
+    {
+      "id": "CH3_bark_dogcatcher_lost",
+      "speaker": "dogcatcher",
+      "text": "Nigeta ka.",
+      "romaji": "Nigeta ka.",
+      "meaning": "Did it get away?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dogcatcher_lost",
+      "note": "puzzled; Japanese only; dogcatcher"
+    },
+    {
+      "id": "CH3_bark_dogcatcher_back_to_work",
+      "speaker": "dogcatcher",
+      "text": "Sa, tsugi da.",
+      "romaji": "Sa, tsugi da.",
+      "meaning": "Well, on to the next.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dogcatcher_back_to_work",
+      "note": "bored; Japanese only; dogcatcher"
+    },
+    {
+      "id": "CH3_bark_market_cat_suspicious",
+      "speaker": "market_cat",
+      "text": "I smell rat. Fresh rat.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_market_cat_suspicious",
+      "note": "suspicious; market cat speech, suspicious"
+    },
+    {
+      "id": "CH3_bark_market_cat_investigating",
+      "speaker": "market_cat",
+      "text": "Come out, little thief.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_market_cat_investigating",
+      "note": "wary; market cat speech, investigating"
+    },
+    {
+      "id": "CH3_bark_market_cat_alert",
+      "speaker": "market_cat",
+      "text": "Rat! Mine!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_market_cat_alert",
+      "note": "shouting; market cat speech, alert"
+    },
+    {
+      "id": "CH3_bark_market_cat_lost",
+      "speaker": "market_cat",
+      "text": "Hm. Gone. Shame.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_market_cat_lost",
+      "note": "puzzled; market cat speech, lost"
+    },
+    {
+      "id": "CH3_bark_market_cat_back_to_work",
+      "speaker": "market_cat",
+      "text": "Back to my crate.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_market_cat_back_to_work",
+      "note": "bored; market cat speech, back_to_work"
+    },
+    {
+      "id": "CH3_bark_crow_suspicious",
+      "speaker": "crow",
+      "text": "Caw? What crawls there?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_crow_suspicious",
+      "note": "suspicious; crow speech, suspicious"
+    },
+    {
+      "id": "CH3_bark_crow_investigating",
+      "speaker": "crow",
+      "text": "I see you, small one.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_crow_investigating",
+      "note": "wary; crow speech, investigating"
+    },
+    {
+      "id": "CH3_bark_crow_alert",
+      "speaker": "crow",
+      "text": "Rat in the sun! Mine!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_crow_alert",
+      "note": "shouting; crow speech, alert"
+    },
+    {
+      "id": "CH3_bark_crow_lost",
+      "speaker": "crow",
+      "text": "Hm. Gone.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_crow_lost",
+      "note": "puzzled; crow speech, lost"
+    },
+    {
+      "id": "CH3_bark_crow_back_to_work",
+      "speaker": "crow",
+      "text": "Back to the wires.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_crow_back_to_work",
+      "note": "bored; crow speech, back_to_work"
+    },
+    {
+      "id": "CH3_bark_shiro_suspicious",
+      "speaker": "shiro",
+      "text": "I smell the gutter.",
+      "emotion": "cold",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_shiro_suspicious",
+      "note": "soft, cold, whispered, suspicious"
+    },
+    {
+      "id": "CH3_bark_shiro_investigating",
+      "speaker": "shiro",
+      "text": "Come out. I am patient.",
+      "emotion": "cold",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_shiro_investigating",
+      "note": "soft, cold, whispered, investigating"
+    },
+    {
+      "id": "CH3_bark_shiro_alert",
+      "speaker": "shiro",
+      "text": "There you are.",
+      "emotion": "cold",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_shiro_alert",
+      "note": "soft, cold, whispered, alert"
+    },
+    {
+      "id": "CH3_bark_shiro_lost",
+      "speaker": "shiro",
+      "text": "Gone. For now.",
+      "emotion": "cold",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_shiro_lost",
+      "note": "soft, cold, whispered, lost"
+    },
+    {
+      "id": "CH3_bark_shiro_back_to_work",
+      "speaker": "shiro",
+      "text": "I will wait.",
+      "emotion": "cold",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_shiro_back_to_work",
+      "note": "soft, cold, whispered, back_to_work"
+    }
+  ]
+}

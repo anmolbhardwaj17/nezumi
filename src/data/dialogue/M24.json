@@ -1,0 +1,311 @@
+{
+  "mission": "M24",
+  "triggers": {
+    "M24_open": "start",
+    "M24_steal": "beat:2",
+    "M24_cook_turns": "event:cook_turns_away",
+    "M24_basket": "beat:3",
+    "M24_bell": "event:bell_jingle",
+    "M24_follow": "event:kitten_follow",
+    "M24_hide": "beat:4",
+    "M24_cook_near": "event:cook_near",
+    "M24_sleep": "beat:5",
+    "M24_end": "end",
+    "M24_caught": "event:detected",
+    "M24_retry": "event:retry",
+    "M24_idle": "idle:30",
+    "M24_optional": "event:optional_goal",
+    "M24_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M24_open": {
+      "lines": [
+        {
+          "id": "M24_010",
+          "speaker": "tetsu",
+          "text": "Thirty years ago. The rain was kinder then.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M24_010",
+          "note": "old, slow, gravelly, narrating"
+        },
+        {
+          "id": "M24_020",
+          "speaker": "tetsu",
+          "text": "I was young. I thought a heart could be kept secret.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M24_020",
+          "note": "slow, heavy"
+        },
+        {
+          "id": "M24_030",
+          "speaker": "young_tetsu",
+          "text": "Someone is crying. Out by the back door.",
+          "emotion": "curious",
+          "trigger": "start",
+          "voice": "vo_M24_030",
+          "note": "young, warm"
+        },
+        {
+          "id": "M24_040",
+          "speaker": "young_tetsu",
+          "text": "Cook first. Then the little one.",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M24_040",
+          "note": "young, brave"
+        }
+      ]
+    },
+    "M24_steal": {
+      "lines": [
+        {
+          "id": "M24_050",
+          "speaker": "young_tetsu",
+          "text": "One fish cake. The old cook will not miss it. Much.",
+          "emotion": "cheeky",
+          "trigger": "beat:2",
+          "voice": "vo_M24_050",
+          "note": "whisper, grinning"
+        },
+        {
+          "id": "M24_060",
+          "speaker": "tetsu",
+          "text": "Cooks count fish cakes. They also count footsteps.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M24_060",
+          "note": "old, slow, teacherly"
+        }
+      ]
+    },
+    "M24_cook_turns": {
+      "lines": [
+        {
+          "id": "M24_070",
+          "speaker": "young_tetsu",
+          "text": "His back is turned. Now.",
+          "emotion": "whisper",
+          "trigger": "event:cook_turns_away",
+          "voice": "vo_M24_070",
+          "note": "tense"
+        }
+      ]
+    },
+    "M24_basket": {
+      "lines": [
+        {
+          "id": "M24_080",
+          "speaker": "young_tetsu",
+          "text": "Here, little one. Eat. Slowly.",
+          "emotion": "warm",
+          "trigger": "beat:3",
+          "voice": "vo_M24_080",
+          "note": "warm, tender"
+        },
+        {
+          "id": "M24_090",
+          "speaker": "kit_shiro",
+          "text": "Mew.",
+          "emotion": "scared",
+          "trigger": "beat:3",
+          "voice": "vo_M24_090",
+          "note": "kitten mew, hungry, SFX only"
+        }
+      ]
+    },
+    "M24_bell": {
+      "lines": [
+        {
+          "id": "M24_100",
+          "speaker": "young_tetsu",
+          "text": "Shh! Your bell is loud!",
+          "emotion": "alarmed",
+          "trigger": "event:bell_jingle",
+          "voice": "vo_M24_100",
+          "note": "whisper-shout"
+        },
+        {
+          "id": "M24_110",
+          "speaker": "young_tetsu",
+          "text": "Slow steps. Even a bell sleeps if you walk slowly.",
+          "emotion": "warm",
+          "trigger": "event:bell_jingle",
+          "voice": "vo_M24_110",
+          "note": "whisper, gentle"
+        }
+      ]
+    },
+    "M24_follow": {
+      "lines": [
+        {
+          "id": "M24_120",
+          "speaker": "young_tetsu",
+          "text": "Stay behind me. That is it. Good.",
+          "emotion": "warm",
+          "trigger": "event:kitten_follow",
+          "voice": "vo_M24_120",
+          "note": "gentle whisper"
+        }
+      ]
+    },
+    "M24_hide": {
+      "lines": [
+        {
+          "id": "M24_130",
+          "speaker": "young_tetsu",
+          "text": "Behind the rice sack. Quiet, quiet.",
+          "emotion": "whisper",
+          "trigger": "beat:4",
+          "voice": "vo_M24_130",
+          "note": "tense"
+        }
+      ]
+    },
+    "M24_cook_near": {
+      "lines": [
+        {
+          "id": "M24_140",
+          "speaker": "young_tetsu",
+          "text": "He is coming. Do not mew. Please.",
+          "emotion": "tense",
+          "trigger": "event:cook_near",
+          "voice": "vo_M24_140",
+          "note": "tense whisper"
+        }
+      ]
+    },
+    "M24_sleep": {
+      "lines": [
+        {
+          "id": "M24_150",
+          "speaker": "young_tetsu",
+          "text": "Sleep, little one. I have you.",
+          "emotion": "warm",
+          "trigger": "beat:5",
+          "voice": "vo_M24_150",
+          "note": "soft, tender"
+        },
+        {
+          "id": "M24_160",
+          "speaker": "kit_shiro",
+          "text": "Mew...",
+          "emotion": "sleepy",
+          "trigger": "beat:5",
+          "voice": "vo_M24_160",
+          "note": "tiny sleepy mew, SFX only"
+        }
+      ]
+    },
+    "M24_end": {
+      "lines": [
+        {
+          "id": "M24_170",
+          "speaker": "tetsu",
+          "text": "I gave him a small name, like him. A name only we knew.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M24_170",
+          "note": "old, slow, tender"
+        },
+        {
+          "id": "M24_180",
+          "speaker": "tetsu",
+          "text": "I did not know what it would cost.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M24_180",
+          "note": "slow, heavy"
+        }
+      ]
+    },
+    "M24_caught": {
+      "lines": [
+        {
+          "id": "M24_190",
+          "speaker": "young_tetsu",
+          "text": "The cook saw! Hide, hide!",
+          "emotion": "alarmed",
+          "trigger": "event:detected",
+          "voice": "vo_M24_190",
+          "note": "whisper-shout"
+        }
+      ]
+    },
+    "M24_retry": {
+      "lines": [
+        {
+          "id": "M24_200",
+          "speaker": "young_tetsu",
+          "text": "Careful this time. He is counting on us.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M24_200",
+          "note": "low"
+        }
+      ]
+    },
+    "M24_idle": {
+      "lines": [
+        {
+          "id": "M24_210",
+          "speaker": "young_tetsu",
+          "text": "The kitten is waiting. Hurry.",
+          "emotion": "worried",
+          "trigger": "idle:30",
+          "voice": "vo_M24_210",
+          "note": "soft"
+        }
+      ]
+    },
+    "M24_optional": {
+      "lines": [
+        {
+          "id": "M24_220",
+          "speaker": "tetsu",
+          "text": "Keep the kitten unseen. Cooks have sharp eyes.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M24_220",
+          "note": "old, slow"
+        }
+      ]
+    },
+    "M24_optional_done": {
+      "lines": [
+        {
+          "id": "M24_230",
+          "speaker": "tetsu",
+          "text": "The cook never knew. A good secret keeps well.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M24_230",
+          "note": "old, warm, slow"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M24_b01",
+      "speaker": "old_cook",
+      "text": "Kyou mo ame ka.",
+      "romaji": "Kyou mo ame ka.",
+      "meaning": "Rain again today.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_M24_b01",
+      "note": "weary, old, Japanese only"
+    },
+    {
+      "id": "M24_b02",
+      "speaker": "kit_shiro",
+      "text": "Mew! Mew!",
+      "emotion": "scared",
+      "trigger": "event:kitten_hungry",
+      "voice": "vo_M24_b02",
+      "note": "kitten cry, SFX only"
+    }
+  ]
+}

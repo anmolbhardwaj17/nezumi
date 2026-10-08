@@ -1,0 +1,374 @@
+{
+  "mission": "M26",
+  "triggers": {
+    "M26_open": "start",
+    "M26_steam": "beat:1",
+    "M26_tiles": "event:wet_tiles",
+    "M26_feet": "event:bather_feet",
+    "M26_locker": "beat:2",
+    "M26_inside": "event:inside_locker",
+    "M26_gnaw": "beat:3",
+    "M26_tear_warning": "event:gnaw_too_fast",
+    "M26_mori_leaving": "event:mori_leaving",
+    "M26_page": "event:page_taken",
+    "M26_drain": "beat:4",
+    "M26_end": "end",
+    "M26_caught": "event:detected",
+    "M26_retry": "event:retry",
+    "M26_idle": "idle:30",
+    "M26_optional": "event:optional_goal",
+    "M26_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M26_open": {
+      "lines": [
+        {
+          "id": "M26_010",
+          "speaker": "ginko",
+          "text": "Thursday. Mori bathes. His notebook is in locker twelve.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M26_010",
+          "note": "calm"
+        },
+        {
+          "id": "M26_020",
+          "speaker": "haru",
+          "text": "Mori. The one who frowns.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M26_020",
+          "note": "whisper"
+        },
+        {
+          "id": "M26_030",
+          "speaker": "ginko",
+          "text": "He frowns because he suspects. Do not give him a reason.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M26_030",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M26_steam": {
+      "lines": [
+        {
+          "id": "M26_040",
+          "speaker": "ginko",
+          "text": "Steam hides you. Step out of it and everyone sees.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M26_040",
+          "note": "teacherly"
+        },
+        {
+          "id": "M26_050",
+          "speaker": "haru",
+          "text": "Fog I can work with. Just wet.",
+          "emotion": "cheeky",
+          "trigger": "beat:1",
+          "voice": "vo_M26_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M26_tiles": {
+      "lines": [
+        {
+          "id": "M26_060",
+          "speaker": "ginko",
+          "text": "Wet tiles. Slide if you must, but steer away from bathers.",
+          "emotion": "dry",
+          "trigger": "event:wet_tiles",
+          "voice": "vo_M26_060",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M26_feet": {
+      "lines": [
+        {
+          "id": "M26_070",
+          "speaker": "haru",
+          "text": "Feet everywhere. Walk between, never under.",
+          "emotion": "whisper",
+          "trigger": "event:bather_feet",
+          "voice": "vo_M26_070",
+          "note": "tense"
+        }
+      ]
+    },
+    "M26_locker": {
+      "lines": [
+        {
+          "id": "M26_080",
+          "speaker": "ginko",
+          "text": "Locker twelve. The ventilation slit. Rats fit. Notebooks do not.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M26_080",
+          "note": "dry"
+        },
+        {
+          "id": "M26_090",
+          "speaker": "haru",
+          "text": "I am not sure that is a compliment.",
+          "emotion": "amused",
+          "trigger": "beat:2",
+          "voice": "vo_M26_090",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M26_inside": {
+      "lines": [
+        {
+          "id": "M26_100",
+          "speaker": "haru",
+          "text": "Cedar and old coat. Notebook is right here.",
+          "emotion": "whisper",
+          "trigger": "event:inside_locker",
+          "voice": "vo_M26_100",
+          "note": "focused"
+        }
+      ]
+    },
+    "M26_gnaw": {
+      "lines": [
+        {
+          "id": "M26_110",
+          "speaker": "ginko",
+          "text": "Gnaw slowly. Fast gnawing tears paper. Slow keeps it quiet.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M26_110",
+          "note": "teacherly, slow gnaw hint"
+        }
+      ]
+    },
+    "M26_tear_warning": {
+      "lines": [
+        {
+          "id": "M26_120",
+          "speaker": "ginko",
+          "text": "Easy! You are about to tear it.",
+          "emotion": "tense",
+          "trigger": "event:gnaw_too_fast",
+          "voice": "vo_M26_120",
+          "note": "sharp whisper"
+        }
+      ]
+    },
+    "M26_mori_leaving": {
+      "lines": [
+        {
+          "id": "M26_130",
+          "speaker": "ginko",
+          "text": "Mori is getting out of the bath. Hurry, but not fast.",
+          "emotion": "tense",
+          "trigger": "event:mori_leaving",
+          "voice": "vo_M26_130",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M26_page": {
+      "lines": [
+        {
+          "id": "M26_140",
+          "speaker": "haru",
+          "text": "Evidence room, basement, third door... and \"fish for S, Thursday\". Who is S?",
+          "emotion": "puzzled",
+          "trigger": "event:page_taken",
+          "voice": "vo_M26_140",
+          "note": "whisper, reading"
+        },
+        {
+          "id": "M26_150",
+          "speaker": "ginko",
+          "text": "Maybe a fishmonger. Keep it. Now run.",
+          "emotion": "dry",
+          "trigger": "event:page_taken",
+          "voice": "vo_M26_150",
+          "note": "calm"
+        }
+      ]
+    },
+    "M26_drain": {
+      "lines": [
+        {
+          "id": "M26_160",
+          "speaker": "ginko",
+          "text": "The drain channel. Go before the attendant checks the lockers.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M26_160",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M26_end": {
+      "lines": [
+        {
+          "id": "M26_170",
+          "speaker": "haru",
+          "text": "Page in teeth. Drain under my tail.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M26_170",
+          "note": "light, breathless"
+        },
+        {
+          "id": "M26_180",
+          "speaker": "ginko",
+          "text": "Mori keeps notes on an evidence room. We may rob it.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M26_180",
+          "note": "dry, interested"
+        },
+        {
+          "id": "M26_190",
+          "speaker": "haru",
+          "text": "Rob the police? I love it.",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M26_190",
+          "note": "delighted"
+        }
+      ]
+    },
+    "M26_caught": {
+      "lines": [
+        {
+          "id": "M26_200",
+          "speaker": "ginko",
+          "text": "Seen. Back into the steam. Now.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M26_200",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M26_retry": {
+      "lines": [
+        {
+          "id": "M26_210",
+          "speaker": "haru",
+          "text": "Steam is my friend. Steam is my friend.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M26_210",
+          "note": "low"
+        }
+      ]
+    },
+    "M26_idle": {
+      "lines": [
+        {
+          "id": "M26_220",
+          "speaker": "ginko",
+          "text": "Water cools. So does the trail. Move.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M26_220",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M26_optional": {
+      "lines": [
+        {
+          "id": "M26_230",
+          "speaker": "ginko",
+          "text": "Bonus: take the page whole. No tears.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M26_230",
+          "note": "dry"
+        }
+      ]
+    },
+    "M26_optional_done": {
+      "lines": [
+        {
+          "id": "M26_240",
+          "speaker": "ginko",
+          "text": "Not one tear. Mori will never know.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M26_240",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M26_b01",
+      "speaker": "mori",
+      "text": "Aa... ii yu da na.",
+      "romaji": "Aa... ii yu da na.",
+      "meaning": "Ahh... a good bath.",
+      "emotion": "calm",
+      "trigger": "idle:30",
+      "voice": "vo_M26_b01",
+      "note": "relaxed, low, Japanese only"
+    },
+    {
+      "id": "M26_b02",
+      "speaker": "mori",
+      "text": "Sate, agaru ka.",
+      "romaji": "Sate, agaru ka.",
+      "meaning": "Well, time to get out.",
+      "emotion": "calm",
+      "trigger": "event:mori_leaving",
+      "voice": "vo_M26_b02",
+      "note": "low, Japanese only"
+    },
+    {
+      "id": "M26_b03",
+      "speaker": "mori",
+      "text": "Hm.",
+      "emotion": "suspicious",
+      "trigger": "event:mori_hears",
+      "voice": "vo_bark_mori_hm",
+      "note": "low, thoughtful"
+    },
+    {
+      "id": "M26_b04",
+      "speaker": "attendant",
+      "text": "Irasshaimase.",
+      "romaji": "Irasshaimase.",
+      "meaning": "Welcome.",
+      "emotion": "bored",
+      "trigger": "idle:25",
+      "voice": "vo_bark_clerk_irasshaimase",
+      "note": "flat, automatic, Japanese only"
+    },
+    {
+      "id": "M26_b05",
+      "speaker": "bather",
+      "text": "Aa, ii kimochi.",
+      "romaji": "Aa, ii kimochi.",
+      "meaning": "Ahh, that feels good.",
+      "emotion": "happy",
+      "trigger": "idle:20",
+      "voice": "vo_M26_b05",
+      "note": "relaxed, Japanese only"
+    },
+    {
+      "id": "M26_b06",
+      "speaker": "bather",
+      "text": "Atsui na!",
+      "romaji": "Atsui na!",
+      "meaning": "It is hot!",
+      "emotion": "surprised",
+      "trigger": "event:bather_hot",
+      "voice": "vo_M26_b06",
+      "note": "surprised, Japanese only"
+    }
+  ]
+}

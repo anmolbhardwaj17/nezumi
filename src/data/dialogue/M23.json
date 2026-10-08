@@ -1,0 +1,464 @@
+{
+  "mission": "M23",
+  "triggers": {
+    "M23_open": "start",
+    "M23_denki": "beat:1",
+    "M23_gravel": "event:gravel_loud",
+    "M23_gravel_hint": "beat:2",
+    "M23_priest": "event:priest_near",
+    "M23_table": "beat:3",
+    "M23_got_capsule": "event:capsule_recovered",
+    "M23_shiro_appear": "event:shiro_appears",
+    "M23_hunt": "beat:4",
+    "M23_predict": "event:shiro_predicts",
+    "M23_tunnel": "event:torii_tunnel",
+    "M23_pellet": "event:pellet_ready",
+    "M23_pellet_hit": "event:pellet_hit",
+    "M23_eaves": "beat:5",
+    "M23_end": "end",
+    "M23_caught": "event:detected",
+    "M23_retry": "event:retry",
+    "M23_idle": "idle:30",
+    "M23_optional": "event:optional_goal",
+    "M23_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M23_open": {
+      "lines": [
+        {
+          "id": "M23_010",
+          "speaker": "ginko",
+          "text": "The Dobu-kai drop is the shrine offering table. Night. Fog.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M23_010",
+          "note": "calm"
+        },
+        {
+          "id": "M23_020",
+          "speaker": "haru",
+          "text": "Gods and gravel. Wonderful.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M23_020",
+          "note": "whisper, wry"
+        },
+        {
+          "id": "M23_030",
+          "speaker": "ginko",
+          "text": "And a priest on watch. Be quiet.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M23_030",
+          "note": "low"
+        }
+      ]
+    },
+    "M23_denki": {
+      "lines": [
+        {
+          "id": "M23_040",
+          "speaker": "denki",
+          "text": "Haru! Radio check! The crackle is me! Hello!",
+          "emotion": "excited",
+          "trigger": "beat:1",
+          "voice": "vo_M23_040",
+          "note": "very fast, high"
+        },
+        {
+          "id": "M23_050",
+          "speaker": "denki",
+          "text": "Take this pepper pellet. Pepper, wax, one hundred percent sneeze!",
+          "emotion": "excited",
+          "trigger": "beat:1",
+          "voice": "vo_M23_050",
+          "note": "fast, proud"
+        },
+        {
+          "id": "M23_060",
+          "speaker": "ginko",
+          "text": "Denki. Breathe.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M23_060",
+          "note": "deadpan"
+        },
+        {
+          "id": "M23_070",
+          "speaker": "denki",
+          "text": "Breathing! Just in case! Good luck!",
+          "emotion": "nervous",
+          "trigger": "beat:1",
+          "voice": "vo_M23_070",
+          "note": "fast, squeaky"
+        }
+      ]
+    },
+    "M23_gravel": {
+      "lines": [
+        {
+          "id": "M23_080",
+          "speaker": "haru",
+          "text": "Gravel! Too loud. Back onto stone.",
+          "emotion": "whisper",
+          "trigger": "event:gravel_loud",
+          "voice": "vo_M23_080",
+          "note": "tense whisper"
+        }
+      ]
+    },
+    "M23_gravel_hint": {
+      "lines": [
+        {
+          "id": "M23_090",
+          "speaker": "ginko",
+          "text": "Gravel shouts. Walk the stone paths and the torii bases.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M23_090",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M23_priest": {
+      "lines": [
+        {
+          "id": "M23_100",
+          "speaker": "haru",
+          "text": "The priest's lantern. Freeze behind the stone fox.",
+          "emotion": "whisper",
+          "trigger": "event:priest_near",
+          "voice": "vo_M23_100",
+          "note": "tense"
+        }
+      ]
+    },
+    "M23_table": {
+      "lines": [
+        {
+          "id": "M23_110",
+          "speaker": "haru",
+          "text": "There it is. On the offering table.",
+          "emotion": "whisper",
+          "trigger": "beat:3",
+          "voice": "vo_M23_110",
+          "note": "focused"
+        }
+      ]
+    },
+    "M23_got_capsule": {
+      "lines": [
+        {
+          "id": "M23_120",
+          "speaker": "haru",
+          "text": "Got you. Welcome home, little capsule.",
+          "emotion": "happy",
+          "trigger": "event:capsule_recovered",
+          "voice": "vo_M23_120",
+          "note": "relieved"
+        }
+      ]
+    },
+    "M23_shiro_appear": {
+      "lines": [
+        {
+          "id": "M23_130",
+          "speaker": "haru",
+          "text": "Something moved on the fox statue... without a sound.",
+          "emotion": "whisper",
+          "trigger": "event:shiro_appears",
+          "voice": "vo_M23_130",
+          "note": "scared whisper"
+        },
+        {
+          "id": "M23_140",
+          "speaker": "shiro",
+          "text": "Little rat. You carry the smell of the gutter.",
+          "emotion": "cold",
+          "trigger": "event:shiro_appears",
+          "voice": "vo_M23_140",
+          "note": "soft, cold, almost whispering"
+        },
+        {
+          "id": "M23_150",
+          "speaker": "shiro",
+          "text": "And of him. Run, if you like. I enjoy that part.",
+          "emotion": "cold",
+          "trigger": "event:shiro_appears",
+          "voice": "vo_M23_150",
+          "note": "whispered, unhurried menace"
+        },
+        {
+          "id": "M23_160",
+          "speaker": "haru",
+          "text": "Ginko! There is a cat! A white cat!",
+          "emotion": "panicked",
+          "trigger": "event:shiro_appears",
+          "voice": "vo_M23_160",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M23_hunt": {
+      "lines": [
+        {
+          "id": "M23_170",
+          "speaker": "ginko",
+          "text": "Stay calm. Do not run in straight lines. He reads them.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M23_170",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M23_predict": {
+      "lines": [
+        {
+          "id": "M23_180",
+          "speaker": "ginko",
+          "text": "He cuts you off before you turn. Double back.",
+          "emotion": "tense",
+          "trigger": "event:shiro_predicts",
+          "voice": "vo_M23_180",
+          "note": "urgent"
+        },
+        {
+          "id": "M23_190",
+          "speaker": "haru",
+          "text": "He knew where I was going!",
+          "emotion": "scared",
+          "trigger": "event:shiro_predicts",
+          "voice": "vo_M23_190",
+          "note": "alarmed"
+        }
+      ]
+    },
+    "M23_tunnel": {
+      "lines": [
+        {
+          "id": "M23_200",
+          "speaker": "ginko",
+          "text": "Torii tunnel. Tight for a cat. Go through.",
+          "emotion": "tense",
+          "trigger": "event:torii_tunnel",
+          "voice": "vo_M23_200",
+          "note": "urgent"
+        },
+        {
+          "id": "M23_210",
+          "speaker": "shiro",
+          "text": "Clever. Small and clever.",
+          "emotion": "cold",
+          "trigger": "event:torii_tunnel",
+          "voice": "vo_M23_210",
+          "note": "soft"
+        }
+      ]
+    },
+    "M23_pellet": {
+      "lines": [
+        {
+          "id": "M23_220",
+          "speaker": "ginko",
+          "text": "Now. Throw the pellet at his face.",
+          "emotion": "tense",
+          "trigger": "event:pellet_ready",
+          "voice": "vo_M23_220",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M23_pellet_hit": {
+      "lines": [
+        {
+          "id": "M23_230",
+          "speaker": "haru",
+          "text": "Eat pepper!",
+          "emotion": "cocky",
+          "trigger": "event:pellet_hit",
+          "voice": "vo_M23_230",
+          "note": "breathless"
+        },
+        {
+          "id": "M23_240",
+          "speaker": "shiro",
+          "text": "Pepper. Someone has been teaching you tricks.",
+          "emotion": "cold",
+          "trigger": "event:pellet_hit",
+          "voice": "vo_M23_240",
+          "note": "soft, slow, a cold sneeze under it"
+        }
+      ]
+    },
+    "M23_eaves": {
+      "lines": [
+        {
+          "id": "M23_250",
+          "speaker": "ginko",
+          "text": "Up the eaves. Kick off the wall and keep climbing.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M23_250",
+          "note": "urgent, wall kick hint"
+        },
+        {
+          "id": "M23_260",
+          "speaker": "haru",
+          "text": "Climbing! Climbing!",
+          "emotion": "panicked",
+          "trigger": "beat:5",
+          "voice": "vo_M23_260",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M23_end": {
+      "lines": [
+        {
+          "id": "M23_270",
+          "speaker": "haru",
+          "text": "He knew where I was going before I did.",
+          "emotion": "scared",
+          "trigger": "end",
+          "voice": "vo_M23_270",
+          "note": "shaken"
+        },
+        {
+          "id": "M23_280",
+          "speaker": "ginko",
+          "text": "Then we learn his habits. Come home.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M23_280",
+          "note": "quiet, serious"
+        },
+        {
+          "id": "M23_290",
+          "speaker": "denki",
+          "text": "Was the pellet good? Tell me it was good!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M23_290",
+          "note": "fast, hopeful"
+        }
+      ]
+    },
+    "M23_caught": {
+      "lines": [
+        {
+          "id": "M23_300",
+          "speaker": "ginko",
+          "text": "Break his line of sight. Under the torii. Now.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M23_300",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M23_retry": {
+      "lines": [
+        {
+          "id": "M23_310",
+          "speaker": "haru",
+          "text": "Quiet paws. Quiet paws.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M23_310",
+          "note": "low, determined"
+        }
+      ]
+    },
+    "M23_idle": {
+      "lines": [
+        {
+          "id": "M23_320",
+          "speaker": "ginko",
+          "text": "He is patient. You should not be.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M23_320",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M23_optional": {
+      "lines": [
+        {
+          "id": "M23_330",
+          "speaker": "ginko",
+          "text": "Bonus: escape without using the pellet.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M23_330",
+          "note": "dry"
+        }
+      ]
+    },
+    "M23_optional_done": {
+      "lines": [
+        {
+          "id": "M23_340",
+          "speaker": "denki",
+          "text": "No pellet used? Then I made a gift for nothing. Wonderful!",
+          "emotion": "sheepish",
+          "trigger": "event:optional_done",
+          "voice": "vo_M23_340",
+          "note": "fast, rueful"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M23_b01",
+      "speaker": "priest",
+      "text": "Hm? Nan no oto da?",
+      "romaji": "Nan no oto da?",
+      "meaning": "What is that sound?",
+      "emotion": "suspicious",
+      "trigger": "event:priest_notice",
+      "voice": "vo_M23_b01",
+      "note": "calm, old, Japanese only"
+    },
+    {
+      "id": "M23_b02",
+      "speaker": "priest",
+      "text": "Heiwa da na.",
+      "romaji": "Heiwa da na.",
+      "meaning": "Peaceful.",
+      "emotion": "calm",
+      "trigger": "idle:30",
+      "voice": "vo_M23_b02",
+      "note": "calm, content, Japanese only"
+    },
+    {
+      "id": "M23_b03",
+      "speaker": "shiro",
+      "text": "I can wait. I am very good at waiting.",
+      "emotion": "cold",
+      "trigger": "idle:40",
+      "voice": "vo_M23_b03",
+      "note": "soft, whispered"
+    },
+    {
+      "id": "M23_b04",
+      "speaker": "shiro",
+      "text": "Mm. Not there.",
+      "emotion": "cold",
+      "trigger": "event:shiro_lost_you",
+      "voice": "vo_M23_b04",
+      "note": "soft, thoughtful"
+    },
+    {
+      "id": "M23_b05",
+      "speaker": "shiro",
+      "text": "There.",
+      "emotion": "cold",
+      "trigger": "event:shiro_pounce",
+      "voice": "vo_M23_b05",
+      "note": "soft, sudden"
+    }
+  ]
+}

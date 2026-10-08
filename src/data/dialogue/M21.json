@@ -1,0 +1,389 @@
+{
+  "mission": "M21",
+  "triggers": {
+    "M21_open": "start",
+    "M21_forklifts": "beat:1",
+    "M21_forklift_beep": "event:forklift_beep",
+    "M21_slippery": "beat:2",
+    "M21_slip_hint": "event:slid_into_worker",
+    "M21_ice": "event:ice_crates",
+    "M21_high_crates": "event:high_crates",
+    "M21_cats": "beat:3",
+    "M21_cat_near": "event:cat_near",
+    "M21_scrap_thrown": "event:scrap_thrown",
+    "M21_cat_distracted": "event:cat_distracted",
+    "M21_bonito": "beat:4",
+    "M21_stairs": "beat:5",
+    "M21_end": "end",
+    "M21_caught": "event:detected",
+    "M21_retry": "event:retry",
+    "M21_idle": "idle:30",
+    "M21_optional": "event:optional_goal",
+    "M21_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M21_open": {
+      "lines": [
+        {
+          "id": "M21_010",
+          "speaker": "ginko",
+          "text": "Karasu wants to meet. Fish market roof. Dawn.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M21_010",
+          "note": "calm"
+        },
+        {
+          "id": "M21_020",
+          "speaker": "haru",
+          "text": "A crow who sells secrets. What could go wrong?",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M21_020",
+          "note": "light, cheeky"
+        },
+        {
+          "id": "M21_030",
+          "speaker": "ginko",
+          "text": "Forklifts. Wet floors. Cats. Pick one.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M21_030",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M21_forklifts": {
+      "lines": [
+        {
+          "id": "M21_040",
+          "speaker": "ginko",
+          "text": "Forklifts beep before they turn. Listen, then cross behind them.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M21_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M21_forklift_beep": {
+      "lines": [
+        {
+          "id": "M21_050",
+          "speaker": "haru",
+          "text": "Beep, beep... that one is turning. Wait for it.",
+          "emotion": "whisper",
+          "trigger": "event:forklift_beep",
+          "voice": "vo_M21_050",
+          "note": "low, focused"
+        }
+      ]
+    },
+    "M21_slippery": {
+      "lines": [
+        {
+          "id": "M21_060",
+          "speaker": "haru",
+          "text": "Whoa! The floor is wet!",
+          "emotion": "alarmed",
+          "trigger": "beat:2",
+          "voice": "vo_M21_060",
+          "note": "shout-whisper, sliding"
+        },
+        {
+          "id": "M21_070",
+          "speaker": "ginko",
+          "text": "Fish water. Walk slow, or slide on purpose and steer.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M21_070",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M21_slip_hint": {
+      "lines": [
+        {
+          "id": "M21_080",
+          "speaker": "ginko",
+          "text": "Sliding is fast, not smart. Slow down near boots.",
+          "emotion": "dry",
+          "trigger": "event:slid_into_worker",
+          "voice": "vo_M21_080",
+          "note": "dry"
+        }
+      ]
+    },
+    "M21_ice": {
+      "lines": [
+        {
+          "id": "M21_090",
+          "speaker": "haru",
+          "text": "Ice crates. Cold paws. Keep moving.",
+          "emotion": "whisper",
+          "trigger": "event:ice_crates",
+          "voice": "vo_M21_090",
+          "note": "shivering whisper"
+        }
+      ]
+    },
+    "M21_high_crates": {
+      "lines": [
+        {
+          "id": "M21_100",
+          "speaker": "ginko",
+          "text": "Stack too high? Jump, then jump again in the air.",
+          "emotion": "dry",
+          "trigger": "event:high_crates",
+          "voice": "vo_M21_100",
+          "note": "teacherly, double jump"
+        }
+      ]
+    },
+    "M21_cats": {
+      "lines": [
+        {
+          "id": "M21_110",
+          "speaker": "ginko",
+          "text": "Market cats. They smell rats from ten stalls away.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M21_110",
+          "note": "low"
+        },
+        {
+          "id": "M21_120",
+          "speaker": "ginko",
+          "text": "Throw a fish scrap. Cats follow fish before they follow sense.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M21_120",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M21_cat_near": {
+      "lines": [
+        {
+          "id": "M21_130",
+          "speaker": "haru",
+          "text": "Cat on the crates. Fish scrap, here goes.",
+          "emotion": "whisper",
+          "trigger": "event:cat_near",
+          "voice": "vo_M21_130",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M21_scrap_thrown": {
+      "lines": [
+        {
+          "id": "M21_140",
+          "speaker": "haru",
+          "text": "Breakfast is served.",
+          "emotion": "cheeky",
+          "trigger": "event:scrap_thrown",
+          "voice": "vo_M21_140",
+          "note": "smug whisper"
+        }
+      ]
+    },
+    "M21_cat_distracted": {
+      "lines": [
+        {
+          "id": "M21_150",
+          "speaker": "ginko",
+          "text": "See? Cats are simple. Go.",
+          "emotion": "dry",
+          "trigger": "event:cat_distracted",
+          "voice": "vo_M21_150",
+          "note": "rare half smile"
+        }
+      ]
+    },
+    "M21_bonito": {
+      "lines": [
+        {
+          "id": "M21_160",
+          "speaker": "haru",
+          "text": "Bonito flakes! Obaa Miso will cry.",
+          "emotion": "delighted",
+          "trigger": "beat:4",
+          "voice": "vo_M21_160",
+          "note": "happy whisper"
+        },
+        {
+          "id": "M21_170",
+          "speaker": "ginko",
+          "text": "Take them. She has asked for a month.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M21_170",
+          "note": "dry"
+        }
+      ]
+    },
+    "M21_stairs": {
+      "lines": [
+        {
+          "id": "M21_180",
+          "speaker": "haru",
+          "text": "Office stairs. Almost at the roof.",
+          "emotion": "whisper",
+          "trigger": "beat:5",
+          "voice": "vo_M21_180",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M21_end": {
+      "lines": [
+        {
+          "id": "M21_190",
+          "speaker": "karasu",
+          "text": "Ah. The little runner. Mind the gull droppings.",
+          "emotion": "amused",
+          "trigger": "end",
+          "voice": "vo_M21_190",
+          "note": "slow, theatrical, croaky"
+        },
+        {
+          "id": "M21_200",
+          "speaker": "haru",
+          "text": "Forklifts, ice and cats. You are welcome.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M21_200",
+          "note": "cocky, breathless"
+        },
+        {
+          "id": "M21_210",
+          "speaker": "karasu",
+          "text": "Good. Sit. We shall speak of shiny things.",
+          "emotion": "amused",
+          "trigger": "end",
+          "voice": "vo_M21_210",
+          "note": "sly, slow"
+        }
+      ]
+    },
+    "M21_caught": {
+      "lines": [
+        {
+          "id": "M21_220",
+          "speaker": "ginko",
+          "text": "Seen. Break line of sight, then hide behind crates.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M21_220",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M21_retry": {
+      "lines": [
+        {
+          "id": "M21_230",
+          "speaker": "haru",
+          "text": "Fish, forklifts, cats. Again.",
+          "emotion": "cocky",
+          "trigger": "event:retry",
+          "voice": "vo_M21_230",
+          "note": "light"
+        }
+      ]
+    },
+    "M21_idle": {
+      "lines": [
+        {
+          "id": "M21_240",
+          "speaker": "ginko",
+          "text": "The tide does not wait. Neither does a crow.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M21_240",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M21_optional": {
+      "lines": [
+        {
+          "id": "M21_250",
+          "speaker": "ginko",
+          "text": "Bonus: no cat sees you. Hard. Maybe impossible.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M21_250",
+          "note": "dry"
+        }
+      ]
+    },
+    "M21_optional_done": {
+      "lines": [
+        {
+          "id": "M21_260",
+          "speaker": "ginko",
+          "text": "Not one cat saw you. I am quietly impressed.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M21_260",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M21_b01",
+      "speaker": "market_worker",
+      "text": "Sakana wa ikaga?",
+      "romaji": "Sakana wa ikaga?",
+      "meaning": "How about some fish?",
+      "emotion": "cheerful",
+      "trigger": "idle:25",
+      "voice": "vo_M21_b01",
+      "note": "loud, friendly, Japanese only"
+    },
+    {
+      "id": "M21_b02",
+      "speaker": "market_worker",
+      "text": "Abunai!",
+      "romaji": "Abunai!",
+      "meaning": "Watch out!",
+      "emotion": "alarmed",
+      "trigger": "event:forklift_near",
+      "voice": "vo_M21_b02",
+      "note": "shouting, Japanese only"
+    },
+    {
+      "id": "M21_b03",
+      "speaker": "market_worker",
+      "text": "Ohayou!",
+      "romaji": "Ohayou!",
+      "meaning": "Good morning!",
+      "emotion": "cheerful",
+      "trigger": "idle:50",
+      "voice": "vo_M21_b03",
+      "note": "cheerful, Japanese only"
+    },
+    {
+      "id": "M21_b04",
+      "speaker": "market_cat",
+      "text": "Mmm. Fish.",
+      "emotion": "happy",
+      "trigger": "event:cat_distracted",
+      "voice": "vo_M21_b04",
+      "note": "purring, content"
+    },
+    {
+      "id": "M21_b05",
+      "speaker": "karasu",
+      "text": "Kaa... the sun is late today.",
+      "emotion": "amused",
+      "trigger": "idle:40",
+      "voice": "vo_M21_b05",
+      "note": "slow, croaky"
+    }
+  ]
+}

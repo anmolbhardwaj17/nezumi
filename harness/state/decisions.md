@@ -428,3 +428,10 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Verifier on opus (Anmol)
 - Decision: the verifier now runs on opus with effort high. The builder, planner and art reviewer were already on Opus 5.5; content-writer and art-director stay on sonnet. Still never fable.
 - Why: the verifier makes the visual calls (rat or mouse, ear shape, night lighting), where Opus judges better. Its wall time is mostly the verify runs themselves, so the extra time per check is small; usage per check is higher, which Max 20x covers.
+
+## 2026-10-09 Chapter 3 dialogue (content-writer, run-ahead)
+- Flashbacks (M24, M28) are narrated by old Tetsu as short voice-over around young Tetsu's lines. The kitten is never named in M24 or M28; Tetsu says "Shiro" aloud first in M25 (as the brief requires).
+- Haru learns the cat's name "Shiro" from Tetsu (M25) and hears Mori say it (M27). Karasu only says "the white cat" in M22 and hints at the Dobu-kai partnership in M30.
+- M26 notebook page includes "fish for S, Thursday" as a quiet foreshadow of M27.
+- Archetype ai barks live in CH3.json (market_worker, market_cat, crow, priest, shrine_helper, attendant, bather, technician, officer_foot, pedestrian, old_cook, dogcatcher, shiro). Mission files only carry event and idle barks; Mori ai barks reuse existing vo_bark_mori_* ids.
+- Failure in M28 (no stealth) uses event:failed instead of event:detected.

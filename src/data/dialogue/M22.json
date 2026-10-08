@@ -1,0 +1,415 @@
+{
+  "mission": "M22",
+  "triggers": {
+    "M22_open": "start",
+    "M22_crows": "beat:1",
+    "M22_shadow": "event:crow_shadow",
+    "M22_dodged": "event:crow_dodged",
+    "M22_shade": "event:daylight_exposed",
+    "M22_wind": "beat:2",
+    "M22_wall_kick": "event:tall_wall",
+    "M22_balance": "event:balance_pipe",
+    "M22_swing": "event:laundry_line",
+    "M22_spoon": "event:spoon_launcher",
+    "M22_cap": "event:shiny_cap",
+    "M22_ring": "event:shiny_ring",
+    "M22_ball": "event:shiny_ball",
+    "M22_all_three": "event:three_shinies",
+    "M22_reveal": "end",
+    "M22_caught": "event:detected",
+    "M22_retry": "event:retry",
+    "M22_idle": "idle:30",
+    "M22_optional": "event:optional_goal",
+    "M22_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M22_open": {
+      "lines": [
+        {
+          "id": "M22_010",
+          "speaker": "ginko",
+          "text": "Karasu names his price: three shiny things. Rooftops. Daylight.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M22_010",
+          "note": "calm"
+        },
+        {
+          "id": "M22_020",
+          "speaker": "haru",
+          "text": "Daylight? I am a sewer rat.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M22_020",
+          "note": "small laugh"
+        },
+        {
+          "id": "M22_030",
+          "speaker": "ginko",
+          "text": "Then stay in the shade.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M22_030",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M22_crows": {
+      "lines": [
+        {
+          "id": "M22_040",
+          "speaker": "ginko",
+          "text": "Crows dive in the open. Watch the shadow on the tiles.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M22_040",
+          "note": "low"
+        },
+        {
+          "id": "M22_050",
+          "speaker": "ginko",
+          "text": "When it grows, step aside. Do not guess. Wait.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M22_050",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M22_shadow": {
+      "lines": [
+        {
+          "id": "M22_060",
+          "speaker": "haru",
+          "text": "The shadow is growing... now!",
+          "emotion": "whisper",
+          "trigger": "event:crow_shadow",
+          "voice": "vo_M22_060",
+          "note": "tense whisper"
+        }
+      ]
+    },
+    "M22_dodged": {
+      "lines": [
+        {
+          "id": "M22_070",
+          "speaker": "haru",
+          "text": "Missed me, feathers!",
+          "emotion": "cheeky",
+          "trigger": "event:crow_dodged",
+          "voice": "vo_M22_070",
+          "note": "cocky, breathless"
+        }
+      ]
+    },
+    "M22_shade": {
+      "lines": [
+        {
+          "id": "M22_080",
+          "speaker": "ginko",
+          "text": "Open sun is open eyes. Hug the shade.",
+          "emotion": "dry",
+          "trigger": "event:daylight_exposed",
+          "voice": "vo_M22_080",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M22_wind": {
+      "lines": [
+        {
+          "id": "M22_090",
+          "speaker": "haru",
+          "text": "The wind is trying to throw me off!",
+          "emotion": "scared",
+          "trigger": "beat:2",
+          "voice": "vo_M22_090",
+          "note": "alarmed"
+        },
+        {
+          "id": "M22_100",
+          "speaker": "ginko",
+          "text": "Gusts come in waves. Jump between them, not into them.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M22_100",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M22_wall_kick": {
+      "lines": [
+        {
+          "id": "M22_110",
+          "speaker": "ginko",
+          "text": "Wall too tall? Hit it, kick off, then jump again.",
+          "emotion": "dry",
+          "trigger": "event:tall_wall",
+          "voice": "vo_M22_110",
+          "note": "wall kick hint, teacherly"
+        }
+      ]
+    },
+    "M22_balance": {
+      "lines": [
+        {
+          "id": "M22_120",
+          "speaker": "haru",
+          "text": "A pipe. I am walking a pipe. Do not look down.",
+          "emotion": "nervous",
+          "trigger": "event:balance_pipe",
+          "voice": "vo_M22_120",
+          "note": "whisper"
+        },
+        {
+          "id": "M22_130",
+          "speaker": "ginko",
+          "text": "Walk slow. Rats have excellent balance. Use it.",
+          "emotion": "dry",
+          "trigger": "event:balance_pipe",
+          "voice": "vo_M22_130",
+          "note": "calm"
+        }
+      ]
+    },
+    "M22_swing": {
+      "lines": [
+        {
+          "id": "M22_140",
+          "speaker": "haru",
+          "text": "A laundry line! Hold on!",
+          "emotion": "excited",
+          "trigger": "event:laundry_line",
+          "voice": "vo_M22_140",
+          "note": "happy, fast"
+        },
+        {
+          "id": "M22_150",
+          "speaker": "ginko",
+          "text": "Grab it, swing, and let go at the top.",
+          "emotion": "dry",
+          "trigger": "event:laundry_line",
+          "voice": "vo_M22_150",
+          "note": "teacherly, swing hint"
+        }
+      ]
+    },
+    "M22_spoon": {
+      "lines": [
+        {
+          "id": "M22_160",
+          "speaker": "haru",
+          "text": "Denki left a spoon! Stand on the handle...",
+          "emotion": "delighted",
+          "trigger": "event:spoon_launcher",
+          "voice": "vo_M22_160",
+          "note": "giggling whisper"
+        },
+        {
+          "id": "M22_170",
+          "speaker": "ginko",
+          "text": "Wait for the click. Then hold on to your stomach.",
+          "emotion": "dry",
+          "trigger": "event:spoon_launcher",
+          "voice": "vo_M22_170",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M22_cap": {
+      "lines": [
+        {
+          "id": "M22_180",
+          "speaker": "haru",
+          "text": "A bottle cap! Karasu will love it.",
+          "emotion": "happy",
+          "trigger": "event:shiny_cap",
+          "voice": "vo_M22_180",
+          "note": "pleased whisper"
+        }
+      ]
+    },
+    "M22_ring": {
+      "lines": [
+        {
+          "id": "M22_190",
+          "speaker": "haru",
+          "text": "A ring in the laundry. Sorry, whoever you are.",
+          "emotion": "sheepish",
+          "trigger": "event:shiny_ring",
+          "voice": "vo_M22_190",
+          "note": "small laugh"
+        }
+      ]
+    },
+    "M22_ball": {
+      "lines": [
+        {
+          "id": "M22_200",
+          "speaker": "haru",
+          "text": "A pachinko ball in the gutter. Classic.",
+          "emotion": "amused",
+          "trigger": "event:shiny_ball",
+          "voice": "vo_M22_200",
+          "note": "cheeky"
+        }
+      ]
+    },
+    "M22_all_three": {
+      "lines": [
+        {
+          "id": "M22_210",
+          "speaker": "ginko",
+          "text": "Three. Take them to the nest. Do not drop one.",
+          "emotion": "dry",
+          "trigger": "event:three_shinies",
+          "voice": "vo_M22_210",
+          "note": "calm"
+        }
+      ]
+    },
+    "M22_reveal": {
+      "lines": [
+        {
+          "id": "M22_220",
+          "speaker": "karasu",
+          "text": "Shiny. So shiny. Very well, a deal is a deal.",
+          "emotion": "amused",
+          "trigger": "end",
+          "voice": "vo_M22_220",
+          "note": "slow, delighted croak"
+        },
+        {
+          "id": "M22_230",
+          "speaker": "karasu",
+          "text": "Your capsule went to a drop at the Inari shrine.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M22_230",
+          "note": "sly, quiet"
+        },
+        {
+          "id": "M22_240",
+          "speaker": "haru",
+          "text": "A shrine? Why a shrine?",
+          "emotion": "puzzled",
+          "trigger": "end",
+          "voice": "vo_M22_240",
+          "note": "whisper"
+        },
+        {
+          "id": "M22_250",
+          "speaker": "karasu",
+          "text": "Nobody searches the gods' table. Except one. Walk softly there.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M22_250",
+          "note": "slow, ominous"
+        },
+        {
+          "id": "M22_260",
+          "speaker": "haru",
+          "text": "One what?",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M22_260",
+          "note": "small"
+        }
+      ]
+    },
+    "M22_caught": {
+      "lines": [
+        {
+          "id": "M22_270",
+          "speaker": "ginko",
+          "text": "Under the sun, you are a snack. Hide.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M22_270",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M22_retry": {
+      "lines": [
+        {
+          "id": "M22_280",
+          "speaker": "haru",
+          "text": "Roofs, wind, crows. Round two.",
+          "emotion": "cocky",
+          "trigger": "event:retry",
+          "voice": "vo_M22_280",
+          "note": "light"
+        }
+      ]
+    },
+    "M22_idle": {
+      "lines": [
+        {
+          "id": "M22_290",
+          "speaker": "karasu",
+          "text": "Kaa. The shinies are not going to find themselves.",
+          "emotion": "amused",
+          "trigger": "idle:30",
+          "voice": "vo_M22_290",
+          "note": "slow, croaky"
+        }
+      ]
+    },
+    "M22_optional": {
+      "lines": [
+        {
+          "id": "M22_300",
+          "speaker": "ginko",
+          "text": "Bonus: do not let a single crow touch you.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M22_300",
+          "note": "dry"
+        }
+      ]
+    },
+    "M22_optional_done": {
+      "lines": [
+        {
+          "id": "M22_310",
+          "speaker": "ginko",
+          "text": "Not a feather on you. Even Karasu would clap.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M22_310",
+          "note": "rare smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M22_b01",
+      "speaker": "crow",
+      "text": "Kaa! Too slow!",
+      "emotion": "mocking",
+      "trigger": "event:crow_dive",
+      "voice": "vo_M22_b01",
+      "note": "harsh, mocking"
+    },
+    {
+      "id": "M22_b02",
+      "speaker": "karasu",
+      "text": "Shiny, shiny, shiny...",
+      "emotion": "amused",
+      "trigger": "idle:35",
+      "voice": "vo_M22_b02",
+      "note": "sing-song, croaky"
+    },
+    {
+      "id": "M22_b03",
+      "speaker": "karasu",
+      "text": "Come closer. I do not bite. Much.",
+      "emotion": "amused",
+      "trigger": "event:nest_arrive",
+      "voice": "vo_M22_b03",
+      "note": "slow, theatrical"
+    }
+  ]
+}

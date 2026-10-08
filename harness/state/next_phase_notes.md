@@ -23,3 +23,4 @@ Applies to P3, P4, P5, P6 and any later phase. Read GAME.md "Movement feel", "Ra
 4. New rat characters (Dobu-kai, Gonzo variants, any new rat) use the shared rat rig with their own proportions; no separate meshes.
 5. Escort, tail and chase AI that follow the player's path (Kobu, Shiro, rival rats) must be told which traversal moves they can follow; a mission must not need a follower to do a move it cannot.
 - Connectors (2026-10-08): every region link through a pipe, gutter, drain or gap uses the connector kit from P2-076 (10 to 20 s, one clear way, no guards, background load, short or skippable on repeat). Plan a connector task for each new link.
+- Chapter 3 dialogue drafted (M21 to M30, CH3, 2026-10-09): event triggers are invented names, rename to real events when building each mission; CH3 archetype barks need barkId to try CH3_; native check wanted for "Denki ga kieta?" (M29) and "Isoge, isoge!" (M25); the kitten mews are voice requests in SFX style.

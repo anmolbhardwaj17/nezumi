@@ -1,0 +1,361 @@
+{
+  "mission": "M25",
+  "triggers": {
+    "M25_open": "start",
+    "M25_ginko": "beat:1",
+    "M25_watched": "event:table_watched",
+    "M25_turns": "event:watcher_turns",
+    "M25_tofu": "event:got_tofu",
+    "M25_kitchen": "beat:3",
+    "M25_dashi": "event:got_dashi",
+    "M25_ginger": "event:got_ginger",
+    "M25_cook": "beat:4",
+    "M25_graded": "event:broth_done",
+    "M25_feed": "beat:5",
+    "M25_end": "end",
+    "M25_caught": "event:detected",
+    "M25_retry": "event:retry",
+    "M25_idle": "idle:30",
+    "M25_optional": "event:optional_goal",
+    "M25_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M25_open": {
+      "lines": [
+        {
+          "id": "M25_010",
+          "speaker": "miso",
+          "text": "You said \"white cat\" and he went pale as rice. Now he burns.",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M25_010",
+          "note": "raspy, scolding, worried"
+        },
+        {
+          "id": "M25_020",
+          "speaker": "haru",
+          "text": "I did not know! What is wrong with him?",
+          "emotion": "worried",
+          "trigger": "start",
+          "voice": "vo_M25_020",
+          "note": "small, upset"
+        },
+        {
+          "id": "M25_030",
+          "speaker": "miso",
+          "text": "Inari Broth. Tofu skin, dashi, ginger. Go, go, go!",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M25_030",
+          "note": "loud, raspy"
+        }
+      ]
+    },
+    "M25_ginko": {
+      "lines": [
+        {
+          "id": "M25_040",
+          "speaker": "ginko",
+          "text": "Festival prep. A priest and two helpers. All three are watching.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M25_040",
+          "note": "calm"
+        },
+        {
+          "id": "M25_050",
+          "speaker": "haru",
+          "text": "Shrines again. I just got out of one.",
+          "emotion": "nervous",
+          "trigger": "beat:1",
+          "voice": "vo_M25_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M25_watched": {
+      "lines": [
+        {
+          "id": "M25_060",
+          "speaker": "ginko",
+          "text": "The table is watched. Wait until a head turns, then take only the tofu skin.",
+          "emotion": "dry",
+          "trigger": "event:table_watched",
+          "voice": "vo_M25_060",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M25_turns": {
+      "lines": [
+        {
+          "id": "M25_070",
+          "speaker": "haru",
+          "text": "Now. Quick paws.",
+          "emotion": "whisper",
+          "trigger": "event:watcher_turns",
+          "voice": "vo_M25_070",
+          "note": "tense"
+        }
+      ]
+    },
+    "M25_tofu": {
+      "lines": [
+        {
+          "id": "M25_080",
+          "speaker": "haru",
+          "text": "Inari tofu skin. Fox approved.",
+          "emotion": "happy",
+          "trigger": "event:got_tofu",
+          "voice": "vo_M25_080",
+          "note": "whisper, pleased"
+        }
+      ]
+    },
+    "M25_kitchen": {
+      "lines": [
+        {
+          "id": "M25_090",
+          "speaker": "ginko",
+          "text": "Dashi and ginger are in the priest's kitchen. Be polite. Steal quietly.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M25_090",
+          "note": "dry"
+        }
+      ]
+    },
+    "M25_dashi": {
+      "lines": [
+        {
+          "id": "M25_100",
+          "speaker": "haru",
+          "text": "One dashi drop. Smells like the sea.",
+          "emotion": "happy",
+          "trigger": "event:got_dashi",
+          "voice": "vo_M25_100",
+          "note": "soft"
+        }
+      ]
+    },
+    "M25_ginger": {
+      "lines": [
+        {
+          "id": "M25_110",
+          "speaker": "haru",
+          "text": "Ginger sliver. Done. Home!",
+          "emotion": "happy",
+          "trigger": "event:got_ginger",
+          "voice": "vo_M25_110",
+          "note": "pleased"
+        }
+      ]
+    },
+    "M25_cook": {
+      "lines": [
+        {
+          "id": "M25_120",
+          "speaker": "miso",
+          "text": "Ginger first. Then dashi. Slowly! Do you want soup or soap?",
+          "emotion": "scolding",
+          "trigger": "beat:4",
+          "voice": "vo_M25_120",
+          "note": "loud, raspy, teacherly"
+        },
+        {
+          "id": "M25_130",
+          "speaker": "miso",
+          "text": "Good. Stir. Let the smell do the work.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M25_130",
+          "note": "tender"
+        }
+      ]
+    },
+    "M25_graded": {
+      "lines": [
+        {
+          "id": "M25_140",
+          "speaker": "miso",
+          "text": "It smells right. Now take it to him.",
+          "emotion": "warm",
+          "trigger": "event:broth_done",
+          "voice": "vo_M25_140",
+          "note": "raspy, tender"
+        }
+      ]
+    },
+    "M25_feed": {
+      "lines": [
+        {
+          "id": "M25_150",
+          "speaker": "haru",
+          "text": "Tetsu. Eat. Please.",
+          "emotion": "worried",
+          "trigger": "beat:5",
+          "voice": "vo_M25_150",
+          "note": "soft"
+        },
+        {
+          "id": "M25_160",
+          "speaker": "tetsu",
+          "text": "Itadakimasu... Thank you, Haru.",
+          "emotion": "somber",
+          "trigger": "beat:5",
+          "voice": "vo_M25_160",
+          "note": "weak, slow, gravelly"
+        },
+        {
+          "id": "M25_170",
+          "speaker": "tetsu",
+          "text": "Shiro.",
+          "emotion": "somber",
+          "trigger": "beat:5",
+          "voice": "vo_M25_170",
+          "note": "almost a breath, haunted"
+        },
+        {
+          "id": "M25_180",
+          "speaker": "haru",
+          "text": "Who is Shiro?",
+          "emotion": "curious",
+          "trigger": "beat:5",
+          "voice": "vo_M25_180",
+          "note": "soft"
+        },
+        {
+          "id": "M25_190",
+          "speaker": "tetsu",
+          "text": "A debt. Rest now. Later, I will tell you.",
+          "emotion": "somber",
+          "trigger": "beat:5",
+          "voice": "vo_M25_190",
+          "note": "weak, slow"
+        }
+      ]
+    },
+    "M25_end": {
+      "lines": [
+        {
+          "id": "M25_200",
+          "speaker": "miso",
+          "text": "Out. Let him sleep. You did well, runt.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M25_200",
+          "note": "raspy, tender"
+        },
+        {
+          "id": "M25_210",
+          "speaker": "haru",
+          "text": "He said a name. Like it hurt.",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M25_210",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M25_caught": {
+      "lines": [
+        {
+          "id": "M25_220",
+          "speaker": "ginko",
+          "text": "Eyes on you. Slip behind the lanterns.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M25_220",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M25_retry": {
+      "lines": [
+        {
+          "id": "M25_230",
+          "speaker": "haru",
+          "text": "For Tetsu. Again.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M25_230",
+          "note": "low"
+        }
+      ]
+    },
+    "M25_idle": {
+      "lines": [
+        {
+          "id": "M25_240",
+          "speaker": "miso",
+          "text": "Soup waits for nobody! Move your tail!",
+          "emotion": "scolding",
+          "trigger": "idle:30",
+          "voice": "vo_M25_240",
+          "note": "loud, raspy"
+        }
+      ]
+    },
+    "M25_optional": {
+      "lines": [
+        {
+          "id": "M25_250",
+          "speaker": "miso",
+          "text": "And make it a grade S, or I will taste it twice.",
+          "emotion": "scolding",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M25_250",
+          "note": "raspy, teasing"
+        }
+      ]
+    },
+    "M25_optional_done": {
+      "lines": [
+        {
+          "id": "M25_260",
+          "speaker": "miso",
+          "text": "Grade S! Show-off. I shall boast about you.",
+          "emotion": "delighted",
+          "trigger": "event:optional_done",
+          "voice": "vo_M25_260",
+          "note": "raspy, proud"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M25_b01",
+      "speaker": "priest",
+      "text": "Heiwa da na.",
+      "romaji": "Heiwa da na.",
+      "meaning": "Peaceful.",
+      "emotion": "calm",
+      "trigger": "idle:30",
+      "voice": "vo_M23_b02",
+      "note": "calm, content, Japanese only"
+    },
+    {
+      "id": "M25_b02",
+      "speaker": "shrine_helper",
+      "text": "Omatsuri no junbi da.",
+      "romaji": "Omatsuri no junbi da.",
+      "meaning": "Festival preparations.",
+      "emotion": "bored",
+      "trigger": "idle:25",
+      "voice": "vo_M25_b02",
+      "note": "young, tired, Japanese only"
+    },
+    {
+      "id": "M25_b03",
+      "speaker": "shrine_helper",
+      "text": "Isoge, isoge!",
+      "romaji": "Isoge, isoge!",
+      "meaning": "Hurry, hurry!",
+      "emotion": "bored",
+      "trigger": "idle:50",
+      "voice": "vo_M25_b03",
+      "note": "young, hurried, Japanese only"
+    }
+  ]
+}

@@ -1,0 +1,446 @@
+{
+  "mission": "M30",
+  "triggers": {
+    "M30_open": "start",
+    "M30_warning": "beat:1",
+    "M30_phase1": "beat:2",
+    "M30_ambush": "event:shiro_ambush",
+    "M30_slide": "event:roof_slope",
+    "M30_swing_hint": "event:swing_line",
+    "M30_phase2": "beat:3",
+    "M30_shiro_lost": "event:shiro_lost",
+    "M30_phase3": "beat:4",
+    "M30_lure": "event:shiro_on_catwalk",
+    "M30_tilt": "event:sign_tilt",
+    "M30_pinned": "event:cutscene_pin",
+    "M30_after": "event:cutscene_after",
+    "M30_end": "end",
+    "M30_caught": "event:detected",
+    "M30_retry": "event:retry",
+    "M30_idle": "idle:30",
+    "M30_optional": "event:optional_goal",
+    "M30_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M30_open": {
+      "lines": [
+        {
+          "id": "M30_010",
+          "speaker": "karasu",
+          "text": "Heavy rain tonight. Good for secrets.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M30_010",
+          "note": "slow, sly"
+        },
+        {
+          "id": "M30_020",
+          "speaker": "karasu",
+          "text": "I saw the white cat and the Dobu-kai share a roof.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M30_020",
+          "note": "slow, quiet"
+        },
+        {
+          "id": "M30_030",
+          "speaker": "haru",
+          "text": "Shiro works with Gonzo?",
+          "emotion": "alarmed",
+          "trigger": "start",
+          "voice": "vo_M30_030",
+          "note": "whisper"
+        },
+        {
+          "id": "M30_040",
+          "speaker": "karasu",
+          "text": "With. Cats do not work for. Remember that, runner.",
+          "emotion": "amused",
+          "trigger": "start",
+          "voice": "vo_M30_040",
+          "note": "croaky, ominous"
+        }
+      ]
+    },
+    "M30_warning": {
+      "lines": [
+        {
+          "id": "M30_050",
+          "speaker": "karasu",
+          "text": "He asked me about you. I told him little.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M30_050",
+          "note": "slow"
+        },
+        {
+          "id": "M30_060",
+          "speaker": "haru",
+          "text": "How little?",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M30_060",
+          "note": "whisper"
+        },
+        {
+          "id": "M30_070",
+          "speaker": "karasu",
+          "text": "Fly well, Haru.",
+          "emotion": "amused",
+          "trigger": "beat:1",
+          "voice": "vo_M30_070",
+          "note": "croaky"
+        }
+      ]
+    },
+    "M30_phase1": {
+      "lines": [
+        {
+          "id": "M30_080",
+          "speaker": "ginko",
+          "text": "Water tanks. He ambushes from the shadows. Do not stay still.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M30_080",
+          "note": "sharp"
+        },
+        {
+          "id": "M30_090",
+          "speaker": "shiro",
+          "text": "Little rat. You came back.",
+          "emotion": "cold",
+          "trigger": "beat:2",
+          "voice": "vo_M30_090",
+          "note": "soft, rain on his voice"
+        }
+      ]
+    },
+    "M30_ambush": {
+      "lines": [
+        {
+          "id": "M30_100",
+          "speaker": "haru",
+          "text": "Behind me!",
+          "emotion": "alarmed",
+          "trigger": "event:shiro_ambush",
+          "voice": "vo_M30_100",
+          "note": "shout"
+        }
+      ]
+    },
+    "M30_slide": {
+      "lines": [
+        {
+          "id": "M30_110",
+          "speaker": "ginko",
+          "text": "Slide the slope. Wet tile is faster than any cat.",
+          "emotion": "dry",
+          "trigger": "event:roof_slope",
+          "voice": "vo_M30_110",
+          "note": "slide hint"
+        }
+      ]
+    },
+    "M30_swing_hint": {
+      "lines": [
+        {
+          "id": "M30_120",
+          "speaker": "ginko",
+          "text": "The wire. Swing and let go at the top.",
+          "emotion": "dry",
+          "trigger": "event:swing_line",
+          "voice": "vo_M30_120",
+          "note": "swing hint"
+        }
+      ]
+    },
+    "M30_phase2": {
+      "lines": [
+        {
+          "id": "M30_130",
+          "speaker": "ginko",
+          "text": "Laundry maze. Wet sheets block his sight. Break line of sight.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M30_130",
+          "note": "urgent"
+        },
+        {
+          "id": "M30_140",
+          "speaker": "haru",
+          "text": "Hide in the sheets. Brilliant.",
+          "emotion": "cheeky",
+          "trigger": "beat:3",
+          "voice": "vo_M30_140",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M30_shiro_lost": {
+      "lines": [
+        {
+          "id": "M30_150",
+          "speaker": "shiro",
+          "text": "I can still smell you. Wet linen does not hide fear.",
+          "emotion": "cold",
+          "trigger": "event:shiro_lost",
+          "voice": "vo_M30_150",
+          "note": "soft, unhurried"
+        }
+      ]
+    },
+    "M30_phase3": {
+      "lines": [
+        {
+          "id": "M30_160",
+          "speaker": "ginko",
+          "text": "Billboard catwalk. Lure him out, then gnaw the sign's cable.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M30_160",
+          "note": "urgent"
+        },
+        {
+          "id": "M30_170",
+          "speaker": "haru",
+          "text": "Gnaw the cable. Of course. Gnawing is what I do.",
+          "emotion": "nervous",
+          "trigger": "beat:4",
+          "voice": "vo_M30_170",
+          "note": "breathless, small laugh"
+        }
+      ]
+    },
+    "M30_lure": {
+      "lines": [
+        {
+          "id": "M30_180",
+          "speaker": "shiro",
+          "text": "There is nowhere left, little rat.",
+          "emotion": "cold",
+          "trigger": "event:shiro_on_catwalk",
+          "voice": "vo_M30_180",
+          "note": "soft, closing in"
+        },
+        {
+          "id": "M30_190",
+          "speaker": "haru",
+          "text": "Then I will make somewhere.",
+          "emotion": "cocky",
+          "trigger": "event:shiro_on_catwalk",
+          "voice": "vo_M30_190",
+          "note": "breathless, defiant"
+        }
+      ]
+    },
+    "M30_tilt": {
+      "lines": [
+        {
+          "id": "M30_200",
+          "speaker": "haru",
+          "text": "It is going! Hold on!",
+          "emotion": "alarmed",
+          "trigger": "event:sign_tilt",
+          "voice": "vo_M30_200",
+          "note": "shout"
+        },
+        {
+          "id": "M30_210",
+          "speaker": "shiro",
+          "text": "Clever.",
+          "emotion": "cold",
+          "trigger": "event:sign_tilt",
+          "voice": "vo_M30_210",
+          "note": "soft"
+        }
+      ]
+    },
+    "M30_pinned": {
+      "lines": [
+        {
+          "id": "M30_220",
+          "speaker": "shiro",
+          "text": "Your whiskers shake like his did. Tetsu's.",
+          "emotion": "cold",
+          "trigger": "event:cutscene_pin",
+          "voice": "vo_M30_220",
+          "note": "whispered, close"
+        },
+        {
+          "id": "M30_230",
+          "speaker": "haru",
+          "text": "Please... please do not...",
+          "emotion": "scared",
+          "trigger": "event:cutscene_pin",
+          "voice": "vo_M30_230",
+          "note": "small, breathless"
+        },
+        {
+          "id": "M30_240",
+          "speaker": "shiro",
+          "text": "Go home, little rat.",
+          "emotion": "cold",
+          "trigger": "event:cutscene_pin",
+          "voice": "vo_M30_240",
+          "note": "whispered"
+        },
+        {
+          "id": "M30_250",
+          "speaker": "shiro",
+          "text": "Tell Tetsu I remember the flood.",
+          "emotion": "cold",
+          "trigger": "event:cutscene_pin",
+          "voice": "vo_M30_250",
+          "note": "whispered, cold, unhurried, final"
+        }
+      ]
+    },
+    "M30_after": {
+      "lines": [
+        {
+          "id": "M30_260",
+          "speaker": "haru",
+          "text": "Why did he let me go?",
+          "emotion": "whisper",
+          "trigger": "event:cutscene_after",
+          "voice": "vo_M30_260",
+          "note": "shaken, small"
+        }
+      ]
+    },
+    "M30_end": {
+      "lines": [
+        {
+          "id": "M30_270",
+          "speaker": "ginko",
+          "text": "You are a made rat tonight, Haru. You earned it.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M30_270",
+          "note": "quiet, rare warmth"
+        },
+        {
+          "id": "M30_280",
+          "speaker": "ginko",
+          "text": "Tetsu has to hear that message. All of it.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M30_280",
+          "note": "serious"
+        }
+      ]
+    },
+    "M30_caught": {
+      "lines": [
+        {
+          "id": "M30_290",
+          "speaker": "ginko",
+          "text": "He has you. Break away, use the tank shadows.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M30_290",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M30_retry": {
+      "lines": [
+        {
+          "id": "M30_300",
+          "speaker": "haru",
+          "text": "He reads my moves. So I change them.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M30_300",
+          "note": "low"
+        }
+      ]
+    },
+    "M30_idle": {
+      "lines": [
+        {
+          "id": "M30_310",
+          "speaker": "ginko",
+          "text": "Staying still on a rooftop is a mistake. Go.",
+          "emotion": "tense",
+          "trigger": "idle:30",
+          "voice": "vo_M30_310",
+          "note": "quiet, urgent"
+        }
+      ]
+    },
+    "M30_optional": {
+      "lines": [
+        {
+          "id": "M30_320",
+          "speaker": "ginko",
+          "text": "Bonus: no pepper pellets tonight.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M30_320",
+          "note": "dry"
+        }
+      ]
+    },
+    "M30_optional_done": {
+      "lines": [
+        {
+          "id": "M30_330",
+          "speaker": "ginko",
+          "text": "No pellets. Denki will be heartbroken.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M30_330",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M30_b01",
+      "speaker": "shiro",
+      "text": "Run. I like the chase.",
+      "emotion": "cold",
+      "trigger": "event:shiro_stalking",
+      "voice": "vo_M30_b01",
+      "note": "soft, whispered"
+    },
+    {
+      "id": "M30_b02",
+      "speaker": "shiro",
+      "text": "Where will you hide?",
+      "emotion": "cold",
+      "trigger": "event:shiro_stalking_2",
+      "voice": "vo_M30_b02",
+      "note": "soft, curious"
+    },
+    {
+      "id": "M30_b03",
+      "speaker": "shiro",
+      "text": "Careful. The roof is wet.",
+      "emotion": "cold",
+      "trigger": "event:shiro_stalking_3",
+      "voice": "vo_M30_b03",
+      "note": "soft, almost kind"
+    },
+    {
+      "id": "M30_b04",
+      "speaker": "crow",
+      "text": "Kaa! Wet rat!",
+      "emotion": "mocking",
+      "trigger": "event:crow_swoop",
+      "voice": "vo_M30_b04",
+      "note": "harsh, mocking"
+    },
+    {
+      "id": "M30_b05",
+      "speaker": "karasu",
+      "text": "Kaa kaa! Yes! Go, go!",
+      "emotion": "amused",
+      "trigger": "event:karasu_cheer",
+      "voice": "vo_M30_b05",
+      "note": "croaky, excited"
+    }
+  ]
+}

@@ -1,0 +1,350 @@
+{
+  "mission": "M29",
+  "triggers": {
+    "M29_open": "start",
+    "M29_inside": "beat:1",
+    "M29_sparks": "beat:2",
+    "M29_spark_hit": "event:spark_hit",
+    "M29_cable1": "event:cable_1_cut",
+    "M29_alarm": "event:line_dropped",
+    "M29_cable2": "event:cable_2_cut",
+    "M29_firecracker": "event:firecracker_hint",
+    "M29_pop": "event:firecracker_pop",
+    "M29_cable3": "event:cable_3_cut",
+    "M29_escape": "beat:5",
+    "M29_end": "end",
+    "M29_caught": "event:detected",
+    "M29_retry": "event:retry",
+    "M29_idle": "idle:30",
+    "M29_optional": "event:optional_goal",
+    "M29_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M29_open": {
+      "lines": [
+        {
+          "id": "M29_010",
+          "speaker": "denki",
+          "text": "Mori listens to the yakuza phones through a junction box in the alley!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M29_010",
+          "note": "very fast, high"
+        },
+        {
+          "id": "M29_020",
+          "speaker": "denki",
+          "text": "I have a plan! It has seventeen steps!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M29_020",
+          "note": "very fast"
+        },
+        {
+          "id": "M29_030",
+          "speaker": "ginko",
+          "text": "Summarize.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M29_030",
+          "note": "deadpan"
+        },
+        {
+          "id": "M29_040",
+          "speaker": "denki",
+          "text": "Chew the cables. Blind the box. Run.",
+          "emotion": "sheepish",
+          "trigger": "start",
+          "voice": "vo_M29_040",
+          "note": "fast, sheepish"
+        }
+      ]
+    },
+    "M29_inside": {
+      "lines": [
+        {
+          "id": "M29_050",
+          "speaker": "haru",
+          "text": "Inside the box. It smells like hot pennies.",
+          "emotion": "whisper",
+          "trigger": "beat:1",
+          "voice": "vo_M29_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M29_sparks": {
+      "lines": [
+        {
+          "id": "M29_060",
+          "speaker": "denki",
+          "text": "Live wires spark on a cycle! Gnaw between sparks!",
+          "emotion": "excited",
+          "trigger": "beat:2",
+          "voice": "vo_M29_060",
+          "note": "very fast"
+        },
+        {
+          "id": "M29_070",
+          "speaker": "ginko",
+          "text": "Watch the glow. When it dims, the wire is safe.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M29_070",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M29_spark_hit": {
+      "lines": [
+        {
+          "id": "M29_080",
+          "speaker": "haru",
+          "text": "Ow! Ow! That was not between sparks!",
+          "emotion": "alarmed",
+          "trigger": "event:spark_hit",
+          "voice": "vo_M29_080",
+          "note": "yelp"
+        }
+      ]
+    },
+    "M29_cable1": {
+      "lines": [
+        {
+          "id": "M29_090",
+          "speaker": "denki",
+          "text": "Line one is dead! Beautiful! Two to go!",
+          "emotion": "excited",
+          "trigger": "event:cable_1_cut",
+          "voice": "vo_M29_090",
+          "note": "fast, delighted"
+        }
+      ]
+    },
+    "M29_alarm": {
+      "lines": [
+        {
+          "id": "M29_100",
+          "speaker": "ginko",
+          "text": "A technician is coming. And two officers on foot.",
+          "emotion": "tense",
+          "trigger": "event:line_dropped",
+          "voice": "vo_M29_100",
+          "note": "urgent"
+        },
+        {
+          "id": "M29_110",
+          "speaker": "denki",
+          "text": "They noticed! Of course they noticed! Plan B!",
+          "emotion": "nervous",
+          "trigger": "event:line_dropped",
+          "voice": "vo_M29_110",
+          "note": "fast, squeaky"
+        }
+      ]
+    },
+    "M29_cable2": {
+      "lines": [
+        {
+          "id": "M29_120",
+          "speaker": "denki",
+          "text": "Two! One more. Do not touch the green one!",
+          "emotion": "excited",
+          "trigger": "event:cable_2_cut",
+          "voice": "vo_M29_120",
+          "note": "fast"
+        }
+      ]
+    },
+    "M29_firecracker": {
+      "lines": [
+        {
+          "id": "M29_130",
+          "speaker": "denki",
+          "text": "Throw the firecracker! Humans love to run toward a pop!",
+          "emotion": "excited",
+          "trigger": "event:firecracker_hint",
+          "voice": "vo_M29_130",
+          "note": "very fast"
+        },
+        {
+          "id": "M29_140",
+          "speaker": "haru",
+          "text": "Denki, are you sure?",
+          "emotion": "nervous",
+          "trigger": "event:firecracker_hint",
+          "voice": "vo_M29_140",
+          "note": "whisper"
+        },
+        {
+          "id": "M29_150",
+          "speaker": "denki",
+          "text": "Seventy percent sure!",
+          "emotion": "sheepish",
+          "trigger": "event:firecracker_hint",
+          "voice": "vo_M29_150",
+          "note": "fast, small"
+        }
+      ]
+    },
+    "M29_pop": {
+      "lines": [
+        {
+          "id": "M29_160",
+          "speaker": "haru",
+          "text": "Bang goes the technician.",
+          "emotion": "cheeky",
+          "trigger": "event:firecracker_pop",
+          "voice": "vo_M29_160",
+          "note": "whisper, wry"
+        }
+      ]
+    },
+    "M29_cable3": {
+      "lines": [
+        {
+          "id": "M29_170",
+          "speaker": "haru",
+          "text": "That is all three! Mori is deaf!",
+          "emotion": "excited",
+          "trigger": "event:cable_3_cut",
+          "voice": "vo_M29_170",
+          "note": "breathless, delighted"
+        }
+      ]
+    },
+    "M29_escape": {
+      "lines": [
+        {
+          "id": "M29_180",
+          "speaker": "ginko",
+          "text": "Drain entrance. Go. Now.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M29_180",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M29_end": {
+      "lines": [
+        {
+          "id": "M29_190",
+          "speaker": "denki",
+          "text": "A rat blinded a police wiretap! A world first! Can I name it?",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M29_190",
+          "note": "very fast, ecstatic"
+        },
+        {
+          "id": "M29_200",
+          "speaker": "ginko",
+          "text": "No.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M29_200",
+          "note": "deadpan"
+        },
+        {
+          "id": "M29_210",
+          "speaker": "haru",
+          "text": "Denki, that was a great plan. Seventeen steps, five of them real.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M29_210",
+          "note": "amused"
+        }
+      ]
+    },
+    "M29_caught": {
+      "lines": [
+        {
+          "id": "M29_220",
+          "speaker": "ginko",
+          "text": "They have seen you. Get off the box. Go low.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M29_220",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M29_retry": {
+      "lines": [
+        {
+          "id": "M29_230",
+          "speaker": "denki",
+          "text": "Try again! Gnaw smarter, not harder!",
+          "emotion": "excited",
+          "trigger": "event:retry",
+          "voice": "vo_M29_230",
+          "note": "fast"
+        }
+      ]
+    },
+    "M29_idle": {
+      "lines": [
+        {
+          "id": "M29_240",
+          "speaker": "denki",
+          "text": "Haru? Haru? Are you gnawing? I hear no gnawing!",
+          "emotion": "nervous",
+          "trigger": "idle:30",
+          "voice": "vo_M29_240",
+          "note": "fast, anxious"
+        }
+      ]
+    },
+    "M29_optional": {
+      "lines": [
+        {
+          "id": "M29_250",
+          "speaker": "ginko",
+          "text": "Bonus: finish in under six minutes.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M29_250",
+          "note": "dry"
+        }
+      ]
+    },
+    "M29_optional_done": {
+      "lines": [
+        {
+          "id": "M29_260",
+          "speaker": "ginko",
+          "text": "Under six. Denki owes me a fish.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M29_260",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M29_b01",
+      "speaker": "technician",
+      "text": "Denki ga kieta?",
+      "romaji": "Denki ga kieta?",
+      "meaning": "Did the power go out?",
+      "emotion": "puzzled",
+      "trigger": "event:line_dropped",
+      "voice": "vo_M29_b01",
+      "note": "puzzled, Japanese only"
+    },
+    {
+      "id": "M29_b02",
+      "speaker": "officer_foot",
+      "text": "Nan no oto da!",
+      "romaji": "Nan no oto da!",
+      "meaning": "What is that sound!",
+      "emotion": "alarmed",
+      "trigger": "event:firecracker_pop",
+      "voice": "vo_M29_b02",
+      "note": "startled, Japanese only"
+    }
+  ]
+}

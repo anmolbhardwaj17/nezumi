@@ -1,0 +1,400 @@
+{
+  "mission": "M27",
+  "triggers": {
+    "M27_open": "start",
+    "M27_meter": "beat:1",
+    "M27_too_close": "event:meter_close",
+    "M27_too_far": "event:meter_far",
+    "M27_mori_turn": "event:mori_stops",
+    "M27_roofs": "beat:2",
+    "M27_gap": "event:roof_gap",
+    "M27_rear_up": "event:rear_up_hint",
+    "M27_pedestrian": "event:pedestrian_near",
+    "M27_arrive": "beat:3",
+    "M27_reveal": "event:shiro_jumps",
+    "M27_ginko_radio": "event:report_ginko",
+    "M27_shiro_ears": "event:shiro_ears",
+    "M27_end": "end",
+    "M27_caught": "event:detected",
+    "M27_retry": "event:retry",
+    "M27_idle": "idle:30",
+    "M27_optional": "event:optional_goal",
+    "M27_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M27_open": {
+      "lines": [
+        {
+          "id": "M27_010",
+          "speaker": "ginko",
+          "text": "Mori leaves the station at dusk. Follow him home.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M27_010",
+          "note": "calm"
+        },
+        {
+          "id": "M27_020",
+          "speaker": "ginko",
+          "text": "Close enough to see him. Far enough not to be seen.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M27_020",
+          "note": "teacherly"
+        },
+        {
+          "id": "M27_030",
+          "speaker": "haru",
+          "text": "Easy. I am a shadow with a tail.",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M27_030",
+          "note": "light"
+        }
+      ]
+    },
+    "M27_meter": {
+      "lines": [
+        {
+          "id": "M27_040",
+          "speaker": "ginko",
+          "text": "Watch the tail meter. Calm is good. Red means he may turn.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M27_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M27_too_close": {
+      "lines": [
+        {
+          "id": "M27_050",
+          "speaker": "ginko",
+          "text": "Too close. Drop back.",
+          "emotion": "tense",
+          "trigger": "event:meter_close",
+          "voice": "vo_M27_050",
+          "note": "sharp whisper"
+        }
+      ]
+    },
+    "M27_too_far": {
+      "lines": [
+        {
+          "id": "M27_060",
+          "speaker": "ginko",
+          "text": "You are losing him. Close the gap.",
+          "emotion": "tense",
+          "trigger": "event:meter_far",
+          "voice": "vo_M27_060",
+          "note": "urgent whisper"
+        }
+      ]
+    },
+    "M27_mori_turn": {
+      "lines": [
+        {
+          "id": "M27_070",
+          "speaker": "haru",
+          "text": "He stopped. Freeze behind the bin.",
+          "emotion": "whisper",
+          "trigger": "event:mori_stops",
+          "voice": "vo_M27_070",
+          "note": "tense"
+        }
+      ]
+    },
+    "M27_roofs": {
+      "lines": [
+        {
+          "id": "M27_080",
+          "speaker": "ginko",
+          "text": "The rooftops run beside the street. Higher ground, fewer eyes.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M27_080",
+          "note": "teacherly"
+        },
+        {
+          "id": "M27_090",
+          "speaker": "haru",
+          "text": "Please do not make me do a pipe again.",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M27_090",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M27_gap": {
+      "lines": [
+        {
+          "id": "M27_100",
+          "speaker": "ginko",
+          "text": "Gap ahead. Jump, then jump again at the top.",
+          "emotion": "dry",
+          "trigger": "event:roof_gap",
+          "voice": "vo_M27_100",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M27_rear_up": {
+      "lines": [
+        {
+          "id": "M27_110",
+          "speaker": "ginko",
+          "text": "Rear up on the parapet. You can see over the edge.",
+          "emotion": "dry",
+          "trigger": "event:rear_up_hint",
+          "voice": "vo_M27_110",
+          "note": "rear up hint, teacherly"
+        }
+      ]
+    },
+    "M27_pedestrian": {
+      "lines": [
+        {
+          "id": "M27_120",
+          "speaker": "haru",
+          "text": "A pedestrian. Stay low. Do not lose Mori.",
+          "emotion": "whisper",
+          "trigger": "event:pedestrian_near",
+          "voice": "vo_M27_120",
+          "note": "tense"
+        }
+      ]
+    },
+    "M27_arrive": {
+      "lines": [
+        {
+          "id": "M27_130",
+          "speaker": "haru",
+          "text": "Third floor. That window is lit.",
+          "emotion": "whisper",
+          "trigger": "beat:3",
+          "voice": "vo_M27_130",
+          "note": "focused"
+        }
+      ]
+    },
+    "M27_reveal": {
+      "lines": [
+        {
+          "id": "M27_140",
+          "speaker": "mori",
+          "text": "Tadaima, Shiro.",
+          "emotion": "calm",
+          "trigger": "event:shiro_jumps",
+          "voice": "vo_M27_140",
+          "note": "low, warm, Japanese only"
+        },
+        {
+          "id": "M27_150",
+          "speaker": "haru",
+          "text": "No. No, no, no.",
+          "emotion": "whisper",
+          "trigger": "event:shiro_jumps",
+          "voice": "vo_M27_150",
+          "note": "horrified whisper"
+        },
+        {
+          "id": "M27_160",
+          "speaker": "haru",
+          "text": "A white cat. In his arms. The white cat is Mori's cat!",
+          "emotion": "scared",
+          "trigger": "event:shiro_jumps",
+          "voice": "vo_M27_160",
+          "note": "whisper, shaken"
+        }
+      ]
+    },
+    "M27_ginko_radio": {
+      "lines": [
+        {
+          "id": "M27_170",
+          "speaker": "ginko",
+          "text": "Say that again.",
+          "emotion": "dry",
+          "trigger": "event:report_ginko",
+          "voice": "vo_M27_170",
+          "note": "flat, listening"
+        },
+        {
+          "id": "M27_180",
+          "speaker": "haru",
+          "text": "The cat that hunted me lives with the Inspector.",
+          "emotion": "worried",
+          "trigger": "event:report_ginko",
+          "voice": "vo_M27_180",
+          "note": "low, shaken"
+        },
+        {
+          "id": "M27_190",
+          "speaker": "ginko",
+          "text": "Of course he does. Leave. Quietly.",
+          "emotion": "dry",
+          "trigger": "event:report_ginko",
+          "voice": "vo_M27_190",
+          "note": "quiet, serious"
+        }
+      ]
+    },
+    "M27_shiro_ears": {
+      "lines": [
+        {
+          "id": "M27_200",
+          "speaker": "haru",
+          "text": "His ears moved. Please do not turn around...",
+          "emotion": "scared",
+          "trigger": "event:shiro_ears",
+          "voice": "vo_M27_200",
+          "note": "whisper"
+        },
+        {
+          "id": "M27_210",
+          "speaker": "mori",
+          "text": "Doushita, Shiro?",
+          "emotion": "puzzled",
+          "trigger": "event:shiro_ears",
+          "voice": "vo_M27_210",
+          "note": "low, Japanese only"
+        }
+      ]
+    },
+    "M27_end": {
+      "lines": [
+        {
+          "id": "M27_220",
+          "speaker": "haru",
+          "text": "Mori and the cat. Mori and the Dobu-kai?",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M27_220",
+          "note": "low, thinking"
+        },
+        {
+          "id": "M27_230",
+          "speaker": "ginko",
+          "text": "Tetsu has to hear this. Come home.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M27_230",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M27_caught": {
+      "lines": [
+        {
+          "id": "M27_240",
+          "speaker": "ginko",
+          "text": "He spotted you. Break away. Lose him in the alley.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M27_240",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M27_retry": {
+      "lines": [
+        {
+          "id": "M27_250",
+          "speaker": "haru",
+          "text": "Closer, but not too close.",
+          "emotion": "whisper",
+          "trigger": "event:retry",
+          "voice": "vo_M27_250",
+          "note": "low"
+        }
+      ]
+    },
+    "M27_idle": {
+      "lines": [
+        {
+          "id": "M27_260",
+          "speaker": "ginko",
+          "text": "The Inspector walks fast. Keep up.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M27_260",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M27_optional": {
+      "lines": [
+        {
+          "id": "M27_270",
+          "speaker": "ginko",
+          "text": "Bonus: keep the tail meter out of red.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M27_270",
+          "note": "dry"
+        }
+      ]
+    },
+    "M27_optional_done": {
+      "lines": [
+        {
+          "id": "M27_280",
+          "speaker": "ginko",
+          "text": "Never red. You would make a fine spy.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M27_280",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M27_b01",
+      "speaker": "mori",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_mori_suspicious",
+      "note": "low, Japanese only"
+    },
+    {
+      "id": "M27_b02",
+      "speaker": "mori",
+      "text": "Dare ka iru na.",
+      "romaji": "Dare ka iru na.",
+      "meaning": "Someone is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_mori_investigating",
+      "note": "low, Japanese only"
+    },
+    {
+      "id": "M27_b03",
+      "speaker": "mori",
+      "text": "Okashii na.",
+      "romaji": "Okashii na.",
+      "meaning": "That is odd.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_mori_lost",
+      "note": "low, Japanese only"
+    },
+    {
+      "id": "M27_b04",
+      "speaker": "mori",
+      "text": "Shiro, oide.",
+      "romaji": "Shiro, oide.",
+      "meaning": "Shiro, come here.",
+      "emotion": "warm",
+      "trigger": "event:mori_at_door",
+      "voice": "vo_M27_b04",
+      "note": "warm, low, Japanese only"
+    }
+  ]
+}

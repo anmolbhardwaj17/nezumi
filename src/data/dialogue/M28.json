@@ -1,0 +1,350 @@
+{
+  "mission": "M28",
+  "triggers": {
+    "M28_open": "start",
+    "M28_clock": "beat:1",
+    "M28_swim": "event:swim_hint",
+    "M28_pup1": "event:pup_saved_1",
+    "M28_pup2": "event:pup_saved_2",
+    "M28_pup3": "event:pup_saved_3",
+    "M28_kitten": "event:kitten_cry",
+    "M28_van": "event:van_arrives",
+    "M28_choice": "beat:4",
+    "M28_basket": "event:cutscene_basket",
+    "M28_end": "end",
+    "M28_caught": "event:failed",
+    "M28_retry": "event:retry",
+    "M28_idle": "idle:20",
+    "M28_optional": "event:optional_goal",
+    "M28_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M28_open": {
+      "lines": [
+        {
+          "id": "M28_010",
+          "speaker": "tetsu",
+          "text": "The great flood. I will tell it straight this time.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M28_010",
+          "note": "old, slow, gravelly"
+        },
+        {
+          "id": "M28_020",
+          "speaker": "young_tetsu",
+          "text": "The water is rising! Pups, to me!",
+          "emotion": "alarmed",
+          "trigger": "start",
+          "voice": "vo_M28_020",
+          "note": "young, shouting"
+        },
+        {
+          "id": "M28_030",
+          "speaker": "young_tetsu",
+          "text": "Four pups. One at a time. High shelf, over the shrine.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M28_030",
+          "note": "young, focused"
+        }
+      ]
+    },
+    "M28_clock": {
+      "lines": [
+        {
+          "id": "M28_040",
+          "speaker": "young_tetsu",
+          "text": "Watch the water. When it reaches the shelf, we lose.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M28_040",
+          "note": "focused"
+        }
+      ]
+    },
+    "M28_swim": {
+      "lines": [
+        {
+          "id": "M28_050",
+          "speaker": "young_tetsu",
+          "text": "Kick hard. Keep the pup's nose above water.",
+          "emotion": "tense",
+          "trigger": "event:swim_hint",
+          "voice": "vo_M28_050",
+          "note": "swimming, teacherly"
+        }
+      ]
+    },
+    "M28_pup1": {
+      "lines": [
+        {
+          "id": "M28_060",
+          "speaker": "young_tetsu",
+          "text": "One safe. Three more. Go!",
+          "emotion": "relieved",
+          "trigger": "event:pup_saved_1",
+          "voice": "vo_M28_060",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M28_pup2": {
+      "lines": [
+        {
+          "id": "M28_070",
+          "speaker": "young_tetsu",
+          "text": "Two. The water is at my shoulders.",
+          "emotion": "tense",
+          "trigger": "event:pup_saved_2",
+          "voice": "vo_M28_070",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M28_pup3": {
+      "lines": [
+        {
+          "id": "M28_080",
+          "speaker": "young_tetsu",
+          "text": "Three. Hold on, little one, I am coming.",
+          "emotion": "strained",
+          "trigger": "event:pup_saved_3",
+          "voice": "vo_M28_080",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M28_kitten": {
+      "lines": [
+        {
+          "id": "M28_090",
+          "speaker": "kit_shiro",
+          "text": "Mew! Mew!",
+          "emotion": "scared",
+          "trigger": "event:kitten_cry",
+          "voice": "vo_M28_090",
+          "note": "kitten cry from the alley, SFX only"
+        },
+        {
+          "id": "M28_100",
+          "speaker": "young_tetsu",
+          "text": "That cry. The little white one. In the alley.",
+          "emotion": "pained",
+          "trigger": "event:kitten_cry",
+          "voice": "vo_M28_100",
+          "note": "shaken"
+        }
+      ]
+    },
+    "M28_van": {
+      "lines": [
+        {
+          "id": "M28_110",
+          "speaker": "dogcatcher",
+          "text": "Neko ga iru zo.",
+          "emotion": "alarmed",
+          "trigger": "event:van_arrives",
+          "voice": "vo_M28_110",
+          "note": "Neko ga iru zo."
+        },
+        {
+          "id": "M28_120",
+          "speaker": "young_tetsu",
+          "text": "The dogcatcher! No, no...",
+          "emotion": "panicked",
+          "trigger": "event:van_arrives",
+          "voice": "vo_M28_120",
+          "note": "shouting"
+        }
+      ]
+    },
+    "M28_choice": {
+      "lines": [
+        {
+          "id": "M28_130",
+          "speaker": "young_tetsu",
+          "text": "The last pup is in the water. The kitten is in the alley.",
+          "emotion": "pained",
+          "trigger": "beat:4",
+          "voice": "vo_M28_130",
+          "note": "strained"
+        },
+        {
+          "id": "M28_140",
+          "speaker": "young_tetsu",
+          "text": "I cannot reach both.",
+          "emotion": "pained",
+          "trigger": "beat:4",
+          "voice": "vo_M28_140",
+          "note": "broken whisper"
+        }
+      ]
+    },
+    "M28_basket": {
+      "lines": [
+        {
+          "id": "M28_150",
+          "speaker": "dogcatcher",
+          "text": "Tsukamaeta zo!",
+          "emotion": "shouting",
+          "trigger": "event:cutscene_basket",
+          "voice": "vo_M28_150",
+          "note": "Tsukamaeta zo!"
+        },
+        {
+          "id": "M28_160",
+          "speaker": "kit_shiro",
+          "text": "Mew... mew!",
+          "emotion": "scared",
+          "trigger": "event:cutscene_basket",
+          "voice": "vo_M28_160",
+          "note": "small cry fading, SFX only"
+        },
+        {
+          "id": "M28_170",
+          "speaker": "young_tetsu",
+          "text": "Forgive me. Forgive me.",
+          "emotion": "pained",
+          "trigger": "event:cutscene_basket",
+          "voice": "vo_M28_170",
+          "note": "whisper, broken"
+        }
+      ]
+    },
+    "M28_end": {
+      "lines": [
+        {
+          "id": "M28_180",
+          "speaker": "tetsu",
+          "text": "I chose my own. It was right. I have never forgiven myself.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M28_180",
+          "note": "old, slow, heavy"
+        },
+        {
+          "id": "M28_190",
+          "speaker": "tetsu",
+          "text": "I heard his bell. Then I did not.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M28_190",
+          "note": "very quiet"
+        }
+      ]
+    },
+    "M28_caught": {
+      "lines": [
+        {
+          "id": "M28_200",
+          "speaker": "young_tetsu",
+          "text": "Not like this! Again!",
+          "emotion": "panicked",
+          "trigger": "event:failed",
+          "voice": "vo_M28_200",
+          "note": "shouting"
+        }
+      ]
+    },
+    "M28_retry": {
+      "lines": [
+        {
+          "id": "M28_210",
+          "speaker": "young_tetsu",
+          "text": "Hold on, little ones. I am coming.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M28_210",
+          "note": "low"
+        }
+      ]
+    },
+    "M28_idle": {
+      "lines": [
+        {
+          "id": "M28_220",
+          "speaker": "young_tetsu",
+          "text": "The water does not wait! Move!",
+          "emotion": "alarmed",
+          "trigger": "idle:20",
+          "voice": "vo_M28_220",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M28_optional": {
+      "lines": [
+        {
+          "id": "M28_230",
+          "speaker": "tetsu",
+          "text": "If I had been faster, perhaps. Thirty seconds to spare.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M28_230",
+          "note": "old, slow, wistful"
+        }
+      ]
+    },
+    "M28_optional_done": {
+      "lines": [
+        {
+          "id": "M28_240",
+          "speaker": "tetsu",
+          "text": "Thirty seconds to spare. It still was not enough.",
+          "emotion": "somber",
+          "trigger": "event:optional_done",
+          "voice": "vo_M28_240",
+          "note": "old, quiet"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M28_b01",
+      "speaker": "pup",
+      "text": "Tetsu-san, I am scared!",
+      "emotion": "scared",
+      "trigger": "event:pup_pickup",
+      "voice": "vo_M28_b01",
+      "note": "small, frightened"
+    },
+    {
+      "id": "M28_b02",
+      "speaker": "pup",
+      "text": "Do not drop me!",
+      "emotion": "scared",
+      "trigger": "event:pup_carried",
+      "voice": "vo_M28_b02",
+      "note": "small, frightened"
+    },
+    {
+      "id": "M28_b03",
+      "speaker": "pup",
+      "text": "So cold...",
+      "emotion": "scared",
+      "trigger": "event:pup_cold",
+      "voice": "vo_bark_pup_cold",
+      "note": "small, shivering"
+    },
+    {
+      "id": "M28_b04",
+      "speaker": "pup",
+      "text": "I am safe! Go get the others!",
+      "emotion": "happy",
+      "trigger": "event:pup_on_shelf",
+      "voice": "vo_M28_b04",
+      "note": "small, brave"
+    },
+    {
+      "id": "M28_b05",
+      "speaker": "kit_shiro",
+      "text": "Mew...",
+      "emotion": "scared",
+      "trigger": "idle:15",
+      "voice": "vo_M28_b05",
+      "note": "kitten cry, SFX only"
+    }
+  ]
+}
