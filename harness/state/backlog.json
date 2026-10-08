@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T13:32:55.202Z",
+  "updated": "2026-10-08T15:17:49.371Z",
   "phases": [
     {
       "id": "P0",
@@ -2408,7 +2408,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-049: the LightingRig rim light sits 0.45 m beyond the rat; when the rat faces a wall closer than about 0.5 m it lands on the wall and makes a glowing spot (seen at the move_course towel), in every region. Clamp it with a ray as part of the glow fix."
+      ],
       "created": "2026-10-08T12:37:12.971Z"
     },
     {
@@ -2450,11 +2452,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T12:46:14.448Z",
-      "started": "2026-10-08T12:52:50.833Z"
+      "started": "2026-10-08T12:52:50.833Z",
+      "done": "2026-10-08T14:01:38.984Z",
+      "summary": "Debug region move_course with every TECH station, read-only moveMetrics probe, sequence shot step, move_targets.json (85 rows, all enforced false), move_feel scenario. Baseline: sneak 0.40, walk 0.90, sprint 1.80 m/s; tap and held jump both 0.169 m; long jump 0.66 m; no coyote or buffer. Builder read 12 sequence frames and 10 station shots. Orchestrator self-check: typecheck, 814 tests, quick OK after fixing a rat test timeout flake.",
+      "commit": "7992ff2"
     },
     {
       "id": "P2-050",
@@ -2503,10 +2508,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "started": "2026-10-08T14:01:45.552Z"
     },
     {
       "id": "P2-052",
@@ -2967,6 +2973,70 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T13:32:55.202Z"
+    },
+    {
+      "id": "P2-070",
+      "phase": "P2",
+      "title": "Flake: stealth_lab_alert misses the stomp wind-up under the parallel pool",
+      "desc": "verify --quick failed once on stealth_lab_alert: 'no stomp wind-up seen (cook alert, attack recover)'. It passes alone (3 of 3) and failed 1 of 5 in pooled quick runs. The script probably samples the guard state on a timer and misses the 0.6 s wind-up when frames are slow. Make the check event based (record ai:state or attack phase events through the run) rather than polling, and check other stealth_lab_* scripts for the same pattern. P2-049 changed src/core/loop.ts stepping (simHold); confirm it did not change guard timing.",
+      "accept": [
+        "stealth_lab_alert passes 10 of 10 in pooled runs (verify --only stealth_lab_*,human_lab,region_leak --no-build 5 times, or --quick 3 times)",
+        "the script asserts the wind-up from recorded events, not a sampled frame",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-08T14:01:39.048Z",
+      "started": "2026-10-08T14:01:45.516Z"
+    },
+    {
+      "id": "P2-071",
+      "phase": "P2",
+      "title": "Tight spaces: camera distance, occluder fade, tunnel framing, lens, no rat flattening",
+      "desc": "Anmol, 2026-10-08 (decisions.md 'Tight spaces'). In tunnels, under the drawers and in gaps the view looks squished and the rat looks flat. Root causes: the camera rig pulls the arm in when walls block it (down to a few cm), the FOV is 70 to 74 degrees, and src/actors/player/player.ts (around line 725) scales the rat model non-uniformly for squeeze and hide (flatten, tuck). Fix: (1) camera keeps at least 0.3 m (about 1.5 body lengths) from the rat; geometry between camera and rat fades or dithers (screen-door dither in the material, per object, restored when clear) instead of moving the camera closer; inside tunnels and under furniture (ceiling probe from P2-015 tightHide) switch to a slightly higher behind-the-shoulder framing with smooth blends in and out; keep the subtitle-feet anchoring working. (2) Lens: FOV 62 by default, narrowing to about 58 when the arm is short, at most 68 when sprinting; near plane set so nothing clips (no cut walls or fur at the edge). Update TECH.md and GAME.md 'Movement feel' FOV rows and harness/verify/move_targets.json to these numbers. (3) Never scale the rat mesh non-uniformly: remove the one-axis scale in player.ts and anywhere else (grep), shrink the physics collider for squeezes instead, and show squeezing and hide tuck as a pose on the new rig (body lower and longer, legs tucked, head first, ears folded back), using the P2-051 skeleton bones directly if the pose keyframe system (P2-053) is not there yet. (4) Proof: a scenario tight_spaces with frame shots of the rat entering, inside and leaving 3 tight spaces (under the den drawers, a pipe, a floor gap) plus an open-floor shot of the same rat, side by side. Keep stealth_lab_hide, the M02 fridge pocket hide and M01 working.",
+      "accept": [
+        "Scenario tight_spaces writes entering, inside and leaving shots for under the drawers, a pipe and a floor gap, plus an open-floor shot; Read them all: rat proportions the same in every shot, camera at least 0.3 m from the rat (report the measured arm for each shot), no clipping, geometry in the way faded or dithered",
+        "A unit test or probe shows the rat object scale is uniform in every player mode (walk, squeeze, hide, climb, air)",
+        "FOV measured 60 to 65 in walk, at most 68 sprinting, narrower when close; TECH.md, GAME.md and move_targets.json updated; --only move_feel OK",
+        "VERIFY.md rubric items 13 to 15 met in the M01 and M02 tight shots (den nest exits, the M02 fridge pocket and drain): Read them",
+        "verify --mission M01 and --mission M02 pass; stealth_lab_hide and stealth_lab_found pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T15:17:49.370Z"
+    },
+    {
+      "id": "P2-072",
+      "phase": "P2",
+      "title": "Den floor texture scale, normal strength and palette; lower ingest normal default",
+      "desc": "Anmol, 2026-10-08 (decisions.md 'Tight spaces'). The den floor shows huge purple and teal blobs. Find which texture and decals the den floor uses (src/world/regions/den, src/data/materials.json) and fix: (1) world scale so surface detail is real size at rat scale (tile in metres; detail like grit and boards should read as a few mm to cm from rat height); (2) normal map strength: materials.json already has normalScale per texture; check SurfaceKit honours it everywhere and lower the den floor value; lower the default normal strength that harness/bin/ingest.mjs bakes or writes for new textures, and make it adjustable per material; (3) colour: correct the tint or the texture use so the den floor matches the STYLE_BIBLE palette (no purple or teal blotches; if the delivered texture itself is off-palette, add a per-material tint or colour grade in materials.json and register a redo note through assets.mjs revise for the art reviewer). Check the other regions for the same problem (test_street, ramen_kitchen floors) and fix what you find.",
+      "accept": [
+        "Den floor shots at rat height and from 1.5 m, night and day, before and after (Read them): no huge colour blobs, detail at real size, palette matches STYLE_BIBLE, normal bumps subtle",
+        "materials.test passes and covers normalScale being applied by SurfaceKit",
+        "ingest.mjs default normal strength lowered and documented (TECH.md or VERIFY.md art section)",
+        "test_street and ramen_kitchen floor shots checked for the same problem (Read 2 each)",
+        "VERIFY.md rubric item 16 met in the den, M01 shots",
+        "npm run typecheck && npm test && verify --quick && verify --mission M01 pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T15:17:49.371Z"
     }
   ]
 }
