@@ -13,7 +13,7 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists. U
 
 | Path | What |
 |---|---|
-| `harness/bin/verify.mjs` | Builds, serves `dist/`, runs scenarios in headless Chromium (Metal GPU), writes `harness/reports/latest.json` and `harness/reports/shots/`. `--quick`, `--all`, `--mission <Mxx>`. |
+| `harness/bin/verify.mjs` | Builds, serves `dist/`, runs scenarios in headless Chromium (Metal GPU), writes `harness/reports/latest.json` and `harness/reports/shots/`. `--quick`, `--all`, `--mission <Mxx>`. Scenarios run 4 pages at a time (`--jobs N`), perf scenarios and the art bench alone after the pool, per scenario `ms` in the report (VERIFY.md "Speed"). |
 | `harness/bin/shoot.mjs` | Ad hoc screenshots. `--play` opens the dashboard copy at `/play/`. `--url` takes a path relative to the local dist server, not a full URL. |
 | `harness/bin/dashboard.mjs`, `harness/dashboard/index.html` | Zero dependency monitor on http://localhost:4477. `/api/state` (tasks, phases, missions, latest report, shots, requests, inbox, journal), `/shots/*`, `/assets/*`, `/play/` (serves `dist/`, falls back to `public/`), `POST /api/inbox`, `PUT /api/upload`. Start with `nohup node harness/bin/dashboard.mjs > harness/reports/dashboard.log 2>&1 &`. Restart it after editing `dashboard.mjs`. |
 | `harness/bin/task.mjs`, `assets.mjs`, `sync-ids.mjs`, `ingest.mjs` | Backlog, asset requests, generated id types, delivered file ingest. |

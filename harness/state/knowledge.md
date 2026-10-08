@@ -229,3 +229,5 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Decals: `decal_grime_smudge` and `decal_mop_streaks` are near black blobs on a pale floor; halve the scatter's smudge scale and keep mop arcs under 0.6 scale there. `createPuddle(..., {tint})` for light floors.
 - Scenario files: write `scenarios.json` back with `json.dumps(indent=1, ensure_ascii=False)` (the file's own style) or the diff is 5000 lines.
 
+
+- Verify speed (P2-044): `verify --quick` runs scenarios 4 pages at a time (`--jobs N`, `NEZUMI_JOBS`), perf scenarios and the art bench alone after the pool; per scenario `ms` is in latest.json. Do not use fixed waits that assume a frame rate, pages share the GPU. `--jobs 1` is the serial run when you need to debug a flake.

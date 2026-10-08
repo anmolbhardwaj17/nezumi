@@ -197,3 +197,8 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 08:01 [P2-043] added: Hide prompt shows at spawn on the den nest in M01
 - 2026-10-08 08:01 [P2-014] start (attempt 1): Region ramen_kitchen
 - 2026-10-08 08:01 [P2-043] start (attempt 1): Hide prompt shows at spawn on the den nest in M01
+- 2026-10-08 09:02 [P2-043] done: Hide prompt gated on no story dialogue and a guard in the region; hide camera pulls away from the nearest human. Verifier: M01_start and beat1 show no Hide prompt, stealth_lab_hide still does, hide_found shows rat and alert eye; quick and M01 OK.
+- 2026-10-08 09:02 [P2-014] done: Hotaru Ramen Kitchen: counters, island, range, spice shelf climb (towel, cable, sacks), fridge 6 cm squeeze, drain linked to den.kitchen_pipe, 4 hide spots, night/day, rain/clear, past era, interior reflection env, noise surfaces, cook anchors and nav. Verifier: all 9 night views read, route, nav around island, travel both ways, exact leak, 60 fps 96 calls at DPR 2, 753 tests, quick OK.
+- 2026-10-08 09:02 [P2-044] added: Speed up verify --quick (now over 11 minutes)
+- 2026-10-08 09:02 [P7-004] added: Ramen kitchen polish: steel, climb cue, noren
+- 2026-10-08 09:02 [P2-044] start (attempt 1): Speed up verify --quick (now over 11 minutes)

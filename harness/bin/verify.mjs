@@ -4,7 +4,7 @@
 //   node harness/bin/verify.mjs --mission M07      build + boot + that mission (comma list allowed, or TEST)
 //   node harness/bin/verify.mjs --all              everything: checks, scenarios incl. perf, every mission with a solution script
 //   node harness/bin/verify.mjs --only a,b*        typecheck + tests + build + boot + only the named scenarios (prefix* allowed); for iterating on one feature
-// Options: --no-build (reuse dist), --headed, --timescale 4
+// Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
-import { npmRun, startServer, setOverlay, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const mode = args.all ? 'all' : args.mission ? 'mission' : args.only ? 'only' : 'quick';
@@ -97,80 +97,133 @@ function powerInfo() {
   } catch { return { source: 'unknown', batteryPct: null }; }
 }
 
+// Parallel scenarios (P2-044). Scenarios that do not measure fps or memory run in a small pool of pages of the same browser
+// (each page is its own context, so localStorage and the game state are isolated). A scenario runs ALONE, after the pool,
+// when it measures perf (fps and memory budgets), or is the art bench (317 shots, one long page). --jobs N or NEZUMI_JOBS sets the pool size (default 4, 1 = fully serial).
+const JOBS = Math.max(1, Number(args.jobs || process.env.NEZUMI_JOBS || 4) | 0);
+const TIMINGS_FILE = path.join(PATHS.reports || path.dirname(PATHS.reportLatest), 'timings.json');
+
+function measuresPerf(sc) { return !!(sc.perf && (mode === 'all' || (mode === 'only' && sc.budgetMB))); }
+function runsAlone(sc) { return measuresPerf(sc) || sc.name === 'art_bench'; }
+
+async function runScenario(browser, base, sc, solo) {
+  const scT0 = Date.now();
+  // A scenario may serve a scratch overlay first (a rigged model ingested in a scratch copy, see modelfixture.mjs): `prepare` builds it.
+  if (sc.prepare) {
+    const pr = spawnSync(sc.prepare, { shell: true, cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    if (pr.status !== 0) fail(`scenario ${sc.name}: prepare failed: ${(pr.stdout || '') + (pr.stderr || '')}`.slice(0, 600));
+  }
+  // A scenario with an overlay gets a static server of its own, so it can run next to the others.
+  const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1);
+  const ctx = { page, shotsDir, shots: [], perf: null };
+  const res = { ok: true, shots: ctx.shots, errors: [] };
+  const extra = []; // lines printed once the scenario is done
+  if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }
+  else {
+    for (const step of sc.steps || []) {
+      const r = await runStep(ctx, step);
+      if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
+    }
+    if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
+    if (measuresPerf(sc)) {
+      const power = powerInfo();
+      const r = await runStep(ctx, { perf: 5000 });
+      if (r.ok) {
+        res.perf = ctx.perf;
+        // A fps floor miss is measured once more before it counts (a stray background job can dip one 5 s window).
+        if (!report.gl.software && res.perf.avgFps < FPS_FLOOR) {
+          const first = res.perf.avgFps;
+          const again = await runStep(ctx, { perf: 5000 });
+          if (again.ok) { res.perf = ctx.perf; res.perf.firstAvgFps = first; }
+        }
+        res.perf.power = power;
+      } else res.errors.push(`perf: ${r.error}`);
+    }
+  }
+  if (ctx.problems && ctx.problems.length) { res.ok = false; res.errors.push(...ctx.problems.slice(0, 3)); }
+  if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
+  if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
+  // The budget is GPU memory: textures plus renderbuffers (depth and multisample buffers count too).
+  const gpuMB = res.perf ? Math.round(((res.perf.textureMB || 0) + (res.perf.renderbufferMB || 0)) * 10) / 10 : 0;
+  if (res.perf) res.perf.gpuMB = gpuMB;
+  if (res.perf && sc.budgetMB && gpuMB > sc.budgetMB) {
+    const msg = `GPU memory ${gpuMB} MB (textures ${res.perf.textureMB} + renderbuffers ${res.perf.renderbufferMB || 0}) in ${sc.name} is over the ${sc.budgetMB} MB budget at devicePixelRatio ${sc.dpr || 1} (top: ${(res.perf.textureTop || []).join(', ')})`;
+    res.ok = false;
+    res.errors.push(msg);
+  }
+  if (res.perf) {
+    const pw = res.perf.power;
+    res.perf.judged = !report.gl.software;
+    if (res.perf.judged && res.perf.avgFps < FPS_FLOOR) {
+      res.ok = false;
+      res.errors.push(`fps below 45 in ${sc.name}: avgFps ${res.perf.avgFps.toFixed(1)} under the ${FPS_FLOOR} floor${res.perf.firstAvgFps !== undefined ? ` (first measure ${res.perf.firstAvgFps.toFixed(1)})` : ''}, power ${pw?.source}${pw?.batteryPct != null ? ` ${pw.batteryPct}%` : ''}${pw && /battery/i.test(pw.source) ? ' (on battery: the GPU is throttled, plug in and rerun)' : ''}`);
+    }
+    const pb = PRESET_BUDGET[sc.quality];
+    if (pb && (res.perf.drawCalls >= pb.drawCalls || res.perf.triangles >= pb.triangles)) {
+      const msg = `${sc.quality} preset budget in ${sc.name}: ${res.perf.drawCalls} draw calls (limit ${pb.drawCalls}), ${Math.round(res.perf.triangles / 1000)}k triangles (limit ${Math.round(pb.triangles / 1000)}k)`;
+      if (pb.fail) { res.ok = false; res.errors.push(msg); } else { report.warnings.push(msg); extra.push(`  WARN ${msg}`); }
+    }
+  }
+  if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
+  if (res.perf && !sc.budgetMB && res.perf.textureMB > TEXTURE_BUDGET_MB) {
+    const msg = `texture memory ${res.perf.textureMB} MB in ${sc.name} is over the ${TEXTURE_BUDGET_MB} MB budget (top: ${(res.perf.textureTop || []).join(', ')})`;
+    report.warnings.push(msg);
+    extra.push(`  WARN ${msg}`);
+  }
+  const texNote = res.perf && res.perf.textureMB >= 0 ? `, ${res.perf.textureMB} MB tex` : '';
+  await page.close();
+  if (ovServer) await ovServer.close();
+  res.ms = Date.now() - scT0;
+  res.parallel = !solo;
+  console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}${res.perf.judged === false ? ', fps not judged (software GL)' : ''})` : ''}`);
+  for (const l of extra) console.log(l);
+  return { res, log };
+}
+
 async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
   const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
+  const hints = readJSON(TIMINGS_FILE, {});
+  const pool = list.filter((s) => !runsAlone(s));
+  const alone = list.filter(runsAlone);
+  const done = new Map();
+  // Longest first (times of the last runs) so the pool ends together instead of one worker running a 40 s scenario last.
+  const queue = pool.map((s, i) => ({ s, i })).sort((a, b) => (hints[b.s.name] || 0) - (hints[a.s.name] || 0) || a.i - b.i);
+  const jobs = Math.min(JOBS, queue.length);
+  const poolT0 = Date.now();
+  const worker = async () => {
+    while (queue.length) {
+      const { s } = queue.shift();
+      done.set(s.name, await runScenario(browser, base, s, jobs <= 1));
+    }
+  };
+  await Promise.all(Array.from({ length: jobs }, worker));
+  report.poolMs = Date.now() - poolT0; report.jobs = jobs;
+  // Perf, overlay and art bench scenarios: one at a time with nothing else running.
+  for (const sc of alone) done.set(sc.name, await runScenario(browser, base, sc, true));
+  // Fold results into the report in scenarios.json order, so the report does not depend on which page finished first.
   for (const sc of list) {
-    const scT0 = Date.now();
-    // A scenario may serve a scratch overlay first (a rigged model ingested in a scratch copy, see modelfixture.mjs): `prepare` builds it.
-    if (sc.prepare) {
-      const pr = spawnSync(sc.prepare, { shell: true, cwd: ROOT, encoding: 'utf8', timeout: 240000 });
-      if (pr.status !== 0) fail(`scenario ${sc.name}: prepare failed: ${(pr.stdout || '') + (pr.stderr || '')}`.slice(0, 600));
-    }
-    setOverlay(sc.overlay ? path.join(ROOT, sc.overlay) : null);
-    const { page, log, ready } = await freshPage(browser, base, sc.quality, sc.dpr || 1);
-    const ctx = { page, shotsDir, shots: [], perf: null };
-    const res = { ok: true, shots: ctx.shots, errors: [] };
-    if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }
-    else {
-      for (const step of sc.steps || []) {
-        const r = await runStep(ctx, step);
-        if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
-      }
-      if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
-      if (sc.perf && (mode === 'all' || (mode === 'only' && sc.budgetMB))) {
-        const power = powerInfo();
-        const r = await runStep(ctx, { perf: 5000 });
-        if (r.ok) {
-          res.perf = ctx.perf;
-          // A fps floor miss is measured once more before it counts (a stray background job can dip one 5 s window).
-          if (!report.gl.software && res.perf.avgFps < FPS_FLOOR) {
-            const first = res.perf.avgFps;
-            const again = await runStep(ctx, { perf: 5000 });
-            if (again.ok) { res.perf = ctx.perf; res.perf.firstAvgFps = first; }
-          }
-          res.perf.power = power;
-        } else res.errors.push(`perf: ${r.error}`);
-      }
-    }
-    if (ctx.problems && ctx.problems.length) { res.ok = false; res.errors.push(...ctx.problems.slice(0, 3)); }
-    if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
-    if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
-    absorb(log);
-    report.scenarios[sc.name] = res;
-    // The budget is GPU memory: textures plus renderbuffers (depth and multisample buffers count too).
-    const gpuMB = res.perf ? Math.round(((res.perf.textureMB || 0) + (res.perf.renderbufferMB || 0)) * 10) / 10 : 0;
-    if (res.perf) res.perf.gpuMB = gpuMB;
-    if (res.perf && sc.budgetMB && gpuMB > sc.budgetMB) {
-      const msg = `GPU memory ${gpuMB} MB (textures ${res.perf.textureMB} + renderbuffers ${res.perf.renderbufferMB || 0}) in ${sc.name} is over the ${sc.budgetMB} MB budget at devicePixelRatio ${sc.dpr || 1} (top: ${(res.perf.textureTop || []).join(', ')})`;
-      res.ok = false;
-      res.errors.push(msg);
-    }
-    if (res.perf) {
-      const pw = res.perf.power;
-      res.perf.judged = !report.gl.software;
-      if (res.perf.judged && res.perf.avgFps < FPS_FLOOR) {
-        res.ok = false;
-        res.errors.push(`fps below 45 in ${sc.name}: avgFps ${res.perf.avgFps.toFixed(1)} under the ${FPS_FLOOR} floor${res.perf.firstAvgFps !== undefined ? ` (first measure ${res.perf.firstAvgFps.toFixed(1)})` : ''}, power ${pw?.source}${pw?.batteryPct != null ? ` ${pw.batteryPct}%` : ''}${pw && /battery/i.test(pw.source) ? ' (on battery: the GPU is throttled, plug in and rerun)' : ''}`);
-      }
-      const pb = PRESET_BUDGET[sc.quality];
-      if (pb && (res.perf.drawCalls >= pb.drawCalls || res.perf.triangles >= pb.triangles)) {
-        const msg = `${sc.quality} preset budget in ${sc.name}: ${res.perf.drawCalls} draw calls (limit ${pb.drawCalls}), ${Math.round(res.perf.triangles / 1000)}k triangles (limit ${Math.round(pb.triangles / 1000)}k)`;
-        if (pb.fail) { res.ok = false; res.errors.push(msg); } else { report.warnings.push(msg); console.log(`  WARN ${msg}`); }
-      }
-    }
-    if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
-    if (res.perf && !sc.budgetMB && res.perf.textureMB > TEXTURE_BUDGET_MB) {
-      const msg = `texture memory ${res.perf.textureMB} MB in ${sc.name} is over the ${TEXTURE_BUDGET_MB} MB budget (top: ${(res.perf.textureTop || []).join(', ')})`;
-      report.warnings.push(msg);
-      console.log(`  WARN ${msg}`);
-    }
-    const texNote = res.perf && res.perf.textureMB >= 0 ? `, ${res.perf.textureMB} MB tex` : '';
-    console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}${res.perf.judged === false ? ', fps not judged (software GL)' : ''})` : ''}`);
-    await page.close();
+    const d = done.get(sc.name);
+    if (!d) continue;
+    absorb(d.log);
+    report.scenarios[sc.name] = d.res;
   }
-  setOverlay(null);
+  try {
+    const t = { ...hints };
+    for (const [n, d] of done) t[n] = d.res.ms;
+    writeJSON(TIMINGS_FILE, t);
+  } catch { /* hints are optional */ }
+}
+
+// Wall time per scenario (additive `ms` in each scenario entry) and the 10 slowest, so a slow scenario is easy to find.
+function printSlowest() {
+  const rows = Object.entries(report.scenarios).filter(([, r]) => r.ms != null).sort((a, b) => b[1].ms - a[1].ms);
+  if (!rows.length) return;
+  const total = rows.reduce((t, [, r]) => t + r.ms, 0);
+  console.log(`  slowest scenarios (sum ${Math.round(total / 1000)} s over ${rows.length}):`);
+  for (const [n, r] of rows.slice(0, 10)) console.log(`    ${String(Math.round(r.ms / 100) / 10).padStart(6)} s  ${n}`);
 }
 
 // A shot taken in the middle of a region transition is a black frame (the fade overlay), not a lighting problem: wait it out.
@@ -318,8 +371,11 @@ async function lightPass() {
 }
 
 async function finish() {
+  printSlowest();
+  const lt0 = Date.now();
   try { await lightPass(); } catch (e) { report.warnings.push(`lightcheck error: ${e.message || e}`); }
   if (report.consoleErrors.length) fail(`${report.consoleErrors.length} console error(s), first: ${report.consoleErrors[0].text}`);
+  report.lightMs = Date.now() - lt0;
   report.ok = !report.failReason;
   report.finishedAt = nowISO();
   report.durationMs = Date.parse(report.finishedAt) - Date.parse(report.startedAt);

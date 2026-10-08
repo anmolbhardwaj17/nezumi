@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T02:31:23.430Z",
+  "updated": "2026-10-08T03:32:55.606Z",
   "phases": [
     {
       "id": "P0",
@@ -1511,11 +1511,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-08T02:31:23.392Z"
+      "started": "2026-10-08T02:31:23.392Z",
+      "done": "2026-10-08T03:32:44.735Z",
+      "summary": "Hotaru Ramen Kitchen: counters, island, range, spice shelf climb (towel, cable, sacks), fridge 6 cm squeeze, drain linked to den.kitchen_pipe, 4 hide spots, night/day, rain/clear, past era, interior reflection env, noise surfaces, cook anchors and nav. Verifier: all 9 night views read, route, nav around island, travel both ways, exact leak, 60 fps 96 calls at DPR 2, 753 tests, quick OK.",
+      "commit": "81db622"
     },
     {
       "id": "P2-015",
@@ -2238,11 +2241,49 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T02:31:16.292Z",
-      "started": "2026-10-08T02:31:23.430Z"
+      "started": "2026-10-08T02:31:23.430Z",
+      "done": "2026-10-08T03:32:44.681Z",
+      "summary": "Hide prompt gated on no story dialogue and a guard in the region; hide camera pulls away from the nearest human. Verifier: M01_start and beat1 show no Hide prompt, stealth_lab_hide still does, hide_found shows rat and alert eye; quick and M01 OK.",
+      "commit": "81db622"
+    },
+    {
+      "id": "P2-044",
+      "phase": "P2",
+      "title": "Speed up verify --quick (now over 11 minutes)",
+      "desc": "verify --quick takes 11 min 27 s for 64 scenarios plus lightcheck and build, and every verifier-tier task and builder pays it. Add per-scenario wall times to latest.json and print the 10 slowest. Then cut wall time: run scenarios in 2 or 3 parallel browser contexts where they do not measure fps or memory (perf and leak scenarios stay serial and alone), and/or define the quick set as a smoke set plus scenarios tagged with the regions or systems touched (git diff), with the full set kept for --all at gates. Must stay deterministic: no new flakes.",
+      "accept": [
+        "latest.json has per-scenario timings; verify --quick wall time under 6 minutes on this machine with 0 console errors, run 3 times in a row all OK; perf numbers in perf scenarios unchanged within 5 percent; VERIFY.md and knowledge.md updated"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-08T03:32:44.793Z",
+      "started": "2026-10-08T03:32:55.606Z"
+    },
+    {
+      "id": "P7-004",
+      "phase": "P7",
+      "title": "Ramen kitchen polish: steel, climb cue, noren",
+      "desc": "From P2-014 verifier: counter and fridge steel reads like dark brushed wood with heavy horizontal streaks (rk_rain_counter_edge.png, rk_rain_drain.png); make it clean matte steel. The climb cable is a thin black line easy to miss: brighter or thicker, or a hint decal. The noren is a flat low-detail banner; give it cloth shape and add ほたる to words.json for the sign.",
+      "accept": [
+        "Re-shot rk_rain_* views read as steel, the cable reads as a climb route from the floor, the noren hangs as cloth; lightcheck clean"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T03:32:44.831Z"
     }
   ]
 }

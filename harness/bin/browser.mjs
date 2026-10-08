@@ -33,7 +33,7 @@ export function npmRun(script, { timeoutMs = 600000 } = {}) {
 let overlayDir = null;
 export function setOverlay(dir) { overlayDir = dir ? path.resolve(dir) : null; }
 
-function mergedManifest() {
+function mergedManifest(overlayDir) {
   const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
   const base = read(R('public', 'assets', 'manifest.json'));
   if (!overlayDir) return base;
@@ -43,18 +43,21 @@ function mergedManifest() {
   return out;
 }
 
+// startServer({overlay}) gives THAT server its own overlay (verify runs a scenario with an overlay on a server of its own,
+// so scenarios with and without one can run side by side); without it the server follows setOverlay().
 export function startServer({ port = 0, overlay = null } = {}) {
-  if (overlay) setOverlay(overlay);
+  const own = overlay ? path.resolve(overlay) : null;
   const roots = [R('public'), R('dist')];
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent((req.url || '/').split('?')[0]);
     if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     if (p.endsWith('/')) p += 'index.html';
-    if (overlayDir && p === '/assets/manifest.json') {
+    const ov = own || overlayDir;
+    if (ov && p === '/assets/manifest.json') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(mergedManifest())); return;
+      res.end(JSON.stringify(mergedManifest(ov))); return;
     }
-    for (const root of overlayDir ? [overlayDir, ...roots] : roots) {
+    for (const root of ov ? [ov, ...roots] : roots) {
       const f = path.join(root, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
       if ((f === root || f.startsWith(root + path.sep)) && fs.existsSync(f) && fs.statSync(f).isFile()) {
         res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
