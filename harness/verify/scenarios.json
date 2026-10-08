@@ -1728,6 +1728,104 @@
    ]
   },
   {
+   "name": "ramen_kitchen_night_views",
+   "perf": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { window.__kitchenShots = { only: null, high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_shots.js",
+     "timeout": 90000
+    }
+   ]
+  },
+  {
+   "name": "ramen_kitchen_route",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_route.js",
+     "timeout": 120000
+    }
+   ]
+  },
+  {
+   "name": "ramen_kitchen_nav",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_nav.js",
+     "timeout": 30000
+    }
+   ]
+  },
+  {
    "name": "den_night_rain",
    "steps": [
     {
@@ -1869,6 +1967,21 @@
     },
     {
      "eval": "(() => { window.__regionLeak = { ids: ['den', 'test_course', 'test_street'], cycles: 10 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
+   "name": "region_leak_kitchen",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['ramen_kitchen', 'den', 'test_course'], cycles: 6 }; return true; })()"
     },
     {
      "script": "harness/verify/scripts/region_leak.js",
@@ -2178,6 +2291,77 @@
     },
     {
      "shot": "den_medium_dpr2"
+    }
+   ]
+  },
+  {
+   "name": "ramen_kitchen_day",
+   "allOnly": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { window.__kitchenShots = { only: ['drain', 'counter_edge', 'stove_top', 'back_door_gap'], high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_shots.js",
+     "timeout": 90000
+    }
+   ]
+  },
+  {
+   "name": "ramen_kitchen_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "ramen_kitchen_medium_dpr2"
     }
    ]
   },

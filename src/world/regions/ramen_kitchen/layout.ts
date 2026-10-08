@@ -1,0 +1,155 @@
+import type { Climbable } from '../../../systems/climb';
+import type { HideSpot } from '../../../systems/hide';
+import type { SqueezeGap } from '../../../systems/squeeze';
+import type { Vec3Tuple } from '../../../core/events';
+import type { Surface } from '../../../systems/noise';
+import type { SignSpec } from '../../signage/draw';
+
+/**
+ * Hotaru Ramen kitchen in meters: pure data shared by the build, the unit tests and the verify scripts.
+ * x runs west (-) to east (+), z north (-) to south (+), y up. One 5 x 4 m room, 3 m ceiling.
+ *
+ *   north wall (z -2)  counter A with the sink and the window over it (x -2.5 to -0.3), the gas range (x -0.3 to 0.8),
+ *                      counter B (x 0.8 to 2.5); the spice shelf hangs over counter A (x -1.35 to -0.35, boards at 1.2 and 1.55 m)
+ *   east wall  (x 2.5) the fridge (z -1.4 to -0.7) with a 6 cm slot under it, pantry sacks in the south east corner
+ *   south wall (z 2)   the back door (x -0.35 to 0.55) with a 4 cm gap under it, trash bin, dish rack, mop bucket
+ *   west wall  (x -2.5) the noren doorway to the dining room (z 0.1 to 1.0)
+ *   middle             the steel island (x -0.7 to 0.8, z 0.1 to 0.8), the floor drain in front of the doorway
+ */
+export const KITCHEN = {
+  x0: -2.5,
+  x1: 2.5,
+  z0: -2,
+  z1: 2,
+  height: 3,
+  wallThickness: 0.2,
+} as const;
+
+/** Work surface height of every counter, the island and the range plate (the range is 5 cm taller: a jump). */
+export const COUNTER_H = 0.9;
+export const RANGE_H = 0.95;
+
+export const COUNTER_A = { x0: -2.5, x1: -0.3, z0: -2, z1: -1.4 } as const;
+export const COUNTER_B = { x0: 0.8, x1: 2.5, z0: -2, z1: -1.4 } as const;
+export const RANGE = { x0: -0.3, x1: 0.8, z0: -2, z1: -1.25 } as const;
+export const ISLAND = { x0: -0.7, x1: 0.8, z0: 0.1, z1: 0.8 } as const;
+export const WINDOW = { cx: -1.95, cy: 1.7, w: 0.8, h: 1.0 } as const;
+export const SHELF = { cx: -0.85, w: 1.0, depth: 0.14, lowTop: 1.2, highTop: 1.55 } as const;
+/** The towel hanging from the lower board and the cord down the front of counter A: the two climbs of the route. */
+export const TOWEL = { x: -1.2, z: SHELF.depth - 2 + 0.01 } as const;
+export const CORD = { x: -1.1, z: COUNTER_A.z1 } as const;
+
+export const FRIDGE = {
+  /** East wall fridge: footprint x (depth) and z (width), body from `bodyBottom`. */
+  x0: 1.85,
+  x1: 2.5,
+  z0: -1.4,
+  z1: -0.7,
+  height: 1.85,
+  bodyBottom: 0.13,
+  /** The squeeze slot in the kickplate: 6 cm tall, 14 cm wide, centred on the front. */
+  slotH: 0.06,
+  slotW: 0.14,
+  plate: 0.04,
+} as const;
+export const FRIDGE_CZ = (FRIDGE.z0 + FRIDGE.z1) / 2;
+
+export const DOOR = { cx: 0.1, w: 0.9, h: 2.0, gap: 0.04 } as const;
+export const NOREN = { z0: 0.1, z1: 1.0, h: 2.0, depth: 0.7, hangTop: 1.9, hangBottom: 1.45 } as const;
+export const SACKS = { x0: 1.75, x1: 2.45, z0: 1.25, z1: 1.95, height: 0.5 } as const;
+export const BIN = { x: -0.9, z: 1.6 } as const;
+export const DISH_RACK = { x: -1.5, z: 1.75 } as const;
+export const MOP_BUCKET = { x: -2.1, z: 1.62 } as const;
+export const DRAIN = { x: -1.2, z: 0.85, size: 0.3 } as const;
+export const CLOG = { x: 0.95, z: 1.78 } as const;
+export const DOOR_MAT = { x0: -0.45, x1: 0.65, z0: 1.4, z1: 1.95 } as const;
+
+type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
+const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
+const HALF_PI = Math.PI / 2;
+
+/** Every anchor harness/data/regions.json lists for the kitchen, plus helpers for shots, scripts and the cook. Yaw 0 faces +z. */
+export const KITCHEN_ANCHORS: Record<string, Anchor> = {
+  /** Arrival from the den (link den.kitchen_pipe): the drain grate in front of the doorway. */
+  floor_drain: A(DRAIN.x, 0, DRAIN.z, 0),
+  /** The slot under the fridge, one step outside the kickplate. */
+  under_fridge: A(FRIDGE.x0 - 0.1, 0, FRIDGE_CZ, HALF_PI),
+  /** Between the front burners of the range. */
+  stove_top: A(0.25, RANGE_H, -1.4, 0),
+  spice_shelf: A(SHELF.cx - 0.2, SHELF.lowTop, -1.93, HALF_PI),
+  /** In front of the burlap stack, facing it. */
+  pantry_sacks: A(SACKS.x0 - 0.2, 0, 1.6, HALF_PI),
+  trash_bin: A(BIN.x, 0, BIN.z - 0.45, Math.PI),
+  /** Just inside the back door gap (link back_alley.kitchen_back_door). */
+  back_door_gap: A(DOOR.cx, 0, 1.82, Math.PI),
+  /** On counter A where the cord climb lands, at the front edge. */
+  counter_edge: A(CORD.x, COUNTER_H, COUNTER_A.z1 - 0.1, Math.PI),
+  mop_bucket: A(MOP_BUCKET.x + 0.45, 0, MOP_BUCKET.z - 0.2, Math.PI * 0.75),
+  /** On counter B next to the rice cooker (the cooker is a modern prop: the spot stays in the past). */
+  rice_cooker: A(1.45, COUNTER_H, -1.55, Math.PI),
+  dish_rack: A(DISH_RACK.x, 0, DISH_RACK.z - 0.4, Math.PI),
+  /** In the doorway to the dining room, facing east into the kitchen (link shotengai.ramen_noren). */
+  noren_doorway: A(KITCHEN.x0 + 0.05, 0, (NOREN.z0 + NOREN.z1) / 2, HALF_PI),
+  // Helpers (not in regions.json).
+  start: A(DRAIN.x, 0, DRAIN.z, 0),
+  a_cord: A(CORD.x, 0, CORD.z + 0.3, Math.PI),
+  a_towel: A(TOWEL.x, COUNTER_H, TOWEL.z + 0.2, Math.PI),
+  /** The cook comes in here and walks the loop around the island. */
+  cook_spawn: A(0.25, 0, -0.95, Math.PI),
+  cook_a: A(-1.3, 0, -0.65, HALF_PI),
+  cook_b: A(1.5, 0, -0.65, -HALF_PI),
+  cook_c: A(1.5, 0, 1.45, -HALF_PI),
+  cook_d: A(-1.3, 0, 1.45, HALF_PI),
+};
+
+export const CORD_CLIMB: Climbable = { id: 'cord_counter', kind: 'cable', base: [CORD.x, 0, CORD.z], normal: [0, 1], halfWidth: 0.05, height: COUNTER_H };
+export const TOWEL_CLIMB: Climbable = { id: 'towel_shelf', kind: 'cloth', base: [TOWEL.x, COUNTER_H, TOWEL.z], normal: [0, 1], halfWidth: 0.09, height: SHELF.lowTop - COUNTER_H };
+export const SACK_CLIMB: Climbable = { id: 'pantry_sacks', kind: 'cloth', base: [SACKS.x0, 0, 1.6], normal: [-1, 0], halfWidth: 0.25, height: SACKS.height };
+export const KITCHEN_CLIMBABLES: Climbable[] = [CORD_CLIMB, TOWEL_CLIMB, SACK_CLIMB];
+
+/** The 6 cm slot under the fridge: out in the room, then in under the body (a hide pocket 13 cm tall). */
+export const FRIDGE_GAP: SqueezeGap = {
+  id: 'fridge_gap',
+  a: [FRIDGE.x0 - 0.05, 0, FRIDGE_CZ],
+  b: [FRIDGE.x0 + 0.23, 0, FRIDGE_CZ],
+  height: FRIDGE.slotH,
+  width: FRIDGE.slotW,
+};
+
+export const KITCHEN_HIDE_SPOTS: HideSpot[] = [
+  { id: 'hide_fridge', kind: 'under', pos: [FRIDGE.x0 + 0.23, 0, FRIDGE_CZ], radius: 0.22 },
+  { id: 'hide_dish_rack', kind: 'cloth', pos: [DISH_RACK.x, 0, DISH_RACK.z], radius: 0.24 },
+  { id: 'hide_trash_bin', kind: 'cans', pos: [BIN.x, 0, 1.92], radius: 0.14 },
+  { id: 'hide_clog', kind: 'under', pos: [CLOG.x, 0, CLOG.z], radius: 0.15 },
+];
+
+/** Floor patches and what they are made of, for footstep noise: tile everywhere, a cloth mat at the back door, cardboard under the sacks. */
+export const FLOOR_SURFACES: Array<{ id: string; surface: Surface; min: [number, number]; max: [number, number] }> = [
+  { id: 'door_mat', surface: 'cloth', min: [DOOR_MAT.x0, DOOR_MAT.z0], max: [DOOR_MAT.x1, DOOR_MAT.z1] },
+  { id: 'sack_cardboard', surface: 'cardboard', min: [SACKS.x0 - 0.3, SACKS.z0 - 0.1], max: [SACKS.x1, SACKS.z1] },
+];
+
+/** Footprints the clutter scatter must leave alone. x then z. */
+export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number] }> = [
+  { min: [COUNTER_A.x0, COUNTER_A.z0], max: [COUNTER_A.x1, COUNTER_A.z1] },
+  { min: [RANGE.x0, RANGE.z0], max: [RANGE.x1, RANGE.z1] },
+  { min: [COUNTER_B.x0, COUNTER_B.z0], max: [COUNTER_B.x1, COUNTER_B.z1] },
+  { min: [FRIDGE.x0, FRIDGE.z0], max: [FRIDGE.x1, FRIDGE.z1] },
+  { min: [ISLAND.x0, ISLAND.z0], max: [ISLAND.x1, ISLAND.z1] },
+  { min: [SACKS.x0 - 0.05, SACKS.z0], max: [SACKS.x1, SACKS.z1] },
+  { min: [BIN.x - 0.26, BIN.z - 0.26], max: [BIN.x + 0.26, 2] },
+  { min: [DISH_RACK.x - 0.3, DISH_RACK.z - 0.22], max: [DISH_RACK.x + 0.3, DISH_RACK.z + 0.22] },
+  { min: [MOP_BUCKET.x - 0.2, MOP_BUCKET.z - 0.2], max: [MOP_BUCKET.x + 0.2, MOP_BUCKET.z + 0.2] },
+  { min: [DRAIN.x - 0.2, DRAIN.z - 0.2], max: [DRAIN.x + 0.2, DRAIN.z + 0.2] },
+  { min: [DOOR_MAT.x0, DOOR_MAT.z0], max: [DOOR_MAT.x1, DOOR_MAT.z1] },
+];
+
+/** Signs in the kitchen. Every text is a word from src/data/signage/words.json (the tests check it). */
+export const KITCHEN_SIGNS: Array<{ id: string; spec: SignSpec; pos: [number, number, number]; yaw: number }> = [
+  { id: 'exit', spec: { style: 'box', lines: ['非常口'], orientation: 'h', width: 0.34, height: 0.12, color: '#e2382b', ground: '#1a0c0c', ink: '#ff5a4a', seed: 61 }, pos: [DOOR.cx, 2.3, KITCHEN.z1 - 0.03], yaw: Math.PI },
+  { id: 'kitchen', spec: { style: 'plate', lines: ['厨房'], orientation: 'h', width: 0.3, height: 0.11, color: '#d9d4c8', seed: 62 }, pos: [-0.2, 2.35, KITCHEN.z0 + 0.004], yaw: 0 },
+  { id: 'fire', spec: { style: 'plate', lines: ['火気厳禁'], orientation: 'h', width: 0.34, height: 0.12, color: '#e2382b', ground: '#d9d4c8', ink: '#a01c14', hazard: true, seed: 63 }, pos: [0.25, 1.62, KITCHEN.z0 + 0.004], yaw: 0 },
+  { id: 'fridge_cold', spec: { style: 'sticker', lines: ['冷'], orientation: 'h', width: 0.1, height: 0.1, color: '#2ee6d6', ground: '#0d1a22', seed: 64 }, pos: [FRIDGE.x0 - 0.004, 1.05, FRIDGE_CZ - 0.18], yaw: -HALF_PI },
+  { id: 'wet', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.22, height: 0.09, color: '#f2c14e', ground: '#f2c14e', ink: '#1a1408', hazard: true, seed: 65 }, pos: [KITCHEN.x0 + 0.004, 1.35, 1.6], yaw: HALF_PI },
+  { id: 'noren', spec: { style: 'poster', lines: ['ラーメン'], orientation: 'h', width: 0.86, height: 0.42, color: '#e8e0d0', ground: '#1d2a55', ink: '#e8e0d0', seed: 66 }, pos: [KITCHEN.x0 + 0.06, (NOREN.hangTop + NOREN.hangBottom) / 2, (NOREN.z0 + NOREN.z1) / 2], yaw: HALF_PI },
+];

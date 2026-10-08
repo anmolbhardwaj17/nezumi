@@ -192,3 +192,8 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 06:15 [P2-042] done: kind model in assets.mjs, .glb upload on the dashboard, ingest validates (skinned, humanoid bones, budget, decimation), GLB humans load via the manifest with world-space retargeting of our gait, poses, stomp and sockets, procedural fallback; six B14 requests with step-by-step instructions. Verifier: tests, human_lab_glb and leak checks exact, fallback clean, bad files rejected. Orchestrator added damaged-JSON and 60 MB guards (tests) and a readable 413.
 - 2026-10-08 06:15 [P2-013] start (attempt 1): Hide verb
 - 2026-10-08 06:15 [P2-040] start (attempt 1): Fix flaky region_leak_nav shader program count
+- 2026-10-08 08:01 [P2-040] done: Cause: three compiles programs lazily and skips frustum-culled meshes, so test_room back-wall lamps flipped the count 35/36. RenderSystem.warm() now renders its warm frame with culling off. Exact equality kept. Verifier: 24 of 24 leak/travel scenario passes over 8 runs, quick OK, no load time regression.
+- 2026-10-08 08:01 [P2-013] done: Hide mode: Hide prompt at HideSpots, rat slides in and flattens, close camera, Hiding badge with icon_hide; moving or any action leaves. Hidden blocks perception unless a searching guard is within 0.5 m and facing. hideUntil autopilot step. Verifier: stealth_lab_hide and stealth_lab_found 5 of 5 each, 736 tests, quick, M01 OK.
+- 2026-10-08 08:01 [P2-043] added: Hide prompt shows at spawn on the den nest in M01
+- 2026-10-08 08:01 [P2-014] start (attempt 1): Region ramen_kitchen
+- 2026-10-08 08:01 [P2-043] start (attempt 1): Hide prompt shows at spawn on the den nest in M01

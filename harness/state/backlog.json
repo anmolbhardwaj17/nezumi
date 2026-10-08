@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T00:45:45.126Z",
+  "updated": "2026-10-08T02:31:23.430Z",
   "phases": [
     {
       "id": "P0",
@@ -1480,13 +1480,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-011: hidden is an interim rule (inside a hide spot and not sprinting); replace it with the real hide verb."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-08T00:45:45.088Z"
+      "started": "2026-10-08T00:45:45.088Z",
+      "done": "2026-10-08T02:31:16.227Z",
+      "summary": "Hide mode: Hide prompt at HideSpots, rat slides in and flattens, close camera, Hiding badge with icon_hide; moving or any action leaves. Hidden blocks perception unless a searching guard is within 0.5 m and facing. hideUntil autopilot step. Verifier: stealth_lab_hide and stealth_lab_found 5 of 5 each, 736 tests, quick, M01 OK.",
+      "commit": "e8640ee"
     },
     {
       "id": "P2-014",
@@ -1508,10 +1511,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-08T02:31:23.392Z"
     },
     {
       "id": "P2-015",
@@ -2159,11 +2163,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T20:00:31.944Z",
-      "started": "2026-10-08T00:45:45.125Z"
+      "started": "2026-10-08T00:45:45.125Z",
+      "done": "2026-10-08T02:31:16.166Z",
+      "summary": "Cause: three compiles programs lazily and skips frustum-culled meshes, so test_room back-wall lamps flipped the count 35/36. RenderSystem.warm() now renders its warm frame with culling off. Exact equality kept. Verifier: 24 of 24 leak/travel scenario passes over 8 runs, quick OK, no load time regression.",
+      "commit": "e8640ee"
     },
     {
       "id": "P2-041",
@@ -2218,6 +2225,24 @@
       "done": "2026-10-08T00:45:39.526Z",
       "summary": "kind model in assets.mjs, .glb upload on the dashboard, ingest validates (skinned, humanoid bones, budget, decimation), GLB humans load via the manifest with world-space retargeting of our gait, poses, stomp and sockets, procedural fallback; six B14 requests with step-by-step instructions. Verifier: tests, human_lab_glb and leak checks exact, fallback clean, bad files rejected. Orchestrator added damaged-JSON and 60 MB guards (tests) and a readable 413.",
       "commit": "813ba6b"
+    },
+    {
+      "id": "P2-043",
+      "phase": "P2",
+      "title": "Hide prompt shows at spawn on the den nest in M01",
+      "desc": "From P2-013 verifier: 'E HIDE' shows over the rat on its own nest at M01 start, on top of the mission card, Haru's dialogue and the ladder waypoint (M01_start.png, m01_beat1_wake.png). It teaches Interact as Hide before the first real interact. Fix: no Hide prompt while dialogue or a mission card is up, and suppress it in a region with no hostile humans or animals awake (the den). Also: in hide_found.png the camera sits against the cook's leg, so keep the hide camera arm clear of nearby guards (pull it to the side away from the closest human).",
+      "accept": [
+        "M01_start.png and m01_beat1_wake.png show no Hide prompt; stealth_lab_hide still shows it; hide_found.png shows the rat and the cook's alert eye clearly; verify --quick and --mission M01 pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-08T02:31:16.292Z",
+      "started": "2026-10-08T02:31:23.430Z"
     }
   ]
 }

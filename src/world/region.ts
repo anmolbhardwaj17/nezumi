@@ -11,6 +11,7 @@ import type { Interactable } from '../systems/interact';
 import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { HideSpot } from '../systems/hide';
+import type { SfxId } from '../assets/ids.generated';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import type { MaskingZone } from '../actors/ai/hearing';
 
@@ -19,6 +20,14 @@ export type { RegionVariant } from '../render/look';
 export interface CameraPose {
   pos: [number, number, number];
   target: [number, number, number];
+}
+
+/** A looping ambience source (a fridge hum, a simmering pot, rain on glass). Data only until the ambience mixer lands; ids are in sfx.json. */
+export interface AmbienceSpec {
+  id: SfxId;
+  /** World position of the source and the distance (m) it carries. */
+  pos: [number, number, number];
+  radius: number;
 }
 
 export interface BuildContext {
@@ -81,8 +90,12 @@ export interface BuiltRegion {
   hideSpots?: HideSpot[];
   /** Windowless interior: the render system drops rain and daylight and lights the room from its practicals (`indoorLook`). */
   indoor?: boolean;
+  /** Reflection environment for steel and wet surfaces (default: neon at night, overcast by day). A kitchen asks for `interior`. */
+  env?: 'interior';
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
+  /** Looping ambience sources of the region (ids from sfx.json). */
+  ambience?: AmbienceSpec[];
   /** Ambient noise (running water, a pachinko hall) that masks what guards hear. */
   masking?: MaskingZone[];
   gnawables?: Gnawable[];

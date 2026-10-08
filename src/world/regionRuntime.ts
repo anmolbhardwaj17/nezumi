@@ -92,13 +92,22 @@ export class RegionRuntime {
     // Wardrobe: whatever the save says is equipped shows on the rat, now and whenever the save changes.
     this.saveStore?.subscribe(() => this.applyCosmetics());
     // The subtitle box covers the bottom of the screen: the follow camera lifts the rat clear of it while it is up.
+    this.game.bus.on('dialogue:line', (e) => {
+      this.storyLineUp = !(e.dialogue ?? '').includes('_bark_');
+    });
+    this.game.bus.on('dialogue:end', () => {
+      this.storyLineUp = false;
+    });
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
+      if (!e.visible) this.storyLineUp = false;
       this.player?.rig.setSubtitleFraming(e.visible);
     });
   }
 
   private subtitleUp = false;
+  /** A story dialogue line (not a guard bark) is on screen. */
+  private storyLineUp = false;
 
   /** Cosmetics currently on the player model, per slot, so a save change only touches the slots that changed. */
   private appliedCosmetics: Partial<Record<SocketName, CosmeticId | null>> = {};
@@ -201,7 +210,7 @@ export class RegionRuntime {
     this.setupPhysics(built, scene, opts, variant);
     this.applyPose(world, 'default');
     this.render.variant = variant;
-    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true };
+    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true, ...(built.env ? { env: built.env } : {}) };
     this.render.setScene(scene, camera, this.sceneSetup);
     this.onWorld(world, id);
     // The rat's see-through variant (camera against a wall) is a second shader program: compile it here with the rest,
@@ -253,6 +262,9 @@ export class RegionRuntime {
       interactables: this.liveInteractables,
       props,
       hideSpots: built.hideSpots ?? [],
+      // No Hide prompt over a story line (barks keep it) or where nobody hostile is around (the den).
+      hideAvailable: () => !this.storyLineUp && (this.guards?.positions().length ?? 0) > 0,
+      humans: () => this.guards?.positions() ?? [],
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -581,6 +593,13 @@ export class RegionRuntime {
       if (!g || !p) return false;
       g.forceAlert(p);
       return true;
+    }
+    // Staging for review shots and region checks only (never whitelisted for the autopilot): puts one AI human into the current region.
+    if (cmd === 'aiSpawn') {
+      const spec = a['spec'] as ActorSpawn | undefined;
+      if (!spec || !this.guards) return false;
+      this.spawnActors([spec]);
+      return this.guards.get(spec.id) !== undefined;
     }
     if (cmd === 'navInfo') return this.nav ? { present: true, ...this.nav.info, cacheKey: this.navCache?.key ?? null, debugDraw: this.navHelper !== null } : { present: false };
     if (cmd === 'navPath') {

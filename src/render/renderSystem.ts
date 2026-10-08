@@ -14,6 +14,8 @@ export interface SceneLookSetup {
   groundY: number;
   /** Windowless interior: no rain, room light instead of sky light (see `indoorLook`). */
   indoor?: boolean;
+  /** Reflection environment for wet and metal surfaces; default: neon at night, overcast by day (`interior` for kitchens). */
+  env?: EnvKind;
 }
 
 /**
@@ -95,7 +97,7 @@ export class RenderSystem {
     const l = this.look;
     this.rig.apply(l.lighting, true);
     this.applyReadability();
-    const envKind: EnvKind = l.flashback || variant.time === 'day' ? 'overcast' : 'neon';
+    const envKind: EnvKind = this.setup.env ?? (l.flashback || variant.time === 'day' ? 'overcast' : 'neon');
     let env = this.envs.get(envKind);
     if (!env) {
       env = buildEnvironment(this.renderer, envKind);

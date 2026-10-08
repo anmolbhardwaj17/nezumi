@@ -1218,6 +1218,45 @@
       ],
       "priority": 2,
       "created": "2026-10-08T01:24:09.440Z"
+    },
+    {
+      "id": "sfx_amb_fridge_hum",
+      "desc": "old kitchen fridge compressor hum, low steady loop with a faint rattle",
+      "prompt": null,
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-08T02:40:06.132Z"
+    },
+    {
+      "id": "sfx_amb_pot_simmer",
+      "desc": "big stock pot at a slow simmer, soft bubbling and a little lid rattle, loopable",
+      "prompt": null,
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-08T02:40:06.171Z"
+    },
+    {
+      "id": "sfx_amb_rain_on_window",
+      "desc": "steady rain on a small kitchen window glass, close, with the odd heavy drop, loopable",
+      "prompt": null,
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-08T02:40:06.206Z"
     }
   ]
 }

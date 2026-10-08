@@ -1,0 +1,533 @@
+import * as THREE from 'three';
+import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
+import type { Surface } from '../../../systems/noise';
+import type { PropSpec } from '../../../systems/props';
+import { practicalLevel, type Practical } from '../../../render/materials';
+import type { ResolvedLook } from '../../../render/look';
+import { createPuddle } from '../../../render/puddle';
+import { createRng } from '../../../core/rng';
+import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
+import { PropBatch } from '../../prefabs/batch';
+import { SurfaceKit, tileForMaterial, tiledBox, tiledPlane } from '../../prefabs/geom';
+import type { V3 } from '../../prefabs/parts';
+import { eraFilter, type Placement } from '../../prefabs/placement';
+import { PropKit } from '../../prefabs/propKit';
+import { scatter, splitScatter } from '../../prefabs/scatter';
+import { buildSign, type SignBuild } from '../../prefabs/sign';
+import { ensureSignageFonts } from '../../signage/draw';
+import { JAR_IDS, KITCHEN_PREFABS } from './props';
+import {
+  BIN,
+  CLOG,
+  COUNTER_A,
+  COUNTER_B,
+  COUNTER_H,
+  DISH_RACK,
+  DOOR,
+  DRAIN,
+  FLOOR_SURFACES,
+  FRIDGE,
+  FRIDGE_CZ,
+  FRIDGE_GAP,
+  ISLAND,
+  KITCHEN,
+  KITCHEN_ANCHORS,
+  KITCHEN_CLIMBABLES,
+  KITCHEN_HIDE_SPOTS,
+  KITCHEN_SIGNS,
+  MOP_BUCKET,
+  NOREN,
+  RANGE,
+  RANGE_H,
+  SACKS,
+  SCATTER_AVOID,
+  SHELF,
+  WINDOW,
+} from './layout';
+
+/**
+ * Hotaru Ramen kitchen (regions.json "ramen_kitchen"): a 5 x 4 m steel canyon from rat height. Numbers live in
+ * `layout.ts`, the kitchen only props in `props.ts`. Light: two cool fluorescent tubes (one flickers), the blue pilot
+ * glow of the range, amber leaking out from under the fridge, a red exit sign by the back door, the rain light of the
+ * window over the sink and the sodium alley light under the back door. Era `past`: older fridge, no rice cooker, a kitten basket.
+ */
+const HALF_PI = Math.PI / 2;
+
+interface Tube {
+  practical: Practical;
+  flicker: number;
+}
+
+/** A soft window picture: night is a navy sheet with blurred neon, sodium and window bokeh, day a pale overcast with dark roof lines. Pure pixels (no DOM), so it builds in tests. */
+export function windowPixels(time: string, rainy: boolean, size = 64): Uint8Array {
+  const rng = createRng(rainy ? 77 : 51);
+  const day = time === 'day';
+  const blobs: Array<{ x: number; y: number; r: number; c: [number, number, number]; k: number }> = [];
+  const palette: Array<[number, number, number]> = [[46, 230, 214], [255, 61, 139], [255, 158, 61], [255, 230, 190], [90, 160, 255]];
+  for (let i = 0; i < 26; i++) blobs.push({ x: rng() * size, y: size * (0.35 + rng() * 0.65), r: (rainy ? 4.5 : 2.6) + rng() * 4, c: palette[Math.floor(rng() * palette.length)] ?? [255, 255, 255], k: 0.55 + rng() * 0.6 });
+  const out = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const v = y / size; // 0 top .. 1 bottom (texture rows run bottom to top, so flip below)
+      let r: number;
+      let g: number;
+      let b: number;
+      if (day) {
+        const roof = Math.sin(x * 0.45) * 2 + Math.sin(x * 0.17) * 3 + 14 > size - y - size * 0.45;
+        const k = roof ? 0.55 : 1;
+        r = (178 - v * 24) * k;
+        g = (190 - v * 24) * k;
+        b = (200 - v * 22) * k;
+      } else {
+        r = 10 + (1 - v) * 6;
+        g = 16 + (1 - v) * 10;
+        b = 30 + (1 - v) * 18;
+        for (const bl of blobs) {
+          const d2 = ((x - bl.x) * (x - bl.x) + (y - bl.y) * (y - bl.y)) / (bl.r * bl.r);
+          const w = Math.exp(-d2 * 1.4) * bl.k;
+          r += bl.c[0] * w;
+          g += bl.c[1] * w;
+          b += bl.c[2] * w;
+        }
+      }
+      const o = ((size - 1 - y) * size + x) * 4;
+      out[o] = Math.min(255, r);
+      out[o + 1] = Math.min(255, g);
+      out[o + 2] = Math.min(255, b);
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
+
+async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
+  const past = variant.era === 'past';
+  const day = variant.time === 'day';
+  const rainy = variant.weather === 'rain' || variant.weather === 'storm' || variant.weather === 'heavy_rain';
+  const root = new THREE.Group();
+  root.name = 'ramen_kitchen';
+  const propKit = new PropKit().register(KITCHEN_PREFABS);
+  const kit: SurfaceKit = propKit.surfaces;
+  const colliders: ColliderDesc[] = [];
+  const geos: THREE.BufferGeometry[] = [];
+  const textures: THREE.Texture[] = [];
+  const practicals: Practical[] = [];
+  const tubes: Tube[] = [];
+  const disposers: Array<() => void> = [];
+  const hasDom = typeof document !== 'undefined';
+
+  // ---- Materials. Tile and steel come from the delivered textures (materials.json decides tile size, roughness, metalness).
+  const tile = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: 0xd8dcd8, wet: false });
+  const tileWall = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: 0xb8c0c0, wet: false });
+  const plaster = kit.surface({ color: 0x363a40, roughness: 0.95, wet: false });
+  const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0xe0e4e8 });
+  steel.metalness = 0.45;
+  steel.roughness = 0.45;
+  const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xe0d0b0 });
+  const matMat = kit.surface({ color: 0x6a5a48, roughness: 1, wet: false });
+
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3 } = {}): THREE.Mesh => {
+    geos.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    if (opts.rot) m.rotation.set(...opts.rot);
+    m.castShadow = opts.cast ?? false;
+    m.receiveShadow = opts.receive ?? true;
+    root.add(m);
+    return m;
+  };
+
+  /** One axis aligned solid: collider and the matching tiled visual. Big flat walls do not cast shadows (acne under the grazing key). */
+  const solid = (min: V3, max: V3, mat: THREE.Material, tag: string, surface: Surface = 'concrete', cast = false): THREE.Mesh => {
+    colliders.push(boxFromBounds(min, max, { tag, surface }));
+    const sx = max[0] - min[0];
+    const sy = max[1] - min[1];
+    const sz = max[2] - min[2];
+    return mesh(tiledBox(sx, sy, sz, tileForMaterial(mat)), mat, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], { cast });
+  };
+
+  const T = KITCHEN.wallThickness;
+  const H = KITCHEN.height;
+  const VX = KITCHEN.x0 - NOREN.depth; // back of the dining room alcove behind the noren
+  const navFloor: THREE.Mesh[] = [];
+
+  // ---- Floor: tile, running through the doorway into the alcove. This mesh is also the human navmesh floor.
+  const floor = solid([VX, -0.3, KITCHEN.z0], [KITCHEN.x1, 0, KITCHEN.z1], tile, 'floor', 'tile');
+  floor.userData['nav'] = 'floor';
+  navFloor.push(floor);
+
+  // ---- Walls. North, south and east are plain; the west wall has the noren doorway cut into it.
+  solid([VX - T, 0, KITCHEN.z0 - T], [KITCHEN.x1 + T, H, KITCHEN.z0], tileWall, 'wall_north');
+  solid([VX - T, 0, KITCHEN.z1], [KITCHEN.x1 + T, H, KITCHEN.z1 + T], tileWall, 'wall_south');
+  solid([KITCHEN.x1, 0, KITCHEN.z0], [KITCHEN.x1 + T, H, KITCHEN.z1], tileWall, 'wall_east');
+  solid([KITCHEN.x0 - T, 0, KITCHEN.z0], [KITCHEN.x0, H, NOREN.z0], tileWall, 'wall_west_a');
+  solid([KITCHEN.x0 - T, 0, NOREN.z1], [KITCHEN.x0, H, KITCHEN.z1], tileWall, 'wall_west_b');
+  solid([KITCHEN.x0 - T, NOREN.h, NOREN.z0], [KITCHEN.x0, H, NOREN.z1], tileWall, 'wall_west_lintel');
+  // The alcove: side walls, back wall, a low ceiling. A warm lit panel and a stool read as "the dining room".
+  solid([VX, 0, NOREN.z0 - 0.1], [KITCHEN.x0 - T, NOREN.h + 0.3, NOREN.z0], plaster, 'alcove_n');
+  solid([VX, 0, NOREN.z1], [KITCHEN.x0 - T, NOREN.h + 0.3, NOREN.z1 + 0.1], plaster, 'alcove_s');
+  const dining = solid([VX - 0.1, 0, NOREN.z0 - 0.1], [VX, NOREN.h + 0.3, NOREN.z1 + 0.1], kit.surface({ texture: 'tex_wood_old', tint: 0xd8b890, emissive: 0x6a3c18, emissiveIntensity: 0.9, wet: false }), 'alcove_back', 'wood');
+  dining.receiveShadow = false;
+  // Ceiling (no collider needed: nobody reaches it, the walls end at it).
+  mesh(tiledPlane(KITCHEN.x1 - KITCHEN.x0 + 0.4, KITCHEN.z1 - KITCHEN.z0 + 0.4, 1), plaster, [0, H, 0], { rot: [HALF_PI, 0, 0], receive: false });
+
+  // ---- Window over the sink: a steel frame with a mullion, a sill and a glass pane that shows the night (or the day) outside.
+  const winTex = new THREE.DataTexture(windowPixels(variant.time, rainy), 64, 64, THREE.RGBAFormat);
+  winTex.colorSpace = THREE.SRGBColorSpace;
+  winTex.magFilter = THREE.LinearFilter;
+  winTex.minFilter = THREE.LinearFilter;
+  winTex.generateMipmaps = false;
+  winTex.needsUpdate = true;
+  textures.push(winTex);
+  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e14, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: day ? 0.85 : 0.9, roughness: 0.2, metalness: 0 }));
+  const glass = mesh(new THREE.PlaneGeometry(WINDOW.w, WINDOW.h), glassMat, [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.012], { receive: false });
+  glass.rotation.y = 0;
+  const fz = KITCHEN.z0 + 0.022;
+  for (const [w, h, x, y] of [
+    [WINDOW.w + 0.1, 0.05, WINDOW.cx, WINDOW.cy + WINDOW.h / 2 + 0.025],
+    [WINDOW.w + 0.1, 0.05, WINDOW.cx, WINDOW.cy - WINDOW.h / 2 - 0.025],
+    [0.05, WINDOW.h, WINDOW.cx - WINDOW.w / 2 - 0.025, WINDOW.cy],
+    [0.05, WINDOW.h, WINDOW.cx + WINDOW.w / 2 + 0.025, WINDOW.cy],
+    [0.03, WINDOW.h, WINDOW.cx, WINDOW.cy],
+    [WINDOW.w, 0.03, WINDOW.cx, WINDOW.cy + 0.05],
+  ] as Array<[number, number, number, number]>) mesh(new THREE.BoxGeometry(w, h, 0.03), steel, [x, y, fz - 0.005], { cast: false });
+  mesh(new THREE.BoxGeometry(WINDOW.w + 0.2, 0.025, 0.12), steel, [WINDOW.cx, WINDOW.cy - WINDOW.h / 2 - 0.07, KITCHEN.z0 + 0.06]);
+  // Rain on the glass: a few dozen drops that slide and stop (only in rain).
+  const DROPS = rainy ? 46 : 0;
+  const dropGeo = new THREE.PlaneGeometry(0.011, 0.028);
+  geos.push(dropGeo);
+  const dropMat = kit.track(new THREE.MeshBasicMaterial({ color: 0x9ab8e8, transparent: true, opacity: 0.35, depthWrite: false }));
+  const drops = new THREE.InstancedMesh(dropGeo, dropMat, Math.max(1, DROPS));
+  drops.count = DROPS;
+  drops.frustumCulled = false;
+  drops.renderOrder = 3;
+  root.add(drops);
+  const dropRng = createRng(404);
+  const dropState = Array.from({ length: DROPS }, () => ({ x: (dropRng() - 0.5) * (WINDOW.w - 0.06), y: dropRng() * WINDOW.h, v: 0.004 + dropRng() * 0.03, s: 0.5 + dropRng() * 0.9, hold: dropRng() * 3 }));
+  const dm = new THREE.Matrix4();
+  const dq = new THREE.Quaternion();
+  const writeDrops = (dt: number): void => {
+    for (let i = 0; i < DROPS; i++) {
+      const d = dropState[i];
+      if (!d) continue;
+      if (d.hold > 0) d.hold -= dt;
+      else {
+        d.y -= d.v * dt;
+        if (dropRng() < 0.002) d.hold = 0.8 + dropRng() * 2;
+        if (d.y < 0.02) {
+          d.y = WINDOW.h - 0.02;
+          d.x = (dropRng() - 0.5) * (WINDOW.w - 0.06);
+        }
+      }
+      dm.compose(new THREE.Vector3(WINDOW.cx + d.x, WINDOW.cy - WINDOW.h / 2 + d.y, KITCHEN.z0 + 0.019), dq, new THREE.Vector3(d.s, d.s * (1 + d.v * 30), 1));
+      drops.setMatrixAt(i, dm);
+    }
+    drops.instanceMatrix.needsUpdate = true;
+  };
+  writeDrops(0);
+
+  // ---- Floor drain: an iron grate flush with the floor, a dark pit under it. The way down to the den (link den.kitchen_pipe).
+  {
+    const g = new THREE.Group();
+    const pit = new THREE.Mesh(new THREE.PlaneGeometry(DRAIN.size - 0.02, DRAIN.size - 0.02), kit.track(new THREE.MeshBasicMaterial({ color: 0x020305 })));
+    pit.rotation.x = -HALF_PI;
+    pit.position.y = 0.0015;
+    geos.push(pit.geometry);
+    g.add(pit);
+    const iron = kit.surface({ color: 0x4a4d52, roughness: 0.6, metalness: 0.7, wet: false });
+    const frameGeo: THREE.BufferGeometry[] = [
+      new THREE.BoxGeometry(DRAIN.size, 0.012, 0.02),
+      new THREE.BoxGeometry(DRAIN.size, 0.012, 0.02),
+      new THREE.BoxGeometry(0.02, 0.012, DRAIN.size),
+      new THREE.BoxGeometry(0.02, 0.012, DRAIN.size),
+    ];
+    const fp: Array<[number, number]> = [[0, -DRAIN.size / 2 + 0.01], [0, DRAIN.size / 2 - 0.01], [-DRAIN.size / 2 + 0.01, 0], [DRAIN.size / 2 - 0.01, 0]];
+    frameGeo.forEach((fg, i) => {
+      const m = new THREE.Mesh(fg, iron);
+      m.position.set(fp[i]?.[0] ?? 0, 0.006, fp[i]?.[1] ?? 0);
+      m.receiveShadow = true;
+      g.add(m);
+      geos.push(fg);
+    });
+    for (let i = 0; i < 7; i++) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.01, DRAIN.size - 0.03), iron);
+      bar.position.set(-DRAIN.size / 2 + 0.03 + (i / 6) * (DRAIN.size - 0.06), 0.008, 0);
+      g.add(bar);
+      geos.push(bar.geometry);
+    }
+    g.position.set(DRAIN.x, 0, DRAIN.z);
+    root.add(g);
+  }
+
+  // ---- Floor patches for footstep noise: a cloth mat at the back door, cardboard under the sacks (quiet), tile everywhere else (loud).
+  for (const p of FLOOR_SURFACES) {
+    const w = p.max[0] - p.min[0];
+    const d = p.max[1] - p.min[1];
+    const mat = p.surface === 'cloth' ? matMat : cardboard;
+    colliders.push(boxFromBounds([p.min[0], 0, p.min[1]], [p.max[0], 0.012, p.max[1]], { tag: p.id, surface: p.surface }));
+    const m = mesh(p.surface === 'cloth' ? new THREE.BoxGeometry(w, 0.012, d) : tiledBox(w, 0.012, d, tileForMaterial(mat)), mat, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
+    m.receiveShadow = true;
+  }
+
+  // ---- Props: every placement goes through one batch (instanced when repeated, merged otherwise).
+  const batch = new PropBatch(propKit, { origin: [VX, KITCHEN.z0], cell: 20 });
+  const place: Placement[] = [];
+  const at = (id: string, x: number, y: number, z: number, yaw = 0, extra: Partial<Placement> = {}): void => {
+    place.push({ id, pos: [x, y, z], yaw, ...extra });
+  };
+  // Architecture.
+  at('kit_counter_a', (COUNTER_A.x0 + COUNTER_A.x1) / 2, 0, (COUNTER_A.z0 + COUNTER_A.z1) / 2);
+  at('kit_counter_b', (COUNTER_B.x0 + COUNTER_B.x1) / 2, 0, (COUNTER_B.z0 + COUNTER_B.z1) / 2);
+  at('kit_range', (RANGE.x0 + RANGE.x1) / 2, 0, (RANGE.z0 + RANGE.z1) / 2);
+  at('kit_hood', (RANGE.x0 + RANGE.x1) / 2, 0, KITCHEN.z0);
+  at('kit_island', (ISLAND.x0 + ISLAND.x1) / 2, 0, (ISLAND.z0 + ISLAND.z1) / 2);
+  at(past ? 'kit_fridge_old' : 'kit_fridge', (FRIDGE.x0 + FRIDGE.x1) / 2, 0, FRIDGE_CZ, -HALF_PI);
+  at('kit_spice_shelf', SHELF.cx, 0, KITCHEN.z0);
+  at('kit_back_door', DOOR.cx, 0, KITCHEN.z1, Math.PI);
+  at('shelf_metal', 2.3, 0, 0.2, -HALF_PI);
+  // The range: two stock pots on the back burners.
+  at('kit_pot_open', -0.02, 0.984, -1.72);
+  at('kit_pot_lid', 0.52, 0.984, -1.72, 0.5, { scale: 0.92 });
+  at('kit_ladle', 0.72, RANGE_H + 0.32, -1.86, 0.2);
+  // Counters and the island: bowls, the pass, the chashu, menma and scallions.
+  at('kit_bowl_stack', 1.05, COUNTER_H, -1.62);
+  at('kit_bowl_stack', 1.2, COUNTER_H, -1.66, 0.5, { scale: 0.9 });
+  at('kit_rice_cooker', 1.58, COUNTER_H, -1.72, 0.4);
+  at('kit_ladle', 1.9, COUNTER_H, -1.55, 0.6);
+  at('kit_scallion', 2.15, COUNTER_H, -1.5, 0.3);
+  at('kit_chashu_tray', 0.2, COUNTER_H, 0.42, 0.1);
+  at('kit_menma_jar', -0.45, COUNTER_H, 0.55);
+  at('kit_menma_jar', -0.32, COUNTER_H, 0.5, 0.8);
+  at('kit_scallion', 0.6, COUNTER_H, 0.62, 1.1);
+  at('bowl_ramen', 0.5, COUNTER_H, 0.3, 0.2);
+  at('chopsticks', 0.45, COUNTER_H, 0.5, 0.5);
+  at('kit_scallion', -1.0, COUNTER_H, -1.55, 0.2, { scale: 0.9 });
+  at('chopsticks', -0.55, COUNTER_H, -1.5, 1.2);
+  at('bottle_cap', -0.78, COUNTER_H, -1.62, 0, { tint: 0xe2382b });
+  at('rubber_band', -0.5, COUNTER_H, -1.7, 0.7);
+  at('kit_bowl_stack', -0.35, COUNTER_H, 0.3, 0.3);
+  // The steel shelving unit on the east wall: bowls and jars on its boards (boards at 0.12, 0.5, 0.88, 1.26, 1.64).
+  at('kit_bowl_stack', 2.3, 0.507, 0.1, 0.3);
+  at('kit_bowl_stack', 2.3, 0.507, 0.35, 0.9, { scale: 0.9 });
+  at('kit_menma_jar', 2.25, 0.887, 0.0);
+  at('kit_menma_jar', 2.25, 0.887, 0.2, 0.7);
+  at('kit_menma_jar', 2.25, 0.887, 0.4, 1.4);
+  at('kit_bowl_stack', 2.3, 1.267, 0.2);
+  at('kit_scallion', 2.3, 0.127, 0.3, 0.3);
+  // Floor level: pantry sacks, dish rack, bin, mop bucket and mop, clogs, traps.
+  at('kit_sacks', (SACKS.x0 + SACKS.x1) / 2, 0, (SACKS.z0 + SACKS.z1) / 2, 0);
+  at('kit_dish_rack', DISH_RACK.x, 0, DISH_RACK.z);
+  at('trash_bin', BIN.x, 0, BIN.z);
+  at('bucket', MOP_BUCKET.x, 0, MOP_BUCKET.z, 0.6);
+  at('kit_mop', KITCHEN.x0 + 0.01, 0, 1.25, HALF_PI);
+  at('kit_clog', CLOG.x, 0, CLOG.z - 0.12);
+  if (!past) {
+    at('kit_clog', 1.3, 0, 1.62, 0.5, { rot: [0, 0, 0] });
+    at('cage_trap', 1.45, 0, 0.95, 1.2);
+    at('glue_trap', -1.95, 0, -1.2, 0.3);
+    at('glue_trap', 1.2, 0, -1.2, 1.6);
+    at('glue_trap', -0.15, 0, 1.2, 0.2);
+  } else {
+    at('kit_kitten_basket', 1.4, 0, 1.68, 0.5);
+  }
+  at('stool_round', VX + 0.3, 0, 0.55, 0.4);
+  // Clutter: seeded scatter of the kitchen theme over the free floor.
+  const clutter = scatter({ seed: past ? 'kitchen_past' : 'kitchen_present', area: { min: [KITCHEN.x0 + 0.08, KITCHEN.z0 + 0.08], max: [KITCHEN.x1 - 0.08, KITCHEN.z1 - 0.08] }, theme: 'kitchen', density: past ? 2.4 : 4.4, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
+  const split = splitScatter(clutter);
+  place.push(...split.props);
+  const placed = eraFilter(place, past ? 'past' : 'present', (id) => propKit.def(id));
+  batch.placeAll(placed);
+  const built = batch.build();
+  // Matte steel (STYLE_BIBLE texture rule): the table's 0.8 metalness mirrors the dark room and turns every counter black, so the kitchen's steel is about half metal with a soft grain, reflecting the interior environment (two fluorescent strips) instead of the street neon.
+  const steelProp = propKit.material('steel') as THREE.MeshStandardMaterial;
+  steelProp.metalness = 0.45;
+  steelProp.roughness = 0.45;
+  steelProp.normalScale.set(0.08, 0.08);
+  const steelWet = steelProp.userData['wet'] as { spec: { dryRoughness: number } } | undefined;
+  if (steelWet) steelWet.spec.dryRoughness = 0.45;
+  root.add(built.group);
+  colliders.push(...built.colliders);
+  disposers.push(() => built.dispose());
+
+  // ---- Knockable spice jars on the lower board: dynamic props that rock when the rat bumps them and ring when they fall onto the steel.
+  const props: PropSpec[] = [];
+  JAR_IDS.forEach((id, i) => {
+    const x = SHELF.cx + 0.19 + i * 0.07;
+    props.push({ id: `jar_${i}`, shape: 'cylinder', half: [0.03, 0.05, 0.03], pos: [x, SHELF.lowTop + 0.052, KITCHEN.z0 + SHELF.depth / 2 - 0.005], mass: 0.04, mesh: propKit.object(id) });
+  });
+
+  // ---- Decals (the delivered grime art): broth, mop arcs, clog prints, rings, receipts, wall grime.
+  const decals = new DecalBatch(20, [VX, KITCHEN.z0]);
+  const d = (id: string, x: number, z: number, yaw: number, scale = 1, y = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'ground' });
+  // The scatter's grime smudges are cut to half size here: at full size they read as black ink splats on the pale tile.
+  decals.addAll(split.decals.map((it) => d(it.id, it.pos[0], it.pos[2], it.yaw, it.id === 'decal_grime_smudge' ? it.scale * 0.5 : it.scale)));
+  decals.addAll([
+    d('decal_broth_spill', 0.1, -1.0, 0.4, 1.0),
+    d('decal_broth_spill', 1.7, -1.05, 2.0, 0.8),
+    d('decal_mop_streaks', -1.4, 0.95, 0.5, 0.6),
+    d('decal_mop_streaks', 0.9, -0.55, 1.9, 0.55),
+    d('decal_clog_prints', 0.1, -0.2, 1.0, 1.0),
+    d('decal_water_ring', 0.3, 0.2, 0.2, 1.0),
+    d('decal_water_ring', -2.0, -1.0, 1.1, 1.2),
+    d('decal_receipt_crumpled', -0.4, 1.4, 0.4, 1.0),
+    d('decal_receipt_crumpled', 1.9, -0.2, 1.4, 0.9),
+    d('decal_cigarette_butts', 0.8, 1.9, 0.3, 0.8),
+    d('decal_puddle_oil', 0.4, -0.95, 0.9, 0.6),
+  ]);
+  const wallDecal = (id: string, x: number, y: number, z: number, yaw: number, scale: number): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall' });
+  decals.addAll([
+    wallDecal('decal_rust_streak', -0.25, 1.1, KITCHEN.z0 + 0.004, 0, 1.2),
+    wallDecal('decal_torn_flyer', KITCHEN.x1 - 0.004, 1.25, 1.0, -HALF_PI, 0.7),
+    wallDecal('decal_rust_streak', -2.4, 0.8, KITCHEN.z0 + 0.004, 0, 1.2),
+  ]);
+  const decalsBuilt = decals.build();
+  root.add(decalsBuilt.group);
+  disposers.push(() => decalsBuilt.dispose());
+
+  // ---- Puddles: wet floor by the mop bucket and under the drain, a leak in front of the range.
+  const addPuddle = (x: number, z: number, rx: number, rz: number, seed: number): void => {
+    const p = createPuddle(ctx.quality, { rx, rz, seed, y: 0.003, tint: 0x5c6c7c });
+    p.position.x = x;
+    p.position.z = z;
+    root.add(p);
+    p.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) geos.push(m.geometry);
+    });
+  };
+  addPuddle(-1.75, 1.35, 0.34, 0.2, 3.3);
+  addPuddle(-1.25, 0.55, 0.16, 0.1, 5.2);
+  if (!past) addPuddle(0.5, -0.95, 0.22, 0.13, 8.1);
+
+  // ---- Light. Motivated practicals (STYLE_BIBLE): two cool tubes, the range pilot, the fridge glow, the exit sign, the window and the alley.
+  const addLight = (pos: V3, color: number, intensity: number, distance: number, minOn = 0.9): THREE.PointLight => {
+    const light = new THREE.PointLight(color, intensity, distance, 1.7);
+    light.position.set(...pos);
+    root.add(light);
+    practicals.push({ light, lightBase: intensity, minOn });
+    return light;
+  };
+  const tubeGlass = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, emissive: 0xdcecff, emissiveIntensity: 2.4, roughness: 0.4 }));
+  const housing = kit.surface({ color: 0x2c3036, roughness: 0.6, metalness: 0.4, wet: false });
+  const tubeAt = (x: number, z: number, flicker: number): void => {
+    mesh(new THREE.BoxGeometry(1.25, 0.04, 0.14), housing, [x, H - 0.05, z]);
+    mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.2, 8), tubeGlass, [x, H - 0.085, z], { rot: [0, 0, HALF_PI], receive: false });
+    for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.09, 4), housing, [x + s * 0.5, H - 0.015, z]);
+    const light = new THREE.PointLight(past ? 0xffe2b0 : 0xd2e4ff, 7.5, 6.5, 1.6);
+    light.position.set(x, H - 0.3, z);
+    root.add(light);
+    const practical: Practical = { light, lightBase: 7.5, material: tubeGlass, emissiveBase: 2.4, minOn: 0.9 };
+    practicals.push(practical);
+    tubes.push({ practical, flicker });
+  };
+  tubeAt(-0.9, -0.3, 0);
+  tubeAt(1.0, 0.95, 1);
+  addLight([0.25, 1.1, -1.32], 0x58a8ff, 1.6, 2.4);
+  const fridgeGlow = addLight([FRIDGE.x0 - 0.12, 0.1, FRIDGE_CZ], 0xff9a3c, 1.5, 1.8);
+  addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], 0xff3a2a, 1.0, 2.2);
+  const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
+  addLight([DOOR.cx, 0.1, KITCHEN.z1 - 0.15], 0xff9e3d, 0.9, 1.5);
+  addLight([VX + 0.25, 1.3, (NOREN.z0 + NOREN.z1) / 2], 0xffb061, 1.0, 2.6);
+
+  // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
+  const signs: SignBuild[] = [];
+  let norenSign: THREE.Group | null = null;
+  if (hasDom) {
+    await ensureSignageFonts();
+    for (const s of KITCHEN_SIGNS) {
+      const b = buildSign(s.spec, kit);
+      b.group.position.set(...s.pos);
+      b.group.rotation.y = s.yaw;
+      root.add(b.group);
+      signs.push(b);
+      if (b.practical) practicals.push(b.practical);
+      if (s.id === 'noren') norenSign = b.group;
+    }
+  }
+
+  // ---- Anchors, camera poses.
+  const anchors: BuiltRegion['anchors'] = {};
+  for (const [name, a] of Object.entries(KITCHEN_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
+  const cameraPoses: BuiltRegion['cameraPoses'] = {
+    overview: pose([0.3, 2.7, 1.8], [0, 0, -0.4]),
+    drain: pose([-0.6, 0.2, 1.6], [-1.3, 0.1, 0.8]),
+    fridge: pose([1.0, 0.18, -0.2], [2.1, 0.1, -1.05]),
+    counter: pose([-1.2, 0.2, -0.5], [-1.1, 0.7, -1.4]),
+    stove: pose([0.1, 1.05, -1.0], [0.25, 1.0, -1.7]),
+    back_door: pose([0.6, 0.2, 0.9], [0.1, 0.15, 1.9]),
+  };
+
+  const ambience: AmbienceSpec[] = [
+    { id: 'sfx_amb_fridge_hum', pos: [FRIDGE.x0 + 0.2, 0.9, FRIDGE_CZ], radius: 3.5 },
+    { id: 'sfx_amb_pot_simmer', pos: [0.25, 1.1, -1.7], radius: 3 },
+    ...(rainy ? [{ id: 'sfx_amb_rain_on_window' as const, pos: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.1] as V3, radius: 3.5 }] : []),
+  ];
+
+  let lastDrops = 0;
+  const update = (t: number, _dt: number, look: ResolvedLook): void => {
+    const level = look.lighting.practicals;
+    // Tubes: the second one stutters now and then (a failing starter): quick dips with a short run of fast flicker.
+    for (const tb of tubes) {
+      const p = tb.practical;
+      let f = 1;
+      if (tb.flicker) {
+        const phase = (t * 0.17) % 1;
+        if (phase > 0.88) f = Math.sin(t * 61) > -0.2 ? 1 : 0.28;
+        else if (phase > 0.4 && phase < 0.42) f = 0.55;
+        f *= 0.97 + 0.03 * Math.sin(t * 120);
+      } else f = 0.985 + 0.015 * Math.sin(t * 100);
+      if (p.light && p.lightBase !== undefined) p.light.intensity = p.lightBase * practicalLevel(p, level) * f;
+      if (p.material && p.emissiveBase !== undefined) p.material.emissiveIntensity = p.emissiveBase * practicalLevel(p, level) * (0.35 + 0.65 * f);
+    }
+    // The window light shivers with the rain; the day light is steady.
+    windowLight.intensity = (day ? 3.5 : 2.4) * practicalLevel({ minOn: 0.9 }, level) * (rainy ? 0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 3.1) : 1);
+    fridgeGlow.intensity = 1.5 * practicalLevel({ minOn: 0.9 }, level) * (0.92 + 0.08 * Math.sin(t * 2.2));
+    if (DROPS > 0 && t - lastDrops > 0.05) {
+      writeDrops(Math.min(0.2, t - lastDrops));
+      lastDrops = t;
+    }
+    // The noren breathes a little in the draught from the dining room.
+    if (norenSign) (norenSign as THREE.Group).rotation.x = Math.sin(t * 0.9) * 0.012;
+  };
+
+  return {
+    id: 'ramen_kitchen',
+    root,
+    colliders,
+    navSources: navFloor,
+    anchors,
+    cameraPoses,
+    climbables: KITCHEN_CLIMBABLES,
+    squeezeGaps: [FRIDGE_GAP],
+    hideSpots: KITCHEN_HIDE_SPOTS,
+    props,
+    ambience,
+    indoor: true,
+    env: 'interior',
+    practicals,
+    shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
+    groundY: 0,
+    debugCommand: (cmd) => {
+      if (cmd === 'hideSpots') return KITCHEN_HIDE_SPOTS;
+      // The small things (caps, scallions, bowls, jars, scatter clutter) with their positions: the views check there are some within 2 m of the rat.
+      if (cmd === 'kitchenSmall') return [...placed.filter((p) => propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]), ...props.map((p) => [p.id, ...p.pos])];
+      if (cmd !== 'kitchenInfo') return undefined;
+      return { era: variant.era, time: variant.time, weather: variant.weather, rice_cooker: placed.some((p) => p.id === 'kit_rice_cooker'), kitten_basket: placed.some((p) => p.id === 'kit_kitten_basket'), fridge: placed.find((p) => p.id.startsWith('kit_fridge'))?.id, placed: placed.length, jars: props.length, drops: DROPS, lights: practicals.filter((p) => p.light).length, hideSpots: KITCHEN_HIDE_SPOTS.length, signs: signs.length };
+    },
+    update,
+    dispose: () => {
+      for (const fn of disposers) fn();
+      for (const g of geos) g.dispose();
+      for (const t of textures) t.dispose();
+      for (const s of signs) s.dispose();
+      propKit.dispose();
+    },
+  };
+}
+
+export const ramenKitchen: RegionModule = {
+  id: 'ramen_kitchen',
+  build: (ctx, variant) => build(ctx, variant),
+};

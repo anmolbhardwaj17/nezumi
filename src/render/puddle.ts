@@ -79,7 +79,7 @@ const REFLECT_SHADER = {
  * sparingly); other presets use a dark physical material on the neon PMREM environment with its specular clamped,
  * so a point light (vending machine, signs) cannot blow out into a flat white or pink smear.
  */
-export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: number; seed: number; y?: number; yaw?: number }): THREE.Mesh {
+export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: number; seed: number; y?: number; yaw?: number; /** Water colour of the env puddle (default near black; a pale tile floor wants a lighter grey blue). */ tint?: number }): THREE.Mesh {
   const geo = puddleGeometry(opts.rx, opts.rz, opts.seed, opts.yaw ?? 0);
   const y = opts.y ?? 0.004;
   if (quality.planarPuddles) {
@@ -104,7 +104,7 @@ export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: num
   geo.rotateX(-Math.PI / 2);
   const mat = makeWettable(
     new THREE.MeshPhysicalMaterial({
-      color: 0x0a0f18,
+      color: opts.tint ?? 0x0a0f18,
       roughness: 0.3,
       metalness: 0,
       specularIntensity: 0.3, // scales point-light and environment specular alike: dim tinted reflection, no clipping

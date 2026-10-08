@@ -1,0 +1,575 @@
+import * as THREE from 'three';
+import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
+import type { PartBuilder, V3 } from '../../prefabs/parts';
+import { COUNTER_H, FRIDGE, RANGE_H, SHELF, TOWEL } from './layout';
+
+/**
+ * Kitchen only props (P2-014): steel counters, the island, the gas range, the fridge with its warm slot, the spice
+ * shelf, stock pots, the clog and the rest. Same rules as the shared library: real meters, origin on the floor at the
+ * middle of the footprint, front toward +z (a wall prop has its wall at z = 0 or at the back edge, so a placement yaw
+ * turns it onto any wall), parts merged per surface, registered into the kitchen's PropKit with `kit.register(...)`.
+ * Steel stays matte (tex_steel_brushed through the `steel` surface), never a baked highlight.
+ */
+const HALF_PI = Math.PI / 2;
+const STEEL = 0xdde1e6;
+const STEEL_DARK = 0xb4bac2;
+const STEEL_LIGHT = 0xf0f3f6;
+const WHITE = 0xd4d6d0;
+
+const box = (half: V3, pos: V3, rot?: V3): ColliderSpec => ({ shape: 'box', pos, half, ...(rot ? { rot } : {}) });
+const pick = <T>(list: readonly T[], i: number): T => list[((i % list.length) + list.length) % list.length] as T;
+
+/** A steel cabinet: toe kick, body, door panels with handles on the front (+z), top slab with a lip. `both` also fronts the back (an island). */
+function cabinet(b: PartBuilder, w: number, d: number, both: boolean): void {
+  b.box('paint', 0x14171b, [w - 0.04, 0.08, d - 0.1], { at: [0, 0.04, 0] });
+  b.box('steel', STEEL, [w, 0.78, d], { at: [0, 0.47, 0] });
+  b.box('steel', STEEL_LIGHT, [w + 0.02, 0.04, d + 0.02], { at: [0, COUNTER_H - 0.02, 0] });
+  b.box('steel', STEEL_DARK, [w + 0.02, 0.012, d + 0.02], { at: [0, COUNTER_H - 0.046, 0] });
+  const n = Math.max(2, Math.round(w / 0.55));
+  const pw = w / n;
+  for (const side of both ? [1, -1] : [1]) {
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + pw * (i + 0.5);
+      b.box('steel', i % 2 ? STEEL_DARK : STEEL, [pw - 0.025, 0.62, 0.012], { at: [x, 0.48, side * (d / 2 + 0.005)] });
+      b.box('metal', 0xc8ccd2, [0.14, 0.014, 0.018], { at: [x, 0.7, side * (d / 2 + 0.02)] });
+      for (const e of [-1, 1]) b.box('metal', 0xc8ccd2, [0.012, 0.014, 0.018], { at: [x + e * 0.07, 0.7, side * (d / 2 + 0.013)] });
+    }
+  }
+  if (!both) b.box('steel', STEEL_LIGHT, [w, 0.15, 0.02], { at: [0, COUNTER_H + 0.075, -d / 2 + 0.01] });
+}
+
+const cabinetCollider = (w: number, d: number): ColliderSpec[] => [box([w / 2, COUNTER_H / 2, d / 2], [0, COUNTER_H / 2, 0])];
+
+/** Counter A: the sink counter. A raised basin with dark water and a goose neck tap. */
+function counterA(b: PartBuilder): void {
+  const w = 2.2;
+  cabinet(b, w, 0.6, false);
+  const sx = -0.55;
+  for (const [sw, sd, at] of [
+    [0.74, 0.02, [sx, 0.925, 0.2]],
+    [0.74, 0.02, [sx, 0.925, -0.18]],
+    [0.02, 0.4, [sx - 0.36, 0.925, 0.01]],
+    [0.02, 0.4, [sx + 0.36, 0.925, 0.01]],
+  ] as Array<[number, number, V3]>) b.box('steel', STEEL_LIGHT, [sw, 0.05, sd], { at });
+  b.box('paint', 0x0d1218, [0.7, 0.004, 0.36], { at: [sx, 0.904, 0.01] });
+  b.cyl('metal', 0x1a1c20, 0.02, 0.02, 0.004, { at: [sx, 0.907, 0.01] }, 12);
+  b.tube('metal', 0xd0d4da, [[sx, 0.95, -0.2], [sx, 1.12, -0.2], [sx + 0.03, 1.2, -0.16], [sx + 0.1, 1.2, -0.06], [sx + 0.1, 1.12, -0.02]], 0.009, undefined, 6, 20);
+  b.box('metal', 0xc0c4ca, [0.06, 0.03, 0.05], { at: [sx, 0.935, -0.2] });
+  // A sponge and a dish brush by the basin.
+  b.box('paint', 0xd8c04a, [0.09, 0.03, 0.06], { at: [sx + 0.5, 0.915, 0.12], rot: [0, 0.3, 0] });
+  b.cyl('wood', 0xc9a46a, 0.01, 0.012, 0.16, { at: [sx + 0.52, 0.93, -0.1], rot: [0.1, 0, 1.4] }, 8);
+  // A power strip on the lip and its cord down the front to the floor: the cable the rat climbs (anchor a_cord).
+  b.box('paint', 0x23262b, [0.26, 0.03, 0.05], { at: [0.3, 0.915, 0.22] });
+  b.box('glow', 0xff5a3a, [0.008, 0.004, 0.004], { at: [0.4, 0.932, 0.246] });
+  b.tube('rubber', 0x1a1c20, [[0.3, 0.9, 0.24], [0.3, 0.88, 0.318], [0.302, 0.6, 0.319], [0.298, 0.3, 0.318], [0.3, 0.05, 0.319], [0.24, 0.012, 0.42], [0.1, 0.01, 0.5]], 0.01, undefined, 6, 28);
+  b.box('paint', 0x23262b, [0.04, 0.02, 0.05], { at: [0.08, 0.012, 0.5], rot: [0, 0.2, 0] });
+}
+
+function counterB(b: PartBuilder): void {
+  cabinet(b, 1.7, 0.6, false);
+  // The pass: a rail along the back with a hanging wire basket.
+  b.box('steel', STEEL_DARK, [1.7, 0.018, 0.02], { at: [0, 1.22, -0.27] });
+  for (const x of [-0.8, 0.8]) b.box('steel', STEEL_DARK, [0.018, 0.34, 0.018], { at: [x, 1.05, -0.27] });
+}
+
+function island(b: PartBuilder): void {
+  cabinet(b, 1.5, 0.7, true);
+  // A rolled lip and a pot rail on the south side.
+  b.box('steel', STEEL_DARK, [1.5, 0.014, 0.014], { at: [0, 0.99, 0.345] });
+  for (const x of [-0.72, 0.72]) b.box('steel', STEEL_DARK, [0.014, 0.09, 0.014], { at: [x, 0.945, 0.345] });
+}
+
+const COUNTER_A = def({ id: 'kit_counter_a', label: 'steel counter with the sink, 2.2 m', family: 'furniture', size: [2.22, 1.221, 0.838], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: counterA, colliders: () => [...cabinetCollider(2.2, 0.6), box([0.37, 0.025, 0.2], [-0.55, COUNTER_H + 0.025, 0.01])] });
+const COUNTER_B = def({ id: 'kit_counter_b', label: 'steel prep counter, 1.7 m', family: 'furniture', size: [1.72, 1.229, 0.639], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: counterB, colliders: () => cabinetCollider(1.7, 0.6) });
+const ISLAND = def({ id: 'kit_island', label: 'steel island, 1.5 x 0.7 m', family: 'furniture', size: [1.52, 0.997, 0.758], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: island, colliders: () => cabinetCollider(1.5, 0.7) });
+
+/** One burner: grate ring and cross bars (cast iron), a blue pilot ring on the front ones. */
+function burner(b: PartBuilder, x: number, z: number, r: number, pilot: boolean): void {
+  const y = RANGE_H + 0.012;
+  b.torus('paint', 0x15171a, r, 0.006, { at: [x, y + 0.016, z], rot: [HALF_PI, 0, 0] }, 5, 20);
+  for (const a of [0, HALF_PI]) b.box('paint', 0x15171a, [r * 2, 0.012, 0.012], { at: [x, y + 0.012, z], rot: [0, a + 0.4, 0] });
+  b.cyl('paint', 0x0d0e10, r * 0.55, r * 0.55, 0.01, { at: [x, y - 0.004, z] }, 12);
+  if (pilot) {
+    b.torus('glow', 0x58a8ff, r * 0.5, 0.004, { at: [x, y + 0.004, z], rot: [HALF_PI, 0, 0] }, 4, 16);
+    b.sphere('glow', 0x7cc0ff, 0.006, { at: [x + r * 0.5, y + 0.008, z] }, 6);
+  }
+}
+
+/** The gas range: oven body, knobs, plate with four burners, a riser with a shelf and three ladles on a rail. */
+function gasRange(b: PartBuilder): void {
+  const w = 1.1;
+  const d = 0.75;
+  b.box('steel', STEEL, [w, 0.87, d], { at: [0, 0.435, 0] });
+  b.box('paint', 0x14171b, [w - 0.04, 0.05, d - 0.1], { at: [0, 0.025, 0] });
+  b.box('steel', STEEL_LIGHT, [w + 0.01, 0.04, d + 0.01], { at: [0, RANGE_H - 0.02, 0] });
+  // Oven door with a window and a bar handle; knobs above it.
+  b.box('steel', STEEL_DARK, [0.9, 0.46, 0.014], { at: [0, 0.4, d / 2 + 0.006] });
+  b.box('paint', 0x14181d, [0.6, 0.22, 0.004], { at: [0, 0.42, d / 2 + 0.015] });
+  b.tube('metal', 0xd0d4da, [[-0.4, 0.62, d / 2 + 0.05], [0.4, 0.62, d / 2 + 0.05]], 0.008, undefined, 6, 2);
+  for (const x of [-0.4, 0.4]) b.box('metal', 0xc8ccd2, [0.012, 0.012, 0.045], { at: [x, 0.62, d / 2 + 0.027] });
+  for (let i = 0; i < 4; i++) {
+    const x = -0.375 + i * 0.25;
+    b.cyl('paint', 0x14171b, 0.022, 0.022, 0.03, { at: [x, 0.8, d / 2 + 0.02], rot: [HALF_PI, 0, 0] }, 12);
+    b.box('metal', 0xd0d4da, [0.006, 0.02, 0.006], { at: [x, 0.8, d / 2 + 0.037], rot: [0, 0, i * 0.7] });
+  }
+  // Burners: two big ones at the back (the stock pots), two small at the front.
+  burner(b, -0.27, -0.095, 0.12, false);
+  burner(b, 0.27, -0.095, 0.12, false);
+  burner(b, -0.27, 0.205, 0.07, true);
+  burner(b, 0.27, 0.205, 0.07, true);
+  // Riser at the back with a shelf, and the ladle rail above it.
+  b.box('steel', STEEL, [w, 0.3, 0.08], { at: [0, RANGE_H + 0.15, -d / 2 + 0.04] });
+  b.box('steel', STEEL_LIGHT, [w, 0.02, 0.14], { at: [0, RANGE_H + 0.31, -d / 2 + 0.07] });
+  b.tube('metal', 0xc0c4ca, [[-0.5, 1.5, -d / 2 + 0.05], [0.5, 1.5, -d / 2 + 0.05]], 0.007, undefined, 6, 2);
+  for (const [i, x] of ([-0.3, 0, 0.3] as const).entries()) {
+    b.tube('metal', 0xc8ccd2, [[x, 1.5, -d / 2 + 0.06], [x + 0.01, 1.3, -d / 2 + 0.07]], 0.0045, undefined, 5, 4);
+    b.lathe('metal', 0xb8bcc4, [[0, 0.0], [0.03, 0.01], [0.05, 0.04], [0.052, 0.06], [0.044, 0.06], [0.026, 0.044], [0, 0.032]], { at: [x + 0.01, 1.215 + i * 0.012, -d / 2 + 0.07], rot: [0, 0, Math.PI] }, 12);
+  }
+}
+
+const RANGE_DEF = def({
+  id: 'kit_range',
+  label: 'gas range with four burners and a ladle rail',
+  family: 'furniture',
+  size: [1.11, 1.506, 0.813],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: true,
+  build: gasRange,
+  colliders: () => [box([0.55, RANGE_H / 2, 0.375], [0, RANGE_H / 2, 0]), box([0.55, 0.15, 0.04], [0, RANGE_H + 0.15, -0.335])],
+});
+
+/** Stock pot: stainless body with two ear handles; `open` shows a pale broth, the other has its lid on. */
+function stockPot(b: PartBuilder, open: boolean): void {
+  const outer: Array<[number, number]> = [[0, 0], [0.17, 0], [0.18, 0.012], [0.18, 0.32], [0.186, 0.332], [0.186, 0.34]];
+  const inner: Array<[number, number]> = [[0.18, 0.34], [0.172, 0.33], [0.172, 0.014], [0, 0.012]];
+  b.lathe('metal', 0xa8aeb6, outer, undefined, 22);
+  b.lathe('metal', 0x8f949c, inner, undefined, 22);
+  for (const s of [-1, 1]) b.torus('metal', 0xb0b4bc, 0.03, 0.007, { at: [s * 0.19, 0.27, 0], rot: [0, HALF_PI, 0] }, 5, 12);
+  b.torus('metal', 0x9a9fa7, 0.181, 0.005, { at: [0, 0.2, 0], rot: [HALF_PI, 0, 0] }, 4, 24);
+  if (open) {
+    b.cyl('glue', 0xc79a52, 0.171, 0.171, 0.002, { at: [0, 0.285, 0] }, 20);
+    for (let i = 0; i < 5; i++) b.cyl('paper', 0xe8dcb8, 0.01, 0.01, 0.0015, { at: [Math.cos(i * 1.9) * 0.08, 0.2865, Math.sin(i * 1.9) * 0.08] }, 8);
+  } else {
+    b.lathe('metal', 0xb4b8c0, [[0, 0.356], [0.04, 0.35], [0.15, 0.342], [0.188, 0.338], [0.19, 0.334]], { rot: [0.05, 0, 0.04] }, 22);
+    b.sphere('metal', 0x2a2a2e, 0.014, { at: [0.004, 0.364, 0] }, 8);
+  }
+}
+
+const POT_COLLIDER = (): ColliderSpec[] => [{ shape: 'cylinder', pos: [0, 0.17, 0], halfHeight: 0.17, radius: 0.18 }];
+const POT_OPEN = def({ id: 'kit_pot_open', label: 'stock pot with broth', family: 'container', size: [0.393, 0.34, 0.372], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => stockPot(b, true), colliders: POT_COLLIDER });
+const POT_LID = def({ id: 'kit_pot_lid', label: 'stock pot with the lid on', family: 'container', size: [0.398, 0.378, 0.392], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => stockPot(b, false), colliders: POT_COLLIDER });
+
+/** A ladle lying on a counter, bowl down. */
+const LADLE = def({
+  id: 'kit_ladle',
+  label: 'ladle',
+  family: 'small',
+  size: [0.283, 0.122, 0.104],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: false,
+  build(b) {
+    b.tube('metal', 0xc4c8d0, [[0.0, 0.016, 0], [0.1, 0.02, 0.004], [0.2, 0.05, 0.002]], 0.005, undefined, 5, 8);
+    b.lathe('metal', 0xb8bcc4, [[0, 0.0], [0.03, 0.01], [0.05, 0.04], [0.052, 0.06], [0.044, 0.06], [0.026, 0.044], [0, 0.032]], { at: [-0.08, 0.052, 0], rot: [0, 0, -1.2] }, 12);
+  },
+});
+
+/** Four ramen bowls nested: white with a red band. */
+const BOWL_STACK = def({
+  id: 'kit_bowl_stack',
+  label: 'stack of four ramen bowls',
+  family: 'small',
+  size: [0.167, 0.15, 0.17],
+  usedBy: ['ramen_kitchen'],
+  surface: 'tile',
+  shadow: false,
+  build(b) {
+    const outer: Array<[number, number]> = [[0, 0], [0.035, 0], [0.04, 0.006], [0.07, 0.04], [0.085, 0.07], [0.083, 0.075]];
+    const inner: Array<[number, number]> = [[0.083, 0.075], [0.08, 0.07], [0.066, 0.04], [0.036, 0.01], [0, 0.008]];
+    for (let i = 0; i < 4; i++) {
+      const y = i * 0.025;
+      b.lathe('paint', i % 2 ? 0xd2cdc0 : 0xdcd8cc, outer, { at: [0, y, 0] }, 18);
+      b.lathe('paint', 0xe4dfd0, inner, { at: [0, y, 0] }, 18);
+      b.torus('paint', 0xc23a2c, 0.0795, 0.004, { at: [0, y + 0.06, 0], rot: [HALF_PI, 0, 0] }, 4, 22);
+    }
+  },
+  colliders: () => [{ shape: 'cylinder', pos: [0, 0.075, 0], halfHeight: 0.075, radius: 0.08 }],
+});
+
+/** Scallion offcuts: green rings and two short stalks with white ends. */
+const SCALLION = def({
+  id: 'kit_scallion',
+  label: 'scallion offcuts',
+  family: 'small',
+  size: [0.093, 0.008, 0.082],
+  usedBy: ['ramen_kitchen'],
+  surface: 'paper',
+  shadow: false,
+  build(b) {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4;
+      b.cyl('paper', i % 3 === 0 ? 0xb8d06a : 0x7fa44a, 0.0048, 0.0048, 0.004, { at: [Math.cos(a) * (0.012 + i * 0.004), 0.003, Math.sin(a) * (0.012 + i * 0.003)], rot: [HALF_PI * (i % 2), 0, 0.2 * i] }, 8);
+    }
+    b.cyl('paper', 0x6f9a3e, 0.004, 0.0045, 0.07, { at: [0.0, 0.0045, -0.025], rot: [0, 0, HALF_PI] }, 6);
+    b.cyl('paper', 0xeceed0, 0.0045, 0.0045, 0.02, { at: [-0.04, 0.0045, -0.025], rot: [0, 0, HALF_PI] }, 6);
+    b.cyl('paper', 0x6f9a3e, 0.004, 0.0045, 0.06, { at: [0.01, 0.0045, 0.03], rot: [0, 0.5, HALF_PI] }, 6);
+  },
+});
+
+/** Menma jar: glass with brown bamboo shoots and a metal lid. */
+const MENMA_JAR = def({
+  id: 'kit_menma_jar',
+  label: 'menma jar',
+  family: 'container',
+  size: [0.108, 0.173, 0.108],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: false,
+  build(b) {
+    b.cyl('glass', 0xcfe0e4, 0.052, 0.054, 0.15, { at: [0, 0.079, 0] }, 16);
+    b.cyl('paper', 0xb98a4a, 0.047, 0.049, 0.115, { at: [0, 0.07, 0] }, 14);
+    for (let i = 0; i < 6; i++) b.box('paper', 0xd0a45e, [0.03, 0.006, 0.012], { at: [Math.cos(i * 2.1) * 0.03, 0.03 + i * 0.015, Math.sin(i * 2.1) * 0.03], rot: [0, i, 0.3] });
+    b.cyl('metal', 0xb9bdc4, 0.05, 0.05, 0.02, { at: [0, 0.16, 0] }, 16);
+    b.cyl('metal', 0x9aa0a8, 0.052, 0.052, 0.004, { at: [0, 0.171, 0] }, 16);
+  },
+  colliders: () => [{ shape: 'cylinder', pos: [0, 0.085, 0], halfHeight: 0.085, radius: 0.052 }],
+});
+
+/** A steel tray with five slices of braised pork. */
+const CHASHU_TRAY = def({
+  id: 'kit_chashu_tray',
+  label: 'chashu tray',
+  family: 'small',
+  size: [0.424, 0.03, 0.276],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: false,
+  build(b) {
+    b.box('steel', STEEL_LIGHT, [0.42, 0.012, 0.27], { at: [0, 0.006, 0] });
+    for (const [sx, sz, w, d] of [[0, 0.132, 0.42, 0.012], [0, -0.132, 0.42, 0.012], [0.206, 0, 0.012, 0.27], [-0.206, 0, 0.012, 0.27]] as const) b.box('steel', STEEL, [w, 0.03, d], { at: [sx, 0.015, sz] });
+    for (let i = 0; i < 5; i++) {
+      const x = -0.13 + i * 0.066;
+      b.cyl('paper', 0xd49a78, 0.045, 0.045, 0.01, { at: [x, 0.018 + (i % 2) * 0.004, 0.01 * Math.sin(i * 2)], rot: [0, 0, 0.12 * (i - 2)], scale: [0.6, 1, 1] }, 14);
+      b.cyl('paper', 0x7a4a34, 0.047, 0.047, 0.004, { at: [x, 0.0185 + (i % 2) * 0.004, 0.01 * Math.sin(i * 2)], rot: [0, 0, 0.12 * (i - 2)], scale: [0.6, 1, 1] }, 14);
+    }
+  },
+  colliders: () => [box([0.21, 0.015, 0.135], [0, 0.015, 0])],
+});
+
+/** The rice cooker (modern: not in the past dressing). */
+const RICE_COOKER = def({
+  id: 'kit_rice_cooker',
+  label: 'electric rice cooker',
+  family: 'container',
+  size: [0.421, 0.285, 0.286],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: true,
+  modern: true,
+  build(b) {
+    b.lathe('paint', 0xcfcdc2, [[0, 0.01], [0.115, 0.01], [0.135, 0.04], [0.14, 0.14], [0.13, 0.19]], { at: [0, 0, 0] }, 22);
+    b.lathe('paint', 0xd8d6cc, [[0.13, 0.19], [0.12, 0.225], [0.07, 0.255], [0, 0.262]], { at: [0, 0, 0] }, 22);
+    b.cyl('paint', 0x2a2d32, 0.138, 0.138, 0.012, { at: [0, 0.09, 0] }, 22);
+    b.box('paint', 0xb83a2e, [0.05, 0.02, 0.012], { at: [0.04, 0.115, 0.14] });
+    b.box('glow', 0xffa040, [0.012, 0.012, 0.004], { at: [-0.04, 0.115, 0.143] });
+    b.cyl('paint', 0x2a2d32, 0.012, 0.012, 0.03, { at: [0, 0.27, 0] }, 8);
+    b.tube('rubber', 0x1a1c20, [[0.14, 0.04, 0.0], [0.2, 0.01, 0.02], [0.28, 0.005, 0.08]], 0.005, undefined, 5, 8);
+  },
+  colliders: () => [{ shape: 'cylinder', pos: [0, 0.135, 0], halfHeight: 0.135, radius: 0.14 }],
+});
+
+/**
+ * The fridge on the east wall (front toward +z, so yaw -PI/2 on the east wall). A 6 cm slot in the dark kickplate leads
+ * into a hide pocket 13 cm tall under the body; a warm amber glow leaks out of it.
+ */
+function fridge(b: PartBuilder, tint: number): void {
+  const w = FRIDGE.z1 - FRIDGE.z0;
+  const d = FRIDGE.x1 - FRIDGE.x0;
+  const bb = FRIDGE.bodyBottom;
+  const h = FRIDGE.height;
+  const fz = d / 2;
+  b.box('steel', tint, [w, h - bb, d], { at: [0, bb + (h - bb) / 2, 0] });
+  // Doors: a freezer door at the top and a fridge door below, seams between, tall handles.
+  b.box('steel', STEEL_DARK, [w - 0.04, 0.012, 0.01], { at: [0, 1.28, fz + 0.002] });
+  b.box('steel', STEEL, [w - 0.03, 0.55, 0.012], { at: [0, 1.56, fz + 0.005] });
+  b.box('steel', STEEL_LIGHT, [w - 0.03, 1.08, 0.012], { at: [0, 0.72, fz + 0.005] });
+  for (const [y0, hh] of [[1.4, 0.3], [0.9, 0.5]] as const) b.box('metal', 0xc8ccd2, [0.022, hh, 0.03], { at: [w / 2 - 0.07, y0, fz + 0.025] });
+  b.box('paint', 0x1a1c20, [w + 0.002, 0.03, d + 0.002], { at: [0, h + 0.015, 0] });
+  // Kickplate: thin dark panels left and right of the slot and one over it, side plinths and a back.
+  const ph = bb;
+  const sl = FRIDGE.slotW / 2;
+  const sh = FRIDGE.slotH;
+  const plate = FRIDGE.plate;
+  b.box('paint', 0x14171b, [w / 2 - sl, ph, plate], { at: [-(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
+  b.box('paint', 0x14171b, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
+  b.box('paint', 0x14171b, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
+  for (const s of [-1, 1]) b.box('paint', 0x0e1013, [0.02, ph, d], { at: [s * (w / 2 - 0.01), ph / 2, 0] });
+  // Inside the pocket: a compressor, a warm amber strip along the back, a dropped chopstick and dust.
+  b.box('paint', 0x1c1e22, [0.3, 0.07, 0.2], { at: [0.0, 0.04, -d / 2 + 0.15] });
+  b.box('glow', 0xff9a3c, [0.4, 0.008, 0.01], { at: [0, 0.095, -d / 2 + 0.02] });
+  b.box('glow', 0xff8a30, [0.1, 0.006, 0.012], { at: [0, 0.058, fz - plate - 0.012] });
+  // A magnet and a paper tag on the door at human height; a dent low on the door where a trolley hits it.
+  b.box('paint', 0xe8e0d0, [0.07, 0.09, 0.003], { at: [-0.12, 1.38, fz + 0.012], rot: [0, 0, 0.05] });
+  b.sphere('paint', 0xc23a2c, 0.012, { at: [-0.12, 1.42, fz + 0.015] }, 8);
+}
+
+const fridgeColliders = (): ColliderSpec[] => {
+  const w = FRIDGE.z1 - FRIDGE.z0;
+  const d = FRIDGE.x1 - FRIDGE.x0;
+  const fz = d / 2;
+  const sl = FRIDGE.slotW / 2;
+  const plate = FRIDGE.plate;
+  const bb = FRIDGE.bodyBottom;
+  const out: ColliderSpec[] = [box([w / 2, (FRIDGE.height - bb) / 2, d / 2], [0, bb + (FRIDGE.height - bb) / 2, 0])];
+  out.push(box([(w / 2 - sl) / 2, bb / 2, plate / 2], [-(w / 2 + sl) / 2, bb / 2, fz - plate / 2]));
+  out.push(box([(w / 2 - sl) / 2, bb / 2, plate / 2], [(w / 2 + sl) / 2, bb / 2, fz - plate / 2]));
+  out.push(box([sl, (bb - FRIDGE.slotH) / 2, plate / 2], [0, FRIDGE.slotH + (bb - FRIDGE.slotH) / 2, fz - plate / 2]));
+  for (const s of [-1, 1]) out.push(box([0.01, bb / 2, d / 2], [s * (w / 2 - 0.01), bb / 2, 0]));
+  return out;
+};
+const FRIDGE_DEF = def({ id: 'kit_fridge', label: 'steel fridge with a 6 cm slot under it', family: 'furniture', size: [0.702, 1.88, 0.691], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => fridge(b, 0xb4bac2), colliders: fridgeColliders });
+const FRIDGE_OLD = def({ id: 'kit_fridge_old', label: 'older cream fridge with a 6 cm slot under it', family: 'furniture', size: [0.702, 1.88, 0.691], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => fridge(b, 0xcdc4a6), colliders: fridgeColliders });
+
+/** The spice shelf on the north wall: two boards at 1.2 and 1.55 m, brackets, tins, and the towel that hangs to the counter. Wall at z = 0 (back edge). */
+function spiceShelf(b: PartBuilder): void {
+  const w = SHELF.w;
+  const dd = SHELF.depth;
+  for (const y of [SHELF.lowTop, SHELF.highTop]) {
+    b.box('wood', 0xcdb895, [w, 0.025, dd], { at: [0, y - 0.0125, dd / 2] });
+    b.box('wood', 0xb8a27e, [w, 0.012, 0.012], { at: [0, y + 0.006, dd - 0.006] });
+    for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) b.box('steel', STEEL_DARK, [0.014, 0.12, dd - 0.02], { at: [x, y - 0.085, dd / 2 - 0.01] });
+  }
+  // Tins and bottles on the upper board (the three loose jars on the lower board are knockable props the region adds).
+  const tins = [0xb03a2c, 0xc79a3a, 0x4f7a4a, 0xa8aeb6, 0x8a4a2a, 0xd8d0b8];
+  for (let i = 0; i < 6; i++) {
+    const x = -w / 2 + 0.07 + i * 0.065;
+    b.cyl('metal', pick(tins, i), 0.026, 0.026, 0.07 + (i % 3) * 0.012, { at: [x, SHELF.highTop + 0.04, dd / 2] }, 12);
+    b.cyl('metal', 0x2a2a2e, 0.027, 0.027, 0.008, { at: [x, SHELF.highTop + 0.078 + (i % 3) * 0.012, dd / 2] }, 12);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = -w / 2 + 0.5 + i * 0.12;
+    b.cyl('glass', i % 2 ? 0x8ab07a : 0xc8a050, 0.03, 0.03, 0.14 + (i % 3) * 0.02, { at: [x, SHELF.highTop + 0.085, dd / 2] }, 12);
+    b.cyl('paint', 0x20201e, 0.012, 0.012, 0.03, { at: [x, SHELF.highTop + 0.17 + (i % 3) * 0.02, dd / 2] }, 8);
+  }
+  // The hanging towel: a folded top on the board, then it hangs in front of the lip down to the counter.
+  const tx = TOWEL.x - SHELF.cx;
+  b.box('cloth', 0xcfd6dc, [0.2, 0.012, 0.06], { at: [tx, SHELF.lowTop + 0.006, dd - 0.04] });
+  b.box('cloth', 0xcfd6dc, [0.2, SHELF.lowTop - COUNTER_H - 0.01, 0.008], { at: [tx, (SHELF.lowTop + COUNTER_H) / 2 + 0.003, dd + 0.0105] });
+  for (const dy of [0.08, 0.14, 0.2]) b.box('cloth', 0x3a5a8a, [0.2, 0.012, 0.0095], { at: [tx, COUNTER_H + dy, dd + 0.0105] });
+  b.box('cloth', 0xb8c0c8, [0.2, 0.02, 0.012], { at: [tx, COUNTER_H + 0.012, dd + 0.0105] });
+}
+
+const SPICE_SHELF = def({
+  id: 'kit_spice_shelf',
+  label: 'spice shelf with a hanging towel',
+  family: 'furniture',
+  size: [1, 1.775, 0.156],
+  usedBy: ['ramen_kitchen'],
+  surface: 'wood',
+  shadow: true,
+  build: spiceShelf,
+  colliders: () => [box([SHELF.w / 2, 0.0125, SHELF.depth / 2], [0, SHELF.lowTop - 0.0125, SHELF.depth / 2]), box([SHELF.w / 2, 0.0125, SHELF.depth / 2], [0, SHELF.highTop - 0.0125, SHELF.depth / 2])],
+});
+
+/** A knockable spice jar (a dynamic prop the region wraps in a PropSpec): glass, coloured spice, a tin lid. */
+const jar = (id: string, color: number): PrefabDef =>
+  def({
+    id,
+    label: 'spice jar (knockable)',
+    family: 'small',
+    size: [0.06, 0.099, 0.062],
+    usedBy: ['ramen_kitchen'],
+    surface: 'metal',
+    shadow: false,
+    build(b) {
+      b.cyl('glass', 0xdfeaea, 0.03, 0.031, 0.085, { at: [0, 0.043, 0] }, 14);
+      b.cyl('paper', color, 0.027, 0.028, 0.065, { at: [0, 0.037, 0] }, 12);
+      b.cyl('metal', 0xb0b4bc, 0.031, 0.031, 0.014, { at: [0, 0.092, 0] }, 14);
+    },
+  });
+const JARS = [jar('kit_jar_chili', 0xc2362a), jar('kit_jar_sesame', 0xd8c48a), jar('kit_jar_pepper', 0x2e2a26)];
+
+/** Dish drying rack on a low stand with a towel over it: a place to hide under. Back left open. */
+const DISH_RACK_DEF = def({
+  id: 'kit_dish_rack',
+  label: 'dish rack on a low stand under a towel',
+  family: 'furniture',
+  size: [0.56, 0.346, 0.416],
+  usedBy: ['ramen_kitchen'],
+  surface: 'cloth',
+  shadow: true,
+  build(b) {
+    for (const [x, z] of [[-0.22, -0.15], [0.22, -0.15], [-0.22, 0.15], [0.22, 0.15]] as const) b.box('steel', STEEL_DARK, [0.02, 0.19, 0.02], { at: [x, 0.095, z] });
+    b.box('steel', STEEL, [0.5, 0.012, 0.35], { at: [0, 0.196, 0] });
+    for (let i = 0; i < 7; i++) b.box('steel', STEEL_DARK, [0.004, 0.06, 0.34], { at: [-0.2 + i * 0.066, 0.23, 0] });
+    for (let i = 0; i < 5; i++) b.cyl('paint', i % 2 ? 0xdcd8cc : 0xcfd0c6, 0.075, 0.075, 0.006, { at: [-0.18 + i * 0.09, 0.265, 0.02], rot: [0, 0, HALF_PI] }, 14);
+    // The towel: a sheet over the top and hangs down the front and the two sides; the back is open.
+    const col = 0xc4ceda;
+    b.box('cloth', col, [0.56, 0.012, 0.4], { at: [0, 0.34, 0.0] });
+    b.box('cloth', col, [0.56, 0.31, 0.01], { at: [0, 0.18, 0.205] });
+    for (const s of [-1, 1]) b.box('cloth', col, [0.01, 0.3, 0.4], { at: [s * 0.275, 0.18, 0.0] });
+    for (const dy of [0.12, 0.2]) b.box('cloth', 0x3a5a8a, [0.56, 0.012, 0.0105], { at: [0, dy, 0.2105] });
+  },
+  colliders: () => [box([0.25, 0.006, 0.175], [0, 0.196, 0]), ...([[-0.22, -0.15], [0.22, -0.15], [-0.22, 0.15], [0.22, 0.15]] as const).map(([x, z]): ColliderSpec => box([0.01, 0.095, 0.01], [x, 0.095, z]))],
+});
+
+/** Pantry sacks: three burlap sacks in a pile, 50 cm high at the top. Collider is one box (the rat climbs the west face). */
+const PANTRY_SACKS = def({
+  id: 'kit_sacks',
+  label: 'pile of burlap rice sacks',
+  family: 'container',
+  size: [0.678, 0.543, 0.66],
+  usedBy: ['ramen_kitchen'],
+  surface: 'cloth',
+  shadow: true,
+  build(b) {
+    const sack = (x: number, y: number, z: number, rot: number, w: number, h: number, d: number, tint: number): void => {
+      b.sphere('burlap', tint, 0.5, { at: [x, y, z], rot: [0, rot, 0], scale: [w, h, d] }, 14);
+      b.cyl('burlap', tint, 0.03, 0.05, 0.05, { at: [x + Math.cos(rot) * 0.0, y + h * 0.5 + 0.01, z], rot: [0.2, rot, 0.1] }, 8);
+      b.torus('rubber', 0x7a2a22, 0.032, 0.004, { at: [x, y + h * 0.5 - 0.004, z], rot: [HALF_PI, 0, 0] }, 4, 10);
+    };
+    sack(-0.17, 0.13, 0.0, 0.1, 0.34, 0.26, 0.6, 0xf0e0c0);
+    sack(0.17, 0.13, 0.0, -0.1, 0.34, 0.26, 0.58, 0xe6d4b0);
+    sack(0.0, 0.38, 0.0, HALF_PI + 0.08, 0.34, 0.24, 0.6, 0xeeddb8);
+    b.box('cardboard', 0xc8b088, [0.62, 0.004, 0.66], { at: [0, 0.002, 0] });
+  },
+  colliders: () => [box([0.35, 0.25, 0.35], [0, 0.25, 0])],
+});
+
+/** A white rubber clog lying on its side with the opening toward -z: the rat tucks in. About 27 cm long. */
+const CLOG = def({
+  id: 'kit_clog',
+  label: 'rubber clog on its side',
+  family: 'small',
+  size: [0.119, 0.119, 0.282],
+  usedBy: ['ramen_kitchen'],
+  surface: 'tile',
+  shadow: true,
+  build(b) {
+    const outer: Array<[number, number]> = [[0.058, 0.0], [0.059, 0.02], [0.057, 0.12], [0.051, 0.2], [0.041, 0.255], [0.02, 0.275], [0, 0.279]];
+    const inner: Array<[number, number]> = [[0, 0.269], [0.016, 0.262], [0.036, 0.245], [0.046, 0.2], [0.052, 0.12], [0.054, 0.02], [0.054, 0.0]];
+    const at: V3 = [0, 0.059, 0];
+    b.lathe('rubber', WHITE, outer, { at, rot: [HALF_PI, 0, 0] }, 18);
+    b.lathe('rubber', 0xb6b8b2, inner, { at, rot: [HALF_PI, 0, 0] }, 18);
+    b.torus('rubber', WHITE, 0.0565, 0.0032, { at, rot: [0, 0, 0] }, 5, 18);
+    // Toe vents: a row of dark holes along the top.
+    for (let i = 0; i < 4; i++) b.cyl('rubber', 0x2a2c2e, 0.006, 0.006, 0.004, { at: [0, 0.117, 0.17 + i * 0.026] }, 8);
+    // The heel strap folded back.
+    b.box('rubber', 0xc2c4be, [0.095, 0.012, 0.03], { at: [0, 0.092, 0.05], rot: [-0.5, 0, 0] });
+  },
+});
+
+/** A mop leaning against the wall: wooden pole and a grey string head (wall at z = 0, lean toward +z). */
+const MOP = def({
+  id: 'kit_mop',
+  label: 'mop with a grey string head',
+  family: 'utility',
+  size: [0.176, 1.086, 0.38],
+  usedBy: ['ramen_kitchen'],
+  surface: 'cloth',
+  shadow: true,
+  build(b) {
+    b.cyl('wood', 0xc9a46a, 0.013, 0.013, 1.1, { at: [0, 0.55, 0.14], rot: [-0.25, 0, 0] }, 8);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      b.cyl('cloth', i % 2 ? 0xb0b2ae : 0x9a9c98, 0.007, 0.006, 0.2, { at: [Math.cos(a) * 0.05, 0.1, 0.3 + Math.sin(a) * 0.035], rot: [Math.sin(a) * 0.32, 0, -Math.cos(a) * 0.32] }, 5);
+    }
+    b.box('paint', 0x2a2d32, [0.12, 0.03, 0.05], { at: [0, 0.16, 0.28] });
+  },
+});
+
+/** A wicker basket with a folded blanket (past era: the kitten basket by the back door). */
+const KITTEN_BASKET = def({
+  id: 'kit_kitten_basket',
+  label: 'kitten basket with a blanket',
+  family: 'container',
+  size: [0.368, 0.14, 0.364],
+  usedBy: ['ramen_kitchen'],
+  surface: 'cloth',
+  shadow: true,
+  build(b) {
+    b.cyl('wood', 0xb8895a, 0.175, 0.15, 0.12, { at: [0, 0.06, 0] }, 18, true);
+    b.cyl('wood', 0x9a7248, 0.15, 0.15, 0.01, { at: [0, 0.005, 0] }, 18);
+    b.torus('wood', 0xc99a68, 0.176, 0.008, { at: [0, 0.12, 0], rot: [HALF_PI, 0, 0] }, 5, 22);
+    b.cyl('cloth', 0xc88a8a, 0.15, 0.15, 0.06, { at: [0, 0.07, 0], scale: [1, 1, 1] }, 18);
+    b.sphere('cloth', 0xd8a0a0, 0.06, { at: [0.04, 0.11, 0.02], scale: [1.4, 0.5, 1] }, 10);
+  },
+  colliders: () => [{ shape: 'cylinder', pos: [0, 0.06, 0], halfHeight: 0.06, radius: 0.16 }],
+});
+
+/** The exhaust hood over the range and its duct up to the ceiling (no collider: far above the rat). Back at z = 0 (the wall). */
+const HOOD = def({
+  id: 'kit_hood',
+  label: 'steel exhaust hood and duct',
+  family: 'furniture',
+  size: [1.2, 3, 0.855],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: false,
+  build(b) {
+    const g = new THREE.CylinderGeometry(0.3536, 0.8485, 0.3, 4, 1, false);
+    g.rotateY(Math.PI / 4);
+    b.add('steel', STEEL, g, { at: [0, 1.75, 0.42], scale: [1, 1, 0.708] });
+    b.box('steel', STEEL_DARK, [1.2, 0.03, 0.85], { at: [0, 1.6, 0.425] });
+    b.box('steel', STEEL, [0.5, 1.1, 0.4], { at: [0, 2.45, 0.2] });
+    b.box('paint', 0x4a5058, [1.1, 0.01, 0.75], { at: [0, 1.584, 0.425] });
+    for (const x of [-0.3, 0.3]) b.sphere('glow', 0xffd9a0, 0.03, { at: [x, 1.57, 0.5], scale: [1, 0.5, 1] }, 8);
+  },
+});
+
+/** A back door with a frame and a 4 cm gap under it where the alley's sodium light leaks in. Wall at z = 0, door stands out toward +z. */
+const BACK_DOOR = def({
+  id: 'kit_back_door',
+  label: 'steel back door with a gap under it',
+  family: 'furniture',
+  size: [1.04, 2.065, 0.15],
+  usedBy: ['ramen_kitchen'],
+  surface: 'metal',
+  shadow: false,
+  build(b) {
+    b.box('steel', 0xd0d6dc, [0.9, 1.96, 0.04], { at: [0, 0.04 + 0.98, 0.02] });
+    // Two recessed panels and a stiffener bar between them, a peephole and a hazard plate.
+    for (const [y, h] of [[0.72, 0.9], [1.62, 0.6]] as const) b.box('steel', STEEL_DARK, [0.74, h, 0.008], { at: [0, y, 0.044] });
+    b.box('steel', STEEL_LIGHT, [0.86, 0.04, 0.012], { at: [0, 1.22, 0.046] });
+    b.cyl('metal', 0x2a2d32, 0.012, 0.012, 0.012, { at: [0, 1.52, 0.048], rot: [HALF_PI, 0, 0] }, 10);
+    for (const s of [-1, 1]) b.box('steel', STEEL_DARK, [0.07, 2.06, 0.07], { at: [s * 0.485, 1.03, 0.035] });
+    b.box('steel', STEEL_DARK, [1.04, 0.07, 0.07], { at: [0, 2.03, 0.035] });
+    b.box('paint', 0x1a1c20, [0.86, 0.04, 0.03], { at: [0, 0.02, 0.015] });
+    b.box('metal', 0xc8ccd2, [0.03, 0.14, 0.04], { at: [0.36, 1.0, 0.065] });
+    b.box('metal', 0xc8ccd2, [0.05, 0.05, 0.02], { at: [0.36, 1.16, 0.052] });
+    b.box('steel', STEEL_LIGHT, [0.86, 0.22, 0.008], { at: [0, 0.15, 0.047] });
+    // The alley's light on the floor under the door.
+    b.box('glow', 0xff9e3d, [0.84, 0.003, 0.1], { at: [0, 0.002, 0.1] });
+    b.box('glow', 0xffb060, [0.84, 0.008, 0.004], { at: [0, 0.024, 0.005] });
+  },
+  colliders: () => [box([0.45, 0.98, 0.02], [0, 0.98, 0.02]), box([0.025, 1.03, 0.035], [-0.485, 1.03, 0.035]), box([0.025, 1.03, 0.035], [0.485, 1.03, 0.035])],
+});
+
+export const KITCHEN_PREFABS: readonly PrefabDef[] = [
+  COUNTER_A,
+  COUNTER_B,
+  ISLAND,
+  RANGE_DEF,
+  POT_OPEN,
+  POT_LID,
+  LADLE,
+  BOWL_STACK,
+  SCALLION,
+  MENMA_JAR,
+  CHASHU_TRAY,
+  RICE_COOKER,
+  FRIDGE_DEF,
+  FRIDGE_OLD,
+  SPICE_SHELF,
+  ...JARS,
+  DISH_RACK_DEF,
+  PANTRY_SACKS,
+  CLOG,
+  MOP,
+  KITTEN_BASKET,
+  HOOD,
+  BACK_DOOR,
+];
+
+export const JAR_IDS = JARS.map((j) => j.id);

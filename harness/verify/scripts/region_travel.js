@@ -78,4 +78,39 @@ for (let i = 1; i <= 10; i++) {
   if (m.regions.length !== 1) return fail(`round trip ${i}: resident regions ${m.regions}`);
 }
 log.push('10 round trips: memory back to baseline');
+
+// ---- den.kitchen_pipe <-> ramen_kitchen.floor_drain (P2-014): both ways, arriving on the link anchor of the other side, no memory growth.
+await D.loadRegion('den', { time: 'night', weather: 'clear' });
+await frames(5);
+const dl = D.region('links').map((l) => `${l.via}>${l.to}`);
+log.push(`den links ${dl.join(',')}`);
+if (!dl.includes('kitchen_pipe>ramen_kitchen')) return fail(`the den has no kitchen_pipe link: ${dl}`);
+const up = await D.region('travel', { via: 'kitchen_pipe' });
+log.push(`den to kitchen ${JSON.stringify(up)}`);
+if (!up || up.to !== 'ramen_kitchen' || up.spawn !== 'floor_drain') return fail(`bad travel up ${JSON.stringify(up)}`);
+await frames(5);
+let kp = D.state().player;
+const drain = D.region('anchorPos', { name: 'floor_drain' });
+if (D.state().region !== 'ramen_kitchen' || !kp || !near(kp.pos, drain[0], drain[2], 0.25)) return fail(`kitchen arrival wrong: ${D.state().region} ${JSON.stringify(kp && kp.pos)} vs ${JSON.stringify(drain)}`);
+const down = await D.region('travel', { via: 'floor_drain' });
+log.push(`kitchen to den ${JSON.stringify(down)}`);
+if (!down || down.to !== 'den' || down.spawn !== 'kitchen_pipe') return fail(`bad travel down ${JSON.stringify(down)}`);
+await frames(5);
+kp = D.state().player;
+const pipe = D.region('anchorPos', { name: 'kitchen_pipe' });
+if (D.state().region !== 'den' || !kp || !near(kp.pos, pipe[0], pipe[2], 0.25)) return fail(`den arrival wrong: ${D.state().region} ${JSON.stringify(kp && kp.pos)} vs ${JSON.stringify(pipe)}`);
+for (let i = 0; i < 2; i++) {
+  await D.region('travel', { via: 'kitchen_pipe' });
+  await D.region('travel', { via: 'floor_drain' });
+}
+const kbase = await mem();
+log.push(`kitchen baseline ${KEYS.map((k) => `${k}=${kbase[k]}`).join(' ')}`);
+for (let i = 1; i <= 6; i++) {
+  if (!(await D.region('travel', { via: 'kitchen_pipe' }))) return fail(`kitchen trip ${i}: travel up failed`);
+  if (!(await D.region('travel', { via: 'floor_drain' }))) return fail(`kitchen trip ${i}: travel down failed`);
+  const m = await mem();
+  for (const k of KEYS) if (m[k] !== kbase[k]) return fail(`kitchen trip ${i}: ${k} ${kbase[k]} -> ${m[k]} (leak)`);
+  if (m.regions.length !== 1) return fail(`kitchen trip ${i}: resident regions ${m.regions}`);
+}
+log.push('6 den <> kitchen round trips: memory back to baseline');
 return { ok: true, log, baseline: base };
