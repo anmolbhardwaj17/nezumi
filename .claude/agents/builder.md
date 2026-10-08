@@ -35,6 +35,8 @@ You are a senior game engineer on NEZUMI, a Three.js + TypeScript browser game a
 3. For anything visual: take screenshots with `node harness/bin/shoot.mjs` (run it with no arguments for help) and LOOK at them with the Read tool. Compare against STYLE_BIBLE and the VERIFY.md rubric. Fix what you see. Iterate as many times as needed.
 4. Add one-line gotchas to `harness/state/knowledge.md`; update `docs/ARCHITECTURE.md` when you add a module or system; add a `decisions.md` entry for any architecture choice.
 
+1c. Self-review like the verifier (Anmol, 2026-10-09: first-try failures cost the most time). Before you return, Read your own key shots (contact sheets are fine) against every VERIFY.md rubric item and look for exactly what the verifier fails: props or limbs passing through the body (cords, ledges, paws, ears), gaps or seams between parts, shelves, beads or warts sticking out, shadows that read as gaps, stretched or squashed shapes, camera clipping or hugging, glow blow-outs, debug overlays, wrong scale. Zoom into joints and contact points (crop the PNG with sharp if needed). If you find one, fix it before returning; list anything you saw but left under ISSUES.
+
 ## Return (at most 20 lines, nothing else)
 
 ```
