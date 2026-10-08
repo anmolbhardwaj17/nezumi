@@ -36,6 +36,8 @@ export interface HudPlayer {
   stamina?: number;
   exhausted?: boolean;
   carrying?: string | null;
+  /** Tucked into a hide spot: the Hidden badge (icon_hide) shows. */
+  hidden?: boolean;
 }
 
 /** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
@@ -137,8 +139,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const pips = [0, 1, 2, 3].map(() => gemPips.appendChild(el('i')));
   gem.append(gemShape, gemLabel, gemPips);
 
+  // Hiding badge above the light gem (not 'Hidden': the gem already uses that word for the darkest light step) while the rat is tucked into a hide spot (icon_hide, the label keeps it readable without art).
+  const hideChip = hudChip(src.imageUrl('icon_hide'), 'Hiding', { cls: 'hud-hidden', alt: 'Hiding', size: 44 });
+  hideChip.hidden = true;
+
   const eyesLayer = el('div', 'hud-eyes');
-  root.append(world, eyesLayer, tracker, status, marker, prompt, gem);
+  root.append(world, eyesLayer, tracker, status, marker, prompt, gem, hideChip);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -172,6 +178,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add(tracker);
     for (const c of Array.from(status.children)) add(c);
     add(gem);
+    add(hideChip);
     add(document.querySelector('.subtitle-box'));
     return out;
   };
@@ -298,8 +305,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const visible = !!p && !!cam;
     gem.hidden = !visible;
     status.hidden = !visible;
+    hideChip.hidden = !visible || (p as HudPlayer).hidden !== true;
     world.style.display = visible ? '' : 'none';
     if (!visible) {
+      hideChip.hidden = true;
       marker.hidden = true;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
@@ -476,6 +485,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),
         lightLabel: gemLabel.textContent,
         gemHidden: gem.hidden,
+        hidden: !hideChip.hidden,
       };
     },
     destroy() {

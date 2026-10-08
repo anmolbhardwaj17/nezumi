@@ -49,6 +49,7 @@ export type Step =
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
+  | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string };
 

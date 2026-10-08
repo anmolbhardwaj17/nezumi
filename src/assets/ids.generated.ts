@@ -185,6 +185,7 @@ export const Sfx_IDS = [
   'sfx_glass_break_small',
   'sfx_glue_trap_rip',
   'sfx_grade_stinger',
+  'sfx_hide_rustle',
   'sfx_hose_spray_loop',
   'sfx_human_step_clogs',
   'sfx_human_step_sandals',

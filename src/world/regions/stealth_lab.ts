@@ -18,13 +18,14 @@ import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
  *                  west wall stay under the Hidden edge (0.25) of the light gem. Everything else is lit only by the
  *                  indoor ambient (0.195), so "dark" is real for the AI as well, not only on screen.
  *   dark wall      the west wall strip, from the start corner to the north west corner
- *   cloth tent     a hide spot in the north east corner
+ *   cloth tent     a hide spot in the north east corner (open at both ends, stand at `cloth_front`), and `under_table` under the table: the hide verb
+ *                  (interact, prompt "Hide") tucks the rat in; moving or any action comes out
  *   squeeze gap    a 6.5 cm slot through a low partition into a closed pocket in the south east (the cook cannot follow)
  *   can            a knockable tin can on a 10 cm lacquer book on a steel drip tray south of crate A: jump onto the book and push the
  *                  can off its north edge (11.5 cm fall onto metal, a knock noise 1.4 times louder, heard by the cook at his south post)
  *   night_cook     patrols between cook_a and cook_b along the east side, looking around at each end
  *
- * Verification: scenarios stealth_lab_sight, stealth_lab_lure, stealth_lab_alert and stealth_lab_escape (harness/verify/scripts) drive the
+ * Verification: scenarios stealth_lab_hide and stealth_lab_found (the hide verb), stealth_lab_sight, stealth_lab_lure, stealth_lab_alert and stealth_lab_escape (harness/verify/scripts) drive the
  * rat with `debug.input` only; the debug mission LAB (`missions/defs/LAB.ts`) runs on this region for the catch and Retry proof.
  */
 
@@ -167,12 +168,12 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   }
 
   // ---- Cloth tent (hide spot) in the north east corner: a sheet over two shoeboxes, open at the ends.
-  const clothMat = kit.surface({ color: 0xc9a3d8, roughness: 1, emissive: 0x241a38, emissiveIntensity: 1 });
+  const clothMat = kit.surface({ color: 0xd9bde6, roughness: 1, emissive: 0x7a5a96, emissiveIntensity: 1 });
   (clothMat as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
   const clothGeo = new THREE.BufferGeometry();
-  const cx = 2.35;
-  const cz = 2.3;
-  // A tent 0.5 m long (z) and 0.34 m wide (x), 0.2 m ridge, built from two slopes.
+  const cx = 2.0;
+  const cz = 2.15;
+  // A tent 0.5 m long (z) and 0.34 m wide (x), 0.2 m ridge, built from two slopes. It stands 0.9 m from the cook's north post (cook_b), so the cook looks straight at it.
   const v = new Float32Array([
     cx - 0.17, 0, cz - 0.25, cx, 0.2, cz - 0.25, cx, 0.2, cz + 0.25, cx - 0.17, 0, cz + 0.25,
     cx + 0.17, 0, cz - 0.25, cx + 0.17, 0, cz + 0.25,
@@ -186,7 +187,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   cloth.receiveShadow = true;
   root.add(cloth);
   const hideSpots: HideSpot[] = [
-    { id: 'cloth_tent', kind: 'cloth', pos: [cx, 0, cz], radius: 0.16 },
+    { id: 'cloth_tent', kind: 'cloth', pos: [cx, 0, cz], radius: 0.22 },
     { id: 'under_table', kind: 'under', pos: [0, 0, 0], radius: 0.5 },
   ];
 
@@ -231,6 +232,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     pool_a: { pos: new THREE.Vector3(LAB.lamps[0].pos[0], 0, LAB.lamps[0].pos[1]), yaw: 0 },
     pool_b: { pos: new THREE.Vector3(LAB.lamps[1].pos[0], 0, LAB.lamps[1].pos[1]), yaw: 0 },
     hide_cloth: { pos: new THREE.Vector3(cx, 0, cz), yaw: 0 },
+    // Where to stand at the open south end of the tent (the Hide prompt shows within 0.34 m of its middle), facing in.
+    cloth_front: { pos: new THREE.Vector3(cx, 0, cz - 0.31), yaw: 0 },
     under_table: { pos: new THREE.Vector3(0, 0, 0), yaw: 0 },
     pocket_in: { pos: new THREE.Vector3(P.gapX, 0, zA - 0.4), yaw: Math.PI },
     pocket_out: { pos: new THREE.Vector3(P.gapX, 0, P.z1 + 0.4), yaw: 0 },

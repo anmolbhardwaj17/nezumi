@@ -1205,6 +1205,19 @@
       ],
       "priority": 2,
       "created": "2026-10-07T13:46:02.578Z"
+    },
+    {
+      "id": "sfx_hide_rustle",
+      "desc": "small soft cloth and paper rustle as a rat tucks itself under cloth, close, quiet, under one second",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P2-013"
+      ],
+      "priority": 2,
+      "created": "2026-10-08T01:24:09.440Z"
     }
   ]
 }

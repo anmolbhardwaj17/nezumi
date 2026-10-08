@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, SEARCH_FACING_DEG, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
  * Vision (pure). `perceive` returns how fast one observer's detection meter fills (per second) for one target:
@@ -12,6 +12,8 @@ export interface Observer {
   pos: Vec3Tuple;
   /** Facing; forward is (sin yaw, cos yaw), the same convention as the rat. */
   yaw: number;
+  /** Body heading when it differs from the eyes (the head sweeps); the facing test of a search uses it. Defaults to `yaw`. */
+  bodyYaw?: number;
   /** Where this observer is searching (a hiding spot it was drawn to), if any. */
   searchAt?: Vec3Tuple | null;
   /** Tuning that replaces the archetype's row (a spawn override, `ActorSpawn.overrides`). */
@@ -22,7 +24,7 @@ export interface Target {
   /** Feet position. */
   pos: Vec3Tuple;
   movement: Movement;
-  /** True while the rat is in a hide spot. */
+  /** True while the rat is tucked into a hide spot (the hide verb). */
   hidden: boolean;
   /** Rat size relative to Haru (1). Bigger rats are easier to see. */
   scale?: number;
@@ -70,6 +72,16 @@ export function coneFalloff(angleDeg: number, halfAngleDeg: number): number {
 
 const rangeFalloff = (d: number, range: number): number => (d >= range ? 0 : 1 - (d / range) * (d / range));
 
+/** True when `yaw` points within `halfDeg` of the direction from `from` to `to` (horizontal). A point right at `from` counts as faced. */
+export function facesPoint(yaw: number, from: Vec3Tuple, to: Vec3Tuple, halfDeg: number = SEARCH_FACING_DEG): boolean {
+  const dx = to[0] - from[0];
+  const dz = to[2] - from[2];
+  const flat = Math.hypot(dx, dz);
+  if (flat < 0.05) return true;
+  const cos = Math.min(1, Math.max(-1, (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / flat));
+  return (Math.acos(cos) * 180) / Math.PI <= halfDeg;
+}
+
 export function perceive(observer: Observer, target: Target, env: SightEnv): Perception {
   const a = observer.tuning ?? ARCHETYPES[observer.archetype];
   const dx = target.pos[0] - observer.pos[0];
@@ -89,8 +101,12 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
 
   if (target.hidden) {
     const s = observer.searchAt;
-    // Found only by an observer that is searching this very spot and stands within reach of the rat.
-    const found = !!s && Math.hypot(s[0] - target.pos[0], s[1] - target.pos[1], s[2] - target.pos[2]) <= SEARCH_SPOT_RADIUS && dist <= SEARCH_REVEAL_RADIUS;
+    // Found only by an observer that is searching this very spot, stands within 0.5 m of the rat and faces it.
+    const found =
+      !!s &&
+      Math.hypot(s[0] - target.pos[0], s[1] - target.pos[1], s[2] - target.pos[2]) <= SEARCH_SPOT_RADIUS &&
+      dist <= SEARCH_REVEAL_RADIUS &&
+      facesPoint(observer.bodyYaw ?? observer.yaw, observer.pos, target.pos);
     if (!found) return none('hidden');
   }
 

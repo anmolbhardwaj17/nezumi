@@ -59,6 +59,9 @@ export interface PlayerFacts {
   carryingBulky?: boolean;
   squeakCooldown?: number;
   focus?: string | null;
+  /** Tucked into a hide spot (the hide verb) and which one. */
+  hidden?: boolean;
+  hideSpot?: string | null;
   /** Light level 0..1 at the rat (10 Hz sample, src/systems/light.ts). */
   light?: number;
 }
@@ -85,6 +88,8 @@ export interface NezumiDebugState {
     carryingBulky?: boolean;
     squeakCooldown?: number;
     focus?: string | null;
+    /** Id of the hide spot the rat is tucked into, or null. */
+    hideSpot?: string | null;
     /** How lit the rat is, 0 (dark) to 1 (lit); 10 Hz sample. */
     light?: number;
   };
@@ -201,7 +206,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
             ? {
                 player: {
                   pos: p.pos,
-                  hidden: false,
+                  hidden: p.hidden === true,
                   detected: false,
                   grounded: p.grounded,
                   yaw: p.yaw,
@@ -211,6 +216,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.carrying !== undefined ? { carrying: p.carrying, carryingBulky: p.carryingBulky ?? false } : {}),
                   ...(p.squeakCooldown !== undefined ? { squeakCooldown: p.squeakCooldown } : {}),
                   ...(p.focus !== undefined ? { focus: p.focus } : {}),
+                  ...(p.hideSpot !== undefined ? { hideSpot: p.hideSpot } : {}),
                   ...(p.light !== undefined ? { light: p.light } : {}),
                 },
               }

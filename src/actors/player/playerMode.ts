@@ -10,10 +10,11 @@
  *  - climb:   on a tagged climbable surface
  *  - squeeze: moving through a tagged gap (flattened, driven along the gap)
  *  - gnaw:    sat up, chewing a gnawable (held)
+ *  - hide:    tucked into a hide spot (hidden to the guards until the player moves or acts)
  */
-export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw';
+export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide';
 
-export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw'];
+export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide'];
 
 export interface ModeSense {
   /** Standing on something (with coyote time already folded in by the caller). */
@@ -40,6 +41,10 @@ export interface ModeSense {
   /** climb: at the bottom and pushing down. */
   climbBottom: boolean;
   squeezeDone: boolean;
+  /** A hide spot was chosen with interact this step (and the mouth is not stuffed with something bulky). */
+  hideEntry: boolean;
+  /** hide: moving or any action asked for this step (see `leavesHide`). */
+  hideLeave: boolean;
 }
 
 export type ModeReason =
@@ -58,7 +63,9 @@ export type ModeReason =
   | 'squeeze_in'
   | 'squeeze_out'
   | 'gnaw_start'
-  | 'gnaw_end';
+  | 'gnaw_end'
+  | 'hide_in'
+  | 'hide_out';
 
 export interface ModeResult {
   mode: PlayerMode;
@@ -80,6 +87,8 @@ export const noSense = (): ModeSense => ({
   climbTop: false,
   climbBottom: false,
   squeezeDone: false,
+  hideEntry: false,
+  hideLeave: false,
 });
 
 const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason });
@@ -89,6 +98,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
   switch (mode) {
     case 'ground':
       if (s.grounded && s.gnawHeld && s.gnawTarget && !s.carrying) return to('gnaw', 'gnaw_start');
+      if (s.grounded && s.hideEntry) return to('hide', 'hide_in');
       if (s.grounded && s.squeezeEntry) return to('squeeze', 'squeeze_in');
       if (s.climbEntry) return to('climb', 'climb_start');
       if (s.grounded && s.jumpPressed) return to('air', 'jump');
@@ -112,6 +122,10 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       return to('climb', 'stay');
     case 'squeeze':
       return s.squeezeDone ? to('ground', 'squeeze_out') : to('squeeze', 'stay');
+    case 'hide':
+      if (s.hideLeave) return to('ground', 'hide_out');
+      if (!s.grounded) return to('air', 'fall');
+      return to('hide', 'stay');
     case 'gnaw':
       if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
       if (!s.grounded) return to('air', 'fall');

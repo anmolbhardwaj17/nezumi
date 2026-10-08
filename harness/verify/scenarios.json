@@ -2554,6 +2554,76 @@
    "_note": "P2-011 input only: a squeak behind crate A brings the cook within 1 m in under 8 s, he looks around and returns to patrol; jumping onto the book and pushing the can off (knock) brings him to the can; shots stealth_lab_lure_heading, _lure_arrived, _can_arrived"
   },
   {
+   "name": "stealth_lab_hide",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_hide.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-013 input only, no mission: sneak to the cloth tent (Hide prompt in the state and the HUD), press Hide while the cook is at his south post (state().player.hidden and the HUD badge agree, rat in the middle of the tent); the cook walks to his north post 0.9 m from the tent and looks around for 5 s with the rat in his field of view: never sees it, meter under 0.3, no ai:state event; moving leaves; a control walks in the open in front of him and is noticed. Shots hide_enter, hide_inside"
+  },
+  {
+   "name": "stealth_lab_found",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_found.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-013 input only, no mission: from inside the cloth tent the rat squeaks (that leaves the hiding place) and hides again at once; the cook walks to the noise point, which is the tent, stands within 0.5 m facing it and finds the hidden rat (investigate to alert, never seen on the way). Shot hide_found"
+  },
+  {
    "name": "stealth_lab_alert",
    "steps": [
     {

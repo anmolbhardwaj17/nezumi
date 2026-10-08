@@ -61,7 +61,7 @@ The autopilot proves a mission is completable by a player. So it must play by th
 
 - It drives the **same input actions** a player uses (move, sneak, jump, interact, gnaw...). It never sets positions, never teleports, never disables or edits AI, never skips objectives.
 - It may: read game state (AI positions, cones, objective targets), use the navmesh for path planning, wait, and run at `timeScale` up to 4.
-- It follows a **solution script** per mission (`src/missions/solutions/Mxx.solution.ts`): an ordered list of steps such as `goto(anchor, {mode:'sneak'})`, `waitUntil(() => !guardSees('cook', 'shelf_gap'))`, `interact('capsule')`, `hideUntil(...)`, `gnaw('rope_a')`, `cook({grade:'B'})`, `fight({style:'dodge_bite'})`. Solution steps are allowed to be smart, not omniscient-cheating.
+- It follows a **solution script** per mission (`src/missions/solutions/Mxx.solution.ts`): an ordered list of steps such as `goto(anchor, {mode:'sneak'})`, `waitUntil(() => !guardSees('cook', 'shelf_gap'))`, `interact('capsule')`, `hideUntil(spot, until)` (walks to the spot's anchor, presses interact at the `hide:<id>` prompt, sends no input until `until` holds, presses interact to come out), `gnaw('rope_a')`, `cook({grade:'B'})`, `fight({style:'dodge_bite'})`. Solution steps are allowed to be smart, not omniscient-cheating.
 - The cooking minigame and combat accept bot input through the same action layer (the bot presses at the right times by reading the minigame state).
 - A mission "passes" when the bot completes it with zero hard fails. Detection is allowed if the mission design allows recovery.
 

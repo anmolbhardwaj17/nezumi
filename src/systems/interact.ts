@@ -7,7 +7,7 @@ import type { Vec3Tuple } from '../core/events';
  */
 export interface Interactable {
   id: string;
-  kind: 'lever' | 'pickup' | 'deliver' | 'generic';
+  kind: 'lever' | 'pickup' | 'deliver' | 'generic' | 'hide';
   pos: Vec3Tuple;
   /** Reach in meters (distance from the rat's feet). */
   radius: number;
@@ -19,6 +19,10 @@ export interface Interactable {
   needsFreeMouth?: boolean;
   /** Deliver spots take whatever is carried. */
   acceptsCarry?: boolean;
+  /** In reach from any side (a place such as a hide spot, not a thing in front of the nose): the facing test is skipped. */
+  anyFacing?: boolean;
+  /** Loses a tie: counts as this much farther than it is (a hide spot must not take the prompt of a lever or a pickup next to it). */
+  weak?: boolean;
   /** Runs when used. */
   use?: () => void;
 }
@@ -29,6 +33,8 @@ export const INTERACT = {
   heightReach: 0.2,
   /** Closer than this (meters) the facing test is skipped. */
   alwaysReach: 0.06,
+  /** Extra distance a `weak` interactable counts as (m). */
+  weakPenalty: 0.15,
 } as const;
 
 /**
@@ -46,9 +52,9 @@ export function pickFocus(list: readonly Interactable[], feet: Vec3Tuple, facing
     const d = Math.hypot(dx, dz);
     if (d > it.radius || Math.abs(it.pos[1] - feet[1]) > INTERACT.heightReach) continue;
     // Standing within a rat's half length of the spot counts whatever way the rat faces (an overshoot of a few cm must not hide it).
-    if (d > INTERACT.alwaysReach && (dx * facing[0] + dz * facing[1]) / d < INTERACT.minFacing) continue;
+    if (!it.anyFacing && d > INTERACT.alwaysReach && (dx * facing[0] + dz * facing[1]) / d < INTERACT.minFacing) continue;
     // A deliver spot wins over a plain interactable when carrying: that is what the player means.
-    const score = d - (carrying && it.acceptsCarry ? 0.1 : 0);
+    const score = d - (carrying && it.acceptsCarry ? 0.1 : 0) + (it.weak ? INTERACT.weakPenalty : 0);
     if (score < bestScore) {
       bestScore = score;
       best = it;

@@ -11,7 +11,7 @@ import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
 import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
 import { hypot2 } from './math';
-import { perceive, type Perception } from './perception';
+import { facesPoint, perceive, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ResolvedSpawn } from './spawn';
@@ -214,7 +214,7 @@ export class Guard {
     this.perception = null;
     if (pv) {
       const per = perceive(
-        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), tuning: a, searchAt: cmd.searchAt },
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale },
         { light: env.light(), occluded: env.occluded },
       );
@@ -327,6 +327,8 @@ export class Guard {
   private foundBySearch(at: Vec3Tuple, pv: PlayerView, env: GuardEnv): boolean {
     if (hypot2(this.pos, pv.pos) > SEARCH_REVEAL_RADIUS || hypot2(at, pv.pos) > SEARCH_SPOT_RADIUS) return false;
     if (Math.abs(pv.pos[1] - this.pos[1]) > 0.5) return false;
+    // A rat that is tucked into a hiding place is only found by a guard that faces it.
+    if (pv.hidden && !facesPoint(this.yaw, this.pos, pv.pos)) return false;
     const eye: Vec3Tuple = [this.pos[0], this.pos[1] + this.tuning.eyeHeight, this.pos[2]];
     return !env.occluded(eye, [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]);
   }

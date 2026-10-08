@@ -138,6 +138,20 @@ describe('vision', () => {
     expect(perceive({ ...cook, searchAt: [0, 0, 1] }, ahead(1, { hidden: true }), open).rate).toBe(0);
   });
 
+  it('a searching observer must face the hidden rat, however close: with his back turned he walks past it', () => {
+    const hidden = ahead(0.4, { hidden: true });
+    const searching = { ...cook, searchAt: [0, 0, 0.4] as [number, number, number] };
+    expect(perceive({ ...searching, bodyYaw: 0 }, hidden, open).rate).toBeGreaterThan(0);
+    // 100 degrees off: past the 80 degree facing limit
+    const away = perceive({ ...searching, bodyYaw: (100 * Math.PI) / 180 }, hidden, open);
+    expect(away.rate).toBe(0);
+    expect(away.reason).toBe('hidden');
+    // the eyes alone do not count: a head turned toward the rat on a body that faces away finds nothing
+    expect(perceive({ ...searching, yaw: 0, bodyYaw: Math.PI }, hidden, open).rate).toBe(0);
+    // within the limit is enough
+    expect(perceive({ ...searching, bodyYaw: (60 * Math.PI) / 180 }, hidden, open).rate).toBeGreaterThan(0);
+  });
+
   it('movement ranks still < sneak < walk < sprint, light and size raise the rate', () => {
     const r = (mv: Target['movement']): number => perceive(cook, ahead(3, { movement: mv }), open).rate;
     expect(r('still')).toBeLessThan(r('sneak'));

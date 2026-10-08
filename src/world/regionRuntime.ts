@@ -16,7 +16,6 @@ import { GuardSystem } from '../actors/ai/guards';
 import type { GuardInfo, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
-import { hideSpotAt } from '../systems/hide';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
@@ -253,6 +252,7 @@ export class RegionRuntime {
       gnawables: built.gnawables ?? [],
       interactables: this.liveInteractables,
       props,
+      hideSpots: built.hideSpots ?? [],
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -286,13 +286,12 @@ export class RegionRuntime {
   }
 
   /** The rat as the guards' eyes see it: speed class, size and whether it sits in a hide spot. */
-  private playerView(built: BuiltRegion): PlayerView | null {
+  private playerView(): PlayerView | null {
     const p = this.player?.snapshot();
     if (!p) return null;
     const movement = p.speed < 0.05 ? 'still' : p.sprinting ? 'sprint' : p.sneaking || p.mode === 'squeeze' ? 'sneak' : 'walk';
-    // Interim rule until the hide verb lands: inside a hide spot and not sprinting counts as hidden.
-    const hidden = movement !== 'sprint' && hideSpotAt(built.hideSpots ?? [], p.pos) !== null;
-    return { pos: p.pos, movement, scale: p.scale, hidden };
+    // Hidden only while tucked into a spot with the hide verb (standing in one proves nothing).
+    return { pos: p.pos, movement, scale: p.scale, hidden: p.hidden };
   }
 
   private setupGuards(built: BuiltRegion, scene: THREE.Scene, physics: PhysicsWorld): void {
@@ -307,7 +306,7 @@ export class RegionRuntime {
     for (const m of built.navSources ?? []) if (m.userData['nav'] === 'floor') floor.expandByObject(m);
     if (!floor.isEmpty()) spots.push(...cornersOf([floor.min.x, built.groundY ?? 0, floor.min.z], [floor.max.x, built.groundY ?? 0, floor.max.z]));
     const guards = new GuardSystem(this.game.bus, physics, this.nav, scene, anchor, {
-      player: () => this.playerView(built),
+      player: () => this.playerView(),
       light: () => this.lightSampler.level,
       occluded: this.occluder(),
       masking: () => built.masking ?? [],
@@ -533,6 +532,8 @@ export class RegionRuntime {
       liveGeometries: liveGeometryCount(),
       textures: info.memory.textures,
       programs: info.programs?.length ?? 0,
+      // Debug: one line per compiled program (name, id-free cache key) so a count that moves can be diffed (region_leak.js prints the change).
+      programKeys: (info.programs ?? []).map((p) => `${p.name}|${p.cacheKey}`),
       colliders: this.physics?.colliderCount() ?? 0,
       physicsWorlds: PhysicsWorld.live,
       navMeshes: HumanNav.live,
@@ -546,6 +547,23 @@ export class RegionRuntime {
     };
   }
 
+  /** Debug: for every compiled program that a scene material uses, the objects using it ("mesh name:material type"). Programs without an owner here belong to the post passes. */
+  private programOwners(): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    const r = this.render.renderer;
+    this.world?.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+      for (const m of mats) {
+        const key = (r.properties.get(m) as { currentProgram?: { name: string; cacheKey: string } }).currentProgram;
+        if (!key) continue;
+        const at = o.getWorldPosition(new THREE.Vector3());
+        (out[`${key.name}|${key.cacheKey.slice(0, 60)}`] ??= []).push(`${o.name || o.type}:${m.type}${m.transparent ? ':T' : ''}@${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)}`);
+      }
+    });
+    return out;
+  }
+
   /** Debug: region specific commands (`debug.region`). Falls back to player commands. */
   regionCommand(cmd: string, args?: unknown): unknown {
     if (this.built?.debugCommand) {
@@ -553,7 +571,7 @@ export class RegionRuntime {
       if (r !== undefined) return r;
     }
     const a = (args ?? {}) as Record<string, unknown>;
-    if (cmd === 'memory') return this.memory();
+    if (cmd === 'memory') return a['owners'] === true ? { ...this.memory(), programOwners: this.programOwners() } : this.memory();
     // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Staging for review shots only (never whitelisted for the autopilot): the guard `id` spots the rat now, as if it had been seen.

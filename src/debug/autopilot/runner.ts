@@ -135,6 +135,8 @@ export class Pilot {
         await this.press('squeak');
         return;
       }
+      case 'hideUntil':
+        return this.hideUntil(step);
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();
@@ -153,6 +155,19 @@ export class Pilot {
         return;
       }
     }
+  }
+
+  /** Stand at the spot, press Hide, stay still until `until` holds, then press interact to come out (input only). */
+  private async hideUntil(s: Extract<Step, { kind: 'hideUntil' }>): Promise<void> {
+    const focusId = `hide:${s.spot}`;
+    await this.goto({ kind: 'goto', target: s.at ?? s.spot, tol: 0.08 });
+    await this.waitFor(`the Hide prompt of ${s.spot}`, () => this.d.state().player?.focus === focusId, 6);
+    await this.press('interact');
+    await this.waitFor(`to be hidden in ${s.spot}`, () => this.d.state().player?.hidden === true, 4);
+    await this.waitFor(`the cue to leave ${s.spot}`, () => s.until(this.world), s.timeout ?? 40);
+    // Coming out is an action too: interact (the game ignores the same press for anything else).
+    await this.press('interact');
+    await this.waitFor(`to be out of ${s.spot}`, () => this.d.state().player?.hidden !== true, 4);
   }
 
   /** Turns the camera with the look input (a rate in rad/s) until its yaw points at `toward`. */

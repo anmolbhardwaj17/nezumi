@@ -22,6 +22,8 @@ export interface GameEvents {
   'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop' };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
+  /** The rat tucked into (hidden true) or left (false) a hide spot. */
+  'player:hide': { hidden: boolean; spot: string; kind: string };
   /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
   'player:blocked': { verb: string; reason: string };
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */

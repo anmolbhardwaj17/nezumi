@@ -7,6 +7,7 @@ import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import type { Climbable } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
+import type { HideSpot } from '../../systems/hide';
 import type { Interactable } from '../../systems/interact';
 import { PropWorld, type PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
@@ -42,7 +43,7 @@ interface Rig {
   modes(): string[];
 }
 
-function makeRig(opts: { statics?: ColliderDesc[]; start?: [number, number, number]; gnawables?: Gnawable[]; interactables?: Interactable[]; props?: PropSpec[] } = {}): Rig {
+function makeRig(opts: { statics?: ColliderDesc[]; start?: [number, number, number]; gnawables?: Gnawable[]; interactables?: Interactable[]; props?: PropSpec[]; hideSpots?: HideSpot[] } = {}): Rig {
   const phys = new PhysicsWorld();
   phys.addStatics(opts.statics ?? [floor()]);
   const input = new InputManager();
@@ -52,7 +53,7 @@ function makeRig(opts: { statics?: ColliderDesc[]; start?: [number, number, numb
   const root = new THREE.Group();
   const props = new PropWorld(phys, bus, root);
   for (const p of opts.props ?? []) props.add(p);
-  const ctx: VerbContext = { bus, climbables: [cloth], squeezeGaps: [gap], gnawables: opts.gnawables ?? [], interactables: opts.interactables ?? [], props };
+  const ctx: VerbContext = { bus, climbables: [cloth], squeezeGaps: [gap], gnawables: opts.gnawables ?? [], interactables: opts.interactables ?? [], props, hideSpots: opts.hideSpots ?? [] };
   const player = new PlayerSystem(phys, input, opts.start ?? [0, 0, 0], 0, 'haru', ctx);
   const rig: Rig = {
     phys,
@@ -301,5 +302,115 @@ describe('player verbs (headless, real physics)', () => {
     expect(knock).toBeDefined();
     expect((knock?.data as { radius: number }).radius).toBeGreaterThan(1.5);
     expect(r.props.get('can')?.body.translation().y).toBeLessThan(0.1);
+  });
+});
+
+describe('hide verb (headless, real physics)', () => {
+  const spot: HideSpot = { id: 'tent', kind: 'cloth', pos: [0, 0, 0.5], radius: 0.16 };
+  const hideRig = (): Rig => makeRig({ hideSpots: [spot], start: [0, 0, 0.3] });
+  const hide = (r: Rig): void => {
+    expect(r.player.snapshot().focus).toBe('hide:tent');
+    press(r, 'interact');
+    r.tick(30);
+  };
+
+  it('shows the Hide prompt next to a spot, tucks in on interact, and the guards see hidden', () => {
+    const r = hideRig();
+    const prompt = r.events.find((e) => e.type === 'interact:focus' && (e.data as { id: string | null }).id === 'hide:tent');
+    expect((prompt?.data as { prompt: string }).prompt).toBe('Hide');
+    hide(r);
+    const s = r.player.snapshot();
+    expect(s.mode).toBe('hide');
+    expect(s.hidden).toBe(true);
+    expect(s.hideSpot).toBe('tent');
+    // slid to the middle of the spot
+    expect(Math.hypot(s.pos[0] - spot.pos[0], s.pos[2] - spot.pos[2])).toBeLessThan(0.03);
+    expect(r.events.some((e) => e.type === 'player:hide' && (e.data as { hidden: boolean }).hidden)).toBe(true);
+    expect(r.modes()).toContain('hide:hide_in');
+  });
+
+  it('stays put in the middle of the spot while hidden (no drift)', () => {
+    const r = hideRig();
+    hide(r);
+    const a = r.player.snapshot().pos;
+    r.tick(240);
+    const b = r.player.snapshot().pos;
+    expect(Math.hypot(b[0] - a[0], b[2] - a[2])).toBeLessThan(0.002);
+    expect(r.player.snapshot().hidden).toBe(true);
+  });
+
+  it('is not hidden just for standing in a spot', () => {
+    const r = makeRig({ hideSpots: [spot], start: [0, 0, 0.5] });
+    r.tick(20);
+    expect(r.player.snapshot().hidden).toBe(false);
+  });
+
+  it('stays hidden while still, leaves when the rat moves, and goes back to walking', () => {
+    const r = hideRig();
+    hide(r);
+    r.tick(60);
+    expect(r.player.snapshot().hidden).toBe(true);
+    r.input.inject('move', [1, 0]);
+    r.tick(3);
+    r.input.inject('move', [0, 0]);
+    const s = r.player.snapshot();
+    expect(s.hidden).toBe(false);
+    expect(s.mode).toBe('ground');
+    expect(r.modes()).toContain('ground:hide_out');
+    expect(r.events.some((e) => e.type === 'player:hide' && !(e.data as { hidden: boolean }).hidden)).toBe(true);
+  });
+
+  it('every action leaves too: jump, interact, squeak', () => {
+    for (const action of ['jump', 'interact', 'squeak'] as const) {
+      const r = hideRig();
+      hide(r);
+      expect(r.player.snapshot().hidden).toBe(true);
+      press(r, action);
+      expect(r.player.snapshot().hidden, action).toBe(false);
+    }
+  });
+
+  it('leaving with interact does not tuck in again', () => {
+    const r = hideRig();
+    hide(r);
+    press(r, 'interact');
+    r.tick(20);
+    expect(r.player.snapshot().hidden).toBe(false);
+    expect(r.modes().filter((m) => m === 'hide:hide_in')).toHaveLength(1);
+  });
+
+  it('a move key held while pressing Hide does not throw the rat straight out', () => {
+    const r = hideRig();
+    r.input.inject('move', [0, 1]);
+    r.tick(1);
+    r.input.inject('interact', true);
+    r.tick(2);
+    r.input.inject('interact', false);
+    r.tick(40); // key still held
+    expect(r.player.snapshot().hidden).toBe(true);
+    r.input.inject('move', [0, 0]);
+    r.tick(5);
+    expect(r.player.snapshot().hidden).toBe(true);
+    r.input.inject('move', [0, 1]);
+    r.tick(3);
+    expect(r.player.snapshot().hidden).toBe(false);
+  });
+
+  it('a bulky carry cannot be tucked in with, a small one can', () => {
+    for (const bulky of [true, false]) {
+      const box: PropSpec = { id: 'box', shape: 'box', half: [0.02, 0.01, 0.02], pos: [0, 0.01, 0.2], mass: 0.02, mesh: new THREE.Group(), carry: { bulky } };
+      const r = makeRig({ hideSpots: [{ ...spot, pos: [0, 0, 0.3] }], props: [box], start: [0, 0, 0.1] });
+      expect(r.player.snapshot().focus).toBe('box');
+      press(r, 'interact');
+      expect(r.player.snapshot().carrying).toBe('box');
+      r.input.inject('move', [0, 1]);
+      r.tick(8);
+      r.input.inject('move', [0, 0]);
+      r.tick(10);
+      expect(r.player.snapshot().focus, `bulky ${bulky}`).toBe('hide:tent');
+      press(r, 'interact');
+      r.tick(20);
+      expect(r.player.snapshot().hidden, `bulky ${bulky}`).toBe(!bulky);
+    }
   });
 });

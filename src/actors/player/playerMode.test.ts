@@ -37,6 +37,22 @@ describe('player mode: ground', () => {
   });
 });
 
+describe('player mode: hide', () => {
+  it('tucks in when a spot was chosen on the ground, which beats squeezing and climbing', () => {
+    expect(step('ground', { grounded: true, hideEntry: true })).toBe('hide:hide_in');
+    expect(step('ground', { grounded: true, hideEntry: true, squeezeEntry: true, climbEntry: true })).toBe('hide:hide_in');
+    expect(step('ground', { grounded: false, hideEntry: true })).toBe('air:fall');
+  });
+  it('stays hidden until the player moves or acts', () => {
+    expect(step('hide', { grounded: true })).toBe('hide:stay');
+    expect(step('hide', { grounded: true, jumpPressed: true })).toBe('hide:stay');
+    expect(step('hide', { grounded: true, hideLeave: true })).toBe('ground:hide_out');
+  });
+  it('falls out of hiding when the floor goes', () => {
+    expect(step('hide', { grounded: false })).toBe('air:fall');
+  });
+});
+
 describe('player mode: air, ledge and mantle', () => {
   it('lands', () => {
     expect(step('air', { grounded: true })).toBe('ground:land');

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T23:36:14.653Z",
+  "updated": "2026-10-08T00:45:45.126Z",
   "phases": [
     {
       "id": "P0",
@@ -1480,12 +1480,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2-011: hidden is an interim rule (inside a hide spot and not sprinting); replace it with the real hide verb."
       ],
-      "created": "2026-10-07T12:42:29.512Z"
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-08T00:45:45.088Z"
     },
     {
       "id": "P2-014",
@@ -2158,10 +2159,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-07T20:00:31.944Z"
+      "created": "2026-10-07T20:00:31.944Z",
+      "started": "2026-10-08T00:45:45.125Z"
     },
     {
       "id": "P2-041",
@@ -2206,13 +2208,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-041 verifier: on the fallback, cook has thin dark slivers at shoulder tops and collar in extreme close-ups; Mori's short collar flap beside the ear. GLB models replace these."
       ],
       "created": "2026-10-07T21:44:01.435Z",
-      "started": "2026-10-07T23:36:14.653Z"
+      "started": "2026-10-07T23:36:14.653Z",
+      "done": "2026-10-08T00:45:39.526Z",
+      "summary": "kind model in assets.mjs, .glb upload on the dashboard, ingest validates (skinned, humanoid bones, budget, decimation), GLB humans load via the manifest with world-space retargeting of our gait, poses, stomp and sockets, procedural fallback; six B14 requests with step-by-step instructions. Verifier: tests, human_lab_glb and leak checks exact, fallback clean, bad files rejected. Orchestrator added damaged-JSON and 60 MB guards (tests) and a readable 413.",
+      "commit": "813ba6b"
     }
   ]
 }

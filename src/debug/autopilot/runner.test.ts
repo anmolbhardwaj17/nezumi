@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MissionFacts } from '../../missions/runtime/mission';
-import { face, goto, interact, retry, waitUntil } from './steps';
+import { face, goto, hideUntil, interact, retry, waitUntil } from './steps';
 import { Pilot, type PilotDeps } from './runner';
 import { makeSafeDebug } from './index';
 import type { AutopilotDebug, Solution } from './types';
 import type { NezumiApi } from '../api';
 
 /** A tiny fake game: the rat walks along the move axis at 0.5 m/s, the camera looks along +z. */
-function fakeGame(opts: { anchors: Record<string, [number, number, number]>; completeAt?: [number, number] }) {
+function fakeGame(opts: { anchors: Record<string, [number, number, number]>; completeAt?: [number, number]; hideSpot?: { id: string; at: [number, number] } }) {
   let t = 0;
   const pos: [number, number, number] = [0, 0, 0];
   let yaw = 0;
@@ -15,12 +15,22 @@ function fakeGame(opts: { anchors: Record<string, [number, number, number]>; com
   const calls: string[] = [];
   let status: MissionFacts['status'] = 'running';
   let focus: string | null = null;
+  let hidden = false;
+  let hideEnters = 0;
   const dbg: AutopilotDebug = {
     input: (a, v) => {
       calls.push(`${a}=${JSON.stringify(v)}`);
+      // The fake game's hide verb: interact tucks in next to the spot and comes out again (what the real game does).
+      if (a === 'interact' && v === true && held[a] !== true) {
+        if (hidden) hidden = false;
+        else if (focus?.startsWith('hide:')) {
+          hidden = true;
+          hideEnters++;
+        }
+      }
       held[a] = v;
     },
-    state: () => ({ scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: [...pos], hidden: false, detected: false, mode: 'ground', focus } }),
+    state: () => ({ scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: [...pos], hidden, detected: false, mode: 'ground', focus } }),
     events: () => [],
     region: (cmd, args) => (cmd === 'cameraYaw' ? yaw : (opts.anchors[(args as { name: string }).name] ?? null)),
     mission: () => ({ id: 'X', title: 'X', status, objective: { id: 'o', text: '', type: 'reach', region: null }, active: [], done: [], counts: { done: 0, total: 1 }, elapsed: t, detections: 2, cheese: { found: [], total: 0 }, checkpoint: null, dialogue: null, results: null }),
@@ -39,10 +49,11 @@ function fakeGame(opts: { anchors: Record<string, [number, number, number]>; com
         pos[0] -= mv[0] * 0.5 * dt; // right is -x at yaw 0
         pos[2] += mv[1] * 0.5 * dt;
       }
+      if (opts.hideSpot && !hidden) focus = Math.hypot(pos[0] - opts.hideSpot.at[0], pos[2] - opts.hideSpot.at[1]) < 0.25 ? `hide:${opts.hideSpot.id}` : null;
       if (opts.completeAt && Math.hypot(pos[0] - opts.completeAt[0], pos[2] - opts.completeAt[1]) < 0.25) status = 'complete';
     },
   };
-  return { dbg, deps, pos, calls, yaw: () => yaw, setFocus: (f: string | null) => (focus = f), status: () => status };
+  return { dbg, deps, pos, calls, hidden: () => hidden, hideEnters: () => hideEnters, yaw: () => yaw, setFocus: (f: string | null) => (focus = f), status: () => status };
 }
 
 describe('Pilot', () => {
@@ -105,6 +116,51 @@ describe('Pilot camera and retries', () => {
     const r = await new Pilot(g.dbg, {}, g.deps).run('X', { steps: [retry([goto('nowhere')], () => false, { tries: 2 })] });
     expect(r.ok).toBe(false);
     expect(r.reason).toContain('unknown anchor nowhere');
+  });
+});
+
+describe('hideUntil', () => {
+  it('walks to the spot, presses interact to hide, waits still for the cue and presses interact to come out', async () => {
+    const g = fakeGame({ anchors: { tent: [1, 0, 0] }, hideSpot: { id: 'tent', at: [1, 0] }, completeAt: [9, 9] });
+    let cue = false;
+    const calls0 = g.calls.length;
+    const sol: Solution = { steps: [hideUntil('tent', () => cue, { timeout: 5 })] };
+    // the cue arrives 2 s after the rat is hidden
+    const origSleep = g.deps.sleep;
+    let hiddenAt = -1;
+    let t = 0;
+    g.deps.sleep = async (ms) => {
+      await origSleep(ms);
+      t += ms;
+      if (g.hidden() && hiddenAt < 0) hiddenAt = t;
+      if (hiddenAt >= 0 && t - hiddenAt > 2000) cue = true;
+    };
+    const r = await new Pilot(g.dbg, {}, g.deps).run('X', sol);
+    expect(r.reason ?? '').toContain('complete'); // the fake mission never completes; only the hide matters here
+    expect(g.hideEnters()).toBe(1);
+    expect(g.hidden()).toBe(false); // came out again
+    expect(cue).toBe(true);
+    // while hidden the script sent no move input: the last move before the first interact is the stop
+    const seq = g.calls.slice(calls0);
+    const first = seq.findIndex((c) => c === 'interact=true');
+    const second = seq.findIndex((c, i) => i > first && c === 'interact=true');
+    expect(first).toBeGreaterThan(0);
+    expect(second).toBeGreaterThan(first);
+    expect(seq.slice(first, second).some((c) => c.startsWith('move=') && c !== 'move=[0,0]')).toBe(false);
+    expect(seq.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch)=/.test(c))).toBe(true);
+  });
+
+  it('fails with a readable reason when the cue never comes', async () => {
+    const g = fakeGame({ anchors: { tent: [1, 0, 0] }, hideSpot: { id: 'tent', at: [1, 0] } });
+    const r = await new Pilot(g.dbg, {}, g.deps).run('X', { steps: [hideUntil('tent', () => false, { timeout: 1 })] });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toContain('the cue to leave tent');
+  });
+
+  it('fails when there is no Hide prompt at the spot', async () => {
+    const g = fakeGame({ anchors: { tent: [1, 0, 0] } });
+    const r = await new Pilot(g.dbg, {}, g.deps).run('X', { steps: [hideUntil('tent', () => true)] });
+    expect(r.reason).toContain('the Hide prompt of tent');
   });
 });
 

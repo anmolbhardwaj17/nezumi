@@ -44,6 +44,13 @@ export const shot = (name: string): Step => ({ kind: 'shot', name });
 /** Press squeak once (the lure: pulls guards that hear it to this spot). It waits out a cooldown by itself and never fires while the mouth is full. */
 export const squeak = (): Step => ({ kind: 'squeak' });
 
+/**
+ * Walk to the hide spot `spot` (its id; the anchor of that name, or `at`, is where to stand), press interact when the Hide prompt shows,
+ * stay tucked in (no input at all) until the predicate holds, then press interact again to come out. Input only: it never
+ * sets the hidden flag, the game does. `timeout` is the wait for `until`, in simulated seconds (default 40).
+ */
+export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: Target; timeout?: number } = {}): Step => ({ kind: 'hideUntil', spot, until, ...o });
+
 // ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------
 
 const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));

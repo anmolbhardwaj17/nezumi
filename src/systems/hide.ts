@@ -1,8 +1,11 @@
 import type { Vec3Tuple } from '../core/events';
+import type { Interactable } from './interact';
 
 /**
- * A place the rat can hide: under cloth, in a bag, behind cans, under a bench. Data only for now (P1-007 places them in
- * the den); the hide verb that uses it (enter, stay unseen, searched by guards) is a P2 system.
+ * A place the rat can hide: under cloth, in a bag, behind cans, under a bench. The hide verb (GAME.md): press interact
+ * next to a spot (prompt "Hide") and the rat tucks in. While hidden a guard's eyes cannot register the rat; only a guard
+ * that searches this very spot (a noise point he reached, or a search spot) and stands within 0.5 m facing it finds it
+ * (perception.ts). Moving or any action leaves the spot.
  */
 export type HideKind = 'cloth' | 'bag' | 'cans' | 'paper' | 'under';
 
@@ -14,6 +17,20 @@ export interface HideSpot {
   /** Radius (m) around `pos` where the rat counts as inside it. */
   radius: number;
 }
+
+export const HIDE = {
+  /** The Hide prompt shows within the spot's radius plus this (m) of the rat's feet. */
+  reach: 0.12,
+  /** Seconds the rat takes to slide to the middle of the spot and tuck in. */
+  tuck: 0.3,
+  /** Move input above this (0..1) leaves the spot. */
+  leaveMove: 0.3,
+  /** Body squash of the tucked pose (scale y), and the sideways swell that keeps the volume. */
+  squash: 0.7,
+  swell: 0.1,
+  /** Short camera framing on the spot: arm length (m). */
+  cameraDistance: 0.5,
+} as const;
 
 /** The hide spot whose circle contains `feet` (horizontal distance, height within 0.15 m), nearest centre first. */
 export function hideSpotAt(spots: readonly HideSpot[], feet: Vec3Tuple): HideSpot | null {
@@ -29,3 +46,32 @@ export function hideSpotAt(spots: readonly HideSpot[], feet: Vec3Tuple): HideSpo
   }
   return best;
 }
+
+export const HIDE_ID_PREFIX = 'hide:';
+
+/** Interactable id of a hide spot (what `state().player.focus` reports while the Hide prompt shows). */
+export const hideFocusId = (spot: HideSpot): string => HIDE_ID_PREFIX + spot.id;
+
+/** The Hide prompt of a spot. It ranks below any other interactable that is about as near (`weak`). */
+export function hideInteractable(spot: HideSpot): Interactable {
+  return { id: hideFocusId(spot), kind: 'hide', pos: spot.pos, radius: spot.radius + HIDE.reach, prompt: 'Hide', weak: true, anyFacing: true };
+}
+
+/** What the player asks for this step, as far as leaving a hiding place is concerned. */
+export interface HideIntent {
+  /** Length of the move axis, 0..1. */
+  move: number;
+  jump: boolean;
+  interact: boolean;
+  squeak: boolean;
+  gnaw: boolean;
+}
+
+/** Moving or any action leaves the spot. */
+export const leavesHide = (i: HideIntent): boolean => i.move > HIDE.leaveMove || i.jump || i.interact || i.squeak || i.gnaw;
+
+/** Nothing asked for: the player has let go (a key held while pressing Hide must not leave at once). */
+export const hideIdle = (i: HideIntent): boolean => i.move <= 0.1 && !i.jump && !i.interact && !i.squeak && !i.gnaw;
+
+/** The hiding rule as the guards use it: a rat is hidden exactly while it is tucked into a spot (the hide verb), not when it merely stands in one. */
+export const isHiddenMode = (mode: string): boolean => mode === 'hide';

@@ -8,6 +8,7 @@ import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
+import { HIDE, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
@@ -57,6 +58,10 @@ export interface PlayerSnapshot {
   sprinting: boolean;
   /** The rat's size relative to Haru (1), from the tuning. */
   scale: number;
+  /** Tucked into a hide spot (the hide verb): the one fact the guards' eyes read. */
+  hidden: boolean;
+  /** Id of the hide spot the rat is in, or null. */
+  hideSpot: string | null;
 }
 
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
@@ -128,6 +133,15 @@ export class PlayerSystem {
   private gnawing: Gnawable | null = null;
   private readonly gnawProgress = new Map<string, GnawProgress>();
   private carried: Prop | null = null;
+  /** Hide verb: the spot chosen with interact (taken on the next mode decision), and the spot the rat is tucked into. */
+  private hideRequest: HideSpot | null = null;
+  private hiding: { spot: HideSpot; t: number; from: Vec3Tuple; armed: boolean } | null = null;
+  /** Smoothed 0..1 tuck of the hide pose, and the same as the camera framing input. */
+  private tuck = 0;
+  /** An interact press is used up until a step sees the action released (a frame with several fixed steps keeps `pressed` true). */
+  private interactFresh = true;
+  /** This step's interact press is the one that left a hiding place: it must not start anything else. */
+  private interactSpent = false;
   private squeakCooldown = 0;
   private focusId: string | null = null;
   private readonly steps = new StepCounter();
@@ -192,6 +206,8 @@ export class PlayerSystem {
     this.climbLock = Math.max(0, this.climbLock - dt);
     this.ledgeLock = Math.max(0, this.ledgeLock - dt);
 
+    if (!this.input.pressed('interact')) this.interactFresh = true;
+    this.interactSpent = false;
     const mv = this.input.axis('move');
     const [fx, fz] = forwardOf(this.rig.yaw);
     const [rx, rz] = rightOf(this.rig.yaw);
@@ -264,6 +280,20 @@ export class PlayerSystem {
       sense.climbBottom = atBottom(this.climbing.s, mv.y);
     }
     if (this.mode === 'squeeze') sense.squeezeDone = this.squeezing?.p.done != null;
+    // Hide: a spot picked with interact last step; leaving by moving or any action (after the keys that started it were let go).
+    sense.hideEntry = this.hideRequest !== null && this.carried?.spec.carry?.bulky !== true;
+    if (this.mode !== 'ground') this.hideRequest = null;
+    if (this.mode === 'hide' && this.hiding) {
+      // The slide into the spot is driven (no ground contact signal while it runs).
+      if (this.hiding.t < HIDE.tuck + 0.1) sense.grounded = true;
+      const intent = { move: len, jump: jumpPressed, interact: this.input.pressed('interact') && this.interactFresh, squeak: this.input.pressed('squeak'), gnaw: this.input.down('gnaw') };
+      if (hideIdle(intent)) this.hiding.armed = true;
+      sense.hideLeave = this.hiding.armed && this.hiding.t >= HIDE.tuck && leavesHide(intent);
+      if (sense.hideLeave && intent.interact) {
+        this.interactFresh = false;
+        this.interactSpent = true;
+      }
+    }
 
     const r = nextMode(this.mode, sense);
     if (r.mode !== this.mode) this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
@@ -288,6 +318,9 @@ export class PlayerSystem {
         break;
       case 'gnaw':
         this.runGnaw(dt);
+        break;
+      case 'hide':
+        this.runHide(dt);
         break;
     }
 
@@ -327,6 +360,7 @@ export class PlayerSystem {
     if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (from === 'air' && r.mode === 'ground') this.land();
+    if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
     bus?.emit('player:mode', { from, to: r.mode, reason: r.reason });
 
@@ -406,6 +440,18 @@ export class PlayerSystem {
         break;
       case 'gnaw_end':
         this.gnawing = null;
+        break;
+      case 'hide_in':
+        if (this.hideRequest) {
+          this.hiding = { spot: this.hideRequest, t: 0, from: s.feet, armed: false };
+          this.sfx('sfx_hide_rustle');
+          bus?.emit('player:hide', { hidden: true, spot: this.hideRequest.id, kind: this.hideRequest.kind });
+        }
+        this.hideRequest = null;
+        this.velocity = 0;
+        break;
+      case 'hide_out':
+        this.leaveHide();
         break;
       default:
         break;
@@ -487,13 +533,32 @@ export class PlayerSystem {
     }
   }
 
+  /** Tucked in: slides to the middle of the spot (collisions ignored over the few cm), then keeps still. */
+  private runHide(dt: number): void {
+    const h = this.hiding;
+    if (!h) return;
+    h.t += dt;
+    this.turnRate = 0;
+    if (h.t < HIDE.tuck + dt) {
+      const k = smooth(Math.min(1, h.t / HIDE.tuck));
+      const [fx, fy, fz] = h.from;
+      this.controller.driveTo(fx + (h.spot.pos[0] - fx) * k, fy + (h.spot.pos[1] - fy) * k, fz + (h.spot.pos[2] - fz) * k);
+    } else this.controller.step(dt, 0, 0);
+  }
+
+  private leaveHide(): void {
+    const h = this.hiding;
+    this.hiding = null;
+    if (h) this.ctx?.bus.emit('player:hide', { hidden: false, spot: h.spot.id, kind: h.spot.kind });
+  }
+
   // ---------------------------------------------------------------------------------------------------------------
   // Interact, carry, squeak (ground only)
 
   private interactables(): Interactable[] {
     const w = this.ctx;
     if (!w) return [];
-    return [...w.interactables, ...(w.props?.interactables() ?? [])];
+    return [...w.interactables, ...(w.props?.interactables() ?? []), ...(w.hideSpots ?? []).map(hideInteractable)];
   }
 
   private setFocus(f: Interactable | null): void {
@@ -509,13 +574,22 @@ export class PlayerSystem {
     const focus = pickFocus(this.interactables(), feet, forwardOf(this.facing), this.carried !== null);
     // While carrying, the prompt for dropping shows when nothing else is in reach.
     this.setFocus(focus);
-    if (this.input.pressed('interact')) this.useInteract(focus, feet);
+    if (this.input.pressed('interact') && this.interactFresh && !this.interactSpent) {
+      this.interactFresh = false;
+      this.useInteract(focus, feet);
+    }
     if (this.input.pressed('squeak')) this.squeak(feet);
   }
 
   private useInteract(focus: Interactable | null, feet: Vec3Tuple): void {
     const w = this.ctx;
     if (!w) return;
+    if (focus?.kind === 'hide') {
+      // The mode changes at the next decision; a bulky carry cannot be tucked in with.
+      const spot = w.hideSpots?.find((h) => hideInteractable(h).id === focus.id) ?? null;
+      if (spot && this.carried?.spec.carry?.bulky !== true) this.hideRequest = spot;
+      return;
+    }
     if (focus?.kind === 'pickup') {
       const prop = w.props?.pickup(focus.id) ?? null;
       if (prop) this.carry(prop);
@@ -614,6 +688,8 @@ export class PlayerSystem {
         return 'sneak';
       case 'gnaw':
         return 'gnaw';
+      case 'hide':
+        return 'sneak';
       case 'ground':
         return this.carried && this.velocity > 0.06 ? 'carry' : null;
       default:
@@ -631,7 +707,8 @@ export class PlayerSystem {
     const dtv = animDt > 0 ? animDt : 1 / 60;
     this.flatten += ((this.mode === 'squeeze' ? 1 : 0) - this.flatten) * (1 - Math.exp(-14 * dtv));
     this.tilt += ((this.mode === 'climb' || this.mode === 'hang' || this.mode === 'mantle' ? 1 : 0) - this.tilt) * (1 - Math.exp(-10 * dtv));
-    this.model.object.scale.set(1 + 0.12 * this.flatten, 1 - (1 - SQUEEZE.flatten) * this.flatten, 1);
+    this.tuck += ((this.mode === 'hide' ? 1 : 0) - this.tuck) * (1 - Math.exp(-9 * dtv));
+    this.model.object.scale.set(1 + 0.12 * this.flatten + HIDE.swell * this.tuck, (1 - (1 - SQUEEZE.flatten) * this.flatten) * (1 - (1 - HIDE.squash) * this.tuck), 1 + 0.04 * this.tuck);
     this.object.rotation.x = 0;
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
@@ -650,7 +727,7 @@ export class PlayerSystem {
   /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
   updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, dt: number): CameraFrameState {
     // Inside a squeeze gap the rig drops its pivot to the flattened body and levels the arm.
-    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten });
+    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck });
     this.rig.applyTo(camera);
     this.model.setFade(ratFade(st.length));
     return st;
@@ -660,7 +737,9 @@ export class PlayerSystem {
   place(feet: [number, number, number], yaw: number): void {
     if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
+    if (this.mode === 'hide') this.leaveHide();
     this.mode = 'ground';
+    this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
     this.kick = [0, 0];
     this.controller.setFeet(...feet);
@@ -691,6 +770,8 @@ export class PlayerSystem {
       sneaking: this.sneaking,
       sprinting: this.sprinting,
       scale: this.tuning.scale,
+      hidden: this.mode === 'hide',
+      hideSpot: this.hiding?.spot.id ?? null,
     };
   }
 

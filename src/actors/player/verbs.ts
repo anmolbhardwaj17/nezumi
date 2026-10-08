@@ -2,6 +2,7 @@ import type { EventBus, GameEvents } from '../../core/events';
 import type { Climbable } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
+import type { HideSpot } from '../../systems/hide';
 import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 
@@ -14,6 +15,8 @@ export interface VerbContext {
   /** Fixed interactables from the region (levers, delivery spots). Pickups come from `props`. */
   interactables: readonly Interactable[];
   props: PropWorld | null;
+  /** The region's hide spots (the Hide prompt and the hide verb). */
+  hideSpots?: readonly HideSpot[];
 }
 
 /** Numbers that dish buffs, upgrades and big rats change. Defaults are the normal rat. */

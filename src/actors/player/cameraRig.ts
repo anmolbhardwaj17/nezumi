@@ -18,7 +18,7 @@ export interface CameraProbe {
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
   pivotHeight: 0.08,
-  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.3 },
+  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.3, hide: 0.5 },
   /** Sphere radius swept along the arm. Must exceed the near-plane corner distance (about 0.035 at near 0.02). */
   probeRadius: 0.04,
   /** Inside a squeeze gap: the pivot drops by this much and the orbit pitch levels to `squeezePitch`. */
@@ -68,6 +68,8 @@ export interface CameraFrameInput {
    * (a rising arm would hit the lintel), so the camera backs straight out of the slot.
    */
   squeeze?: number;
+  /** 0 to 1: the rat is tucked into a hide spot. The arm closes in on the spot (a short framing, not a cutscene shot). */
+  hide?: number;
 }
 
 export interface CameraFrameState {
@@ -196,7 +198,8 @@ export class CameraRig {
     this.pivot.set(input.feet.x + (off?.[0] ?? 0), input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + (off?.[1] ?? 0), input.feet.z + (off?.[2] ?? 0));
 
     const normal = input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk;
-    const want = this.shot?.distance ?? normal + (CAMERA.distance.squeeze - normal) * sq;
+    const hide = Math.min(1, Math.max(0, input.hide ?? 0));
+    const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + CAMERA.distance.hide * hide;
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const desired = this.desiredS;
 

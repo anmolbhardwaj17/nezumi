@@ -260,7 +260,13 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-gem-pips i.on { background: var(--gem); box-shadow: 0 0 6px var(--gem); }
 .hud-gem-label { min-width: 4.4em; font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 
+/* Hidden badge: sits right above the light gem while the rat is tucked into a hide spot. */
+.hud-hidden { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border-color: var(--sodium); animation: hud-hidden-in 220ms ease-out; }
+.hud-hidden .hud-chip-text { font-size: 17px; letter-spacing: 0.18em; }
+@keyframes hud-hidden-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
 @media (max-width: 640px) {
+  .hud-hidden { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px); left: 12px; }
   .hud-objective { font-size: 18px; }
   .hud-kicker { font-size: 11px; letter-spacing: 0.1em; }
   .hud-tracker { padding: 6px 12px 6px 6px; gap: 8px; }

@@ -189,3 +189,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 05:06 [P2-042] start (attempt 1): Rigged GLB character pipeline for humans (Anmol's models, procedural fallback)
 - 2026-10-08 05:07 mentor message mmuyqzue8 handled: 50 missions in 5 chapters of 10. 1 is playable now (M01); Chapter 1 (M02 to M10) is being built.
 - 2026-10-08 05:16 mentor message mmuyrbgzb handled: Yes, the builder is working on the 3D model pipeline (P2-042).
+- 2026-10-08 06:15 [P2-042] done: kind model in assets.mjs, .glb upload on the dashboard, ingest validates (skinned, humanoid bones, budget, decimation), GLB humans load via the manifest with world-space retargeting of our gait, poses, stomp and sockets, procedural fallback; six B14 requests with step-by-step instructions. Verifier: tests, human_lab_glb and leak checks exact, fallback clean, bad files rejected. Orchestrator added damaged-JSON and 60 MB guards (tests) and a readable 413.
+- 2026-10-08 06:15 [P2-013] start (attempt 1): Hide verb
+- 2026-10-08 06:15 [P2-040] start (attempt 1): Fix flaky region_leak_nav shader program count

@@ -80,5 +80,8 @@ export const NOTICE_FLOOR = 0.03;
 /** A hidden rat is only found by an observer that is searching its spot and stands this close to the rat (m). */
 export const SEARCH_REVEAL_RADIUS = 0.5;
 
+/** ... and faces it: the angle between his body heading and the rat may not exceed this (degrees). A guard that walked up to the spot faces it; one with his back turned walks past a rat under a cloth. */
+export const SEARCH_FACING_DEG = 80;
+
 /** The searched spot counts as this rat's hiding place when its centre is within this distance (m). */
 export const SEARCH_SPOT_RADIUS = 0.6;
