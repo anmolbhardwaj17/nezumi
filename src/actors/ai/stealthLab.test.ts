@@ -463,4 +463,78 @@ describe('Guard in the stealth lab: alert, chase, stomp, search', () => {
     const dCook = dist(farG?.pos as Vec3Tuple, s.guards.get('cook')?.pos as Vec3Tuple);
     expect(s.guards.info('far')[0]?.state).toBe(dCook > 6 ? 'patrol' : 'investigate');
   });
+
+  it('a mission tip off sends him to walk to each given spot in turn (not to the first at once), then back to work', async () => {
+    const s = await fresh();
+    s.rat.present = false;
+    s.run(1);
+    const from = s.cook().pos;
+    const spots: Vec3Tuple[] = [[-2, 0, 2], [2, 0, 2.2]];
+    expect(s.guards.onTheHunt()).toBe(false); // a calm patrol: the Hide prompt stays quiet over a story line
+    expect(s.guards.tipOff('cook', spots, 30)).toBe(true);
+    expect(s.guards.onTheHunt()).toBe(true); // searching: it shows
+    expect(aiEvents(s).at(-1)).toBe('patrol>search:tipped');
+    s.run(1);
+    // After a second he is walking, not standing at the first spot looking around.
+    expect(s.cook().state).toBe('search');
+    expect(s.cook().legs === 'walk' || s.cook().legs === 'turn').toBe(true);
+    expect(dist(s.cook().pos, spots[0] as Vec3Tuple)).toBeGreaterThan(0.5);
+    const reached = [false, false];
+    s.until(() => s.cook().state !== 'search', 60, () => {
+      spots.forEach((q, k) => {
+        if (dist(s.cook().pos, q) < 0.5) reached[k] = true;
+      });
+    });
+    expect(reached).toEqual([true, true]);
+    expect(dist(from, s.cook().pos)).toBeGreaterThan(0);
+    expect(s.cook().state).toBe('return');
+    // A chase is not interrupted by a tip off.
+    s.guards.get('cook')?.forceAlert([0, 0, 0]);
+    s.run(0.2);
+    expect(s.cook().state).toBe('alert');
+    expect(s.guards.tipOff('cook', spots)).toBe(false);
+  });
+
+  it('a guard removed from inside his own step (the catch ends the mission there) goes at the end of the step, never in the middle', async () => {
+    const s = await fresh();
+    s.rat.present = false;
+    let inStep: boolean | null = null;
+    let removed: boolean | null = null;
+    s.bus.on('ai:state', (e) => {
+      if (e.to !== 'alert') return;
+      removed = s.guards.remove(e.id);
+      inStep = s.guards.get(e.id) !== undefined;
+    });
+    s.guards.get('cook')?.forceAlert([0, 0, 0]);
+    s.guards.step(DT);
+    expect(removed).toBe(true);
+    expect(inStep).toBe(true); // still there while the step ran
+    expect(s.guards.get('cook')).toBeUndefined(); // gone once it ended
+    expect(() => s.guards.step(DT)).not.toThrow();
+  });
+
+  it('a rat found by a search the mission tipped him off to is a real detection (he was never alert before)', async () => {
+    const s = await fresh();
+    s.rat.present = false;
+    const detected = (): number => s.events.filter((e) => e.type === 'mission:event' && (e.data as { type?: string }).type === 'detected').length;
+    expect(s.guards.tipOff('cook', [[-2, 0, 2], [2, 0, 2.2]], 30)).toBe(true);
+    s.run(0.5);
+    s.guards.get('cook')?.forceAlert([0, 0, 0]);
+    s.run(0.2);
+    expect(s.cook().state).toBe('alert');
+    expect(detected()).toBe(1);
+  });
+
+  it('a guard spawned away from his first route point walks to it at once instead of waiting where he stands', async () => {
+    const s = await fresh();
+    s.rat.present = false;
+    const r = s.guards.spawn({ id: 'late', archetype: 'officer', at: 'far_corner', route: ['cook_a', 'cook_b'], mode: 'loop' });
+    expect(r.guard).not.toBeNull();
+    const start = s.guards.get('late')?.pos as Vec3Tuple;
+    s.run(1.5);
+    const info = s.guards.info('late')[0];
+    expect(info?.state).toBe('patrol');
+    expect(info?.legs === 'walk' || info?.legs === 'turn').toBe(true);
+    expect(dist(info?.pos as Vec3Tuple, start)).toBeGreaterThan(0.4);
+  });
 });

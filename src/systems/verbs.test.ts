@@ -119,6 +119,14 @@ const lever: Interactable = { id: 'lever', kind: 'lever', pos: [0, 0, 1], radius
 const pickup: Interactable = { id: 'cap', kind: 'pickup', pos: [0.05, 0, 1.02], radius: 0.12, prompt: 'Pick up', needsFreeMouth: true };
 const drop: Interactable = { id: 'out', kind: 'deliver', pos: [0, 0, 1.1], radius: 0.2, prompt: 'Deliver', acceptsCarry: true };
 
+describe('interact focus: places that need a carried item', () => {
+  const drain: Interactable = { id: 'drain', kind: 'deliver', pos: [0, 0, 1], radius: 0.36, prompt: 'Drop in', acceptsCarry: true, needsCarry: true, anyFacing: true };
+  it('offers a needsCarry spot only to a rat with something in its mouth, from any side', () => {
+    expect(pickFocus([drain], [0, 0, 1.2], [0, 1], false)).toBeNull();
+    expect(pickFocus([drain], [0, 0, 1.2], [0, 1], true)?.id).toBe('drain'); // standing behind the spot (it is behind the rat): in reach anyway
+  });
+});
+
 describe('interact focus', () => {
   it('picks the nearest in reach and in front', () => {
     expect(pickFocus([lever, pickup], [0, 0, 0.95], [0, 1], false)?.id).toBe('lever');

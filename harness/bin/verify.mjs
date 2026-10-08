@@ -259,6 +259,11 @@ async function runMission(browser, base, id) {
       while (!done) {
         await page.waitForTimeout(2000);
         if (done) break;
+        // A rolling trace of where the rat, the guards and the bot were (read when the run fails).
+        try {
+          const t = await page.evaluate(() => { const d = window.__nezumi?.debug; const st = d?.state(); const g = d?.region('aiState'); const m = d?.mission('state'); return st?.player ? `${m.elapsed.toFixed(1)} rat ${st.player.pos.map((n) => n.toFixed(2)).join(',')} ${st.player.mode}${st.player.hidden ? ' HID' : ''} ${st.player.carrying ?? ''} | ${(Array.isArray(g) ? g : []).map((x) => `${x.id} ${x.state} m${x.meter} ${x.pos[0].toFixed(2)},${x.pos[2].toFixed(2)} ${x.legs}`).join('; ')} | ${globalThis.__pilotStep ?? ''} ${m.objective?.id ?? ''}` : null; });
+          if (t) { (ctx.trace ??= []).push(t); if (ctx.trace.length > (args.trace ? 400 : 60)) ctx.trace.shift(); }
+        } catch { /* the page may be mid navigation */ }
         const ev = await debugCall(page, 'events', [], 5000);
         if (ev.ok && Array.isArray(ev.value)) {
           const fresh = ev.value.slice(seen); seen = ev.value.length;
@@ -274,7 +279,20 @@ async function runMission(browser, base, id) {
     done = true; await poller.catch(() => {});
     if (!ap.ok) throw new Error(`autopilot: ${ap.error}`);
     const v = ap.value || {};
-    res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null;
+    res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null; res.steps = v.steps;
+    {
+      // When each objective and checkpoint was reached (mission clock), for the pacing of a run.
+      const ev = await debugCall(page, 'events', [], 5000);
+      if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
+      if (ev.ok && Array.isArray(ev.value)) res.aiChanges = ev.value.filter((e) => e.type === 'ai:state').length;
+    }
+    if (args.trace) res.trace = ctx.trace ?? [];
+    if (!res.ok) {
+      // What the AI and the mission did last (a failed run is easier to read with the guards' state changes next to it).
+      res.trace = ctx.trace ?? [];
+      const ev = await debugCall(page, 'events', [], 5000);
+      if (ev.ok && Array.isArray(ev.value)) res.lastEvents = ev.value.filter((e) => e.type === 'ai:state' || e.type === 'mission:event').slice(-16).map((e) => `${Number(e.t).toFixed(1)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 140)}`);
+    }
     await page.waitForTimeout(800);
     await settleFade(page, `${id}_end`);
     await runStep(ctx, { shot: `${id}_end` });
@@ -289,7 +307,7 @@ async function runMission(browser, base, id) {
   res.ms = Date.now() - t0;
   report.missions[id] = res;
   if (!res.ok) fail(`mission ${id}: ${res.reason}`);
-  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, detections ${res.detections ?? '-'})`);
+  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'})`);
   await page.close();
 }
 

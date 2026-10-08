@@ -202,3 +202,44 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 09:02 [P2-044] added: Speed up verify --quick (now over 11 minutes)
 - 2026-10-08 09:02 [P7-004] added: Ramen kitchen polish: steel, climb cue, noren
 - 2026-10-08 09:02 [P2-044] start (attempt 1): Speed up verify --quick (now over 11 minutes)
+- 2026-10-08 09:59 [P2-044] done: verify runs scenarios in a pool of 4 isolated pages, perf and budget scenarios alone after the pool; per-scenario ms in latest.json, 10 slowest printed, --jobs N. 688 s to about 194 s. Builder: 3 runs in a row OK, DPR 2 perf identical old vs new. Orchestrator self-check: typecheck, 753 tests, quick OK in 194 s, 0 console errors.
+- 2026-10-08 09:59 [P2-015] start (attempt 1): M02 Kitchen After Close
+- 2026-10-08 14:50 mentor message mmuzbtatt handled: Free route: Hunyuan3D (open source, free) or the free tiers of Meshy or Tripo for the model, then Mixamo (free with an Adobe account) to rig it, and Blender (free) to save as .glb. It is optional: the game already works with the current humans.
+- 2026-10-08 14:56 mentor message mmuzc19b7 handled: Good start. Use the Image Prompt tab with the portrait file, not the steps text; generate with texture; get a standing A-pose; export OBJ or GLB, rig in Mixamo, then GLB from Blender.
+- 2026-10-08 14:58 mentor message mmuzc2vuu handled: Shape follows the portrait now. Make a standing A-pose picture in ChatGPT first (Step 0 added on all six cards), and use a textured mode (Hunyuan3D Studio, Tripo or Meshy); the demo page makes grey shapes only.
+- 2026-10-08 14:59 mentor message mmuzc524k handled: Nothing is wrong with them. The six model cards are off the dashboard; the humans we built stay, and any polish happens in code.
+- 2026-10-08 15:00 [P7-005] added: Offer the parked 3D human models again
+- 2026-10-08 15:00 mentor message mmuzc5v7a handled: Kept for later: the cards are saved, the GLB support stays in the game, and a P7 task brings them back as optional.
+- 2026-10-08 15:53 mentor message mmuze23xy handled: The verifier is playing Mission 2 to decide if it is ready.
+- 2026-10-08 15:55 mentor message mmuze4uor handled: Per mission: the builder runs it until 5 in a row pass, the verifier 3 more. Each run is about 2 minutes. Other checks run once or twice.
+- 2026-10-08 16:17 [P2-015] failed attempt 1: Verifier: (1) mission clock over 8 min in 2 of 9 runs (501 s, 636 s) from bot waits for the cook; (2) calm vision cone not readable at the player camera, m02_beat2_cone.png shows no wedge and crops the cook; (3) the bot hides only after the cook's search ended, so 'hidden rat under the fridge is not found' is never shown; (4) hide objective asked up to 30 s before the lid falls and completes on the cook's timer without hiding; (5) cook flickers suspicious/return about 60 times a run at the cone edge; test_scene subtitle-over-rat flake 1 of 2 quick runs.
+- 2026-10-08 16:17 [P2-015] start (attempt 2): M02 Kitchen After Close
+- 2026-10-08 16:43 mentor message mmuzfuvdr handled: Yes, the builder is fixing Mission 2 (cone, hide beat, cook flicker, timing).
+- 2026-10-08 17:32 mentor message mmuzhlmtk handled: Pausing. No new tasks. The Mission 2 builder finishes, then it gets verified once; commit only on PASS, otherwise it stays as RESUME. Handoff logged before stopping.
+- 2026-10-08 17:42 Handoff, paused about 4 days at Anmol's request (weekly limit). In progress: P2-015 M02 Kitchen After Close, attempt 2, uncommitted in the working tree, shows as RESUME. Only blocker: the hide camera in the fridge pocket does not show the rat (see the P2-015 note). Next: builder fixes that camera, verifier re-checks M02 (3 runs plus M02_07 and M02_08 shots), commit, done, mission M02 playable. Then task.mjs next continues Chapter 1 (P2-016 onward: shotengai, back_alley, cooking, missions M03 to M10). Done today: P2-041 humans, P2-042 GLB pipeline (model cards parked, P7-005 offers them later), P2-013 hide, P2-040 leak flake, P2-043 hide prompt, P2-014 ramen kitchen, P2-044 quick verify 11.5 to 3.2 min.
+- 2026-10-08 17:43 Pause cancelled: Anmol upgraded to Max 20x. Builder now on opus. Resuming P2-015.
+- 2026-10-08 17:43 mentor message mmuzhz77o handled: Done: builder is on opus with effort high, the others unchanged, never fable. The pause is off and work continues with the Mission 2 camera fix.
+- 2026-10-08 17:44 mentor message mmuzi0cd2 handled: Yes. The pause is off; the loop runs until the final gate passes.
+- 2026-10-08 17:52 mentor message mmuzi8dww handled: Done: CLAUDE.md and decisions.md updated. Content-writer is drafting Chapter 2 dialogue, art-director is writing Chapter 2 prompts (batches from B15), and the first regression sweep is running in its own worktree. Still one builder.
+- 2026-10-08 17:54 Run ahead: art-director registered 46 Chapter 2 image requests (B15 textures 14, B16 decals 12, B17 humans 6, B18 Dobu-kai rats 2, B19 icons 10, B20 key art 2), priority 3. Builders must add materials.json entries (suggested tile sizes are in each intent) when the Chapter 2 regions use them.
+- 2026-10-08 18:06 mentor message mmuzisw79 handled: Recorded. Four art tasks added at priority 2 after the movement work (debug box, tail, night bloom, gnawed openings) and all four are now rubric items 9 to 12 in VERIFY.md.
+- 2026-10-08 18:07 added 4 tasks: P2-045, P2-046, P2-047, P2-048
+- 2026-10-08 18:16 added 21 tasks: P2-049, P2-050, P2-051, P2-052, P2-053, P2-054, P2-055, P2-056, P2-057, P2-058, P2-059, P2-060, P2-061, P2-062, P2-063, P2-064, P2-065, P2-066, P2-067, P2-068, P2-069
+- 2026-10-08 18:16 [P2-046] skipped: folded into P2-051 (rat bone rig): the tail becomes one smooth tapered tube skinned to 12 tail bones, same look requirements
+- 2026-10-08 18:16 [P2-018] deps now: P2-003, P2-014, P2-017, P2-069
+- 2026-10-08 18:16 [P2-019] deps now: P2-009, P2-069
+- 2026-10-08 18:16 [P2-021] deps now: P2-003, P2-013, P2-020, P2-069
+- 2026-10-08 18:16 [P2-022] deps now: P2-009, P2-069
+- 2026-10-08 18:16 [P2-024] deps now: P2-019, P2-069
+- 2026-10-08 18:16 [P2-025] deps now: P2-004, P2-019, P2-022, P2-023, P2-069
+- 2026-10-08 18:16 [P2-028] deps now: P2-004, P2-024, P2-027, P2-012, P2-069
+- 2026-10-08 18:16 [P2-029] deps now: P2-012, P2-069
+- 2026-10-08 18:16 [P2-030] deps now: P2-004, P2-014, P2-029, P2-069
+- 2026-10-08 18:16 [P2-031] deps now: P2-005, P2-019, P2-022, P2-012, P2-021, P2-069
+- 2026-10-08 18:16 [P2-033] deps now: P2-005, P2-013, P2-020, P2-032, P2-021, P2-069
+- 2026-10-08 18:16 [P2-034] deps now: P2-005, P2-014, P2-017, P2-012, P2-069
+- 2026-10-08 18:16 [P2-035] deps now: P2-005, P2-032, P2-034, P2-069
+- 2026-10-08 18:17 mentor message mmuziqbne handled: Planned as P2-049 to P2-069 at priority 1, before M03 and the new regions: test course and metrics, rig, gait, gallop, jump feel, landings, camera, ledges and wall kick, wires, poles, swings, slides, springs, stealth noise, then M01 and M02 retunes and traversal routes. Targets are in TECH.md and GAME.md Movement feel.
+- 2026-10-08 18:17 mentor message mmuziuqa7 handled: Planned in the same rework: code bone rig with a 12 bone tail (P2-051), anatomy shape for every variant (P2-052), pose keyframes (P2-053), trot and foot IK (P2-054), gallop with spine bend and tail counterbalance (P2-055), rear up (P2-056). Targets are in GAME.md Rat anatomy.
+- 2026-10-08 18:18 [P2-050] start (attempt 1): Movement and rear up tips, M01 teaching lines for the new moves
+- 2026-10-08 18:19 [P2-050] done: 14 tips (tip_ch1_13 to 26, one per new move, all 90 chars or less) and 4 M01 dialogue groups for event:ladder_ledge, pipe_balance, dais_drop, rear_pups (9 lines, vo_M01_029 to 037 registered). Checked: files parse, no em dashes, asset ids synced, assets/narrative/data tests pass; content-writer ran full npm test 800 passing.

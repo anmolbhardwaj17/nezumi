@@ -6,6 +6,8 @@ import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step,
 class PilotFail extends Error {}
 /** Thrown when the mission completed before the script ended (not a failure). */
 class PilotDone extends Error {}
+/** Thrown when the run reached the objective it was asked to stop at (`stopAtObjective`). */
+class PilotStop extends Error {}
 
 export interface PilotDeps {
   /** Real time pause between control ticks (ms). Replaceable in tests. */
@@ -17,6 +19,8 @@ export interface PilotDeps {
 const realDeps: PilotDeps = { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), wall: () => performance.now() };
 
 const TICK_MS = 20;
+/** A goto with `holdWhile` gives up after standing this long (mission clock seconds), so a bot never waits for ever. */
+const HOLD_MAX = 120;
 const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch'];
 
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -32,6 +36,7 @@ export class Pilot {
   private lookSign = 0;
   private readonly t0: number;
   private stepName = 'start';
+  private readonly stepLog: string[] = [];
   readonly world: World;
 
   constructor(
@@ -55,6 +60,7 @@ export class Pilot {
     const d = this.d;
     this.scale = Math.min(4, Math.max(0.25, this.opts.timeScale ?? 2));
     let reason: string | undefined;
+    let stopped = false;
     try {
       if (d.state().mission !== id || d.mission('state').status !== 'running') await d.startMission(id);
       d.timeScale(this.scale);
@@ -62,19 +68,23 @@ export class Pilot {
       for (let i = 0; i < solution.steps.length; i++) {
         const step = solution.steps[i] as Step;
         this.stepName = `step ${i + 1} ${step.kind}${'target' in step ? ' ' + String(step.target) : ''}${'label' in step ? ' ' + step.label : ''}`;
+        // Readable from a verify script that wants to know where the bot is (debug aid only).
+        (globalThis as { __pilotStep?: string }).__pilotStep = this.stepName;
+        this.stepLog.push(`${d.mission('state').elapsed.toFixed(0)} ${this.stepName}`);
         await this.play(step);
       }
       // The script is done: give the mission a moment to register the last objective.
       await this.waitFor('the mission to complete', () => d.mission('state').status === 'complete', 6);
     } catch (e) {
-      if (!(e instanceof PilotDone)) reason = e instanceof PilotFail ? `${this.stepName}: ${e.message}` : `${this.stepName}: ${String((e as Error)?.message ?? e)}`;
+      if (e instanceof PilotStop) stopped = true;
+      else if (!(e instanceof PilotDone)) reason = e instanceof PilotFail ? `${this.stepName}: ${e.message}` : `${this.stepName}: ${String((e as Error)?.message ?? e)}`;
     } finally {
       this.release();
       d.timeScale(1);
     }
     const m = d.mission('state');
-    if (!reason && m.status !== 'complete') reason = `mission ended as ${m.status}`;
-    return { ok: !reason, ms: Math.round(m.elapsed * 1000), ...(reason ? { reason } : {}), detections: m.detections };
+    if (!reason && !stopped && m.status !== 'complete') reason = `mission ended as ${m.status}`;
+    return { ok: !reason, ms: Math.round(m.elapsed * 1000), ...(reason ? { reason } : {}), detections: m.detections, steps: this.stepLog };
   }
 
   // ---- steps -----------------------------------------------------------------------------------------------------
@@ -125,6 +135,11 @@ export class Pilot {
       }
       case 'face':
         return this.face(step.toward, step.timeout ?? 8);
+      case 'faceGuard': {
+        const g = this.guardOf(step.id);
+        if (!g) throw new PilotFail(`no guard ${step.id} to face`);
+        return this.face([g.pos[0], g.pos[2]], step.timeout ?? 8);
+      }
       case 'retry':
         return this.retry(step);
       case 'shot':
@@ -161,10 +176,16 @@ export class Pilot {
   private async hideUntil(s: Extract<Step, { kind: 'hideUntil' }>): Promise<void> {
     const focusId = `hide:${s.spot}`;
     await this.goto({ kind: 'goto', target: s.at ?? s.spot, tol: 0.08 });
-    await this.waitFor(`the Hide prompt of ${s.spot}`, () => this.d.state().player?.focus === focusId, 6);
+    await this.waitFor(`the Hide prompt of ${s.spot}`, () => this.d.state().player?.focus === focusId, s.promptTimeout ?? 6);
     await this.press('interact');
     await this.waitFor(`to be hidden in ${s.spot}`, () => this.d.state().player?.hidden === true, 4);
+    if (s.shot) {
+      // A still of the hide framing once the camera has settled (the rat must be on screen, not behind the geometry of the spot).
+      await this.deps.sleep(900);
+      await this.shot(s.shot);
+    }
     await this.waitFor(`the cue to leave ${s.spot}`, () => s.until(this.world), s.timeout ?? 40);
+    if (s.shot) await this.shot(`${s.shot}_end`);
     // Coming out is an action too: interact (the game ignores the same press for anything else).
     await this.press('interact');
     await this.waitFor(`to be out of ${s.spot}`, () => this.d.state().player?.hidden !== true, 4);
@@ -242,7 +263,9 @@ export class Pilot {
       const [tx, tz] = await this.resolve(path[i] as Target);
       const tol = last ? (s.tol ?? 0.1) : 0.18;
       const stuck = new StuckWatch(5);
-      const limit = this.simNow() + (s.timeout ?? 40);
+      let limit = this.simNow() + (s.timeout ?? 40);
+      let lastHeld = -1;
+      let heldTotal = 0;
       for (;;) {
         await this.pause();
         const st = this.d.state();
@@ -258,6 +281,23 @@ export class Pilot {
         }
         const d = dist2d(p, tx, tz);
         if (d <= tol) break;
+        // Standing still (a guard looks this way): the clock the goto may use stops, the stuck watch starts over.
+        if (s.holdWhile?.(this.world)) {
+          const now = this.simNow();
+          if (lastHeld >= 0) {
+            limit += now - lastHeld;
+            heldTotal += now - lastHeld;
+          }
+          if (heldTotal > HOLD_MAX) throw new PilotFail(`stood still for ${HOLD_MAX} s waiting at ${p.map((n) => n.toFixed(2)).join(',')}`);
+          lastHeld = now;
+          this.d.input('sneak', mode === 'sneak');
+          this.d.input('sprint', false);
+          this.d.input('move', [0, 0]);
+          stuck.reset(now);
+          await this.deps.sleep(TICK_MS);
+          continue;
+        }
+        lastHeld = -1;
         if (this.simNow() > limit) throw new PilotFail(`goto timed out ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')}`);
         if (stuck.update(d, this.simNow())) throw new PilotFail(`stuck ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')} (mode ${st.player?.mode})`);
         this.d.input('sneak', mode === 'sneak');
@@ -344,7 +384,8 @@ export class Pilot {
   private async pause(): Promise<void> {
     const m = this.d.mission('state');
     if (m.status === 'complete') throw new PilotDone();
-    if (m.status === 'failed') throw new PilotFail('the mission failed');
+    if (this.opts.stopAtObjective && m.objective?.id === this.opts.stopAtObjective) throw new PilotStop();
+    if (m.status === 'failed') throw new PilotFail(`the mission failed (${this.where()})`);
     if (this.opts.timeoutMs && this.deps.wall() - this.t0 > this.opts.timeoutMs) throw new PilotFail('autopilot wall clock timeout');
   }
 
@@ -362,7 +403,9 @@ export class Pilot {
   private where(): string {
     const st = this.d.state();
     const p = st.player;
-    return `region ${st.region}, pos ${p ? p.pos.map((n) => n.toFixed(2)).join(',') : 'none'}, mode ${p?.mode}, focus ${p?.focus ?? 'none'}, objective ${st.objective ?? 'none'}`;
+    const gs = this.d.region('aiState');
+    const guards = Array.isArray(gs) ? (gs as GuardInfo[]).map((g) => `${g.id} ${g.state} meter ${g.meter} at ${g.pos[0].toFixed(2)},${g.pos[2].toFixed(2)} gaze ${g.yaw.toFixed(2)}${g.sees ? ' sees' : ''}`).join('; ') : '';
+    return `region ${st.region}, pos ${p ? p.pos.map((n) => n.toFixed(2)).join(',') : 'none'}, mode ${p?.mode}, focus ${p?.focus ?? 'none'}, objective ${st.objective ?? 'none'}${guards ? `, ${guards}` : ''}`;
   }
 
   private release(): void {

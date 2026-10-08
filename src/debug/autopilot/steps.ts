@@ -3,8 +3,12 @@ import type { MoveMode, Step, Target, World } from './types';
 
 /** Solution script DSL (VERIFY.md). Steps are plain data; `runner.ts` plays them through the real input actions. */
 
-/** Walk to an anchor or [x, z], optionally through waypoints (until the navmesh lands). Stops early if a region link carries the rat away. */
-export const goto = (target: Target, o: { via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number } = {}): Step => ({ kind: 'goto', target, ...o });
+/**
+ * Walk to an anchor or [x, z], optionally through waypoints (until the navmesh lands). Stops early if a region link carries the rat away.
+ * `holdWhile` makes the rat stand still (moving keys released, sneak kept) while the predicate is true, as a player freezes when a guard turns;
+ * the time spent standing does not count against `timeout`.
+ */
+export const goto = (target: Target, o: { via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean } = {}): Step => ({ kind: 'goto', target, ...o });
 
 /** Wait (without input) until the predicate holds. `timeout` is in simulated seconds. */
 export const waitUntil = (label: string, test: (w: World) => boolean, o: { timeout?: number } = {}): Step => ({ kind: 'waitUntil', label, test, ...o });
@@ -32,6 +36,9 @@ export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ 
 /** Turn the camera (with the look input) until it faces a target, an anchor or [x, z] seen from the rat, or a world yaw. Climbing and squeezing are camera relative. */
 export const face = (toward: Target | { yaw: number }, o: { timeout?: number } = {}): Step => ({ kind: 'face', toward, ...o });
 
+/** Turn the camera toward guard `id` as he stands now (a shot with him in it, a look at where he is going). Needs the guard to exist. */
+export const faceGuard = (id: string, o: { timeout?: number } = {}): Step => ({ kind: 'faceGuard', id, ...o });
+
 /** Play `steps`; if a step fails or `until` does not hold afterwards, play them again (up to `tries`, default 3). */
 export const retry = (steps: Step[], until: (w: World) => boolean, o: { tries?: number; soft?: boolean } = {}): Step => ({ kind: 'retry', steps, until, ...o });
 
@@ -47,9 +54,10 @@ export const squeak = (): Step => ({ kind: 'squeak' });
 /**
  * Walk to the hide spot `spot` (its id; the anchor of that name, or `at`, is where to stand), press interact when the Hide prompt shows,
  * stay tucked in (no input at all) until the predicate holds, then press interact again to come out. Input only: it never
- * sets the hidden flag, the game does. `timeout` is the wait for `until`, in simulated seconds (default 40).
+ * sets the hidden flag, the game does. `timeout` is the wait for `until`, in simulated seconds (default 40); `promptTimeout` the wait for the Hide prompt (default 6: it stays
+ * quiet while a story line is up and no guard is on the hunt).
  */
-export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: Target; timeout?: number } = {}): Step => ({ kind: 'hideUntil', spot, until, ...o });
+export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: Target; timeout?: number; promptTimeout?: number; shot?: string } = {}): Step => ({ kind: 'hideUntil', spot, until, ...o });
 
 // ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------
 

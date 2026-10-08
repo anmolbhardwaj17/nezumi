@@ -1,0 +1,341 @@
+import m02Dialogue from '../../data/dialogue/M02.json';
+import type { Vec3Tuple } from '../../core/events';
+import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
+import { DialogueQueue } from '../../narrative/queue';
+import type { Interactable } from '../../systems/interact';
+import type { MissionScript, MissionScriptHost } from '../runtime/def';
+import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
+import { createLid, LID_HITS, LID_REST, type LidMesh } from './lid';
+import { createScrapKit, type ScrapKit } from './scraps';
+
+const COOLDOWN = { detected: 25, mop: 1.25 } as const;
+/** Seconds a line about the end of the hide beat waits while the rat is still tucked in. */
+const HIDDEN_LINE_DELAY = 6.5;
+/** Seconds from the moment the lid is let go (the cook stands at the west end) until it is knocked off. */
+const LID_DELAY = 0.2;
+/** Seconds the hide objective may wait for a cook that is not there before it gives in (a failsafe, never reached in play). */
+const NO_COOK_GIVE_UP = 6;
+/** Seconds the cook walks his lane before he searches again after a search that found nothing and the rat was out in the open. */
+const RESEARCH_DELAY = 7;
+
+/** Where the cheese rind goes once cooking exists: the ingredient inventory (`hooks.ingredient`). Today it is only reported as a mission event. */
+export const INGREDIENT_HOOK = 'ingredient';
+
+/**
+ * M02 director. In the den it only plays Ginko's opening. When the kitchen loads (first arrival, or a restart from a checkpoint
+ * in it) it spawns the night cook on his mopping loop, puts the scraps that are not in the drain yet on the floor, the pot lid on
+ * the front burner and the drain's "Drop in" spot. It then plays the file's lines on the beats, keeps the HUD marker on the nearest
+ * scrap or the drain, mops (a slosh with every step the cook takes) and runs the search: after the second scrap the lid is
+ * knocked off the range, the cook is sent to search the lid and the fridge front, and the hide objective ends when he gives up.
+ */
+export function createM02Script(host: MissionScriptHost): MissionScript {
+  const triggers = triggersOf(m02Dialogue);
+  const known = new Set(defsFromFile(m02Dialogue).map((d) => d.id));
+  const queue = new DialogueQueue(host.dialogue);
+  let cur: string | null = null;
+  let enteredAt = host.elapsed();
+  const idleFired = new Set<string>();
+  let lastDetected = -Infinity;
+  let lastBark = host.elapsed();
+  // Kitchen content, made when the kitchen is the current region.
+  let kitchenReady = false;
+  let regionDirty = true;
+  const removers: Array<() => void> = [];
+  let lid: LidMesh | null = null;
+  let kit: ScrapKit | null = null;
+  const lying = new Map<string, Vec3Tuple>();
+  // What the player carries and has done.
+  let carrying: string | null = null;
+  let pickedBefore = false;
+  let delivered = 0;
+  /** The rat is tucked into a hide spot (the hide camera is a few cm from it: a subtitle box would cover it). */
+  let hiddenNow = false;
+  // The search.
+  let knockAt: number | null = null;
+  let lidPlayed = 0;
+  let searching = false;
+  let tipAt: number | null = null;
+  let hideStarted = 0;
+  /** The hide objective is active and the lid has not been let go yet. */
+  let armed = false;
+  const timers: Array<{ at: number; fn: () => void }> = [];
+  let mopT = 0;
+
+  const later = (seconds: number, fn: () => void): void => void timers.push({ at: host.elapsed() + seconds, fn });
+
+  const fire = (trigger: string, beat: number): void => {
+    for (const id of triggers[trigger] ?? []) if (known.has(id)) queue.say(id, beat);
+  };
+  /** Like `fire`, but a rat in its hiding place gets the line a few seconds later (the end of the search is shown by the tracker first). */
+  const fireAfterHide = (trigger: string, beat: number): void => {
+    if (hiddenNow) later(HIDDEN_LINE_DELAY, () => fire(trigger, beat));
+    else fire(trigger, beat);
+  };
+
+  const teardownKitchen = (): void => {
+    for (const off of removers.splice(0)) off();
+    lid?.dispose();
+    lid = null;
+    kit?.dispose();
+    kit = null;
+    lying.clear();
+    kitchenReady = false;
+  };
+
+  const deliverOpen = (): boolean => {
+    const c = host.current();
+    return c === M02.scraps || c === M02.last;
+  };
+
+  const setupKitchen = (): void => {
+    teardownKitchen();
+    delivered = deliveredCount(host.done());
+    // The cook is not removed with the rest: a catch ends the run from inside his own step and the results screen shows him standing there;
+    // the next region load (Retry, quit) clears him with the whole guard system.
+    host.spawnActors([COOK_SPAWN]);
+    lid = createLid();
+    removers.push(host.addObject(lid.object));
+    kit = createScrapKit();
+    const specs = scrapsLeft(delivered).flatMap((def, i) => {
+      const at = host.anchor(def.anchor);
+      if (!at || !kit) return [];
+      lying.set(def.id, at);
+      return [kit.spec(def, at, 0.6 + i * 1.9)];
+    });
+    removers.push(host.addProps(specs));
+    const drain: Interactable = {
+      id: DRAIN_DROP,
+      kind: 'deliver',
+      pos: DRAIN_POS,
+      radius: 0.36,
+      prompt: 'Drop in',
+      acceptsCarry: true,
+      needsCarry: true,
+      // A place, not a thing in front of the nose: in reach from any side.
+      anyFacing: true,
+      enabled: deliverOpen,
+    };
+    removers.push(host.addInteractable(drain));
+    knockAt = null;
+    lidPlayed = 0;
+    searching = false;
+    tipAt = null;
+    kitchenReady = true;
+  };
+
+  const enter = (id: string, prev: string | null): void => {
+    const beat = BEAT_OF[id] ?? 0;
+    queue.dropBefore(beat);
+    switch (id) {
+      case M02.pipe:
+        if (host.fresh && prev === null) fire('start', beat);
+        break;
+      case M02.shadow:
+        fire('beat:2', beat);
+        break;
+      case M02.scraps:
+        fire('beat:3', beat);
+        break;
+      case M02.lid:
+        // The second scrap is in: the lid falls when the cook is at the far end of his lane (`runSearch`), and the hide beat starts with the clang.
+        hideStarted = host.elapsed();
+        knockAt = null;
+        lidPlayed = 0;
+        searching = false;
+        tipAt = null;
+        armed = true;
+        break;
+      case M02.hide:
+        // The clang: the tracker and Ginko's warning arrive together.
+        fire('beat:4', beat);
+        break;
+      case M02.last:
+        fireAfterHide('beat:5', beat);
+        break;
+      case M02.drop:
+        break;
+      case M02.end:
+        queue.clear(); // Miso's lines are played by the talk objective
+        break;
+    }
+  };
+
+  const offs = [
+    host.bus.on('region:loaded', () => {
+      regionDirty = true;
+    }),
+    host.bus.on('item:pickup', (e) => {
+      carrying = e.id;
+      if (!pickedBefore && (cur === M02.scraps || cur === M02.last)) {
+        pickedBefore = true;
+        fire('event:scrap_picked', BEAT_OF[cur ?? ''] ?? 3);
+      }
+    }),
+    host.bus.on('item:drop', () => {
+      carrying = null;
+    }),
+    host.bus.on('item:deliver', (e) => {
+      if (e.at !== DRAIN_DROP) return;
+      carrying = null;
+      lying.delete(e.id);
+      delivered++;
+      host.bus.emit('sfx:play', { id: 'sfx_scrap_drop_drain', pos: DRAIN_POS });
+      if (delivered === 1) fire('event:scrap_dropped', 3);
+      if (delivered >= 3) host.emit(INGREDIENT_HOOK, { id: 'cheese_rind' });
+    }),
+    host.bus.on('player:hide', (e) => {
+      hiddenNow = e.hidden;
+      if (e.hidden && cur === M02.hide && searching) fire('event:hid', 4);
+    }),
+    host.bus.on('ai:state', (e) => {
+      if (e.id !== COOK_ID) return;
+      if (e.to === 'search' && e.reason === 'tipped') searching = true;
+      else if (searching && e.from === 'search' && e.to !== 'alert') {
+        searching = false;
+        if (cur !== M02.hide) return;
+        if (hiddenNow) {
+          // He gave up while the rat was tucked in: the beat is done.
+          host.complete(M02.hide);
+          fireAfterHide('event:cook_gave_up', 4);
+        } else {
+          // Not hidden and not seen: he goes back to his lane and searches the area again on his next pass.
+          tipAt = host.elapsed() + RESEARCH_DELAY;
+        }
+      }
+    }),
+    // A raw `detected` (the cook went alert) gets Ginko's reproach, not too often. The runtime counts it for the optional and the grade.
+    host.bus.on('mission:event', (e) => {
+      const data = (e.data ?? {}) as { source?: string };
+      if (e.type !== 'detected' || data.source === 'mission') return;
+      const now = host.elapsed();
+      if (now - lastDetected < COOLDOWN.detected) return;
+      lastDetected = now;
+      fire('event:detected', BEAT_OF[cur ?? ''] ?? 2);
+    }),
+  ];
+
+  /** The nearest scrap that still lies around, or the drain while the mouth is full. */
+  const markerTarget = (feet: Vec3Tuple): Vec3Tuple | null => {
+    if (!deliverOpen()) return null;
+    if (carrying) return DRAIN_POS;
+    let best: Vec3Tuple | null = null;
+    let bd = Infinity;
+    for (const p of lying.values()) {
+      const d = Math.hypot(p[0] - feet[0], p[2] - feet[2]);
+      if (d < bd) {
+        bd = d;
+        best = p;
+      }
+    }
+    return best ? [best[0], 0, best[2]] : DRAIN_POS;
+  };
+
+  /** Runs the lid fall and the tip off. */
+  const runSearch = (now: number): void => {
+    if (armed && knockAt === null && cur === M02.lid) {
+      const cook = host.guards().find((g) => g.id === COOK_ID);
+      const farWest = !!cook && cook.state === 'patrol' && cook.legs === 'idle' && cook.pos[0] < KNOCK_AT_X;
+      if (!cook || farWest || now - hideStarted > KNOCK_WAIT) {
+        armed = false;
+        knockAt = now + LID_DELAY;
+        lidPlayed = 0;
+      }
+    }
+    if (knockAt === null) return;
+    const t = now - knockAt;
+    if (t < 0) return;
+    lid?.set(t);
+    // Each hit of the lid on the tile: the clang (the first is loud and heard by the cook, the others are its rattle).
+    while (lidPlayed < LID_HITS.length && t >= (LID_HITS[lidPlayed] ?? Infinity)) {
+      const loud = lidPlayed === 0;
+      host.bus.emit('sfx:play', { id: 'sfx_pot_lid_clang', pos: [LID.land[0], 0.05, LID.land[2]], gain: loud ? 1 : 0.5 });
+      if (loud) {
+        host.bus.emit('noise:emit', { kind: 'knock', pos: [LID.land[0], 0, LID.land[2]], radius: 6.5, surface: 'metal', source: 'm02_lid' });
+        tipAt = now;
+        // The hide beat starts with the clang (the tracker text and Ginko's warning together).
+        if (cur === M02.lid) host.complete(M02.lid);
+      }
+      lidPlayed++;
+    }
+    if (t > LID_REST && lidPlayed >= LID_HITS.length) lid?.set(LID_REST);
+    // Send the cook to search; a cook who is busy (a chase, a catch, a walk back to his lane) is asked again until he can.
+    if (tipAt !== null && !searching && cur === M02.hide && now >= tipAt) {
+      if (host.tipGuard(COOK_ID, SEARCH_SPOTS, SEARCH_SECONDS)) tipAt = null;
+      else tipAt = now + 0.5;
+    }
+    // A kitchen without a cook cannot search: the objective gives in rather than hang.
+    if (cur === M02.hide && now - hideStarted > NO_COOK_GIVE_UP && !searching && tipAt !== null && host.guards().every((g) => g.id !== COOK_ID)) host.complete(M02.hide);
+  };
+
+  return {
+    step(dt: number): void {
+      const now = host.elapsed();
+      const c = host.current();
+      if (c !== cur) {
+        const prev = cur;
+        cur = c;
+        enteredAt = now;
+        idleFired.clear();
+        if (c) enter(c, prev);
+      }
+      for (let i = timers.length - 1; i >= 0; i--) {
+        const tm = timers[i];
+        if (tm && now >= tm.at) {
+          timers.splice(i, 1);
+          tm.fn();
+        }
+      }
+      // The kitchen: set up when it is the current region (and again after every load of it).
+      const region = host.region();
+      if (region === KITCHEN_ID && (regionDirty || !kitchenReady) && host.feet()) {
+        regionDirty = false;
+        setupKitchen();
+        // A restart in the middle of the hide beat starts it again: `enter` ran before the kitchen existed, so arm it here.
+        if (cur === M02.lid) {
+          armed = true;
+          knockAt = null;
+          lidPlayed = 0;
+          hideStarted = now;
+        }
+      } else if (region !== KITCHEN_ID && kitchenReady) {
+        teardownKitchen();
+        host.setMarker(null);
+      }
+      queue.step();
+      const feet = host.feet();
+      if (kitchenReady && feet) {
+        host.setMarker(markerTarget(feet));
+        runSearch(now);
+        // The mop: a slosh with every second step of the cook.
+        const info = host.guards().find((g) => g.id === COOK_ID);
+        if (info && info.legs === 'walk') {
+          mopT += dt;
+          if (mopT >= COOLDOWN.mop) {
+            mopT = 0;
+            host.bus.emit('sfx:play', { id: 'sfx_mop_slosh', pos: [info.pos[0], 0.05, info.pos[2]], gain: 0.6 });
+          }
+        }
+      }
+      // Gentle nudges when the player dawdles, and the cook's rhythm as a bark.
+      const here = now - enteredAt;
+      const beat = BEAT_OF[cur ?? ''] ?? 0;
+      const once = (key: string, trigger: string): void => {
+        if (idleFired.has(key)) return;
+        idleFired.add(key);
+        fire(trigger, beat);
+      };
+      if (cur === M02.shadow && here > 30) once('i30', 'idle:30');
+      if ((cur === M02.shadow || cur === M02.scraps) && here > 55) once('i55', 'idle:55');
+      if (cur === M02.scraps && here > 75 && now - lastBark > 40 && !queue.busy) {
+        lastBark = now;
+        once('i75', 'idle:75');
+      }
+    },
+    dispose(): void {
+      for (const off of offs) off();
+      queue.clear();
+      host.setMarker(null);
+      teardownKitchen();
+    },
+  };
+}

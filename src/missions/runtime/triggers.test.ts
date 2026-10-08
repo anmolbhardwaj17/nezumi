@@ -46,4 +46,15 @@ describe('cheeseInReach', () => {
     expect(cheeseInReach(spots, new Set(['c1']), [0.05, 0, 0.05])).toEqual([]);
     expect(cheeseInReach(spots, new Set(), [0.5, 0, 0])).toEqual([]);
   });
+
+  it('a link a mission holds shut neither fires nor disarms: it opens the moment it is allowed', () => {
+    const t = new LinkTrigger([{ to: 'den', via: 'drain', pos: [0, 0, 0] }]);
+    expect(t.update([2, 0, 0])).toBeNull(); // primes
+    let open = false;
+    expect(t.update([0.1, 0, 0], () => open)).toBeNull();
+    expect(t.update([0.05, 0, 0], () => open)).toBeNull();
+    open = true;
+    expect(t.update([0.05, 0, 0], () => open)?.via).toBe('drain');
+    expect(t.update([0.05, 0, 0], () => open)).toBeNull(); // disarmed once it fired
+  });
 });

@@ -144,6 +144,7 @@ export class PlayerSystem {
   private interactSpent = false;
   private squeakCooldown = 0;
   private focusId: string | null = null;
+  private focusPrompt: string | null = null;
   private readonly steps = new StepCounter();
   private style: MoveStyle = 'walk';
   /** Smoothed 0..1 flatten amount while squeezing. */
@@ -325,7 +326,11 @@ export class PlayerSystem {
     }
 
     if (this.mode === 'ground') this.interactAndSqueak(feet);
-    else if (this.focusId !== null) this.setFocus(null);
+    else if (this.mode === 'hide' && this.hiding && this.hiding.t >= HIDE.tuck) {
+      // Tucked in: the only prompt is the way out (interact leaves, see `runHide`).
+      const i = this.hideSpotPrompt(this.hiding.spot);
+      this.setFocus({ ...i, kind: 'generic' });
+    } else if (this.focusId !== null) this.setFocus(null);
   }
 
   private blockedTimer = 0;
@@ -559,13 +564,21 @@ export class PlayerSystem {
     const w = this.ctx;
     if (!w) return [];
     const hide = w.hideAvailable ? w.hideAvailable() : true;
-    return [...w.interactables, ...(w.props?.interactables() ?? []), ...(hide ? (w.hideSpots ?? []).map(hideInteractable) : [])];
+    return [...w.interactables, ...(w.props?.interactables() ?? []), ...(hide ? (w.hideSpots ?? []).map((h) => this.hideSpotPrompt(h)) : [])];
+  }
+
+  /** The Hide prompt of a spot; the one the rat is tucked into reads "Leave" (interact comes out). */
+  private hideSpotPrompt(h: HideSpot): Interactable {
+    const i = hideInteractable(h);
+    return this.hiding?.spot.id === h.id ? { ...i, prompt: 'Leave' } : i;
   }
 
   private setFocus(f: Interactable | null): void {
     const id = f?.id ?? null;
-    if (id === this.focusId) return;
+    const prompt = f?.prompt ?? null;
+    if (id === this.focusId && prompt === this.focusPrompt) return;
     this.focusId = id;
+    this.focusPrompt = prompt;
     this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : null, ...(f ? { pos: f.pos } : {}) });
   }
 

@@ -14,6 +14,9 @@ import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
  */
 export class GuardSystem {
   private readonly list = new Map<string, Guard>();
+  private cones = true;
+  private stepping = false;
+  private pending: string[] = [];
 
   constructor(
     private readonly bus: EventBus<GameEvents>,
@@ -32,6 +35,8 @@ export class GuardSystem {
     const guard = new Guard(spawn, this.bus, this.physics, this.nav);
     guard.onAlert = (g, at) => this.call(g, at);
     this.scene.add(guard.object);
+    this.scene.add(guard.cone.object);
+    guard.cone.visible = this.cones;
     this.list.set(spec.id, guard);
     return { guard, missing: [] };
   }
@@ -44,13 +49,31 @@ export class GuardSystem {
     }
   }
 
-  /** Removes one guard (a mission that ends, a retry). */
+  /**
+   * Removes one guard (a mission that ends, a retry). Asked while the system is stepping (the catch event fails the mission from
+   * inside the guard's own step) the removal waits for the end of the step: a disposed body must not be moved again (Rapier panics).
+   */
   remove(id: string): boolean {
     const g = this.list.get(id);
     if (!g) return false;
+    if (this.stepping) {
+      if (!this.pending.includes(id)) this.pending.push(id);
+      return true;
+    }
     g.dispose();
     this.list.delete(id);
     return true;
+  }
+
+  /** Shows or hides the vision cones on the floor of every guard (and of those spawned later). */
+  setConesVisible(on: boolean): void {
+    this.cones = on;
+    for (const g of this.list.values()) g.cone.visible = on;
+  }
+
+  /** A mission tips guard `id` off: search these spots. */
+  tipOff(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
+    return this.list.get(id)?.tipOff(spots, maxSeconds) ?? false;
   }
 
   get(id: string): Guard | undefined {
@@ -66,7 +89,13 @@ export class GuardSystem {
   }
 
   step(dt: number): void {
-    for (const g of this.list.values()) g.step(dt, this.env);
+    this.stepping = true;
+    try {
+      for (const g of this.list.values()) g.step(dt, this.env);
+    } finally {
+      this.stepping = false;
+      for (const id of this.pending.splice(0)) this.remove(id);
+    }
   }
 
   sync(alpha: number): void {
@@ -78,6 +107,12 @@ export class GuardSystem {
     const out: GuardInfo[] = [];
     for (const g of this.list.values()) if (!id || g.spec.id === id) out.push(g.info());
     return out;
+  }
+
+  /** Some guard is no longer calm: suspicious, investigating, searching or chasing. */
+  onTheHunt(): boolean {
+    for (const g of this.list.values()) if (g.state !== 'patrol' && g.state !== 'idle' && g.state !== 'return') return true;
+    return false;
   }
 
   positions(): Vec3Tuple[] {

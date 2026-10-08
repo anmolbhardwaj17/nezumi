@@ -4,7 +4,7 @@
  * every non-optional node is done. The runtime feeds it inputs (reach, collect, deliver, talk, cutscene) and time.
  */
 
-export type ObjectiveType = 'reach' | 'collect' | 'deliver' | 'talk' | 'cutscene' | 'timer';
+export type ObjectiveType = 'reach' | 'collect' | 'deliver' | 'talk' | 'cutscene' | 'timer' | 'scripted';
 
 interface NodeBase {
   id: string;
@@ -16,6 +16,8 @@ interface NodeBase {
   optional?: boolean;
   /** Region the target lives in (used to preload it and to check `reach` against the right anchors). */
   region?: string;
+  /** Anchor the HUD marker points at when the node has no target of its own (collect, scripted, timer). */
+  marker?: string;
 }
 
 /** Stand within `radius` meters (default 0.25) of an anchor. */
@@ -32,11 +34,20 @@ export interface CollectNode extends NodeBase {
   count?: number;
 }
 
-/** Put a carried item (any if `item` is omitted) on the deliver spot `at`. */
+/** Put a carried item (any if `item` is omitted) on the deliver spot `at`; `count` (default 1) deliveries finish it. */
 export interface DeliverNode extends NodeBase {
   type: 'deliver';
   at: string;
   item?: string;
+  count?: number;
+}
+
+/**
+ * Finished only by the mission's own script (`MissionScriptHost.complete`): "hide until the cook gives up", a beat the graph
+ * cannot read from the world. The script decides when the condition holds.
+ */
+export interface ScriptedNode extends NodeBase {
+  type: 'scripted';
 }
 
 /** Hear a dialogue to its end. With `anchor` the player has to walk up and press interact; `auto` plays it at once. */
@@ -65,7 +76,7 @@ export interface TimerNode extends NodeBase {
   onExpire?: 'complete' | 'fail';
 }
 
-export type ObjectiveNode = ReachNode | CollectNode | DeliverNode | TalkNode | CutsceneNode | TimerNode;
+export type ObjectiveNode = ReachNode | CollectNode | DeliverNode | TalkNode | CutsceneNode | TimerNode | ScriptedNode;
 
 /** What the runtime tells the graph happened. */
 export type GraphInput =
@@ -112,6 +123,7 @@ export function validateObjectives(nodes: readonly ObjectiveNode[]): string[] {
     }
     if (n.type === 'timer' && !(n.seconds > 0)) errors.push(`${n.id}: timer needs seconds above 0`);
     if (n.type === 'collect' && n.count !== undefined && n.count < 1) errors.push(`${n.id}: collect count below 1`);
+    if (n.type === 'deliver' && n.count !== undefined && n.count < 1) errors.push(`${n.id}: deliver count below 1`);
   }
   // Cycle check: repeatedly peel nodes whose prerequisites are all peeled.
   const left = new Map(nodes.map((n) => [n.id, new Set((n.after ?? []).filter((a) => ids.has(a)))]));
@@ -169,7 +181,7 @@ export class ObjectiveGraph {
 
   progress(id: string): { have: number; need: number } {
     const n = this.byId.get(id);
-    return { have: this.state.get(id)?.have ?? 0, need: n?.type === 'collect' ? (n.count ?? 1) : 1 };
+    return { have: this.state.get(id)?.have ?? 0, need: n?.type === 'collect' || n?.type === 'deliver' ? (n.count ?? 1) : 1 };
   }
 
   /** Seconds a timer node has left (null for other nodes or inactive timers). */
@@ -268,9 +280,14 @@ export class ObjectiveGraph {
         this.emit({ type: 'objective_progress', id: n.id, have: s.have, need });
         return true;
       }
-      case 'deliver':
-        if (input.type === 'deliver' && input.at === n.at && (n.item === undefined || input.item === undefined || input.item === n.item)) return this.complete(n.id);
-        return false;
+      case 'deliver': {
+        if (input.type !== 'deliver' || input.at !== n.at || (n.item !== undefined && input.item !== undefined && input.item !== n.item)) return false;
+        const need = n.count ?? 1;
+        s.have = Math.min(need, s.have + 1);
+        if (s.have >= need) return this.complete(n.id);
+        this.emit({ type: 'objective_progress', id: n.id, have: s.have, need });
+        return true;
+      }
       case 'talk':
         if (input.type === 'talk' && input.dialogue === n.dialogue) return this.complete(n.id);
         return false;
@@ -278,6 +295,7 @@ export class ObjectiveGraph {
         if (input.type === 'cutscene' && input.cutscene === n.cutscene) return this.complete(n.id);
         return false;
       case 'timer':
+      case 'scripted':
         return false;
     }
   }

@@ -114,6 +114,8 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   wardrobe: A(WARDROBE.cx + 0.3, 0, WARDROBE.cz, -HALF_PI),
   drain_exit: A((TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth, 1.7, 0),
   kitchen_pipe: A(KITCHEN_PIPE.x, 0, -1.68, Math.PI),
+  // M02 start: a step in front of the pipe mouth, facing it.
+  a_pipe_foot: A(KITCHEN_PIPE.x, 0, -0.95, Math.PI),
   // Helpers (not in regions.json).
   a_ladder: A(LADDER.x, 0, LADDER.faceZ + 0.28, Math.PI),
   a_chest_west: A(CHEST.cx - CHEST.thickness / 2 - 0.1, 0, CHEST.gapZ, HALF_PI),

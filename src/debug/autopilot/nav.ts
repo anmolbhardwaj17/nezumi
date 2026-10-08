@@ -23,6 +23,10 @@ export class StuckWatch {
     private readonly window = 4,
     private readonly minGain = 0.05,
   ) {}
+  /** Standing still on purpose (a goto that waits for a guard to look away): the window starts over. */
+  reset(now: number): void {
+    this.since = now;
+  }
   update(distance: number, now: number): boolean {
     if (distance < this.best - this.minGain) {
       this.best = distance;

@@ -42,7 +42,11 @@ export const BRAIN = {
   /** Look around at the end of an investigation (s). */
   lookAround: 3,
   /** A suspicious guard stays at least this long before he is satisfied (s). */
-  suspiciousMin: 0.8,
+  suspiciousMin: 1.2,
+  /** A suspicious guard is satisfied only when the meter is below the threshold by this much (hysteresis: a rat at the edge of his cone must not make him flicker). */
+  calmMargin: 0.1,
+  /** For this long after he calmed down, the meter must clear the suspicious threshold by `calmMargin` to make him suspicious again (s). */
+  reArm: 3,
   /** A new stimulus farther than this from the investigation target retargets it (m). */
   retarget: 0.5,
   /** A chasing guard re-aims at the rat when it moved more than this from his goal (m). */
@@ -101,6 +105,8 @@ export class Brain {
   state: AiState;
   /** Seconds in the current state. */
   stateTime = 0;
+  /** Seconds since he last calmed down from suspicious (the re-arm hysteresis). */
+  private sinceCalm = Infinity;
   /** Index of the route point being walked to (or waited at). */
   wp = 0;
   private dir = 1;
@@ -116,6 +122,8 @@ export class Brain {
   private dwell: number | null = null;
   private searchT = 0;
   private searchDone = false;
+  /** Seconds a search may last (`BRAIN.searchMax`, longer for a scripted tip off). */
+  private searchLimit: number = BRAIN.searchMax;
   readonly command: BrainCommand;
   private serial = 0;
 
@@ -136,9 +144,24 @@ export class Brain {
     this.enter('return', null, 'alert');
   }
 
+  /**
+   * A tip off (a mission script, not a stimulus): go and search exactly these spots, as if he had lost the rat there. Returns the
+   * transition, or null when he is already alert (a chase is not interrupted).
+   */
+  beginSearch(spots: readonly Vec3Tuple[], s: BrainSense, maxSeconds: number = BRAIN.searchMax): Transition | null {
+    if (this.state === 'alert' || spots.length === 0) return null;
+    const from = this.state;
+    this.state = 'search';
+    this.stateTime = 0;
+    this.enter('search', { ...s, searchSpots: () => spots.map((p) => [...p] as Vec3Tuple) }, from);
+    this.searchLimit = maxSeconds;
+    return { from, to: 'search', reason: 'tipped' };
+  }
+
   /** Advances the brain. Returns the transition that happened this step (at most one), if any. */
   tick(dt: number, s: BrainSense): Transition | null {
     this.stateTime += dt;
+    this.sinceCalm += dt;
     const t = this.transition(s);
     if (t) {
       const from = this.state;
@@ -155,7 +178,8 @@ export class Brain {
   private escalate(s: BrainSense): { to: AiState; reason: string } | null {
     if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
     if (s.meter >= THRESHOLDS.investigating) return { to: 'investigate', reason: s.heard ? 'heard' : 'seen' };
-    if (s.meter >= THRESHOLDS.suspicious) return { to: 'suspicious', reason: s.heard ? 'heard' : 'seen' };
+    const need = THRESHOLDS.suspicious + (this.sinceCalm < BRAIN.reArm ? BRAIN.calmMargin : 0);
+    if (s.meter >= need) return { to: 'suspicious', reason: s.heard ? 'heard' : 'seen' };
     return null;
   }
 
@@ -173,7 +197,10 @@ export class Brain {
       case 'suspicious': {
         if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
         if (s.meter >= THRESHOLDS.investigating) return { to: 'investigate', reason: 'escalated' };
-        if (s.meter < THRESHOLDS.suspicious && this.stateTime >= BRAIN.suspiciousMin) return { to: 'return', reason: 'calmed' };
+        if (s.meter < THRESHOLDS.suspicious - BRAIN.calmMargin && this.stateTime >= BRAIN.suspiciousMin) {
+          this.sinceCalm = 0;
+          return { to: 'return', reason: 'calmed' };
+        }
         return null;
       }
       case 'investigate': {
@@ -188,7 +215,7 @@ export class Brain {
       }
       case 'search': {
         if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
-        if (this.searchDone || this.searchT >= BRAIN.searchMax) return { to: 'return', reason: 'searched' };
+        if (this.searchDone || this.searchT >= this.searchLimit) return { to: 'return', reason: 'searched' };
         return null;
       }
     }
@@ -243,6 +270,7 @@ export class Brain {
         this.spotIdx = 0;
         this.dwell = null;
         this.searchT = 0;
+        this.searchLimit = BRAIN.searchMax;
         this.searchDone = this.spots.length === 0;
         c.searchAt = this.spots[0] ?? null;
         this.setGoal(this.spots[0] ?? null);

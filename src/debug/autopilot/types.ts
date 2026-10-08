@@ -38,7 +38,7 @@ export type Target = string | [number, number];
 export type MoveMode = 'walk' | 'sneak' | 'sprint';
 
 export type Step =
-  | { kind: 'goto'; target: Target; via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number }
+  | { kind: 'goto'; target: Target; via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean }
   | { kind: 'waitUntil'; label: string; test: (w: World) => boolean; timeout?: number }
   | { kind: 'wait'; seconds: number }
   | { kind: 'interact'; focus?: string; timeout?: number }
@@ -48,8 +48,9 @@ export type Step =
   | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number }
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
+  | { kind: 'faceGuard'; id: string; timeout?: number }
   | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
-  | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number }
+  | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string };
 
@@ -64,10 +65,14 @@ export interface AutopilotResult {
   ms: number;
   reason?: string;
   detections: number;
+  /** Mission clock second each step started at (pacing aid for the report). */
+  steps?: string[];
 }
 
 export interface AutopilotOptions {
   timeScale?: number;
+  /** Stop (successfully) as soon as this objective is the one the tracker shows: a scenario plays a mission up to a beat with the real bot, then goes on by hand. */
+  stopAtObjective?: string;
   /** Wall clock limit in ms. */
   timeoutMs?: number;
 }

@@ -170,6 +170,15 @@ export class PropWorld {
     p.spec.mesh.removeFromParent();
   }
 
+  /** Takes one prop out of the world for good (a mission that ends). Safe for an id that is not there. */
+  remove(id: string): void {
+    const p = this.props.get(id);
+    if (!p) return;
+    p.spec.mesh.removeFromParent();
+    this.physics.world.removeRigidBody(p.body);
+    this.props.delete(id);
+  }
+
   dispose(): void {
     for (const p of this.props.values()) {
       p.spec.mesh.removeFromParent();

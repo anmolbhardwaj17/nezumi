@@ -11,7 +11,7 @@ import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
-import { PropWorld } from '../systems/props';
+import { PropWorld, type PropSpec } from '../systems/props';
 import { GuardSystem } from '../actors/ai/guards';
 import type { GuardInfo, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
@@ -135,6 +135,20 @@ export class RegionRuntime {
       const k = list.indexOf(i);
       if (k >= 0) list.splice(k, 1);
     };
+  }
+
+  /** Mission hook: adds loose props (carryable scraps) to the current region. Returns the remover (safe after the region changed). */
+  addProps(specs: readonly PropSpec[]): () => void {
+    const world = this.props;
+    for (const spec of specs) world?.add(spec);
+    return () => {
+      if (world && world === this.props) for (const spec of specs) world.remove(spec.id);
+    };
+  }
+
+  /** Mission hook: sends guard `id` to search these spots. */
+  tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
+    return this.guards?.tipOff(id, spots, maxSeconds) ?? false;
   }
 
   /** Mission hook: adds an object (hidden cheese) to the current scene. Returns the remover. */
@@ -262,8 +276,9 @@ export class RegionRuntime {
       interactables: this.liveInteractables,
       props,
       hideSpots: built.hideSpots ?? [],
-      // No Hide prompt over a story line (barks keep it) or where nobody hostile is around (the den).
-      hideAvailable: () => !this.storyLineUp && (this.guards?.positions().length ?? 0) > 0,
+      // No Hide prompt over a story line (barks keep it) or where nobody hostile is around (the den). A guard that is already on to
+      // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
+      hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
       humans: () => this.guards?.positions() ?? [],
     };
     for (const spec of built.props ?? []) props.add(spec);
@@ -585,6 +600,12 @@ export class RegionRuntime {
     const a = (args ?? {}) as Record<string, unknown>;
     if (cmd === 'memory') return a['owners'] === true ? { ...this.memory(), programOwners: this.programOwners() } : this.memory();
     // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
+    if (cmd === 'aiCones') {
+      // Debug: show or hide the vision cones on the floor (on by default).
+      if (a['on'] === undefined) return [...(this.guards?.guards ?? [])].map((g) => ({ id: g.spec.id, ...g.cone.describe() }));
+      this.guards?.setConesVisible(a['on'] !== false);
+      return { on: a['on'] !== false };
+    }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Staging for review shots only (never whitelisted for the autopilot): the guard `id` spots the rat now, as if it had been seen.
     if (cmd === 'aiAlert') {

@@ -70,8 +70,8 @@ const HALF_PI = Math.PI / 2;
 
 /** Every anchor harness/data/regions.json lists for the kitchen, plus helpers for shots, scripts and the cook. Yaw 0 faces +z. */
 export const KITCHEN_ANCHORS: Record<string, Anchor> = {
-  /** Arrival from the den (link den.kitchen_pipe): the drain grate in front of the doorway. */
-  floor_drain: A(DRAIN.x, 0, DRAIN.z, 0),
+  /** Arrival from the den (link den.kitchen_pipe): the drain grate in front of the doorway, facing north into the room. */
+  floor_drain: A(DRAIN.x, 0, DRAIN.z, Math.PI, 0.3),
   /** The slot under the fridge, one step outside the kickplate. */
   under_fridge: A(FRIDGE.x0 - 0.1, 0, FRIDGE_CZ, HALF_PI),
   /** Between the front burners of the range. */
@@ -91,7 +91,7 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   /** In the doorway to the dining room, facing east into the kitchen (link shotengai.ramen_noren). */
   noren_doorway: A(KITCHEN.x0 + 0.05, 0, (NOREN.z0 + NOREN.z1) / 2, HALF_PI),
   // Helpers (not in regions.json).
-  start: A(DRAIN.x, 0, DRAIN.z, 0),
+  start: A(DRAIN.x, 0, DRAIN.z, Math.PI, 0.3),
   a_cord: A(CORD.x, 0, CORD.z + 0.3, Math.PI),
   a_towel: A(TOWEL.x, COUNTER_H, TOWEL.z + 0.2, Math.PI),
   /** The cook comes in here and walks the loop around the island. */
@@ -100,6 +100,18 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   cook_b: A(1.5, 0, -0.65, -HALF_PI),
   cook_c: A(1.5, 0, 1.45, -HALF_PI),
   cook_d: A(-1.3, 0, 1.45, HALF_PI),
+  // M02 route: the west leg of the loop a little further from the wall (0.6 m from the island side, 0.9 m from the wall), clear of the drain.
+  cook_wa: A(-1.65, 0, -0.65, HALF_PI),
+  // M02: the east end of his lane, in front of the range (1 m from the fridge approach, 0.6 m from the stove he stirs).
+  cook_e: A(0.9, 0, -0.65, HALF_PI),
+  cook_wd: A(-1.65, 0, 1.45, HALF_PI),
+  // M02 helpers: the three scraps (clear of the glue traps the kitchen dresses), the spot in front of the sink counter, the pot lid on the front burner and the fridge front.
+  scrap_chashu: A(-0.5, 0, -1.08, 0),
+  scrap_noodle: A(0.35, 0, 1.1, 0),
+  scrap_rind: A(-0.45, 0, 1.72, 0),
+  shade_a: A(-1.15, 0, -1.15, Math.PI),
+  lid_spot: A(0.27, RANGE_H, -1.45, 0),
+  fridge_front: A(FRIDGE.x0 - 0.6, 0, FRIDGE_CZ, HALF_PI),
 };
 
 export const CORD_CLIMB: Climbable = { id: 'cord_counter', kind: 'cable', base: [CORD.x, 0, CORD.z], normal: [0, 1], halfWidth: 0.05, height: COUNTER_H };

@@ -1,0 +1,146 @@
+// M02 "Kitchen After Close", caught (P2-015). Page-side: the body of an async function. Rules (VERIFY.md autopilot): the rat is
+// driven ONLY through window.__nezumi.debug.input; the script reads state, events, region('aiState') and the HUD facts, and
+// presses the results screen's Retry with the keyboard like a player. No respawn, no teleports, no AI edits.
+//   A  the real bot plays M02 up to the hide beat (two scraps in the drain, checkpoint cp_scraps saved, the lid falls)
+//   B  the rat walks into the cook's view: his eye fills, he goes alert (eye shot), runs up, the stomp lands: mission failed, reason caught
+//   C  Retry from the results screen: back on the drain (the checkpoint) with the two scraps still delivered (objective done, only the
+//      rind left on the floor, the chashu and the noodle clump are not put back) and a new cook (the hide beat starts over: the lid falls again)
+const D = window.__nezumi.debug;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = [];
+const note = (s) => log.push(`${(performance.now() / 1000).toFixed(1)}s ${s}`);
+const SCALE = 2;
+const player = () => D.state().player;
+const pos = () => player().pos;
+const fail = (reason) => ({ ok: false, reason, log });
+const guard = () => {
+  const g = D.region('aiState', { id: 'cook' });
+  return Array.isArray(g) ? g[0] : undefined;
+};
+const missionState = () => D.mission('state');
+const ui = () => D.ui('state');
+const camYaw = () => D.region('cameraYaw');
+const move = (dx, dz) => {
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-6) return D.input('move', [0, 0]);
+  const yaw = camYaw();
+  const fwd = [Math.sin(yaw), Math.cos(yaw)];
+  const right = [-Math.cos(yaw), Math.sin(yaw)];
+  D.input('move', [(dx / len) * right[0] + (dz / len) * right[1], (dx / len) * fwd[0] + (dz / len) * fwd[1]]);
+};
+const until = async (what, fn, timeoutMs = 20000, every = 25) => {
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeoutMs) {
+    const v = fn();
+    if (v) return v;
+    await sleep(every);
+  }
+  const g = guard();
+  throw new Error(`timeout waiting for ${what} (rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}, cook ${g ? `${g.state} meter ${g.meter} at ${JSON.stringify(g.pos)}` : 'none'})`);
+};
+const key = async (code) => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  await sleep(70);
+  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+  await sleep(90);
+};
+// The scraps lying around (the kitchen's spice jars are props too).
+const props = () => (D.region('playerInfo').props || []).map((p) => p.id).filter((id) => id.startsWith('scrap_'));
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+try {
+  D.ui('setting', { path: 'access.colorblind', value: false });
+  // ---- A. The bot plays the mission up to the hide beat.
+  const res = await D.autopilot('M02', { timeScale: SCALE, timeoutMs: 400000, stopAtObjective: 'm02_hide' });
+  note(`bot: ${JSON.stringify(res)}`);
+  if (!res.ok) return fail(`the bot did not reach the hide beat: ${res.reason}`);
+  D.timeScale(SCALE);
+  const m0 = missionState();
+  if (m0.status !== 'running' || m0.objective?.id !== 'm02_hide') return fail(`not on the hide beat: ${m0.status} ${m0.objective?.id}`);
+  if (m0.checkpoint !== 'cp_scraps') return fail(`checkpoint is ${m0.checkpoint}, not cp_scraps`);
+  const spot = D.region('anchorPos', { name: 'floor_drain' });
+  const drops = D.events().filter((e) => e.type === 'item:deliver').length;
+  note(`hide beat: checkpoint ${m0.checkpoint}, done ${JSON.stringify(m0.done)}, deliveries seen ${drops}, props left ${JSON.stringify(props())}`);
+
+  // ---- B. Into his view: stand where his search looks first, then sprint at him.
+  const g0 = guard();
+  if (!g0) return fail('no cook');
+  // The lid falls when the cook stands still at the far west end of his lane (up to 30 s): wait at speed.
+  D.timeScale(4);
+  await until('the cook to search', () => guard().state === 'search', 60000);
+  D.timeScale(1);
+  const eB = D.events().at(-1)?.t ?? 0;
+  let sprint = false;
+  const t0 = performance.now();
+  let eyeShot = false;
+  while (performance.now() - t0 < 60000) {
+    const g = guard();
+    if (g.state === 'alert') break;
+    if (g.state === 'suspicious' || g.state === 'investigate' || g.sees) sprint = true;
+    if (!eyeShot && g.meter > 0.3 && typeof window.__shot === 'function') {
+      eyeShot = true;
+      D.timeScale(0.25);
+      await sleep(150);
+      await window.__shot('m02_caught_eye');
+      D.timeScale(1);
+    }
+    // Toward the cook (he searches near the range and the drain), in the open.
+    D.input('sprint', sprint);
+    move(g.pos[0] - pos()[0], g.pos[2] - pos()[2]);
+    await sleep(25);
+  }
+  D.input('move', [0, 0]);
+  D.input('sprint', false);
+  if (guard().state !== 'alert') return fail(`the cook never went alert (state ${guard().state}, meter ${guard().meter})`);
+  const eyes = ui().hud.eyes;
+  note(`alert: meter ${guard().meter}; eyes ${JSON.stringify(eyes)}`);
+  // Stand still: he runs up, winds up and the foot lands.
+  D.timeScale(SCALE);
+  let windup = false;
+  const failEvent = await until('the mission to fail', () => {
+    const g = guard();
+    if (g.attack === 'windup') windup = true;
+    return D.events().find((e) => e.type === 'fail' && e.t > eB);
+  }, 40000);
+  note(`fail ${JSON.stringify(failEvent.data)}, windup seen ${windup}`);
+  if (failEvent.data.reason !== 'caught') return fail(`failed for ${JSON.stringify(failEvent.data)}, not caught`);
+  if (!windup) return fail('no stomp wind-up before the catch');
+  if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
+  await until('the results screen', () => ui().screen === 'results', 5000);
+  if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);
+  await sleep(300);
+  if (typeof window.__shot === 'function') {
+    D.timeScale(0.25);
+    await sleep(150);
+    await window.__shot('m02_caught');
+    D.timeScale(SCALE);
+  }
+
+  // ---- C. Retry: the checkpoint, the scraps kept, a fresh cook.
+  if (ui().results.focus !== 'retry') return fail(`Retry is not focused: ${ui().results.focus}`);
+  await key('Enter');
+  await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 15000);
+  await until('the rat on the ground', () => player() && player().grounded, 10000);
+  await sleep(500);
+  const m1 = missionState();
+  const p1 = pos();
+  note(`after retry: rat ${p1.map((n) => +n.toFixed(2))}, checkpoint ${m1.checkpoint}, done ${JSON.stringify(m1.done)}, objective ${m1.objective?.id}, props ${JSON.stringify(props())}, cook ${guard()?.state}`);
+  if (dist2(p1, spot) > 0.5) return fail(`retry did not put the rat on the drain checkpoint (rat ${p1}, drain ${spot})`);
+  if (m1.checkpoint !== 'cp_scraps') return fail(`checkpoint after retry is ${m1.checkpoint}`);
+  if (!m1.done.includes('m02_scraps')) return fail(`the two scraps are not kept: ${JSON.stringify(m1.done)}`);
+  if (m1.objective?.id !== 'm02_lid') return fail(`the objective after retry is ${m1.objective?.id}`);
+  const left = props();
+  if (!(left.length === 1 && left[0] === 'scrap_rind')) return fail(`the scraps lying around after retry are ${JSON.stringify(left)}, not only the rind`);
+  const g1 = guard();
+  // A new cook (age counts from his spawn) who is not holding a catch; the lid beat starts again.
+  if (!g1 || g1.caught || g1.age > 6 || g1.attack !== 'none') return fail(`the cook was not reset: ${JSON.stringify(g1)}`);
+  return { ok: true, log };
+} catch (e) {
+  return fail(String(e && e.message ? e.message : e));
+} finally {
+  D.input('move', [0, 0]);
+  D.input('look', [0, 0]);
+  D.input('sneak', false);
+  D.input('sprint', false);
+  D.timeScale(1);
+}

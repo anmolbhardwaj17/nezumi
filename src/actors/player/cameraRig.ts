@@ -42,6 +42,24 @@ export const CAMERA = {
    * world) up the screen so the box never hides it. Measured at 1280x720 and 390x800 (verify checks the overlap).
    */
   subtitleTilt: 0.25,
+  /**
+   * Tucked into a hide spot the camera is a few cm from the rat (a 13 cm pocket under a fridge shortens the arm to almost nothing),
+   * so the rat is huge in the frame and the same tilt leaves its feet under the box: the tilt grows by this factor at full hide (not in a tight pocket, where the camera sits 0.3 m away).
+   */
+  subtitleHideBoost: 1.4,
+  /**
+   * Feet anchoring: with the arm collapsed (a wall, a fridge pocket, clutter) the rat is huge and low in the frame. The rig projects the
+   * rat's footprint (a ring of 13 cm around the feet: the tail); if it falls below this fraction of the half height under the centre (1 = the bottom edge), the view tips down
+   * by the missing angle (smoothed) so the rat stays in the lower middle and above the subtitle box (its top edge is at -0.72).
+   */
+  anchor: { withSubtitle: 0.5, always: 0.82, maxTilt: 1.35, tauIn: 0.05, tauOut: 0.2, ring: 0.13 },
+  /**
+   * Tight hide spots (a pocket under a fridge, a bench with a low top): when a ray up from the feet hits a ceiling within `ceiling` m
+   * the hide camera behaves like inside a squeeze gap (low pivot, level arm, short arm) and, if the arm points into a wall
+   * (clear for less than `minArm` m), swings to the nearest direction that has `goodArm` m of room. Without this the avoid rule and the
+   * default pitch drive the camera into the ceiling and the rat is faded out with a floor tile filling the screen.
+   */
+  tightHide: { ceiling: 0.25, arm: 0.3, minArm: 0.2, goodArm: 0.26, tau: 0.08 },
   /** Seconds the subtitle framing outlasts the box. */
   subtitleHold: 0.6,
   fov: { base: 70, sprint: 74 },
@@ -129,6 +147,12 @@ export class CameraRig {
   private subtitleS = 0;
   /** Seconds the framing is kept after the box hides, so the gap between two lines does not make the view bob. */
   private subtitleHold = 0;
+  /** 0 to 1: the rat is tucked into a spot with a low ceiling (smoothed, see `CAMERA.tightHide`). */
+  private tightS = 0;
+  /** Extra downward tilt (rad) the feet anchoring adds, smoothed. */
+  private anchorS = 0;
+  private readonly anchorV = new THREE.Vector3();
+  private readonly anchorQ = new THREE.Quaternion();
   private readonly dir = new THREE.Vector3();
   private readonly pivot = new THREE.Vector3();
   private readonly euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -194,8 +218,15 @@ export class CameraRig {
   update(dt: number, input: CameraFrameInput): CameraFrameState {
     const step = Math.min(0.1, Math.max(0, dt));
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
-    const sq = Math.min(1, Math.max(0, input.squeeze ?? 0));
-    if (input.avoid && (input.hide ?? 0) > 0.3) {
+    const hide = Math.min(1, Math.max(0, input.hide ?? 0));
+    // A low ceiling over a tucked rat (the pocket under a fridge): frame it like a squeeze gap.
+    // (Also while standing in it after coming out of hiding: the same arm would collapse against the underside.)
+    this.pivot.set(input.feet.x, input.feet.y + 0.03, input.feet.z);
+    const tightTarget = this.probe.castSphere(this.pivot, { x: 0, y: 1, z: 0 }, CAMERA.tightHide.ceiling, CAMERA.tight.radius) !== null ? 1 : 0;
+    this.tightS = approach(this.tightS, tightTarget, step, CAMERA.tightHide.tau);
+    const tight = this.tightS;
+    const sq = Math.min(1, Math.max(0, Math.max(input.squeeze ?? 0, tight)));
+    if (input.avoid && hide > 0.3 && tight < 0.5) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
       const ax = input.feet.x - input.avoid.x;
       const az = input.feet.z - input.avoid.z;
@@ -211,9 +242,29 @@ export class CameraRig {
     const off = this.shot?.pivotOffset;
     this.pivot.set(input.feet.x + (off?.[0] ?? 0), input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + (off?.[1] ?? 0), input.feet.z + (off?.[2] ?? 0));
 
+    if (tight > 0.5 && hide > 0.3 && !this.shot) {
+      // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
+      const th = CAMERA.tightHide;
+      if (this.clearLength(this.yaw, 0, th.goodArm, CAMERA.tight.radius) < th.minArm) {
+        let bestYaw = this.yaw;
+        let bestLen = -1;
+        for (let k = 1; k <= 8 && bestLen < th.goodArm; k++) {
+          for (const sgn of [1, -1]) {
+            const y = wrapAngle(this.yaw + (sgn * k * Math.PI) / 8);
+            const len = this.clearLength(y, 0, th.goodArm, CAMERA.tight.radius);
+            if (len > bestLen + 1e-4) {
+              bestLen = len;
+              bestYaw = y;
+            }
+            if (bestLen >= th.goodArm) break;
+          }
+        }
+        this.yaw = bestYaw;
+      }
+    }
     const normal = input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk;
-    const hide = Math.min(1, Math.max(0, input.hide ?? 0));
-    const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + CAMERA.distance.hide * hide;
+    const hideArm = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
+    const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide;
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const desired = this.desiredS;
 
@@ -259,8 +310,30 @@ export class CameraRig {
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
     this.subtitleS = approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.subtitleTilt * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
+    // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
+    // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.
+    {
+      const a = CAMERA.anchor;
+      const limit = this.subtitleHold > 0 ? a.withSubtitle : a.always;
+      this.anchorQ.copy(s.quaternion).invert();
+      const th = Math.tan((this.fov * Math.PI) / 360);
+      let below = -Infinity;
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        this.anchorV.set(input.feet.x + Math.cos(ang) * a.ring, input.feet.y, input.feet.z + Math.sin(ang) * a.ring).sub(s.position).applyQuaternion(this.anchorQ);
+        const depth = -this.anchorV.z;
+        if (depth > 0.01) below = Math.max(below, Math.atan2(-this.anchorV.y, depth));
+      }
+      const target = Math.atan(limit * th);
+      const want = below > target ? Math.min(a.maxTilt, below - target) : 0;
+      this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
+      if (this.anchorS > 1e-4) {
+        this.euler.x -= this.anchorS;
+        s.quaternion.setFromEuler(this.euler);
+      }
+    }
     const la = this.shot?.lookAt;
     this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);
     if (la && this.shotW > 1e-3) {

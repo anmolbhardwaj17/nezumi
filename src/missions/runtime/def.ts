@@ -2,10 +2,14 @@ import type { RegionVariant } from '../../render/look';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { GuardInfo } from '../../actors/ai/guard';
+import type { PropSpec } from '../../systems/props';
+import type { Interactable } from '../../systems/interact';
+import type { Object3D } from 'three';
 import type { CheckpointDef } from './checkpoints';
 import type { ObjectiveNode } from './graph';
 import type { OptionalObjective } from './results';
-import type { CheeseSpot } from './triggers';
+import type { CheeseSpot, LinkSpot } from './triggers';
 
 /** Where and how a mission starts. */
 export interface MissionStart {
@@ -34,6 +38,8 @@ export interface MissionDef {
   reward: number;
   /** AI humans this mission adds to its regions (anchor names of the region the mission is in when the run starts). Spawned when the run starts or restarts, removed when it ends. */
   actors?: ActorSpawn[];
+  /** Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every link in `regions` is open. */
+  travelGate?(link: LinkSpot, now: { done: string[]; active: string[] }): boolean;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**
@@ -61,6 +67,24 @@ export interface MissionScriptHost {
   elapsed(): number;
   /** Reports a mission event (`type`, `data`) on the bus like the runtime does. */
   emit(type: string, data?: Record<string, unknown>): void;
+  /** Region the player is in (changes when a link carries the rat away). */
+  region(): string | undefined;
+  /** Ids of the objectives done so far (already restored from a checkpoint on the first step). */
+  done(): string[];
+  /** Finishes an active `scripted` objective. */
+  complete(id: string): void;
+  /** Spawns AI humans in the current region; returns the remover (no-op after the region changes). */
+  spawnActors(list: readonly ActorSpawn[]): () => void;
+  /** Adds carryable props to the current region; returns the remover. */
+  addProps(specs: readonly PropSpec[]): () => void;
+  addObject(o: Object3D): () => void;
+  addInteractable(i: Interactable): () => void;
+  /** Read only snapshot of the AI humans of the current region. */
+  guards(): GuardInfo[];
+  /** Overrides where the HUD marker points (a scrap that still lies around); null gives the objective's own target back. */
+  setMarker(pos: Vec3Tuple | null): void;
+  /** Sends guard `id` to search these spots (positions in the current region), for `maxSeconds` at most. False when it cannot. */
+  tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
 }
 
 export interface MissionScript {

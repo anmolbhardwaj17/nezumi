@@ -19,6 +19,8 @@ export interface Interactable {
   needsFreeMouth?: boolean;
   /** Deliver spots take whatever is carried. */
   acceptsCarry?: boolean;
+  /** Only offered while something is carried (a drain that takes scraps shows no prompt to an empty mouth). */
+  needsCarry?: boolean;
   /** In reach from any side (a place such as a hide spot, not a thing in front of the nose): the facing test is skipped. */
   anyFacing?: boolean;
   /** Loses a tie: counts as this much farther than it is (a hide spot must not take the prompt of a lever or a pickup next to it). */
@@ -47,6 +49,7 @@ export function pickFocus(list: readonly Interactable[], feet: Vec3Tuple, facing
   for (const it of list) {
     if (it.enabled && !it.enabled()) continue;
     if (carrying && it.needsFreeMouth) continue;
+    if (!carrying && it.needsCarry) continue;
     const dx = it.pos[0] - feet[0];
     const dz = it.pos[2] - feet[2];
     const d = Math.hypot(dx, dz);

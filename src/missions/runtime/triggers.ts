@@ -31,7 +31,8 @@ export class LinkTrigger {
     this.primed = false;
   }
 
-  update(feet: Vec3Tuple): LinkSpot | null {
+  /** `allowed` lets a mission hold a link shut (the drain stays a drain until the last scrap is in): a closed link neither fires nor disarms. */
+  update(feet: Vec3Tuple, allowed?: (l: LinkSpot) => boolean): LinkSpot | null {
     let nearest: LinkSpot | null = null;
     let nd = Infinity;
     for (const l of this.links) {
@@ -48,7 +49,7 @@ export class LinkTrigger {
       return null;
     }
     if (!nearest) return null;
-    if (this.armed && nd <= this.enter && Math.abs(feet[1] - nearest.pos[1]) <= 0.3) {
+    if (this.armed && nd <= this.enter && Math.abs(feet[1] - nearest.pos[1]) <= 0.3 && (!allowed || allowed(nearest))) {
       this.armed = false;
       return nearest;
     }

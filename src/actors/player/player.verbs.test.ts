@@ -327,6 +327,10 @@ describe('hide verb (headless, real physics)', () => {
     expect(Math.hypot(s.pos[0] - spot.pos[0], s.pos[2] - spot.pos[2])).toBeLessThan(0.03);
     expect(r.events.some((e) => e.type === 'player:hide' && (e.data as { hidden: boolean }).hidden)).toBe(true);
     expect(r.modes()).toContain('hide:hide_in');
+    // Tucked in, the same spot offers to let the rat out: "Leave", not "Hide".
+    r.tick(30);
+    const last = [...r.events].reverse().find((e) => e.type === 'interact:focus' && (e.data as { id: string | null }).id === 'hide:tent');
+    expect((last?.data as { prompt: string }).prompt).toBe('Leave');
   });
 
   it('stays put in the middle of the spot while hidden (no drift)', () => {

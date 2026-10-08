@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scriptHostDefaults } from '../runtime/testHost';
 import m01Dialogue from '../../data/dialogue/M01.json';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { loadDialogue } from '../../narrative/dialogueData';
@@ -21,6 +22,7 @@ function setup(opts: { fresh?: boolean; current?: string } = {}) {
     },
   };
   const host: MissionScriptHost = {
+    ...scriptHostDefaults(),
     bus,
     dialogue,
     fresh: opts.fresh ?? true,

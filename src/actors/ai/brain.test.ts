@@ -140,9 +140,22 @@ describe('Brain meter thresholds', () => {
     r.step();
     // Not yet: he looks a moment longer.
     expect(r.brain.state).toBe('suspicious');
-    r.run(BRAIN.suspiciousMin);
+    r.until(() => r.brain.state !== 'suspicious');
     expect(r.brain.state).toBe('return');
     expect(r.log[1]).toEqual({ from: 'suspicious', to: 'return', reason: 'calmed' });
+  });
+
+  it('hysteresis: a meter hovering at the threshold does not make him flicker between suspicious and calm', () => {
+    const r = new Brain(cfg());
+    const rig = new Rig(r);
+    rig.lastKnown = [1, 0, 1];
+    // The meter wobbles 0.26 to 0.34 for 20 s (a rat at the edge of his cone): one suspicious spell at most, no back and forth.
+    for (let i = 0; i < 20 * 30; i++) {
+      rig.meter = i % 30 < 15 ? 0.34 : 0.26;
+      rig.step();
+    }
+    expect(rig.log.filter((t) => t.to === 'suspicious').length).toBeLessThanOrEqual(1);
+    expect(rig.log.filter((t) => t.reason === 'calmed').length).toBe(0);
   });
 
   it('a meter jump past 0.6 goes straight to investigate; 1.0 is alert', () => {
@@ -286,6 +299,61 @@ describe('Brain alert, search and return', () => {
     expect(r.brain.command.goal).toEqual([3, 0, 3]);
     r.until(() => r.brain.state !== 'search', 30);
     expect(r.brain.state).toBe('return');
+  });
+});
+
+describe('Brain tip off (a mission sends him to search)', () => {
+  const sense = (r: Rig): BrainSense => ({ meter: r.meter, lastKnown: r.lastKnown, heard: r.heard, pos: r.pos, arrived: false, unseenFor: 0 });
+
+  it('searches exactly the given spots in order, then goes back to work', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.run(0.5);
+    const spots: Vec3Tuple[] = [[1, 0, 2], [-3, 0, 1], [2, 0, -2]];
+    const t = r.brain.beginSearch(spots, sense(r), 40);
+    expect(t).toEqual({ from: 'patrol', to: 'search', reason: 'tipped' });
+    expect(r.brain.command.goal).toEqual(spots[0]);
+    r.arrived = false;
+    const visited: Vec3Tuple[] = [];
+    let last: Vec3Tuple | null = null;
+    for (let i = 0; i < 600 && r.brain.state === 'search'; i++) {
+      r.step();
+      const at = r.brain.command.searchAt;
+      if (at && (!last || dist(at, last) > 0.01)) {
+        visited.push([...at]);
+        last = at;
+      }
+    }
+    expect(visited).toEqual(spots);
+    expect(r.brain.state).toBe('return');
+  });
+
+  it('the longer limit holds: a 10 s search would have stopped, a 36 s one keeps going', () => {
+    const slow = (limit: number): number => {
+      const r = new Rig(new Brain(cfg()), 0.3);
+      r.run(0.5);
+      r.brain.beginSearch([[8, 0, 8], [-8, 0, 8], [8, 0, -8]], sense(r), limit);
+      r.arrived = false;
+      let t = 0;
+      while (r.brain.state === 'search' && t < 100) {
+        r.step();
+        t += 0.1;
+      }
+      return t;
+    };
+    expect(slow(BRAIN.searchMax)).toBeLessThan(11);
+    expect(slow(36)).toBeGreaterThan(20);
+  });
+
+  it('does not interrupt a chase and ignores an empty list', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.run(0.5);
+    expect(r.brain.beginSearch([], sense(r))).toBeNull();
+    r.meter = 1;
+    r.lastKnown = [3, 0, 3];
+    r.step();
+    expect(r.brain.state).toBe('alert');
+    expect(r.brain.beginSearch([[1, 0, 1]], sense(r))).toBeNull();
+    expect(r.brain.state).toBe('alert');
   });
 });
 

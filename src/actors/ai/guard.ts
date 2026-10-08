@@ -7,6 +7,7 @@ import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
 import { Brain, bearing, type AiState, type BrainCommand } from './brain';
 import { AIM_OFFSET, Attack, COMBAT, type AttackPhase } from './combat';
+import { ConeView } from './coneView';
 import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
 import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
@@ -107,10 +108,14 @@ export class Guard {
   private turn = 0;
   readonly attack = new Attack();
   private readonly shadow = new StompShadow();
+  /** The pale wedge on the floor where he is looking (added to the scene by the guard system). */
+  readonly cone: ConeView;
   private caught = false;
   private caughtHow: 'stomp' | 'grab' | null = null;
   private caughtT = 0;
   private lastSpots: Vec3Tuple[] = [];
+  /** He has been alert since he was last calm (patrol, idle or return): a search that ends in alert again is then a re-spot, not a detection. */
+  private chased = false;
   /** Called when this guard goes alert (not when it re-spots the rat after a search): the system calls the others. */
   onAlert: ((g: Guard, at: Vec3Tuple) => void) | null = null;
   private readonly offBus: () => void;
@@ -133,8 +138,13 @@ export class Guard {
     this.pos = snapped ? [snapped[0], spec.pos[1], snapped[2]] : [...spec.pos];
     this.prev = [...this.pos];
     this.yaw = spec.yaw;
+    // Spawned somewhere other than his first route point: he has not arrived anywhere yet (the brain would take the default `true` for
+    // standing at that point and wait there before walking to it).
+    const first = spec.route[0]?.pos;
+    this.arrived = !first || hypot2(first, this.pos) < 0.35;
     this.meter = new DetectionMeter(variant.archetype, this.tuning);
     this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw } });
+    this.cone = new ConeView(this.tuning);
     this.body = physics ? physics.createKinematicCylinder(this.pos, BODY_RADIUS, 1.7) : null;
     this.place();
     this.actor.object.add(this.shadow.object);
@@ -145,6 +155,19 @@ export class Guard {
   forceAlert(at: Vec3Tuple): void {
     this.meter.stimulate(1, [at[0], at[1], at[2]]);
     this.heard = false;
+  }
+
+  /** A mission tips him off: search these spots now (walk to each, look around). Not while he chases or holds a catch. */
+  tipOff(spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
+    if (this.caught) return false;
+    const t = this.brain.beginSearch(spots, { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor }, maxSeconds);
+    if (!t) return false;
+    this.lastSpots = spots.map((p) => [...p] as Vec3Tuple);
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    // He has not arrived anywhere yet: `arrived` still describes the old goal (a patrol wait), and the brain would take it as the first spot.
+    this.serial = -1;
+    this.arrived = false;
+    return true;
   }
 
   /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
@@ -274,6 +297,7 @@ export class Guard {
     this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
     this.actor.update(dt, motion);
     this.shadow.update(this.attack, this.pos[1]);
+    this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded);
   }
 
   /** Close to a rat he can reach: stands his ground and turns to face it (the stomp or the grab starts from here). */
@@ -302,8 +326,12 @@ export class Guard {
 
   private onTransition(t: { from: string; to: string; reason: string }, pv: PlayerView | null): void {
     this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    if (t.to !== 'alert' && t.to !== 'search') this.chased = false;
     if (t.to === 'alert') {
-      if (t.from !== 'search') {
+      // A re-spot after a search that followed a chase is not a new detection; a search a mission tipped him off to is not a chase.
+      const respot = t.from === 'search' && this.chased;
+      this.chased = true;
+      if (!respot) {
         // The raw event the mission runtime counts as a detection (M01 pups use it too).
         this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
         this.bus.emit('sfx:play', { id: 'sfx_stinger_detected', pos: [this.pos[0], this.pos[1] + 1, this.pos[2]] });
@@ -412,6 +440,7 @@ export class Guard {
     const k = Math.min(1, Math.max(0, alpha));
     this.tmp.set(this.prev[0] + (this.pos[0] - this.prev[0]) * k, this.prev[1] + (this.pos[1] - this.prev[1]) * k, this.prev[2] + (this.pos[2] - this.prev[2]) * k);
     this.actor.object.position.copy(this.tmp);
+    this.cone.place(this.tmp.x, this.tmp.y, this.tmp.z);
   }
 
   info(): GuardInfo {
@@ -448,6 +477,7 @@ export class Guard {
   dispose(): void {
     this.offBus();
     this.shadow.dispose();
+    this.cone.dispose();
     this.body?.dispose();
     this.actor.object.removeFromParent();
     this.actor.dispose();

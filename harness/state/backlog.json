@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T12:46:34.516Z",
+  "updated": "2026-10-08T12:49:50.060Z",
   "phases": [
     {
       "id": "P0",
@@ -2469,10 +2469,14 @@
       "agent": "content-writer",
       "priority": 1,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:46:14.450Z"
+      "created": "2026-10-08T12:46:14.450Z",
+      "started": "2026-10-08T12:48:05.427Z",
+      "done": "2026-10-08T12:49:50.037Z",
+      "summary": "14 tips (tip_ch1_13 to 26, one per new move, all 90 chars or less) and 4 M01 dialogue groups for event:ladder_ledge, pipe_balance, dais_drop, rear_pups (9 lines, vo_M01_029 to 037 registered). Checked: files parse, no em dashes, asset ids synced, assets/narrative/data tests pass; content-writer ran full npm test 800 passing.",
+      "commit": "ffb0eb6"
     },
     {
       "id": "P2-051",

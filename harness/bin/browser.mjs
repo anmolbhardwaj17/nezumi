@@ -206,19 +206,26 @@ export async function runStep(ctx, step) {
     const name = String(step.shot).replace(/[^a-zA-Z0-9_.-]/g, '_');
     const file = path.join(ctx.shotsDir, `${name}.png`);
     fs.mkdirSync(ctx.shotsDir, { recursive: true });
-    // Readability rule: the subtitle box must never cover the rat. Checked on every shot taken while a line is up.
+    // Readability rule: the subtitle box must never cover the rat. Checked on every shot taken while a line is up. The camera eases into
+    // the subtitle framing (about 0.25 s) and the pages of a parallel run are slow, so a box that has only just appeared gets up to
+    // 2 s to settle before it counts: the rule is about the framing, not the frame the line pops up in.
+    const covered = () => page.evaluate(() => {
+      const d = window.__nezumi && window.__nezumi.debug;
+      const box = document.querySelector('.subtitle-box');
+      if (!d || !box || box.hidden) return null;
+      const r = d.region('ratScreen');
+      if (!r || !r.visible) return null;
+      const q = box.getBoundingClientRect();
+      const m = 2;
+      const hit = r.x0 < q.right - m && r.x1 > q.left + m && r.y0 < q.bottom - m && r.y1 > q.top + m;
+      return hit ? { rat: [r.x0, r.y0, r.x1, r.y1].map(Math.round), box: [q.left, q.top, q.right, q.bottom].map(Math.round), viewport: [r.w, r.h] } : null;
+    });
     try {
-      const occ = await page.evaluate(() => {
-        const d = window.__nezumi && window.__nezumi.debug;
-        const box = document.querySelector('.subtitle-box');
-        if (!d || !box || box.hidden) return null;
-        const r = d.region('ratScreen');
-        if (!r || !r.visible) return null;
-        const q = box.getBoundingClientRect();
-        const m = 2;
-        const hit = r.x0 < q.right - m && r.x1 > q.left + m && r.y0 < q.bottom - m && r.y1 > q.top + m;
-        return hit ? { rat: [r.x0, r.y0, r.x1, r.y1].map(Math.round), box: [q.left, q.top, q.right, q.bottom].map(Math.round), viewport: [r.w, r.h] } : null;
-      });
+      let occ = await covered();
+      for (let i = 0; occ && i < 5; i++) {
+        await page.waitForTimeout(400);
+        occ = await covered();
+      }
       if (occ) (ctx.problems ||= []).push(`${name}: subtitle box covers the rat (rat ${occ.rat.join(',')} box ${occ.box.join(',')} viewport ${occ.viewport.join('x')})`);
     } catch { /* no game page (about:blank), nothing to check */ }
     await page.screenshot({ path: file });

@@ -155,7 +155,7 @@ export interface NezumiApi {
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,
-      opts?: { timeScale?: number; timeoutMs?: number },
+      opts?: { timeScale?: number; timeoutMs?: number; stopAtObjective?: string },
     ): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>;
   };
 }

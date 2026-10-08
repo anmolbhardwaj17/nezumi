@@ -99,6 +99,22 @@ describe('subtitle framing', () => {
     expect(feetScreenY(rig, feet)).toBeCloseTo(before, 3);
   });
 
+  it('feet anchoring: with the arm collapsed to a few cm (a fridge pocket, a wall behind) the feet still sit above the box, hidden or not', () => {
+    const collapsed = { castSphere: (): number | null => 0.07 };
+    const feet = feetAt(0, 0);
+    for (const hide of [0, 1]) {
+      const rig = new CameraRig(collapsed, 0);
+      rig.setSubtitleFraming(true);
+      rig.settle({ feet, hide });
+      expect(rig.last.length).toBeLessThan(0.1);
+      expect(feetScreenY(rig, feet)).toBeLessThan(0.83);
+    }
+    // And without a subtitle the anchoring leaves a normal framing alone.
+    const open = new CameraRig(makeWorld(), 0);
+    open.settle({ feet: feetAt(-1.5, 0) });
+    expect(feetScreenY(open, feetAt(-1.5, 0))).toBeGreaterThan(0.6);
+  });
+
   it('keeps the framing for a moment after the box hides, so the gap between two lines does not bob', () => {
     const w = makeWorld();
     const rig = new CameraRig(w, 0);
@@ -261,5 +277,42 @@ describe('hide camera avoids a human', () => {
     expect(cam.distanceTo(toHuman)).toBeGreaterThan(plain.position.clone().setY(0).distanceTo(toHuman));
     // Without a human nothing changes.
     expect(new CameraRig(w, 0).settle({ feet, hide: 0.2 }).position.z).toBeCloseTo(new CameraRig(w, 0).settle({ feet, hide: 0.2 }).position.z);
+  });
+});
+
+describe('hide camera in a pocket with a low ceiling', () => {
+  /** A 13 cm high pocket (a fridge underside) 0.66 m wide in x and 0.6 m deep in z, open ahead of z = -0.3 only through a 6 cm slot. */
+  function pocketWorld(): PhysicsWorld {
+    const w = new PhysicsWorld();
+    w.addStatics([
+      boxFromBounds([-3, -0.3, -3], [3, 0, 3]),
+      boxFromBounds([-0.33, 0.13, -0.3], [0.33, 1.9, 0.3]),
+      boxFromBounds([-0.35, 0, -0.3], [-0.33, 0.13, 0.3]),
+      boxFromBounds([0.33, 0, -0.3], [0.35, 0.13, 0.3]),
+      boxFromBounds([-0.33, 0, 0.3], [0.33, 0.13, 0.32]),
+      boxFromBounds([-0.33, 0.06, -0.32], [0.33, 0.13, -0.3]),
+      boxFromBounds([-0.33, 0, -0.32], [-0.07, 0.06, -0.3]),
+      boxFromBounds([0.07, 0, -0.32], [0.33, 0.06, -0.3]),
+    ]);
+    w.step();
+    return w;
+  }
+  const feet = { x: 0, y: 0, z: 0.12 };
+
+  it('keeps the camera inside the pocket, at least 0.2 m from the rat, below the ceiling, with the rat solid', () => {
+    const w = pocketWorld();
+    // The default arm points at +z where the back wall is 0.18 m behind the rat; a human outside the slot pushes the arm that way too.
+    const rig = new CameraRig(w, Math.PI);
+    const s = rig.settle({ feet, hide: 1, avoid: { x: 0, z: -1 } });
+    expect(s.length).toBeGreaterThanOrEqual(0.2);
+    expect(s.position.y).toBeLessThan(0.11);
+    expect(ratFade(s.length)).toBe(1);
+    expect(Math.abs(s.position.x)).toBeLessThan(0.31);
+  });
+
+  it('leaves open spots alone: no ceiling, the usual 0.5 m arm', () => {
+    const w = makeWorld();
+    const s = new CameraRig(w, 0).settle({ feet: feetAt(0, 0), hide: 1 });
+    expect(s.length).toBeCloseTo(CAMERA.distance.hide, 2);
   });
 });

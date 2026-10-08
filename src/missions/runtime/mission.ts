@@ -1,4 +1,6 @@
 import type { Object3D } from 'three';
+import type { GuardInfo } from '../../actors/ai/guard';
+import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
 import type { ActorSpawn } from '../../actors/ai/spawn';
@@ -37,6 +39,12 @@ export interface MissionHost {
   preload(id: string): Promise<void>;
   /** Puts the player on an anchor of the current region (scripted falls, checkpoints). Optional so tests need none. */
   placePlayer?(anchor: string): boolean;
+  /** Adds loose props (carryable scraps) to the current region's prop world; returns the remover. Optional so tests need none. */
+  addProps?(specs: readonly PropSpec[]): () => void;
+  /** Read only snapshot of the AI humans of the current region. */
+  guardInfo?(): GuardInfo[];
+  /** Sends a guard to search these spots (a scripted tip off); false when there is no such guard or it is busy. */
+  tipGuard?(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
 }
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
@@ -101,6 +109,8 @@ interface Run {
   script: MissionScript | null;
   /** Removes the actors the mission spawned (null when it has none). */
   actors: (() => void) | null;
+  /** A marker position the script set (wins over the objective's own target while it is in the current region). */
+  markerOverride?: Vec3Tuple | null;
 }
 
 /**
@@ -219,7 +229,7 @@ export class MissionRuntime {
             text: cur.text,
             type: cur.type,
             region: cur.region ?? null,
-            ...(cur.type === 'collect' ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),
+            ...(cur.type === 'collect' || (cur.type === 'deliver' && (cur.count ?? 1) > 1) ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),
             ...(cur.type === 'timer' ? { timerLeft: run?.graph.timerLeft(cur.id) ?? 0 } : {}),
           }
         : null,
@@ -245,6 +255,7 @@ export class MissionRuntime {
     const cur = run.graph.current();
     if (!cur) return null;
     const { host } = this.deps;
+    if (run.markerOverride && (cur.region === undefined || cur.region === host.regionId())) return run.markerOverride;
     if (cur.region !== undefined && cur.region !== host.regionId()) {
       const link = host.links().find((l) => l.to === cur.region) ?? host.links().find((l) => run.def.regions.includes(l.to));
       return link?.pos ?? null;
@@ -255,9 +266,9 @@ export class MissionRuntime {
       case 'talk':
         return cur.anchor ? host.anchor(cur.anchor) : null;
       case 'deliver':
-        return host.anchor(cur.at);
+        return host.anchor(cur.marker ?? cur.at);
       default:
-        return null;
+        return cur.marker ? host.anchor(cur.marker) : null;
     }
   }
 
@@ -493,10 +504,23 @@ export class MissionRuntime {
       current: () => run.graph.current()?.id ?? null,
       elapsed: () => run.elapsed,
       emit: (type, data = {}) => this.emit(type, data),
+      region: () => host.regionId(),
+      done: () => run.graph.done(),
+      complete: (id) => void run.graph.forceComplete(id),
+      spawnActors: (list) => host.spawnActors?.(list) ?? (() => undefined),
+      addProps: (specs) => host.addProps?.(specs) ?? (() => undefined),
+      addObject: (o) => host.addObject(o),
+      addInteractable: (i) => host.addInteractable(i),
+      guards: () => host.guardInfo?.() ?? [],
+      tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
+      setMarker: (pos) => {
+        run.markerOverride = pos;
+      },
     });
   }
 
   private stopScript(run: Run): void {
+    run.markerOverride = null;
     run.actors?.();
     run.actors = null;
     run.script?.dispose();
@@ -596,7 +620,8 @@ export class MissionRuntime {
     }
     for (const id of cheeseInReach(run.cheeseSpots, run.cheeseFound, feet)) this.collectCheese(run, id);
     for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
-    const link = run.links.update(feet);
+    const gate = run.def.travelGate;
+    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id) }) : undefined);
     if (link) {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });

@@ -180,4 +180,38 @@ describe('ObjectiveGraph', () => {
     b.g.handle({ type: 'collect', item: 'cap' });
     expect(b.g.timerLeft('t')).toBe(10);
   });
+
+  it('a deliver node with a count needs that many deliveries to the right spot and reports progress', () => {
+    const { g, ev } = make([
+      { id: 'd', type: 'deliver', text: '', at: 'drain', count: 2 },
+      { id: 'e', type: 'deliver', text: '', at: 'drain', after: ['d'] },
+    ]);
+    g.start();
+    expect(g.progress('d')).toEqual({ have: 0, need: 2 });
+    expect(g.handle({ type: 'deliver', at: 'shelf', item: 'rind' })).toBe(false);
+    expect(g.handle({ type: 'deliver', at: 'drain', item: 'rind' })).toBe(true);
+    expect(g.progress('d')).toEqual({ have: 1, need: 2 });
+    expect(ev.at(-1)).toEqual({ type: 'objective_progress', id: 'd', have: 1, need: 2 });
+    g.handle({ type: 'deliver', at: 'drain', item: 'noodle' });
+    expect(g.done()).toEqual(['d']);
+    expect(g.current()?.id).toBe('e'); // the next deliver node starts empty: one more is needed
+    g.handle({ type: 'deliver', at: 'drain' });
+    expect(g.status).toBe('complete');
+  });
+
+  it('a scripted node ignores every input and finishes only when forced', () => {
+    const { g } = make([{ id: 's', type: 'scripted', text: 'hide' }]);
+    g.start();
+    g.handle({ type: 'reach', anchor: 'p' });
+    g.handle({ type: 'deliver', at: 'p' });
+    g.handle({ type: 'cutscene', cutscene: 'x' });
+    g.tick(100);
+    expect(g.status).toBe('running');
+    expect(g.forceComplete('s')).toBe(true);
+    expect(g.status).toBe('complete');
+  });
+
+  it('rejects a deliver count below 1', () => {
+    expect(validateObjectives([{ id: 'd', type: 'deliver', text: '', at: 'x', count: 0 }])).toContain('d: deliver count below 1');
+  });
 });

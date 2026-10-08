@@ -3042,6 +3042,42 @@
     }
    ],
    "_note": "P2-036 six smooth humans walking at DPR 2 medium: at most 3 draw calls and 25000 triangles each, 55+ fps on the real GPU"
+  },
+  {
+   "name": "m02_caught",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m02_caught.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P2-015 input only: the real M02 bot plays up to the hide beat (two scraps in the drain, checkpoint cp_scraps); the rat then walks into the cook's view (eye shot m02_caught_eye), he goes alert, runs up and the stomp lands: the mission fails with reason caught (shot m02_caught); Retry from the results screen puts the rat back on the drain with the two scraps still delivered (the objective is done, only the rind lies on the floor) and a calm new cook."
+  },
+  {
+   "name": "m02_lid",
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M02",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "script": "harness/verify/scripts/m02_lid.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-015 SHOT script (cameraPlace): M02 from its second checkpoint (the hide beat is active). The pot lid hits the tile about a second in (shot m02_lid_land: lid, range, the cook walking over); the cook is tipped off to search (patrol>search:tipped)."
   }
  ]
 }

@@ -1,0 +1,63 @@
+import { DRAIN_DROP, M02 } from '../m02/data';
+import { createM02Script } from '../m02/script';
+import type { MissionDef } from '../runtime/def';
+
+/**
+ * M02 "Kitchen After Close" (chapter 1, night, rain, present; play as Haru; den, then Hotaru Ramen's kitchen). The five beats
+ * of missions.json and the objectives that carry them:
+ *  1 Climb the pipe and pop out of the floor drain      m02_pipe (reach the den's kitchen_pipe; the link carries the rat up and out of the drain)
+ *  2 The cook mops: learn his vision cone and the light  m02_shadow (reach the sink counter, `shade_a`, along the walls the cook's
+ *    gem, move through shadow under the counters           cone leaves free; Ginko explains the cone on the floor and the gem)
+ *  3 Collect chashu, noodles and a cheese rind (carry,   m02_scraps (deliver 2 of the 3 scraps to the floor drain, one at a time;
+ *    one at a time) and drop each into the floor drain     the third waits for beat 5)
+ *  4 The cook hears something and searches: hide under   m02_lid (scripted, a few seconds: the second scrap is in, the pot lid is
+ *    the fridge                                            knocked off the range when the cook is at the far end of his lane),
+ *                                                          m02_hide (scripted, starts with the clang: the cook searches, it ends
+ *                                                          when he gives up while the rat is hidden, `under_fridge`)
+ *  5 Drop down to the den pantry with the last scrap     m02_last (deliver the last scrap, the drain then opens), m02_drop (reach the
+ *                                                          den pantry), m02_end (Miso, the closing talk)
+ * Start: the den next to the kitchen pipe (`a_pipe_foot`, a step before the pipe mouth `kitchen_pipe`: a rat that starts ON a link
+ * has to step off before it opens). End: den.pantry. The drain link is held shut until the last scrap is in (`travelGate`).
+ * The director in `m02/script.ts` spawns the cook, scraps, lid and drain spot when the kitchen loads, so a restart from a
+ * checkpoint puts back only the scraps that are not in the drain yet.
+ *
+ * Ingredient hook: the cheese rind (the last scrap) is reported as the mission event `ingredient` {id: 'cheese_rind'} when the
+ * third scrap is in; the ingredient inventory (cooking, a later phase) listens for it and adds one `cheese_rind`.
+ */
+export const M02_MISSION: MissionDef = {
+  id: 'M02',
+  title: 'Kitchen After Close',
+  regions: ['den', 'ramen_kitchen'],
+  start: { region: 'den', anchor: 'a_pipe_foot' },
+  variant: { time: 'night', weather: 'rain', era: 'present' },
+  objectives: [
+    { id: M02.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'kitchen_pipe', radius: 0.28, region: 'den' },
+    { id: M02.shadow, type: 'reach', text: 'Sneak past the night cook to the sink counter', anchor: 'shade_a', radius: 0.3, region: 'ramen_kitchen', after: [M02.pipe] },
+    { id: M02.scraps, type: 'deliver', text: 'Carry the scraps to the floor drain, one at a time', at: DRAIN_DROP, count: 2, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.shadow] },
+    { id: M02.lid, type: 'scripted', text: 'Stay out of the cook\'s sight', region: 'ramen_kitchen', after: [M02.scraps] },
+    { id: M02.hide, type: 'scripted', text: 'Hide under the fridge until the cook gives up', marker: 'under_fridge', region: 'ramen_kitchen', after: [M02.lid] },
+    { id: M02.last, type: 'deliver', text: 'Carry the last scrap to the floor drain', at: DRAIN_DROP, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.hide] },
+    { id: M02.drop, type: 'reach', text: 'Drop down the drain to the den pantry', anchor: 'pantry', radius: 0.3, region: 'den', after: [M02.last] },
+    { id: M02.end, type: 'talk', text: 'Listen to Miso', dialogue: 'M02_end', auto: true, region: 'den', after: [M02.drop] },
+  ],
+  checkpoints: [
+    { id: 'cp_shade', region: 'ramen_kitchen', anchor: 'shade_a', done: [M02.shadow] },
+    { id: 'cp_scraps', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.scraps] },
+    { id: 'cp_hid', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.hide] },
+  ],
+  // Three wedges: on the burlap sacks, behind the trash bin, and in the pocket under the fridge (the hide spot).
+  cheese: [
+    { id: 'cheese_sacks', region: 'ramen_kitchen', at: [2.12, 0.5, 1.6] },
+    { id: 'cheese_bin', region: 'ramen_kitchen', at: [-0.9, 0, 1.97] },
+    { id: 'cheese_fridge', region: 'ramen_kitchen', at: [2.1, 0, -1.05] },
+  ],
+  optional: { id: 'never_fully_detected', text: 'Never fully detected.', kind: 'never_detected' },
+  reward: 20,
+  // The drain opens only for the last scrap; the pipe in the den closes again once the last scrap is in (no way back up).
+  travelGate: (link, now) => {
+    if (link.via === 'floor_drain') return now.done.includes(M02.last);
+    if (link.via === 'kitchen_pipe') return !now.done.includes(M02.last);
+    return true;
+  },
+  script: createM02Script,
+};
