@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T15:24:23.679Z",
+  "updated": "2026-10-08T15:28:15.172Z",
   "phases": [
     {
       "id": "P0",
@@ -2899,7 +2899,8 @@
       "deps": [
         "P2-015",
         "P2-059",
-        "P2-065"
+        "P2-065",
+        "P2-076"
       ],
       "agent": "builder",
       "priority": 1,
@@ -3140,6 +3141,31 @@
         "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test)."
       ],
       "created": "2026-10-08T15:20:56.038Z"
+    },
+    {
+      "id": "P2-076",
+      "phase": "P2",
+      "title": "Playable connectors between regions: connector kit and the den to kitchen pipe",
+      "desc": "Anmol, 2026-10-08 (decisions.md 'Playable connectors between regions'). Replace the instant cut on region links through pipes and drains with a short playable 3D connector. Build a reusable connector kit (pipe straight, bend, vertical climb, drain grate exit, gutter run, wall gap; textured interiors with grime, drips, light leaking from the far end; the tight-space camera from P2-071) and a connector runtime: entering the link loads the connector, the next region loads in the background while the rat moves, the exit hands over to the region anchor with no loading pause or pop. Rules: 10 to 20 s for a first trip, one clear way with light and sound pulling toward the exit, uses the new traversal (vertical pipe climb, a squeeze past a bend, a short balance or ledge), one small thing to handle (a drip to time, a loose bolt, a spider) and no guards. Repeat trips: after the first full trip the connector is shortened, or a hold-interact skip shows. First connector: den.kitchen_pipe to ramen_kitchen.floor_drain both ways (M02 beat 1, 'Climb the pipe and pop out of the floor drain'). Keep region_travel memory checks exact through a connector.",
+      "accept": [
+        "Scenario connector_kitchen_pipe (input only): den.kitchen_pipe to the kitchen floor drain through the connector and back, first trip 10 to 20 s of game clock, the repeat trip shorter or skippable (numbers in the report)",
+        "Frame shots inside the connector at rat height: entering, the climb, the bend, the exit with light ahead, night (Read them; rubric 9 and 13 to 16 met)",
+        "No loading pause: the kitchen is ready when the rat reaches the grate (no frame over 100 ms during the hand over, measured)",
+        "region_travel extended through the connector with exact memory equality after 6 round trips",
+        "verify --mission M02 passes with the connector in beat 1 (solution updated, input only); M01 passes",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P2-062",
+        "P2-071"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T15:28:15.099Z"
     }
   ]
 }

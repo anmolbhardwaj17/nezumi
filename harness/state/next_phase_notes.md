@@ -22,3 +22,4 @@ Applies to P3, P4, P5, P6 and any later phase. Read GAME.md "Movement feel", "Ra
 3. Every mission task's solution uses at least one traversal route where the mission has one, and its acceptance criteria name the route.
 4. New rat characters (Dobu-kai, Gonzo variants, any new rat) use the shared rat rig with their own proportions; no separate meshes.
 5. Escort, tail and chase AI that follow the player's path (Kobu, Shiro, rival rats) must be told which traversal moves they can follow; a mission must not need a follower to do a move it cannot.
+- Connectors (2026-10-08): every region link through a pipe, gutter, drain or gap uses the connector kit from P2-076 (10 to 20 s, one clear way, no guards, background load, short or skippable on repeat). Plan a connector task for each new link.
