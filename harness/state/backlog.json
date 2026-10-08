@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T15:20:56.038Z",
+  "updated": "2026-10-08T15:24:23.679Z",
   "phases": [
     {
       "id": "P0",
@@ -3113,7 +3113,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also (Anmol, 2026-10-08, decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): add fullscreen on every device here, since it is input and menu polish: a Fullscreen setting, a button on the title screen and in the pause menu, F key on keyboard, a menu option on gamepad, Fullscreen API with the webkit prefix, the state kept in settings, the canvas and HUD resize correctly on enter and exit. Accept: a scenario enters and leaves fullscreen and the HUD fits (Read before and after); ui_menus row counts updated."
+      ],
       "created": "2026-10-08T15:20:56.038Z"
     },
     {
@@ -3134,7 +3136,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test)."
+      ],
       "created": "2026-10-08T15:20:56.038Z"
     }
   ]
