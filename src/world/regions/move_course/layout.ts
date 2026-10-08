@@ -1,0 +1,276 @@
+/**
+ * move_course layout (TECH.md "Movement feel", "How it is measured"): every measuring station in real meters, as plain
+ * data so tests can check it without building meshes. x east, z north, y up, floor at y = 0. The rat is about 0.2 m long.
+ *
+ *   south row (z 0 to 2):  run lane (west wall), jump wall, step boxes, gap set, drop tower
+ *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
+ *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
+ *
+ * Stations whose move does not exist yet (balance, pole, cord, slide, launcher, wall kick, look up) are plain geometry.
+ */
+
+export type Vec3 = [number, number, number];
+
+export interface CourseAnchor {
+  pos: Vec3;
+  yaw: number;
+}
+
+export interface CoursePose {
+  pos: Vec3;
+  target: Vec3;
+}
+
+export interface Station {
+  id: string;
+  /** What the station measures (TECH.md wording). */
+  what: string;
+  /** The named anchor the rat starts a measurement on (`s_<id>`). */
+  anchor: CourseAnchor;
+  /** Fixed review cameras: `<id>_side` and `<id>_three_quarter`. */
+  side: CoursePose;
+  three_quarter: CoursePose;
+}
+
+const E = Math.PI / 2; // yaw facing +x
+const N = 0; // yaw facing +z
+
+export const ROOM = { x0: -8.5, x1: 9.0, z0: -2.0, z1: 14.2, wallHeight: 7.5 } as const;
+
+export const RUN_LANE = { x: -7.6, z0: -1.5, z1: 13.8, halfWidth: 0.35, marked: [0, 8] as [number, number] } as const;
+
+export const JUMP_WALL = { x0: -5.9, x1: -4.5, z0: 0.95, z1: 1.0, h: 1.2, ratZ: 0.8 } as const;
+
+/** Step boxes: 0.4 m cubes in a row along x, 1.4 m apart, the rat starts 0.55 m south of each. */
+export const STEP_BOXES = [
+  { id: 'step_050', h: 0.5, x: -3.4 },
+  { id: 'step_072', h: 0.72, x: -2.0 },
+  { id: 'step_086', h: 0.86, x: -0.6 },
+  { id: 'step_090', h: 0.9, x: 0.8 },
+] as const;
+export const STEP_Z = { z0: 1.0, z1: 1.4, half: 0.2 } as const;
+
+/** Long jump gaps: three parallel deck lanes 0.3 m high, a 3 m run up, a gap, a 2.5 m landing deck. */
+export const GAP_SET = { deck: 0.3, runup: [0, 3.0] as [number, number], landing: 2.5, halfWidth: 0.3, lanes: [
+  { id: 'gap_100', gap: 1.0, x: 2.2 },
+  { id: 'gap_160', gap: 1.6, x: 3.0 },
+  { id: 'gap_220', gap: 2.2, x: 3.8 },
+] } as const;
+
+/** Drop tower: 0.4 m steel pillars; the rat walks off the east (+x) edge onto open tile. */
+export const DROP_TOWER = { x0: 5.4, x1: 5.8, half: 0.2, pillars: [
+  { id: 'drop_020', h: 0.2, z: 0.6 },
+  { id: 'drop_050', h: 0.5, z: 1.6 },
+  { id: 'drop_100', h: 1.0, z: 2.6 },
+  { id: 'drop_250', h: 2.5, z: 3.6 },
+  { id: 'drop_300', h: 3.0, z: 4.6 },
+  { id: 'drop_650', h: 6.5, z: 5.6 },
+] } as const;
+
+/** Ledges 0.10, 0.14 and 0.18 m above the 0.50 m full jump apex (grab, grab, no grab). */
+export const LEDGES = { z0: 4.0, z1: 4.4, half: 0.3, blocks: [
+  { id: 'ledge_010', h: 0.6, x: -4.4 },
+  { id: 'ledge_014', h: 0.64, x: -3.6 },
+  { id: 'ledge_018', h: 0.68, x: -2.8 },
+] } as const;
+
+/** Wall kick: a chimney of two walls 0.45 m apart (inner faces), 1.2 m tall, and a single 1.5 m wall. */
+export const CHIMNEY = { inner: [-1.5, -1.05] as [number, number], thick: 0.1, z0: 4.0, z1: 4.6, h: 1.2 } as const;
+export const SINGLE_WALL = { x0: 0.1, x1: 1.1, z0: 4.4, z1: 4.5, h: 1.5 } as const;
+
+/** Balance lines along +x from a 0.25 m start platform: wire 4 m at 0.6 m, slack rope 3 m, chopstick bridge, pipe. */
+export const BALANCE = {
+  startX: -5.6,
+  wire: { z: 6.2, y: 0.6, length: 4.0, radius: 0.002 },
+  rope: { z: 6.9, y: 0.6, length: 3.0, radius: 0.006, sag: 0.04 },
+  chopstick: { z: 7.6, y: 0.25, length: 0.3, radius: 0.004 },
+  pipe: { z: 8.3, y: 0.4, length: 2.0, radius: 0.03 },
+  platform: 0.25,
+} as const;
+
+export const POLE = { x: -0.2, z: 6.6, h: 1.2, radius: 0.012 } as const;
+/** A broom leaning on a cabinet: handle from the floor to 1.35 m against the cabinet face. */
+export const BROOM = { foot: [0.6, 0.06, 6.95] as Vec3, top: [0.6, 1.35, 7.27] as Vec3, radius: 0.012, cabinet: { x0: 0.2, x1: 1.0, z0: 7.3, z1: 7.7, h: 1.4 } } as const;
+
+/** Landing pads at the foot of a 0.51 m steel deck (a 0.50 m drop onto a 1 cm pad). */
+export const PADS = { deck: { x0: 1.0, x1: 4.0, z0: 9.0, z1: 9.4, h: 0.51 }, z0: 9.4, z1: 10.0, h: 0.01, half: 0.25, list: [
+  { id: 'pad_tile', surface: 'tile', x: 1.3 },
+  { id: 'pad_metal', surface: 'metal', x: 1.9 },
+  { id: 'pad_wood', surface: 'wood', x: 2.5 },
+  { id: 'pad_cloth', surface: 'cloth', x: 3.1 },
+  { id: 'pad_cardboard', surface: 'cardboard', x: 3.7 },
+] } as const;
+
+/** Gutter (25 degrees, 2 m) and a rail beside it, each from a 0.85 m start block. */
+export const SLIDES = { angle: (25 * Math.PI) / 180, length: 2.0, top: 0.845, z0: 8.0, gutter: { x: 6.2, inner: 0.16, wall: 0.04 }, rail: { x: 7.4, radius: 0.01 }, block: 0.4 } as const;
+
+/** Counter 0.9 m with a towel down its front, and a spoon launcher beside it. */
+export const COUNTER = { x0: -1.6, x1: 0.4, z0: 12.2, z1: 12.9, h: 0.9, towel: { x: -1.0, half: 0.15 } } as const;
+export const SPOON = { x: 0.1, bowlZ: 11.78, handleZ: 11.42, fulcrumZ: 11.56 } as const;
+
+/** Cord swing: a 0.6 m cord hanging from a 1.5 m beam over a 1.8 m gap between two 0.6 m decks. */
+export const CORD = { deckA: { x0: 2.0, x1: 2.8 }, deckB: { x0: 4.6, x1: 5.4 }, z0: 12.4, z1: 13.0, deck: 0.6, pivot: [3.1, 1.5, 12.7] as Vec3, length: 0.6 } as const;
+
+/** Guard look up: a steel shelf with its top board at 2.1 m, and the cook's spot 1.0 m in front of it (no cook yet). */
+export const LOOK_UP = { x0: 6.6, x1: 7.8, z0: 12.6, z1: 13.0, boards: [0.7, 1.4, 2.1], cook: [7.2, 0, 11.6] as Vec3 } as const;
+
+const pose = (pos: Vec3, target: Vec3): CoursePose => ({ pos, target });
+
+const stepBox = (b: (typeof STEP_BOXES)[number]): Station => ({
+  id: b.id,
+  what: `step box ${b.h} m`,
+  anchor: { pos: [b.x, 0, STEP_Z.z0 - 0.55], yaw: N },
+  side: pose([b.x - 0.7, 0.45, 0.75], [b.x, 0.4, 0.95]),
+  three_quarter: pose([b.x - 0.55, 0.38, 0.0], [b.x, 0.35, 0.9]),
+});
+
+const dropPillar = (p: (typeof DROP_TOWER.pillars)[number]): Station => ({
+  id: p.id,
+  what: `drop tower ${p.h} m`,
+  anchor: { pos: [(DROP_TOWER.x0 + DROP_TOWER.x1) / 2, p.h, p.z], yaw: E },
+  side: pose([6.3, Math.min(p.h, 1.2) * 0.55 + 0.2, p.z - 1.15], [6.15, Math.min(p.h, 1.2) * 0.5, p.z]),
+  three_quarter: pose([7.1, Math.min(p.h, 1.2) * 0.6 + 0.2, p.z - 0.75], [6.05, Math.min(p.h, 1.2) * 0.5, p.z]),
+});
+
+const gapLane = (l: (typeof GAP_SET.lanes)[number]): Station => ({
+  id: l.id,
+  what: `long jump gap ${l.gap} m`,
+  anchor: { pos: [l.x, GAP_SET.deck, 0.3], yaw: N },
+  side: pose([1.2, 0.6, 3.4], [l.x, 0.3, 3.4]),
+  three_quarter: pose([1.45, 0.7, 2.0], [l.x, 0.3, 3.3]),
+});
+
+const ledge = (b: (typeof LEDGES.blocks)[number]): Station => ({
+  id: b.id,
+  what: `ledge ${b.h} m`,
+  anchor: { pos: [b.x, 0, LEDGES.z0 - 0.45], yaw: N },
+  side: pose([b.x - 0.42, 0.5, 3.3], [b.x, 0.45, 3.95]),
+  three_quarter: pose([b.x - 0.35, 0.42, 2.8], [b.x, 0.4, 3.9]),
+});
+
+const pad = (p: (typeof PADS.list)[number]): Station => ({
+  id: p.id,
+  what: `landing pad ${p.surface}`,
+  anchor: { pos: [p.x, PADS.deck.h, (PADS.deck.z0 + PADS.deck.z1) / 2], yaw: N },
+  side: pose([p.x - 0.95, 0.35, 9.75], [p.x, 0.2, 9.7]),
+  three_quarter: pose([p.x - 0.65, 0.5, 10.65], [p.x, 0.25, 9.6]),
+});
+
+const B = BALANCE;
+const balance = (id: string, what: string, z: number, y: number): Station => ({
+  id,
+  what,
+  anchor: { pos: [B.startX - B.platform / 2, y, z], yaw: E },
+  side: pose([B.startX + 0.2, y + 0.12, z - 0.6], [B.startX + 0.2, y, z]),
+  three_quarter: pose([B.startX - 0.65, y + 0.25, z - 0.55], [B.startX, y, z]),
+});
+
+/** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */
+export const STATIONS: Station[] = [
+  {
+    id: 'run_lane',
+    what: 'run lane (8 m marked tile)',
+    anchor: { pos: [RUN_LANE.x, 0, 0], yaw: N },
+    side: pose([RUN_LANE.x + 1.0, 0.25, 1.5], [RUN_LANE.x, 0.12, 1.5]),
+    three_quarter: pose([RUN_LANE.x + 0.75, 0.35, 0.7], [RUN_LANE.x, 0.12, 1.5]),
+  },
+  {
+    id: 'jump_wall',
+    what: 'jump wall with 0.1 m height marks',
+    anchor: { pos: [(JUMP_WALL.x0 + JUMP_WALL.x1) / 2, 0, JUMP_WALL.ratZ], yaw: E },
+    side: pose([-5.2, 0.32, -0.15], [-5.2, 0.32, 0.9]),
+    three_quarter: pose([-5.85, 0.36, 0.15], [-5.2, 0.28, 0.85]),
+  },
+  ...STEP_BOXES.map(stepBox),
+  ...GAP_SET.lanes.map(gapLane),
+  ...DROP_TOWER.pillars.map(dropPillar),
+  ...LEDGES.blocks.map(ledge),
+  {
+    id: 'chimney',
+    what: 'wall kick chimney 0.45 m wide, 1.2 m tall',
+    anchor: { pos: [(CHIMNEY.inner[0] + CHIMNEY.inner[1]) / 2, 0, (CHIMNEY.z0 + CHIMNEY.z1) / 2], yaw: N },
+    side: pose([-1.275, 0.55, 3.15], [-1.275, 0.5, 4.3]),
+    three_quarter: pose([-0.55, 0.6, 3.35], [-1.275, 0.5, 4.3]),
+  },
+  {
+    id: 'single_wall',
+    what: 'single wall for a wall kick',
+    anchor: { pos: [0.6, 0, SINGLE_WALL.z0 - 0.3], yaw: N },
+    side: pose([1.55, 0.5, 4.0], [0.6, 0.4, 4.15]),
+    three_quarter: pose([1.3, 0.5, 3.35], [0.6, 0.4, 4.2]),
+  },
+  balance('wire', 'balance wire 4 m at 0.6 m', B.wire.z, B.wire.y),
+  balance('rope', 'slack rope 3 m at 0.6 m', B.rope.z, B.rope.y),
+  balance('chopstick', 'chopstick bridge', B.chopstick.z, B.chopstick.y),
+  balance('pipe', 'pipe 2 m at 0.43 m', B.pipe.z, B.pipe.y + B.pipe.radius),
+  {
+    id: 'pole',
+    what: 'pole 1.2 m',
+    anchor: { pos: [POLE.x, 0, POLE.z - 0.25], yaw: N },
+    side: pose([0.65, 0.5, 6.55], [POLE.x, 0.5, 6.55]),
+    three_quarter: pose([0.4, 0.45, 5.9], [POLE.x, 0.45, 6.5]),
+  },
+  {
+    id: 'broom',
+    what: 'broom handle leaning on a cabinet',
+    anchor: { pos: [0.6, 0, 6.6], yaw: N },
+    side: pose([1.5, 0.6, 6.9], [0.62, 0.6, 7.1]),
+    three_quarter: pose([1.3, 0.5, 6.15], [0.62, 0.5, 7.0]),
+  },
+  {
+    id: 'towel',
+    what: 'towel on a 0.9 m counter',
+    anchor: { pos: [COUNTER.towel.x, 0, COUNTER.z0 - 0.35], yaw: N },
+    side: pose([-0.1, 0.5, 11.9], [COUNTER.towel.x, 0.5, 12.15]),
+    three_quarter: pose([-0.35, 0.45, 11.2], [COUNTER.towel.x, 0.45, 12.1]),
+  },
+  {
+    id: 'launcher',
+    what: 'spoon launcher beside the 0.9 m counter',
+    anchor: { pos: [SPOON.x, 0, SPOON.handleZ - 0.3], yaw: N },
+    side: pose([0.95, 0.35, 11.6], [SPOON.x, 0.25, 11.65]),
+    three_quarter: pose([0.75, 0.45, 10.85], [SPOON.x, 0.3, 11.75]),
+  },
+  {
+    id: 'cord',
+    what: 'hanging cord 0.6 m over a 1.8 m gap',
+    anchor: { pos: [(CORD.deckA.x0 + CORD.deckA.x1) / 2, CORD.deck, CORD.pivot[2]], yaw: E },
+    side: pose([3.7, 0.95, 11.3], [3.7, 0.8, 12.7]),
+    three_quarter: pose([2.0, 1.05, 11.55], [3.2, 0.8, 12.7]),
+  },
+  {
+    id: 'gutter',
+    what: 'gutter slide 25 degrees, 2 m',
+    anchor: { pos: [SLIDES.gutter.x, SLIDES.top, SLIDES.z0 - SLIDES.block / 2], yaw: N },
+    side: pose([5.15, 0.6, 8.9], [SLIDES.gutter.x, 0.4, 8.9]),
+    three_quarter: pose([5.4, 0.95, 7.5], [SLIDES.gutter.x, 0.5, 8.6]),
+  },
+  {
+    id: 'rail',
+    what: 'rail slide 25 degrees, 2 m',
+    anchor: { pos: [SLIDES.rail.x, SLIDES.top, SLIDES.z0 - SLIDES.block / 2], yaw: N },
+    side: pose([8.4, 0.6, 8.9], [SLIDES.rail.x, 0.4, 8.9]),
+    three_quarter: pose([8.3, 0.95, 7.5], [SLIDES.rail.x, 0.5, 8.6]),
+  },
+  ...PADS.list.map(pad),
+  {
+    id: 'look_up',
+    what: 'guard look up: cook spot 1.0 m from a 2.1 m shelf',
+    anchor: { pos: [(LOOK_UP.x0 + LOOK_UP.x1) / 2, LOOK_UP.boards[2] as number, (LOOK_UP.z0 + LOOK_UP.z1) / 2], yaw: Math.PI },
+    side: pose([5.8, 1.1, 11.2], [7.2, 1.3, 12.6]),
+    three_quarter: pose([6.3, 0.35, 11.3], [7.2, 0.9, 12.5]),
+  },
+];
+
+/** Station groups for TECH.md wording (a station a row of move_targets.json names must be one of these or a group). */
+export const STATION_GROUPS: Record<string, string[]> = {
+  step_boxes: STEP_BOXES.map((b) => b.id),
+  gap_set: GAP_SET.lanes.map((l) => l.id),
+  drop_tower: DROP_TOWER.pillars.map((p) => p.id),
+  ledges: LEDGES.blocks.map((b) => b.id),
+  balance: ['wire', 'rope', 'chopstick', 'pipe'],
+  landing_pads: PADS.list.map((p) => p.id),
+  slides: ['gutter', 'rail'],
+};
+
+export const stationIds = (): string[] => STATIONS.map((s) => s.id);

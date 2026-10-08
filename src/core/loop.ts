@@ -66,7 +66,8 @@ export class FixedStepLoop {
     }
     this.accumulator += Math.min(frameSec, this.maxFrameSec) * this.scale;
     let steps = 0;
-    while (this.accumulator >= this.stepSec - 1e-9 && steps < this.maxSteps) {
+    // A step may pause the loop (the debug sim hold): no further step runs in this frame, so the hold lands on that exact step.
+    while (!this.pausedFlag && this.accumulator >= this.stepSec - 1e-9 && steps < this.maxSteps) {
       this.accumulator -= this.stepSec;
       this.simTime += this.stepSec;
       this.stepCount++;

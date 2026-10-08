@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T12:49:50.060Z",
+  "updated": "2026-10-08T13:32:55.202Z",
   "phases": [
     {
       "id": "P0",
@@ -1544,14 +1544,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: (1) mission clock over 8 min in 2 of 9 runs (501 s, 636 s) from bot waits for the cook; (2) calm vision cone not readable at the player camera, m02_beat2_cone.png shows no wedge and crops the cook; (3) the bot hides only after the cook's search ended, so 'hidden rat under the fridge is not found' is never shown; (4) hide objective asked up to 30 s before the lid falls and completes on the cook's timer without hiding; (5) cook flickers suspicious/return about 60 times a run at the cone edge; test_scene subtitle-over-rat flake 1 of 2 quick runs.",
         "Attempt 2 verifier FAIL (one blocker, small): the five attempt-1 findings are FIXED (clock 178 s x3, calm cone readable, hide during search proven, hide starts at the clang, cook flicker 7 changes per run). Blocker: hide camera in the fridge pocket shows no rat: M02_07_objective_complete.png and M02_08_checkpoint.png are floor tiles and the cook's translucent legs, no HIDING chip. Fix in src/systems/hide.ts (arm 0.5 m, cameraAvoidRange): give the squeeze pocket a minimum camera height and distance or let that spot override the avoid rule, show the HIDING chip. Then verify --mission M02 --no-build and Read M02_07/M02_08. Minor: brown slab across the bottom of the clang and rind shots; stale shots M02_06_checkpoint, M02_07_checkpoint, M02_08_objective_complete from older runs. Work is uncommitted in the tree: commit only after the verifier passes."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "started": "2026-10-08T10:47:50.875Z"
+      "started": "2026-10-08T10:47:50.875Z",
+      "done": "2026-10-08T12:52:45.377Z",
+      "summary": "M02 built: pipe and drain, mopping cook with floor vision cone, three carried scraps to the drain, pot lid clang then hide under the fridge while the cook searches (required), drop to the pantry; 3 cheese, 3 checkpoints, optional evaluated, 20 cheese. Brain hysteresis, scrap shimmer, tight pocket camera. Verifier: 3 runs in a row at about 190 s mission clock, detections 0, hide during search proven, all shots Read, quick and M01 OK, 800 tests.",
+      "commit": "dd603ec"
     },
     {
       "id": "P2-016",
@@ -2447,10 +2450,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:46:14.448Z"
+      "created": "2026-10-08T12:46:14.448Z",
+      "started": "2026-10-08T12:52:50.833Z"
     },
     {
       "id": "P2-050",
@@ -2894,7 +2898,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P2-015 verifier: after leaving the fridge pocket the camera yaw can be up to 90 degrees from where the player left it; check feel during the M02 retune and the playtest."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -2944,6 +2950,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P7-006",
+      "phase": "P7",
+      "title": "Dashboard: warn when an upload matches another card",
+      "desc": "B15 uploads landed on neighbouring cards in a chain (one file on two cards, others shifted by one). On upload, hash the file and compare with every other card's current and processed file; if identical, or very similar by dHash (gallery.mjs has one), show a confirm on the card: 'This looks like the image already on <other id>. Upload anyway?'. Also show the card's id large next to the Upload button.",
+      "accept": [
+        "Uploading a byte-identical file to a second card shows the warning (scripted test against a scratch root or the dashboard API); a different file uploads without it; dashboard restarted by PID and answers 200"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T13:32:55.202Z"
     }
   ]
 }

@@ -68,7 +68,7 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   [/loadRegion|\.travel\b|regions\.|world\./, 'loading or traveling regions directly'],
   [/\bsetTime\b|setWeather/, 'changing the environment'],
   // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
-  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState)['"`]\s*[,)]|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState)'],
+  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics)'],
 ];
 
 /** The one place that forwards a variable command: it checks the whitelist itself (asserted below). */
@@ -98,6 +98,9 @@ describe('autopilot anti-cheat guard', () => {
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.input('move', [0, 1]); // respawn is forbidden")))).toBe(false);
     expect(FORBIDDEN.some(([re]) => re.test(strip("/* respawn */ d.input('move', [0, 1]) // teleport")))).toBe(false);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('cameraYaw'); d.region('anchorPos', { name }); d.region('aiState', { id }); w.region()")))).toBe(false);
+    // The movement probe is read only, so it is allowed; the debug sim hold next to it is not.
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('moveMetrics', { start: true }); d.region('moveMetrics', { stop: true })")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('simHold', { at: 1 })")))).toBe(true);
     // Other region commands stay forbidden, the AI ones too: nothing may spawn, move or edit a guard.
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('aiSpawn', {})")))).toBe(true);
     expect(strip("const a = 'x//y'; // gone")).toBe("const a = 'x//y'; ");
@@ -116,6 +119,6 @@ describe('autopilot anti-cheat guard', () => {
   }
   it('only reads the region and mission command channels it whitelists', () => {
     const src = strip(readFileSync(join(DIRS[0] as string, 'index.ts'), 'utf8'));
-    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState'])");
+    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics'])");
   });
 });

@@ -1,0 +1,580 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
+import type { Surface } from '../../../systems/noise';
+import type { Climbable } from '../../../systems/climb';
+import type { Practical } from '../../../render/materials';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import { SurfaceKit, tileForMaterial, tiledBox } from '../../prefabs/geom';
+import { createRng, hashSeed, rngInt, rngRange } from '../../../core/rng';
+import {
+  BALANCE,
+  BROOM,
+  CHIMNEY,
+  CORD,
+  COUNTER,
+  DROP_TOWER,
+  GAP_SET,
+  JUMP_WALL,
+  LEDGES,
+  LOOK_UP,
+  PADS,
+  POLE,
+  ROOM,
+  RUN_LANE,
+  SINGLE_WALL,
+  SLIDES,
+  SPOON,
+  STATIONS,
+  STATION_GROUPS,
+  STEP_BOXES,
+  STEP_Z,
+  type Vec3,
+} from './layout';
+
+/**
+ * move_course (debug region, not story): the movement test hall of TECH.md "Movement feel". Every station is plain tile
+ * and steel geometry in real meters with 0.1 m height marks, a named anchor `s_<id>` and two review cameras
+ * (`<id>_side`, `<id>_three_quarter`). Layout and numbers are in ./layout.ts. Measured by the `move_feel` scenario
+ * (harness/verify/scripts/move_feel.js) through `debug.input` and the read only probe `region('moveMetrics')`.
+ * `region('courseInfo')` lists the stations.
+ */
+
+type Paint = 'dark' | 'red' | 'yellow' | 'white';
+
+interface Bucket {
+  mat: THREE.Material;
+  cast: boolean;
+  geos: THREE.BufferGeometry[];
+}
+
+class CourseBuilder {
+  readonly root = new THREE.Group();
+  readonly kit = new SurfaceKit();
+  readonly colliders: ColliderDesc[] = [];
+  readonly practicals: Practical[] = [];
+  /** Geometries owned by the region (merged meshes, instanced units), disposed in `dispose`. */
+  readonly owned: THREE.BufferGeometry[] = [];
+  private readonly buckets = new Map<string, Bucket>();
+  private readonly marks: Record<Paint, THREE.Matrix4[]> = { dark: [], red: [], yellow: [], white: [] };
+  /** Box footprints (x0, z0, x1, z1, top) used to keep floor details off solid things. */
+  readonly solids: Array<[number, number, number, number, number]> = [];
+
+  private bucket(key: string, mat: THREE.Material, cast: boolean): Bucket {
+    let b = this.buckets.get(key);
+    if (!b) {
+      b = { mat, cast, geos: [] };
+      this.buckets.set(key, b);
+    }
+    return b;
+  }
+
+  /** Adds a world placed geometry to the merged mesh of `mat` (the builder disposes it after merging). */
+  geo(g: THREE.BufferGeometry, mat: THREE.Material, cast = true): void {
+    this.bucket(`${mat.uuid}|${cast ? 1 : 0}`, mat, cast).geos.push(g.index ? g.toNonIndexed() : g);
+    if (g.index) g.dispose();
+  }
+
+  /** An axis aligned box: collider (unless `collide` is false) plus visual. */
+  box(min: Vec3, max: Vec3, mat: THREE.Material, o: { surface?: Surface; tag?: string; collide?: boolean; cast?: boolean } = {}): void {
+    if (o.collide !== false) {
+      this.colliders.push(boxFromBounds(min, max, { ...(o.tag ? { tag: o.tag } : {}), surface: o.surface ?? 'metal' }));
+      this.solids.push([min[0], min[2], max[0], max[2], max[1]]);
+    }
+    const g = tiledBox(max[0] - min[0], max[1] - min[1], max[2] - min[2], tileForMaterial(mat));
+    g.translate((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+    this.geo(g, mat, o.cast !== false);
+  }
+
+  /** A box rotated about the x axis by `pitch` (a tilted gutter plate), centred at `c`, with local size `size`. */
+  tiltedBox(c: Vec3, size: Vec3, pitch: number, mat: THREE.Material, o: { surface?: Surface; tag?: string; collide?: boolean } = {}): void {
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch);
+    if (o.collide !== false) {
+      this.colliders.push({ shape: 'box', pos: c, half: [size[0] / 2, size[1] / 2, size[2] / 2], rot: [q.x, q.y, q.z, q.w], surface: o.surface ?? 'metal', ...(o.tag ? { tag: o.tag } : {}) });
+    }
+    const g = tiledBox(size[0], size[1], size[2], tileForMaterial(mat));
+    g.applyQuaternion(q);
+    g.translate(...c);
+    this.geo(g, mat);
+  }
+
+  /** A round bar from `a` to `b` (wire, rope, pipe, pole, broom handle, rail); `collide` adds a cylinder collider. */
+  bar(a: Vec3, b: Vec3, r: number, mat: THREE.Material, o: { surface?: Surface; tag?: string; collide?: boolean; segments?: number } = {}): void {
+    const va = new THREE.Vector3(...a);
+    const vb = new THREE.Vector3(...b);
+    const d = vb.clone().sub(va);
+    const len = d.length();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    const mid = va.clone().add(vb).multiplyScalar(0.5);
+    if (o.collide !== false) {
+      this.colliders.push({ shape: 'cylinder', pos: [mid.x, mid.y, mid.z], halfHeight: len / 2, radius: r, rot: [q.x, q.y, q.z, q.w], surface: o.surface ?? 'metal', ...(o.tag ? { tag: o.tag } : {}) });
+    }
+    const g = new THREE.CylinderGeometry(r, r, len, o.segments ?? (r < 0.01 ? 6 : 14), 1);
+    g.applyQuaternion(q);
+    g.translate(mid.x, mid.y, mid.z);
+    this.geo(g, mat);
+  }
+
+  /** A painted mark (no collider): a thin box centred at `c` with size `s`. */
+  mark(c: Vec3, s: Vec3, paint: Paint): void {
+    this.marks[paint].push(new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion(), new THREE.Vector3(...s)));
+  }
+
+  /**
+   * 0.1 m height marks on a vertical face: a column of ticks at (x, z) on the face plane, sticking out along `normal`.
+   * Every 0.1 m short, every 0.5 m longer, every 1 m long and red. Above 1.2 m only the 0.5 m marks.
+   */
+  heightMarks(x: number, z: number, normal: [number, number], h: number, o: { from?: number } = {}): void {
+    const along: [number, number] = [-normal[1], normal[0]];
+    const steps = Math.floor(h / 0.1 + 1e-6);
+    for (let k = Math.max(1, Math.round((o.from ?? 0) / 0.1)); k <= steps; k++) {
+      const y = k * 0.1;
+      const big = k % 10 === 0;
+      const half = k % 5 === 0;
+      if (y > 1.2 + 1e-6 && !half) continue;
+      const len = big ? 0.16 : half ? 0.1 : 0.05;
+      const sx = Math.abs(along[0]) * len + Math.abs(normal[0]) * 0.004;
+      const sz = Math.abs(along[1]) * len + Math.abs(normal[1]) * 0.004;
+      this.mark([x + normal[0] * 0.002 + along[0] * len * 0.5, y, z + normal[1] * 0.002 + along[1] * len * 0.5], [sx, 0.008, sz], big ? 'red' : 'dark');
+    }
+  }
+
+  /** A yellow edge band along the top front edge of a box face (station tops read from rat height). */
+  topBand(min: Vec3, max: Vec3, face: '-z' | '+x' | '-x'): void {
+    const y = max[1] - 0.008;
+    if (face === '-z') this.mark([(min[0] + max[0]) / 2, y, min[2] - 0.002], [max[0] - min[0], 0.016, 0.004], 'yellow');
+    else if (face === '+x') this.mark([max[0] + 0.002, y, (min[2] + max[2]) / 2], [0.004, 0.016, max[2] - min[2]], 'yellow');
+    else this.mark([min[0] - 0.002, y, (min[2] + max[2]) / 2], [0.004, 0.016, max[2] - min[2]], 'yellow');
+  }
+
+  finish(paints: Record<Paint, THREE.Material>): void {
+    for (const b of this.buckets.values()) {
+      if (b.geos.length === 0) continue;
+      const merged = b.geos.length === 1 ? (b.geos[0] as THREE.BufferGeometry) : mergeGeometries(b.geos, false);
+      if (b.geos.length > 1) for (const g of b.geos) g.dispose();
+      if (!merged) continue;
+      this.owned.push(merged);
+      const m = new THREE.Mesh(merged, b.mat);
+      m.castShadow = b.cast;
+      m.receiveShadow = true;
+      this.root.add(m);
+    }
+    const unit = new THREE.BoxGeometry(1, 1, 1);
+    this.owned.push(unit);
+    for (const [paint, list] of Object.entries(this.marks) as Array<[Paint, THREE.Matrix4[]]>) {
+      if (list.length === 0) continue;
+      const im = new THREE.InstancedMesh(unit, paints[paint], list.length);
+      list.forEach((mx, i) => im.setMatrixAt(i, mx));
+      im.instanceMatrix.needsUpdate = true;
+      im.receiveShadow = true;
+      im.name = `marks_${paint}`;
+      this.root.add(im);
+    }
+  }
+}
+
+/** Small loose things for the small-detail rule: instanced bottle caps, coins, screws, paper scraps and cigarette butts. */
+function details(b: CourseBuilder, kit: SurfaceKit): void {
+  const spots: Array<[number, number, number]> = [];
+  // A seeded scatter over the whole hall floor (they have no colliders, so they never change a measurement)...
+  const rng = createRng(hashSeed('move_course_details'));
+  for (let i = 0; i < 260; i++) spots.push([rngRange(rng, ROOM.x0 + 0.2, ROOM.x1 - 0.2), rngRange(rng, ROOM.z0 + 0.2, ROOM.z1 - 0.2), rngInt(rng, 0, 996)]);
+  // ...a row along both sides of the run lane, and a few around every station anchor.
+  for (let z = -1.0; z < RUN_LANE.z1; z += 0.55) for (const sx of [-1, 1]) spots.push([RUN_LANE.x + sx * (RUN_LANE.halfWidth + 0.12 + rngRange(rng, 0, 0.25)), z + rngRange(rng, -0.2, 0.2), rngInt(rng, 0, 996)]);
+  for (const st of STATIONS) {
+    const [ax, , az] = st.anchor.pos;
+    const f: [number, number] = [Math.sin(st.anchor.yaw), Math.cos(st.anchor.yaw)];
+    const r: [number, number] = [-f[1], f[0]];
+    const elevated = st.anchor.pos[1] > 0.05;
+    const offs: Array<[number, number]> = elevated ? [[0.55, -0.3], [-0.6, -0.45], [0.75, 0.25]] : [[0.42, -0.25], [-0.5, -0.35], [0.62, 0.22], [-0.38, 0.3]];
+    offs.forEach(([lr, fb], i) => {
+      const x = ax + r[0] * lr + f[0] * fb;
+      const z = az + r[1] * lr + f[1] * fb;
+      spots.push([x, z, (i * 7 + Math.round(ax * 13 + az * 29)) % 997]);
+    });
+  }
+  // Keep them off solids, off the run lane and inside the room.
+  const free = spots.filter(([x, z]) => {
+    if (Math.abs(x - RUN_LANE.x) < RUN_LANE.halfWidth + 0.08) return false;
+    // Keep the landing pads and the drop tower's landing strip clean so landings read.
+    if (x > PADS.deck.x0 - 0.05 && x < PADS.deck.x1 + 0.05 && z > PADS.z0 - 0.05 && z < PADS.z1 + 0.05) return false;
+    if (x > DROP_TOWER.x1 && x < DROP_TOWER.x1 + 1.6 && z > 0.3 && z < 5.9) return false;
+    if (x < ROOM.x0 + 0.1 || x > ROOM.x1 - 0.1 || z < ROOM.z0 + 0.1 || z > ROOM.z1 - 0.1) return false;
+    return !b.solids.some(([x0, z0, x1, z1, top]) => top > 0.004 && x > x0 - 0.04 && x < x1 + 0.04 && z > z0 - 0.04 && z < z1 + 0.04);
+  });
+  const kinds: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; y: number; lie?: boolean }> = [
+    { geo: new THREE.CylinderGeometry(0.014, 0.014, 0.008, 12), mat: kit.surface({ color: 0xb8bcc4, roughness: 0.4, metalness: 0.6 }), y: 0.004 },
+    { geo: new THREE.CylinderGeometry(0.011, 0.011, 0.002, 14), mat: kit.surface({ color: 0xd0b04a, roughness: 0.35, metalness: 0.8 }), y: 0.001 },
+    { geo: new THREE.BoxGeometry(0.07, 0.0015, 0.018), mat: kit.surface({ color: 0xe6dcc6, roughness: 0.95 }), y: 0.001 },
+    { geo: new THREE.CylinderGeometry(0.003, 0.003, 0.028, 6), mat: kit.surface({ color: 0xe8e0d0, roughness: 0.9 }), y: 0.003, lie: true },
+    { geo: new THREE.CylinderGeometry(0.0025, 0.0025, 0.02, 6), mat: kit.surface({ color: 0x3a3f46, roughness: 0.5, metalness: 0.7 }), y: 0.0025, lie: true },
+  ];
+  const per: Array<Array<[number, number, number]>> = kinds.map(() => []);
+  free.forEach((s, i) => per[i % kinds.length]?.push(s));
+  kinds.forEach((k, ki) => {
+    b.owned.push(k.geo);
+    const list = per[ki] ?? [];
+    if (list.length === 0) return;
+    const im = new THREE.InstancedMesh(k.geo, k.mat, list.length);
+    list.forEach(([x, z, seed], i) => {
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(k.lie ? Math.PI / 2 : 0, (seed % 360) * (Math.PI / 180), 0, 'YXZ'));
+      im.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, k.y, z), q, new THREE.Vector3(1, 1, 1)));
+    });
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.name = 'details';
+    b.root.add(im);
+  });
+}
+
+async function build(_ctx: BuildContext): Promise<BuiltRegion> {
+  const b = new CourseBuilder();
+  b.root.name = 'move_course';
+  const kit = b.kit;
+
+  // ---- Materials: tile floor, painted concrete walls, brushed steel stations, a few wood, cloth and cardboard surfaces.
+  const floor = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false });
+  const wall = kit.surface({ color: 0x7d858f, roughness: 0.92 });
+  const ceiling = kit.surface({ color: 0x2c3138, roughness: 0.95 });
+  // Brushed steel only on round bars and boards; big station faces are painted sheet metal so the marks read from rat height.
+  const steel = kit.surface({ texture: 'tex_steel_brushed', wet: false, metalness: 0.25, roughness: 0.55, tint: 0xdde1e6 });
+  const plate = kit.surface({ color: 0xaab4be, roughness: 0.8, metalness: 0.08 });
+  // Matte: the rig's follow lights sit a few cm from the rat, a glossy face beside it shows their hot spot.
+  const painted = kit.surface({ color: 0x8c9a92, roughness: 0.92, metalness: 0 });
+  const wood = kit.surface({ texture: 'tex_wood_old', wet: false, tint: 0xd9b48a });
+  const cardboard = kit.surface({ texture: 'tex_cardboard', wet: false });
+  const cloth = kit.surface({ color: 0x9fb2c9, roughness: 1 });
+  const towel = kit.surface({ color: 0xd9d3c6, roughness: 1, emissive: 0x2a2620, emissiveIntensity: 0.6 });
+  const towelStripe = kit.surface({ color: 0xb8352c, roughness: 1 });
+  const rope = kit.surface({ color: 0xc9a46a, roughness: 1 });
+  const wire = kit.surface({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.8 });
+  const iron = kit.surface({ color: 0x20252c, roughness: 0.5, metalness: 0.6 });
+  const bristle = kit.surface({ color: 0x9c7a3c, roughness: 1 });
+  const lacquer = kit.surface({ texture: 'tex_red_lacquer', wet: false });
+  const spoonSteel = kit.surface({ color: 0xd8dce2, roughness: 0.3, metalness: 0.7 });
+  spoonSteel.side = THREE.DoubleSide;
+  const paints: Record<Paint, THREE.Material> = {
+    dark: kit.surface({ color: 0x1d2126, roughness: 0.8 }),
+    red: kit.surface({ color: 0xc8352b, roughness: 0.7 }),
+    yellow: kit.surface({ color: 0xe0b23a, roughness: 0.7 }),
+    white: kit.surface({ color: 0xe8e6df, roughness: 0.8 }),
+  };
+  const teal = kit.surface({ color: 0x0b2f2c, emissive: 0x2ee6d6, emissiveIntensity: 1.2, roughness: 0.5 });
+
+  // ---- Room: tile floor, four walls, a ceiling (a tall test hall for the 6.5 m tower).
+  const R = ROOM;
+  b.box([R.x0, -0.3, R.z0], [R.x1, 0, R.z1], floor, { surface: 'tile', tag: 'floor', cast: false });
+  b.box([R.x0 - 0.2, 0, R.z0 - 0.2], [R.x1 + 0.2, R.wallHeight, R.z0], wall, { surface: 'concrete', tag: 'wall', cast: false });
+  b.box([R.x0 - 0.2, 0, R.z1], [R.x1 + 0.2, R.wallHeight, R.z1 + 0.2], wall, { surface: 'concrete', tag: 'wall', cast: false });
+  b.box([R.x0 - 0.2, 0, R.z0], [R.x0, R.wallHeight, R.z1], wall, { surface: 'concrete', tag: 'wall', cast: false });
+  b.box([R.x1, 0, R.z0], [R.x1 + 0.2, R.wallHeight, R.z1], wall, { surface: 'concrete', tag: 'wall', cast: false });
+  b.box([R.x0 - 0.2, R.wallHeight, R.z0 - 0.2], [R.x1 + 0.2, R.wallHeight + 0.1, R.z1 + 0.2], ceiling, { collide: false, cast: false });
+  // A skirting band so the wall foot reads at rat height.
+  for (const [min, max] of [
+    [[R.x0, 0, R.z0], [R.x1, 0.12, R.z0 + 0.012]],
+    [[R.x0, 0, R.z1 - 0.012], [R.x1, 0.12, R.z1]],
+    [[R.x0, 0, R.z0], [R.x0 + 0.012, 0.12, R.z1]],
+    [[R.x1 - 0.012, 0, R.z0], [R.x1, 0.12, R.z1]],
+  ] as Array<[Vec3, Vec3]>) b.box(min, max, iron, { collide: false, cast: false });
+
+  // ---- Run lane: two edge lines, a stripe across every metre of the 8 m marked part (yellow at 0 and 8), 0.1 m ticks
+  // along the east edge, and matching metre marks on the west wall for side shots.
+  const L = RUN_LANE;
+  for (const sx of [-1, 1]) b.mark([L.x + sx * L.halfWidth, 0.001, (L.z0 + L.z1) / 2], [0.02, 0.002, L.z1 - L.z0], 'white');
+  for (let m = L.marked[0]; m <= L.marked[1]; m++) {
+    b.mark([L.x, 0.0012, m], [L.halfWidth * 2, 0.0024, m === L.marked[0] || m === L.marked[1] ? 0.04 : 0.02], m === L.marked[0] || m === L.marked[1] ? 'yellow' : 'dark');
+    b.mark([R.x0 + 0.003, 0.3, m], [0.006, 0.36, 0.02], m % 4 === 0 ? 'red' : 'dark');
+  }
+  for (let k = 1; k < (L.marked[1] - L.marked[0]) * 10; k++) {
+    if (k % 10 === 0) continue;
+    b.mark([L.x + L.halfWidth - 0.04, 0.0012, L.marked[0] + k * 0.1], [k % 5 === 0 ? 0.1 : 0.05, 0.0024, 0.008], 'dark');
+  }
+
+  // ---- Jump wall: a steel plate with two columns of 0.1 m marks either side of where the rat stands.
+  const J = JUMP_WALL;
+  b.box([J.x0, 0, J.z0], [J.x1, J.h, J.z1], plate, { tag: 'jump_wall' });
+  b.box([J.x0 - 0.05, 0, J.z0 - 0.05], [J.x0, J.h, J.z1 + 0.05], iron, { tag: 'jump_wall_frame' });
+  b.box([J.x1, 0, J.z0 - 0.05], [J.x1 + 0.05, J.h, J.z1 + 0.05], iron, { tag: 'jump_wall_frame' });
+  b.heightMarks(-5.42, J.z0, [0, -1], J.h);
+  b.heightMarks(-4.98, J.z0, [0, -1], J.h);
+  b.heightMarks(J.x0 + 0.03, J.z0, [0, -1], J.h);
+
+  // ---- Step boxes (0.5, 0.72, 0.86, 0.9 m): steel with marks up the front and a yellow top band.
+  for (const s of STEP_BOXES) {
+    const min: Vec3 = [s.x - STEP_Z.half, 0, STEP_Z.z0];
+    const max: Vec3 = [s.x + STEP_Z.half, s.h, STEP_Z.z1];
+    b.box(min, max, plate, { tag: s.id });
+    b.heightMarks(s.x - STEP_Z.half + 0.01, STEP_Z.z0, [0, -1], s.h);
+    b.topBand(min, max, '-z');
+  }
+
+  // ---- Gap set: three deck lanes 0.3 m high, run up 3 m, gaps 1.0, 1.6, 2.2 m, landing decks 2.5 m; edge bands on both sides of each gap.
+  const G = GAP_SET;
+  for (const l of G.lanes) {
+    const x0 = l.x - G.halfWidth;
+    const x1 = l.x + G.halfWidth;
+    b.box([x0, 0, G.runup[0]], [x1, G.deck, G.runup[1]], painted, { tag: l.id });
+    const z0 = G.runup[1] + l.gap;
+    b.box([x0, 0, z0], [x1, G.deck, z0 + G.landing], painted, { tag: l.id });
+    b.mark([l.x, G.deck - 0.008, G.runup[1] + 0.002], [x1 - x0, 0.016, 0.004], 'yellow');
+    b.mark([l.x, G.deck - 0.008, z0 - 0.002], [x1 - x0, 0.016, 0.004], 'yellow');
+    b.mark([l.x, G.deck + 0.001, G.runup[1] - 0.03], [x1 - x0, 0.002, 0.04], 'yellow');
+    // Half metre stripes on the pit floor so the gap length reads.
+    for (let d = 0.5; d < l.gap - 0.01; d += 0.5) b.mark([l.x, 0.0012, G.runup[1] + d], [x1 - x0 - 0.1, 0.0024, 0.015], 'dark');
+    b.heightMarks(x1 - 0.02, G.runup[1], [0, 1], G.deck);
+  }
+
+  // ---- Drop tower: steel pillars 0.2 to 6.5 m, marks up the east face, a yellow band at the walk off edge.
+  const D = DROP_TOWER;
+  for (const p of D.pillars) {
+    const min: Vec3 = [D.x0, 0, p.z - D.half];
+    const max: Vec3 = [D.x1, p.h, p.z + D.half];
+    b.box(min, max, p.h > 1.5 ? painted : plate, { tag: p.id });
+    b.heightMarks(D.x1, p.z - D.half + 0.01, [1, 0], p.h);
+    b.topBand(min, max, '+x');
+  }
+
+  // ---- Ledges at 0.60, 0.64, 0.68 m (0.10, 0.14, 0.18 above the 0.5 m full jump).
+  for (const l of LEDGES.blocks) {
+    const min: Vec3 = [l.x - LEDGES.half, 0, LEDGES.z0];
+    const max: Vec3 = [l.x + LEDGES.half, l.h, LEDGES.z1];
+    b.box(min, max, painted, { tag: l.id });
+    b.heightMarks(l.x - LEDGES.half + 0.01, LEDGES.z0, [0, -1], l.h);
+    b.heightMarks(l.x + LEDGES.half - 0.17, LEDGES.z0, [0, -1], l.h);
+    b.topBand(min, max, '-z');
+  }
+
+  // ---- Wall kick: chimney (two 1.2 m walls, 0.45 m between the inner faces) and a single 1.5 m wall.
+  const C = CHIMNEY;
+  b.box([C.inner[0] - C.thick, 0, C.z0], [C.inner[0], C.h, C.z1], plate, { tag: 'chimney' });
+  b.box([C.inner[1], 0, C.z0], [C.inner[1] + C.thick, C.h, C.z1], plate, { tag: 'chimney' });
+  b.heightMarks(C.inner[0], C.z0 + 0.02, [1, 0], C.h);
+  b.heightMarks(C.inner[1], C.z1 - 0.02, [-1, 0], C.h);
+  const S = SINGLE_WALL;
+  b.box([S.x0, 0, S.z0], [S.x1, S.h, S.z1], plate, { tag: 'single_wall' });
+  b.heightMarks((S.x0 + S.x1) / 2 - 0.08, S.z0, [0, -1], S.h);
+
+  // ---- Balance lines from 0.25 m start platforms: wire, slack rope, chopstick bridge, pipe.
+  const B = BALANCE;
+  const P = B.platform;
+  const platform = (x0: number, z: number, top: number, tag: string): void => {
+    b.box([x0, 0, z - P / 2], [x0 + P, top, z + P / 2], painted, { tag });
+    b.topBand([x0, 0, z - P / 2], [x0 + P, top, z + P / 2], '-z');
+  };
+  platform(B.startX - P, B.wire.z, B.wire.y, 'wire_start');
+  platform(B.startX + B.wire.length, B.wire.z, B.wire.y, 'wire_end');
+  b.bar([B.startX - 0.01, B.wire.y + B.wire.radius, B.wire.z], [B.startX + B.wire.length + 0.01, B.wire.y + B.wire.radius, B.wire.z], B.wire.radius, wire, { tag: 'wire' });
+  b.heightMarks(B.startX - P + 0.01, B.wire.z - P / 2, [0, -1], B.wire.y);
+  platform(B.startX - P, B.rope.z, B.rope.y, 'rope_start');
+  platform(B.startX + B.rope.length, B.rope.z, B.rope.y, 'rope_end');
+  {
+    // A slack rope: four segments along a shallow parabola.
+    const pts: Vec3[] = [];
+    for (let i = 0; i <= 4; i++) {
+      const u = i / 4;
+      pts.push([B.startX - 0.01 + u * (B.rope.length + 0.02), B.rope.y + B.rope.radius - B.rope.sag * 4 * u * (1 - u), B.rope.z]);
+    }
+    for (let i = 0; i < 4; i++) b.bar(pts[i] as Vec3, pts[i + 1] as Vec3, B.rope.radius, rope, { tag: 'rope', surface: 'cloth' });
+  }
+  // Chopstick bridge between two spice tins (0.12 m square, 0.25 m tall).
+  b.box([B.startX - 0.12, 0, B.chopstick.z - 0.06], [B.startX, B.chopstick.y, B.chopstick.z + 0.06], lacquer, { tag: 'tin_a', surface: 'metal' });
+  b.box([B.startX + B.chopstick.length, 0, B.chopstick.z - 0.06], [B.startX + B.chopstick.length + 0.12, B.chopstick.y, B.chopstick.z + 0.06], lacquer, { tag: 'tin_b', surface: 'metal' });
+  b.box([B.startX - P, 0, B.chopstick.z - P / 2], [B.startX - 0.12, B.chopstick.y, B.chopstick.z + P / 2], painted, { tag: 'chopstick_start' });
+  b.bar([B.startX - 0.04, B.chopstick.y + B.chopstick.radius, B.chopstick.z], [B.startX + B.chopstick.length + 0.04, B.chopstick.y + B.chopstick.radius, B.chopstick.z], B.chopstick.radius, wood, { tag: 'chopstick', surface: 'wood' });
+  // Pipe on two brackets.
+  platform(B.startX - P, B.pipe.z, B.pipe.y + B.pipe.radius, 'pipe_start');
+  b.bar([B.startX, B.pipe.y, B.pipe.z], [B.startX + B.pipe.length, B.pipe.y, B.pipe.z], B.pipe.radius, steel, { tag: 'pipe' });
+  for (const x of [B.startX + 0.6, B.startX + B.pipe.length - 0.1]) b.box([x - 0.02, 0, B.pipe.z - 0.02], [x + 0.02, B.pipe.y - B.pipe.radius, B.pipe.z + 0.02], iron, { tag: 'pipe_bracket' });
+
+  // ---- Pole (1.2 m steel) on a base plate, and a broom leaning on a cabinet.
+  b.bar([POLE.x, 0, POLE.z], [POLE.x, POLE.h, POLE.z], POLE.radius, steel, { tag: 'pole' });
+  b.box([POLE.x - 0.07, 0, POLE.z - 0.07], [POLE.x + 0.07, 0.008, POLE.z + 0.07], iron, { tag: 'pole_base' });
+  const Bm = BROOM;
+  b.box([Bm.cabinet.x0, 0, Bm.cabinet.z0], [Bm.cabinet.x1, Bm.cabinet.h, Bm.cabinet.z1], wood, { tag: 'cabinet', surface: 'wood' });
+  b.heightMarks(Bm.cabinet.x0 + 0.02, Bm.cabinet.z0, [0, -1], Bm.cabinet.h);
+  b.bar(Bm.foot, Bm.top, Bm.radius, wood, { tag: 'broom', surface: 'wood' });
+  b.box([Bm.foot[0] - 0.12, 0, Bm.foot[2] - 0.035], [Bm.foot[0] + 0.12, 0.07, Bm.foot[2] + 0.035], bristle, { tag: 'broom_head', surface: 'cloth' });
+
+  // ---- Landing pads below a 0.51 m deck: tile, metal, wood, cloth, cardboard (1 cm thick).
+  const Pd = PADS;
+  b.box([Pd.deck.x0, 0, Pd.deck.z0], [Pd.deck.x1, Pd.deck.h, Pd.deck.z1], plate, { tag: 'pad_deck' });
+  b.topBand([Pd.deck.x0, 0, Pd.deck.z0], [Pd.deck.x1, Pd.deck.h, Pd.deck.z1 + 0.0], '-z');
+  b.heightMarks(Pd.deck.x1 - 0.01, Pd.deck.z1, [0, 1], Pd.deck.h);
+  const padMat: Record<string, THREE.Material> = { tile: floor, metal: steel, wood, cloth, cardboard };
+  for (const p of Pd.list) {
+    b.box([p.x - Pd.half, 0, Pd.z0], [p.x + Pd.half, Pd.h, Pd.z1], padMat[p.surface] ?? floor, { tag: p.id, surface: p.surface as Surface });
+    b.mark([p.x, Pd.deck.h - 0.008, Pd.deck.z1 + 0.002], [0.4, 0.016, 0.004], p.surface === 'metal' ? 'red' : 'white');
+  }
+
+  // ---- Gutter and rail slides (25 degrees, 2 m) from 0.85 m start blocks.
+  const Sl = SLIDES;
+  const dirZ = Math.cos(Sl.angle);
+  const dirY = -Math.sin(Sl.angle);
+  const nY = Math.cos(Sl.angle);
+  const nZ = Math.sin(Sl.angle);
+  for (const [x, tag] of [[Sl.gutter.x, 'gutter_block'], [Sl.rail.x, 'rail_block']] as Array<[number, string]>) {
+    b.box([x - Sl.block / 2, 0, Sl.z0 - Sl.block], [x + Sl.block / 2, Sl.top, Sl.z0], painted, { tag });
+    b.heightMarks(x - Sl.block / 2, Sl.z0 - 0.02, [-1, 0], Sl.top);
+    b.topBand([x - Sl.block / 2, 0, Sl.z0 - Sl.block], [x + Sl.block / 2, Sl.top, Sl.z0], '-x');
+  }
+  {
+    const mid: Vec3 = [Sl.gutter.x, Sl.top + (dirY * Sl.length) / 2, Sl.z0 + (dirZ * Sl.length) / 2];
+    const plate = 0.01;
+    const w = Sl.gutter.inner;
+    b.tiltedBox([mid[0], mid[1] - nY * plate * 0.5, mid[2] - nZ * plate * 0.5], [w + 2 * Sl.gutter.wall * 0.25, plate, Sl.length], Sl.angle, steel, { tag: 'gutter' });
+    for (const s of [-1, 1]) {
+      const h = Sl.gutter.wall;
+      b.tiltedBox([mid[0] + s * (w / 2 + 0.003), mid[1] + nY * h * 0.5, mid[2] + nZ * h * 0.5], [0.006, h, Sl.length], Sl.angle, steel, { tag: 'gutter' });
+    }
+    const top: Vec3 = [Sl.rail.x, Sl.top - Sl.rail.radius, Sl.z0];
+    const bot: Vec3 = [Sl.rail.x, Sl.top - Sl.rail.radius + dirY * Sl.length, Sl.z0 + dirZ * Sl.length];
+    b.bar(top, bot, Sl.rail.radius, steel, { tag: 'rail' });
+  }
+
+  // ---- Counter (0.9 m) with a towel down its front (a real climbable), and a spoon launcher beside it.
+  const Co = COUNTER;
+  b.box([Co.x0, 0, Co.z0], [Co.x1, Co.h - 0.03, Co.z1], painted, { tag: 'counter', surface: 'wood' });
+  b.box([Co.x0 - 0.02, Co.h - 0.03, Co.z0 - 0.02], [Co.x1 + 0.02, Co.h, Co.z1], wood, { tag: 'counter_top', surface: 'wood' });
+  b.heightMarks(Co.x1 - 0.18, Co.z0, [0, -1], Co.h - 0.04);
+  b.box([Co.towel.x - Co.towel.half, 0.02, Co.z0 - 0.026], [Co.towel.x + Co.towel.half, Co.h, Co.z0 - 0.02], towel, { collide: false });
+  b.box([Co.towel.x - Co.towel.half, Co.h, Co.z0 - 0.026], [Co.towel.x + Co.towel.half, Co.h + 0.006, Co.z0 + 0.09], towel, { collide: false });
+  for (const y of [0.18, 0.22, 0.7]) b.box([Co.towel.x - Co.towel.half, y, Co.z0 - 0.028], [Co.towel.x + Co.towel.half, y + 0.018, Co.z0 - 0.026], towelStripe, { collide: false });
+  const climbables: Climbable[] = [{ id: 'towel', kind: 'cloth', base: [Co.towel.x, 0, Co.z0 - 0.026], normal: [0, -1], halfWidth: Co.towel.half, height: Co.h }];
+  {
+    const Sp = SPOON;
+    // A wooden block under the handle is the fulcrum; the bowl rests on the floor.
+    b.box([Sp.x - 0.05, 0, Sp.fulcrumZ - 0.012], [Sp.x + 0.05, 0.026, Sp.fulcrumZ + 0.012], wood, { tag: 'spoon_fulcrum', surface: 'wood' });
+    const bowl = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+    bowl.scale(0.032, 0.012, 0.045);
+    bowl.translate(Sp.x, 0.012, Sp.bowlZ);
+    b.geo(bowl, spoonSteel);
+    b.colliders.push(boxFromBounds([Sp.x - 0.03, 0, Sp.bowlZ - 0.04], [Sp.x + 0.03, 0.012, Sp.bowlZ + 0.04], { tag: 'spoon_bowl', surface: 'metal' }));
+    const handleLen = Math.hypot(Sp.bowlZ - 0.04 - Sp.handleZ, 0.03);
+    const pitch = Math.atan2(0.03, Sp.bowlZ - 0.04 - Sp.handleZ);
+    b.tiltedBox([Sp.x, 0.012 + 0.015, (Sp.bowlZ - 0.04 + Sp.handleZ) / 2], [0.016, 0.004, handleLen], pitch, spoonSteel, { tag: 'spoon_handle' });
+  }
+
+  // ---- Cord swing: two 0.6 m decks 1.8 m apart, a beam at 1.5 m on two posts, a 0.6 m cord with a knot.
+  const Cd = CORD;
+  b.box([Cd.deckA.x0, 0, Cd.z0], [Cd.deckA.x1, Cd.deck, Cd.z1], painted, { tag: 'cord_deck_a' });
+  b.box([Cd.deckB.x0, 0, Cd.z0], [Cd.deckB.x1, Cd.deck, Cd.z1], painted, { tag: 'cord_deck_b' });
+  b.topBand([Cd.deckA.x0, 0, Cd.z0], [Cd.deckA.x1, Cd.deck, Cd.z1], '+x');
+  b.topBand([Cd.deckB.x0, 0, Cd.z0], [Cd.deckB.x1, Cd.deck, Cd.z1], '-x');
+  b.heightMarks(Cd.deckA.x1, Cd.z0 + 0.02, [1, 0], Cd.deck);
+  const [px, py, pz] = Cd.pivot;
+  b.box([px - 0.02, py, Cd.z0 - 0.1], [px + 0.02, py + 0.04, Cd.z1 + 0.1], iron, { tag: 'cord_beam' });
+  for (const z of [Cd.z0 - 0.1, Cd.z1 + 0.06]) b.box([px - 0.02, 0, z], [px + 0.02, py, z + 0.04], iron, { tag: 'cord_post' });
+  b.bar([px, py, pz], [px, py - Cd.length, pz], 0.003, rope, { collide: false });
+  {
+    const knot = new THREE.SphereGeometry(0.009, 8, 6);
+    knot.translate(px, py - Cd.length, pz);
+    b.geo(knot, rope);
+  }
+  for (let d = 0.5; d < Cd.deckB.x0 - Cd.deckA.x1 - 0.01; d += 0.5) b.mark([Cd.deckA.x1 + d, 0.0012, (Cd.z0 + Cd.z1) / 2], [0.015, 0.0024, Cd.z1 - Cd.z0 - 0.1], 'dark');
+
+  // ---- Guard look up: a steel shelf with boards at 0.7, 1.4 and 2.1 m, the cook's spot 1.0 m in front (a teal ring).
+  const Lu = LOOK_UP;
+  for (const [x, z] of [[Lu.x0, Lu.z0], [Lu.x1 - 0.03, Lu.z0], [Lu.x0, Lu.z1 - 0.03], [Lu.x1 - 0.03, Lu.z1 - 0.03]] as Array<[number, number]>) {
+    b.box([x, 0, z], [x + 0.03, (Lu.boards[2] as number) + 0.02, z + 0.03], iron, { tag: 'shelf_post' });
+  }
+  for (const y of Lu.boards) b.box([Lu.x0, y - 0.02, Lu.z0], [Lu.x1, y, Lu.z1], steel, { tag: 'shelf_board' });
+  // A painted ruler board beside the shelf carries its height marks.
+  b.box([Lu.x0 - 0.2, 0, Lu.z0], [Lu.x0 - 0.02, (Lu.boards[2] as number) + 0.05, Lu.z0 + 0.012], painted, { tag: 'shelf_ruler' });
+  b.heightMarks(Lu.x0 - 0.19, Lu.z0, [0, -1], Lu.boards[2] as number);
+  {
+    const ring = new THREE.RingGeometry(0.16, 0.2, 32);
+    ring.rotateX(-Math.PI / 2);
+    ring.translate(Lu.cook[0], 0.0015, Lu.cook[2]);
+    b.geo(ring, teal, false);
+  }
+
+  // ---- Start marks: a yellow bar at every station anchor (on its floor or platform).
+  for (const st of STATIONS) {
+    const [x, y, z] = st.anchor.pos;
+    const f: [number, number] = [Math.sin(st.anchor.yaw), Math.cos(st.anchor.yaw)];
+    b.mark([x - f[0] * 0.12, y + 0.0012, z - f[1] * 0.12], [Math.abs(f[1]) * 0.12 + Math.abs(f[0]) * 0.012, 0.0024, Math.abs(f[0]) * 0.12 + Math.abs(f[1]) * 0.012], 'yellow');
+  }
+
+  details(b, kit);
+
+  // ---- Lights: eight warm pendant lamps hanging from the ceiling, one per station cluster.
+  const bulbMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffb061, emissiveIntensity: 3 }));
+  // Each lamp hangs on the camera side of the faces it lights (the measuring faces of the south row face south, the drop
+  // tower faces east, the pads face north), so the marks read in the side and three quarter poses.
+  const lamps: Array<{ pos: Vec3; color?: number; intensity?: number }> = [
+    { pos: [-6.4, 2.4, -0.3] },
+    { pos: [-6.6, 2.4, 7.0] },
+    { pos: [-1.6, 2.4, -0.3] },
+    { pos: [3.2, 2.4, 2.2] },
+    { pos: [7.0, 2.4, 3.0] },
+    { pos: [-1.6, 2.4, 3.2] },
+    { pos: [-0.4, 2.4, 10.6] },
+    { pos: [4.4, 2.4, 10.6] },
+  ];
+  for (const lp of lamps) {
+    const [x, y, z] = lp.pos;
+    b.bar([x, y + 0.08, z], [x, ROOM.wallHeight, z], 0.004, iron, { collide: false });
+    const shade = new THREE.ConeGeometry(0.16, 0.12, 16, 1, true);
+    shade.translate(x, y + 0.04, z);
+    b.geo(shade, iron);
+    const bulb = new THREE.SphereGeometry(0.035, 10, 8);
+    bulb.translate(x, y - 0.01, z);
+    const mat = bulbMat;
+    b.geo(bulb, mat, false);
+    const intensity = lp.intensity ?? 9;
+    const light = new THREE.PointLight(lp.color ?? 0xffc27a, intensity, 9, 1.5);
+    light.position.set(x, y - 0.06, z);
+    light.name = `lamp_${x}_${z}`;
+    b.root.add(light);
+    b.practicals.push({ light, lightBase: intensity, material: mat, emissiveBase: 3, minOn: 0.9 });
+  }
+  (iron as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+
+  b.finish(paints);
+
+  // ---- Anchors and poses.
+  const anchors: BuiltRegion['anchors'] = {
+    start: { pos: new THREE.Vector3(...STATIONS[0]!.anchor.pos), yaw: STATIONS[0]!.anchor.yaw },
+    cook_spot: { pos: new THREE.Vector3(...LOOK_UP.cook), yaw: 0 },
+  };
+  const cameraPoses: Record<string, CameraPose> = {
+    overview: { pos: [-8.0, 3.6, -1.6], target: [0.5, 0, 6.5] },
+    overview_east: { pos: [8.6, 3.2, -1.6], target: [1.0, 0.4, 6.0] },
+  };
+  for (const st of STATIONS) {
+    anchors[`s_${st.id}`] = { pos: new THREE.Vector3(...st.anchor.pos), yaw: st.anchor.yaw };
+    cameraPoses[`${st.id}_side`] = st.side;
+    cameraPoses[`${st.id}_three_quarter`] = st.three_quarter;
+  }
+
+  const courseInfo = (): unknown => ({
+    stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
+    groups: STATION_GROUPS,
+    numbers: { RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP },
+  });
+
+  return {
+    id: 'move_course',
+    root: b.root,
+    colliders: b.colliders,
+    anchors,
+    cameraPoses,
+    climbables,
+    practicals: b.practicals,
+    indoor: true,
+    env: 'interior',
+    shadow: { center: new THREE.Vector3(0, 0, 6), halfSize: 5, follow: true },
+    groundY: 0,
+    debugCommand: (cmd) => (cmd === 'courseInfo' ? courseInfo() : undefined),
+    dispose: () => {
+      for (const g of b.owned) g.dispose();
+      kit.dispose();
+    },
+  };
+}
+
+export const moveCourse: RegionModule = {
+  id: 'move_course',
+  build: (ctx) => build(ctx),
+};

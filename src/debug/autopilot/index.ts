@@ -7,7 +7,8 @@ import type { AutopilotDebug, AutopilotOptions, AutopilotResult } from './types'
 export type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, World } from './types';
 export * from './steps';
 
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState']);
+// moveMetrics is the read only movement probe (it records and summarises, it never changes the game).
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.

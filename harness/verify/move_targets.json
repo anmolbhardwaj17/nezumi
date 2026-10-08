@@ -1,0 +1,1119 @@
+{
+ "_doc": "Movement feel targets: one row per target line in harness/design/TECH.md 'Movement feel' (copied ranges). Scenario move_feel (harness/verify/scripts/move_feel.js) measures every row whose `measure` key it knows and writes the value to scenarios.move_feel.metrics; a row with enforced true FAILS the scenario when its value is outside `range` (or differs from `expect`). Rows with measure null, or whose move does not exist yet, are listed as pending. Change a number in TECH.md, moveTuning.ts and here in the same commit, with a decisions.md line. Movement tasks set enforced true on the rows they deliver.",
+ "rows": [
+  {
+   "id": "sneak_speed",
+   "section": "Run and momentum",
+   "line": "Sneak speed",
+   "target": "0.45 m/s (+-0.05)",
+   "station": "run_lane",
+   "measure": "sneak_top_speed",
+   "unit": "m/s",
+   "range": [
+    0.4,
+    0.5
+   ],
+   "enforced": false
+  },
+  {
+   "id": "walk_top_speed",
+   "section": "Run and momentum",
+   "line": "Walk (trot) top speed",
+   "target": "1.1 m/s (+-0.08)",
+   "station": "run_lane",
+   "measure": "walk_top_speed",
+   "unit": "m/s",
+   "range": [
+    1.02,
+    1.18
+   ],
+   "enforced": false
+  },
+  {
+   "id": "sprint_top_speed",
+   "section": "Run and momentum",
+   "line": "Sprint (gallop) top speed",
+   "target": "2.6 m/s (+-0.15)",
+   "station": "run_lane",
+   "measure": "sprint_top_speed",
+   "unit": "m/s",
+   "range": [
+    2.45,
+    2.75
+   ],
+   "enforced": false
+  },
+  {
+   "id": "walk_time_to_90",
+   "section": "Run and momentum",
+   "line": "Time to 90% of top speed from standstill",
+   "target": "walk 0.12 s (+-0.04)",
+   "station": "run_lane",
+   "measure": "walk_time_to_90",
+   "unit": "s",
+   "range": [
+    0.08,
+    0.16
+   ],
+   "enforced": false
+  },
+  {
+   "id": "sprint_time_to_90",
+   "section": "Run and momentum",
+   "line": "Time to 90% of top speed from standstill",
+   "target": "sprint 0.30 s (+-0.06)",
+   "station": "run_lane",
+   "measure": "sprint_time_to_90",
+   "unit": "s",
+   "range": [
+    0.24,
+    0.36
+   ],
+   "enforced": false
+  },
+  {
+   "id": "sprint_stop_time",
+   "section": "Run and momentum",
+   "line": "Stop from sprint on release",
+   "target": "stopped within 0.20 s",
+   "station": "run_lane",
+   "measure": "sprint_stop_time",
+   "unit": "s",
+   "range": [
+    0.0,
+    0.2
+   ],
+   "enforced": false
+  },
+  {
+   "id": "sprint_skid",
+   "section": "Run and momentum",
+   "line": "Stop from sprint on release",
+   "target": "skid 0.08 to 0.20 m",
+   "station": "run_lane",
+   "measure": "sprint_skid",
+   "unit": "m",
+   "range": [
+    0.08,
+    0.2
+   ],
+   "enforced": false
+  },
+  {
+   "id": "sprint_reverse_time",
+   "section": "Run and momentum",
+   "line": "180 degree reverse at sprint",
+   "target": "50% of speed in the new direction within 0.25 s",
+   "station": "run_lane",
+   "measure": "sprint_reverse_time",
+   "unit": "s",
+   "range": [
+    0.0,
+    0.25
+   ],
+   "enforced": false
+  },
+  {
+   "id": "carry_speed_mul",
+   "section": "Run and momentum",
+   "line": "Carry",
+   "target": "all speeds x0.8 (unchanged)",
+   "station": "run_lane",
+   "measure": null,
+   "unit": "ratio",
+   "range": [
+    0.78,
+    0.82
+   ],
+   "note": "unit test (carry needs a prop on the lane)",
+   "enforced": false
+  },
+  {
+   "id": "speed_fx",
+   "section": "Run and momentum",
+   "line": "Speed effect",
+   "target": "state().player.speedFx reaches 1 at sprint top speed (2.2 m/s or more), dust puff every gallop stride",
+   "station": "run_lane",
+   "measure": "sprint_speed_fx",
+   "unit": "0..1",
+   "range": [
+    0.95,
+    1.0
+   ],
+   "enforced": false
+  },
+  {
+   "id": "stamina_drain",
+   "section": "Run and momentum",
+   "line": "Stamina",
+   "target": "sprint drain unchanged from today (0.22 per s)",
+   "station": "run_lane",
+   "measure": "stamina_drain",
+   "unit": "1/s",
+   "range": [
+    0.2,
+    0.24
+   ],
+   "enforced": false
+  },
+  {
+   "id": "tap_jump_apex",
+   "section": "Jump",
+   "line": "Tap jump (button held 0.08 s or less) apex",
+   "target": "0.20 m (+-0.03)",
+   "station": "jump_wall",
+   "measure": "tap_jump_apex",
+   "unit": "m",
+   "range": [
+    0.17,
+    0.23
+   ],
+   "enforced": false
+  },
+  {
+   "id": "full_jump_apex",
+   "section": "Jump",
+   "line": "Full jump (held 0.25 s or more) apex",
+   "target": "0.50 m (+-0.04)",
+   "station": "jump_wall",
+   "measure": "full_jump_apex",
+   "unit": "m",
+   "range": [
+    0.46,
+    0.54
+   ],
+   "enforced": false
+  },
+  {
+   "id": "full_jump_time_to_apex",
+   "section": "Jump",
+   "line": "Full jump (held 0.25 s or more) apex",
+   "target": "time to apex 0.26 to 0.34 s",
+   "station": "jump_wall",
+   "measure": "full_jump_time_to_apex",
+   "unit": "s",
+   "range": [
+    0.26,
+    0.34
+   ],
+   "enforced": false
+  },
+  {
+   "id": "partial_hold_monotonic",
+   "section": "Jump",
+   "line": "Partial hold",
+   "target": "apex grows monotonically with hold time between tap and full (5 hold times)",
+   "station": "jump_wall",
+   "measure": "partial_hold_monotonic",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "double_jump_gain",
+   "section": "Jump",
+   "line": "Double jump",
+   "target": "adds 0.25 m (+-0.04) above the height where pressed",
+   "station": "jump_wall",
+   "measure": "double_jump_gain",
+   "unit": "m",
+   "range": [
+    0.21,
+    0.29
+   ],
+   "enforced": false
+  },
+  {
+   "id": "double_jump_flip",
+   "section": "Jump",
+   "line": "Double jump",
+   "target": "once per air time, after 0.10 s of air; forward flip clip 0.35 s",
+   "station": "jump_wall",
+   "measure": null,
+   "unit": "s",
+   "range": [
+    0.3,
+    0.4
+   ],
+   "note": "needs the double jump and the flip clip",
+   "enforced": false
+  },
+  {
+   "id": "reach_double_apex",
+   "section": "Jump",
+   "line": "Highest reach from flat floor",
+   "target": "double jump apex 0.72 m (+-0.05)",
+   "station": "jump_wall",
+   "measure": "reach_double_apex",
+   "unit": "m",
+   "range": [
+    0.67,
+    0.77
+   ],
+   "enforced": false
+  },
+  {
+   "id": "reach_box_086",
+   "section": "Jump",
+   "line": "Highest reach from flat floor",
+   "target": "with a ledge grab tops up to 0.86 m (reached)",
+   "station": "step_boxes",
+   "measure": "reach_box_086",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "reach_box_090",
+   "section": "Jump",
+   "line": "Highest reach from flat floor",
+   "target": "a 0.9 m top is NOT reachable",
+   "station": "step_boxes",
+   "measure": "reach_box_090",
+   "expect": false,
+   "enforced": false
+  },
+  {
+   "id": "double_jump_restore",
+   "section": "Jump",
+   "line": "Double jump restored by",
+   "target": "landing, ledge grab, climb, balance line, cord grab; not by a wall kick",
+   "station": "jump_wall",
+   "measure": null,
+   "expect": true,
+   "note": "unit test",
+   "enforced": false
+  },
+  {
+   "id": "coyote_100ms",
+   "section": "Jump",
+   "line": "Coyote time",
+   "target": "a jump 100 ms after walking off an edge is a ground jump",
+   "station": "drop_tower",
+   "measure": "coyote_100ms_jumps",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "coyote_160ms",
+   "section": "Jump",
+   "line": "Coyote time",
+   "target": "a jump 160 ms after walking off an edge is not a ground jump (double jump only)",
+   "station": "drop_tower",
+   "measure": "coyote_160ms_ground_jump",
+   "expect": false,
+   "enforced": false
+  },
+  {
+   "id": "jump_buffer_120ms",
+   "section": "Jump",
+   "line": "Jump buffer",
+   "target": "a press 120 ms before landing jumps on the landing frame",
+   "station": "drop_tower",
+   "measure": "jump_buffer_120ms",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "jump_buffer_200ms",
+   "section": "Jump",
+   "line": "Jump buffer",
+   "target": "a press 200 ms before landing does not jump",
+   "station": "drop_tower",
+   "measure": "jump_buffer_200ms",
+   "expect": false,
+   "enforced": false
+  },
+  {
+   "id": "air_reverse_walk",
+   "section": "Jump",
+   "line": "Air control",
+   "target": "from walk speed a full reverse input flips the horizontal velocity sign within 0.25 s",
+   "station": "run_lane",
+   "measure": "air_reverse_walk_time",
+   "unit": "s",
+   "range": [
+    0.0,
+    0.25
+   ],
+   "enforced": false
+  },
+  {
+   "id": "air_reverse_sprint",
+   "section": "Jump",
+   "line": "Air control",
+   "target": "from sprint within 0.40 s",
+   "station": "run_lane",
+   "measure": "air_reverse_sprint_time",
+   "unit": "s",
+   "range": [
+    0.0,
+    0.4
+   ],
+   "enforced": false
+  },
+  {
+   "id": "air_accel_ratio",
+   "section": "Jump",
+   "line": "Air control",
+   "target": "air acceleration at least 60% of ground",
+   "station": "run_lane",
+   "measure": null,
+   "unit": "ratio",
+   "range": [
+    0.6,
+    10.0
+   ],
+   "note": "needs acceleration in the move model",
+   "enforced": false
+  },
+  {
+   "id": "air_top_speed_ratio",
+   "section": "Jump",
+   "line": "Air top speed",
+   "target": "max(walk speed, take off speed): air top speed over that",
+   "station": "run_lane",
+   "measure": "air_top_speed_ratio",
+   "unit": "ratio",
+   "range": [
+    0.95,
+    1.05
+   ],
+   "enforced": false
+  },
+  {
+   "id": "long_jump_sprint",
+   "section": "Jump",
+   "line": "Long jump",
+   "target": "sprint plus full jump on flat clears 1.0 to 1.3 m",
+   "station": "run_lane",
+   "measure": "long_jump_sprint",
+   "unit": "m",
+   "range": [
+    1.0,
+    1.3
+   ],
+   "enforced": false
+  },
+  {
+   "id": "long_jump_double",
+   "section": "Jump",
+   "line": "Long jump",
+   "target": "with a double jump at apex 1.5 to 1.9 m",
+   "station": "run_lane",
+   "measure": "long_jump_double",
+   "unit": "m",
+   "range": [
+    1.5,
+    1.9
+   ],
+   "enforced": false
+  },
+  {
+   "id": "gap_220_cleared",
+   "section": "Jump",
+   "line": "Long jump",
+   "target": "2.2 m gap is never cleared",
+   "station": "gap_set",
+   "measure": "gap_220_cleared",
+   "expect": false,
+   "enforced": false
+  },
+  {
+   "id": "terminal_fall_speed",
+   "section": "Jump",
+   "line": "Terminal fall speed",
+   "target": "9 m/s",
+   "station": "drop_tower",
+   "measure": "terminal_fall_speed",
+   "unit": "m/s",
+   "range": [
+    8.6,
+    9.4
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_050_kind",
+   "section": "Landings and falls",
+   "line": "under 0.6 m",
+   "target": "normal landing (squash clip), no loss of control",
+   "station": "drop_tower",
+   "measure": "land_050_kind",
+   "expect": "normal",
+   "enforced": false
+  },
+  {
+   "id": "land_squash",
+   "section": "Landings and falls",
+   "line": "under 0.6 m",
+   "target": "squash: body to 0.75 height for 0.06 s, back in 0.12 s",
+   "station": "drop_tower",
+   "measure": null,
+   "unit": "s",
+   "range": [
+    0.16,
+    0.2
+   ],
+   "note": "needs the landing squash clip",
+   "enforced": false
+  },
+  {
+   "id": "land_100_fall_height",
+   "section": "Landings and falls",
+   "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
+   "target": "fall height of the 1.0 m drop (probe check)",
+   "station": "drop_tower",
+   "measure": "land_100_fall_height",
+   "unit": "m",
+   "range": [
+    0.95,
+    1.05
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_100_kind",
+   "section": "Landings and falls",
+   "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
+   "target": "landing roll",
+   "station": "drop_tower",
+   "measure": "land_100_kind",
+   "expect": "roll",
+   "enforced": false
+  },
+  {
+   "id": "land_roll_speed_keep",
+   "section": "Landings and falls",
+   "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
+   "target": "roll 0.3 s (+-0.05), keeps at least 80% of horizontal speed",
+   "station": "drop_tower",
+   "measure": "land_roll_speed_keep",
+   "unit": "ratio",
+   "range": [
+    0.8,
+    1.05
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_250_kind",
+   "section": "Landings and falls",
+   "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
+   "target": "2.5 m is still a roll",
+   "station": "drop_tower",
+   "measure": "land_250_kind",
+   "expect": "roll",
+   "enforced": false
+  },
+  {
+   "id": "land_100_slow_kind",
+   "section": "Landings and falls",
+   "line": "0.6 to 2.5 m, slower",
+   "target": "crouch landing, movement at 30% for 0.15 s",
+   "station": "drop_tower",
+   "measure": "land_100_slow_kind",
+   "expect": "crouch",
+   "enforced": false
+  },
+  {
+   "id": "land_300_kind",
+   "section": "Landings and falls",
+   "line": "2.5 to 6.0 m",
+   "target": "hard landing",
+   "station": "drop_tower",
+   "measure": "land_300_kind",
+   "expect": "hard",
+   "enforced": false
+  },
+  {
+   "id": "land_hard_stun",
+   "section": "Landings and falls",
+   "line": "2.5 to 6.0 m",
+   "target": "0.7 s stun (no move, no jump)",
+   "station": "drop_tower",
+   "measure": "land_hard_stun",
+   "unit": "s",
+   "range": [
+    0.65,
+    0.75
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_650_kind",
+   "section": "Landings and falls",
+   "line": "over 6.0 m, or a kill volume",
+   "target": "knocked out: restart at the last checkpoint",
+   "station": "drop_tower",
+   "measure": "land_650_kind",
+   "expect": "knockout",
+   "enforced": false
+  },
+  {
+   "id": "land_soft_noise_mul",
+   "section": "Landings and falls",
+   "line": "Sneak held on landing",
+   "target": "soft landing: noise x0.6 of the same landing without sneak",
+   "station": "drop_tower",
+   "measure": "land_soft_noise_mul",
+   "unit": "ratio",
+   "range": [
+    0.54,
+    0.66
+   ],
+   "enforced": false
+  },
+  {
+   "id": "ledge_grab_010",
+   "section": "Traversal",
+   "line": "Ledge grab",
+   "target": "a ledge 0.10 m above the jump apex is grabbed",
+   "station": "ledges",
+   "measure": "ledge_grab_010",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "ledge_grab_014",
+   "section": "Traversal",
+   "line": "Ledge grab",
+   "target": "a ledge 0.14 m above the jump apex is grabbed",
+   "station": "ledges",
+   "measure": "ledge_grab_014",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "ledge_grab_018",
+   "section": "Traversal",
+   "line": "Ledge grab",
+   "target": "a ledge 0.18 m above the jump apex is not grabbed",
+   "station": "ledges",
+   "measure": "ledge_grab_018",
+   "expect": false,
+   "enforced": false
+  },
+  {
+   "id": "pull_up_time",
+   "section": "Traversal",
+   "line": "Pull up",
+   "target": "0.35 s (+-0.05) on jump, or forward held 0.18 s",
+   "station": "ledges",
+   "measure": "pull_up_time",
+   "unit": "s",
+   "range": [
+    0.3,
+    0.4
+   ],
+   "enforced": false
+  },
+  {
+   "id": "wall_kick_gain",
+   "section": "Traversal",
+   "line": "Wall kick",
+   "target": "gains 0.15 to 0.30 m above the kick point",
+   "station": "single_wall",
+   "measure": null,
+   "unit": "m",
+   "range": [
+    0.15,
+    0.3
+   ],
+   "note": "needs the wall kick",
+   "enforced": false
+  },
+  {
+   "id": "wall_kick_land",
+   "section": "Traversal",
+   "line": "Wall kick",
+   "target": "lands 0.35 to 0.65 m from the wall",
+   "station": "single_wall",
+   "measure": null,
+   "unit": "m",
+   "range": [
+    0.35,
+    0.65
+   ],
+   "note": "needs the wall kick",
+   "enforced": false
+  },
+  {
+   "id": "chimney_kicks",
+   "section": "Traversal",
+   "line": "Chimney",
+   "target": "up 1.2 m in 6 kicks or fewer",
+   "station": "chimney",
+   "measure": null,
+   "unit": "kicks",
+   "range": [
+    1,
+    6
+   ],
+   "note": "needs the wall kick",
+   "enforced": false
+  },
+  {
+   "id": "balance_walk_speed",
+   "section": "Traversal",
+   "line": "Balance line",
+   "target": "walk 0.8 m/s on the wire",
+   "station": "wire",
+   "measure": null,
+   "unit": "m/s",
+   "range": [
+    0.75,
+    0.85
+   ],
+   "note": "needs balance lines",
+   "enforced": false
+  },
+  {
+   "id": "balance_no_fall",
+   "section": "Traversal",
+   "line": "Balance line",
+   "target": "4 m end to end with the stick held 45 degrees off the line, no fall",
+   "station": "wire",
+   "measure": null,
+   "expect": true,
+   "note": "needs balance lines",
+   "enforced": false
+  },
+  {
+   "id": "pole_climb_time",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "pole 1.2 m in 2.2 s or less",
+   "station": "pole",
+   "measure": null,
+   "unit": "s",
+   "range": [
+    0.0,
+    2.2
+   ],
+   "note": "needs pole climbing",
+   "enforced": false
+  },
+  {
+   "id": "towel_climb_time",
+   "section": "Traversal",
+   "line": "Towel and wall climb",
+   "target": "floor to the top of the 0.9 m counter by towel in 2.0 s or less",
+   "station": "towel",
+   "measure": "towel_climb_time",
+   "unit": "s",
+   "range": [
+    0.0,
+    2.0
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cord_arc",
+   "section": "Traversal",
+   "line": "Cord swing",
+   "target": "from hanging still to a 65 degree (+-5) arc within 3.0 s",
+   "station": "cord",
+   "measure": null,
+   "unit": "deg",
+   "range": [
+    60,
+    70
+   ],
+   "note": "needs the cord swing",
+   "enforced": false
+  },
+  {
+   "id": "cord_release_land",
+   "section": "Traversal",
+   "line": "Cord swing",
+   "target": "released at the forward peak lands 1.2 to 2.0 m from the pivot",
+   "station": "cord",
+   "measure": null,
+   "unit": "m",
+   "range": [
+    1.2,
+    2.0
+   ],
+   "note": "needs the cord swing",
+   "enforced": false
+  },
+  {
+   "id": "slide_speed",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "reaches 2.5 m/s within 1.2 s on 25 degrees",
+   "station": "gutter",
+   "measure": null,
+   "unit": "m/s",
+   "range": [
+    2.4,
+    3.2
+   ],
+   "note": "needs slides",
+   "enforced": false
+  },
+  {
+   "id": "launcher_apex",
+   "section": "Traversal",
+   "line": "Spring launcher",
+   "target": "apex 1.1 m (+-0.08) above the pad, the rat ends on the counter",
+   "station": "launcher",
+   "measure": null,
+   "unit": "m",
+   "range": [
+    1.02,
+    1.18
+   ],
+   "note": "needs launchers",
+   "enforced": false
+  },
+  {
+   "id": "cam_lookahead_walk",
+   "section": "Camera",
+   "line": "Lookahead",
+   "target": "0.12 m at walk",
+   "station": "run_lane",
+   "measure": "cam_lookahead_walk",
+   "unit": "m",
+   "range": [
+    0.1,
+    0.14
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_lookahead_sprint",
+   "section": "Camera",
+   "line": "Lookahead",
+   "target": "0.30 m at sprint top speed",
+   "station": "run_lane",
+   "measure": "cam_lookahead_sprint",
+   "unit": "m",
+   "range": [
+    0.27,
+    0.33
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_auto_follow",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "a 90 degree offset is 90% closed within 1.2 s",
+   "station": "run_lane",
+   "measure": null,
+   "unit": "s",
+   "range": [
+    0.0,
+    1.2
+   ],
+   "note": "needs auto follow",
+   "enforced": false
+  },
+  {
+   "id": "cam_jump_pivot_rise",
+   "section": "Camera",
+   "line": "Vertical deadzone",
+   "target": "during a full jump on flat ground the pivot moves 0.03 m or less",
+   "station": "jump_wall",
+   "measure": "cam_jump_pivot_rise",
+   "unit": "m",
+   "range": [
+    0.0,
+    0.03
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_framing",
+   "section": "Camera",
+   "line": "Framing",
+   "target": "the rat stays inside the middle 70% of the screen height (fraction of samples)",
+   "station": "run_lane",
+   "measure": "cam_framing",
+   "unit": "fraction",
+   "range": [
+    1.0,
+    1.0
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_arm_walk",
+   "section": "Camera",
+   "line": "Fast run pull back",
+   "target": "arm 0.7 m at walk",
+   "station": "run_lane",
+   "measure": "cam_arm_walk",
+   "unit": "m",
+   "range": [
+    0.67,
+    0.73
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_arm_sprint",
+   "section": "Camera",
+   "line": "Fast run pull back",
+   "target": "arm 0.95 m at sprint top speed",
+   "station": "run_lane",
+   "measure": "cam_arm_sprint",
+   "unit": "m",
+   "range": [
+    0.92,
+    0.98
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_fov_walk",
+   "section": "Camera",
+   "line": "Fast run pull back",
+   "target": "FOV 70 degrees at walk",
+   "station": "run_lane",
+   "measure": "cam_fov_walk",
+   "unit": "deg",
+   "range": [
+    69.5,
+    70.5
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_fov_sprint",
+   "section": "Camera",
+   "line": "Fast run pull back",
+   "target": "FOV 76 degrees at sprint top speed",
+   "station": "run_lane",
+   "measure": "cam_fov_sprint",
+   "unit": "deg",
+   "range": [
+    75.5,
+    76.5
+   ],
+   "enforced": false
+  },
+  {
+   "id": "cam_collision_clear",
+   "section": "Camera",
+   "line": "Collision",
+   "target": "the camera never ends inside geometry (cameraInfo.clear after every run)",
+   "station": "run_lane",
+   "measure": "cam_collision_clear",
+   "expect": true,
+   "enforced": false
+  },
+  {
+   "id": "land_noise_020",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "0.2 m drop: 1.0 m (+-10%)",
+   "station": "drop_tower",
+   "measure": "land_noise_020",
+   "unit": "m",
+   "range": [
+    0.89,
+    1.09
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_050",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "0.5 m drop: 1.5 m (+-10%)",
+   "station": "drop_tower",
+   "measure": "land_noise_050",
+   "unit": "m",
+   "range": [
+    1.36,
+    1.67
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_100",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "1.0 m drop: 2.1 m (+-10%)",
+   "station": "drop_tower",
+   "measure": "land_noise_100",
+   "unit": "m",
+   "range": [
+    1.89,
+    2.31
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_250",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "2.5 m drop: 3.3 m (+-10%)",
+   "station": "drop_tower",
+   "measure": "land_noise_250",
+   "unit": "m",
+   "range": [
+    2.94,
+    3.59
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_metal",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "0.5 m drop on metal (x1.4): 2.12 m (+-10%)",
+   "station": "landing_pads",
+   "measure": "land_noise_metal",
+   "unit": "m",
+   "range": [
+    1.91,
+    2.33
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_wood",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "0.5 m drop on wood (x0.7): 1.06 m (+-10%)",
+   "station": "landing_pads",
+   "measure": "land_noise_wood",
+   "unit": "m",
+   "range": [
+    0.95,
+    1.17
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_cloth",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "0.5 m drop on cloth (x0.25): 0.38 m (+-10%)",
+   "station": "landing_pads",
+   "measure": "land_noise_cloth",
+   "unit": "m",
+   "range": [
+    0.34,
+    0.42
+   ],
+   "enforced": false
+  },
+  {
+   "id": "land_noise_cardboard",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "0.5 m drop on cardboard (x0.35): 0.53 m (+-10%)",
+   "station": "landing_pads",
+   "measure": "land_noise_cardboard",
+   "unit": "m",
+   "range": [
+    0.48,
+    0.58
+   ],
+   "enforced": false
+  },
+  {
+   "id": "step_noise_sneak",
+   "section": "Stealth balance",
+   "line": "Footsteps scale with speed",
+   "target": "sneak 0.35 m on tile",
+   "station": "run_lane",
+   "measure": "step_noise_sneak",
+   "unit": "m",
+   "range": [
+    0.31,
+    0.39
+   ],
+   "enforced": false
+  },
+  {
+   "id": "step_noise_walk",
+   "section": "Stealth balance",
+   "line": "Footsteps scale with speed",
+   "target": "walk 1.4 m at 1.1 m/s on tile",
+   "station": "run_lane",
+   "measure": "step_noise_walk",
+   "unit": "m",
+   "range": [
+    1.26,
+    1.54
+   ],
+   "enforced": false
+  },
+  {
+   "id": "step_noise_sprint",
+   "section": "Stealth balance",
+   "line": "Footsteps scale with speed",
+   "target": "gallop 3.0 m at 2.6 m/s on tile",
+   "station": "run_lane",
+   "measure": "step_noise_sprint",
+   "unit": "m",
+   "range": [
+    2.7,
+    3.3
+   ],
+   "enforced": false
+  },
+  {
+   "id": "noise_double_jump",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "double jump whoosh 0.4 m (no surface)",
+   "station": "jump_wall",
+   "measure": "noise_double_jump",
+   "unit": "m",
+   "range": [
+    0.36,
+    0.44
+   ],
+   "enforced": false
+  },
+  {
+   "id": "noise_other_moves",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "wall kick 1.0 m, launcher 2.0 m (2.8 on steel), slide 1.2 m per 0.25 s, cord creak 0.5 m, balance x0.5, climb 0.5 m per s",
+   "station": "single_wall",
+   "measure": null,
+   "unit": "m",
+   "note": "needs the moves",
+   "enforced": false
+  },
+  {
+   "id": "gaze_band",
+   "section": "Stealth balance",
+   "line": "Human gaze band",
+   "target": "a rat outside 60 below to 20 above horizontal at eye height is not seen",
+   "station": "look_up",
+   "measure": null,
+   "expect": true,
+   "note": "needs the gaze band",
+   "enforced": false
+  },
+  {
+   "id": "guards_look_up",
+   "section": "Stealth balance",
+   "line": "Guards look up",
+   "target": "a noise 1.0 m or more above his feet opens his band to 30 below and 70 above for 4 s, head pitches up 20 degrees",
+   "station": "look_up",
+   "measure": null,
+   "expect": true,
+   "note": "needs the look up rule",
+   "enforced": false
+  },
+  {
+   "id": "look_up_check",
+   "section": "Stealth balance",
+   "line": "Look up check",
+   "target": "a rat on the 2.1 m shelf 1.0 m from the cook keeps his meter at 0 for 5 s; a full jump landing on the shelf makes him look up within 0.6 s",
+   "station": "look_up",
+   "measure": null,
+   "expect": true,
+   "note": "needs the look up rule and a cook at the station",
+   "enforced": false
+  }
+ ]
+}

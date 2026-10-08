@@ -10,8 +10,11 @@ export interface AutopilotDebug {
   input(action: string, value: boolean | number | null | [number, number]): void;
   state(): NezumiDebugState;
   events(): Array<{ t: number; type: string; data?: unknown }>;
-  /** Read only: `anchorPos {name}`, `cameraYaw` and `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone). */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState', args?: unknown): unknown;
+  /**
+   * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
+   * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
+   */
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;

@@ -126,6 +126,8 @@ async function runScenario(browser, base, sc, solo) {
       if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
     }
     if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
+    // Measuring scripts (move_feel) report numbers: `metrics` (id -> measured value, range, ok), `pending` (rows not measurable yet).
+    if (ctx.scriptResult && ctx.scriptResult.metrics) { res.metrics = ctx.scriptResult.metrics; res.pending = ctx.scriptResult.pending || []; if (ctx.scriptResult.summary) res.summary = ctx.scriptResult.summary; }
     if (measuresPerf(sc)) {
       const power = powerInfo();
       const r = await runStep(ctx, { perf: 5000 });

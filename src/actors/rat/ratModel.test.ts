@@ -25,7 +25,7 @@ describe('RatModel', () => {
       expect(g.groups.length).toBe(2);
       m.dispose();
     }
-  });
+  }, 30_000); // builds the smooth mesh of every variant; about 1 s alone, over 5 s under a parallel verify load
 
   it('is smooth shaded: shared vertices and neighbouring normals that barely turn (no facets)', () => {
     for (const id of RAT_VARIANT_IDS) {

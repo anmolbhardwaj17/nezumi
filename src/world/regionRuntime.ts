@@ -1,4 +1,5 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
+import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import type { CameraShot } from '../actors/player/cameraRig';
@@ -98,12 +99,26 @@ export class RegionRuntime {
     this.game.bus.on('dialogue:end', () => {
       this.storyLineUp = false;
     });
+    // Movement metrics probe (debug, read only): noise and mode changes of the player while a recording runs.
+    this.game.bus.on('noise:emit', (e) => {
+      if (this.moveRec.recording && e.source === 'player') this.moveRec.noise({ t: this.game.loop.simTime, kind: e.kind, radius: e.radius, surface: e.surface ?? null, pos: [e.pos[0], e.pos[1], e.pos[2]] });
+    });
+    this.game.bus.on('player:mode', (e) => {
+      if (this.moveRec.recording) this.moveRec.mode({ t: this.game.loop.simTime, from: e.from, to: e.to, reason: e.reason });
+    });
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
       if (!e.visible) this.storyLineUp = false;
       this.player?.rig.setSubtitleFraming(e.visible);
     });
   }
+
+  /** Movement metrics probe (`region('moveMetrics')`, read only) and the support height it reports. */
+  private readonly moveRec = new MoveRecorder();
+  private moveSupport = 0;
+  private movePrevFeet: Vec3Tuple | null = null;
+  /** Debug sim hold (`region('simHold')`): pause the loop at the end of the first step at or after this sim time. */
+  private holdAt: number | null = null;
 
   private subtitleUp = false;
   /** A story dialogue line (not a guard bark) is on screen. */
@@ -309,7 +324,49 @@ export class RegionRuntime {
       this.player?.postStep(dt);
       if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
       this.checkCheckpoints(built);
+      this.sampleMove(dt);
+      if (this.holdAt !== null && this.game.loop.simTime >= this.holdAt - 1e-6) {
+        this.holdAt = null;
+        this.game.setPaused(true);
+      }
     });
+  }
+
+  /** One movement probe sample after the physics step (only while a recording runs). */
+  private sampleMove(dt: number): void {
+    const p = this.player;
+    if (!p) return;
+    const snap = p.snapshot();
+    const f = snap.pos;
+    if (snap.grounded) this.moveSupport = f[1];
+    const prev = this.movePrevFeet ?? f;
+    this.movePrevFeet = [f[0], f[1], f[2]];
+    if (!this.moveRec.recording) return;
+    const cam = this.world?.camera;
+    const pv = p.rig.pivotPoint;
+    const mv = this.input.axis('move');
+    const scr = this.ratScreen();
+    const vel: Vec3Tuple = [(f[0] - prev[0]) / dt, (f[1] - prev[1]) / dt, (f[2] - prev[2]) / dt];
+    const sample: MoveSample = {
+      t: this.game.loop.simTime,
+      feet: [f[0], f[1], f[2]],
+      vel,
+      speed: Math.hypot(vel[0], vel[2]),
+      mode: snap.mode,
+      grounded: snap.grounded,
+      support: this.moveSupport,
+      pivot: [pv.x, pv.y, pv.z],
+      cam: cam ? [cam.position.x, cam.position.y, cam.position.z] : [0, 0, 0],
+      fov: cam?.fov ?? 0,
+      arm: p.rig.last.length,
+      move: Math.min(1, Math.hypot(mv.x, mv.y)),
+      jump: this.input.down('jump'),
+      sneak: snap.sneaking,
+      sprint: snap.sprinting,
+      stamina: snap.stamina,
+      screenY: scr && scr.visible && scr.h > 0 ? (scr.y0 + scr.y1) / 2 / scr.h : null,
+    };
+    this.moveRec.push(sample);
   }
 
   /** The rat as the guards' eyes see it: speed class, size and whether it sits in a hide spot. */
@@ -677,6 +734,29 @@ export class RegionRuntime {
     }
     if (cmd === 'regionDefs') return Object.values(REGION_DEFS).map((d) => ({ id: d.id, exists: this.manager.has(d.id), anchors: d.anchors }));
     if (cmd === 'anchors') return Object.keys(this.built?.anchors ?? {});
+    // Read only movement probe (TECH.md "How it is measured"): `{start: true}` records every fixed step, `{stop: true}` returns the
+    // samples and the summary (`{stop: true, samples: false}` only the summary), no args reports the state. Whitelisted for the autopilot.
+    if (cmd === 'moveMetrics') {
+      const t = this.game.loop.simTime;
+      if (a['start'] === true) {
+        this.moveRec.start(t);
+        return { recording: true, t };
+      }
+      if (a['stop'] === true) {
+        const r = this.moveRec.stop();
+        return a['samples'] === false ? { t0: r.t0, t, summary: r.summary, noises: r.noises, modes: r.modes } : { ...r, t };
+      }
+      return { recording: this.moveRec.recording, count: this.moveRec.count, t };
+    }
+    // Debug timing aid for measurement scripts and frame sequences (never whitelisted for the autopilot): `{at: simSeconds}` pauses
+    // the loop at the end of the first fixed step at or after that time, `{release: true}` resumes (an armed hold stays armed, so
+    // `{at}` then `{release}` runs on to the next hold), `{cancel: true}` disarms, no args reports.
+    if (cmd === 'simHold') {
+      if (a['cancel'] === true) this.holdAt = null;
+      if (typeof a['at'] === 'number') this.holdAt = a['at'];
+      if (a['release'] === true) this.game.setPaused(false);
+      return { t: this.game.loop.simTime, paused: this.game.loop.paused, holdAt: this.holdAt };
+    }
     // Read only, for the autopilot: an anchor position of the current region, and the camera yaw that move input is relative to.
     if (cmd === 'anchorPos') return this.anchorPos(String(a['name'] ?? ''));
     if (cmd === 'cameraYaw') return this.player?.rig.yaw ?? null;

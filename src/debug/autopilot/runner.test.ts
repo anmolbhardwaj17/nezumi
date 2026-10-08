@@ -171,5 +171,8 @@ describe('makeSafeDebug', () => {
     expect(() => safe.region('cameraPlace' as 'cameraYaw')).toThrow(/may not call/);
     expect(() => safe.mission('complete' as 'state')).toThrow(/may not call/);
     expect(safe.region('cameraYaw')).toBe(1);
+    // The movement probe is read only and allowed; the sim hold that pauses the loop is not.
+    expect(safe.region('moveMetrics', { start: true })).toBe(1);
+    expect(() => safe.region('simHold' as 'cameraYaw', { at: 1 })).toThrow(/may not call/);
   });
 });

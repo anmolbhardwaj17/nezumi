@@ -3078,6 +3078,131 @@
     }
    ],
    "_note": "P2-015 SHOT script (cameraPlace): M02 from its second checkpoint (the hide beat is active). The pot lid hits the tile about a second in (shot m02_lid_land: lid, range, the cook walking over); the cook is tipped off to search (patrol>search:tipped)."
+  },
+  {
+   "name": "move_feel",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/move_feel.js",
+     "data": "harness/verify/move_targets.json",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
+  },
+  {
+   "name": "move_seq_baseline_jump",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "sequence": "baseline_jump",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 70,
+     "start": 35,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-049 frame sequence of today's held jump at the jump wall: 6 frames from the side pose and 6 from the three quarter pose at timeScale 0.25 (seq_baseline_jump_<pose>_<n>.png), every 70 ms of sim from 35 ms after the press."
+  },
+  {
+   "name": "move_course_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/move_course_shots.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-049 rat height stills of move_course stations with the rat on the station (cameraPlace, follow camera): run lane, jump wall, step boxes, drop tower, landing pads, towel, wire, ledges, plus the overview pose."
   }
  ]
 }

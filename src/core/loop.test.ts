@@ -79,6 +79,20 @@ describe('FixedStepLoop', () => {
     expect(dts.length).toBe(1);
   });
 
+  it('a step that pauses the loop is the last step of the frame (the debug sim hold)', () => {
+    let n = 0;
+    const loop: FixedStepLoop = new FixedStepLoop(() => {
+      n++;
+      if (n === 2) loop.setPaused(true);
+    });
+    loop.advance(0.1); // six steps worth
+    expect(n).toBe(2);
+    expect(loop.stepCount).toBe(2);
+    loop.setPaused(false);
+    loop.advance(S);
+    expect(n).toBeGreaterThan(2);
+  });
+
   it('ignores zero, negative and NaN frame times', () => {
     const { loop, dts } = make();
     loop.advance(0);

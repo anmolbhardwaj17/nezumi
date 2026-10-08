@@ -178,6 +178,12 @@ export async function runStep(ctx, step) {
         await page.exposeFunction('__shot', async (name) => { await runStep(ctx, { shot: String(name) }); return true; });
         ctx.shotExposed = true;
       }
+      // `data`: a JSON file the script reads as window.__scriptData (move_feel reads harness/verify/move_targets.json this way,
+      // so a changed target range needs no rebuild).
+      if (step.data) {
+        const data = JSON.parse(fs.readFileSync(path.resolve(ROOT, step.data), 'utf8'));
+        await page.evaluate((d) => { window.__scriptData = d; }, data);
+      }
       const src = fs.readFileSync(path.resolve(ROOT, step.script), 'utf8');
       const limit = step.timeout || 180000;
       let handle;
@@ -190,6 +196,7 @@ export async function runStep(ctx, step) {
       return { ok: true, value: v };
     } catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
   }
+  if (step.sequence) return runSequence(ctx, step);
   if (step.viewport) { await page.setViewportSize({ width: step.viewport[0], height: step.viewport[1] }); await page.waitForTimeout(step.wait || 400); return { ok: true }; }
   if (step.reload) {
     // Reloads the page (localStorage survives) and waits for the game to be ready again. Page-side state is lost.
@@ -233,4 +240,68 @@ export async function runStep(ctx, step) {
     return { ok: true, file };
   }
   return { ok: false, error: `unknown step ${JSON.stringify(step)}` };
+}
+
+// Frame sequence (TECH.md "How it is measured"): `{sequence: '<move>', station, frames: 6, every: <sim ms>, start?: <sim ms>,
+// poses: ['side', 'three_quarter'], actions: [{at: <sim ms>, input, value}], timeScale?: 0.25}` puts the rat on the station
+// anchor `s_<station>`, sets the fixed pose `<station>_<pose>`, plays the actions at timeScale 0.25 and shoots
+// `seq_<move>_<pose>_<n>.png` (n = 1..frames) at sim times start, start + every, ... after the first action. The debug sim
+// hold (`region('simHold')`) pauses the loop on the exact step of every action and frame, so the frames do not depend on
+// the frame rate of a busy page. Inputs used by the actions are released at the end of each pose.
+async function runSequence(ctx, step) {
+  const { page } = ctx;
+  const move = String(step.sequence).replace(/[^a-zA-Z0-9_]/g, '_');
+  const station = String(step.station || '');
+  const frames = Math.max(1, Number(step.frames ?? 6) | 0);
+  const every = Number(step.every ?? 80);
+  const first = Number(step.start ?? every);
+  const poses = step.poses || ['side', 'three_quarter'];
+  const actions = step.actions || [];
+  const scale = Number(step.timeScale ?? 0.25);
+  const call = (fn, arg) => page.evaluate(fn, arg);
+  const hold = () => call(() => window.__nezumi.debug.region('simHold'));
+  const holdAt = async (t) => {
+    const h = await hold();
+    if (h.paused && t <= h.t + 1e-6) return;
+    await call((at) => { const d = window.__nezumi.debug; d.region('simHold', { at }); d.region('simHold', { release: true }); }, t);
+    await page.waitForFunction((at) => { const h2 = window.__nezumi.debug.region('simHold'); return h2.paused && h2.t >= at - 1e-6; }, t, { timeout: 20000, polling: 16 });
+  };
+  const release = () => call(() => window.__nezumi.debug.region('simHold', { cancel: true, release: true }));
+  const resetInputs = () => call((names) => { const d = window.__nezumi.debug; for (const n of names) d.input(n, n === 'move' || n === 'look' ? [0, 0] : false); }, [...new Set(actions.map((a) => a.input))]);
+  try {
+    for (const pose of poses) {
+      await resetInputs();
+      await release();
+      const placed = await call((a) => window.__nezumi.debug.respawn(a), `s_${station}`);
+      if (!placed) return { ok: false, error: `sequence ${move}: no anchor s_${station}` };
+      try { await call((p) => window.__nezumi.debug.setCamera(p), `${station}_${pose}`); }
+      catch (e) { return { ok: false, error: `sequence ${move}: ${String(e.message || e).split('\n')[0]}` }; }
+      // Let the rat settle (half a second of sim) and the frame render, then play the move slowed down.
+      const t = (await hold()).t;
+      await holdAt(t + 0.5);
+      await call((n) => window.__nezumi.debug.timeScale(n), scale);
+      const t0 = (await hold()).t;
+      const events = [
+        ...actions.map((a) => ({ t: t0 + Number(a.at || 0) / 1000, order: 0, a })),
+        ...Array.from({ length: frames }, (_, i) => ({ t: t0 + (first + i * every) / 1000, order: 1, n: i + 1 })),
+      ].sort((x, y) => x.t - y.t || x.order - y.order);
+      for (const e of events) {
+        await holdAt(e.t);
+        if (e.a) await call(([n, v]) => window.__nezumi.debug.input(n, v), [e.a.input, e.a.value]);
+        else {
+          await page.waitForTimeout(60); // two rendered frames of the held state
+          const r = await runStep(ctx, { shot: `seq_${move}_${pose}_${e.n}` });
+          if (!r.ok) return r;
+        }
+      }
+      await resetInputs();
+      await release();
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: `sequence ${move}: ${String(e.message || e).split('\n')[0]}` };
+  } finally {
+    await release().catch(() => {});
+    await call(() => window.__nezumi.debug.timeScale(1)).catch(() => {});
+  }
 }

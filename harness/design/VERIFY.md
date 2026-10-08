@@ -23,7 +23,7 @@ Run `node harness/bin/shoot.mjs` with no arguments for the option list. Order of
 
 ### Scenario options
 
-Steps also include `{viewport: [w, h]}` (resize, for phone width checks) and `{reload: true}` (reload the page, localStorage survives, waits for ready; use it for persistence checks, page-side state is lost). Each entry in `harness/verify/scenarios.json` has `name`, `steps`, and optional `perf` (measure fps in `--all`), `allOnly` (skip in `--quick`) and `quality` (`low`, `medium` or `high`, passed as the `quality` URL param; default is the game default, medium). Perf budgets are judged on medium only, so do not set `quality` on a `perf` scenario.
+Steps also include `{viewport: [w, h]}` (resize, for phone width checks) and `{reload: true}` (reload the page, localStorage survives, waits for ready; use it for persistence checks, page-side state is lost). `{script, data: <json path>}` hands the script a JSON file as `window.__scriptData` (move_feel reads `harness/verify/move_targets.json`). `{sequence: '<move>', station, frames, every, start, poses, actions}` shoots a frame sequence on `move_course` (`seq_<move>_<pose>_<n>.png`, see docs/ARCHITECTURE.md P2-049). Each entry in `harness/verify/scenarios.json` has `name`, `steps`, and optional `perf` (measure fps in `--all`), `allOnly` (skip in `--quick`) and `quality` (`low`, `medium` or `high`, passed as the `quality` URL param; default is the game default, medium). Perf budgets are judged on medium only, so do not set `quality` on a `perf` scenario.
 
 ### Speed (P2-044)
 
