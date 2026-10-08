@@ -670,7 +670,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-06T17:11:49.317Z"
+      "ingestedAt": "2026-10-08T20:10:53.060Z"
     },
     "keyart_chapter1": {
       "path": "assets/keyart/keyart_chapter1.webp",
@@ -678,7 +678,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-06T17:11:54.050Z"
+      "ingestedAt": "2026-10-08T20:10:58.321Z"
     },
     "keyart_chapter2": {
       "path": "assets/keyart/keyart_chapter2.webp",
@@ -686,7 +686,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-06T17:12:58.659Z"
+      "ingestedAt": "2026-10-08T20:11:04.891Z"
     },
     "keyart_chapter3": {
       "path": "assets/keyart/keyart_chapter3.webp",
@@ -694,7 +694,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-06T17:13:02.667Z"
+      "ingestedAt": "2026-10-08T20:11:17.337Z"
     },
     "keyart_chapter4": {
       "path": "assets/keyart/keyart_chapter4.webp",
@@ -702,7 +702,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-06T17:13:06.974Z"
+      "ingestedAt": "2026-10-08T20:11:21.795Z"
     },
     "keyart_chapter5": {
       "path": "assets/keyart/keyart_chapter5.webp",
@@ -710,7 +710,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-06T17:13:09.907Z"
+      "ingestedAt": "2026-10-08T20:11:26.460Z"
     },
     "backdrop_city_night": {
       "path": "assets/backdrops/backdrop_city_night.webp",
@@ -1302,7 +1302,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T13:55:51.393Z"
+      "ingestedAt": "2026-10-08T20:18:27.043Z"
     },
     "keyart_m20_gonzo_rises": {
       "path": "assets/keyart/keyart_m20_gonzo_rises.webp",
@@ -1310,7 +1310,7 @@
       "h": 1024,
       "normal": null,
       "kind": "keyart",
-      "ingestedAt": "2026-10-08T13:55:55.625Z"
+      "ingestedAt": "2026-10-08T20:18:33.011Z"
     }
   },
   "audio": {},

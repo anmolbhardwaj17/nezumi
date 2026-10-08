@@ -2922,11 +2922,12 @@
         "note": "Your chosen style B (painted cover art). Use this exact prompt; this image sets the style for the other nine key art cards. Your old image stays until the new one arrives."
       },
       "review": {
-        "at": "2026-10-08T19:33:54.196Z",
-        "verdict": "redo",
-        "note": "Your chosen style B (painted cover art). Use this exact prompt; this image sets the style for the other nine key art cards. Your old image stays until the new one arrives.",
-        "ingestedAt": "2026-10-06T17:11:49.317Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.579Z",
+        "verdict": "ok",
+        "note": "Strong cover: all of Haru's marks read, Shiro on the roof, signs blank, left third dark and calm.",
+        "ingestedAt": "2026-10-08T20:10:53.060Z",
+        "fit": "ok",
+        "fitNote": "Title screen shot: the logo and menu panel sit on the dark left side, the rat and cat stay visible on the right, text fully readable."
       },
       "promptAt": "2026-10-08T19:33:54.196Z"
     },
@@ -2957,11 +2958,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:34:42.068Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-06T17:11:54.050Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.629Z",
+        "verdict": "ok",
+        "note": "Good. The warm kitchen light spreads wider than one accent, but it is the right mood. Left edge has dim shelves, still calm enough.",
+        "ingestedAt": "2026-10-08T20:10:58.321Z",
+        "fit": "pending",
+        "fitNote": "Art bench chapter card readable over the dark floor. Recheck in the real chapter card and loading screen once built."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.067Z",
@@ -2996,11 +2998,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:34:42.140Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-06T17:12:58.659Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.674Z",
+        "verdict": "ok",
+        "note": "Good: train above, lantern stall, Haru on the crate with all his marks, left side is dark sky and distant city.",
+        "ingestedAt": "2026-10-08T20:11:04.891Z",
+        "fit": "pending",
+        "fitNote": "Art bench chapter card readable. Recheck in the real chapter card and loading screen once built."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.139Z",
@@ -3035,11 +3038,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:34:42.226Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-06T17:13:02.667Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.715Z",
+        "verdict": "ok",
+        "note": "Good. A little smoother and brighter than the rest (dawn), with sunset and lantern as two warm spots, but it sits in the set. Shiro is correct: white, bobbed tail, red collar.",
+        "ingestedAt": "2026-10-08T20:11:17.337Z",
+        "fit": "pending",
+        "fitNote": "Art bench chapter card readable over the dark fog on the left. Recheck in the real chapter card once built."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.225Z",
@@ -3074,11 +3078,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:34:42.303Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-06T17:13:06.974Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.761Z",
+        "verdict": "ok",
+        "note": "Good: Gonzo reads huge with gold tooth and pull-tab chain, one flame accent, tunnel on the left is calm.",
+        "ingestedAt": "2026-10-08T20:11:21.795Z",
+        "fit": "pending",
+        "fitNote": "Art bench chapter card readable. Recheck in the real chapter card once built."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.302Z",
@@ -3113,11 +3118,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:34:42.367Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-06T17:13:09.907Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.807Z",
+        "verdict": "ok",
+        "note": "Good: Haru and Shiro face off, blank red sign is the one accent, the thread trails from Haru, left side is calm skyline.",
+        "ingestedAt": "2026-10-08T20:11:26.460Z",
+        "fit": "pending",
+        "fitNote": "Art bench chapter card readable. Recheck in the real chapter card once built."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.366Z",
@@ -5755,11 +5761,12 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.778Z",
       "review": {
-        "at": "2026-10-08T19:34:42.423Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-08T13:55:51.393Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.850Z",
+        "verdict": "ok",
+        "note": "Good. The humans wear dark robes instead of trousers, which is fine. The left side has lanterns and stalls, acceptable for a cutscene still.",
+        "ingestedAt": "2026-10-08T20:18:27.043Z",
+        "fit": "pending",
+        "fitNote": "Art bench card readable. Recheck in the M19 cutscene once it shows stills; any caption should sit at the bottom left over the dark ground."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.422Z",
@@ -5794,11 +5801,12 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.823Z",
       "review": {
-        "at": "2026-10-08T19:34:42.492Z",
-        "verdict": "redo",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
-        "ingestedAt": "2026-10-08T13:55:55.625Z",
-        "removed": false
+        "at": "2026-10-08T21:01:01.892Z",
+        "verdict": "ok",
+        "note": "Great menace: gold tooth sneer, pull-tab chain, rats on the pipes, Haru on the left ledge as asked.",
+        "ingestedAt": "2026-10-08T20:18:33.011Z",
+        "fit": "pending",
+        "fitNote": "Art bench card readable, but Haru sits bottom left near caption text. Recheck in the M20 cutscene: keep any caption clear of the rat or put it at the bottom right."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.490Z",
