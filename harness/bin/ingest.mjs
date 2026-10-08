@@ -6,7 +6,7 @@
 //   audio:  loudness-normalise and convert to MP3 with ffmpeg when available, else copy.
 //   models: rigged character .glb (kind model): validated (glTF parses, skinned mesh, humanoid skeleton), reduced to the triangle
 //           budget when over it, copied to public/assets/models/<id>.glb. A bad file is rejected with a plain message on the card.
-// Usage: node harness/bin/ingest.mjs [--id <id>] [--reprocess]
+// Usage: node harness/bin/ingest.mjs [--id <id>] [--reprocess] [--normal-strength <0.3..3>]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -58,7 +58,13 @@ function makeSeamless(buf, w, h) {
   return pass(pass(out, 'x'), 'y');
 }
 
-function normalMap(buf, w, h, wrap, strength = 2.5) {
+// Normal maps are baked from the albedo's luminance with a Sobel kernel. The strength was 2.5 until P2-072 (2026-10-08): every
+// grain and stain became a deep bump and the den floor read as wet blobs from rat height. New textures bake at 1.2; a request
+// may set target.normalStrength (0.3 to 3) for a surface that needs more or less relief, or pass --normal-strength <n> for one
+// run. The game scales the baked map again per texture with materials.json normalScale (TECH.md, Assets).
+const NORMAL_STRENGTH_DEFAULT = 1.2;
+
+function normalMap(buf, w, h, wrap, strength = NORMAL_STRENGTH_DEFAULT) {
   const hgt = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) hgt[i] = (0.299 * buf[i * 4] + 0.587 * buf[i * 4 + 1] + 0.114 * buf[i * 4 + 2]) / 255;
   const at = (x, y) => {
@@ -75,6 +81,12 @@ function normalMap(buf, w, h, wrap, strength = 2.5) {
     out[i] = Math.round((nx * 0.5 + 0.5) * 255); out[i + 1] = Math.round((ny * 0.5 + 0.5) * 255); out[i + 2] = Math.round((nz * 0.5 + 0.5) * 255); out[i + 3] = 255;
   }
   return out;
+}
+
+/** Bake strength for a request: --normal-strength, else target.normalStrength, else the default; clamped to 0.3..3. */
+function normalStrengthFor(target) {
+  const raw = args['normal-strength'] !== undefined ? Number(args['normal-strength']) : target?.normalStrength !== undefined ? Number(target.normalStrength) : NORMAL_STRENGTH_DEFAULT;
+  return Number.isFinite(raw) ? Math.min(3, Math.max(0.3, raw)) : NORMAL_STRENGTH_DEFAULT;
 }
 
 // If an image that needs transparency came back fully opaque, flood-fill the flat background from the edges.
@@ -127,8 +139,9 @@ async function ingestImage(file, id, req, sharp) {
   let normalRel = null;
   if (t.normalMap) {
     normalRel = t.out.replace(/\.webp$/, '_n.webp');
-    await sharp(normalMap(px, t.w, t.h, t.tileable), { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 90 }).toFile(path.join(PATHS.publicAssets, normalRel));
-    note += ' normal';
+    const strength = normalStrengthFor(t);
+    await sharp(normalMap(px, t.w, t.h, t.tileable, strength), { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 90 }).toFile(path.join(PATHS.publicAssets, normalRel));
+    note += ` normal ${strength}`;
   }
   return { entry: { path: `assets/${t.out}`, w: t.w, h: t.h, normal: normalRel ? `assets/${normalRel}` : null, kind: req.kind, ingestedAt: nowISO() }, note };
 }

@@ -82,8 +82,8 @@ describe('kitchen layout (pure data)', () => {
     expect(SACK_CLIMB.height).toBe(0.5);
   });
 
-  it('the fridge slot is a squeeze gap of 6 cm and the rat at the under_fridge anchor can enter it moving east', () => {
-    expect(FRIDGE_GAP.height).toBeCloseTo(0.06, 6);
+  it('the fridge slot is a squeeze gap of 9 cm (P2-071: fits the crawl pose) and the rat at the under_fridge anchor can enter it moving east', () => {
+    expect(FRIDGE_GAP.height).toBeCloseTo(0.09, 6);
     const a = KITCHEN_ANCHORS['under_fridge'];
     expect(a).toBeDefined();
     const feet: Vec3Tuple = [FRIDGE_GAP.a[0], 0, FRIDGE_CZ];

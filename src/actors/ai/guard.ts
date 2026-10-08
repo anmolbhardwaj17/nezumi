@@ -274,7 +274,11 @@ export class Guard {
     // ---- Attack: stomp or grab when the rat is in reach. A wall, a crate or a partition between his shoes and the rat (a ray at the
     // height of a foot) means he cannot reach it: a rat in a squeeze slot is safe, whatever he sees over the top.
     const near = !!pv && hypot2(this.pos, pv.pos) < 1.2;
-    const walled = near && !!pv && env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]);
+    // A ceiling within 25 cm over the rat (a squeeze slot lintel, under a fridge) also keeps a shoe off it: no room to stomp.
+    const walled =
+      near &&
+      !!pv &&
+      (env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]) || env.occluded([pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]], [pv.pos[0], pv.pos[1] + 0.25, pv.pos[2]]));
     const visible = !!pv && !pv.hidden && !walled && (this.meter.unseenFor < 0.5 || hypot2(this.pos, pv.pos) <= COMBAT.pointBlank);
     const events = this.attack.tick(
       dt,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T16:05:39.044Z",
+  "updated": "2026-10-08T16:30:40.545Z",
   "phases": [
     {
       "id": "P0",
@@ -3025,12 +3025,13 @@
       "priority": 1,
       "kind": "mentor",
       "status": "doing",
-      "attempts": 1,
+      "attempts": 2,
       "notes": [
-        "Anmol's screenshot: harness/reports/anmol_tight_space_drawers.png (M01 objective 'walk to the chopstick ladder', den, under the drawers). Seen: camera almost on the rat with a wide lens, so the tail base fills the lower right and the body reads as a flat blob; the rat is squashed vertically (the one-axis scale). Reproduce this exact spot and use it as the before shot."
+        "Anmol's screenshot: harness/reports/anmol_tight_space_drawers.png (M01 objective 'walk to the chopstick ladder', den, under the drawers). Seen: camera almost on the rat with a wide lens, so the tail base fills the lower right and the body reads as a flat blob; the rat is squashed vertically (the one-axis scale). Reproduce this exact spot and use it as the before shot.",
+        "attempt 1 failed: Verifier: everything met except m02_beat4_hide.png and m02_beat4_hide_end.png: a bright flat yellow-orange bar floats across the rat in the fridge pocket, likely the emissive glow strips in ramen_kitchen/props.ts:310-311 now next to the camera at the 0.3 m minimum arm. Minor: under-table ceiling pure black in tight_floor_gap_inside/leaving; den slightly dim (WARN)."
       ],
       "created": "2026-10-08T15:17:49.370Z",
-      "started": "2026-10-08T15:32:17.674Z"
+      "started": "2026-10-08T16:30:40.545Z"
     },
     {
       "id": "P2-072",

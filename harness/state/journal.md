@@ -266,3 +266,12 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 20:58 added 1 tasks: P2-076
 - 2026-10-08 20:58 [P2-067] deps now: P2-015, P2-059, P2-065, P2-076
 - 2026-10-08 20:58 mentor message mmuzoy188 handled: Added as P2-076 at priority 1: a reusable connector kit and the den to kitchen pipe first, 10 to 20 s, loads the kitchen while you climb, shorter on repeat. Every future link between areas will use it.
+- 2026-10-08 20:59 [P2-070] done: New ai:attack bus event; stealth_lab_alert, dark_stomp and m02_caught assert wind-up and contact from events; HUD shots hold the sim with simHold. Guard timing unchanged (0.58 to 0.7 s). Verifier: 9 pooled runs plus builder 10 of 10 all OK, quick OK.
+- 2026-10-08 20:59 [P2-051] done: Anatomy skeleton generated from RatParams (40 to 41 bones, 5 or 6 spine, 12 tail), SDF mesh skinned with 4 weights, stretch-relax; tail is one smooth tapered tube with shader rings (tip 0.117 of base) on a 13 point verlet chain; adapter keeps gait, pups, cosmetics, art bench working. Verifier: every variant tail Read, tail sequences, before/after pairs, 31k to 57k tris and 3 calls per rat, perf p95 unchanged vs old build, M01 and M02 OK, 823 tests.
+- 2026-10-08 20:59 [P7-008] added: Prebuild or lazy-build rat looks to cut the first region load
+- 2026-10-08 21:02 [P2-071] start (attempt 1): Tight spaces: camera distance, occluder fade, tunnel framing, lens, no rat flattening
+- 2026-10-08 21:02 [P2-072] start (attempt 1): Den floor texture scale, normal strength and palette; lower ingest normal default
+- 2026-10-08 21:35 added 1 tasks: P2-077
+- 2026-10-08 21:35 mentor message mmuzqa4oo handled: Planned as P2-077 at priority 3: the six idles exactly as listed, with the input-cancel, no-noise and no-repeat rules, tiny sounds and NPC rats, after the pose keyframes, rear up and face rig.
+- 2026-10-08 22:00 [P2-071] failed attempt 1: Verifier: everything met except m02_beat4_hide.png and m02_beat4_hide_end.png: a bright flat yellow-orange bar floats across the rat in the fridge pocket, likely the emissive glow strips in ramen_kitchen/props.ts:310-311 now next to the camera at the 0.3 m minimum arm. Minor: under-table ceiling pure black in tight_floor_gap_inside/leaving; den slightly dim (WARN).
+- 2026-10-08 22:00 [P2-071] start (attempt 2): Tight spaces: camera distance, occluder fade, tunnel framing, lens, no rat flattening

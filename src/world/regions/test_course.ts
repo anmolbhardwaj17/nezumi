@@ -20,7 +20,7 @@ import type { Practical } from '../../render/materials';
  *   5.0  a 60 cm shelf: climb the burlap strip, mantle over the top, walk off the far end (fall noise)
  *   6.3  a plank gate held by a rope: gnaw the rope (noise pulses) and the gate drops
  *   6.6  a matchbox (bulky): carry it to the squeeze wall and be refused, drop it
- *   7.0  a door with a 4.5 cm gap: squeeze through
+ *   7.0  a door with a 9 cm gap: squeeze through
  *   7.7  a message capsule: pick it up (carry, interact), take it to the delivery spot at 8.8
  *   9.6  a lever: interact, the finish gate opens
  *  10.6  the finish zone
@@ -38,7 +38,7 @@ export const COURSE = {
   crate: { z: [3.5, 4.2] as [number, number], h: 0.22 },
   shelf: { z: [5.0, 5.6] as [number, number], h: 0.6 },
   gate: { z: [6.3, 6.35] as [number, number], h: 0.3 },
-  door: { z: [7.0, 7.2] as [number, number], h: 1.0, gapHalf: 0.06, gapH: 0.065 },
+  door: { z: [7.0, 7.2] as [number, number], h: 1.0, gapHalf: 0.06, gapH: 0.09 },
   finish: { z: [10.4, 10.46] as [number, number], h: 0.5 },
 } as const;
 

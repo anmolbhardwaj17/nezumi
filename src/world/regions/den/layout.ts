@@ -53,10 +53,16 @@ export const CHEST = {
   cz: 1.35,
   thickness: 0.3,
   length: 1.3,
-  height: 0.45,
-  /** The open drawer slot: centre z, opening height and width. */
+  /** Drawer stack (a 9.4 cm bottom row, five 7 cm rows) plus the 3 cm top plank. */
+  height: 0.474,
+  /**
+   * The open drawer slot: centre z, opening height and width. 9 cm (P2-071): the crawling rat is a pose, not a squash, and
+   * is 8.4 cm at the haunch, while the 9.2 cm walking capsule still stops at the mouth.
+   */
   gapZ: 1.285,
-  gapH: 0.07,
+  gapH: 0.09,
+  /** Height of the bottom drawer row (the row with the slot). */
+  row0: 0.094,
   gapW: 0.12,
 } as const;
 

@@ -49,8 +49,14 @@ const FILE = raw as unknown as MaterialsFile;
 export const TEXTURE_MATERIALS = FILE.textures as Record<TextureId, TextureMaterial>;
 export const DECAL_MATERIALS = FILE.decals as Record<string, DecalMaterial>;
 
+/**
+ * Normal map strength for a texture with no `normalScale` of its own (P2-072: was 0.6; the ingested maps are baked from the
+ * albedo and are grainy, so a strong scale turns every stain into a bump).
+ */
+export const DEFAULT_NORMAL_SCALE = 0.25;
+
 /** Fallback for a texture id with no entry (the materials test makes that a failure, so it only guards a half added id). */
-const DEFAULT_MATERIAL: TextureMaterial = { tile: 1, roughness: 0.85, metalness: 0, wet: null, normalScale: 0.6, note: 'no entry in materials.json' };
+const DEFAULT_MATERIAL: TextureMaterial = { tile: 1, roughness: 0.85, metalness: 0, wet: null, normalScale: DEFAULT_NORMAL_SCALE, note: 'no entry in materials.json' };
 
 export const materialFor = (id: TextureId): TextureMaterial => TEXTURE_MATERIALS[id] ?? DEFAULT_MATERIAL;
 

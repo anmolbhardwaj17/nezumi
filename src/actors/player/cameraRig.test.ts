@@ -4,7 +4,7 @@ import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { TEST_ROOM, TEST_ROOM_FURNITURE } from '../../world/regions/test_room';
-import { CAMERA, CameraRig, armDirection, ratFade } from './cameraRig';
+import { CAMERA, CameraRig, armDirection, lensFor, ratFade } from './cameraRig';
 import { defaultSettings } from '../../core/settings';
 
 beforeAll(async () => {
@@ -186,10 +186,11 @@ describe('collision avoidance', () => {
           rig.snap(yaw, pitch);
           const s = rig.settle({ feet: feetAt(x, z) }, 30);
           expect(w.sphereTouchesWorld(s.position, 0.02), `${name} yaw ${yaw.toFixed(2)} pitch ${pitch}`).toBe(false);
-          // and the line from the rat to the camera is free
+          // and the line from the rat to the camera is free, unless the camera sits beyond a thin obstacle that is dithered (P2-071)
           const pivot = new THREE.Vector3(x, CAMERA.pivotHeight, z);
           const len = pivot.distanceTo(s.position);
-          if (len > 0.01) {
+          if (s.through) expect(s.length, `${name} through arm`).toBeGreaterThanOrEqual(CAMERA.minArm - 1e-3);
+          else if (len > 0.01) {
             const dir = s.position.clone().sub(pivot).normalize();
             expect(w.castSphere(pivot, dir, len, 0.005), `${name} line yaw ${yaw.toFixed(2)}`).toBeNull();
           }
@@ -314,5 +315,80 @@ describe('hide camera in a pocket with a low ceiling', () => {
     const w = makeWorld();
     const s = new CameraRig(w, 0).settle({ feet: feetAt(0, 0), hide: 1 });
     expect(s.length).toBeCloseTo(CAMERA.distance.hide, 2);
+  });
+});
+
+describe('tight spaces (P2-071, VERIFY.md rubric 13 and 14)', () => {
+  /** A square drain pipe along +z: 0.16 m inside, 5 mm walls, from z 0 to 1.2, on a floor. */
+  function pipeWorld(): PhysicsWorld {
+    const w = new PhysicsWorld();
+    const t = 0.005;
+    const h = 0.08;
+    w.addStatics([
+      boxFromBounds([-3, -0.3, -3], [3, 0, 3]),
+      boxFromBounds([-h - t, 0, 0], [-h, 2 * h, 1.2]),
+      boxFromBounds([h, 0, 0], [h + t, 2 * h, 1.2]),
+      boxFromBounds([-h - t, 2 * h, 0], [h + t, 2 * h + t, 1.2]),
+    ]);
+    w.step();
+    return w;
+  }
+
+  it('lens: 62 degrees on open floor, about 58 with a short arm, 68 at a sprint', () => {
+    expect(lensFor(0.7)).toBeCloseTo(62, 5);
+    expect(lensFor(CAMERA.distance.squeeze)).toBeGreaterThanOrEqual(57.9);
+    expect(lensFor(CAMERA.distance.squeeze)).toBeLessThan(59.5);
+    const w = makeWorld();
+    const walk = new CameraRig(w, 0).settle({ feet: feetAt(-1.5, 0) });
+    expect(walk.fov).toBeGreaterThanOrEqual(60);
+    expect(walk.fov).toBeLessThanOrEqual(65);
+    const sprint = new CameraRig(w, 0).settle({ feet: feetAt(-1.5, 0), sprint: true });
+    expect(sprint.fov).toBeLessThanOrEqual(68 + 1e-6);
+    expect(sprint.fov).toBeGreaterThan(walk.fov);
+  });
+
+  it('inside a pipe, looking along it: tunnel framing, the arm stays at least 0.3 m, nothing in the way', () => {
+    const w = pipeWorld();
+    const rig = new CameraRig(w, 0); // arm toward -z: out of the pipe mouth behind the rat
+    const s = rig.settle({ feet: { x: 0, y: 0, z: 0.5 } });
+    expect(s.tunnel).toBeGreaterThan(0.9);
+    expect(s.length).toBeGreaterThanOrEqual(CAMERA.minArm);
+    expect(s.through).toBe(false);
+    expect(w.sphereTouchesWorld(s.position, 0.02)).toBe(false);
+    // Slightly raised over the pivot, and the pivot is off to the view's right (behind the shoulder).
+    expect(s.position.y).toBeGreaterThan(rig.pivotPoint.y);
+    expect(rig.pivotPoint.x).toBeLessThan(-0.01);
+  });
+
+  it('inside a pipe, camera turned across it: stays out at the arm beyond the pipe wall and asks for the dither', () => {
+    const w = pipeWorld();
+    const rig = new CameraRig(w, Math.PI / 2); // arm toward -x, straight into the pipe wall 8 cm away
+    const s = rig.settle({ feet: { x: 0, y: 0, z: 0.6 } });
+    expect(s.length).toBeGreaterThanOrEqual(CAMERA.minArm - 1e-3);
+    expect(s.through).toBe(true);
+    expect(w.sphereTouchesWorld(s.position, 0.02)).toBe(false);
+    expect(ratFade(s.length)).toBe(1);
+  });
+
+  it('behind a thick room wall it still lifts instead of going outside the room', () => {
+    const w = makeWorld();
+    const s = new CameraRig(w, 0).settle({ feet: feetAt(-1.0, -1.55) });
+    expect(s.through).toBe(false);
+    expect(s.position.z).toBeGreaterThan(-1.6);
+  });
+
+  it('blends the tunnel framing in and out smoothly (no jump in one frame)', () => {
+    const w = pipeWorld();
+    const rig = new CameraRig(w, 0);
+    rig.settle({ feet: { x: 0, y: 0, z: -0.6 } });
+    let prev = rig.last.position.clone();
+    let maxStep = 0;
+    for (let i = 0; i <= 120; i++) {
+      const z = -0.6 + (i / 120) * 1.4; // walk into the pipe at 0.7 m/s
+      const s = rig.update(1 / 60, { feet: { x: 0, y: 0, z } });
+      maxStep = Math.max(maxStep, s.position.distanceTo(prev) - (1.4 / 120));
+      prev = s.position.clone();
+    }
+    expect(maxStep).toBeLessThan(0.03);
   });
 });

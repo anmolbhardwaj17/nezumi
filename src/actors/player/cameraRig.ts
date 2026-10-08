@@ -10,21 +10,42 @@ import { HIDE } from '../../systems/hide';
  * Collision: every frame the final (smoothed) arm is swept with a sphere from the pivot, so the camera can never end up
  * inside geometry whatever the smoothing did. Pull-in is instant, release is slow. In tight spaces the arm also lifts
  * (raises the camera) when that finds more room, and the lift eases in and out.
+ *
+ * Tight spaces (P2-071, VERIFY.md rubric 13 and 14): the camera never comes closer than `minArm` (0.3 m, about 1.5 body
+ * lengths). When no direction has that much room, the camera stays out at the full arm on the far side of the thing in the
+ * way, as long as that spot itself is free (`CameraProbe.sphereTouchesWorld`), and reports `through` so the renderer
+ * dithers whatever sits between it and the rat (src/render/occluderDither.ts). In tunnels, squeeze gaps and under low
+ * furniture the framing blends (tau `tunnel.tau`) to a slightly raised, behind the shoulder view. The lens is 62 degrees,
+ * 58 when the arm is short, 68 at a sprint.
  */
 export interface CameraProbe {
   /** Distance to the first world hit when sweeping a sphere from origin along unit `dir`, or null when clear for `maxDist`. */
   castSphere(origin: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, maxDist: number, radius: number): number | null;
+  /** True when a sphere at `pos` overlaps world geometry. Without it the rig never places the camera beyond an obstacle. */
+  sphereTouchesWorld?(pos: { x: number; y: number; z: number }, radius: number): boolean;
 }
 
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
   pivotHeight: 0.08,
-  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.3, hide: 0.5 },
+  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.36, hide: 0.5 },
+  /** The camera is never closer to the pivot than this unless no free spot exists at all (VERIFY.md rubric 13). */
+  minArm: 0.3,
+  /**
+   * The camera only goes beyond an obstacle (`through`) in tunnel framing or when the obstacle is thin along the arm (free
+   * again this far past the hit: a pipe wall, a table leg, a drawer front). Behind a room wall it lifts instead, as before,
+   * so the player still sees the room ahead rather than a wall with a hole in it.
+   */
+  thinOccluder: 0.06,
+  /**
+   * Tunnel framing (squeeze gaps, a low ceiling over the rat): orbit elevation (a little above level), pivot shifted to
+   * the view's right so the rat sits left of centre (behind the shoulder), blended in and out with `tau`.
+   */
+  tunnel: { pitch: 0.14, shoulder: 0.025, tau: 0.25 },
   /** Sphere radius swept along the arm. Must exceed the near-plane corner distance (about 0.035 at near 0.02). */
   probeRadius: 0.04,
-  /** Inside a squeeze gap: the pivot drops by this much and the orbit pitch levels to `squeezePitch`. */
+  /** Inside a squeeze gap: the pivot drops by this much (to the middle of the crawling body). */
   squeezeDrop: 0.045,
-  squeezePitch: 0.0,
   /** Hemmed in (best arm shorter than `tightBelow`): sweep a smaller sphere and use a closer near plane (corner distance 0.0175 at near 0.01). */
   tight: { radius: 0.022, near: 0.01, below: 0.25 },
   near: 0.02,
@@ -59,10 +80,11 @@ export const CAMERA = {
    * (clear for less than `minArm` m), swings to the nearest direction that has `goodArm` m of room. Without this the avoid rule and the
    * default pitch drive the camera into the ceiling and the rat is faded out with a floor tile filling the screen.
    */
-  tightHide: { ceiling: 0.25, arm: 0.3, minArm: 0.2, goodArm: 0.26, tau: 0.08 },
+  tightHide: { ceiling: 0.25, arm: 0.36, minArm: 0.3, goodArm: 0.34, tau: 0.08 },
   /** Seconds the subtitle framing outlasts the box. */
   subtitleHold: 0.6,
-  fov: { base: 70, sprint: 74 },
+  /** Lens (P2-071, decisions.md 2026-10-08): 62 degrees, narrowing to 58 as the arm shortens from `closeFrom` to `closeAt`, 68 at a sprint. */
+  fov: { base: 62, close: 58, sprint: 68, closeFrom: 0.55, closeAt: 0.34 },
   /** Smoothing time constants in seconds. */
   tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25, subtitle: 0.22 },
 } as const;
@@ -105,6 +127,10 @@ export interface CameraFrameState {
   lift: number;
   /** Near plane to use this frame (closer when hemmed in so the camera can sit nearer the rat without clipping). */
   near: number;
+  /** The camera sits beyond geometry that blocks the line to the rat (that geometry must be dithered, see occluderDither). */
+  through: boolean;
+  /** 0 to 1: tunnel framing weight (squeeze, low ceiling). */
+  tunnel: number;
 }
 
 /**
@@ -115,6 +141,13 @@ export interface CameraFrameState {
 export function ratFade(length: number): number {
   const t = Math.min(1, Math.max(0, (length - CAMERA.fadeRat.hidden) / (CAMERA.fadeRat.full - CAMERA.fadeRat.hidden)));
   return t * t * (3 - 2 * t);
+}
+
+/** Walk and sneak lens for an arm of `length` m: 62 degrees, narrowing to 58 as the arm closes in (rubric 14). */
+export function lensFor(length: number): number {
+  const f = CAMERA.fov;
+  const t = Math.min(1, Math.max(0, (length - f.closeAt) / (f.closeFrom - f.closeAt)));
+  return f.close + (f.base - f.close) * (t * t * (3 - 2 * t));
 }
 
 const wrapAngle = (d: number): number => {
@@ -149,6 +182,8 @@ export class CameraRig {
   private subtitleHold = 0;
   /** 0 to 1: the rat is tucked into a spot with a low ceiling (smoothed, see `CAMERA.tightHide`). */
   private tightS = 0;
+  /** 0 to 1: tunnel framing, the smoothed max of squeeze and the low ceiling. */
+  private tunnelS = 0;
   /** Extra downward tilt (rad) the feet anchoring adds, smoothed. */
   private anchorS = 0;
   private readonly anchorV = new THREE.Vector3();
@@ -164,6 +199,8 @@ export class CameraRig {
     desired: 0,
     lift: 0,
     near: CAMERA.near,
+    through: false,
+    tunnel: 0,
   };
   private readonly aimQ = new THREE.Quaternion();
   private readonly aimM = new THREE.Matrix4();
@@ -192,6 +229,8 @@ export class CameraRig {
     this.sPitch = this.pitch;
     this.lift = 0;
     this.length = CAMERA.distance.walk;
+    this.tunnelS = 0;
+    this.tightS = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
@@ -225,7 +264,14 @@ export class CameraRig {
     const tightTarget = this.probe.castSphere(this.pivot, { x: 0, y: 1, z: 0 }, CAMERA.tightHide.ceiling, CAMERA.tight.radius) !== null ? 1 : 0;
     this.tightS = approach(this.tightS, tightTarget, step, CAMERA.tightHide.tau);
     const tight = this.tightS;
-    const sq = Math.min(1, Math.max(0, Math.max(input.squeeze ?? 0, tight)));
+    // The tunnel framing also holds while the camera itself is still under the ceiling (the rat just left a pipe or a slot):
+    // the camera follows it out of the mouth instead of popping up over the top.
+    let camCeil = 0;
+    if (this.tunnelS > 0.3 && this.length < CAMERA.distance.walk) {
+      camCeil = this.probe.castSphere(this.state.position, { x: 0, y: 1, z: 0 }, CAMERA.tightHide.ceiling, CAMERA.tight.radius) !== null ? 1 : 0;
+    }
+    this.tunnelS = approach(this.tunnelS, Math.min(1, Math.max(0, input.squeeze ?? 0, tight, camCeil)), step, CAMERA.tunnel.tau);
+    const sq = this.tunnelS;
     if (input.avoid && hide > 0.3 && tight < 0.5) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
       const ax = input.feet.x - input.avoid.x;
@@ -237,10 +283,16 @@ export class CameraRig {
         if (Math.abs(diff) > lim) this.yaw = wrapAngle(away + Math.sign(diff) * lim);
       }
     }
-    this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.squeezePitch * sq, step, CAMERA.tau.orbit);
+    this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.tunnel.pitch * sq, step, CAMERA.tau.orbit);
 
     const off = this.shot?.pivotOffset;
-    this.pivot.set(input.feet.x + (off?.[0] ?? 0), input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + (off?.[1] ?? 0), input.feet.z + (off?.[2] ?? 0));
+    // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.
+    const sh = this.shot ? 0 : CAMERA.tunnel.shoulder * sq;
+    this.pivot.set(
+      input.feet.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh,
+      input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + (off?.[1] ?? 0),
+      input.feet.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh,
+    );
 
     if (tight > 0.5 && hide > 0.3 && !this.shot) {
       // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
@@ -268,12 +320,19 @@ export class CameraRig {
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const desired = this.desiredS;
 
-    // Tight space: if the arm is cut short, find the smallest extra pitch that gives (nearly) full length.
+    // Tight space: if the arm is cut short, find the smallest change of pitch that gives (nearly) full length. In a tunnel
+    // the level arm is tried before lifting (a top down view is wrong in a pipe); in the open, lifting comes first.
+    const elev = (l: number): number => Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + l));
+    const offsets: number[] = [0];
+    const level = -this.sPitch;
+    if (sq > 0.5 && level < -1e-3) offsets.push(level);
+    for (const l of CAMERA.lifts) if (l > 0) offsets.push(l);
+    if (sq <= 0.5 && level < -1e-3) offsets.push(level);
     const search = (radius: number): { lift: number; len: number } => {
       let best = 0;
       let bestLen = -1;
-      for (const l of CAMERA.lifts) {
-        const len = this.clearLength(this.sYaw, Math.min(CAMERA.maxElevation, this.sPitch + l), desired, radius);
+      for (const l of offsets) {
+        const len = this.clearLength(this.sYaw, elev(l), desired, radius);
         if (len > bestLen + 1e-4) {
           bestLen = len;
           best = l;
@@ -282,26 +341,64 @@ export class CameraRig {
       }
       return { lift: best, len: bestLen };
     };
+    const minWant = Math.min(desired, CAMERA.minArm);
     let liftTarget = 0;
     let radius: number = CAMERA.probeRadius;
+    let throughWanted = false;
+    // In a tunnel the small sphere along the level arm comes first: a 9 cm slot only fits the 2.2 cm sphere, and lifting
+    // straight up the face of the furniture would win otherwise (the camera popping up over the chest as the rat comes out).
+    const tunnelArm = (): { lift: number; len: number } | null => {
+      if (sq <= 0.5) return null;
+      for (const l of [0, level]) {
+        if (l === level && level >= -1e-3) continue;
+        const len = this.clearLength(this.sYaw, elev(l), desired, CAMERA.tight.radius);
+        if (len >= desired * 0.9) return { lift: l, len };
+      }
+      return null;
+    };
     if (this.clearLength(this.sYaw, this.sPitch, desired, radius) < desired * 0.75) {
-      let r = search(radius);
-      if (r.len < CAMERA.tight.below) {
+      const tun = tunnelArm();
+      let r = tun ?? search(radius);
+      if (tun) radius = CAMERA.tight.radius;
+      if (!tun && r.len < CAMERA.tight.below) {
         const t = search(CAMERA.tight.radius);
         if (t.len > r.len) {
           r = t;
           radius = CAMERA.tight.radius;
         }
       }
+      if (r.len < minWant - 1e-3 && this.probe.sphereTouchesWorld) {
+        // No direction has room for the minimum arm: keep the arm out beyond the obstacle where the spot is free (dithered).
+        for (const l of offsets) {
+          const e = elev(l);
+          const thin = sq > 0.3 || this.freeAt(this.sYaw, e, this.clearLength(this.sYaw, e, desired, radius) + 2 * radius + CAMERA.thinOccluder, radius);
+          if (thin && (this.freeAt(this.sYaw, e, desired, radius) || this.freeAt(this.sYaw, e, minWant, radius))) {
+            r = { lift: l, len: minWant };
+            throughWanted = true;
+            break;
+          }
+        }
+      }
       liftTarget = r.lift;
     }
     this.lift = approach(this.lift, liftTarget, step, liftTarget > this.lift ? CAMERA.tau.liftUp : CAMERA.tau.liftDown);
 
-    const elevation = Math.min(CAMERA.maxElevation, this.sPitch + this.lift);
+    const elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
     // Final sweep along the actual direction: pull in at once, ease back out. The tight sphere is kept while the arm is still short.
     if (this.length < CAMERA.tight.below && radius === CAMERA.probeRadius && this.clearLength(this.sYaw, elevation, desired, radius) < CAMERA.tight.below) radius = CAMERA.tight.radius;
     const clear = this.clearLength(this.sYaw, elevation, desired, radius);
-    this.length = clear < this.length ? clear : Math.min(clear, approach(this.length, desired, step, CAMERA.tau.distOut));
+    let through = false;
+    if (throughWanted && clear < minWant - 1e-3) {
+      for (const L of [desired, minWant]) {
+        if (L > clear && this.freeAt(this.sYaw, elevation, L, radius)) {
+          // Snap: points between the obstacle and here may be inside it, so the arm never eases through them.
+          this.length = L;
+          through = true;
+          break;
+        }
+      }
+    }
+    if (!through) this.length = clear < this.length ? clear : Math.min(clear, approach(this.length, desired, step, CAMERA.tau.distOut));
 
     const s = this.state;
     armDirection(this.sYaw, elevation, this.dir);
@@ -342,13 +439,22 @@ export class CameraRig {
       s.quaternion.slerp(this.aimQ, this.shotW);
     }
 
-    this.fov = approach(this.fov, input.sprint ? CAMERA.fov.sprint : CAMERA.fov.base, step, CAMERA.tau.fov);
+    this.fov = approach(this.fov, input.sprint ? CAMERA.fov.sprint : lensFor(this.length), step, CAMERA.tau.fov);
     s.fov = this.fov;
     s.length = this.length;
     s.desired = desired;
     s.lift = this.lift;
     s.near = radius === CAMERA.tight.radius ? CAMERA.tight.near : CAMERA.near;
+    s.through = through;
+    s.tunnel = sq;
     return s;
+  }
+
+  /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */
+  private freeAt(yaw: number, elevation: number, len: number, radius: number): boolean {
+    armDirection(yaw, elevation, this.dir);
+    const p = { x: this.pivot.x + this.dir.x * len, y: this.pivot.y + this.dir.y * len, z: this.pivot.z + this.dir.z * len };
+    return this.probe.sphereTouchesWorld?.(p, radius) === false;
   }
 
   /** Runs several frames at once so smoothing has settled (stills and tests). */

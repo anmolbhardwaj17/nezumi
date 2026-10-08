@@ -103,6 +103,7 @@ export class LightingRig {
     );
     this.fill.color.setHex(p.fillColor);
     this.fill.intensity = p.fillIntensity;
+    this.fillBase = p.fillIntensity;
     this.fill.visible = p.fillIntensity > 0;
     this.rim.color.setHex(p.rimColor);
     this.rim.intensity = p.rimIntensity;
@@ -118,15 +119,25 @@ export class LightingRig {
    * (any length; zero keeps the last one). Fill sits above and toward the camera so the rat's back and the floor ahead glow;
    * the rim sits above and beyond the rat so its silhouette gets an edge.
    */
-  setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3): void {
+  /**
+   * `low` (0 to 1, the camera's tunnel framing): under a low ceiling the fill and rim drop to just above the rat's back, so
+   * they light the rat and the underside over it (from above the board or drawer they only lit its top and left the ceiling
+   * pure black).
+   */
+  setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3, low = 0): void {
     const h = Math.hypot(toCamera.x, toCamera.z);
     if (h > 1e-4) this.focusDir.set(toCamera.x / h, 0, toCamera.z / h);
     const d = this.focusDir;
-    this.fill.position.set(feet.x + d.x * 0.35, feet.y + 0.45, feet.z + d.z * 0.35);
-    this.rim.position.set(feet.x - d.x * 0.45 - d.z * 0.2, feet.y + 0.3, feet.z - d.z * 0.45 + d.x * 0.2);
+    const k = Math.min(1, Math.max(0, low));
+    // In a tunnel the fill keeps its distance (closer it burns the rat and the pocket walls white) and is a little dimmer.
+    this.fill.position.set(feet.x + d.x * 0.35, feet.y + 0.45 + (0.07 - 0.45) * k, feet.z + d.z * 0.35);
+    if (this.fill.visible) this.fill.intensity = this.fillBase * (1 - 0.2 * k);
+    this.rim.position.set(feet.x - d.x * 0.45 - d.z * 0.2, feet.y + 0.3 + (0.06 - 0.3) * k, feet.z - d.z * 0.45 + d.x * 0.2);
   }
 
   private readonly focusDir = new THREE.Vector3(0, 0, 1);
+  /** Fill intensity from the preset (`setFocus` dims it in tunnels). */
+  private fillBase = 0;
 
   /** Keeps the sky dome centred on the camera so it never parallaxes. */
   follow(camera: THREE.Camera): void {

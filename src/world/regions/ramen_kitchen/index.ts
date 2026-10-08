@@ -436,7 +436,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   tubeAt(-0.9, -0.3, 0);
   tubeAt(1.0, 0.95, 1);
   addLight([0.25, 1.1, -1.32], 0x58a8ff, 1.6, 2.4);
-  const fridgeGlow = addLight([FRIDGE.x0 - 0.12, 0.1, FRIDGE_CZ], 0xff9a3c, 1.5, 1.8);
+  // The warm pool on the floor in front of the fridge slot: low and 30 cm out. At 12 cm in front of the kickplate (before P2-071)
+  // it burnt a blown disc onto the fridge front right beside the camera of a rat tucked in the pocket; inside the pocket it lit the
+  // hidden rat to BRIGHT.
+  const fridgeGlow = addLight([FRIDGE.x0 - 0.3, 0.04, FRIDGE_CZ], 0xff9a3c, 1.3, 1.8);
   addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], 0xff3a2a, 1.0, 2.2);
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
   addLight([DOOR.cx, 0.1, KITCHEN.z1 - 0.15], 0xff9e3d, 0.9, 1.5);

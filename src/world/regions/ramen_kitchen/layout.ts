@@ -47,8 +47,8 @@ export const FRIDGE = {
   z1: -0.7,
   height: 1.85,
   bodyBottom: 0.13,
-  /** The squeeze slot in the kickplate: 6 cm tall, 14 cm wide, centred on the front. */
-  slotH: 0.06,
+  /** The squeeze slot in the kickplate: 9 cm tall (fits the crawl pose, stops the walking capsule, P2-071), 14 cm wide, centred on the front. */
+  slotH: 0.09,
   slotW: 0.14,
   plate: 0.04,
 } as const;
@@ -119,7 +119,7 @@ export const TOWEL_CLIMB: Climbable = { id: 'towel_shelf', kind: 'cloth', base: 
 export const SACK_CLIMB: Climbable = { id: 'pantry_sacks', kind: 'cloth', base: [SACKS.x0, 0, 1.6], normal: [-1, 0], halfWidth: 0.25, height: SACKS.height };
 export const KITCHEN_CLIMBABLES: Climbable[] = [CORD_CLIMB, TOWEL_CLIMB, SACK_CLIMB];
 
-/** The 6 cm slot under the fridge: out in the room, then in under the body (a hide pocket 13 cm tall). */
+/** The 9 cm slot under the fridge: out in the room, then in under the body (a hide pocket 13 cm tall). */
 export const FRIDGE_GAP: SqueezeGap = {
   id: 'fridge_gap',
   a: [FRIDGE.x0 - 0.05, 0, FRIDGE_CZ],

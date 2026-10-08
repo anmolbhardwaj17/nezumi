@@ -1516,7 +1516,7 @@
         -1.48
        ],
        "yaw": 0,
-       "pitch": 0.0
+       "pitch": 0
       }
      ]
     },
@@ -1540,7 +1540,7 @@
         -1.55
        ],
        "yaw": 0,
-       "pitch": 0.0
+       "pitch": 0
       }
      ]
     },
@@ -1564,7 +1564,7 @@
         -1.5575
        ],
        "yaw": 0,
-       "pitch": 0.0
+       "pitch": 0
       }
      ]
     },
@@ -1588,7 +1588,7 @@
         -1.5750000000000002
        ],
        "yaw": 0,
-       "pitch": 0.0
+       "pitch": 0
       }
      ]
     },
@@ -2534,7 +2534,7 @@
       "cameraPlace",
       {
        "feet": [
-        -2.0,
+        -2,
         0,
         1.8
        ],
@@ -3265,6 +3265,187 @@
     }
    ],
    "_note": "P2-049 rat height stills of move_course stations with the rat on the station (cameraPlace, follow camera): run lane, jump wall, step boxes, drop tower, landing pads, towel, wire, ledges, plus the overview pose."
+  },
+  {
+   "name": "tight_spaces",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__tight = { prefix: 'tight', spaces: ['den_drawers'], open: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/tight_spaces.js",
+     "timeout": 90000
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__tight = { prefix: 'tight', spaces: ['pipe', 'floor_gap'], open: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/tight_spaces.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-071 (VERIFY.md rubric 13 to 15): the rat walks into, through and out of the den matchbox drawer slot (Anmol's spot), the move_course drain pipe and the 12 cm floor gap, plus an open floor shot per region. Each shot logs the camera arm (>= 0.3 m), fov (56 to 68), near plane, dither and the rat's world scale (uniform); the script fails on any of them. Shots tight_<space>_entering|inside|leaving, tight_<region>_open."
+  },
+  {
+   "name": "floor_surfaces",
+   "allOnly": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/floor_shots.js",
+     "timeout": 30000
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/floor_shots.js",
+     "timeout": 30000
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/floor_shots.js",
+     "timeout": 30000
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1500
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/floor_shots.js",
+     "timeout": 30000
+    }
+   ],
+   "_note": "P2-072 (VERIFY.md rubric 16): floor shots at rat height and from 1.5 m in the den (night rain, day), test_street and ramen_kitchen. Shots floor_<region>_<time>_rat|high: read them for colour blobs, detail size, palette and normal strength."
   }
  ]
 }

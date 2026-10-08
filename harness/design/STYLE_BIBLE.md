@@ -53,7 +53,7 @@ Night is moody, never unplayable. The rat, the floor around it and the next obje
 ## Scale and camera
 
 - Player rat is about 0.2 m long (use real-world meters for the world: a door is 2 m tall, a stool seat 0.45 m, a step 0.18 m).
-- Camera: third-person, distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so the human world towers. FOV 65 to 75.
+- Camera: third-person, distance 0.6 to 1.2 m (never under 0.3 m, even in tunnels), height 0.15 to 0.35 m, slight upward look so the human world towers. FOV 62 (58 to 68; no wide-angle look, decided 2026-10-08).
 - Humans are seen mostly from the knees down. Faces only in cutscenes from far below.
 
 ## Shapes and materials

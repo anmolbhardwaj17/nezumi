@@ -78,8 +78,8 @@ describe('den layout (pure data)', () => {
     expect(findClimbable(DEN_CLIMBABLES, feet, [0, 1])).toBeNull();
   });
 
-  it('the matchbox squeeze is tall enough for the flattened rat (6.5 cm) and enters from both sides', () => {
-    expect(CHEST_GAP.height).toBeGreaterThanOrEqual(0.065);
+  it('the matchbox squeeze fits the crawling rat (8.4 cm pose), stops the 9.2 cm walking capsule and enters from both sides', () => {
+    expect(CHEST_GAP.height).toBeGreaterThanOrEqual(0.088);
     expect(CHEST_GAP.height).toBeLessThanOrEqual(0.09);
     const west = findSqueeze([CHEST_GAP], [CHEST_GAP.a[0], 0, CHEST_GAP.a[2]], [1, 0], { carryingBulky: false, scale: 1 });
     expect(west.entry?.from).toBe('a');

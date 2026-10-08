@@ -99,7 +99,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- Materials. Albedo is pulled down so the candle pools carry the scene (noir, not flat).
   const brick = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0xffffff });
   const brickDark = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0xf0e8e0 });
-  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xdcdce4 });
+  // Den floor (P2-072): warm neutral grey under the lanterns (the old cool tint plus the neon env read purple and teal), only
+  // damp in rain (a sheltered vault floor, not a street), real size grit and faint bumps from materials.json.
+  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd9d2c8, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7 } });
   const slime = kit.surface({ texture: 'tex_drain_slime', tint: 0x6f8478 });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa0a8 });
   const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
@@ -429,9 +431,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     d('decal_water_ring', STOVE.cx + 0.05, STOVE.cz + 0.38, 0.4, 1.1),
     d('decal_water_ring', TETSU.cx + 0.4, TETSU.cz + 0.62, 1.3, 1.4),
     d('decal_water_ring', 1.5, -0.3, 0.2, 1.0),
-    d('decal_grime_smudge', -1.5, 0.2, 0.5, 2.2),
-    d('decal_grime_smudge', 0.1, 0.4, 2.1, 1.9),
-    d('decal_grime_smudge', 2.2, -0.2, 1.1, 2.4),
+    // P2-072: smudges at about 0.6 m, not 1.3 m (a 1.3 m oil blob read as one huge colour patch from rat height).
+    d('decal_grime_smudge', -1.5, 0.2, 0.5, 1.0),
+    d('decal_grime_smudge', 0.1, 0.4, 2.1, 0.9),
+    d('decal_grime_smudge', 2.2, -0.2, 1.1, 1.1),
     d('decal_receipt_crumpled', NESTS.haru.x + 0.5, NESTS.haru.z - 0.5, 0.7, 0.9),
     d('decal_receipt_crumpled', -1.3, 1.0, 2.0, 0.9),
     d('decal_receipt_crumpled', NESTS.pups[0].x - 0.5, NESTS.pups[0].z - 0.4, 0.3, 0.9),
@@ -449,12 +452,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wallDecal('decal_rust_streak', KITCHEN_PIPE.x + 0.14, 0.7, DEN.z0 + 0.004, 0, 1.5),
     wallDecal('decal_rust_streak', STOVE.cx - 0.12, 1.2, DEN.z0 + 0.004, 0, 1.3),
     wallDecal('decal_grime_smudge', -1.2, 1.1, DEN.z0 + 0.004, 0, 1.3),
-    wallDecal('decal_grime_smudge', PIER.x0 - 0.004, 0.85, -1.0, -HALF_PI, 1.9),
-    wallDecal('decal_grime_smudge', PIER.x0 - 0.004, 0.35, -0.1, -HALF_PI, 1.5),
+    wallDecal('decal_grime_smudge', PIER.x0 - 0.004, 0.85, -1.0, -HALF_PI, 1.2),
+    wallDecal('decal_grime_smudge', PIER.x0 - 0.004, 0.35, -0.1, -HALF_PI, 1.0),
     wallDecal('decal_rust_streak', PIER.x0 - 0.004, 1.2, -1.55, -HALF_PI, 1.4),
     wallDecal('decal_rust_streak', PIER.x1 + 0.004, 1.1, -0.7, HALF_PI, 1.3),
-    wallDecal('decal_grime_smudge', 0.5, 0.5, DEN.z1 - 0.004, Math.PI, 2.4),
-    wallDecal('decal_grime_smudge', DEN.x0 + 0.004, 0.8, 0.9, HALF_PI, 2.0),
+    wallDecal('decal_grime_smudge', 0.5, 0.5, DEN.z1 - 0.004, Math.PI, 1.4),
+    wallDecal('decal_grime_smudge', DEN.x0 + 0.004, 0.8, 0.9, HALF_PI, 1.3),
   ]);
   if (!past) decals.add(wallDecal('decal_graffiti_shapes', DEN.x1 - 0.004, 0.3, 0.45, -HALF_PI, 0.34));
   const decalsBuilt = decals.build();
@@ -564,10 +567,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     practicals.push(practical);
     flickers.push({ practical, phase });
   };
-  candle([-1.75, 1.12, 0.35], 0xff7a4a, 1.5, 4.2, 0.9);
-  candle([SHRINE.cx, SHRINE.h + 0.07, SHRINE.cz + 0.2], 0xffa04a, 3.2, 4.2, 1.7);
-  candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 1.9, 3.2, 2.9);
-  candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xffb061, 1.2, 2.8, 6.1);
+  // P2-071: about 20% up from the first pass, the night den sat just under the readability WARN line (mean 0.084).
+  candle([-1.75, 1.12, 0.35], 0xff7a4a, 1.85, 4.4, 0.9);
+  candle([SHRINE.cx, SHRINE.h + 0.07, SHRINE.cz + 0.2], 0xffa04a, 3.8, 4.4, 1.7);
+  candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 2.3, 3.4, 2.9);
+  candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xffb061, 1.45, 3.0, 6.1);
   candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.3, 0.46, BENCH.cz + 0.1], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.7, 3.2, 5.3);
   const hatchLamp = wallSconce(kit, { pos: [DEN.x1 - 0.015, 0.78, HATCH.z], yaw: -HALF_PI, color: 0x5ff2c8, intensity: 1.35, distance: 3.8 });
   root.add(hatchLamp.group);
@@ -663,6 +667,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     squeezeGaps: [CHEST_GAP],
     hideSpots: DEN_HIDE_SPOTS,
     indoor: true,
+    // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
+    env: 'lantern',
+    // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).
+    exposureBoost: 1.12,
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,

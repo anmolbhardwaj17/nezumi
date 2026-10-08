@@ -26,6 +26,7 @@ import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import type { QualityLevel } from '../render/quality';
 import { assets } from '../assets/registry';
+import { clearOccluder, installOccluderDither, occluderState } from '../render/occluderDither';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
@@ -239,12 +240,16 @@ export class RegionRuntime {
     this.setupPhysics(built, scene, opts, variant);
     this.applyPose(world, 'default');
     this.render.variant = variant;
-    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true, ...(built.env ? { env: built.env } : {}) };
+    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true, ...(built.env ? { env: built.env } : {}), ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}) };
     this.render.setScene(scene, camera, this.sceneSetup);
     this.onWorld(world, id);
     // The rat's see-through variant (camera against a wall) is a second shader program: compile it here with the rest,
     // not in the frame where the player first presses against a wall.
     const ratModel = this.player?.model;
+    // See-through occluders (P2-071): patch the region's materials before the warm up compiles them; the rat is left alone.
+    clearOccluder();
+    installOccluderDither(scene, [this.player?.object]);
+    this.occluderSweep = 0;
     ratModel?.setFade(0.5);
     this.render.warm();
     ratModel?.setFade(1);
@@ -252,6 +257,8 @@ export class RegionRuntime {
   }
 
   private world: World | null = null;
+  /** Frames until the next occluder dither sweep (patches materials added after the load: spawned props, actors). */
+  private occluderSweep = 0;
   private sceneSetup: Parameters<RenderSystem['setScene']>[2] = null;
 
   /**
@@ -560,11 +567,15 @@ export class RegionRuntime {
       if (!world.manualCamera) {
         p.rig.setSubtitleFraming(this.subtitleUp);
         p.updateCamera(world.camera, feet, frameDt);
+      } else clearOccluder();
+      if (--this.occluderSweep <= 0) {
+        this.occluderSweep = 90;
+        installOccluderDither(world.scene, [p.object]);
       }
       this.followShadow(world.manualCamera ? null : feet);
       this.focusScratch.set(feet.x, feet.y, feet.z);
       this.toCamScratch.set(world.camera.position.x - feet.x, 0, world.camera.position.z - feet.z);
-      this.render.setFocus(this.focusScratch, this.toCamScratch);
+      this.render.setFocus(this.focusScratch, this.toCamScratch, world.manualCamera ? 0 : p.rig.last.tunnel);
     }
     this.debugDraw?.update();
   }
@@ -760,6 +771,17 @@ export class RegionRuntime {
     // Read only, for the autopilot: an anchor position of the current region, and the camera yaw that move input is relative to.
     if (cmd === 'anchorPos') return this.anchorPos(String(a['name'] ?? ''));
     if (cmd === 'cameraYaw') return this.player?.rig.yaw ?? null;
+    if (cmd === 'anchorYaw') {
+      const an = this.manager.anchor(String(a['name'] ?? ''));
+      return an && 'yaw' in an ? (an as { yaw: number }).yaw : null;
+    }
+    if (cmd === 'ratScale' && this.player) {
+      // World scale of the rat mesh (P2-071: must stay uniform in every mode).
+      const v = new THREE.Vector3();
+      this.player.object.updateMatrixWorld(true);
+      this.player.model.mesh.getWorldScale(v);
+      return { x: +v.x.toFixed(5), y: +v.y.toFixed(5), z: +v.z.toFixed(5) };
+    }
     if (cmd === 'playerState' && this.player) {
       // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.
       const st = a['state'];
@@ -916,9 +938,17 @@ export class RegionRuntime {
       desired: st.desired,
       lift: st.lift,
       fov: w.camera.fov,
+      near: w.camera.near,
+      /** Camera to the rat's body centre (4 cm over the feet). */
+      toRat: Math.hypot(c.x - p.object.position.x, c.y - p.object.position.y - 0.04, c.z - p.object.position.z),
+      tunnel: st.tunnel,
+      through: st.through,
+      /** The see-through dither strength right now (0 off, up to OCCLUDER.maxFade). */
+      dither: Number(occluderState.on.toFixed(3)),
       inside,
       lineBlocked: lineHit !== null,
-      clear: !inside && lineHit === null,
+      // A blocked line is fine while the rig keeps the camera beyond it and the occluder is dithered away (P2-071).
+      clear: !inside && (lineHit === null || st.through),
       manual: w.manualCamera,
     };
   }

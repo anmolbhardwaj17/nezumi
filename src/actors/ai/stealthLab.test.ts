@@ -421,7 +421,7 @@ describe('Guard in the stealth lab: alert, chase, stomp, search', () => {
   it('a rat in the squeeze slot cannot be stomped or grabbed over the partition, even at point blank', async () => {
     const s = await fresh();
     toAlert(s);
-    // The rat in the slot (under the lintel, 6.5 cm high) and the cook standing on the other side of the partition, 0.3 m away.
+    // The rat in the slot (under the lintel, 9 cm high) and the cook standing on the other side of the partition, 0.3 m away.
     s.rat.pos = [2.2, 0, -2.1];
     s.rat.movement = 'still';
     const g = s.guards.get('cook');

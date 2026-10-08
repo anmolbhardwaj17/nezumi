@@ -27,10 +27,10 @@ const crate = (): ColliderDesc => boxFromBounds([-1, 0, 1], [1, 0.22, 1.7], { ta
 const shelf = (): ColliderDesc => boxFromBounds([-1, 0, 3], [1, 0.6, 3.6], { tag: 'shelf', surface: 'wood' });
 const doorLeft = (): ColliderDesc => boxFromBounds([-1, 0, 5], [-0.06, 1, 5.2], { tag: 'door' });
 const doorRight = (): ColliderDesc => boxFromBounds([0.06, 0, 5], [1, 1, 5.2], { tag: 'door' });
-const lintel = (): ColliderDesc => boxFromBounds([-0.06, 0.065, 5], [0.06, 1, 5.2], { tag: 'door' });
+const lintel = (): ColliderDesc => boxFromBounds([-0.06, 0.09, 5], [0.06, 1, 5.2], { tag: 'door' });
 
 const cloth: Climbable = { id: 'cloth', kind: 'cloth', base: [0, 0, 3], normal: [0, -1], halfWidth: 0.07, height: 0.6 };
-const gap: SqueezeGap = { id: 'gap', a: [0, 0, 4.96], b: [0, 0, 5.24], height: 0.065, width: 0.12 };
+const gap: SqueezeGap = { id: 'gap', a: [0, 0, 4.96], b: [0, 0, 5.24], height: 0.09, width: 0.12 };
 
 interface Rig {
   phys: PhysicsWorld;
@@ -416,5 +416,71 @@ describe('hide verb (headless, real physics)', () => {
       r.tick(20);
       expect(r.player.snapshot().hidden, `bulky ${bulky}`).toBe(!bulky);
     }
+  });
+});
+
+describe('rat proportions (P2-071, VERIFY.md rubric 15)', () => {
+  /** Every ancestor scale from the skinned mesh up to the player object must be uniform: squeeze and hide are poses, never a squash. */
+  const expectUniform = (r: Rig, label: string): void => {
+    r.player.sync(1, 1 / 60);
+    const s = new THREE.Vector3();
+    r.player.object.updateMatrixWorld(true);
+    r.player.model.mesh.getWorldScale(s);
+    expect(Math.abs(s.x - s.y), `${label} ${s.toArray()}`).toBeLessThan(1e-6);
+    expect(Math.abs(s.y - s.z), `${label} ${s.toArray()}`).toBeLessThan(1e-6);
+    for (let o: THREE.Object3D | null = r.player.model.mesh; o; o = o.parent) {
+      expect(Math.abs(o.scale.x - o.scale.y) + Math.abs(o.scale.y - o.scale.z), `${label} ${o.name || o.type}`).toBeLessThan(1e-6);
+    }
+  };
+
+  it('keeps the rat scale uniform in walk, squeeze, hide, climb and air', () => {
+    const seen = new Set<string>();
+    // Walk, then squeeze through the door gap.
+    const sq = makeRig({ statics: [floor(), doorLeft(), doorRight(), lintel()], start: [0, 0, 4.4] });
+    sq.input.inject('move', [0, 1]);
+    for (let i = 0; i < 400 && sq.player.snapshot().pos[2] < 5.3; i++) {
+      sq.tick(1);
+      seen.add(sq.player.snapshot().mode);
+      expectUniform(sq, `squeeze run ${sq.player.snapshot().mode}`);
+    }
+    // Climb the cloth up onto the shelf (climb, mantle), with a jump first for the air mode.
+    const cl = makeRig({ statics: [floor(), shelf()], start: [0, 0, 2.6] });
+    press(cl, 'jump');
+    for (let i = 0; i < 10; i++) {
+      cl.tick(1);
+      seen.add(cl.player.snapshot().mode);
+      expectUniform(cl, `air ${cl.player.snapshot().mode}`);
+    }
+    cl.input.inject('move', [0, 1]);
+    for (let i = 0; i < 400 && !cl.modes().includes('ground:mantle_done'); i++) {
+      cl.tick(1);
+      seen.add(cl.player.snapshot().mode);
+      expectUniform(cl, `climb ${cl.player.snapshot().mode}`);
+    }
+    // Hide in a spot.
+    const hd = makeRig({ hideSpots: [{ id: 'tent', kind: 'cloth', pos: [0, 0, 0.5], radius: 0.16 }], start: [0, 0, 0.3] });
+    press(hd, 'interact');
+    for (let i = 0; i < 60; i++) {
+      hd.tick(1);
+      seen.add(hd.player.snapshot().mode);
+      expectUniform(hd, `hide ${hd.player.snapshot().mode}`);
+    }
+    for (const m of ['ground', 'squeeze', 'hide', 'climb', 'air']) expect([...seen], m).toContain(m);
+  });
+
+  it('shrinks the collider while squeezing or hiding and restores it after', () => {
+    const r = makeRig({ statics: [floor(), doorLeft(), doorRight(), lintel()], start: [0, 0, 4.4] });
+    const height = (): number => {
+      const c = r.player.controller.collider;
+      return 2 * (c.halfHeight() + c.radius());
+    };
+    const full = height();
+    r.input.inject('move', [0, 1]);
+    for (let i = 0; i < 200 && r.player.snapshot().mode !== 'squeeze'; i++) r.tick(1);
+    expect(r.player.snapshot().mode).toBe('squeeze');
+    expect(height()).toBeLessThan(full - 0.02);
+    for (let i = 0; i < 400 && r.player.snapshot().mode === 'squeeze'; i++) r.tick(1);
+    r.tick(5);
+    expect(height()).toBeCloseTo(full, 5);
   });
 });

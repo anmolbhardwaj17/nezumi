@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { getNormalTexture, getTexture, releaseTexture } from '../../assets/registry';
 import type { TextureId } from '../../assets/ids.generated';
 import { makeWettable, type WetSpec } from '../../render/materials';
-import { materialFor, tileMeters, wetSpecFor } from '../../data/materials';
+import { DEFAULT_NORMAL_SCALE, materialFor, tileMeters, wetSpecFor } from '../../data/materials';
 
 /** Meters per texture repeat for a texture id, from src/data/materials.json. Use it for every tiledBox and tiledPlane. */
 export const tileOf = (id: TextureId): number => tileMeters(id);
@@ -52,6 +52,8 @@ export interface SurfaceOpts {
   emissiveIntensity?: number;
   /** Tint multiplied with the texture. */
   tint?: THREE.ColorRepresentation;
+  /** Normal map strength for this one material; default: the texture's `normalScale` in materials.json. */
+  normalScale?: number;
 }
 
 /** Collects textures acquired from the registry so a region can release them in `dispose`. */
@@ -75,7 +77,8 @@ export class SurfaceKit {
       const normal = getNormalTexture(o.texture);
       if (normal) {
         mat.normalMap = normal;
-        mat.normalScale.set(spec?.normalScale ?? 0.6, spec?.normalScale ?? 0.6);
+        const n = o.normalScale ?? spec?.normalScale ?? DEFAULT_NORMAL_SCALE;
+        mat.normalScale.set(n, n);
       }
     }
     const table = o.texture ? wetSpecFor(o.texture) : null;

@@ -14,6 +14,8 @@ const CAP_PROFILE: Array<[number, number]> = [[0, 0.0044], [0.0118, 0.0044], [0.
 const CAP_COLORS = [0xe2382b, 0xd9b98a, 0x2ee6d6, 0xc0c4cc, 0xff9e3d, 0x5e7a4c, 0xe8e0d0];
 const RED = 0xe2382b;
 const GOLD = 0xd9a93a;
+const KNOB_BRASS = 0xa8823f;
+const KNOB_WOOD = 0x7a5536;
 
 const pick = <T>(list: readonly T[], i: number): T => list[((i % list.length) + list.length) % list.length] as T;
 
@@ -87,37 +89,43 @@ function drawerChest(b: PartBuilder): void {
   const rows = 6;
   const w = CHEST.length / cells;
   const rowH = 0.07;
+  // The bottom row is deeper (CHEST.row0) so the empty slot fits the crawling rat; the rows above are 7 cm.
+  const rowY = (r: number): number => (r === 0 ? CHEST.row0 / 2 : CHEST.row0 + (r - 1) * rowH + rowH / 2);
+  const rowHt = (r: number): number => (r === 0 ? CHEST.row0 : rowH);
+  const stackH = CHEST.row0 + (rows - 1) * rowH;
   const gapCell = Math.round((CHEST.gapZ - CHEST.cz + CHEST.length / 2 - w / 2) / w);
   const tints = [0xffffff, 0xeadcc0, 0xd8c9ad, 0xf0e4c8];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cells; c++) {
       if (r === 0 && c === gapCell) continue;
       const z = -CHEST.length / 2 + w / 2 + c * w;
-      const y = rowH * r + rowH / 2;
+      const y = rowY(r);
       const k = r * cells + c;
       const slide = (hashNoise(c, r, 1) * 0.5 + 0.5) * 0.026;
       const side = hashNoise(c, r, 2) > 0 ? 1 : -1;
       const cx = slide * side;
-      b.box('cardboard', pick(tints, k), [0.27, rowH - 0.008, w - 0.012], { at: [cx, y, z] });
+      b.box('cardboard', pick(tints, k), [0.27, rowHt(r) - 0.008, w - 0.012], { at: [cx, y, z] });
       // Both faces show a label plate and a bead knob so the chest reads from either room.
       for (const s of [-1, 1]) {
         const face = cx + s * 0.135;
         b.box('paper', k % 3 === 0 ? 0xeadfc2 : 0xdcd0b0, [0.003, 0.026, w * 0.55], { at: [face + s * 0.0015, y + 0.006, z] });
-        b.sphere('metal', k % 4 === 0 ? GOLD : 0xb8bcc4, 0.0056, { at: [face + s * 0.006, y - 0.012, z] }, 6);
+        // Matte knobs (P2-072): worn brass on every fourth drawer, turned wood on the rest. Painted, not metal, so the
+        // reflection environment cannot put a chrome rainbow rim on them.
+        b.sphere('paint', k % 4 === 0 ? KNOB_BRASS : KNOB_WOOD, 0.0056, { at: [face + s * 0.006, y - 0.012, z] }, 8);
       }
     }
   }
   // Gap slot: two thin cardboard cheeks so the tunnel reads as an empty drawer slot.
-  for (const s of [-1, 1]) b.box('cardboard', 0xcbb99a, [CHEST.thickness, rowH - 0.004, 0.004], { at: [0, rowH / 2, (CHEST.gapZ - CHEST.cz) + s * (CHEST.gapW / 2 + 0.002)] });
+  for (const s of [-1, 1]) b.box('cardboard', 0xcbb99a, [CHEST.thickness, CHEST.row0 - 0.004, 0.004], { at: [0, CHEST.row0 / 2, (CHEST.gapZ - CHEST.cz) + s * (CHEST.gapW / 2 + 0.002)] });
   // Carcass: end boards, a top plank with a lip, and a plinth.
-  for (const s of [-1, 1]) b.box('wood', 0xbfa888, [CHEST.thickness, rows * rowH, 0.016], { at: [0, (rows * rowH) / 2, s * (CHEST.length / 2 - 0.008)] });
-  b.box('wood', 0xcdb999, [CHEST.thickness + 0.012, 0.03, CHEST.length + 0.012], { at: [0, rows * rowH + 0.015, 0] });
+  for (const s of [-1, 1]) b.box('wood', 0xbfa888, [CHEST.thickness, stackH, 0.016], { at: [0, stackH / 2, s * (CHEST.length / 2 - 0.008)] });
+  b.box('wood', 0xcdb999, [CHEST.thickness + 0.012, 0.03, CHEST.length + 0.012], { at: [0, stackH + 0.015, 0] });
   // A pulled out spare drawer lying on the west side floor.
   b.box('cardboard', 0xdccfae, [0.24, 0.05, 0.11], { at: [-0.36, 0.025, -0.45], rot: [0, 0.5, 0] });
   b.box('paper', 0xe4d8b8, [0.12, 0.002, 0.08], { at: [-0.36, 0.051, -0.45], rot: [0, 0.5, 0] });
   // Tea things on top: Miso's thimble cups.
   for (let i = 0; i < 3; i++) {
-    b.lathe('metal', pick([0xd4d4dc, 0xd9a93a, 0xc0c4cc], i), [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [-0.04 + i * 0.03, rows * rowH + 0.03, -0.3 + i * 0.03] }, 10);
+    b.lathe('metal', pick([0xd4d4dc, 0xd9a93a, 0xc0c4cc], i), [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [-0.04 + i * 0.03, stackH + 0.03, -0.3 + i * 0.03] }, 10);
   }
 }
 
@@ -125,7 +133,7 @@ const chestDef = def({
   id: 'den_chest',
   label: 'matchbox drawer chest with one empty slot',
   family: 'furniture',
-  size: [0.663, 0.474, 1.312],
+  size: [0.663, 0.498, 1.312],
   usedBy: ['den', 'M01'],
   surface: 'wood',
   shadow: true,

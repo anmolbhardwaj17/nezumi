@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { Image_IDS, Texture_IDS } from '../assets/ids.generated';
-import { DECAL_MATERIALS, TEXTURE_MATERIALS, materialFor, tileMeters, wetSpecFor } from './materials';
+import { SurfaceKit } from '../world/prefabs/geom';
+import { DECAL_MATERIALS, DEFAULT_NORMAL_SCALE, TEXTURE_MATERIALS, materialFor, tileMeters, wetSpecFor } from './materials';
+
+// SurfaceKit asks the registry for textures; in Node every id gets a plain texture and a normal map, as a delivered file would.
+vi.mock('../assets/registry', () => ({
+  getTexture: () => new THREE.Texture(),
+  getNormalTexture: () => new THREE.Texture(),
+  releaseTexture: () => undefined,
+}));
 
 describe('materials table (src/data/materials.json)', () => {
   it('has an entry for every texture id, so a new texture cannot ship without a world scale', () => {
@@ -62,5 +71,37 @@ describe('regions take scale from the table', () => {
         expect(/roughness|metalness/.test(m), `${name}: ${m}`).toBe(false);
       }
     }
+  });
+});
+
+describe('normal map strength (P2-072, VERIFY.md rubric 16)', () => {
+  it('SurfaceKit applies the table normalScale to every textured surface, or a per material override', () => {
+    const kit = new SurfaceKit();
+    for (const id of Texture_IDS) {
+      const m = kit.surface({ texture: id });
+      expect(m.normalMap, id).not.toBeNull();
+      expect(m.normalScale.x, id).toBeCloseTo(materialFor(id).normalScale, 6);
+      expect(m.normalScale.y, id).toBeCloseTo(materialFor(id).normalScale, 6);
+    }
+    expect(kit.surface({ texture: 'tex_concrete_wet', normalScale: 0.05 }).normalScale.x).toBeCloseTo(0.05, 6);
+    kit.dispose();
+  });
+
+  it('keeps normal maps subtle: the default is low, no texture goes above 0.5, ground textures stay at 0.3 or under', () => {
+    expect(DEFAULT_NORMAL_SCALE).toBeLessThanOrEqual(0.3);
+    for (const id of Texture_IDS) expect(materialFor(id).normalScale, id).toBeLessThanOrEqual(0.5);
+    for (const id of ['tex_concrete_wet', 'tex_asphalt_wet', 'tex_tile_kitchen_grimy', 'tex_linoleum_konbini', 'tex_concrete_oily', 'tex_vinyl_koban_floor'] as const) {
+      expect(materialFor(id).normalScale, id).toBeLessThanOrEqual(0.3);
+    }
+    // The den floor: faint bumps (Anmol 2026-10-08, purple and teal blotches with strong bumps).
+    expect(materialFor('tex_concrete_wet').normalScale).toBeLessThanOrEqual(0.15);
+  });
+
+  it('ingest bakes new normal maps at the lower default and lets a request or a run change it', () => {
+    const src = readFileSync('harness/bin/ingest.mjs', 'utf8');
+    const m = /NORMAL_STRENGTH_DEFAULT = ([0-9.]+)/.exec(src);
+    expect(Number(m?.[1])).toBeLessThanOrEqual(1.5);
+    expect(src).toContain('target?.normalStrength');
+    expect(src).toContain("args['normal-strength']");
   });
 });

@@ -3,7 +3,7 @@ import type { Vec3Tuple } from '../core/events';
 /**
  * Squeeze gaps: tagged openings (under a door, between boxes, into a pipe) that only a small rat fits through.
  * A gap is a straight path from mouth `a` to mouth `b` (feet positions just outside each opening). The wall around it
- * is solid, so a normal walk stops at the mouth; entering switches the rat to a driven, flattened crawl along the path.
+ * is solid, so a normal walk stops at the mouth; entering switches the rat to a driven crawl along the path (a low pose and a short capsule, never a squash: P2-071).
  */
 export interface SqueezeGap {
   id: string;
@@ -22,8 +22,6 @@ export const SQUEEZE = {
   speed: 0.22,
   /** Vertical tolerance between the feet and a mouth. */
   heightTolerance: 0.04,
-  /** The rat body is flattened to this fraction of its height inside a gap. */
-  flatten: 0.5,
 } as const;
 
 export type SqueezeBlock = 'bulky' | 'too_big';

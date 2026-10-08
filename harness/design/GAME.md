@@ -90,7 +90,7 @@ Traversal is a classic 3D platformer rat (reference: Ratatouille, 2007): acrobat
 | Long jump | 1.0 to 1.3 m at a sprint, 1.5 to 1.9 m with the double jump, never 2.2 m |
 | Falls | squash under 0.6 m, roll up to 2.5 m when moving, hard landing (0.7 s stun) up to 6 m, knocked out above 6 m (restart at checkpoint) |
 | Traversal | balance lines 0.8 m/s (1.4 sprint), poles and towels up 0.55 m/s, cord swing to a 65 degree arc in 3 s, slides 2.5 m/s, launchers throw 1.1 m up, ledge pull up 0.35 s, wall kick gains 0.15 to 0.30 m |
-| Camera | lookahead 0.12 to 0.30 m, auto follow behind after 0.8 s, no vertical bob for jumps under 0.6 m, pulls back 0.7 to 0.95 m at a sprint |
+| Camera | lookahead 0.12 to 0.30 m, auto follow behind after 0.8 s, no vertical bob for jumps under 0.6 m, pulls back 0.7 to 0.95 m at a sprint; lens 62 degrees (about 58 in tight spaces, at most 68 sprinting); never closer than 0.3 m to the rat, walls in the way are dithered (P2-071) |
 | Stealth cost | landing noise 0.1 + 2.0 x sqrt(fall height) m on tile times the surface (cloth 0.25, metal 1.4), roll x0.7, soft (sneak) x0.6, hard x1.5; gallop steps 3.0 m; launcher 2.0 m; humans see only up to 20 degrees above eye level until they hear something 1 m or more above their feet, then they look up for 4 s |
 
 ## Rat anatomy (mentor, 2026-10-08)

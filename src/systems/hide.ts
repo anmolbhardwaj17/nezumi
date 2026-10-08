@@ -25,9 +25,6 @@ export const HIDE = {
   tuck: 0.3,
   /** Move input above this (0..1) leaves the spot. */
   leaveMove: 0.3,
-  /** Body squash of the tucked pose (scale y), and the sideways swell that keeps the volume. */
-  squash: 0.7,
-  swell: 0.1,
   /** Short camera framing on the spot: arm length (m). */
   cameraDistance: 0.5,
   /** The hide camera keeps its arm clear of a human within this range (m) of the rat. */

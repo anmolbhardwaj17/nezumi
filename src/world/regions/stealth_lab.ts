@@ -20,7 +20,7 @@ import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
  *   dark wall      the west wall strip, from the start corner to the north west corner
  *   cloth tent     a hide spot in the north east corner (open at both ends, stand at `cloth_front`), and `under_table` under the table: the hide verb
  *                  (interact, prompt "Hide") tucks the rat in; moving or any action comes out
- *   squeeze gap    a 6.5 cm slot through a low partition into a closed pocket in the south east (the cook cannot follow)
+ *   squeeze gap    a 9 cm slot through a low partition into a closed pocket in the south east (the cook cannot follow)
  *   can            a knockable tin can on a 10 cm lacquer book on a steel drip tray south of crate A: jump onto the book and push the
  *                  can off its north edge (11.5 cm fall onto metal, a knock noise 1.4 times louder, heard by the cook at his south post)
  *   night_cook     patrols between cook_a and cook_b along the east side, looking around at each end
@@ -37,7 +37,7 @@ export const LAB = {
   tray: { min: [-1.7, -2.5] as [number, number], max: [-0.7, -1.9] as [number, number], h: 0.015 },
   crateB: { min: [2.35, 0.5] as [number, number], max: [2.9, 1.0] as [number, number], h: 0.35 },
   /** Closed pocket in the south east behind a 0.5 m high partition with a squeeze slot at x = 2.2. */
-  pocket: { x0: 1.4, z1: -2.0, wall: 0.2, h: 0.5, gapX: 2.2, gapHalf: 0.06, gapH: 0.065 },
+  pocket: { x0: 1.4, z1: -2.0, wall: 0.2, h: 0.5, gapX: 2.2, gapHalf: 0.06, gapH: 0.09 },
   lamps: [
     { id: 'lamp_a', pos: [-0.4, 1.9] as [number, number], height: 1.0, intensity: 5, distance: 3.3, color: 0xffc27a },
     { id: 'lamp_b', pos: [0.4, -1.8] as [number, number], height: 1.0, intensity: 5, distance: 3.3, color: 0xffc27a },
@@ -115,7 +115,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const B = LAB.crateB;
   addBox([B.min[0], 0, B.min[1]], [B.max[0], B.h, B.max[1]], cardboard, 'crate_b', 'obstacle', 'cardboard');
 
-  // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 6.5 cm slot, and along x0 down to the south wall.
+  // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 9 cm slot, and along x0 down to the south wall.
   const P = LAB.pocket;
   const zA = P.z1 - P.wall;
   addBox([P.x0, 0, zA], [P.gapX - P.gapHalf, P.h, P.z1], partitionMat, 'pocket_w1');

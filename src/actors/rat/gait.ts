@@ -61,6 +61,36 @@ export function lerpPose(a: RatPose, b: RatPose, t: number, out: RatPose = a): R
   return out;
 }
 
+/**
+ * Squeeze crawl and hide tuck (P2-071, VERIFY.md rubric 15): the rat gets low and long by POSE, never by scaling the mesh.
+ * Hips drop, all four legs fold under the body and splay, the head levels out and leads (nose first), ears fold flat back
+ * and the tail lies flat. `drop` is meters before model scale; leg numbers add to the gait angles (same signs as the
+ * gait's crouch: upper swing back, lower fold).
+ */
+export const CRAWL = { drop: 0.004, legUp: 0.42, legLow: -0.72, splay: 0.32, head: 0.06, chest: 0.06, ears: 1.0, tail: -0.14, whisker: 0.35 } as const;
+
+/** Blends the crawl pose over `p` by `k` (0 none, 1 full). Pure; returns `p`. */
+export function applyCrawl(p: RatPose, k: number): RatPose {
+  const t = Math.min(1, Math.max(0, k));
+  if (t <= 0) return p;
+  p.bob -= CRAWL.drop * t;
+  for (const [up, low] of [['flUp', 'flLow'], ['frUp', 'frLow'], ['hlUp', 'hlLow'], ['hrUp', 'hrLow']] as const) {
+    // Stride shrinks to a shuffle: the leg swing is damped toward its rest while it folds.
+    const restUp = up === 'flUp' || up === 'frUp' ? LEG_REST.frontUp : LEG_REST.hindUp;
+    p[up] = restUp + (p[up] - restUp) * (1 - 0.5 * t) + CRAWL.legUp * t;
+    p[low] += CRAWL.legLow * t;
+  }
+  p.splay += (CRAWL.splay - p.splay) * t;
+  p.hipsPitch *= 1 - t;
+  p.chestPitch += (CRAWL.chest - p.chestPitch) * t;
+  p.headPitch += (CRAWL.head - p.headPitch) * t;
+  p.headYaw *= 1 - 0.6 * t;
+  p.earBack += (CRAWL.ears - p.earBack) * t;
+  p.tailLift += (CRAWL.tail - p.tailLift) * t;
+  p.whisker += (CRAWL.whisker - p.whisker) * t;
+  return p;
+}
+
 export interface LocomotionInput {
   /** Horizontal speed in m/s. */
   speed: number;

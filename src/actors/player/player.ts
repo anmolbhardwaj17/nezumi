@@ -13,7 +13,8 @@ import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
-import { findSqueeze, SQUEEZE, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
+import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
+import { findSqueeze, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CameraRig, ratFade, type CameraFrameState } from './cameraRig';
 import { makeTailCollide } from './tailCollide';
 import { senseLedge, type LedgeHit } from './ledge';
@@ -367,6 +368,8 @@ export class PlayerSystem {
     if (from === 'air' && r.mode === 'ground') this.land();
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
+    // Squeezing and hiding use the short capsule (the model shows it as a crawl pose, never a squash).
+    this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason: r.reason });
 
     switch (r.reason) {
@@ -722,7 +725,7 @@ export class PlayerSystem {
     this.flatten += ((this.mode === 'squeeze' ? 1 : 0) - this.flatten) * (1 - Math.exp(-14 * dtv));
     this.tilt += ((this.mode === 'climb' || this.mode === 'hang' || this.mode === 'mantle' ? 1 : 0) - this.tilt) * (1 - Math.exp(-10 * dtv));
     this.tuck += ((this.mode === 'hide' ? 1 : 0) - this.tuck) * (1 - Math.exp(-9 * dtv));
-    this.model.object.scale.set(1 + 0.12 * this.flatten + HIDE.swell * this.tuck, (1 - (1 - SQUEEZE.flatten) * this.flatten) * (1 - (1 - HIDE.squash) * this.tuck), 1 + 0.04 * this.tuck);
+    // P2-071: no scale here, ever (VERIFY.md rubric 15). Squeeze and hide are the crawl pose on the rig (`crawl` below).
     this.object.rotation.x = 0;
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
@@ -733,6 +736,7 @@ export class PlayerSystem {
         airborne: !this.controller.grounded && this.mode === 'air',
         turn: this.turnRate,
         forced: this.forcedState ?? this.verbState(),
+        crawl: Math.max(this.flatten, this.tuck),
       });
     }
     return this.tmp;
@@ -745,8 +749,23 @@ export class PlayerSystem {
     const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, ...(avoid ? { avoid } : {}) });
     this.rig.applyTo(camera);
     this.model.setFade(ratFade(st.length));
+    // See-through occluders (P2-071): dither whatever sits between the camera and the rat's body instead of pulling in.
+    this.occCenter.set(feet.x, feet.y + 0.04, feet.z);
+    this.occDir.copy(st.position).sub(this.occCenter);
+    const dist = this.occDir.length();
+    let blocked = st.through;
+    if (!blocked && dist > 0.12) {
+      this.occDir.multiplyScalar(1 / dist);
+      blocked = this.physics.castSphere(this.occCenter, this.occDir, dist - 0.03, 0.006) !== null;
+    }
+    // In a tunnel a thin cone is always on, for things on the line that have no collider (glow strips, slot cheeks).
+    const tunnel = !blocked && st.tunnel > 0.5;
+    updateOccluder(st.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius);
     return st;
   }
+
+  private readonly occCenter = new THREE.Vector3();
+  private readonly occDir = new THREE.Vector3();
 
   /** Respawn or checkpoint: moves the rat and its camera without interpolation. */
   place(feet: [number, number, number], yaw: number): void {
@@ -754,6 +773,7 @@ export class PlayerSystem {
     if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (this.mode === 'hide') this.leaveHide();
     this.mode = 'ground';
+    this.controller.setLow(false);
     this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
     this.kick = [0, 0];

@@ -305,10 +305,12 @@ function fridge(b: PartBuilder, tint: number): void {
   b.box('paint', 0x14171b, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
   b.box('paint', 0x14171b, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
   for (const s of [-1, 1]) b.box('paint', 0x0e1013, [0.02, ph, d], { at: [s * (w / 2 - 0.01), ph / 2, 0] });
-  // Inside the pocket: a compressor, a warm amber strip along the back, a dropped chopstick and dust.
+  // Inside the pocket: a compressor, a warm light leak along the foot of the back wall and under the slot lintel, a dropped
+  // chopstick and dust. The leaks are thin dim lines tucked into corners (P2-071: at head height the old 0.4 m strip and the
+  // 0.1 m bar in the middle of the taller slot read as flat glowing slabs across the rat at the 0.3 m camera arm).
   b.box('paint', 0x1c1e22, [0.3, 0.07, 0.2], { at: [0.0, 0.04, -d / 2 + 0.15] });
-  b.box('glow', 0xff9a3c, [0.4, 0.008, 0.01], { at: [0, 0.095, -d / 2 + 0.02] });
-  b.box('glow', 0xff8a30, [0.1, 0.006, 0.012], { at: [0, 0.058, fz - plate - 0.012] });
+  b.box('glow', 0x5a3212, [0.4, 0.004, 0.005], { at: [0, 0.002, -d / 2 + 0.023] });
+  b.box('glow', 0x4a2a10, [FRIDGE.slotW - 0.01, 0.003, 0.006], { at: [0, sh - 0.0015, fz - plate - 0.003] });
   // A magnet and a paper tag on the door at human height; a dent low on the door where a trolley hits it.
   b.box('paint', 0xe8e0d0, [0.07, 0.09, 0.003], { at: [-0.12, 1.38, fz + 0.012], rot: [0, 0, 0.05] });
   b.sphere('paint', 0xc23a2c, 0.012, { at: [-0.12, 1.42, fz + 0.015] }, 8);

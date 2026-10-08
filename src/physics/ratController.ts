@@ -23,6 +23,11 @@ export const RAT_BODY = {
   /** Mass the controller pushes props with (kg). A real rat is about 0.3 kg. */
   mass: 0.3,
   maxFallSpeed: 6,
+  /**
+   * Squeezing and hiding (P2-071): the capsule shrinks to this (5 cm tall) with the feet kept in place, instead of the
+   * model being squashed. The rat shows it as a low crawl pose.
+   */
+  low: { radius: 0.025, halfCylinder: 0 },
 } as const;
 
 export interface RatStepResult {
@@ -41,6 +46,7 @@ export class RatController {
   private readonly kcc: RAPIERNS.KinematicCharacterController;
   private vy = 0;
   private groundedNow = false;
+  private lowNow = false;
 
   constructor(
     private readonly R: Rapier,
@@ -71,6 +77,25 @@ export class RatController {
 
   get verticalSpeed(): number {
     return this.vy;
+  }
+
+  /** True while the short squeeze and hide capsule is in use. */
+  get low(): boolean {
+    return this.lowNow;
+  }
+
+  /**
+   * Swaps to the short capsule (squeeze, hide) or back. The capsule is moved down on the body so the feet stay where
+   * they are; the body translation, `feetPosition` and `driveTo` are unchanged.
+   */
+  setLow(on: boolean): void {
+    if (on === this.lowNow) return;
+    this.lowNow = on;
+    const r = on ? RAT_BODY.low.radius : RAT_BODY.radius;
+    const h = on ? RAT_BODY.low.halfCylinder : RAT_BODY.halfCylinder;
+    this.collider.setRadius(r);
+    this.collider.setHalfHeight(h);
+    this.collider.setTranslationWrtParent({ x: 0, y: r + h - RAT_BODY.halfHeight, z: 0 });
   }
 
   /** Foot position. */

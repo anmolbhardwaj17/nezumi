@@ -869,29 +869,29 @@
    "id": "cam_fov_walk",
    "section": "Camera",
    "line": "Fast run pull back",
-   "target": "FOV 70 degrees at walk",
+   "target": "FOV 62 degrees at walk (60 to 65; P2-071 lens, decisions.md 2026-10-08 Tight spaces)",
    "station": "run_lane",
    "measure": "cam_fov_walk",
    "unit": "deg",
    "range": [
-    69.5,
-    70.5
+    60,
+    65
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_fov_sprint",
    "section": "Camera",
    "line": "Fast run pull back",
-   "target": "FOV 76 degrees at sprint top speed",
+   "target": "FOV 68 degrees at sprint top speed, never above 68 (P2-071 lens)",
    "station": "run_lane",
    "measure": "cam_fov_sprint",
    "unit": "deg",
    "range": [
-    75.5,
-    76.5
+    65,
+    68.05
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_collision_clear",

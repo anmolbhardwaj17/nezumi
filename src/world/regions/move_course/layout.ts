@@ -114,6 +114,17 @@ export const CORD = { deckA: { x0: 2.0, x1: 2.8 }, deckB: { x0: 4.6, x1: 5.4 }, 
 /** Guard look up: a steel shelf with its top board at 2.1 m, and the cook's spot 1.0 m in front of it (no cook yet). */
 export const LOOK_UP = { x0: 6.6, x1: 7.8, z0: 12.6, z1: 13.0, boards: [0.7, 1.4, 2.1], cook: [7.2, 0, 11.6] as Vec3 } as const;
 
+/**
+ * Tight spaces (P2-071, scenario tight_spaces): a half buried drain pipe (inner radius 0.1 m, centre 8 cm up, so 18 cm of
+ * headroom over a flat silt floor) and a low board on legs with a 12 cm crawl gap under it, both run along +x. The rat starts
+ * on `anchor` 0.33 m before each mouth, facing in.
+ */
+export const TIGHT = {
+  pipe: { x0: -6.6, x1: -5.4, z: 2.6, r: 0.1, cy: 0.08, wall: 0.006 },
+  gap: { x0: -6.6, x1: -5.7, z0: 3.15, z1: 3.65, under: 0.12, board: 0.02 },
+  approach: 0.33,
+} as const;
+
 const pose = (pos: Vec3, target: Vec3): CoursePose => ({ pos, target });
 
 const stepBox = (b: (typeof STEP_BOXES)[number]): Station => ({

@@ -28,6 +28,7 @@ import {
   STATIONS,
   STATION_GROUPS,
   STEP_BOXES,
+  TIGHT,
   STEP_Z,
   type Vec3,
 } from './layout';
@@ -529,6 +530,44 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     b.root.add(light);
     b.practicals.push({ light, lightBase: intensity, material: mat, emissiveBase: 3, minOn: 0.9 });
   }
+  // ---- Tight spaces (P2-071): a half buried drain pipe and a low board with a 12 cm crawl gap under it.
+  {
+    const P = TIGHT.pipe;
+    const len = P.x1 - P.x0;
+    const rust = kit.surface({ texture: 'tex_metal_rust', wet: false, tint: 0xd8c8b4 });
+    rust.side = THREE.DoubleSide;
+    const tile = tileForMaterial(rust);
+    const tube = new THREE.CylinderGeometry(P.r, P.r, len, 28, 1, true);
+    const uv = tube.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 * Math.PI * P.r) / tile, (uv.getY(i) * len) / tile);
+    tube.rotateZ(Math.PI / 2);
+    tube.translate((P.x0 + P.x1) / 2, P.cy, P.z);
+    b.geo(tube, rust);
+    // Lips at both mouths so the pipe has a wall thickness, and a dark silt floor inside.
+    for (const x of [P.x0, P.x1]) {
+      const lip = new THREE.RingGeometry(P.r, P.r + 0.012, 28);
+      lip.rotateY(Math.PI / 2);
+      lip.translate(x, P.cy, P.z);
+      b.geo(lip, rust);
+    }
+    const silt = kit.surface({ color: 0x3a3428, roughness: 0.95 });
+    b.box([P.x0, 0, P.z - 0.06], [P.x1, 0.002, P.z + 0.06], silt, { collide: false, cast: false });
+    // Colliders: thin plates tangent to the circle, over the part above the floor.
+    const n = 14;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const cy = P.cy + Math.cos(a) * (P.r + P.wall / 2);
+      const cz = P.z + Math.sin(a) * (P.r + P.wall / 2);
+      if (cy + P.r * 0.25 < 0) continue;
+      const chord = 2 * (P.r + P.wall) * Math.tan(Math.PI / n) + 0.004;
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a);
+      b.colliders.push({ shape: 'box', pos: [(P.x0 + P.x1) / 2, cy, cz], half: [len / 2, P.wall / 2, chord / 2], rot: [q.x, q.y, q.z, q.w], surface: 'metal', tag: 'tight_pipe' });
+    }
+    const G = TIGHT.gap;
+    b.box([G.x0, G.under, G.z0], [G.x1, G.under + G.board, G.z1], wood, { surface: 'wood', tag: 'tight_gap_board' });
+    for (const x of [G.x0 + 0.02, G.x1 - 0.04]) for (const z of [G.z0 + 0.02, G.z1 - 0.04]) b.box([x, 0, z], [x + 0.02, G.under, z + 0.02], wood, { surface: 'wood', tag: 'tight_gap_leg' });
+  }
+
   (iron as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
 
   b.finish(paints);
@@ -537,6 +576,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const anchors: BuiltRegion['anchors'] = {
     start: { pos: new THREE.Vector3(...STATIONS[0]!.anchor.pos), yaw: STATIONS[0]!.anchor.yaw },
     cook_spot: { pos: new THREE.Vector3(...LOOK_UP.cook), yaw: 0 },
+    tight_pipe: { pos: new THREE.Vector3(TIGHT.pipe.x0 - TIGHT.approach, 0, TIGHT.pipe.z), yaw: Math.PI / 2 },
+    tight_gap: { pos: new THREE.Vector3(TIGHT.gap.x0 - TIGHT.approach, 0, (TIGHT.gap.z0 + TIGHT.gap.z1) / 2), yaw: Math.PI / 2 },
   };
   const cameraPoses: Record<string, CameraPose> = {
     overview: { pos: [-8.0, 3.6, -1.6], target: [0.5, 0, 6.5] },

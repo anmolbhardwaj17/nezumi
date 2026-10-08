@@ -16,6 +16,11 @@ export interface SceneLookSetup {
   indoor?: boolean;
   /** Reflection environment for wet and metal surfaces; default: neon at night, overcast by day (`interior` for kitchens). */
   env?: EnvKind;
+  /**
+   * Region multiplier on the night exposure of its look (render only: the stealth light sampler reads the hemisphere and the
+   * key, never the exposure, so this cannot make the rat easier to see). The den uses it to clear the readability WARN line.
+   */
+  exposureBoost?: number;
 }
 
 /**
@@ -81,8 +86,8 @@ export class RenderSystem {
   }
 
   /** Moves the readability lights to the rat. `toCamera` is the world direction from the rat toward the camera. */
-  setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3): void {
-    this.rig?.setFocus(feet, toCamera);
+  setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3, low = 0): void {
+    this.rig?.setFocus(feet, toCamera, low);
   }
 
   setVariant(partial: Partial<RegionVariant>): void {
@@ -93,6 +98,8 @@ export class RenderSystem {
     this.variant = variant;
     this.look = resolveLook(variant);
     if (this.setup?.indoor) this.look = indoorLook(this.look);
+    const boost = this.setup?.exposureBoost;
+    if (boost && boost !== 1 && variant.time !== 'day') this.look = { ...this.look, lighting: { ...this.look.lighting, exposure: this.look.lighting.exposure * boost } };
     if (!this.scene || !this.setup || !this.rig) return;
     const l = this.look;
     this.rig.apply(l.lighting, true);
