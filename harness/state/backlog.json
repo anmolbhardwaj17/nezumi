@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T20:09:42.005Z",
+  "updated": "2026-10-08T20:28:16.675Z",
   "phases": [
     {
       "id": "P0",
@@ -2974,7 +2974,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
