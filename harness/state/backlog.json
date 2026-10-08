@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T15:17:49.371Z",
+  "updated": "2026-10-08T15:17:58.104Z",
   "phases": [
     {
       "id": "P0",
@@ -2528,7 +2528,9 @@
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
       "deps": [
-        "P2-051"
+        "P2-051",
+        "P2-071",
+        "P2-072"
       ],
       "agent": "builder",
       "priority": 1,
@@ -3007,7 +3009,9 @@
         "verify --mission M01 and --mission M02 pass; stealth_lab_hide and stealth_lab_found pass",
         "npm run typecheck && npm test && verify --quick pass"
       ],
-      "deps": [],
+      "deps": [
+        "P2-051"
+      ],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
