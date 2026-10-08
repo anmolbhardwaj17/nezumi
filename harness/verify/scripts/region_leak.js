@@ -19,9 +19,16 @@ const snap = async () => {
   // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the
   // moment of the snapshot changed the count by a few geometries run to run (baseline flaked too).
   await frames(45);
-  return D.region('memory');
+  const m = D.region('memory', { owners: true });
+  // Which rat variant is compiled depends on the camera: record how see-through the rat was at the snapshot.
+  try {
+    const c = D.region('cameraInfo');
+    m.ratOpacity = c ? c.ratOpacity : null;
+    m.arm = c ? Number(c.length.toFixed(3)) : null;
+  } catch (e) {}
+  return m;
 };
-const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')}`;
+const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')} ratOpacity=${m.ratOpacity} arm=${m.arm}`;
 
 const home = cfg.ids[0];
 const cycle = async () => {
@@ -66,7 +73,19 @@ for (let c = 1; c <= cfg.cycles; c++) {
   series.push(m);
   log.push(`cycle ${c} ${fmt(m)}`);
   for (const k of KEYS) {
-    if (m[k] !== baseline[k]) return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)`, log, baseline, last: m };
+    if (m[k] !== baseline[k]) {
+      // Programs: say which ones appeared or vanished (a leak never removes anything; a lazily compiled variant does).
+      // The leading ids of a custom shader program change each time its source is compiled again, so they are cut before comparing.
+      const norm = (x) => x.replace(/^[^|]*\|\d+,\d+,/, 'custom|').slice(0, 90);
+      const count = (a) => a.reduce((o, x) => ((o[norm(x)] = (o[norm(x)] || 0) + 1), o), {});
+      const b = count(baseline.programKeys || []);
+      const n = count(m.programKeys || []);
+      const diff = Object.keys({ ...b, ...n }).filter((x) => b[x] !== n[x]).map((x) => `${(b[x] || 0)}->${(n[x] || 0)} ${x}`);
+      const bo = baseline.programOwners || {};
+      const lo = m.programOwners || {};
+      const owners = Object.keys({ ...bo, ...lo }).filter((x) => (bo[x] || []).join() !== (lo[x] || []).join()).map((x) => `${x.slice(0, 40)} base[${(bo[x] || []).join()}] now[${(lo[x] || []).join()}]`);
+      return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)${k === 'programs' ? ' ' + JSON.stringify(diff) + ' owners ' + JSON.stringify(owners) : ''}`, log };
+    }
   }
   if (m.regions.length !== 1) return { ok: false, reason: `cycle ${c}: resident regions ${m.regions.join(',')}`, log };
 }

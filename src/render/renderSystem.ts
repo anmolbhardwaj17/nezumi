@@ -179,7 +179,20 @@ export class RenderSystem {
    * and those extra programs made the `programs` leak count flip by one between runs.
    */
   warm(): void {
-    this.render(0, this.simTime);
+    // Frustum culling off for this one frame: three only compiles the programs of what is in view, so a lamp or prop behind the
+    // camera used to compile on first sight (the region_leak_nav flake: `programs` 35 or 36 depending on where the camera looked).
+    const culled: THREE.Object3D[] = [];
+    this.scene?.traverse((o) => {
+      if (o.frustumCulled && ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine)) {
+        o.frustumCulled = false;
+        culled.push(o);
+      }
+    });
+    try {
+      this.render(0, this.simTime);
+    } finally {
+      for (const o of culled) o.frustumCulled = true;
+    }
   }
 
   /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
