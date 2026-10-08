@@ -112,7 +112,12 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_human_maintenance: null,
   portrait_dobu_grunt: null,
   portrait_dobu_thief: null,
-  // Chapter 3 (B23): no 3D variant mapped yet.
+  // Chapter 3 (B23) and Chapter 4 (B28): no 3D variant mapped yet.
+  portrait_dobu_sentry: null,
+  portrait_dobu_swimmer: null,
+  portrait_dobu_lieutenant: null,
+  portrait_human_station_staff: null,
+  portrait_human_commuter: null,
   portrait_kit_shiro: null,
   portrait_human_priest: null,
   portrait_human_shrine_helper: null,

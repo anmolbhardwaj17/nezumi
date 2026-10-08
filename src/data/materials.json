@@ -540,6 +540,90 @@
       "metalness": 0,
       "normalScale": 0.2,
       "note": "Flashback floor: old tatami for young Tetsu scenes. Warm sepia brown. Tile 1.5 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_junk_cans_crushed": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Dobu-kai junk walls and towers: crushed cans, bottle caps, scrap (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_plank_sodden": {
+      "tile": 0.8,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Sodden driftwood planks for rafts, floating platforms and bridges (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_silt_flood": {
+      "tile": 1.2,
+      "roughness": 0.5,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Dried flood silt and mud on drain ledges and floors (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_pipe_rust_wet": {
+      "tile": 0.8,
+      "roughness": 0.72,
+      "metalness": 0.45,
+      "normalScale": 0.2,
+      "note": "Old riveted iron pipe junction and ledger room walls (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_tile_subway_white": {
+      "tile": 1,
+      "roughness": 0.5,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Subway station wall tile (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_tactile_paving_yellow": {
+      "tile": 0.6,
+      "roughness": 0.5,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Yellow tactile paving strip on platform edge (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_platform_floor_speckled": {
+      "tile": 1.2,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Subway platform floor (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_rail_ballast": {
+      "tile": 1.5,
+      "roughness": 0.72,
+      "metalness": 0.45,
+      "normalScale": 0.2,
+      "note": "Track bed with gravel ballast and sleepers (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_train_seat_fabric": {
+      "tile": 0.5,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Subway train bench seat fabric (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_train_wall_laminate": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Subway train car wall and floor panel (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_boiler_iron": {
+      "tile": 0.8,
+      "roughness": 0.72,
+      "metalness": 0.45,
+      "normalScale": 0.2,
+      "note": "Bathhouse boiler room iron plates (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_steel_locker_grey": {
+      "tile": 0.8,
+      "roughness": 0.72,
+      "metalness": 0.45,
+      "normalScale": 0.2,
+      "note": "Police evidence room steel lockers and shelving (Chapter 4, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
@@ -802,6 +886,84 @@
       "surface": "ground",
       "roughness": 0.8,
       "note": "Dried flood silt, flashback den floor after the flood. Decal about 50 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_pulltab_chain_scatter": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Scattered soda can pull tabs and bottle caps on Dobu-kai floors (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_lighter_lamp_glow": {
+      "size": 1.2,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Warm glow pool under a lighter-lamp (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_current_foam": {
+      "size": 1,
+      "surface": "ground",
+      "roughness": 0.25,
+      "note": "Foam streaks on moving black water (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_olive_paw_marks": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Dobu-kai territory paw marks in olive paint (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_rope_frayed": {
+      "size": 0.5,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Frayed rope ends at the junk bridge anchors (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_third_rail_sparks": {
+      "size": 0.5,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "Sparks and scorch at the third rail (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_wet_shoeprints_subway": {
+      "size": 0.8,
+      "surface": "ground",
+      "roughness": 0.25,
+      "note": "Wet shoe prints on a platform (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_gum_spots": {
+      "size": 0.5,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Chewing gum spots on a platform floor (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_evidence_tags": {
+      "size": 0.4,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "Blank evidence tags and bags on a floor (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_boiler_steam_drips": {
+      "size": 0.5,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "Water drips and rust runs under boiler pipes (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_spilled_antidote_stew": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.25,
+      "note": "Spilled pot of stew in the den pantry (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_poisoned_crumbs": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Poisoned pantry crumbs (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_scratch_claw_cat": {
+      "size": 0.4,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "Cat claw scratch marks on wood and plaster (Chapter 4, size from the art request; tune when the region is built)"
     }
   }
 }
