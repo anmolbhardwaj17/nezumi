@@ -13,7 +13,11 @@
     "M01_end_quiet": "event:no_pups_woken",
     "M01_idle_stuck": "idle:25",
     "M01_idle_sneak": "idle:40",
-    "M01_fall": "event:fell"
+    "M01_fall": "event:fell",
+    "M01_ladder_ledge": "event:ladder_ledge",
+    "M01_pipe_balance": "event:pipe_balance",
+    "M01_dais_drop": "event:dais_drop",
+    "M01_rear_pups": "event:rear_pups"
   },
   "dialogues": {
     "M01_wake": {
@@ -317,6 +321,103 @@
           "trigger": "event:fell",
           "voice": "vo_M01_028",
           "note": "flat"
+        }
+      ]
+    },
+    "M01_ladder_ledge": {
+      "lines": [
+        {
+          "id": "M01_290",
+          "speaker": "ginko",
+          "text": "Jump, then jump again in the air. That reaches the ledge.",
+          "emotion": "dry",
+          "trigger": "event:ladder_ledge",
+          "voice": "vo_M01_029",
+          "note": "deadpan, brisk, instructive"
+        },
+        {
+          "id": "M01_300",
+          "speaker": "haru",
+          "text": "Two jumps? I am basically a sparrow.",
+          "emotion": "cheeky",
+          "trigger": "event:ladder_ledge",
+          "voice": "vo_M01_030",
+          "note": "cheeky, light"
+        },
+        {
+          "id": "M01_310",
+          "speaker": "ginko",
+          "text": "A sparrow with worse manners. Go.",
+          "emotion": "dry",
+          "trigger": "event:ladder_ledge",
+          "voice": "vo_M01_031",
+          "note": "deadpan, a little fond"
+        }
+      ]
+    },
+    "M01_pipe_balance": {
+      "lines": [
+        {
+          "id": "M01_320",
+          "speaker": "ginko",
+          "text": "Wet pipe. Walk it slow. Fast feet slip.",
+          "emotion": "dry",
+          "trigger": "event:pipe_balance",
+          "voice": "vo_M01_032",
+          "note": "calm, low, careful"
+        },
+        {
+          "id": "M01_330",
+          "speaker": "haru",
+          "text": "Do not look down, do not look down...",
+          "emotion": "wary",
+          "trigger": "event:pipe_balance",
+          "voice": "vo_M01_033",
+          "note": "nervous mutter"
+        }
+      ]
+    },
+    "M01_dais_drop": {
+      "lines": [
+        {
+          "id": "M01_340",
+          "speaker": "ginko",
+          "text": "Long drop. Roll when you land, or the floor will tell the whole den.",
+          "emotion": "dry",
+          "trigger": "event:dais_drop",
+          "voice": "vo_M01_034",
+          "note": "deadpan, warning"
+        },
+        {
+          "id": "M01_350",
+          "speaker": "haru",
+          "text": "Roll. Right. Rolling.",
+          "emotion": "earnest",
+          "trigger": "event:dais_drop",
+          "voice": "vo_M01_035",
+          "note": "quick, focused"
+        }
+      ]
+    },
+    "M01_rear_pups": {
+      "lines": [
+        {
+          "id": "M01_360",
+          "speaker": "ginko",
+          "text": "Rear up. Stand tall and look over the nest rim.",
+          "emotion": "dry",
+          "trigger": "event:rear_pups",
+          "voice": "vo_M01_036",
+          "note": "quiet, instructive"
+        },
+        {
+          "id": "M01_370",
+          "speaker": "haru",
+          "text": "Three pups. All asleep. Do not wake the little tyrants.",
+          "emotion": "wary",
+          "trigger": "event:rear_pups",
+          "voice": "vo_M01_037",
+          "note": "whispered, amused"
         }
       ]
     }

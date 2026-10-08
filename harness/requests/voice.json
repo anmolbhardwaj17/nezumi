@@ -5578,6 +5578,78 @@
       "direction": "low, slow, gravelly",
       "mission": "CH2",
       "updated": "2026-10-08T12:25:38.962Z"
+    },
+    {
+      "id": "vo_M01_029",
+      "speaker": "ginko",
+      "text": "Jump, then jump again in the air. That reaches the ledge.",
+      "direction": "deadpan, brisk, instructive",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.528Z"
+    },
+    {
+      "id": "vo_M01_030",
+      "speaker": "haru",
+      "text": "Two jumps? I am basically a sparrow.",
+      "direction": "cheeky, light",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.572Z"
+    },
+    {
+      "id": "vo_M01_031",
+      "speaker": "ginko",
+      "text": "A sparrow with worse manners. Go.",
+      "direction": "deadpan, a little fond",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.616Z"
+    },
+    {
+      "id": "vo_M01_032",
+      "speaker": "ginko",
+      "text": "Wet pipe. Walk it slow. Fast feet slip.",
+      "direction": "calm, low, careful",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.657Z"
+    },
+    {
+      "id": "vo_M01_033",
+      "speaker": "haru",
+      "text": "Do not look down, do not look down...",
+      "direction": "nervous mutter",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.697Z"
+    },
+    {
+      "id": "vo_M01_034",
+      "speaker": "ginko",
+      "text": "Long drop. Roll when you land, or the floor will tell the whole den.",
+      "direction": "deadpan, warning",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.738Z"
+    },
+    {
+      "id": "vo_M01_035",
+      "speaker": "haru",
+      "text": "Roll. Right. Rolling.",
+      "direction": "quick, focused",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.782Z"
+    },
+    {
+      "id": "vo_M01_036",
+      "speaker": "ginko",
+      "text": "Rear up. Stand tall and look over the nest rim.",
+      "direction": "quiet, instructive",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.824Z"
+    },
+    {
+      "id": "vo_M01_037",
+      "speaker": "haru",
+      "text": "Three pups. All asleep. Do not wake the little tyrants.",
+      "direction": "whispered, amused",
+      "mission": "M01",
+      "updated": "2026-10-08T12:48:57.862Z"
     }
   ]
 }
