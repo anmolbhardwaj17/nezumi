@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T20:28:28.561Z",
+  "updated": "2026-10-08T21:07:23.095Z",
   "phases": [
     {
       "id": "P0",
@@ -2568,12 +2568,13 @@
       "priority": 1,
       "kind": "mentor",
       "status": "doing",
-      "attempts": 1,
+      "attempts": 2,
       "notes": [
-        "From the P2-051 verifier: the sleeping pup in m01_pups_asleep_close.png lost its small curled pink tail (the pose adapter hides it). Give the curled and sleeping poses a tail rest pose on the new bones."
+        "From the P2-051 verifier: the sleeping pup in m01_pups_asleep_close.png lost its small curled pink tail (the pose adapter hides it). Give the curled and sleeping poses a tail rest pose on the new bones.",
+        "attempt 1 failed: Verifier: (1) head look-at during rear_up detaches the far ear above the skull and stretches head and neck into a tube (rat_clip_look_front/three_quarter, vrf53_rear_*); HeadLook.apply slerps neck and skull to an absolute yaw/pitch and throws away the clip head pitch; add the look on top of the current rotation and an ear-to-skull check; (2) ledge_hang and pull_up start: front paws not hooked over the ledge; (3) swing shows no swing, cord vertical, body barely pumps; (4) land_roll a rigid log with splayed legs; (5) global vitest testTimeout 20 s too broad, use per-test timeouts on heavy builds."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-08T18:43:40.390Z"
+      "started": "2026-10-08T20:31:43.543Z"
     },
     {
       "id": "P2-054",
@@ -2975,7 +2976,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found."
+        "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found.",
+        "From the P2-079 verifier: den_verbs failed once under heavy machine load ('sneaking should make small noise rings (got 0.28)', 1 step in 23 s), not reproduced in 4 reruns; if it recurs, log mode and grounded during the hatch goto in den_verbs.js."
       ],
       "created": "2026-10-08T12:46:14.451Z"
     },
@@ -3279,11 +3281,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T18:19:27.054Z",
-      "started": "2026-10-08T18:43:40.351Z"
+      "started": "2026-10-08T18:43:40.351Z",
+      "done": "2026-10-08T20:31:43.436Z",
+      "summary": "Real cause: the 9.2 cm walking capsule wedged under the 9 cm lintel and Rapier returned zero movement even backing out; RatController.step retries a fully blocked grounded walk with only the horizontal part (unit test at the real coordinates). Script stops on the squeeze bulky event, backs out, no fixed sleep. Verifier: 6 of 6 at --jobs 6 including heavy mixes, controller judged safe (no wall push, no new climbs, bulky still refused), M01, M02 OK.",
+      "commit": "b9100a8"
     },
     {
       "id": "P2-080",
@@ -3347,10 +3352,33 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-08T20:28:28.561Z",
+      "started": "2026-10-08T20:31:43.583Z"
+    },
+    {
+      "id": "P2-083",
+      "phase": "P2",
+      "title": "Atmosphere: glare and flare, god rays, dust motes, drips, camera raindrops, scripted weather changes",
+      "desc": "Anmol, 2026-10-09 (decisions.md 'Atmosphere polish'). Add to the render system: (1) subtle sun glare and lens flare on day missions and when looking toward bright lamps (screen-space, occlusion tested so it fades behind geometry; subtle, never washing out the frame); (2) god rays through drain grates, windows and fog (light shafts from authored light volumes or a screen-space radial blur from bright sources masked by depth); (3) dust motes floating in light beams (instanced particles that only show inside light volumes) and drips falling from gutters and awnings (instanced, with small splashes and the drip sound hook); (4) optional raindrops on the camera lens in heavy rain and storms, with a settings toggle (default on); (5) weather that can change during a mission when the mission script asks for it: rain starting and stopping, fog rolling in and out, with smooth transitions of particles, wetness, fog density, sky and sound (a missions runtime step like setWeather({rain, fog}, seconds)). Keep inside the performance budget (DPR 2 medium budget scenarios), scale down on the low preset (fewer particles, no god rays, no lens drops) and respect the no-flashing setting (no flare flicker, calmer lightning). Night frames must still pass VERIFY rubric 11 (bloom only on small emissives).",
+      "accept": [
+        "Screenshots of each effect in a fitting mission or region (Read them): day glare and flare toward the sun or a bright lamp, god rays through a drain grate and a window and in fog, dust motes in a beam, gutter drips, camera raindrops in a storm, and a before/during/after sequence of rain starting and fog rolling in through a scripted change",
+        "Each effect is off or reduced on the low preset and with no-flashing (shots or probe numbers)",
+        "Perf scenarios at DPR 2 stay within budget (45 fps or more, draw calls and GPU MB within the scenario budgets); numbers in the report",
+        "Lightcheck no FAIL; night shots still meet rubric 11",
+        "Settings row for camera raindrops; ui_menus row counts updated",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T20:28:28.561Z"
+      "created": "2026-10-08T21:07:23.094Z"
     }
   ]
 }

@@ -475,3 +475,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Verifier reuses a fresh builder quick run (Anmol asked why verify is slow)
 - Decision: in task mode the verifier first runs freshreport.mjs --mode quick; if the builder last quick run covers exactly the current tree (no file changed and no commit since it started), it does not run --quick again and spends the time on targeted runs and reading shots. freshreport now reads the newest quick or all report from history, since later --mission and --only runs overwrite latest.json. Extra verifier shots only where a criterion or a suspected defect needs them.
 - Why: a verifier pass took 15 to 25 minutes, of which about 5 to 7 minutes was re-running the same quick suite the builder had just run on the same files.
+
+## 2026-10-09 Atmosphere polish (Anmol)
+- Decision: priority 3 render task: subtle sun glare and lens flare (day missions, looking toward bright lamps), god rays through drain grates, windows and fog, dust motes in light beams, drips from gutters and awnings, optional raindrops on the camera in heavy rain and storms (setting), and mission-scripted weather changes (rain starting, fog rolling in). Inside the perf budget, scaled down on low, off or calmed by the no-flashing setting. Glare must stay subtle so night frames still pass rubric 11 (bloom only on small emissives, no washed-out glow); key art rules (no lens flare) are about the posters, not the game.
+- Why: Anmol wants more atmosphere in the world.
