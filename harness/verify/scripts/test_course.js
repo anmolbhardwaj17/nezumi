@@ -177,12 +177,16 @@ try {
   await until('carrying the matchbox', () => player().carrying === 'matchbox' && player().carryingBulky === true, 2000);
   await goto(0, 6.92, { tol: 0.03, slow: true });
   e0 = events().length;
+  // Push only until the refusal arrives (P2-079: a fixed extra push wedged the rat in the 9 cm gap under load),
+  // then back straight out of the gap before turning toward the drop spot.
   move(0, 1);
   await until('squeeze refused', () => events().slice(e0).some((e) => e.type === 'player:blocked' && e.data.verb === 'squeeze' && e.data.reason === 'bulky'), 3000);
-  await sleep(400);
   stop();
   if (player().mode !== 'ground' || pos()[2] > 7.0) return fail(`bulky carry squeezed through (mode ${player().mode}, z ${pos()[2]})`);
-  note('bulky squeeze refused');
+  note(`bulky squeeze refused at z ${pos()[2].toFixed(3)}`);
+  move(0, -1);
+  await until('backed out of the gap', () => pos()[2] < 6.9, 3000);
+  stop();
   await goto(0.3, 6.65, { tol: 0.04 });
   await press('interact');
   await until('matchbox dropped', () => player().carrying === null, 2000);

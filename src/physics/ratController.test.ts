@@ -149,4 +149,34 @@ describe('rat character controller (real Rapier)', () => {
       else expect(y).toBeLessThan(0.1);
     }
   });
+  it('walking capsule stops at a 9 cm squeeze mouth and can always back out (P2-079 crease wedge)', () => {
+    // The test_course door (z 7.0 to 7.2, posts at |x| > 6 cm, lintel at 9 cm), at its real coordinates: the wedge
+    // depends on float rounding. These starts and speeds wedged the capsule between the floor and the lintel edge.
+    for (const [x0, v] of [[0, 0.4], [0.005, 1], [0.01, 1], [0.016, 0.72], [0.03, 0.72]] as const) {
+      const phys = new PhysicsWorld();
+      phys.addStatics([
+        boxFromBounds([-2, -0.5, 5], [2, 0, 9], { tag: 'floor' }),
+        boxFromBounds([-2, 0, 7], [-0.06, 1, 7.2], { tag: 'post_l' }),
+        boxFromBounds([0.06, 0, 7], [2, 1, 7.2], { tag: 'post_r' }),
+        boxFromBounds([-0.06, 0.09, 7], [0.06, 1, 7.2], { tag: 'lintel' }),
+      ]);
+      const rat = phys.createRat([x0, 0, 6.9]);
+      for (let i = 0; i < 20; i++) {
+        rat.step(FIXED_DT, 0, 0);
+        phys.step();
+      }
+      for (let i = 0; i < 40; i++) {
+        rat.step(FIXED_DT, 0, v);
+        phys.step();
+      }
+      const inZ = rat.feetPosition()[2];
+      expect(inZ).toBeLessThan(7.0); // the walking capsule does not pass under the lintel
+      for (let i = 0; i < 30; i++) {
+        rat.step(FIXED_DT, 0, -0.72);
+        phys.step();
+      }
+      expect(rat.feetPosition()[2]).toBeLessThan(inZ - 0.2);
+      expect(rat.grounded).toBe(true);
+    }
+  });
 });

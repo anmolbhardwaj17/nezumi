@@ -148,7 +148,16 @@ export class RatController {
 
     const desired = { x: vx * dt, y: this.vy * dt, z: vz * dt };
     this.kcc.computeColliderMovement(this.collider, desired, this.R.QueryFilterFlags.EXCLUDE_SENSORS, interactionGroups('player'));
-    const m = this.kcc.computedMovement();
+    let m: { x: number; y: number; z: number } = this.kcc.computedMovement();
+    // Crease wedge (P2-079): with the floor under it and an overhang edge (a 9 cm squeeze mouth lintel against the
+    // 9.2 cm capsule) touching its top, Rapier can zero the whole move, so the rat could not even back out. When a
+    // grounded walk is fully blocked, retry the horizontal part alone; the step still counts as grounded.
+    const want = Math.hypot(desired.x, desired.z);
+    if (this.groundedNow && this.vy <= 0 && want > 1e-5 && Math.hypot(m.x, m.z) < want * 0.05) {
+      this.kcc.computeColliderMovement(this.collider, { x: desired.x, y: 0, z: desired.z }, this.R.QueryFilterFlags.EXCLUDE_SENSORS, interactionGroups('player'));
+      const h = this.kcc.computedMovement();
+      if (Math.hypot(h.x, h.z) > Math.hypot(m.x, m.z)) m = { x: h.x, y: h.y, z: h.z };
+    }
     // Rapier's computedGrounded() reports true up to about 5 cm above a surface, far too generous for a 9 cm rat.
     // Grounded here means the vertical move was changed by the world: blocked by a floor or ceiling, snapped onto
     // the ground, or lifted by an auto-step.
