@@ -334,3 +334,19 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - Decision: the six model_human_* requests (B14) are taken off the dashboard and kept in harness/requests/parked_models.json. The procedural humans from P2-041 are the final humans; their look gets improved in code, not by asking Anmol for models.
 - Why: Anmol said making the models asks too much of him and asked what is wrong with what we made. Nothing blocks on them, and the GLB pipeline stays in the code in case a model is ever added back.
 - Follow-up (same day): Anmol wants to keep the GLB option for later. Planner: at P7 polish, ask once on the dashboard whether to restore the parked model cards (harness/requests/parked_models.json); never before.
+
+## 2026-10-08 M02 hide beat design
+- Decision: the m02_hide objective starts when the pot lid clangs (tracker text and Ginko warning together), not before. It completes only when the cook ends his search while the rat is hidden in a hide spot (any spot, the fridge pocket is the marked one). If the search ends and the rat was not hidden but also not seen, the cook goes back to his lane and searches again on his next pass of the area until the rat hides; being seen is the normal alert and catch.
+- Why: hiding is the verb this beat teaches, so it must be needed; the tracker must not ask for it before there is a reason. Re-searching avoids a soft lock.
+
+## 2026-10-08 P2-015 attempt 2: the hide beat starts at the clang, the cook gets windows, the bot walks
+- Decision: a new scripted objective `m02_lid` ("Stay out of the cook's sight") sits between the second scrap and `m02_hide`; the clang completes it and starts `m02_hide` (tracker text and Ginko's warning together). The hide beat ends only when the cook ends his search while the rat is tucked in (`player:hide`); if the rat is in the open and unseen he returns to his lane and is tipped again 7 s later. The bot proves it in the run: it waits for the cook to search within 1.5 m of the fridge pocket while it is hidden and no alert happened, or the run fails.
+- Decision: the cook's route is two stops: `cook_e` (0.9, -0.65) in front of the range, 9 s facing east with his back to the west half of the room, and `cook_wa` at the west end, 4 s looking around. A player and the bot get a window of about 12 s in the west half every cycle. `cp_hid` puts the rat on the floor drain (the cook stands near the fridge). Why: the first design (5 s looks at both ends, east end at the fridge) left no window; the bot waited 111 s for the chashu and the mission clock reached 636 s.
+- Decision: the M02 bot walks (0.9 m/s) instead of sneaking (0.4 m/s) and keeps 1.8 m from an idle cook (a footstep is heard 1.4 m round). Caution waits are capped at 14 s. Mission clock is now 175 to 245 s in 17 of 18 runs.
+- Decision: suspicious has hysteresis in `Brain` (calm below 0.2, re-arm margin 0.1 for 3 s, minimum dwell 1.2 s). Why: a rat at the cone edge made the meter wobble around 0.3 and the eye icon flickered about 60 times a run.
+- Decision: the subtitle-over-rat check gives a just appeared box up to 2 s to settle (the camera eases in over 0.25 s and parallel pages are slow); the framing rule is unchanged.
+
+
+## 2026-10-08 Agent models after the Max 20x upgrade
+- Decision: builder runs on opus with effort high. Planner stays opus. Verifier stays sonnet with effort high. Content-writer and art-director stay sonnet. Art-reviewer has no model set and inherits the main session model. No agent ever uses the fable model, including model overrides on spawns. The 4-day pause is cancelled: work continues until the final gate passes.
+- Why: Anmol upgraded to Max 20x, so limits are much higher, and the builder does the hardest work. One builder at a time, verification tiers and phase gates stay as they are.

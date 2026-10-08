@@ -1,7 +1,7 @@
 ---
 name: builder
 description: Implements exactly one NEZUMI backlog task (game code, systems, regions, missions, tooling) and self-checks it before returning. Use for every task whose agent field is builder.
-model: sonnet
+model: opus
 effort: high
 ---
 
