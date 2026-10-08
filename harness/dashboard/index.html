@@ -107,6 +107,10 @@
   .lightbox { position: fixed; inset: 0; background: rgba(5,7,10,.92); display: none; align-items: center; justify-content: center; z-index: 10; padding: 24px; cursor: zoom-out; flex-direction: column; gap: 10px; }
   .lightbox.on { display: flex; }
   .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 6px; }
+  .lightbox .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(20,24,32,.8); color: var(--bone, #eee); border: 1px solid var(--line); border-radius: 50%; width: 48px; height: 48px; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .lightbox .lb-nav:hover { background: rgba(40,48,64,.95); }
+  .lightbox .lb-prev { left: 18px; } .lightbox .lb-next { right: 18px; }
+  .lightbox .lb-nav[hidden] { display: none; }
   .empty { color: var(--mute); padding: 18px; border: 1px dashed var(--line); border-radius: 10px; }
   .toast { position: fixed; bottom: 18px; right: 18px; background: var(--asphalt); border: 1px solid var(--sodium); border-radius: 8px; padding: 9px 14px; display: none; z-index: 20; }
   @media (max-width: 860px) {
@@ -153,7 +157,7 @@
     <section data-panel="journal" id="p-journal" hidden></section>
   </main>
 </div>
-<div class="lightbox" id="lightbox"><img alt=""><span class="muted small"></span></div>
+<div class="lightbox" id="lightbox"><button class="lb-nav lb-prev" aria-label="Previous screenshot" title="Previous (left arrow)">&#8249;</button><img alt=""><span class="muted small"></span><button class="lb-nav lb-next" aria-label="Next screenshot" title="Next (right arrow)">&#8250;</button></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="filePick" hidden>
 
@@ -200,12 +204,33 @@ document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-copy]'); if (c) { copy(c.dataset.copy); return; }
   const u = e.target.closest('[data-upload]'); if (u) { pick(u.dataset.upload, u.dataset.accept || 'image/*'); return; }
   const fi = e.target.closest('[data-filter]'); if (fi) { needsFilter = fi.dataset.filter; render(true); return; }
-  const fig = e.target.closest('[data-src]'); if (fig) { const lb = $('#lightbox'); $('img', lb).src = fig.dataset.src; $('span', lb).textContent = fig.dataset.name || ''; lb.classList.add('on'); return; }
+  if (e.target.closest('.lb-prev')) { lbStep(-1); return; }
+  if (e.target.closest('.lb-next')) { lbStep(1); return; }
+  const fig = e.target.closest('[data-src]'); if (fig && !e.target.closest('#lightbox')) { lbOpen(fig); return; }
   if (e.target.closest('#lightbox')) $('#lightbox').classList.remove('on');
   const pt = e.target.closest('[data-playtest]'); if (pt) { sendPlaytest(pt.dataset.playtest); }
 });
 document.addEventListener('toggle', (e) => { const d = e.target; const k = d.dataset && d.dataset.key; if (!k) return; if (d.open) { openDetails.add(k); openDetails.delete('closed-' + k); } else { openDetails.delete(k); openDetails.add('closed-' + k); } }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#lightbox').classList.remove('on'); });
+// Lightbox: click a screenshot to zoom; left and right arrows (or the side buttons) step through the screenshots of the same group.
+const LB = { list: [], i: 0 };
+function lbShow() {
+  const lb = $('#lightbox'), el = LB.list[LB.i]; if (!el) return;
+  $('img', lb).src = el.dataset.src;
+  $('span', lb).textContent = `${el.dataset.name || ''}${LB.list.length > 1 ? `  (${LB.i + 1} of ${LB.list.length}, use left and right arrows)` : ''}`;
+  $('.lb-prev', lb).hidden = LB.i <= 0; $('.lb-next', lb).hidden = LB.i >= LB.list.length - 1;
+}
+function lbOpen(fig) {
+  const group = fig.closest('.shots, section, .panel, .card') || document;
+  LB.list = [...group.querySelectorAll('[data-src]')].filter((x) => !x.closest('#lightbox'));
+  LB.i = Math.max(0, LB.list.indexOf(fig)); lbShow(); $('#lightbox').classList.add('on');
+}
+function lbStep(d) { const n = LB.i + d; if (n < 0 || n >= LB.list.length) return; LB.i = n; lbShow(); }
+document.addEventListener('keydown', (e) => {
+  const on = $('#lightbox').classList.contains('on');
+  if (e.key === 'Escape') $('#lightbox').classList.remove('on');
+  else if (on && e.key === 'ArrowLeft') { e.preventDefault(); lbStep(-1); }
+  else if (on && e.key === 'ArrowRight') { e.preventDefault(); lbStep(1); }
+});
 
 $('#msgSend').addEventListener('click', async () => {
   const text = $('#msgText').value.trim(); if (!text) return;
