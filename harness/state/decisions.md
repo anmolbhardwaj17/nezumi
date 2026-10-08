@@ -435,3 +435,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - M26 notebook page includes "fish for S, Thursday" as a quiet foreshadow of M27.
 - Archetype ai barks live in CH3.json (market_worker, market_cat, crow, priest, shrine_helper, attendant, bather, technician, officer_foot, pedestrian, old_cook, dogcatcher, shiro). Mission files only carry event and idle barks; Mori ai barks reuse existing vo_bark_mori_* ids.
 - Failure in M28 (no stealth) uses event:failed instead of event:detected.
+
+## 2026-10-09 Key art style: painted cinematic cover (Anmol)
+- Decision: all key art (title, five chapter cards, mission stills) uses style B: painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent, crisp defined silhouettes, no text or symbols. The title prompt is Anmol exact chosen prompt. Replaces the earlier ink and cel style rewrite of the same day.
+- Why: Anmol tried the ink style and found it anime-like rather than game-like, compared five styles, and chose B.
