@@ -116,7 +116,37 @@ function drawerChest(b: PartBuilder): void {
     }
   }
   // Gap slot: two thin cardboard cheeks so the tunnel reads as an empty drawer slot.
-  for (const s of [-1, 1]) b.box('cardboard', 0xcbb99a, [CHEST.thickness, CHEST.row0 - 0.004, 0.004], { at: [0, CHEST.row0 / 2, (CHEST.gapZ - CHEST.cz) + s * (CHEST.gapW / 2 + 0.002)] });
+  const gz = CHEST.gapZ - CHEST.cz;
+  const from = b.parts.length;
+  for (const s of [-1, 1]) b.box('cardboard', 0xcbb99a, [CHEST.thickness, CHEST.row0 - 0.004, 0.004], { at: [0, CHEST.row0 / 2, gz + s * (CHEST.gapW / 2 + 0.002)] });
+  // Inside the slot (P2-048, a real gap with real detail): the bare underside of the drawer above, the drawer runners along
+  // the floor edges, a coin and a matchstick lost in it, all darker toward the middle (baked AO). Nothing over 3 mm sits
+  // on the 12 cm crawl path.
+  b.box('cardboard', 0x9a8a6c, [CHEST.thickness - 0.004, 0.003, CHEST.gapW], { at: [0, CHEST.row0 - 0.0035, gz] });
+  for (const s of [-1, 1]) b.box('wood', 0xb89a72, [CHEST.thickness, 0.003, 0.006], { at: [0, 0.0015, gz + s * (CHEST.gapW / 2 - 0.003)] });
+  b.cyl('metal', 0xd9a93a, 0.0115, 0.0115, 0.0016, { at: [0.04, 0.0008, gz + 0.025] }, 14);
+  b.box('wood', 0xe0c88e, [0.045, 0.0022, 0.0022], { at: [-0.06, 0.0011, gz - 0.03], rot: [0, 0.7, 0] });
+  b.box('paint', 0x6a2a20, [0.004, 0.0035, 0.0035], { at: [-0.082, 0.0018, gz - 0.044], rot: [0, 0.7, 0] });
+  b.shade(from, (x, y) => 0.45 + 0.55 * Math.min(1, Math.abs(x) / (CHEST.thickness / 2)) * (1 - 0.25 * Math.min(1, y / CHEST.row0)));
+  // Gnawed edges at both mouths: pale torn cardboard fibres along the slot's top edge and chewed corners of the cheeks,
+  // cardboard crumbs on the floor outside.
+  for (const s of [-1, 1]) {
+    const fx = s * (CHEST.thickness / 2 + 0.001);
+    for (let i = 0; i < 9; i++) {
+      const zz = gz - CHEST.gapW / 2 + 0.008 + (i / 8) * (CHEST.gapW - 0.016);
+      const len = 0.002 + 0.003 * (hashNoise(i, s, 31) * 0.5 + 0.5);
+      b.box('cardboard', 0xe8dcc0, [0.002, len, 0.0035], { at: [fx, CHEST.row0 - 0.004 - len / 2 + 0.002, zz], rot: [hashNoise(i, s, 32) * 0.4, 0, 0] });
+    }
+    for (const c of [-1, 1]) b.box('cardboard', 0xe2d4b4, [0.006, 0.02, 0.006], { at: [fx, 0.03 + 0.03 * (c + 1), gz + c * (CHEST.gapW / 2 + 0.002)], rot: [0.4 * c, 0, 0] });
+    for (let i = 0; i < 10; i++) {
+      const zz = gz + (hashNoise(i, s, 33) * 0.5) * CHEST.gapW * 1.6;
+      const xx = s * (CHEST.thickness / 2 + 0.012 + 0.05 * (hashNoise(i, s, 34) * 0.5 + 0.5));
+      const r = 0.002 + 0.0025 * (hashNoise(i, s, 35) * 0.5 + 0.5);
+      // Keep the crumbs off the crawl line itself (|z - gz| < 3 cm): they would look run over.
+      if (Math.abs(zz - gz) < 0.03) continue;
+      b.box('cardboard', i % 2 ? 0xd6c6a2 : 0xbfae8c, [r * 2, r * 0.6, r * 1.6], { at: [xx, r * 0.3, zz], rot: [0, hashNoise(i, s, 36) * 3, 0] });
+    }
+  }
   // Carcass: end boards, a top plank with a lip, and a plinth.
   for (const s of [-1, 1]) b.box('wood', 0xbfa888, [CHEST.thickness, stackH, 0.016], { at: [0, stackH / 2, s * (CHEST.length / 2 - 0.008)] });
   b.box('wood', 0xcdb999, [CHEST.thickness + 0.012, 0.03, CHEST.length + 0.012], { at: [0, stackH + 0.015, 0] });
@@ -207,37 +237,38 @@ const stoveDef = def({
 
 /** Pantry shelf: sacks, jars, thimble cups, tins and a little stack of matchbox drawers. Wall at z = -0.12. */
 function pantry(b: PartBuilder): void {
-  const w = 0.5;
+  // 34 cm wide (P2-048): at 50 cm its left post ran through the kitchen pipe's mouth and its right end hung over the trench.
+  const w = 0.34;
   const d = 0.2;
   const zc = -0.02;
   for (const s of [-1, 1]) b.box('wood', 0xc4ad8c, [0.016, 0.53, d], { at: [s * (w / 2 - 0.008), 0.265, zc] });
   for (const y of [0.007, 0.175, 0.345, 0.52]) b.box('wood', 0xd2bd9c, [w, 0.014, d], { at: [0, y, zc] });
-  // Lower shelf: two burlap sacks and a tied sack.
-  for (let i = 0; i < 3; i++) {
-    b.sphere('burlap', 0xe0c898, 0.055, { at: [-0.14 + i * 0.13, 0.014 + 0.045, zc + 0.01], scale: [1, 0.85, 0.9] }, 9);
-    b.cyl('cloth', 0x7a5a38, 0.01, 0.014, 0.012, { at: [-0.14 + i * 0.13, 0.014 + 0.095, zc + 0.01] }, 6);
+  // Lower shelf: two tied burlap sacks.
+  for (let i = 0; i < 2; i++) {
+    b.sphere('burlap', 0xe0c898, 0.055, { at: [-0.07 + i * 0.14, 0.014 + 0.045, zc + 0.01], scale: [1, 0.85, 0.9] }, 9);
+    b.cyl('cloth', 0x7a5a38, 0.01, 0.014, 0.012, { at: [-0.07 + i * 0.14, 0.014 + 0.095, zc + 0.01] }, 6);
   }
   // Middle shelf: jars with caps, thimble cups.
-  for (let i = 0; i < 4; i++) {
-    const x = -0.18 + i * 0.075;
+  for (let i = 0; i < 3; i++) {
+    const x = -0.13 + i * 0.07;
     b.lathe('glass', pick([0x6a8a5a, 0x9a6a3a, 0x7a8aa0, 0xa0583a], i), [[0, 0], [0.026, 0], [0.03, 0.01], [0.03, 0.06], [0.02, 0.07], [0.016, 0.082], [0, 0.082]], { at: [x, 0.182, zc] }, 10);
     cap(b, pick(CAP_COLORS, i + 2), [x, 0.182 + 0.082, zc]);
   }
-  for (let i = 0; i < 2; i++) b.lathe('metal', pick([0xd4d4dc, 0xd9a93a], i), [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [0.14 + i * 0.04, 0.182, zc + 0.05] }, 10);
-  // Top-mid shelf: a stack of matchbox drawers (3 x 2) and a tin.
+  for (let i = 0; i < 2; i++) b.lathe('metal', pick([0xd4d4dc, 0xd9a93a], i), [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [0.08 + i * 0.04, 0.182, zc + 0.05] }, 10);
+  // Top-mid shelf: a stack of matchbox drawers (2 x 2) and a tin.
   for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < 2; c++) {
       const slide = (c + r) % 2 === 0 ? 0.012 : 0;
-      b.box('cardboard', pick([0xffffff, 0xe8dcc0], r + c), [0.074, 0.03, 0.058 + slide], { at: [-0.16 + c * 0.076, 0.352 + 0.015 + r * 0.031, zc + 0.04 + slide / 2] });
-      b.sphere('metal', 0xb8bcc4, 0.0045, { at: [-0.16 + c * 0.076, 0.352 + 0.015 + r * 0.031, zc + 0.07 + slide], }, 6);
+      b.box('cardboard', pick([0xffffff, 0xe8dcc0], r + c), [0.074, 0.03, 0.058 + slide], { at: [-0.11 + c * 0.076, 0.352 + 0.015 + r * 0.031, zc + 0.04 + slide / 2] });
+      b.sphere('metal', 0xb8bcc4, 0.0045, { at: [-0.11 + c * 0.076, 0.352 + 0.015 + r * 0.031, zc + 0.07 + slide] }, 6);
     }
   }
-  b.cyl('metal', 0xc8c2b0, 0.04, 0.04, 0.06, { at: [0.15, 0.352 + 0.03, zc] }, 14);
-  b.cyl('paint', 0xb0281c, 0.0405, 0.0405, 0.022, { at: [0.15, 0.352 + 0.03, zc] }, 14);
+  b.cyl('metal', 0xc8c2b0, 0.04, 0.04, 0.06, { at: [0.09, 0.352 + 0.03, zc] }, 14);
+  b.cyl('paint', 0xb0281c, 0.0405, 0.0405, 0.022, { at: [0.09, 0.352 + 0.03, zc] }, 14);
   // Top shelf: dried fish on a string and an oil bottle.
-  b.lathe('glass', 0xc8a24a, [[0, 0], [0.018, 0], [0.02, 0.01], [0.02, 0.07], [0.009, 0.1], [0.009, 0.13], [0, 0.13]], { at: [0.16, 0.527, zc] }, 10);
-  for (let i = 0; i < 3; i++) {
-    b.sphere('paper', 0xb8a888, 0.03, { at: [-0.16 + i * 0.07, 0.527 + 0.012, zc + 0.02], scale: [1.4, 0.3, 0.55] }, 8);
+  b.lathe('glass', 0xc8a24a, [[0, 0], [0.018, 0], [0.02, 0.01], [0.02, 0.07], [0.009, 0.1], [0.009, 0.13], [0, 0.13]], { at: [0.11, 0.527, zc] }, 10);
+  for (let i = 0; i < 2; i++) {
+    b.sphere('paper', 0xb8a888, 0.03, { at: [-0.11 + i * 0.07, 0.527 + 0.012, zc + 0.02], scale: [1.4, 0.3, 0.55] }, 8);
   }
 }
 
@@ -245,12 +276,12 @@ const pantryDef = def({
   id: 'den_pantry',
   label: "Miso's pantry shelf",
   family: 'furniture',
-  size: [0.5, 0.657, 0.2],
+  size: [0.34, 0.657, 0.2],
   usedBy: ['den'],
   surface: 'wood',
   shadow: true,
   build: pantry,
-  colliders: () => [box([0.25, 0.265, 0.1], [0, 0.265, -0.02])],
+  colliders: () => [box([0.17, 0.265, 0.1], [0, 0.265, -0.02])],
 });
 
 /** Miso's shop stall: a counter on side boards with a cloth skirt (hiding room under it), a striped awning on chopstick poles. Wall at z = +0.2, front faces -z. */
@@ -452,7 +483,7 @@ const wardrobeDef = def({
 function hatch(b: PartBuilder): void {
   const cy = 0.14;
   b.torus('rust', 0xe0d0b8, 0.125, 0.014, { at: [0, cy, 0.008] }, 8, 24);
-  b.cyl('rubber', 0x0a0a0c, 0.115, 0.115, 0.004, { at: [0, cy, 0.002], rot: [HALF_PI, 0, 0] }, 24);
+  // No black disc any more (P2-048): the wall is cut and the tunnel prefab `open_hatch_tunnel` shows behind the door.
   // Door swung open about its left hinge.
   b.group({ at: [-0.115, cy, 0.014], rot: [0, -0.95, 0] }, () => {
     b.cyl('steel', 0xc4c8d0, 0.113, 0.113, 0.01, { at: [0.115, 0, 0], rot: [HALF_PI, 0, 0] }, 24);

@@ -11,6 +11,7 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { SurfaceKit, tileForMaterial, tiledBox, tiledPlane } from '../../prefabs/geom';
 import type { V3 } from '../../prefabs/parts';
+import { floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter } from '../../prefabs/scatter';
@@ -37,6 +38,7 @@ import {
   KITCHEN_HIDE_SPOTS,
   KITCHEN_SIGNS,
   MOP_BUCKET,
+  MOUSE_HOLE,
   NOREN,
   RANGE,
   RANGE_H,
@@ -107,7 +109,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const rainy = variant.weather === 'rain' || variant.weather === 'storm' || variant.weather === 'heavy_rain';
   const root = new THREE.Group();
   root.name = 'ramen_kitchen';
-  const propKit = new PropKit().register(KITCHEN_PREFABS);
+  const propKit = new PropKit().register(KITCHEN_PREFABS).register(OPENING_PREFABS);
   const kit: SurfaceKit = propKit.surfaces;
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
@@ -154,15 +156,37 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const VX = KITCHEN.x0 - NOREN.depth; // back of the dining room alcove behind the noren
   const navFloor: THREE.Mesh[] = [];
 
-  // ---- Floor: tile, running through the doorway into the alcove. This mesh is also the human navmesh floor.
+  // ---- Floor: tile, running through the doorway into the alcove. The box is the human navmesh floor (hidden: humans walk
+  // over the drain grate); what you see is the same slab with the drain pit cut into it (P2-048).
   const floor = solid([VX, -0.3, KITCHEN.z0], [KITCHEN.x1, 0, KITCHEN.z1], tile, 'floor', 'tile');
   floor.userData['nav'] = 'floor';
+  floor.visible = false;
   navFloor.push(floor);
+  mesh(holedSlab(floorSlab(VX, KITCHEN.x1, KITCHEN.z0, KITCHEN.z1, -0.3, 0, [{ x: DRAIN.x, z: DRAIN.z, outline: openingShape('open_drain_pit').cut }], tileForMaterial(tile))), tile, [0, 0, 0]);
 
-  // ---- Walls. North, south and east are plain; the west wall has the noren doorway cut into it.
+  // ---- Walls. The west wall has the noren doorway; the south wall a real door opening behind the back door; the east
+  // wall a gnawed mouse hole (P2-048). Walls with holes are extruded with the cut; colliders stay the plain boxes.
+  const holedWall = (min: V3, max: V3, facing: '+x' | '-x' | '+z' | '-z', holes: Array<{ x: number; z: number; y: number; outline: readonly Pt[] }>, mat: THREE.Material, tag: string): void => {
+    colliders.push(boxFromBounds(min, max, { tag, surface: 'concrete' }));
+    // The visual starts 2 cm under the floor so a hole whose sill is on the floor never touches the slab's edge.
+    mesh(holedSlab(wallSlab([min[0], min[1] - 0.02, min[2]], max, facing, holes, tileForMaterial(mat))), mat, [0, 0, 0]);
+  };
   solid([VX - T, 0, KITCHEN.z0 - T], [KITCHEN.x1 + T, H, KITCHEN.z0], tileWall, 'wall_north');
-  solid([VX - T, 0, KITCHEN.z1], [KITCHEN.x1 + T, H, KITCHEN.z1 + T], tileWall, 'wall_south');
-  solid([KITCHEN.x1, 0, KITCHEN.z0], [KITCHEN.x1 + T, H, KITCHEN.z1], tileWall, 'wall_east');
+  holedWall([VX - T, 0, KITCHEN.z1], [KITCHEN.x1 + T, H, KITCHEN.z1 + T], '-z', [{ x: DOOR.cx, z: KITCHEN.z1, y: 0, outline: rectOutline(DOOR.w + 0.02, DOOR.h - 0.02) }], tileWall, 'wall_south');
+  holedWall([KITCHEN.x1, 0, KITCHEN.z0], [KITCHEN.x1 + T, H, KITCHEN.z1], '-x', [{ x: KITCHEN.x1, z: MOUSE_HOLE.z, y: 0, outline: openingShape('open_hole_plaster').cut }], tileWall, 'wall_east');
+  // Behind the back door: the alley step the gap and the rusted corner look onto (wet asphalt, a sodium lit wall).
+  {
+    const hw = 0.95;
+    const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
+    const alleyWall = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0x8a7a70 });
+    const z1 = KITCHEN.z1 + T;
+    mesh(tiledBox(DOOR.w + 0.02, 0.05, T, tileForMaterial(tile)), tile, [DOOR.cx, -0.025, KITCHEN.z1 + T / 2]);
+    mesh(tiledBox(hw * 2, 0.05, 0.9, tileForMaterial(asphalt)), asphalt, [DOOR.cx, -0.035, z1 + 0.45]);
+    mesh(tiledBox(hw * 2, 1.4, 0.1, tileForMaterial(alleyWall)), alleyWall, [DOOR.cx, 0.7, z1 + 0.95]);
+    for (const sx of [-1, 1]) mesh(tiledBox(0.1, 1.4, 0.9, tileForMaterial(alleyWall)), alleyWall, [DOOR.cx + sx * (hw + 0.05), 0.7, z1 + 0.45]);
+    // Alley clutter seen under the door: a crushed can and a leaf.
+    mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.05, 10), steel, [DOOR.cx + 0.25, 0.025, z1 + 0.3], { rot: [0.2, 0, 1.4] });
+  }
   solid([KITCHEN.x0 - T, 0, KITCHEN.z0], [KITCHEN.x0, H, NOREN.z0], tileWall, 'wall_west_a');
   solid([KITCHEN.x0 - T, 0, NOREN.z1], [KITCHEN.x0, H, KITCHEN.z1], tileWall, 'wall_west_b');
   solid([KITCHEN.x0 - T, NOREN.h, NOREN.z0], [KITCHEN.x0, H, NOREN.z1], tileWall, 'wall_west_lintel');
@@ -171,6 +195,22 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   solid([VX, 0, NOREN.z1], [KITCHEN.x0 - T, NOREN.h + 0.3, NOREN.z1 + 0.1], plaster, 'alcove_s');
   const dining = solid([VX - 0.1, 0, NOREN.z0 - 0.1], [VX, NOREN.h + 0.3, NOREN.z1 + 0.1], kit.surface({ texture: 'tex_wood_old', tint: 0xd8b890, emissive: 0x6a3c18, emissiveIntensity: 0.9, wet: false }), 'alcove_back', 'wood');
   dining.receiveShadow = false;
+  // The doorway is a real opening with a frame (P2-048): wooden jambs and head in the reveal, a worn threshold strip, so
+  // the cut wall never reads as a clean hole; the alcove beyond gets a dining counter base and a bottle.
+  {
+    const frameWood = kit.surface({ texture: 'tex_wood_old', tint: 0x8a6a4a, wet: false });
+    const jx = (KITCHEN.x0 - T + KITCHEN.x0 + 0.018) / 2;
+    const jw = T + 0.018;
+    for (const z of [NOREN.z0 + 0.025, NOREN.z1 - 0.025]) mesh(tiledBox(jw, NOREN.h, 0.05, tileForMaterial(frameWood)), frameWood, [jx, NOREN.h / 2, z], { cast: false });
+    mesh(tiledBox(jw, 0.06, NOREN.z1 - NOREN.z0, tileForMaterial(frameWood)), frameWood, [jx, NOREN.h - 0.03, (NOREN.z0 + NOREN.z1) / 2]);
+    // Threshold: 6 mm proud, worn pale in the middle where feet cross it.
+    mesh(tiledBox(jw, 0.006, NOREN.z1 - NOREN.z0 - 0.1, tileForMaterial(frameWood)), frameWood, [jx, 0.003, (NOREN.z0 + NOREN.z1) / 2]);
+    const worn = kit.surface({ texture: 'tex_wood_old', tint: 0xc8a882, wet: false });
+    mesh(tiledBox(jw - 0.04, 0.0062, 0.28, tileForMaterial(worn)), worn, [jx, 0.0031, (NOREN.z0 + NOREN.z1) / 2 + 0.04]);
+    // A dining counter's base along the alcove's back, dark lacquer with a kick strip.
+    const lacquer = kit.surface({ texture: 'tex_red_lacquer', tint: 0x6a3a2a, wet: false });
+    mesh(tiledBox(0.1, 0.9, NOREN.z1 - NOREN.z0 + 0.1, tileForMaterial(lacquer)), lacquer, [VX + 0.05, 0.45, (NOREN.z0 + NOREN.z1) / 2], { cast: true });
+  }
   // Ceiling (no collider needed: nobody reaches it, the walls end at it).
   mesh(tiledPlane(KITCHEN.x1 - KITCHEN.x0 + 0.4, KITCHEN.z1 - KITCHEN.z0 + 0.4, 1), plaster, [0, H, 0], { rot: [HALF_PI, 0, 0], receive: false });
 
@@ -229,38 +269,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
   writeDrops(0);
 
-  // ---- Floor drain: an iron grate flush with the floor, a dark pit under it. The way down to the den (link den.kitchen_pipe).
-  {
-    const g = new THREE.Group();
-    const pit = new THREE.Mesh(new THREE.PlaneGeometry(DRAIN.size - 0.02, DRAIN.size - 0.02), kit.track(new THREE.MeshBasicMaterial({ color: 0x020305 })));
-    pit.rotation.x = -HALF_PI;
-    pit.position.y = 0.0015;
-    geos.push(pit.geometry);
-    g.add(pit);
-    const iron = kit.surface({ color: 0x4a4d52, roughness: 0.6, metalness: 0.7, wet: false });
-    const frameGeo: THREE.BufferGeometry[] = [
-      new THREE.BoxGeometry(DRAIN.size, 0.012, 0.02),
-      new THREE.BoxGeometry(DRAIN.size, 0.012, 0.02),
-      new THREE.BoxGeometry(0.02, 0.012, DRAIN.size),
-      new THREE.BoxGeometry(0.02, 0.012, DRAIN.size),
-    ];
-    const fp: Array<[number, number]> = [[0, -DRAIN.size / 2 + 0.01], [0, DRAIN.size / 2 - 0.01], [-DRAIN.size / 2 + 0.01, 0], [DRAIN.size / 2 - 0.01, 0]];
-    frameGeo.forEach((fg, i) => {
-      const m = new THREE.Mesh(fg, iron);
-      m.position.set(fp[i]?.[0] ?? 0, 0.006, fp[i]?.[1] ?? 0);
-      m.receiveShadow = true;
-      g.add(m);
-      geos.push(fg);
-    });
-    for (let i = 0; i < 7; i++) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.01, DRAIN.size - 0.03), iron);
-      bar.position.set(-DRAIN.size / 2 + 0.03 + (i / 6) * (DRAIN.size - 0.06), 0.008, 0);
-      g.add(bar);
-      geos.push(bar.geometry);
-    }
-    g.position.set(DRAIN.x, 0, DRAIN.z);
-    root.add(g);
-  }
+  // ---- Floor drain (the way down to the den, link den.kitchen_pipe): the `open_drain_pit` prefab under its grate in a real
+  // hole in the floor (P2-048), placed with the props below.
 
   // ---- Floor patches for footstep noise: a cloth mat at the back door, cardboard under the sacks (quiet), tile everywhere else (loud).
   for (const p of FLOOR_SURFACES) {
@@ -297,6 +307,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at(past ? 'kit_fridge_old' : 'kit_fridge', (FRIDGE.x0 + FRIDGE.x1) / 2, 0, FRIDGE_CZ, -HALF_PI);
   at('kit_spice_shelf', SHELF.cx, 0, KITCHEN.z0);
   at('kit_back_door', DOOR.cx, 0, KITCHEN.z1, Math.PI);
+  // Openings (P2-048): the drain pit under its grate, the gnawed mouse hole in the east wall.
+  at('open_drain_pit', DRAIN.x, 0, DRAIN.z);
+  at('open_hole_plaster', MOUSE_HOLE.x, 0, MOUSE_HOLE.z, -HALF_PI);
   at('shelf_metal', 2.3, 0, 0.2, -HALF_PI);
   // The range: two stock pots on the back burners.
   at('kit_pot_open', -0.02, 0.984, -1.72);
@@ -344,6 +357,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     at('kit_kitten_basket', 1.4, 0, 1.68, 0.5);
   }
   at('stool_round', VX + 0.3, 0, 0.55, 0.4);
+  at('bottle_beer', VX + 0.48, 0, NOREN.z0 + 0.18, 0);
   // Clutter: seeded scatter of the kitchen theme over the free floor.
   const clutter = scatter({ seed: past ? 'kitchen_past' : 'kitchen_present', area: { min: [KITCHEN.x0 + 0.08, KITCHEN.z0 + 0.08], max: [KITCHEN.x1 - 0.08, KITCHEN.z1 - 0.08] }, theme: 'kitchen', density: past ? 2.4 : 4.4, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
   const split = splitScatter(clutter);
@@ -442,7 +456,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const fridgeGlow = addLight([FRIDGE.x0 - 0.3, 0.04, FRIDGE_CZ], 0xff9a3c, 1.3, 1.8);
   addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], 0xff3a2a, 1.0, 2.2);
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
-  addLight([DOOR.cx, 0.1, KITCHEN.z1 - 0.15], 0xff9e3d, 0.9, 1.5);
+  // The alley's sodium lamp is outside, behind the door: it lights the alley step seen under the door and leaks onto the
+  // kitchen floor in front of it (point lights cast no shadow here), instead of burning a hot spot on the door.
+  addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], 0xff9e3d, 2.6, 1.9);
   addLight([VX + 0.25, 1.3, (NOREN.z0 + NOREN.z1) / 2], 0xffb061, 1.0, 2.6);
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.

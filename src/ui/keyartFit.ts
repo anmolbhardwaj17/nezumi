@@ -1,0 +1,82 @@
+/**
+ * Per image framing for key art (P2-085). `object-fit: cover` at a fixed 50% 50% cut the cat's head and the rat's tail off
+ * the chapter 3 card: a 3:2 painting on a 16:9 screen loses 16% of its height, on 21:9 over a third. Each painting can list
+ * a focus point and a "safe" box (the part that must stay in view). `fitKeyart` places the image like cover when that keeps
+ * the safe box, and otherwise shrinks it just enough to keep the box (the view fills the bars with a blurred copy).
+ * Pure math, no DOM, so it is unit tested.
+ */
+
+/** A painting's framing, all in fractions of the image (0..1, x to the right, y down). */
+export interface KeyartFrame {
+  /** Where to anchor the crop, like CSS object-position (0.5, 0.5 is the centre). */
+  focus: [number, number];
+  /** [x0, y0, x1, y1]: the subject that must never be cropped (heads, tails, the rat). */
+  safe?: [number, number, number, number];
+}
+
+/** Framing for each key art id. Ids missing here keep the plain cover at the caller's focus (the title has its own rules). */
+export const KEYART_FRAMES: Readonly<Record<string, KeyartFrame>> = {
+  // The rat on the right by the grate, the steam and kitchen to the left.
+  keyart_chapter1: { focus: [0.78, 0.55], safe: [0.6, 0.3, 1.0, 0.84] },
+  // The rat on the red crate, the bridge and stall behind.
+  keyart_chapter2: { focus: [0.8, 0.5], safe: [0.6, 0.22, 0.99, 0.9] },
+  // The white cat on the fox statue (ears at the very top) and the rat below it, tail curling to the bottom right corner.
+  keyart_chapter3: { focus: [0.78, 0.5], safe: [0.58, 0.0, 1.0, 0.985] },
+  // Gonzo on the junk pile (head near the top) and the rat in the water below.
+  keyart_chapter4: { focus: [0.7, 0.4], safe: [0.45, 0.02, 0.98, 0.86] },
+  // The cat and the rat facing each other on the roof.
+  keyart_chapter5: { focus: [0.62, 0.5], safe: [0.4, 0.3, 0.9, 0.72] },
+  // The rat by the cart wheel under the lanterns.
+  keyart_m19_festival: { focus: [0.68, 0.6], safe: [0.5, 0.42, 0.86, 0.82] },
+  // Gonzo in the pipe, the rat bottom left.
+  keyart_m20_gonzo_rises: { focus: [0.45, 0.45], safe: [0.0, 0.12, 0.92, 0.8] },
+};
+
+export interface KeyartFit {
+  /** Image box in container pixels. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** True when the image no longer covers the container (the view shows a blurred fill in the bars). */
+  bars: boolean;
+  /** True when the slow drift may run: the safe box still fits after growing by `drift`. */
+  drift: boolean;
+  /** Transform origin for the drift, in image pixels (the centre of the safe box). */
+  originX: number;
+  originY: number;
+}
+
+/** The drift grows the image to 1.075 and moves it 0.9%: the safe box must still fit when grown this much about its centre. */
+export const DRIFT_ROOM = 1.1;
+
+function place(size: number, container: number, focus: number, s0: number, s1: number): number {
+  if (size <= container) return (container - size) / 2;
+  // Covering on this axis: stay inside [container - size, 0] and keep [s0, s1] of the image on screen.
+  const lo = Math.max(container - size, container - size * s1);
+  const hi = Math.min(0, -size * s0);
+  const ideal = (container - size) * focus;
+  return lo <= hi ? Math.min(hi, Math.max(lo, ideal)) : (lo + hi) / 2;
+}
+
+export function fitKeyart(imgW: number, imgH: number, boxW: number, boxH: number, frame: KeyartFrame): KeyartFit {
+  const [fx, fy] = frame.focus;
+  const [x0, y0, x1, y1] = frame.safe ?? [0, 0, 1, 1];
+  const cover = Math.max(boxW / imgW, boxH / imgH);
+  // The largest scale that still shows the whole safe box.
+  const keep = frame.safe ? Math.min(boxW / (imgW * Math.max(1e-3, x1 - x0)), boxH / (imgH * Math.max(1e-3, y1 - y0))) : Infinity;
+  const scale = Math.min(cover, keep);
+  const width = imgW * scale;
+  const height = imgH * scale;
+  const left = place(width, boxW, fx, x0, x1);
+  const top = place(height, boxH, fy, y0, y1);
+  const bars = width < boxW - 0.5 || height < boxH - 0.5;
+  const originX = ((x0 + x1) / 2) * width;
+  const originY = ((y0 + y1) / 2) * height;
+  // The drift grows the image about the safe box centre: every safe edge must stay on screen at DRIFT_ROOM.
+  const grown = (o: number, edge: number): number => o + (edge - o) * DRIFT_ROOM;
+  const drift = !bars && (!frame.safe || (
+    left + grown(originX, x0 * width) >= -0.5 && left + grown(originX, x1 * width) <= boxW + 0.5 &&
+    top + grown(originY, y0 * height) >= -0.5 && top + grown(originY, y1 * height) <= boxH + 0.5));
+  return { left, top, width, height, bars, drift, originX, originY };
+}

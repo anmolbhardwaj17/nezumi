@@ -151,9 +151,28 @@ export async function debugCall(page, name, args = [], timeoutMs = 60000) {
 }
 
 // Execute one scenario/shoot step. ctx = {page, shotsDir, shots[], perf}
+// `wait` is a pause on its own ({wait: 900}) or, next to an action ({viewport: [w, h], wait: 900}, {emulate, wait}), the settle
+// time AFTER that action. The action always runs first (P2-085: a wait handled first returned before the viewport branch, so
+// the title_keyart shots were never resized).
 export async function runStep(ctx, step) {
   const { page } = ctx;
-  if (step.wait) { await page.waitForTimeout(step.wait); return { ok: true }; }
+  const { wait, ...action } = step;
+  if (!Object.keys(action).some((k) => ACTION_KEYS.has(k))) {
+    if (wait) { await page.waitForTimeout(wait); return { ok: true }; }
+    return { ok: false, error: `unknown step ${JSON.stringify(step)}` };
+  }
+  const r = await runAction(ctx, step);
+  if (wait && r && r.ok) await page.waitForTimeout(wait);
+  return r;
+}
+
+// Every key that makes a step an action; anything else (timeout, args, ms, value, data, ...) is a modifier of one.
+const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot']);
+
+// One action of a step (no wait handling here: runStep waits after it). Actions that need a settle of their own (viewport,
+// emulate) only take their default one when the step gives no explicit wait.
+async function runAction(ctx, step) {
+  const { page } = ctx;
   if (step.call) return debugCall(page, step.call, step.args || [], step.timeout || 60000);
   if (step.eval) {
     try { const v = await page.evaluate(`(async () => (${step.eval}))()`); return { ok: true, value: v }; }
@@ -197,7 +216,7 @@ export async function runStep(ctx, step) {
     } catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
   }
   if (step.sequence) return runSequence(ctx, step);
-  if (step.viewport) { await page.setViewportSize({ width: step.viewport[0], height: step.viewport[1] }); await page.waitForTimeout(step.wait || 400); return { ok: true }; }
+  if (step.viewport) { await page.setViewportSize({ width: step.viewport[0], height: step.viewport[1] }); if (!step.wait) await page.waitForTimeout(400); return { ok: true }; }
   if (step.reload) {
     // Reloads the page (localStorage survives) and waits for the game to be ready again. Page-side state is lost.
     try {
@@ -208,7 +227,7 @@ export async function runStep(ctx, step) {
     } catch (e) { return { ok: false, error: String(e.message || e).split('\n')[0] }; }
   }
   // `{emulate: {reducedMotion: 'reduce'}}`: page.emulateMedia (reduced motion, color scheme) for accessibility checks.
-  if (step.emulate) { await page.emulateMedia(step.emulate); await page.waitForTimeout(step.wait || 200); return { ok: true }; }
+  if (step.emulate) { await page.emulateMedia(step.emulate); if (!step.wait) await page.waitForTimeout(200); return { ok: true }; }
   if (step.click) { await page.mouse.click(step.click[0], step.click[1]); return { ok: true }; }
   if (step.perf) { const r = await debugCall(page, 'perf', [step.perf], step.perf + 30000); if (r.ok) ctx.perf = r.value; return r; }
   if (step.shot) {
@@ -239,9 +258,26 @@ export async function runStep(ctx, step) {
     } catch { /* no game page (about:blank), nothing to check */ }
     await page.screenshot({ path: file });
     ctx.shots.push(path.relative(ROOT, file));
+    // A shot named for its size (`..._1024x768`, `..._2560x1440_dpr2`) must really be that size (P2-085: a viewport step that
+    // never ran left four "sized" title shots at 1280x720).
+    const sized = shotSizeProblem(name, file);
+    if (sized) return { ok: false, error: sized, file };
     return { ok: true, file };
   }
   return { ok: false, error: `unknown step ${JSON.stringify(step)}` };
+}
+
+/** For a shot named `<...>_<w>x<h>` or `<...>_<w>x<h>_dpr<n>`: an error if the PNG is not w*n by h*n pixels, else null. */
+export function shotSizeProblem(name, file) {
+  const m = /_(\d{3,5})x(\d{3,5})(?:_dpr(\d+(?:\.\d+)?))?$/.exec(name);
+  if (!m) return null;
+  const dpr = m[3] ? Number(m[3]) : 1;
+  const want = [Math.round(Number(m[1]) * dpr), Math.round(Number(m[2]) * dpr)];
+  const head = Buffer.alloc(24);
+  const fd = fs.openSync(file, 'r');
+  try { fs.readSync(fd, head, 0, 24, 0); } finally { fs.closeSync(fd); }
+  const got = [head.readUInt32BE(16), head.readUInt32BE(20)];
+  return got[0] === want[0] && got[1] === want[1] ? null : `${name}.png is ${got.join('x')} px, its name asks for ${want.join('x')}`;
 }
 
 // Frame sequence (TECH.md "How it is measured"): `{sequence: '<move>', station, frames: 6, every: <sim ms>, start?: <sim ms>,

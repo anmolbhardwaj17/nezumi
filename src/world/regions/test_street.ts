@@ -5,7 +5,7 @@ import { practicalLevel, type Practical } from '../../render/materials';
 import { createPuddle } from '../../render/puddle';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { wallSconce } from '../prefabs/lamp';
-import { SurfaceKit, tileOf, tiledBox, tiledPlane } from '../prefabs/geom';
+import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 import { buildSign, type SignBuild } from '../prefabs/sign';
 import { PropBatch } from '../prefabs/batch';
 import { DecalBatch } from '../prefabs/decals';
@@ -14,6 +14,10 @@ import { PropKit } from '../prefabs/propKit';
 import { scatter, splitScatter } from '../prefabs/scatter';
 import { ensureSignageFonts } from '../signage/draw';
 import { TEST_STREET_SIGNS } from './test_street.signs';
+import { floorSlab, holedSlab, openingShape, OPENING_PREFABS } from '../prefabs/openings';
+
+/** The gutter pit at the foot of the curb (P2-048): its grate is the street's storm drain. */
+const GUTTER = { x: -1.35, z: -2.1 } as const;
 
 /**
  * test_street: a rat-scale slice of a wet Kurohama street used to judge lighting, post and weather. Real meters:
@@ -132,10 +136,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
 
   // Ground: wet asphalt road, concrete sidewalk with a 14 cm curb, brick back wall.
   const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0xb4bac4 });
-  const road = new THREE.Mesh(tiledPlane(16, 14, tileOf('tex_asphalt_wet')), asphalt);
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0, 0.6);
+  // The road is a thin slab with the gutter pit cut into it (P2-048: the grate covers a real pit, not a flat black plate).
+  const road = new THREE.Mesh(holedSlab(floorSlab(-8, 8, -6.4, 7.6, -0.02, 0, [{ x: GUTTER.x, z: GUTTER.z, outline: openingShape('open_gutter_pit').cut }], tileOf('tex_asphalt_wet'))), asphalt);
   add(road, false, true);
+  const openKit = new PropKit().register(OPENING_PREFABS);
+  extraDispose.push(() => openKit.dispose());
+  const gutter = openKit.object('open_gutter_pit');
+  gutter.position.set(GUTTER.x, 0, GUTTER.z);
+  add(gutter, false, true);
 
   const concrete = kit.surface({ texture: 'tex_concrete_wet' });
   add(box(16, 0.14, 1.1, concrete, 0, 0.07, -2.85, tileOf('tex_concrete_wet')));
@@ -163,13 +171,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     add(clamp);
   }
 
-  // Gutter grate at the foot of the curb.
+  // Gutter grate at the foot of the curb: the `open_gutter_pit` prefab placed with the road above.
   const iron = kit.surface({ color: 0x15181d, roughness: 0.5, metalness: 0.7, wet: { wetRoughness: 0.25, darken: 0.8, envBoost: 1.6 } });
-  const grate = new THREE.Group();
-  grate.add(box(0.7, 0.012, 0.28, iron, 0, 0.006, 0));
-  for (let i = 0; i < 9; i++) grate.add(box(0.03, 0.02, 0.28, iron, -0.32 + i * 0.08, 0.016, 0));
-  grate.position.set(-1.35, 0.003, -2.12);
-  add(grate, false, true);
 
   // Vending machine on the sidewalk: body, lit panel, buttons, dispenser slot, top strip.
   const vm = new THREE.Group();
@@ -197,7 +200,29 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     b.position.set(0.315, 1.5 - i * 0.055, 0.36);
     vm.add(b);
   }
-  vm.add(box(0.5, 0.2, 0.06, kit.surface({ color: 0x050607, roughness: 0.9 }), 0, 0.38, 0.33)); // dispenser
+  // Dispenser (P2-048: was a flat black slab): a bezel with a deep lip, a lit pocket behind a smoked push flap hinged at
+  // the top and hanging a little open, a tray floor.
+  {
+    const bezel = kit.surface({ color: 0x1b1e24, roughness: 0.4, metalness: 0.5 });
+    const pocket = kit.surface({ color: 0x3a4048, roughness: 0.6, metalness: 0.2, emissive: 0x16262a, emissiveIntensity: 1 });
+    vm.add(box(0.46, 0.17, 0.004, pocket, 0, 0.38, 0.352));
+    vm.add(box(0.46, 0.006, 0.03, pocket, 0, 0.297, 0.366));
+    vm.add(box(0.52, 0.025, 0.035, bezel, 0, 0.4775, 0.367));
+    vm.add(box(0.52, 0.03, 0.055, bezel, 0, 0.28, 0.377));
+    for (const sx of [-1, 1]) vm.add(box(0.03, 0.19, 0.035, bezel, sx * 0.245, 0.38, 0.367));
+    const stripMat2 = kit.track(new THREE.MeshStandardMaterial({ color: 0x113a3a, emissive: 0xbff6ff, emissiveIntensity: 1.2 }));
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.005, 0.005), stripMat2);
+    inner.position.set(0, 0.458, 0.356);
+    vm.add(inner);
+    const flapMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x2a3238, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.72 }));
+    const flapGeo = new THREE.PlaneGeometry(0.44, 0.15);
+    flapGeo.translate(0, -0.075, 0);
+    const flap = new THREE.Mesh(flapGeo, flapMat);
+    flap.position.set(0, 0.462, 0.372);
+    flap.rotation.x = -0.12;
+    vm.add(flap);
+    practicals.push({ material: stripMat2, emissiveBase: 1.2, minOn: 0.4 });
+  }
   const coin = box(0.05, 0.1, 0.02, frame, 0.3, 1.0, 0.36);
   vm.add(coin);
   add(vm);
@@ -326,7 +351,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     const s = 0.4 + rng() * 1.2;
     e.set(rng() * 3, rng() * 3, rng() * 3);
     q.setFromEuler(e);
-    mtx.compose(new THREE.Vector3((rng() - 0.5) * 6, 0.004, -2 + rng() * 4.5), q, new THREE.Vector3(s, s * 0.6, s));
+    const px = (rng() - 0.5) * 6;
+    const pz = -2 + rng() * 4.5;
+    // Nothing floats over the gutter pit (P2-048): a pebble there drops out of the set (scale 0).
+    const overPit = Math.abs(px - GUTTER.x) < 0.37 && Math.abs(pz - GUTTER.z) < 0.15;
+    mtx.compose(new THREE.Vector3(px, 0.004, pz), q, new THREE.Vector3(s, s * 0.6, s).multiplyScalar(overPit ? 0 : 1));
     pebbles.setMatrixAt(i, mtx);
   }
   pebbles.castShadow = true;

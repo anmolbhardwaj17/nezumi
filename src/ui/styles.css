@@ -91,6 +91,23 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   0% { transform: translate3d(0, 0, 0); } 20% { transform: translate3d(-23px, 17px, 0); } 40% { transform: translate3d(31px, -9px, 0); }
   60% { transform: translate3d(-11px, -29px, 0); } 80% { transform: translate3d(19px, 27px, 0); } 100% { transform: translate3d(0, 0, 0); }
 }
+/* Framed key art (keyartFit.ts, P2-085): the image box is set inline from the painting's safe box. When the box does not cover
+   the screen, a blurred dim copy fills the bars and the image edges fade into it, so there is never a hard frame line. */
+.keyart-view.framed .keyart-img { inset: auto; object-fit: fill; object-position: 50% 50%; }
+.keyart-view.framed.no-drift .keyart-img { animation: none; transform: none; }
+.keyart-fill {
+  position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; display: none;
+  filter: blur(26px) brightness(0.5) saturate(0.85);
+}
+.keyart-view.bars-x .keyart-fill, .keyart-view.bars-y .keyart-fill { display: block; }
+.keyart-view.bars-x .keyart-img {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
+.keyart-view.bars-y .keyart-img {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
 @media (prefers-reduced-motion: reduce) {
   .keyart-img { animation: none; transform: none; }
   .keyart-grain { animation: none; }
@@ -198,7 +215,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @keyframes title-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes title-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .menu-shell, .menu-shell.leaving { animation: none; }
+  /* Same specificity as the variant rules above, or the 700 ms title fade still ran under reduced motion (P2-085). */
+  .menu-shell, .menu-shell.leaving, .menu-shell.variant-title, .menu-shell.variant-title.leaving,
+  .menu-shell.variant-pause, .menu-shell.variant-results { animation: none; }
   .menu-row, .hud-prompt-slot, .hud-chip.fade, .hud-marker { transition: none; }
   .hud-tracker.flash, .hud-marker img { animation: none; }
 }

@@ -7,6 +7,8 @@ import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { Practical } from '../../render/materials';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
+import { PropKit } from '../prefabs/propKit';
+import { holedSlab, openingShape, OPENING_PREFABS } from '../prefabs/openings';
 
 /**
  * stealth_lab: the AI test room (a debug region, not in the story). 6 x 6 m, real meters, x east, z north:
@@ -51,6 +53,8 @@ interface Visual {
   size: [number, number, number];
   pos: [number, number, number];
   mat: THREE.Material;
+  /** Collider and nav obstacle only; something else draws it (the gnawed partition slab). */
+  hidden?: boolean;
   nav: 'floor' | 'obstacle';
 }
 
@@ -118,9 +122,23 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 9 cm slot, and along x0 down to the south wall.
   const P = LAB.pocket;
   const zA = P.z1 - P.wall;
+  // The slot is a hole gnawed through the chipboard (P2-048, `open_hole_partition`): the three boxes stay as colliders and
+  // nav obstacles (hidden), the visible partition is one slab with the gnawed outline cut through it.
+  const firstPartition = visuals.length;
   addBox([P.x0, 0, zA], [P.gapX - P.gapHalf, P.h, P.z1], partitionMat, 'pocket_w1');
   addBox([P.gapX + P.gapHalf, 0, zA], [H, P.h, P.z1], partitionMat, 'pocket_w2');
   addBox([P.gapX - P.gapHalf, P.gapH, zA], [P.gapX + P.gapHalf, P.h, P.z1], partitionMat, 'pocket_lintel');
+  for (let i = firstPartition; i < visuals.length; i++) (visuals[i] as Visual).hidden = true;
+  const partitionGeo = holedSlab({ facing: '+z', face: P.z1, s0: P.x0, s1: H, t0: -0.02, t1: P.h, depth: P.wall, tile: tileForMaterial(partitionMat), holes: [{ s: P.gapX, t: 0, outline: openingShape('open_hole_partition').cut }] });
+  geos.push(partitionGeo);
+  const partition = new THREE.Mesh(partitionGeo, partitionMat);
+  partition.castShadow = true;
+  partition.receiveShadow = true;
+  root.add(partition);
+  const openKit = new PropKit().register(OPENING_PREFABS);
+  const hole = openKit.object('open_hole_partition');
+  hole.position.set(P.gapX, 0, P.z1);
+  root.add(hole);
   addBox([P.x0 - P.wall, 0, -H], [P.x0, P.h, P.z1], partitionMat, 'pocket_w3');
   const squeezeGaps: SqueezeGap[] = [{ id: 'pocket_gap', a: [P.gapX, 0, P.z1 + 0.04], b: [P.gapX, 0, zA - 0.04], height: P.gapH, width: P.gapHalf * 2 }];
 
@@ -134,6 +152,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     // Big flat walls skimmed by the key light show acne; everything else casts.
     m.castShadow = v.size[1] < LAB.wallHeight;
     m.receiveShadow = true;
+    if (v.hidden) m.visible = false;
     root.add(m);
     navSources.push(m);
   }
@@ -274,6 +293,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     dispose: () => {
       for (const g of geos) g.dispose();
       kit.dispose();
+      openKit.dispose();
     },
   };
 }

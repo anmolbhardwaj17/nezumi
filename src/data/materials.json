@@ -791,6 +791,12 @@
       "roughness": 0.8,
       "note": "dropped takoyaki and sauce (Chapter 2, size from the art request; tune when the region is built)"
     },
+    "decal_plaster_crumble_dust": {
+      "size": 0.25,
+      "surface": "ground",
+      "roughness": 0.95,
+      "note": "plaster dust and crumbs at the foot of a gnawed hole (P2-048); not placed until delivered, the opening prefabs carry procedural crumbs"
+    },
     "decal_scratch_marks": {
       "size": 0.5,
       "surface": "wall",

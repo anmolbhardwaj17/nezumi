@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RatAnimator, RatModel } from '../../actors/rat';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import type { Practical } from '../../render/materials';
-import { tileForMaterial, tiledBox, SurfaceKit } from '../prefabs/geom';
+import { tileForMaterial, SurfaceKit } from '../prefabs/geom';
 import { wallSconce } from '../prefabs/lamp';
 import { PREFABS, prefabDef, type PrefabFamily } from '../prefabs/library';
 import { PartBuilder } from '../prefabs/parts';
@@ -13,6 +13,7 @@ import { layoutGallery, type GalleryLayout, type GalleryRow, type GallerySlot } 
 import { scatter, splitScatter } from '../prefabs/scatter';
 import type { Placement } from '../prefabs/placement';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../region';
+import { floorSlab, holedSlab, OPENING_PREFABS, openingDef, openingShape, wallSlab } from '../prefabs/openings';
 
 /**
  * prefab_gallery: a debug region (not story) that lays every prefab of the library out at real scale, three rows by
@@ -25,6 +26,8 @@ import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../reg
  *   scatter                       the debris field
  *   labels {mode}                 'all' | 'framed' | 'none'
  *   info                          measured sizes, batch statistics, draw call estimate
+ *   openings                      the openings bay (P2-048): every opening prefab on its own cut wall and floor
+ *   frame {id: 'open_*'}          one opening at rat height, rat beside it
  */
 
 const TINTS: Record<string, number> = { bottle_cap: 0xe2382b, can_drink: 0x3a9aa0, coin: 0xdfe3ea, rubber_band: 0xe0c08c };
@@ -131,7 +134,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const root = new THREE.Group();
   root.name = 'prefab_gallery';
   const baseKit = new SurfaceKit();
-  const kit = new PropKit();
+  const kit = new PropKit().register(OPENING_PREFABS);
   const practicals: Practical[] = [];
   const stageGeos: THREE.BufferGeometry[] = [];
   const results: BatchResult[] = [];
@@ -149,22 +152,45 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const slotOf = new Map<string, GallerySlot>(layout.slots.map((s) => [s.id, s]));
 
   // ---- Stage: concrete floor, brick wall at the back, two wall lamps and three hanging bulbs.
+  // The openings bay (P2-048) sits on the right of the rows: wall openings cut into the back wall, pits into the floor.
+  const wallZ = layout.zBack - 1.1;
+  const bay = OPENING_PREFABS.map((d, i) => {
+    const wallIdx = OPENING_PREFABS.filter((o) => o.mount === 'wall').indexOf(d);
+    const floorIdx = OPENING_PREFABS.filter((o) => o.mount !== 'wall').indexOf(d);
+    const x = d.mount === 'wall' ? 5.5 + wallIdx * 0.95 : 6.0 + floorIdx * 1.3;
+    const z = d.mount === 'wall' ? wallZ : wallZ + 0.95;
+    return { id: d.id, mount: d.mount, x, z, i };
+  });
   const floorMat = baseKit.surface({ texture: 'tex_concrete_wet' });
-  const floorGeo = tiledBox(30, 0.4, 20, tileForMaterial(floorMat));
+  const floorGeo = holedSlab(floorSlab(-15, 15, -10, 10, -0.4, 0, bay.filter((o) => o.mount === 'floor').map((o) => ({ x: o.x, z: o.z, outline: openingShape(o.id).cut })), tileForMaterial(floorMat)));
   stageGeos.push(floorGeo);
   const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.position.set(0, -0.2, 0);
   floor.receiveShadow = true;
   root.add(floor);
   const wallMat = baseKit.surface({ texture: 'tex_sewer_brick_wet' });
-  const wallZ = layout.zBack - 1.1;
-  const wallGeo = tiledBox(30, 4, 0.3, tileForMaterial(wallMat));
+  const wallGeo = holedSlab(wallSlab([-15, 0, wallZ - 0.3], [15, 4, wallZ], '+z', bay.filter((o) => o.mount === 'wall').map((o) => ({ x: o.x, z: wallZ, y: 0, outline: openingShape(o.id).cut })), tileForMaterial(wallMat)));
   stageGeos.push(wallGeo);
   const wall = new THREE.Mesh(wallGeo, wallMat);
-  wall.position.set(0, 2, wallZ - 0.15);
   wall.receiveShadow = true; // no cast: the key light grazes it and acne shows as a dot grid
   root.add(wall);
-  for (const x of [-4.2, 0, 4.2]) {
+  // The plastered hole needs a plastered wall: a cream plaster skin 1 cm thick over the brick round it, cut the same way.
+  const plasterHole = bay.find((o) => o.id === 'open_hole_plaster');
+  if (plasterHole) {
+    plasterHole.z = wallZ + 0.01;
+    const plasterMat = baseKit.surface({ texture: 'tex_concrete_wet', tint: 0xe8e0d0, wet: false });
+    const skin = holedSlab({ facing: '+z', face: wallZ + 0.01, s0: plasterHole.x - 0.42, s1: plasterHole.x + 0.42, t0: 0, t1: 0.7, depth: 0.01, tile: tileForMaterial(plasterMat), holes: [{ s: plasterHole.x, t: 0, outline: openingShape('open_hole_plaster').cut }] });
+    stageGeos.push(skin);
+    const skinMesh = new THREE.Mesh(skin, plasterMat);
+    skinMesh.receiveShadow = true;
+    root.add(skinMesh);
+  }
+  // The next room behind the bay: what a hole gnawed right through the wall looks into (a dim brick wall).
+  const backGeo = new THREE.PlaneGeometry(9, 1.2);
+  stageGeos.push(backGeo);
+  const backWall = new THREE.Mesh(backGeo, baseKit.surface({ texture: 'tex_sewer_brick_wet', tint: 0x6a5a50 }));
+  backWall.position.set(9.3, 0.6, wallZ - 0.9);
+  root.add(backWall);
+  for (const x of [-4.2, 0, 4.2, 7.6, 11.2]) {
     const lamp = wallSconce(baseKit, { pos: [x, 2.1, wallZ + 0.01], yaw: 0, intensity: 5, distance: 11, minOn: 0.08 });
     root.add(lamp.group);
     practicals.push(...lamp.practicals);
@@ -210,6 +236,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     if (tint !== undefined) p.tint = tint;
     propBatch.place(p);
   }
+  for (const o of bay) propBatch.place({ id: o.id, pos: [o.x, 0, o.z] });
   const propBuilt = propBatch.build();
   results.push(propBuilt);
   root.add(propBuilt.group);
@@ -337,10 +364,57 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     return { ok: true, ids: slots.map((s) => s.id), cameraY: camY, distance: camZ - (z0 + z1) / 2 };
   };
 
-  const frameId = (id: string, view: 'rat' | 'high'): Promise<unknown> => {
+  /** One opening of the bay at rat height, the rat beside it looking in. */
+  const frameOpening = async (id: string, view: 'rat' | 'high' | 'close'): Promise<unknown> => {
+    const o = bay.find((q) => q.id === id);
+    if (!o) return { ok: false, error: `unknown opening: ${id}` };
+    showScatter(false);
+    const d = openingDef(id);
+    if (o.mount === 'wall') {
+      const wide = d.size[0] > 0.45;
+      const sill = 0;
+      if (id === 'open_pipe_gap') {
+        placeRat(o.x - 0.25, o.z + 0.12, 1.9);
+        pose = view === 'close' ? { pos: [o.x + 0.16, 0.34, o.z + 0.32], target: [o.x, 0.29, o.z - 0.02] } : { pos: [o.x + 0.2, 0.28, o.z + 0.55], target: [o.x, 0.24, o.z] };
+        overlay.setMode('none');
+        overlay.setCaption(`${id}: ${d.label}. Rat is about 20 cm long.`);
+        await frames(4);
+        return { ok: true, id, mount: o.mount };
+      }
+      placeRat(o.x - (wide ? 0.36 : 0.17), o.z + 0.07, 1.9);
+      pose = view === 'high'
+        ? { pos: [o.x + 0.1, 0.55, o.z + 0.75], target: [o.x, 0.08, o.z] }
+        : view === 'close'
+          ? { pos: [o.x + 0.05, 0.075 + sill * 0.8, o.z + 0.2], target: [o.x - 0.01, 0.055 + sill * 0.8, o.z - 0.1] }
+          : { pos: [o.x + (wide ? 0.16 : 0.09), wide ? 0.15 : 0.085 + sill * 0.5, o.z + (wide ? 0.75 : 0.36)], target: [o.x - 0.02, wide ? 0.12 : 0.06 + sill * 0.5, o.z - 0.02] };
+    } else if (o.mount === 'floor') {
+      placeRat(o.x - 0.3, o.z + 0.2, 2.0);
+      pose = view === 'close' ? { pos: [o.x + 0.03, 0.3, o.z + 0.14], target: [o.x, -0.2, o.z - 0.02] } : { pos: [o.x + 0.08, view === 'high' ? 0.7 : 0.26, o.z + 0.5], target: [o.x, -0.06, o.z] };
+    } else {
+      placeRat(o.x - 0.45, o.z + 0.35, 2.4);
+      pose = view === 'high' ? { pos: [o.x + 0.2, 0.9, o.z + 1.0], target: [o.x, 0.2, o.z] } : view === 'close' ? { pos: [o.x + 0.05, 0.045, o.z + 0.4], target: [o.x - 0.02, 0.035, o.z] } : { pos: [o.x + 0.18, 0.055, o.z + 0.62], target: [o.x, 0.04, o.z] };
+    }
+    overlay.setMode('none');
+    overlay.setCaption(`${id}: ${d.label}. Rat is about 20 cm long.`);
+    await frames(4);
+    return { ok: true, id, mount: o.mount };
+  };
+
+  const openingsOverview = async (): Promise<unknown> => {
+    showScatter(false);
+    placeRat(5.3, wallZ + 0.5, 2.6);
+    pose = { pos: [7.4, 0.5, wallZ + 2.3], target: [8.6, 0.06, wallZ] };
+    overlay.setMode('none');
+    overlay.setCaption(`openings (P2-048): ${bay.map((o) => o.id).join(', ')}`);
+    await frames(4);
+    return { ok: true, ids: bay.map((o) => o.id) };
+  };
+
+  const frameId = (id: string, view: 'rat' | 'high' | 'close'): Promise<unknown> => {
+    if (id.startsWith('open_')) return frameOpening(id, view);
     const s = slotOf.get(id);
     if (!s) return Promise.resolve({ ok: false, error: `unknown prefab: ${id}` });
-    return frameSlots([s], `${id}: ${prefabDef(id).label}. Rat is about 20 cm long.`, view);
+    return frameSlots([s], `${id}: ${prefabDef(id).label}. Rat is about 20 cm long.`, view === 'close' ? 'rat' : view);
   };
 
   const frameGroup = async (a: { family?: PrefabFamily; ids?: string[]; row?: GalleryRow; part?: number; parts?: number }): Promise<unknown> => {
@@ -383,7 +457,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   };
 
   const debugCommand = (cmd: string, args: unknown): unknown => {
-    const a = (args ?? {}) as { id?: string; view?: 'rat' | 'high'; family?: PrefabFamily; ids?: string[]; row?: GalleryRow; part?: number; parts?: number; mode?: 'all' | 'framed' | 'none' };
+    const a = (args ?? {}) as { id?: string; view?: 'rat' | 'high' | 'close'; family?: PrefabFamily; ids?: string[]; row?: GalleryRow; part?: number; parts?: number; mode?: 'all' | 'framed' | 'none' };
     switch (cmd) {
       case 'overview': return overview();
       case 'frame': return a.id ? frameId(a.id, a.view ?? 'rat') : { ok: false, error: 'frame needs {id}' };
@@ -391,6 +465,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       case 'scatter': return frameScatter();
       case 'labels': overlay.setMode(a.mode ?? 'all', []); return { ok: true };
       case 'info': return info();
+      case 'openings': return openingsOverview();
       default: return undefined;
     }
   };

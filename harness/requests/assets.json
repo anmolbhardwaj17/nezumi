@@ -8562,6 +8562,32 @@
       "priority": 5,
       "batch": "B30 key art: Chapter 4",
       "created": "2026-10-08T20:38:58.401Z"
+    },
+    {
+      "id": "decal_plaster_crumble_dust",
+      "kind": "decal",
+      "intent": "plaster dust, white crumbs and a few chips of red brick spread on a floor at the foot of a gnawed mouse hole, fading out at the edges",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_plaster_crumble_dust.webp"
+      },
+      "placeholder": {
+        "color": "#cfc8ba",
+        "pattern": "speckle",
+        "scale": 1
+      },
+      "used_by": [
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-08T23:28:02.576Z"
     }
   ]
 }

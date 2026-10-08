@@ -207,6 +207,24 @@ export class PartBuilder {
     return this;
   }
 
+  /**
+   * Multiplies the vertex colours of every part added since `from` (a `parts.length` taken before) by `fn(x, y, z)`:
+   * baked ambient occlusion for tunnel insides, pits and corners (P2-048).
+   */
+  shade(from: number, fn: (x: number, y: number, z: number) => number): this {
+    for (let i = from; i < this.parts.length; i++) {
+      const g = this.parts[i]?.geo;
+      if (!g) continue;
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      const col = g.getAttribute('color') as THREE.BufferAttribute;
+      for (let k = 0; k < pos.count; k++) {
+        const f = Math.max(0, fn(pos.getX(k), pos.getY(k), pos.getZ(k)));
+        col.setXYZ(k, col.getX(k) * f, col.getY(k) * f, col.getZ(k) * f);
+      }
+    }
+    return this;
+  }
+
   /** Merged geometry per surface, with ground shadow baked into the vertex colours (darker near y = 0). */
   build(): Map<PropMatId, THREE.BufferGeometry> {
     const bounds = new THREE.Box3();

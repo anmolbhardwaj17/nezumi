@@ -9,7 +9,8 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { SurfaceKit, tileForMaterial, tileOf, tiledBox } from '../../prefabs/geom';
 import { wallSconce } from '../../prefabs/lamp';
-import { projectUV, type V3 } from '../../prefabs/parts';
+import { PartBuilder, projectUV, type V3 } from '../../prefabs/parts';
+import { holedSlab, openingShape, OPENING_PREFABS, roundTunnel, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter } from '../../prefabs/scatter';
@@ -56,6 +57,10 @@ import {
 
 const HALF_PI = Math.PI / 2;
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
+/** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
+const PIER_ARCH_RISE = 0.35;
+/** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
+const MOUSE_HOLE_Z = 0.3;
 
 interface FlickerLight {
   practical: Practical;
@@ -87,7 +92,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const past = variant.era === 'past';
   const root = new THREE.Group();
   root.name = 'den';
-  const propKit = new PropKit().register(DEN_PREFABS);
+  const propKit = new PropKit().register(DEN_PREFABS).register(OPENING_PREFABS);
   const kit: SurfaceKit = propKit.surfaces;
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
@@ -156,34 +161,54 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Water in the trench, 4 cm deep over the bed.
   const waterPlane = mesh(new THREE.PlaneGeometry(TRENCH.x1 - TRENCH.x0, DEN.z1 - DEN.z0 - 0.02), water, [(TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth + 0.04, 0], { rot: [-HALF_PI, 0, 0], receive: false });
   waterPlane.renderOrder = 1;
-  // The south end of the trench runs out through a culvert: a dark arch with iron bars (drain_exit).
-  {
-    const cx = (TRENCH.x0 + TRENCH.x1) / 2;
-    const arch = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.3), kit.track(new THREE.MeshBasicMaterial({ color: 0x020305 })));
-    arch.position.set(cx, 0.12, DEN.z1 - 0.004);
-    arch.rotation.y = Math.PI;
-    geos.push(arch.geometry);
-    root.add(arch);
-    for (let i = 0; i < 7; i++) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 6), steel);
-      bar.position.set(cx - 0.15 + i * 0.05, 0.12, DEN.z1 - 0.03);
-      geos.push(bar.geometry);
-      root.add(bar);
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.05), steel);
-    lintel.position.set(cx, 0.27, DEN.z1 - 0.025);
-    geos.push(lintel.geometry);
-    root.add(lintel);
-  }
+  // The south end of the trench runs out through a brick culvert (drain_exit): the prefab `open_culvert` (P2-048) sits in a real
+  // arched hole cut through the south wall, with the trench water running in under broken bars.
+  const CULVERT_X = (TRENCH.x0 + TRENCH.x1) / 2;
 
   // ---- Outer walls (inner faces are what the camera sees). Gable ends are taller so the vault never shows daylight behind them.
+  // Walls with openings (P2-048) are extruded with the opening's own outline cut through them; their colliders stay boxes.
+  const holedWall = (min: V3, max: V3, facing: '+x' | '-x' | '+z' | '-z', holes: Array<{ x: number; z: number; y: number; outline: readonly Pt[] }>, mat: THREE.Material, tag: string): void => {
+    colliders.push(boxFromBounds(min, max, { tag, surface: 'concrete' }));
+    mesh(holedSlab(wallSlab(min, max, facing, holes, tileForMaterial(mat))), mat, [0, 0, 0]);
+  };
   solid([DEN.x0 - T, -0.3, DEN.z0 - T], [DEN.x1 + T, top, DEN.z0], brick, 'wall_north');
-  solid([DEN.x0 - T, -0.3, DEN.z1], [DEN.x1 + T, top, DEN.z1 + T], brick, 'wall_south');
-  solid([DEN.x0 - T, -0.3, DEN.z0], [DEN.x0, top, DEN.z1], brick, 'wall_west');
-  solid([DEN.x1, -0.3, DEN.z0], [DEN.x1 + T, top, DEN.z1], brick, 'wall_east');
-  // Brick pier with the arch opening over Miso's chest (the chest closes the opening up to 45 cm).
+  holedWall([DEN.x0 - T, -0.3, DEN.z1], [DEN.x1 + T, top, DEN.z1 + T], '-z', [{ x: CULVERT_X, z: DEN.z1, y: -TRENCH.depth, outline: openingShape('open_culvert').cut }], brick, 'wall_south');
+  holedWall([DEN.x0 - T, -0.3, DEN.z0], [DEN.x0, top, DEN.z1], '+x', [{ x: DEN.x0, z: MOUSE_HOLE_Z, y: 0, outline: openingShape('open_hole_brick').cut }], brick, 'wall_west');
+  holedWall([DEN.x1, -0.3, DEN.z0], [DEN.x1 + T, top, DEN.z1], '-x', [{ x: DEN.x1, z: HATCH.z, y: 0, outline: openingShape('open_hatch_tunnel').cut }], brick, 'wall_east');
+  // Brick pier with the arch opening over Miso's chest (the chest closes the opening up to 45 cm). The opening is a real
+  // segmental arch (P2-048: no rectangular holes): the lintel comes down to the springing at the sides, the crown stays at
+  // `archBottom`. Its collider is still the box above the crown (nobody reaches the haunches).
   solid([PIER.x0, 0, PIER.z0], [PIER.x1, top, PIER.z1], brickDark, 'pier');
-  solid([PIER.x0, PIER.archBottom, PIER.z1], [PIER.x1, top, DEN.z1], brickDark, 'pier_lintel');
+  {
+    const zc = (PIER.z1 + DEN.z1) / 2;
+    const hw = (DEN.z1 - PIER.z1) / 2;
+    const spring = PIER.archBottom - PIER_ARCH_RISE;
+    const outer: Pt[] = [[-DEN.z1, top], [-DEN.z1, spring]];
+    for (let i = 1; i < 24; i++) {
+      const a = (i / 24) * Math.PI;
+      outer.push([-(zc + hw * Math.cos(a)), spring + PIER_ARCH_RISE * Math.sin(a)]);
+    }
+    outer.push([-PIER.z1, spring], [-PIER.z1, top]);
+    colliders.push(boxFromBounds([PIER.x0, PIER.archBottom, PIER.z1], [PIER.x1, top, DEN.z1], { tag: 'pier_lintel', surface: 'concrete' }));
+    mesh(holedSlab({ facing: '+x', face: PIER.x1, s0: -DEN.z1, s1: -PIER.z1, t0: spring, t1: top, depth: PIER.x1 - PIER.x0, holes: [], tile: tileForMaterial(brickDark), outer }), brickDark, [0, 0, 0]);
+    // Voussoirs: a ring of proud bricks round the arch on both faces.
+    const vb = new PartBuilder();
+    const n = 19;
+    for (let k = 0; k < n; k++) {
+      const a = ((k + 0.5) / n) * Math.PI;
+      const ex = Math.cos(a), ey = Math.sin(a);
+      const nz = ex / hw, ny = ey / PIER_ARCH_RISE;
+      const nl = Math.hypot(nz, ny);
+      const z = zc + hw * ex + (nz / nl) * 0.05;
+      const y = spring + PIER_ARCH_RISE * ey + (ny / nl) * 0.05;
+      const tint = [0x9a6a58, 0x8a5e4c, 0xa87460][k % 3] as number;
+      for (const x of [PIER.x1 + 0.008, PIER.x0 - 0.008]) vb.box('concrete', tint, [0.016, 0.1, 0.058], { at: [x, y, z], rot: [Math.atan2(nz / nl, ny / nl), 0, 0] });
+    }
+    for (const [mat, geo] of vb.build()) {
+      const m = mesh(geo, propKit.material(mat), [0, 0, 0]);
+      m.castShadow = false;
+    }
+  }
 
   // ---- Vault: a segmental brick arch along x, seen from inside.
   const v = vaultShape();
@@ -313,14 +338,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const hollow = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
     hollow.side = THREE.DoubleSide;
     mesh(branch, hollow, [x, 0.085, z0 + 0.11], { cast: true });
-    const mouth = new THREE.CircleGeometry(0.08, 16);
-    mesh(mouth, kit.track(new THREE.MeshBasicMaterial({ color: 0x020305 })), [x, 0.085, z0 + 0.03], { receive: false });
+    // Inside the mouth (P2-048): a rusty liner darkening toward the elbow, a damp line on the bottom and a warm glint where
+    // the riser turns up toward the kitchen, instead of a flat black disc.
+    {
+      const pb = new PartBuilder();
+      roundTunnel(pb, 0.079, 0.085, 0.19, { mat: 'rust', color: 0xd0b098, taper: 1, bend: 0, drop: 0, backGlow: 0xa0602a, backBias: [0, 0.7], grit: false, seed: 7 });
+      for (const [mat, geo] of pb.build()) mesh(geo, propKit.material(mat), [x, 0, z0 + 0.22], { receive: true });
+    }
     const rim = new THREE.TorusGeometry(0.087, 0.009, 6, 20);
     mesh(rim, steel, [x, 0.085, z0 + 0.22], { cast: true });
-    const rise = new THREE.CylinderGeometry(0.07, 0.07, 2.2, 14);
-    mesh(rise, rust, [x, 1.2, z0 + 0.075], { cast: true });
-    const elbow = new THREE.SphereGeometry(0.08, 12, 10);
-    mesh(elbow, rust, [x, 0.12, z0 + 0.075], { cast: true });
+    // The riser starts at the top of the branch (P2-048: it used to run down through the branch and was what you saw in
+    // the mouth instead of the pipe's inside); the tee's crown is a short collar.
+    const rise = new THREE.CylinderGeometry(0.07, 0.07, 2.135, 14);
+    mesh(rise, rust, [x, 0.17 + 2.135 / 2, z0 + 0.075], { cast: true });
+    const collar = new THREE.CylinderGeometry(0.078, 0.086, 0.03, 14);
+    mesh(collar, rust, [x, 0.165, z0 + 0.075], { cast: true });
     for (const y of [0.55, 1.1, 1.65]) {
       const strap = new THREE.TorusGeometry(0.073, 0.006, 5, 14);
       strap.rotateX(HALF_PI);
@@ -345,6 +377,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('den_tetsu_mat', TETSU.cx, 0, TETSU.cz);
   at('den_wardrobe', WARDROBE.cx, 0, WARDROBE.cz, HALF_PI);
   at('den_hatch', HATCH.x, 0, HATCH.z, -HALF_PI);
+  // Openings (P2-048): the tunnel behind the hatch, the culvert at the trench's south end, a gnawed hole in Haru's room.
+  at('open_hatch_tunnel', HATCH.x, 0, HATCH.z, -HALF_PI);
+  at('open_culvert', CULVERT_X, -TRENCH.depth, DEN.z1, Math.PI);
+  at('open_hole_brick', DEN.x0, 0, MOUSE_HOLE_Z, HALF_PI);
   at('den_lantern', STALL.cx + 0.2, 0.5, STALL.cz - 0.19);
   at('den_lantern', STOVE.cx + 0.45, 1.1, STOVE.cz + 0.45, 0, { scale: 0.8 });
   at('den_lantern', -1.75, 1.05, 0.35, 0.6, { scale: 1.2 });
@@ -573,6 +609,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 2.3, 3.4, 2.9);
   candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xffb061, 1.45, 3.0, 6.1);
   candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.3, 0.46, BENCH.cz + 0.1], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.7, 3.2, 5.3);
+  // Cold light leaking in through the culvert from the drain beyond (P2-048): it lights the tunnel bricks, the bars and the
+  // water at the trench's south end, which was a black hole before. Small and short so the stealth light map barely moves.
+  {
+    const leak = new THREE.PointLight(0x7fd8d8, 0.65, 1.2, 1.7);
+    leak.position.set(CULVERT_X, 0.12, DEN.z1 + 0.5);
+    root.add(leak);
+    practicals.push({ light: leak, lightBase: 0.65, minOn: 0.6 });
+  }
   const hatchLamp = wallSconce(kit, { pos: [DEN.x1 - 0.015, 0.78, HATCH.z], yaw: -HALF_PI, color: 0x5ff2c8, intensity: 1.35, distance: 3.8 });
   root.add(hatchLamp.group);
   practicals.push(...hatchLamp.practicals);

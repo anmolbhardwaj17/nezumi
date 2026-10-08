@@ -63,6 +63,8 @@ export const MOP_BUCKET = { x: -2.1, z: 1.62 } as const;
 export const DRAIN = { x: -1.2, z: 0.85, size: 0.3 } as const;
 export const CLOG = { x: 0.95, z: 1.78 } as const;
 export const DOOR_MAT = { x0: -0.45, x1: 0.65, z0: 1.4, z1: 1.95 } as const;
+/** The gnawed mouse hole in the east wall between the steel shelf and the sacks (P2-048, `open_hole_plaster`). */
+export const MOUSE_HOLE = { x: 2.5, z: 0.85 } as const;
 
 type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
@@ -154,6 +156,7 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [MOP_BUCKET.x - 0.2, MOP_BUCKET.z - 0.2], max: [MOP_BUCKET.x + 0.2, MOP_BUCKET.z + 0.2] },
   { min: [DRAIN.x - 0.2, DRAIN.z - 0.2], max: [DRAIN.x + 0.2, DRAIN.z + 0.2] },
   { min: [DOOR_MAT.x0, DOOR_MAT.z0], max: [DOOR_MAT.x1, DOOR_MAT.z1] },
+  { min: [MOUSE_HOLE.x - 0.2, MOUSE_HOLE.z - 0.14], max: [MOUSE_HOLE.x, MOUSE_HOLE.z + 0.14] },
 ];
 
 /** Signs in the kitchen. Every text is a word from src/data/signage/words.json (the tests check it). */

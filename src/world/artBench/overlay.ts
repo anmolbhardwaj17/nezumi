@@ -166,7 +166,7 @@ export class BenchOverlay {
   /** A chapter card: the key art full bleed with a caption bar. */
   chapterCard(keyart: ImageRef, title: string, sub: string): void {
     // The same presentation as the title (src/ui/keyart.ts): cover, drift, vignette, grain.
-    const bg = createKeyartView({ url: keyart.url, layout: 'card', className: 'ab-keyart' });
+    const bg = createKeyartView({ url: keyart.url, id: keyart.id, layout: 'card', className: 'ab-keyart' });
     const cap = el('div', 'ab-card-full');
     cap.append(el('i', '', sub), el('b', '', title));
     this.body.append(bg, cap);

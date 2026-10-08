@@ -99,7 +99,8 @@
     {
      "emulate": {
       "reducedMotion": "reduce"
-     }
+     },
+     "wait": 900
     },
     {
      "waitFor": "getComputedStyle(document.querySelector('.title-screen .keyart-img')).animationName === 'none' && getComputedStyle(document.querySelector('.title-screen .keyart-grain')).animationName === 'none'",
@@ -2664,6 +2665,19 @@
    ]
   },
   {
+   "name": "prefab_gallery_openings",
+   "_note": "P2-048: every opening prefab (gnawed holes, tunnels, culvert, pits, broken vent, pipe gap, cracked bricks, the under furniture kit) on its own cut wall or floor at rat height, night and day.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/openings_gallery.js",
+     "timeout": 240000
+    }
+   ]
+  },
+  {
    "name": "ui_hud_den",
    "steps": [
     {
@@ -3898,6 +3912,22 @@
     }
    ],
    "_note": "P2-071 (VERIFY.md rubric 13 to 15): the rat walks into, through and out of the den matchbox drawer slot (Anmol's spot), the move_course drain pipe and the 12 cm floor gap, plus an open floor shot per region. Each shot logs the camera arm (>= 0.3 m), fov (56 to 68), near plane, dither and the rat's world scale (uniform); the script fails on any of them. Shots tight_<space>_entering|inside|leaving, tight_<region>_open."
+  },
+  {
+   "name": "region_openings",
+   "_note": "P2-048 (VERIFY.md rubric 9): every hole, gap, slot, grate and doorway in den, ramen_kitchen, test_street and stealth_lab at rat height (follow camera) and close up. Shots open_<region>_<view>[_close].png.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__openings = { prefix: 'open' }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/openings_shots.js",
+     "timeout": 240000
+    }
+   ]
   },
   {
    "name": "floor_surfaces",

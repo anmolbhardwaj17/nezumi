@@ -71,7 +71,8 @@ export const SHRINE = { cx: -1.95, cz: -1.63, hx: 0.5, hz: 0.35, h: 0.4 } as con
 export const LADDER = { x: SHRINE.cx, faceZ: SHRINE.cz + SHRINE.hz, halfWidth: 0.07, height: SHRINE.h } as const;
 
 export const STOVE = { cx: -0.4, cz: -1.72 } as const;
-export const PANTRY = { cx: 0.25, cz: -1.88 } as const;
+/** 34 cm wide, between the kitchen pipe (x 0.1) and the trench (x 0.45). */
+export const PANTRY = { cx: 0.272, cz: -1.88 } as const;
 export const STALL = { cx: -0.05, cz: 1.8 } as const;
 export const BENCH = { cx: 2.0, cz: -1.78 } as const;
 /** Tetsu's raised tatami: dais plus mat, top 7.5 cm above the floor, under the grate. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
+import { underGap } from '../../prefabs/openings/kit';
 import { COUNTER_H, FRIDGE, RANGE_H, SHELF, TOWEL } from './layout';
 
 /**
@@ -305,6 +306,21 @@ function fridge(b: PartBuilder, tint: number): void {
   b.box('paint', 0x14171b, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
   b.box('paint', 0x14171b, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
   for (const s of [-1, 1]) b.box('paint', 0x0e1013, [0.02, ph, d], { at: [s * (w / 2 - 0.01), ph / 2, 0] });
+  // The kickplate is a louvred vent grille (P2-048): slats across both panels; the slot is where a section of the grille
+  // broke out. Its edges are bent tabs, one slat hangs from the lintel (above the 9 cm crawl), another lies on the floor.
+  for (const s of [-1, 1]) {
+    const pw = w / 2 - sl - 0.03;
+    const px = s * (sl + 0.015 + pw / 2);
+    for (let k = 0; k < 7; k++) b.box('paint', k % 2 ? 0x3a3e44 : 0x4a4e54, [pw, 0.007, 0.004], { at: [px, 0.016 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
+    b.box('paint', 0x2a2e34, [0.006, ph - 0.01, 0.006], { at: [s * (sl + 0.004), ph / 2, fz + 0.001] });
+    // Torn tabs where the broken section was riveted on.
+    for (const y of [0.02, 0.05, 0.075]) b.box('paint', 0x5a5e64, [0.012, 0.005, 0.0015], { at: [s * (sl - 0.002), y, fz + 0.004], rot: [0, s * 0.6, s * 0.35] });
+  }
+  for (let k = 0; k < 2; k++) b.box('paint', 0x4a4e54, [FRIDGE.slotW - 0.02, 0.007, 0.004], { at: [0, sh + 0.012 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
+  b.box('paint', 0x5a5e64, [0.07, 0.007, 0.004], { at: [-0.03, sh + 0.002, fz + 0.006], rot: [-0.9, 0.2, 0.18] });
+  b.box('paint', 0x4a4e54, [FRIDGE.slotW - 0.02, 0.0016, 0.012], { at: [sl + 0.1, 0.0008, fz + 0.07], rot: [0, 0.6, 0] });
+  // Under the fridge: levelling feet, the condenser coil and cord, dust bunnies, a lost coin, AO (the crawl path stays clear).
+  underGap(b, { w: w - 0.04, back: -d / 2 + 0.005, front: fz - plate - 0.005, h: bb - 0.004, coils: true, cable: true, coin: true, bunnies: 6, keepClear: [[-sl - 0.02, sl + 0.02]], seed: 131 });
   // Inside the pocket: a compressor, a warm light leak along the foot of the back wall and under the slot lintel, a dropped
   // chopstick and dust. The leaks are thin dim lines tucked into corners (P2-071: at head height the old 0.4 m strip and the
   // 0.1 m bar in the middle of the taller slot read as flat glowing slabs across the rat at the 0.3 m camera arm).
@@ -330,8 +346,8 @@ const fridgeColliders = (): ColliderSpec[] => {
   for (const s of [-1, 1]) out.push(box([0.01, bb / 2, d / 2], [s * (w / 2 - 0.01), bb / 2, 0]));
   return out;
 };
-const FRIDGE_DEF = def({ id: 'kit_fridge', label: 'steel fridge with a 6 cm slot under it', family: 'furniture', size: [0.702, 1.88, 0.691], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => fridge(b, 0xb4bac2), colliders: fridgeColliders });
-const FRIDGE_OLD = def({ id: 'kit_fridge_old', label: 'older cream fridge with a 6 cm slot under it', family: 'furniture', size: [0.702, 1.88, 0.691], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => fridge(b, 0xcdc4a6), colliders: fridgeColliders });
+const FRIDGE_DEF = def({ id: 'kit_fridge', label: 'steel fridge with a 6 cm slot under it', family: 'furniture', size: [0.702, 1.88, 0.76], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => fridge(b, 0xb4bac2), colliders: fridgeColliders });
+const FRIDGE_OLD = def({ id: 'kit_fridge_old', label: 'older cream fridge with a 6 cm slot under it', family: 'furniture', size: [0.702, 1.88, 0.76], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: (b) => fridge(b, 0xcdc4a6), colliders: fridgeColliders });
 
 /** The spice shelf on the north wall: two boards at 1.2 and 1.55 m, brackets, tins, and the towel that hangs to the counter. Wall at z = 0 (back edge). */
 function spiceShelf(b: PartBuilder): void {
@@ -525,25 +541,42 @@ const BACK_DOOR = def({
   id: 'kit_back_door',
   label: 'steel back door with a gap under it',
   family: 'furniture',
-  size: [1.04, 2.065, 0.15],
+  size: [1.04, 2.065, 0.103],
   usedBy: ['ramen_kitchen'],
   surface: 'metal',
   shadow: false,
   build(b) {
-    b.box('steel', 0xd0d6dc, [0.9, 1.96, 0.04], { at: [0, 0.04 + 0.98, 0.02] });
+    // The slab, with its bottom hinge side corner rusted out (P2-048): the door is built round that ragged notch.
+    b.box('steel', 0xd0d6dc, [0.9, 1.88, 0.04], { at: [0, 0.12 + 0.94, 0.02] });
+    b.box('steel', 0xd0d6dc, [0.79, 0.08, 0.04], { at: [0.055, 0.08, 0.02] });
+    for (let i = 0; i < 9; i++) {
+      // Rust scale round the notch (x -0.45 to -0.34, y 0.04 to 0.12), flaking outward.
+      const a = (i / 8) * Math.PI * 0.5;
+      const rx = -0.45 + 0.11 * Math.sin(a) + 0.004 * Math.sin(i * 7.1);
+      const ry = 0.04 + 0.08 * Math.cos(a) * (0.9 + 0.1 * Math.sin(i * 3.3));
+      b.box('rust', i % 2 ? 0x8a5a3a : 0x6a4028, [0.022, 0.016, 0.042], { at: [rx, ry, 0.02], rot: [0, 0, a + 0.3 * Math.sin(i)] });
+    }
+    b.box('rust', 0x7a4a30, [0.03, 0.004, 0.02], { at: [-0.4, 0.002, 0.07], rot: [0, 0.7, 0] });
     // Two recessed panels and a stiffener bar between them, a peephole and a hazard plate.
     for (const [y, h] of [[0.72, 0.9], [1.62, 0.6]] as const) b.box('steel', STEEL_DARK, [0.74, h, 0.008], { at: [0, y, 0.044] });
     b.box('steel', STEEL_LIGHT, [0.86, 0.04, 0.012], { at: [0, 1.22, 0.046] });
     b.cyl('metal', 0x2a2d32, 0.012, 0.012, 0.012, { at: [0, 1.52, 0.048], rot: [HALF_PI, 0, 0] }, 10);
     for (const s of [-1, 1]) b.box('steel', STEEL_DARK, [0.07, 2.06, 0.07], { at: [s * 0.485, 1.03, 0.035] });
     b.box('steel', STEEL_DARK, [1.04, 0.07, 0.07], { at: [0, 2.03, 0.035] });
-    b.box('paint', 0x1a1c20, [0.86, 0.04, 0.03], { at: [0, 0.02, 0.015] });
+    // The 4 cm gap under the door is real now: a torn rubber sweep hangs in strips, one strip lies curled on the floor.
+    for (let i = 0; i < 6; i++) {
+      const x = -0.3 + i * 0.13;
+      const len = [0.1, 0.06, 0.11, 0.04, 0.09, 0.07][i] as number;
+      const drop = [0.012, 0.008, 0.014, 0.006, 0.012, 0.01][i] as number;
+      b.box('rubber', 0x141416, [len, drop, 0.003], { at: [x, 0.04 - drop / 2, 0.042], rot: [0.25, 0, 0.04 * (i % 2 ? 1 : -1)] });
+    }
+    b.tube('rubber', 0x141416, [[0.18, 0.003, 0.08], [0.22, 0.004, 0.1], [0.25, 0.006, 0.09], [0.24, 0.003, 0.07]], 0.0025, undefined, 4, 10);
     b.box('metal', 0xc8ccd2, [0.03, 0.14, 0.04], { at: [0.36, 1.0, 0.065] });
     b.box('metal', 0xc8ccd2, [0.05, 0.05, 0.02], { at: [0.36, 1.16, 0.052] });
     b.box('steel', STEEL_LIGHT, [0.86, 0.22, 0.008], { at: [0, 0.15, 0.047] });
-    // The alley's light on the floor under the door.
-    b.box('glow', 0xff9e3d, [0.84, 0.003, 0.1], { at: [0, 0.002, 0.1] });
-    b.box('glow', 0xffb060, [0.84, 0.008, 0.004], { at: [0, 0.024, 0.005] });
+    // The alley's light under the door is real (the step outside is lit, region light outside); only a faint warm line
+    // where it spills over the threshold.
+    b.box('glow', 0x5a3412, [0.8, 0.0015, 0.03], { at: [0.04, 0.001, 0.03] });
   },
   colliders: () => [box([0.45, 0.98, 0.02], [0, 0.98, 0.02]), box([0.025, 1.03, 0.035], [-0.485, 1.03, 0.035]), box([0.025, 1.03, 0.035], [0.485, 1.03, 0.035])],
 });

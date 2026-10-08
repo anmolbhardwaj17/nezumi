@@ -503,3 +503,11 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Prop clearance in clip checks (P2-084)
 - Decision: `propClearance` measures head and trunk vertices (by skin weight) against the lab's cord and ledge; limits are absolute (head 5 mm off, trunk at most 1 mm in) because the props do not scale with the rat. The lab's cord stub below the paws scales with the rat (3 cm on Haru).
 - Why: the swing snout defect failed P2-053 three times by eye only. A number fails it automatically, and the same check found the pull_up chest cutting the ledge edge (fixed: offset z 0 at the 0.08 s key).
+
+## 2026-10-09 Openings are real holes in extruded walls (P2-048)
+- Decision: a wall or floor with an opening is drawn as one extruded slab with the opening's outline cut through it (`holedSlab`), and the opening prefab (tunnel liner, pit, culvert) sits behind the cut. Colliders stay the old boxes, so squeeze gaps, links and nav are untouched; decorative holes stop the rat at the face. The opening prefabs live in their own registry (`OPENING_PREFABS`), not in the prop library rows.
+- Why: geometry behind a solid wall face can never be seen, so a hole needs the wall cut; keeping colliders as they were avoids any change to verbs, missions and the navmesh. Outlines are pushed outward only, so clearances never shrink.
+
+## 2026-10-09 Key art framing per painting (P2-085)
+- Decision: chapter card key art uses a per image safe box (`KEYART_FRAMES`); when cover would crop it, the image shrinks just enough and a blurred dim copy fills the bars (edges faded). The drift stops when it would push the safe box off screen. The title screen keeps its CSS focus.
+- Why: a 3:2 painting loses 16 percent of its height at 16:9 and a third at 21:9; chapter 3 needs the cat's ears at the top and the rat's tail at the bottom, which no focus point alone can keep.
