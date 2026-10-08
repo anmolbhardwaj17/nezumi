@@ -10,3 +10,5 @@ assets_inbox/*
 !assets_inbox/.gitkeep
 harness/state/.requests.lock
 .claude/settings.local.json
+# regression sweep checkout (harness/bin/sweep.mjs)
+.worktrees/
