@@ -1257,6 +1257,32 @@
       ],
       "priority": 2,
       "created": "2026-10-08T02:40:06.206Z"
+    },
+    {
+      "id": "sfx_pot_lid_clang",
+      "desc": "a steel pot lid knocked off a gas range, hits tile, bounces twice and rattles flat, loud in a quiet kitchen",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M02"
+      ],
+      "priority": 2,
+      "created": "2026-10-08T04:40:06.525Z"
+    },
+    {
+      "id": "sfx_scrap_drop_drain",
+      "desc": "a small food scrap dropped through a metal floor drain grate, soft tick then a wet plop far below",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M02"
+      ],
+      "priority": 2,
+      "created": "2026-10-08T04:40:06.565Z"
     }
   ]
 }
