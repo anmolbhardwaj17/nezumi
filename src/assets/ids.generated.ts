@@ -127,14 +127,9 @@ export const Image_IDS = [
 export type ImageId = (typeof Image_IDS)[number];
 
 export const Model_IDS = [
-  'model_human_jogger',
-  'model_human_mori',
-  'model_human_night_cook',
-  'model_human_officer',
-  'model_human_shopkeeper',
-  'model_human_sweeper',
+
 ] as const;
-export type ModelId = (typeof Model_IDS)[number];
+export type ModelId = never;
 
 export const Sfx_IDS = [
   'sfx_amb_alley_rain',
@@ -200,6 +195,7 @@ export const Sfx_IDS = [
   'sfx_mop_slosh',
   'sfx_pachinko_balls',
   'sfx_police_whistle',
+  'sfx_pot_lid_clang',
   'sfx_rat_climb_loop',
   'sfx_rat_eat',
   'sfx_rat_gnaw_loop',
@@ -217,6 +213,7 @@ export const Sfx_IDS = [
   'sfx_rat_step_tile',
   'sfx_rat_step_water',
   'sfx_sake_pour',
+  'sfx_scrap_drop_drain',
   'sfx_shutter_roll_up',
   'sfx_sneaker_step_jog',
   'sfx_spark_zap',
