@@ -43,6 +43,13 @@ Anmol wants a proper check, not "it arrived and looks fine". Once the `art_bench
 
 When the brief says FIT RECHECK: run `node harness/bin/assets.mjs fit-pending`, and for each item whose consumer now exists, do the game fit steps above and record the review again with the new `--fit`.
 
+## 3D models (kind model, model_human_*)
+
+Anmol may upload rigged .glb character models made from his portraits. Ingest already validates the file (glTF, skinned mesh, humanoid bones, budget). Your review is the look in game:
+- Shoot it in human_lab with plain shoot.mjs (no --build): `region('humanLineup', {view})` views at rat height and from 1.5 m, plus walking and the stomp; compare side by side with its source portrait (portrait_human_<archetype>) and with the procedural fallback shots.
+- Check: the right character on the right card, scale and foot sole height (feet on the floor, not floating or sunk), facing, the held item (mop, cup, hose, flashlight, notebook) in the hand and not doubled by an item baked into the mesh, no stretched or broken limbs in the walk and stomp, textures not blurry or missing, clothes and shoes still the readable identity at rat height, fps in human_lab_dpr2.
+- Approve with `review --ok --fit ok` when it works; otherwise `revise` with a plain note of what to change in the tool (for example "regenerate with arms away from the body" or "re-rig in Mixamo, the hands were not marked") and `--remove` if it is broken in game, so the procedural human returns.
+
 ## Redo only for real problems
 
 - Wrong subject, or clearly not what the intent describes (for example a texture card that holds a character picture: likely uploaded to the wrong card; say so in the note).

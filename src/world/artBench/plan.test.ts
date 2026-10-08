@@ -20,7 +20,8 @@ import {
   wallDecalY,
 } from './plan';
 
-const requests = JSON.parse(readFileSync('harness/requests/assets.json', 'utf8')).requests as Array<{ id: string; kind: string; used_by?: string[] }>;
+// The art bench shows pictures; rigged models (kind model) are checked in human_lab_glb instead.
+const requests = (JSON.parse(readFileSync('harness/requests/assets.json', 'utf8')).requests as Array<{ id: string; kind: string; used_by?: string[] }>).filter((r) => r.kind !== 'model');
 const ALL = [...Texture_IDS, ...Image_IDS] as string[];
 
 describe('art bench plan', () => {

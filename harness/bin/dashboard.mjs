@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manifest, statusOf } from './lib.mjs';
+import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manifest, manifestEntry, statusOf } from './lib.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
-const UPLOAD_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
+const UPLOAD_EXT = new Set(['png', 'jpg', 'jpeg', 'webp', 'mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'glb']);
 
 function tail(file, n) { try { return fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('- ')).slice(-n); } catch { return []; } }
 function mtime(file) { try { return fs.statSync(file).mtimeMs; } catch { return 0; } }
@@ -66,7 +66,7 @@ function buildState() {
   const acks = readJSONL(PATHS.inboxAcks);
   const ackById = Object.fromEntries(acks.map((a) => [a.id, a]));
   const inbox = readJSONL(PATHS.inbox).map((m) => ({ ...m, ack: ackById[m.id] || null })).reverse();
-  const req = (file, key) => (readJSON(file, { [key]: [] })[key] || []).map((r) => ({ ...r, status: statusOf(r.id, r, man), file: (man.images?.[r.id] || man.audio?.[r.id])?.path || null, ingestedAt: (man.images?.[r.id] || man.audio?.[r.id])?.ingestedAt || null }));
+  const req = (file, key) => (readJSON(file, { [key]: [] })[key] || []).map((r) => ({ ...r, status: statusOf(r.id, r, man), file: manifestEntry(man, r.id)?.path || null, ingestedAt: manifestEntry(man, r.id)?.ingestedAt || null, info: man.models?.[r.id] ? { triangles: man.models[r.id].triangles, materials: man.models[r.id].materials, warnings: man.models[r.id].warnings || [] } : undefined }));
   const voice = readJSON(PATHS.reqVoice, { voices: [], lines: [] });
   const tasks = backlog.tasks || [];
   const done = tasks.filter((t) => t.status === 'done' || t.status === 'skipped').length;
@@ -157,7 +157,7 @@ const server = http.createServer(async (req, res) => {
       const ext = (name.split('.').pop() || '').toLowerCase();
       if (!/^[A-Za-z0-9_]+$/.test(id) || !knownRequest(id)) return send(res, 400, { error: `unknown request id ${id}` });
       if (!UPLOAD_EXT.has(ext)) return send(res, 400, { error: `unsupported file type .${ext}` });
-      const data = await readBody(req, 40 * 1024 * 1024);
+      const data = await readBody(req, (ext === 'glb' ? 200 : 40) * 1024 * 1024);
       fs.mkdirSync(PATHS.inboxDir, { recursive: true });
       for (const f of fs.readdirSync(PATHS.inboxDir)) if (f.startsWith(id + '.') && fs.statSync(path.join(PATHS.inboxDir, f)).isFile()) fs.unlinkSync(path.join(PATHS.inboxDir, f));
       fs.writeFileSync(path.join(PATHS.inboxDir, `${id}.${ext}`), data);
@@ -167,6 +167,7 @@ const server = http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'not found' });
   } catch (e) {
+    if (String(e.message) === 'too large') return send(res, 413, { error: 'This file is too big to upload (models up to 200 MB, images and audio up to 40 MB). For a .glb, keep it under about 30 MB.' });
     send(res, 500, { error: String(e.message || e) });
   }
 });

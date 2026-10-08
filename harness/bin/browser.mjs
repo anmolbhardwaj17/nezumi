@@ -28,13 +28,33 @@ export function npmRun(script, { timeoutMs = 600000 } = {}) {
 // Serve public/ first, then dist/. public/ only holds art, audio and manifest.json (stable paths), so a freshly ingested
 // asset shows without a rebuild; dist/ still supplies index.html and Vite's hashed JS/CSS, which never exist in public/.
 // Everything is sent no-store so neither the manifest nor an image can be stale.
-export function startServer({ port = 0 } = {}) {
+// An overlay directory (P2-042 tests): files in <overlay>/assets/ are served before public/, and its assets/manifest.json is
+// MERGED into the real manifest, so a scratch ingested rigged model shows in the game without ever being in public/assets.
+let overlayDir = null;
+export function setOverlay(dir) { overlayDir = dir ? path.resolve(dir) : null; }
+
+function mergedManifest() {
+  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
+  const base = read(R('public', 'assets', 'manifest.json'));
+  if (!overlayDir) return base;
+  const over = read(path.join(overlayDir, 'assets', 'manifest.json'));
+  const out = { ...base };
+  for (const k of ['images', 'audio', 'models']) out[k] = { ...(base[k] || {}), ...(over[k] || {}) };
+  return out;
+}
+
+export function startServer({ port = 0, overlay = null } = {}) {
+  if (overlay) setOverlay(overlay);
   const roots = [R('public'), R('dist')];
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent((req.url || '/').split('?')[0]);
     if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     if (p.endsWith('/')) p += 'index.html';
-    for (const root of roots) {
+    if (overlayDir && p === '/assets/manifest.json') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(mergedManifest())); return;
+    }
+    for (const root of overlayDir ? [overlayDir, ...roots] : roots) {
       const f = path.join(root, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
       if ((f === root || f.startsWith(root + path.sep)) && fs.existsSync(f) && fs.statSync(f).isFile()) {
         res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });

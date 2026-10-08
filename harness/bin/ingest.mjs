@@ -4,15 +4,19 @@
 //   images: resize to the request's target, force seamless tiling for textures, build normal maps,
 //           remove flat backgrounds when transparency is required, encode WebP.
 //   audio:  loudness-normalise and convert to MP3 with ffmpeg when available, else copy.
+//   models: rigged character .glb (kind model): validated (glTF parses, skinned mesh, humanoid skeleton), reduced to the triangle
+//           budget when over it, copied to public/assets/models/<id>.glb. A bad file is rejected with a plain message on the card.
 // Usage: node harness/bin/ingest.mjs [--id <id>] [--reprocess]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { PATHS, readJSON, writeJSON, nowISO, parseArgs } from './lib.mjs';
+import { PATHS, readJSON, writeJSON, nowISO, parseArgs, withLock } from './lib.mjs';
+import { validateModel, decimateModel } from './glb.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const IMG = new Set(['png', 'jpg', 'jpeg', 'webp']);
 const AUD = new Set(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
+const rejectedDir = path.join(PATHS.inboxDir, '_rejected');
 const LOG = path.join(path.dirname(PATHS.reportLatest), 'ingest.log');
 const processedDir = path.join(PATHS.inboxDir, '_processed');
 const unmatchedDir = path.join(PATHS.inboxDir, '_unmatched');
@@ -150,6 +154,53 @@ function ingestAudio(file, id, type) {
   return { entry: { path: `assets/audio/${type}/${path.basename(out)}`, duration, type, ingestedAt: nowISO() }, note };
 }
 
+// Rigged model (P2-042). Returns {entry, note} or {reject: 'message'}.
+async function ingestModel(file, id, req) {
+  const maxTriangles = req.target?.maxTriangles ?? 25000;
+  const maxMaterials = req.target?.maxMaterials ?? 3;
+  const MAX_MB = 60; // the card asks for about 30 MB; anything far bigger is almost always the wrong export
+  const bytes = fs.statSync(file).size;
+  if (bytes > MAX_MB * 1024 * 1024) return { reject: `This file is ${Math.round(bytes / 1048576)} MB, too big for the game (keep it under about 30 MB). Re-export with fewer polygons or smaller textures.` };
+  let buf = fs.readFileSync(file);
+  let v;
+  // A .glb with a valid header but broken JSON inside must still end up as a plain message on the card, never a crash.
+  try { v = validateModel(buf, { maxTriangles, maxMaterials }); }
+  catch (e) { return { reject: `This file is damaged and could not be read (${String(e.message || e).slice(0, 120)}). Export it again as glTF Binary (.glb) with Skinning ticked.` }; }
+  if (!v.ok) return { reject: v.errors.join(' ') };
+  const warnings = [...v.warnings];
+  let triangles = v.stats.triangles;
+  let decimatedFrom = null;
+  if (triangles > maxTriangles) {
+    try {
+      const d = await decimateModel(buf, maxTriangles);
+      if (d) {
+        let again; try { again = validateModel(d.buffer, { maxTriangles, maxMaterials }); } catch { again = { ok: false }; }
+        if (again.ok) { buf = d.buffer; decimatedFrom = triangles; triangles = again.stats.triangles; warnings.push(`Reduced from ${decimatedFrom} to ${triangles} triangles.`); }
+        else warnings.push('Reducing the triangle count failed, the original is used.');
+      }
+    } catch (e) { warnings.push(`Reducing the triangle count failed (${e.message}), the original is used.`); }
+  }
+  const out = path.join(PATHS.publicAssets, req.target?.out || `models/${id}.glb`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, buf);
+  const entry = { path: `assets/${req.target?.out || `models/${id}.glb`}`, triangles, materials: v.stats.materials, bones: v.stats.bones, bytes: buf.length, kind: 'model', ingestedAt: nowISO() };
+  if (decimatedFrom) entry.decimatedFrom = decimatedFrom;
+  if (warnings.length) entry.warnings = warnings;
+  return { entry, note: ` ${triangles} triangles, ${v.stats.materials} materials, ${v.stats.bones} bones${warnings.length ? `; ${warnings.join(' ')}` : ''}` };
+}
+
+// A rejected model: the file leaves the inbox and the card asks for a new one with the reason.
+function rejectModel(file, id, base, reason) {
+  fs.mkdirSync(rejectedDir, { recursive: true });
+  fs.renameSync(file, path.join(rejectedDir, base));
+  withLock(() => {
+    const data = readJSON(PATHS.reqAssets, { requests: [] });
+    const r = data.requests.find((x) => x.id === id);
+    if (r) { r.redo = { at: nowISO(), note: `This file was not used: ${reason}` }; writeJSON(PATHS.reqAssets, data); }
+  });
+  log(`REJECTED ${base}: ${reason}`);
+}
+
 async function main() {
   fs.mkdirSync(PATHS.inboxDir, { recursive: true });
   const sources = [];
@@ -163,14 +214,20 @@ async function main() {
   let sharp = null;
   try { sharp = (await import('sharp')).default; } catch { log('sharp is not installed: run npm install. Images will wait in assets_inbox.'); }
   const man = readJSON(PATHS.manifest, { images: {}, audio: {} });
-  man.images ||= {}; man.audio ||= {};
+  man.images ||= {}; man.audio ||= {}; man.models ||= {};
 
   for (const file of todo) {
     const base = path.basename(file); const ext = path.extname(base).slice(1).toLowerCase(); const id = base.slice(0, base.length - ext.length - 1);
     const hit = findRequest(id);
     if (!hit) { fs.mkdirSync(unmatchedDir, { recursive: true }); fs.renameSync(file, path.join(unmatchedDir, base)); log(`UNMATCHED ${base}: no request with id ${id} (moved to assets_inbox/_unmatched)`); continue; }
     try {
-      if (IMG.has(ext)) {
+      if (ext === 'glb') {
+        if (hit.type !== 'image' || hit.req.kind !== 'model') { log(`SKIP ${base}: ${id} is not a model request`); continue; }
+        const r = await ingestModel(file, id, hit.req);
+        if (r.reject) { rejectModel(file, id, base, r.reject); continue; }
+        man.models[id] = r.entry; log(`OK ${id} -> ${r.entry.path}${r.note}`);
+      } else if (IMG.has(ext)) {
+        if (hit.type === 'image' && hit.req.kind === 'model') { rejectModel(file, id, base, `${id} needs a rigged 3D model as a .glb file, not a .${ext} picture.`); continue; }
         if (hit.type !== 'image') { log(`SKIP ${base}: ${id} is a ${hit.type} request, not an image`); continue; }
         if (!sharp) continue;
         const { entry, note } = await ingestImage(file, id, hit.req, sharp);

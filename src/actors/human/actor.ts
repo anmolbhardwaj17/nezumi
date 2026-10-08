@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SfxId } from '../../assets/ids.generated';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import { HumanAnimator, type HumanEvent, type HumanMotion } from './animator';
-import { HumanModel } from './humanModel';
+import { HumanModel, type HumanModelOptions } from './humanModel';
 import type { HumanVariantId } from './params';
 
 /** A human beat with where it happened and what it sounds like. */
@@ -27,8 +27,8 @@ export class HumanActor {
   private readonly tmp = new THREE.Vector3();
   /** Called for every event, after the bus emit. */
   onEvent: ((e: HumanActorEvent) => void) | null = null;
-  constructor(readonly id: HumanVariantId, private readonly bus: EventBus<GameEvents> | null = null, timeOffset = 0) {
-    this.model = new HumanModel(id);
+  constructor(readonly id: HumanVariantId, private readonly bus: EventBus<GameEvents> | null = null, timeOffset = 0, opts: HumanModelOptions = {}) {
+    this.model = new HumanModel(id, opts);
     this.anim = new HumanAnimator(this.model, timeOffset);
   }
 

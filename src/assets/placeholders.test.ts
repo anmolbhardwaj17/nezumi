@@ -9,7 +9,8 @@ interface Req {
   kind: string;
   placeholder: PlaceholderHint;
 }
-const requests = (JSON.parse(readFileSync('harness/requests/assets.json', 'utf8')) as { requests: Req[] }).requests;
+// Rigged models (kind model, P2-042) have no placeholder picture: the procedural human is their fallback.
+const requests = (JSON.parse(readFileSync('harness/requests/assets.json', 'utf8')) as { requests: Req[] }).requests.filter((r) => r.kind !== 'model');
 const textureReqs = requests.filter((r) => r.kind === 'texture');
 
 describe('placeholders', () => {

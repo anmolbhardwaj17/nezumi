@@ -185,3 +185,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 03:59 [P2-041] start (attempt 2): Interim human fixes: glitches and per-character poses
 - 2026-10-08 04:34 mentor message mmuyptgi8 handled: That explains the quiet half hour: closing the laptop pauses everything. The builder is back on the shoulder fix now.
 - 2026-10-08 05:05 mentor message mmuyqwa55 handled: Rough numbers: the human fix check about 15 min. Chapter 1 (P2) has 26 tasks left, about 15 to 25 hours of running time. The whole game is about 17 percent done; at this pace roughly 1 to 2 weeks of the laptop running, faster later because the core systems are built. Live estimates are on the dashboard.
+- 2026-10-08 05:06 [P2-041] done: Fallback humans matched to Anmol's sheets: outfits, painted faces, fingers, cloth stains; per-character idle poses; shoulders follow the trapezius curve on all six (no ball caps); glitches fixed. Verifier: shoulders checked front, three-quarter, walking for all six, leftovers fixed or acceptable, 60 fps at DPR 2, tests, quick, M01, stealth OK.
+- 2026-10-08 05:06 [P2-042] start (attempt 1): Rigged GLB character pipeline for humans (Anmol's models, procedural fallback)
+- 2026-10-08 05:07 mentor message mmuyqzue8 handled: 50 missions in 5 chapters of 10. 1 is playable now (M01); Chapter 1 (M02 to M10) is being built.
+- 2026-10-08 05:16 mentor message mmuyrbgzb handled: Yes, the builder is working on the 3D model pipeline (P2-042).

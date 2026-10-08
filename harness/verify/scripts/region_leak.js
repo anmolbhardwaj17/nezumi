@@ -13,7 +13,7 @@ const frames = (n) =>
   });
 // liveGeometries is the debug registry's created-minus-disposed BufferGeometry count: exact, independent of what was drawn
 // (renderer.info.memory.geometries only counts drawn geometry and flipped by 4 to 8). No slack anywhere.
-const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures'];
+const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures', 'modelUsers', 'registryModels', 'modelTextures'];
 const log = [];
 const snap = async () => {
   // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the
@@ -57,6 +57,7 @@ await cycle(); // warm up: shader programs, environment maps and file textures a
 const baseline = await cycle();
 log.push(`baseline ${fmt(baseline)}`);
 if (baseline.liveGeometries < 1) return { ok: false, reason: 'geometry registry is off (liveGeometries < 1), the leak check would be blind', log };
+if ((cfg.expectModelUsers || 0) > baseline.modelUsers) return { ok: false, reason: `expected ${cfg.expectModelUsers} rigged model user(s) in the home region, got ${baseline.modelUsers}`, log };
 if (baseline.regions.length !== 1) return { ok: false, reason: `expected only the home region resident, got ${baseline.regions.join(',')}`, log };
 
 const series = [];

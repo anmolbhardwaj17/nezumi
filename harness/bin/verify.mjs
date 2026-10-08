@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
-import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+import { npmRun, startServer, setOverlay, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const mode = args.all ? 'all' : args.mission ? 'mission' : args.only ? 'only' : 'quick';
@@ -103,6 +103,12 @@ async function runScenarios(browser, base) {
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
   for (const sc of list) {
     const scT0 = Date.now();
+    // A scenario may serve a scratch overlay first (a rigged model ingested in a scratch copy, see modelfixture.mjs): `prepare` builds it.
+    if (sc.prepare) {
+      const pr = spawnSync(sc.prepare, { shell: true, cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+      if (pr.status !== 0) fail(`scenario ${sc.name}: prepare failed: ${(pr.stdout || '') + (pr.stderr || '')}`.slice(0, 600));
+    }
+    setOverlay(sc.overlay ? path.join(ROOT, sc.overlay) : null);
     const { page, log, ready } = await freshPage(browser, base, sc.quality, sc.dpr || 1);
     const ctx = { page, shotsDir, shots: [], perf: null };
     const res = { ok: true, shots: ctx.shots, errors: [] };
@@ -164,6 +170,7 @@ async function runScenarios(browser, base) {
     console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}${res.perf.judged === false ? ', fps not judged (software GL)' : ''})` : ''}`);
     await page.close();
   }
+  setOverlay(null);
 }
 
 // A shot taken in the middle of a region transition is a black frame (the fade overlay), not a lighting problem: wait it out.

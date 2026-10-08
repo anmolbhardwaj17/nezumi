@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { assets } from '../../assets/registry';
 import { makeWettable } from '../../render/materials';
 import type { HumanPose } from './gait';
+import { GlbHuman } from './glbRig';
 import { buildHumanArrays } from './outfits';
 import { FACE_GLSL, faceUniforms } from './face';
 import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, humanVariant } from './params';
@@ -27,6 +29,16 @@ export interface HumanStats {
   shoeLength: number;
   shoeWidth: number;
 }
+
+/** Manifest id of the rigged model for an archetype (P2-042): `model_human_<archetype>`. */
+export const humanModelId = (id: HumanVariantId): string => `model_human_${id}`;
+
+export interface HumanModelOptions {
+  /** Ignore a rigged GLB model even when the manifest lists one (lab comparisons). */
+  procedural?: boolean;
+}
+
+const warned = new Set<string>();
 
 const wetMatte = { wetRoughness: 0.45, darken: 0.75, envBoost: 1.1 } as const;
 const wetGloss = { wetRoughness: 0.12, darken: 0.88, envBoost: 1.6 } as const;
@@ -113,9 +125,15 @@ export class HumanModel {
   readonly rig = new THREE.Group();
   readonly variant: HumanVariant;
   readonly bones = {} as Record<BoneName, THREE.Bone>;
-  readonly sockets = {} as Record<HumanSocketName, THREE.Object3D>;
-  /** Body mesh (matte, then gloss material groups). */
+  readonly sockets: Record<HumanSocketName, THREE.Object3D>;
+  /** Body mesh (matte, then gloss material groups). For a GLB model, its largest skinned mesh. */
   readonly mesh: THREE.SkinnedMesh;
+  /** 'glb' when Anmol's rigged model is driving the look (P2-042), else the procedural human. */
+  readonly source: 'glb' | 'procedural';
+  private readonly glb: GlbHuman | null = null;
+  private readonly modelId: string;
+  private readonly hipsDelta = new THREE.Vector3();
+  private readonly rigScale: number;
   /** Third draw group (beam or reflective strips), or null. */
   readonly fxMesh: THREE.SkinnedMesh | null;
   readonly stats: HumanStats;
@@ -124,10 +142,31 @@ export class HumanModel {
   private readonly tmpE = new THREE.Euler();
   private fade = 1;
 
-  constructor(id: HumanVariantId) {
+  constructor(id: HumanVariantId, opts: HumanModelOptions = {}) {
     const v = humanVariant(id);
     this.variant = v;
     const scale = v.height / BODY.height;
+    this.rigScale = scale;
+    this.modelId = humanModelId(id);
+    // A rigged GLB model, when the manifest lists one and it loaded and has the bones we need. Otherwise the procedural human.
+    let glb: GlbHuman | null = null;
+    if (!opts.procedural && assets.modelReady(this.modelId)) {
+      const src = assets.acquireModel(this.modelId);
+      if (src) {
+        const made = GlbHuman.create(src, v.height, scale);
+        if ('human' in made) glb = made.human;
+        else {
+          assets.releaseModel(this.modelId);
+          if (!warned.has(this.modelId)) {
+            warned.add(this.modelId);
+            console.warn(`${this.modelId} cannot be used (${made.error}), using the procedural human`);
+          }
+        }
+      }
+    }
+    this.glb = glb;
+    this.source = glb ? 'glb' : 'procedural';
+    this.sockets = {} as Record<HumanSocketName, THREE.Object3D>;
     this.object.name = `human:${id}`;
     this.rig.scale.setScalar(scale);
     this.object.add(this.rig);
@@ -148,9 +187,45 @@ export class HumanModel {
     for (const n of ['footL', 'footR'] as const) this.bones[n].rotation.order = 'YXZ';
     this.rig.add(this.bones.root);
 
-    const arrays = buildHumanArrays(v);
     this.rig.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(BONE_NAMES.map((n) => this.bones[n]));
+    if (glb) {
+      this.mesh = (glb.meshes.find((m) => (m as THREE.SkinnedMesh).isSkinnedMesh) ?? glb.meshes[0]) as THREE.SkinnedMesh;
+      this.object.add(glb.holder);
+      // The procedural skeleton still drives everything. Only Mori's flashlight beam stays procedural (a skinned strip on it).
+      let fxMesh: THREE.SkinnedMesh | null = null;
+      let fxTris = 0;
+      if (v.fx === 'beam') {
+        const arrays = buildHumanArrays(v);
+        const fx = arrays.groups.find((g) => g.group === 'fx');
+        if (fx) {
+          const geo = sliceGeometry(arrays, [fx]);
+          const mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xb5d4ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+          this.disposables.push(geo, mat, skeleton);
+          fxMesh = new THREE.SkinnedMesh(geo, mat);
+          fxMesh.name = `human:${id}:fx`;
+          fxMesh.castShadow = false;
+          fxMesh.frustumCulled = false;
+          this.rig.add(fxMesh);
+          fxMesh.bind(skeleton);
+          fxTris = fx.iCount / 3;
+        }
+      }
+      this.fxMesh = fxMesh;
+      for (const n of HUMAN_SOCKET_NAMES) this.sockets[n] = glb.sockets[n];
+      this.stats = {
+        variant: id,
+        drawCalls: glb.stats.drawCalls + (fxMesh ? 1 : 0),
+        triangles: Math.round(glb.stats.triangles + fxTris),
+        bones: glb.stats.bones,
+        height: glb.stats.height,
+        shoeLength: glb.stats.shoeLength,
+        shoeWidth: glb.stats.shoeWidth,
+      };
+      return;
+    }
+
+    const arrays = buildHumanArrays(v);
 
     const matte = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), wetMatte);
     const gloss = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.13, metalness: 0.15, side: THREE.DoubleSide }), wetGloss);
@@ -191,7 +266,6 @@ export class HumanModel {
       fxMesh.bind(skeleton);
     }
     this.fxMesh = fxMesh;
-
     this.buildSockets();
     this.stats = {
       variant: id,
@@ -245,6 +319,10 @@ export class HumanModel {
     b.coatFR.rotation.set(p.coatFR, p.coatYaw, p.coatRoll);
     b.coatBL.rotation.set(p.coatBL, p.coatYaw, p.coatRoll);
     b.coatBR.rotation.set(p.coatBR, p.coatYaw, p.coatRoll);
+    if (this.glb) {
+      this.hipsDelta.set(p.hipsX, p.hipsY, p.hipsZ).multiplyScalar(this.rigScale);
+      this.glb.retarget(this.bones, this.hipsDelta);
+    }
   }
 
   /** Mori's flashlight beam on or off (no effect on other variants). */
@@ -255,6 +333,10 @@ export class HumanModel {
   /** Material opacity for fades (the whole body). */
   setFade(f: number): void {
     this.fade = f;
+    if (this.glb) {
+      this.glb.setFade(f);
+      return;
+    }
     for (const m of Array.isArray(this.mesh.material) ? this.mesh.material : [this.mesh.material]) {
       m.transparent = f < 0.999;
       m.opacity = f;
@@ -275,6 +357,11 @@ export class HumanModel {
     this.object.removeFromParent();
     for (const d of this.disposables) d.dispose();
     this.disposables.length = 0;
+    if (this.glb) {
+      this.glb.dispose();
+      assets.releaseModel(this.modelId);
+      return;
+    }
     this.mesh.skeleton.dispose();
   }
 }

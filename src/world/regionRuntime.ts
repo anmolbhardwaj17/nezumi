@@ -538,6 +538,10 @@ export class RegionRuntime {
       navMeshes: HumanNav.live,
       registryTextures: assets.residentCount,
       registryFileTextures: assets.residentFileCount,
+      // Rigged character models (P2-042): parsed models, how many users hold them, and their textures.
+      registryModels: assets.modelStats.models,
+      modelUsers: assets.modelIds().reduce((n, id) => n + assets.modelRefCount(id), 0),
+      modelTextures: assets.modelStats.textures,
       regions: this.manager.resident(),
     };
   }

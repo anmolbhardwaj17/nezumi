@@ -2448,6 +2448,42 @@
    "_note": "P2-010 human actor kit: budget, bounds, foot plants, stomp timing, bicycle, six humans fps, review shots human_*.png"
   },
   {
+   "name": "human_lab_glb",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "eval": "(window.__humanLab = {glb: ['officer'], prefix: 'glb_'}, true)"
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "script": "harness/verify/scripts/human_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-042: the same human_lab checks with a rigged GLB (a procedural officer exported with GLTFExporter, Mixamo bone names, ingested by the real ingest.mjs into a scratch overlay, never public/assets) standing in for Anmol's model_human_officer: loads through the manifest, walks, stomps, holds a baton, falls back with procedural:true; leak check exact with the GLB loaded",
+   "prepare": "node harness/bin/modelfixture.mjs --file officer_mixamo",
+   "overlay": "harness/reports/fixtures/glb_root_officer_mixamo/public"
+  },
+  {
    "name": "stealth_lab_sight",
    "steps": [
     {
@@ -2695,6 +2731,27 @@
     }
    ],
    "_note": "P2-011 leak check with a guard (human model, kinematic body, nav) in the home region"
+  },
+  {
+   "name": "region_leak_lab_glb",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['stealth_lab', 'test_room'], cycles: 6, expectModelUsers: 1 }; return true; })()"
+    },
+    {
+     "eval": "(() => { const m = window.__nezumi.debug.region('memory'); if (m.registryModels !== 1 || m.modelTextures < 1) throw new Error('the textured GLB model is not loaded: ' + JSON.stringify([m.registryModels, m.modelTextures])); return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-042 leak check with a rigged GLB guard that has an embedded texture: the stealth lab cook is the exported officer GLB (scratch overlay, id model_human_night_cook); geometry, textures, colliders, nav and the model registry (models, users, textures) must stay exact over 6 region cycles",
+   "prepare": "node harness/bin/modelfixture.mjs --file officer_mixamo_tex --id model_human_night_cook",
+   "overlay": "harness/reports/fixtures/glb_root_officer_mixamo_tex_night_cook/public"
   },
   {
    "name": "human_lab_dpr2",

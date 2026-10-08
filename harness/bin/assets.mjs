@@ -3,7 +3,7 @@
 // Status of every request is derived from files on disk, so the dashboard never writes these JSONs.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PATHS, ROOT, readJSON, writeJSON, nowISO, parseArgs, splitList, manifest, statusOf } from './lib.mjs';
+import { PATHS, readJSON, writeJSON, nowISO, parseArgs, splitList, manifest, manifestEntry, statusOf, withLock } from './lib.mjs';
 
 const HELP = `NEZUMI asset requests
 
@@ -20,6 +20,10 @@ Images (textures, decals, icons, portraits, keyart, backdrops, ui):
   unreviewed [--json]                            delivered images not reviewed yet
   pending [--sfx|--music]                        requests that still need a final prompt
   list [--status waiting|received|ready|redo] [--kind texture]
+Rigged 3D character (kind model, ids model_human_<archetype>, a .glb with a humanoid skeleton):
+  add --kind model --id model_human_officer --intent "what it is" --prompt "step by step instructions for Anmol"
+      [--portrait portrait_human_officer] [--used-by M01] [--priority 2] [--batch "B14 humans: 3D models"]
+      Limits after ingest: at most 25000 triangles and 3 materials. Upload the .glb on the dashboard card, ingest checks it.
 Sound:
   sfx-add --id sfx_x --desc "..." [--prompt "..."] [--duration 1.5] [--loop] [--used-by M07] [--priority n]
   music-add --id mus_x --desc "..." [--prompt "..."] [--duration 90] [--loop] [--mood "..."]
@@ -29,7 +33,7 @@ Other:
   stats                                          counts by status
   ids --json                                     every id by type (used by assets:sync)
 
-Ids: snake_case with a prefix: tex_ decal_ icon_ portrait_ keyart_ backdrop_ ui_ sfx_ mus_ vo_.
+Ids: snake_case with a prefix: tex_ decal_ icon_ portrait_ keyart_ backdrop_ ui_ model_ sfx_ mus_ vo_.
 Files Anmol uploads land in assets_inbox/ and are processed by harness/bin/ingest.mjs into public/assets/.`;
 
 const KIND_DEFAULTS = {
@@ -39,27 +43,13 @@ const KIND_DEFAULTS = {
   portrait: { prefix: 'portrait_', dir: 'portraits', w: 512, h: 768, tileable: false, normalMap: false, alpha: true, gen: 'portrait 1024x1536' },
   keyart: { prefix: 'keyart_', dir: 'keyart', w: 1536, h: 1024, tileable: false, normalMap: false, alpha: false, gen: 'landscape 1536x1024' },
   backdrop: { prefix: 'backdrop_', dir: 'backdrops', w: 1536, h: 1024, tileable: false, normalMap: false, alpha: false, gen: 'landscape 1536x1024' },
+  model: { prefix: 'model_human_', dir: 'models', ext: 'glb', w: 0, h: 0, tileable: false, normalMap: false, alpha: false, gen: 'rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials', maxTriangles: 25000, maxMaterials: 3 },
   ui: { prefix: 'ui_', dir: 'ui', w: 1024, h: 1024, tileable: false, normalMap: false, alpha: true, gen: 'square 1024x1024' },
 };
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
 const str = (v) => (v === undefined || v === true ? undefined : String(v));
-
-// ---- tiny lock so parallel agents do not lose writes ----
-const LOCK = path.join(ROOT, 'harness', 'state', '.requests.lock');
-function withLock(fn) {
-  const start = Date.now();
-  for (;;) {
-    try { fs.mkdirSync(LOCK); break; }
-    catch {
-      try { if (Date.now() - fs.statSync(LOCK).mtimeMs > 30000) fs.rmdirSync(LOCK); } catch { /* raced */ }
-      if (Date.now() - start > 20000) throw new Error('requests lock busy for 20 s');
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-  }
-  try { return fn(); } finally { try { fs.rmdirSync(LOCK); } catch { /* ok */ } }
-}
 
 const load = (file, empty) => readJSON(file, empty);
 const files = {
@@ -114,8 +104,11 @@ switch (cmd) {
       const w = args.w ? Number(args.w) : d.w; const h = args.h ? Number(args.h) : d.h;
       data.requests.push({
         id, kind, intent: str(args.intent) || '', prompt: str(args.prompt) || null, generate: d.gen,
-        target: { w, h, tileable: d.tileable, normalMap: d.normalMap, alpha: d.alpha, out: `${d.dir}/${id}.webp` },
+        target: kind === 'model'
+          ? { out: `${d.dir}/${id}.${d.ext}`, maxTriangles: d.maxTriangles, maxMaterials: d.maxMaterials }
+          : { w, h, tileable: d.tileable, normalMap: d.normalMap, alpha: d.alpha, out: `${d.dir}/${id}.webp` },
         placeholder: parsePlaceholder(str(args.placeholder), kind),
+        ...(kind === 'model' && str(args.portrait) ? { source: str(args.portrait) } : {}),
         used_by: splitList(args['used-by'], /,/), priority: args.priority ? Number(args.priority) : 2,
         batch: str(args.batch) || null, created: nowISO(),
       });
@@ -144,13 +137,13 @@ switch (cmd) {
     const id = str(args.id); const note = str(args.note) || 'needs a new version';
     withLock(() => {
       const hit = findAny(id); if (!hit) { console.error(`no request ${id}`); process.exit(2); }
-      const man = manifest(); const inMan = man.images?.[id] || man.audio?.[id];
+      const man = manifest(); const inMan = manifestEntry(man, id);
       hit.req.redo = { at: nowISO(), note };
       if (str(args.prompt)) { hit.req.prompt = str(args.prompt); hit.req.promptAt = nowISO(); }
       hit.req.review = { at: nowISO(), verdict: 'redo', note, ingestedAt: inMan?.ingestedAt || null, removed: !!args.remove };
       writeJSON(hit.file, hit.data);
       if (args.remove && inMan) {
-        if (man.images?.[id]) delete man.images[id]; else delete man.audio[id];
+        if (man.images?.[id]) delete man.images[id]; else if (man.models?.[id]) delete man.models[id]; else delete man.audio[id];
         writeJSON(PATHS.manifest, man);
       }
       print(`marked for redo: ${id}${args.remove && inMan ? ' (removed from game, placeholder until the new file)' : ''}`);
@@ -164,7 +157,7 @@ switch (cmd) {
     if (!id || !args.ok) { console.error('review --id <id> --ok [--note "..."] [--fit ok|pending|mismatch] [--fit-note "..."]   (to reject use: revise --id <id> --note "..." [--prompt "..."] [--remove])'); process.exit(2); }
     withLock(() => {
       const hit = findAny(id); if (!hit) { console.error(`no request ${id}`); process.exit(2); }
-      const man = manifest(); const inMan = man.images?.[id] || man.audio?.[id];
+      const man = manifest(); const inMan = manifestEntry(man, id);
       if (!inMan) { console.error(`${id} has no file in the game yet`); process.exit(2); }
       // fit: does it work where the game uses it? ok = checked in game, pending = its game feature is not built yet, mismatch = the game side must change (a task was added).
       const fit = str(args.fit) || 'pending';
@@ -188,7 +181,7 @@ switch (cmd) {
     // Delivered images whose current file has not been reviewed yet (new upload, or replaced after a review).
     const man = manifest();
     const rows = files.assets().requests.filter((r) => {
-      const m = man.images?.[r.id]; if (!m) return false;
+      const m = man.images?.[r.id]; if (!m || r.kind === 'model') return false;
       return !r.review || !r.review.ingestedAt || Date.parse(r.review.ingestedAt) < Date.parse(m.ingestedAt || 0);
     }).map((r) => args.json ? r.id : `${r.id} [${r.kind} ${r.target.w}x${r.target.h}${r.target.tileable ? ' tileable' : ''}${r.target.alpha ? ' alpha' : ''}] ${r.batch || ''}\n    file: public/${man.images[r.id].path}\n    intent: ${r.intent}`);
     print(args.json ? JSON.stringify(rows) : (rows.join('\n') || 'none'));
@@ -199,7 +192,7 @@ switch (cmd) {
     let list;
     if (args.sfx) list = files.sfx().requests.filter((r) => !r.prompt).map((r) => `${r.id}  ${r.desc}`);
     else if (args.music) list = files.music().requests.filter((r) => !r.prompt).map((r) => `${r.id}  ${r.desc}`);
-    else list = files.assets().requests.filter((r) => !r.prompt).map((r) => `${r.id} [${r.kind} ${r.target.w}x${r.target.h}${r.target.tileable ? ' tileable' : ''}${r.target.alpha ? ' alpha' : ''}] used by ${(r.used_by || []).join(',') || '-'}\n    intent: ${r.intent}`);
+    else list = files.assets().requests.filter((r) => !r.prompt).map((r) => `${r.id} [${r.kind}${r.kind === 'model' ? '' : ` ${r.target.w}x${r.target.h}${r.target.tileable ? ' tileable' : ''}${r.target.alpha ? ' alpha' : ''}`}] used by ${(r.used_by || []).join(',') || '-'}\n    intent: ${r.intent}`);
     print(list.length ? list.join('\n') : 'nothing pending');
     break;
   }

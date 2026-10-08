@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-07T22:29:40.514Z",
+  "updated": "2026-10-07T23:36:14.653Z",
   "phases": [
     {
       "id": "P0",
@@ -2178,14 +2178,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Anmol (2026-10-08, screenshot of the officer from the committed P2-036 build): 'these models shoulders look weird'. The shoulders are puffy spherical caps that stick out above and beside the arms, separate from the torso, with the arm tube hanging under them. Make shoulders a smooth deltoid that flows from the neck and trapezius into the upper arm, no ball cap, no gap or bulge at the armpit; arm tops tuck into the torso. Check all six variants front and three-quarter, and in the walk.",
         "attempt 1 failed: Anmol's shoulders not resolved for jogger and sweeper: distinct ball lumps stacked on the torso (human_shoulders_jogger.png, human_front_jogger.png, dev_walk_sheet.png) and big bulbous caps with a crease (human_shoulders_sweeper.png); officer improved but bulky. Leftovers: cook black pointed hair drips on the right temple under the headband (vs_face_night_cook.png), sweeper black spike slits from chest vents near the face, tall collar flap behind Mori's ear, cook crossed forearms awkward on the mop, shopkeeper fanned fingers. Poses, budgets, fps, tests otherwise met."
       ],
       "created": "2026-10-07T21:44:01.394Z",
-      "started": "2026-10-07T22:29:40.514Z"
+      "started": "2026-10-07T22:29:40.514Z",
+      "done": "2026-10-07T23:36:14.548Z",
+      "summary": "Fallback humans matched to Anmol's sheets: outfits, painted faces, fingers, cloth stains; per-character idle poses; shoulders follow the trapezius curve on all six (no ball caps); glitches fixed. Verifier: shoulders checked front, three-quarter, walking for all six, leftovers fixed or acceptable, 60 fps at DPR 2, tests, quick, M01, stealth OK.",
+      "commit": "913eec0"
     },
     {
       "id": "P2-042",
@@ -2203,10 +2206,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-07T21:44:01.435Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "From P2-041 verifier: on the fallback, cook has thin dark slivers at shoulder tops and collar in extreme close-ups; Mori's short collar flap beside the ear. GLB models replace these."
+      ],
+      "created": "2026-10-07T21:44:01.435Z",
+      "started": "2026-10-07T23:36:14.653Z"
     }
   ]
 }

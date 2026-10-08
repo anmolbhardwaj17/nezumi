@@ -126,6 +126,16 @@ export const Image_IDS = [
 ] as const;
 export type ImageId = (typeof Image_IDS)[number];
 
+export const Model_IDS = [
+  'model_human_jogger',
+  'model_human_mori',
+  'model_human_night_cook',
+  'model_human_officer',
+  'model_human_shopkeeper',
+  'model_human_sweeper',
+] as const;
+export type ModelId = (typeof Model_IDS)[number];
+
 export const Sfx_IDS = [
   'sfx_amb_alley_rain',
   'sfx_amb_drains_water',

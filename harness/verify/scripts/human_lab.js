@@ -7,7 +7,9 @@ const R = (cmd, args) => D.region(cmd, args);
 const log = [];
 const problems = [];
 const need = (cond, msg) => { if (!cond) problems.push(msg); };
-const shot = async (name, wait = 400) => { await sleep(wait); await window.__shot(name); };
+// P2-042: scenario human_lab_glb runs this same script with a scratch rigged model in the manifest (window.__humanLab = {glb: ['officer'], prefix: 'glb_'}).
+const cfg = Object.assign({ glb: [], prefix: null }, window.__humanLab || {});
+const shot = async (name, wait = 400) => { await sleep(wait); await window.__shot(cfg.prefix ? name.replace(/^human_/, cfg.prefix) : name); };
 const frames = (n) => new Promise((resolve) => { let i = 0; const f = () => (++i >= n ? resolve() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 
 try {
@@ -15,6 +17,11 @@ try {
   await R('humanLineup', { view: 'rat', pose: 'idle' });
   const info = await R('humanInfo');
   need(info.humans.length === 6, `lineup has ${info.humans.length} humans, need 6`);
+  // P2-042: a model the manifest lists is used, every other human stays procedural, and nothing is requested for ids the manifest does not list.
+  const modelFetches = performance.getEntriesByType('resource').filter((e) => e.name.includes('/assets/models/'));
+  need(modelFetches.length === cfg.glb.length, `model requests ${modelFetches.length}, expected ${cfg.glb.length} (${modelFetches.map((e) => e.name).join(', ')})`);
+  for (const h of info.humans) need(h.source === (cfg.glb.includes(h.variant) ? 'glb' : 'procedural'), `${h.variant}: source ${h.source}`);
+  log.push(`sources: ${info.humans.map((h) => `${h.variant}=${h.source}`).join(' ')}; model requests ${modelFetches.length}`);
   for (const h of info.humans) {
     const id = h.variant;
     log.push(`${id}: ${h.measured.drawCalls} draw calls, ${h.measured.triangles} triangles, height ${h.stats.height.toFixed(3)}, shoe ${h.stats.shoeLength.toFixed(3)} x ${h.stats.shoeWidth.toFixed(3)}`);
@@ -31,6 +38,36 @@ try {
   need(byId.night_cook.held.includes('mop'), 'night cook holds a mop');
   need(byId.sweeper.held.includes('hose'), 'sweeper holds a hose');
   need(byId.shopkeeper.held.includes('cup'), 'shopkeeper holds a cup');
+
+  // 1b. A rigged model keeps its item in the fist, walks and stomps through our gait, and can be switched off (procedural fallback).
+  if (cfg.glb.length) {
+    const v = cfg.glb[0];
+    await R('humanPose', { variant: v, pose: 'idle', view: 'sheet', item: true });
+    const a = (await R('humanInfo')).humans[0];
+    need(a.source === 'glb' && a.item && a.item.fromSocket < 0.001, `${v}: baton is not in the hand socket (${JSON.stringify(a.item)})`);
+    await shot('human_item_sheet', 500);
+    await R('humanPose', { variant: v, pose: 'walk', view: 'rat_side', speed: 1.1, radius: 1.6, steps: 30, hold: false, item: true });
+    const p0 = (await R('humanInfo')).humans[0].item;
+    await R('humanRun', { seconds: 0.5 });
+    const p1 = (await R('humanInfo')).humans[0].item;
+    need(p0 && p1 && Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.2, 'the held item must travel with the hand while walking');
+    need(p1 && p1.y > 0.4 && p1.y < 1.1 && p1.fromSocket < 0.001, `baton height ${p1 && p1.y}`);
+    await R('humanPose', { variant: v, pose: 'walk', view: 'high_side', phase: 0.25, radius: 0, item: true });
+    await shot('human_item_walk', 500);
+    await R('humanPose', { variant: v, pose: 'stomp', t: 0.55, view: 'stomp', item: true });
+    await shot('human_item_stomp', 500);
+    await R('humanPose', { variant: v, pose: 'stomp', t: 0.02, hold: false, item: true });
+    const winds1 = (await R('humanInfo')).log.filter((e) => e.type === 'stomp_windup').length;
+    const sr0 = await R('humanRun', { seconds: 1.4 });
+    const contacts0 = sr0.log.filter((e) => e.type === 'stomp_contact').length;
+    const winds0 = winds1 + sr0.log.filter((e) => e.type === 'stomp_windup').length;
+    need(contacts0 === 1 && winds0 >= 1, `a rigged model must stomp through our gait events (contacts ${contacts0}, wind-ups ${winds0}, events ${sr0.log.length})`);
+    await R('humanPose', { variant: v, pose: 'walk', view: 'high_side', phase: 0.25, radius: 0, procedural: true, item: true });
+    need((await R('humanInfo')).humans[0].source === 'procedural', 'procedural: true must ignore the model');
+    await shot('human_item_walk_procedural', 500);
+    await R('humanLineup', { view: 'rat', pose: 'idle', item: false });
+    await shot('human_item_lineup_rat', 500);
+  }
 
   // 2. Review shots: rat height and from above, then the feet row.
   await shot('human_lineup_rat', 600);

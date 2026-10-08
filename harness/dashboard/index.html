@@ -76,6 +76,7 @@
   .req .thumb { width: 76px; height: 76px; border-radius: 6px; background: var(--asphalt) center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--mute); text-align: center; }
   .req .id { font-weight: 700; word-break: break-all; }
   .req pre { white-space: pre-wrap; font-family: var(--sans); font-size: 13.5px; background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; margin: 8px 0 0; max-height: 170px; overflow: auto; }
+  .req pre.steps { max-height: none; }
   .req .actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 110px; }
   .req .redo { color: #ff8a7e; font-size: 13px; margin-top: 6px; }
   .howto { background: var(--night); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px; }
@@ -282,7 +283,7 @@ function renderOverview() {
 
 // Review state of a delivered image: being checked, checked ok (with game fit), or nothing yet.
 function reviewState(r) {
-  if (r.status !== 'ready') return null;
+  if (r.status !== 'ready' || r.kind === 'model') return null;
   const rv = r.review;
   if (!rv || !rv.ingestedAt || (r.ingestedAt && Date.parse(rv.ingestedAt) < Date.parse(r.ingestedAt))) return 'checking';
   return rv.verdict === 'ok' ? 'checked' : null;
@@ -295,16 +296,21 @@ function reviewLine(r) {
   return `<div class="review"><span class="chip ok">checked</span> ${esc(fit)}${rv.note ? ` <span class="muted">Note: ${esc(rv.note)}</span>` : ''}</div>`;
 }
 function reqCard(r, type) {
-  const accept = type === 'image' ? 'image/png,image/jpeg,image/webp' : 'audio/*';
-  const thumb = type === 'image' && r.file ? `<div class="thumb" style="background-image:url('/${esc(r.file)}?t=${Math.floor(Date.now() / 60000)}')" data-src="/${esc(r.file)}" data-name="${esc(r.id)}"></div>` : `<div class="thumb">${esc(type === 'image' ? r.kind : type)}</div>`;
+  const isModel = r.kind === 'model';
+  const accept = isModel ? '.glb,model/gltf-binary' : type === 'image' ? 'image/png,image/jpeg,image/webp' : 'audio/*';
+  const portrait = isModel && r.source ? (S.requests.images.find((x) => x.id === r.source)?.file || null) : null;
+  const thumbFile = isModel ? portrait : r.file;
+  const thumb = type === 'image' && thumbFile ? `<div class="thumb" style="background-image:url('/${esc(thumbFile)}?t=${Math.floor(Date.now() / 60000)}')" data-src="/${esc(thumbFile)}" data-name="${esc(r.source && isModel ? r.source : r.id)}"></div>` : `<div class="thumb">${esc(type === 'image' ? r.kind : type)}</div>`;
   const prompt = type === 'image' ? r.prompt : type === 'voice' ? r.text : (r.prompt || r.desc);
-  const meta = type === 'image' ? `Generate as ${esc(r.generate || 'square 1024x1024')}${r.target?.alpha ? ', transparent background' : ''}. Used by ${esc((r.used_by || []).join(', ') || 'the game')}.`
+  const modelInfo = isModel && r.info ? ` In the game now: ${esc(r.info.triangles)} triangles, ${esc(r.info.materials)} materials.${(r.info.warnings || []).length ? ` Note: ${esc(r.info.warnings.join(' '))}` : ''}` : '';
+  const meta = isModel ? `Rigged 3D model as a .glb file${r.source ? `, made from ${esc(r.source)} (the picture on the left)` : ''}. At most ${esc(r.target?.maxTriangles || 25000)} triangles and ${esc(r.target?.maxMaterials || 3)} materials. Used by ${esc((r.used_by || []).join(', ') || 'the game')}.${modelInfo}`
+    : type === 'image' ? `Generate as ${esc(r.generate || 'square 1024x1024')}${r.target?.alpha ? ', transparent background' : ''}. Used by ${esc((r.used_by || []).join(', ') || 'the game')}.`
     : type === 'voice' ? `${esc(r.speaker)}${r.mission ? `, ${esc(r.mission)}` : ''}. Direction: ${esc(r.direction || 'natural')}`
     : `${esc(r.duration_s)} s${r.loop ? ', seamless loop' : ''}. Used by ${esc((r.used_by || []).join(', ') || 'the game')}.`;
   const audio = type !== 'image' && r.file ? `<audio controls preload="none" src="/${esc(r.file)}" style="width:100%;margin-top:8px"></audio>` : '';
   return `<div class="req">${thumb}<div><div class="id">${esc(r.id)} ${chip(r.status)}</div><div class="muted small">${meta}</div>
-    ${prompt ? `<pre>${esc(prompt)}</pre>` : ''}${r.redo && r.status === 'redo' ? `<div class="redo">Claude asked for a new version: ${esc(r.redo.note)}</div>` : ''}${type === 'image' ? reviewLine(r) : ''}${audio}</div>
-    <div class="actions">${prompt ? `<button data-copy="${esc(prompt)}">Copy ${type === 'voice' ? 'line' : 'prompt'}</button>` : ''}<button data-upload="${esc(r.id)}" data-accept="${accept}">${r.status === 'ready' ? 'Replace file' : 'Upload file'}</button></div></div>`;
+    ${prompt ? `<pre${isModel ? ' class="steps"' : ''}>${esc(prompt)}</pre>` : ''}${r.redo && r.status === 'redo' ? `<div class="redo">${isModel ? 'Please upload a new file' : 'Claude asked for a new version'}: ${esc(r.redo.note)}</div>` : ''}${type === 'image' ? reviewLine(r) : ''}${audio}</div>
+    <div class="actions">${prompt ? `<button data-copy="${esc(prompt)}">Copy ${type === 'voice' ? 'line' : isModel ? 'steps' : 'prompt'}</button>` : ''}<button data-upload="${esc(r.id)}" data-accept="${accept}">${r.status === 'ready' ? 'Replace file' : isModel ? 'Upload .glb' : 'Upload file'}</button></div></div>`;
 }
 
 function reviewSummary() {

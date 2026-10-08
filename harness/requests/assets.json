@@ -4138,6 +4138,156 @@
         "fit": "pending",
         "fitNote": "3D humans rebuilt to match in P2-037"
       }
+    },
+    {
+      "id": "model_human_night_cook",
+      "kind": "model",
+      "intent": "Rigged 3D model of the night cook, made from portrait_human_night_cook (image to 3D plus auto rig, exported as .glb). Replaces the built-in procedural human.",
+      "prompt": "Make a rigged 3D model of the night cook from the portrait portrait_human_night_cook, and upload it as a .glb file.\n\n1. Open an image to 3D tool: Meshy (meshy.ai), Tripo (tripo3d.ai), Rodin (hyper3d.ai) or Hunyuan3D. Use the same tool for all six characters so they match.\n2. Upload the portrait portrait_human_night_cook (the picture on this card; the file is public/assets/portraits/portrait_human_night_cook.webp). Ask for a full body model of one person. If the tool asks for a pose, choose T-pose or A-pose: arms a little away from the body and legs a little apart.\n3. Make a few results and choose the one that keeps the clothes and the shoes from the portrait. Check these: the white kitchen clothes with the long apron, the white clogs, the mop in his hand, and the tired face.\n4. If the tool has a polygon or face limit, set it to 20000 or less. The game allows 25000 triangles and 3 materials. Choose PBR textures if it offers them.\n5. Rig it so the arms and legs can move. The easy way is the rigger in the tool itself (Meshy and Tripo can rig a humanoid and export .glb). The other way is Mixamo (mixamo.com, free Adobe login): upload the model, place the markers on the chin, wrists, elbows, knees and groin, use the standard skeleton, then press Download. Choose FBX, With Skin, and a T-pose or A-pose with no animation.\n6. You need a .glb file with the skin inside. If you only have an FBX, open it in Blender (free): File, Import, FBX, then File, Export, glTF 2.0, set Format to glTF Binary (.glb) and keep Skinning ticked, and save.\n7. Keep the file under about 30 MB. The character should be about 1.70 m tall and face forward; the game scales it for you.\n8. Press Upload .glb on this card. The game checks the file. If something is wrong, this card says what to fix in plain words and asks again. Until a model arrives the game keeps using the built-in character.",
+      "generate": "rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials",
+      "target": {
+        "out": "models/model_human_night_cook.glb",
+        "maxTriangles": 25000,
+        "maxMaterials": 3
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "source": "portrait_human_night_cook",
+      "used_by": [
+        "human_lab",
+        "night_cook"
+      ],
+      "priority": 2,
+      "batch": "B14 humans: 3D models",
+      "created": "2026-10-07T23:52:13.959Z"
+    },
+    {
+      "id": "model_human_officer",
+      "kind": "model",
+      "intent": "Rigged 3D model of the patrol officer, made from portrait_human_officer (image to 3D plus auto rig, exported as .glb). Replaces the built-in procedural human.",
+      "prompt": "Make a rigged 3D model of the patrol officer from the portrait portrait_human_officer, and upload it as a .glb file.\n\n1. Open an image to 3D tool: Meshy (meshy.ai), Tripo (tripo3d.ai), Rodin (hyper3d.ai) or Hunyuan3D. Use the same tool for all six characters so they match.\n2. Upload the portrait portrait_human_officer (the picture on this card; the file is public/assets/portraits/portrait_human_officer.webp). Ask for a full body model of one person. If the tool asks for a pose, choose T-pose or A-pose: arms a little away from the body and legs a little apart.\n3. Make a few results and choose the one that keeps the clothes and the shoes from the portrait. Check these: the dark uniform with the cross strap and the shoulder epaulettes, the black shoes, and the straight, tall way he stands.\n4. If the tool has a polygon or face limit, set it to 20000 or less. The game allows 25000 triangles and 3 materials. Choose PBR textures if it offers them.\n5. Rig it so the arms and legs can move. The easy way is the rigger in the tool itself (Meshy and Tripo can rig a humanoid and export .glb). The other way is Mixamo (mixamo.com, free Adobe login): upload the model, place the markers on the chin, wrists, elbows, knees and groin, use the standard skeleton, then press Download. Choose FBX, With Skin, and a T-pose or A-pose with no animation.\n6. You need a .glb file with the skin inside. If you only have an FBX, open it in Blender (free): File, Import, FBX, then File, Export, glTF 2.0, set Format to glTF Binary (.glb) and keep Skinning ticked, and save.\n7. Keep the file under about 30 MB. The character should be about 1.70 m tall and face forward; the game scales it for you.\n8. Press Upload .glb on this card. The game checks the file. If something is wrong, this card says what to fix in plain words and asks again. Until a model arrives the game keeps using the built-in character.",
+      "generate": "rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials",
+      "target": {
+        "out": "models/model_human_officer.glb",
+        "maxTriangles": 25000,
+        "maxMaterials": 3
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "source": "portrait_human_officer",
+      "used_by": [
+        "human_lab",
+        "officer"
+      ],
+      "priority": 2,
+      "batch": "B14 humans: 3D models",
+      "created": "2026-10-07T23:52:14.007Z"
+    },
+    {
+      "id": "model_human_mori",
+      "kind": "model",
+      "intent": "Rigged 3D model of Inspector Mori, made from portrait_human_mori (image to 3D plus auto rig, exported as .glb). Replaces the built-in procedural human.",
+      "prompt": "Make a rigged 3D model of Inspector Mori from the portrait portrait_human_mori, and upload it as a .glb file.\n\n1. Open an image to 3D tool: Meshy (meshy.ai), Tripo (tripo3d.ai), Rodin (hyper3d.ai) or Hunyuan3D. Use the same tool for all six characters so they match.\n2. Upload the portrait portrait_human_mori (the picture on this card; the file is public/assets/portraits/portrait_human_mori.webp). Ask for a full body model of one person. If the tool asks for a pose, choose T-pose or A-pose: arms a little away from the body and legs a little apart.\n3. Make a few results and choose the one that keeps the clothes and the shoes from the portrait. Check these: the long coat, the notebook in one hand and the flashlight in the other, the hunched shoulders, and the polished shoes. He is a little taller than the others (1.78 m).\n4. If the tool has a polygon or face limit, set it to 20000 or less. The game allows 25000 triangles and 3 materials. Choose PBR textures if it offers them.\n5. Rig it so the arms and legs can move. The easy way is the rigger in the tool itself (Meshy and Tripo can rig a humanoid and export .glb). The other way is Mixamo (mixamo.com, free Adobe login): upload the model, place the markers on the chin, wrists, elbows, knees and groin, use the standard skeleton, then press Download. Choose FBX, With Skin, and a T-pose or A-pose with no animation.\n6. You need a .glb file with the skin inside. If you only have an FBX, open it in Blender (free): File, Import, FBX, then File, Export, glTF 2.0, set Format to glTF Binary (.glb) and keep Skinning ticked, and save.\n7. Keep the file under about 30 MB. The character should be about 1.78 m tall and face forward; the game scales it for you.\n8. Press Upload .glb on this card. The game checks the file. If something is wrong, this card says what to fix in plain words and asks again. Until a model arrives the game keeps using the built-in character.",
+      "generate": "rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials",
+      "target": {
+        "out": "models/model_human_mori.glb",
+        "maxTriangles": 25000,
+        "maxMaterials": 3
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "source": "portrait_human_mori",
+      "used_by": [
+        "human_lab",
+        "mori"
+      ],
+      "priority": 2,
+      "batch": "B14 humans: 3D models",
+      "created": "2026-10-07T23:52:14.052Z"
+    },
+    {
+      "id": "model_human_sweeper",
+      "kind": "model",
+      "intent": "Rigged 3D model of the street sweeper, made from portrait_human_sweeper (image to 3D plus auto rig, exported as .glb). Replaces the built-in procedural human.",
+      "prompt": "Make a rigged 3D model of the street sweeper from the portrait portrait_human_sweeper, and upload it as a .glb file.\n\n1. Open an image to 3D tool: Meshy (meshy.ai), Tripo (tripo3d.ai), Rodin (hyper3d.ai) or Hunyuan3D. Use the same tool for all six characters so they match.\n2. Upload the portrait portrait_human_sweeper (the picture on this card; the file is public/assets/portraits/portrait_human_sweeper.webp). Ask for a full body model of one person. If the tool asks for a pose, choose T-pose or A-pose: arms a little away from the body and legs a little apart.\n3. Make a few results and choose the one that keeps the clothes and the shoes from the portrait. Check these: the work clothes and hood, the rubber boots, and the hose coil on his arm.\n4. If the tool has a polygon or face limit, set it to 20000 or less. The game allows 25000 triangles and 3 materials. Choose PBR textures if it offers them.\n5. Rig it so the arms and legs can move. The easy way is the rigger in the tool itself (Meshy and Tripo can rig a humanoid and export .glb). The other way is Mixamo (mixamo.com, free Adobe login): upload the model, place the markers on the chin, wrists, elbows, knees and groin, use the standard skeleton, then press Download. Choose FBX, With Skin, and a T-pose or A-pose with no animation.\n6. You need a .glb file with the skin inside. If you only have an FBX, open it in Blender (free): File, Import, FBX, then File, Export, glTF 2.0, set Format to glTF Binary (.glb) and keep Skinning ticked, and save.\n7. Keep the file under about 30 MB. The character should be about 1.70 m tall and face forward; the game scales it for you.\n8. Press Upload .glb on this card. The game checks the file. If something is wrong, this card says what to fix in plain words and asks again. Until a model arrives the game keeps using the built-in character.",
+      "generate": "rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials",
+      "target": {
+        "out": "models/model_human_sweeper.glb",
+        "maxTriangles": 25000,
+        "maxMaterials": 3
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "source": "portrait_human_sweeper",
+      "used_by": [
+        "human_lab",
+        "sweeper"
+      ],
+      "priority": 2,
+      "batch": "B14 humans: 3D models",
+      "created": "2026-10-07T23:52:14.098Z"
+    },
+    {
+      "id": "model_human_shopkeeper",
+      "kind": "model",
+      "intent": "Rigged 3D model of the shopkeeper, made from portrait_human_shopkeeper (image to 3D plus auto rig, exported as .glb). Replaces the built-in procedural human.",
+      "prompt": "Make a rigged 3D model of the shopkeeper from the portrait portrait_human_shopkeeper, and upload it as a .glb file.\n\n1. Open an image to 3D tool: Meshy (meshy.ai), Tripo (tripo3d.ai), Rodin (hyper3d.ai) or Hunyuan3D. Use the same tool for all six characters so they match.\n2. Upload the portrait portrait_human_shopkeeper (the picture on this card; the file is public/assets/portraits/portrait_human_shopkeeper.webp). Ask for a full body model of one person. If the tool asks for a pose, choose T-pose or A-pose: arms a little away from the body and legs a little apart.\n3. Make a few results and choose the one that keeps the clothes and the shoes from the portrait. Check these: the apron, the geta sandals on bare feet, the stooped back, and the cup in his hand.\n4. If the tool has a polygon or face limit, set it to 20000 or less. The game allows 25000 triangles and 3 materials. Choose PBR textures if it offers them.\n5. Rig it so the arms and legs can move. The easy way is the rigger in the tool itself (Meshy and Tripo can rig a humanoid and export .glb). The other way is Mixamo (mixamo.com, free Adobe login): upload the model, place the markers on the chin, wrists, elbows, knees and groin, use the standard skeleton, then press Download. Choose FBX, With Skin, and a T-pose or A-pose with no animation.\n6. You need a .glb file with the skin inside. If you only have an FBX, open it in Blender (free): File, Import, FBX, then File, Export, glTF 2.0, set Format to glTF Binary (.glb) and keep Skinning ticked, and save.\n7. Keep the file under about 30 MB. The character should be about 1.70 m tall and face forward; the game scales it for you.\n8. Press Upload .glb on this card. The game checks the file. If something is wrong, this card says what to fix in plain words and asks again. Until a model arrives the game keeps using the built-in character.",
+      "generate": "rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials",
+      "target": {
+        "out": "models/model_human_shopkeeper.glb",
+        "maxTriangles": 25000,
+        "maxMaterials": 3
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "source": "portrait_human_shopkeeper",
+      "used_by": [
+        "human_lab",
+        "shopkeeper"
+      ],
+      "priority": 2,
+      "batch": "B14 humans: 3D models",
+      "created": "2026-10-07T23:52:14.145Z"
+    },
+    {
+      "id": "model_human_jogger",
+      "kind": "model",
+      "intent": "Rigged 3D model of the night jogger, made from portrait_human_jogger (image to 3D plus auto rig, exported as .glb). Replaces the built-in procedural human.",
+      "prompt": "Make a rigged 3D model of the night jogger from the portrait portrait_human_jogger, and upload it as a .glb file.\n\n1. Open an image to 3D tool: Meshy (meshy.ai), Tripo (tripo3d.ai), Rodin (hyper3d.ai) or Hunyuan3D. Use the same tool for all six characters so they match.\n2. Upload the portrait portrait_human_jogger (the picture on this card; the file is public/assets/portraits/portrait_human_jogger.webp). Ask for a full body model of one person. If the tool asks for a pose, choose T-pose or A-pose: arms a little away from the body and legs a little apart.\n3. Make a few results and choose the one that keeps the clothes and the shoes from the portrait. Check these: the sports clothes with the reflective strips, the sneakers, and a lean body caught mid stride.\n4. If the tool has a polygon or face limit, set it to 20000 or less. The game allows 25000 triangles and 3 materials. Choose PBR textures if it offers them.\n5. Rig it so the arms and legs can move. The easy way is the rigger in the tool itself (Meshy and Tripo can rig a humanoid and export .glb). The other way is Mixamo (mixamo.com, free Adobe login): upload the model, place the markers on the chin, wrists, elbows, knees and groin, use the standard skeleton, then press Download. Choose FBX, With Skin, and a T-pose or A-pose with no animation.\n6. You need a .glb file with the skin inside. If you only have an FBX, open it in Blender (free): File, Import, FBX, then File, Export, glTF 2.0, set Format to glTF Binary (.glb) and keep Skinning ticked, and save.\n7. Keep the file under about 30 MB. The character should be about 1.70 m tall and face forward; the game scales it for you.\n8. Press Upload .glb on this card. The game checks the file. If something is wrong, this card says what to fix in plain words and asks again. Until a model arrives the game keeps using the built-in character.",
+      "generate": "rigged .glb, humanoid skeleton, up to 25000 triangles and 3 materials",
+      "target": {
+        "out": "models/model_human_jogger.glb",
+        "maxTriangles": 25000,
+        "maxMaterials": 3
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "source": "portrait_human_jogger",
+      "used_by": [
+        "human_lab",
+        "jogger"
+      ],
+      "priority": 2,
+      "batch": "B14 humans: 3D models",
+      "created": "2026-10-07T23:52:14.192Z"
     }
   ]
 }

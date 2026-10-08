@@ -188,10 +188,30 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
   };
 
+  // P2-042: `procedural: true` ignores a rigged GLB model; `item: true` puts a test baton in the right hand socket of everyone.
+  let labProcedural = false;
+  let labItem = false;
+  const batonGeo = new THREE.BoxGeometry(0.034, 0.034, 0.3);
+  const batonCap = new THREE.BoxGeometry(0.04, 0.04, 0.05);
+  const batonMat = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.5 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xd8312b, roughness: 0.5, emissive: 0x5a0c08 });
+  const makeBaton = (): THREE.Group => {
+    const g = new THREE.Group();
+    g.name = 'lab-baton';
+    const body = new THREE.Mesh(batonGeo, batonMat);
+    body.position.z = 0.1;
+    const cap = new THREE.Mesh(batonCap, capMat);
+    cap.position.z = 0.26;
+    body.castShadow = cap.castShadow = true;
+    g.add(body, cap);
+    return g;
+  };
+
   const spawn = (id: HumanVariantId, x: number, z: number, yaw: number, motion: HumanMotion, offset: number): Slot => {
-    const actor = new HumanActor(id, bus, offset);
+    const actor = new HumanActor(id, bus, offset, { procedural: labProcedural });
     actor.onEvent = (e) => record(id, e);
     root.add(actor.object);
+    if (labItem) actor.model.sockets.handR.add(makeBaton());
     const slot: Slot = { actor, x, z, yaw, motion };
     slots.push(slot);
     return slot;
@@ -247,9 +267,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     variants?: string[];
     /** Mori's flashlight beam (off by default in a lineup so it does not wash over the others). */
     beam?: boolean;
+    procedural?: boolean;
+    item?: boolean;
   }
 
   const setLineup = (o: LineupOpts): unknown => {
+    labProcedural = o.procedural === true;
+    labItem = o.item === true;
     clearActors();
     mode = 'lineup';
     radius = 0;
@@ -285,9 +309,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     hold?: boolean;
     rat?: boolean;
     yaw?: number;
+    /** P2-042: ignore a rigged GLB model, and a test baton in the right hand socket. */
+    procedural?: boolean;
+    item?: boolean;
   }
 
   const setPose = (o: PoseOpts): unknown => {
+    labProcedural = o.procedural === true;
+    labItem = o.item === true;
     clearActors();
     mode = 'pose';
     const id: HumanVariantId = o.variant && isHumanVariantId(o.variant) ? o.variant : 'officer';
@@ -402,6 +431,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         state: s.actor.anim.state,
         cycle: +s.actor.anim.cycle.toFixed(3),
         stats: model.stats,
+        source: model.source,
+        item: (() => {
+          const b = model.sockets.handR.getObjectByName('lab-baton');
+          if (!b) return null;
+          const w = b.getWorldPosition(new THREE.Vector3());
+          const sw = model.socketWorld('handR');
+          return { x: +w.x.toFixed(3), y: +w.y.toFixed(3), z: +w.z.toFixed(3), fromSocket: +w.distanceTo(sw).toFixed(4) };
+        })(),
         measured: measure(model.object),
         fx: model.variant.fx,
         sockets: Object.keys(model.sockets),
@@ -459,6 +496,12 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const tmpV = new THREE.Vector3();
   /** World position of the middle of the skull (the painted face vertices, skinned), so shots follow a bowed head. */
   const skullCenter = (mdl: HumanActor['model'], out: THREE.Vector3): THREE.Vector3 => {
+    // A rigged GLB model has no painted face vertices: the top of the head socket, a little lower.
+    if (mdl.source === 'glb') {
+      mdl.socketWorld('head', out);
+      out.y -= 0.115 * (mdl.variant.height / 1.7);
+      return out;
+    }
     const geo = mdl.mesh.geometry;
     let idx = faceVerts.get(mdl);
     if (!idx) {
@@ -575,6 +618,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     dispose: () => {
       clearActors();
       for (const g of geos) g.dispose();
+      batonGeo.dispose();
+      batonCap.dispose();
+      batonMat.dispose();
+      capMat.dispose();
       propKit.dispose();
       kit.dispose();
     },

@@ -16,14 +16,34 @@ export interface ManifestAudio {
   duration?: number | null;
   type?: string;
 }
+/** A rigged character model (P2-042): `model_human_<archetype>` written by ingest to public/assets/models/. */
+export interface ManifestModel {
+  path: string;
+  triangles?: number;
+  materials?: number;
+  bones?: number;
+  kind?: string;
+}
 /** Shape written by `harness/bin/ingest.mjs` to public/assets/manifest.json. */
 export interface AssetManifest {
   images: Record<string, ManifestImage>;
   audio: Record<string, ManifestAudio>;
+  /** Optional: absent in manifests older than P2-042. */
+  models?: Record<string, ManifestModel>;
 }
 
 const PLACEHOLDER_SIZE = 128;
 const FALLBACK_HINT: PlaceholderHint = { color: '#1f2533', pattern: 'noise', scale: 1 };
+
+interface ModelEntry {
+  /** The parsed glTF scene. Shared and never drawn itself: users clone it (SkeletonUtils.clone shares geometry and textures). */
+  scene: THREE.Object3D;
+  /** Every texture, geometry and material the scene owns; the registry disposes them on unload. */
+  textures: Set<THREE.Texture>;
+  geometries: Set<THREE.BufferGeometry>;
+  materials: Set<THREE.Material>;
+  refs: number;
+}
 
 interface TextureEntry {
   texture: THREE.Texture;
@@ -38,8 +58,10 @@ interface TextureEntry {
  * `getTexture` needs a matching `releaseTexture`; the GPU texture is disposed when the count reaches zero.
  */
 export class AssetRegistry {
-  private manifest: AssetManifest = { images: {}, audio: {} };
+  private manifest: AssetManifest = { images: {}, audio: {}, models: {} };
   private readonly textures = new Map<string, TextureEntry>();
+  private readonly models = new Map<string, ModelEntry>();
+  private readonly modelLoads = new Map<string, Promise<boolean>>();
   private baseUrl = './';
 
   /** Loads public/assets/manifest.json. A missing or broken manifest just means "all placeholders". */
@@ -54,7 +76,112 @@ export class AssetRegistry {
   }
 
   setManifest(m: Partial<AssetManifest>): void {
-    this.manifest = { images: m.images ?? {}, audio: m.audio ?? {} };
+    this.manifest = { images: m.images ?? {}, audio: m.audio ?? {}, models: m.models ?? {} };
+  }
+
+  // ---- rigged character models (P2-042). The manifest decides: an id that is not listed is never requested. ----
+
+  /** True when the manifest lists a model for the id (it may not be loaded yet). */
+  hasModel(id: string): boolean {
+    return !!this.manifest.models?.[id];
+  }
+
+  /** Ids of the models the manifest lists. */
+  modelIds(): string[] {
+    return Object.keys(this.manifest.models ?? {});
+  }
+
+  /** True when the model is parsed and ready for `acquireModel`. */
+  modelReady(id: string): boolean {
+    return this.models.has(id);
+  }
+
+  /**
+   * Loads and parses a listed model (once). Resolves false when the id is not listed or the file is broken: the caller keeps
+   * the procedural version, nothing is logged as an error.
+   */
+  loadModel(id: string): Promise<boolean> {
+    const entry = this.manifest.models?.[id];
+    if (!entry) return Promise.resolve(false);
+    if (this.models.has(id)) return Promise.resolve(true);
+    const running = this.modelLoads.get(id);
+    if (running) return running;
+    const url = this.resolve(entry.path);
+    const job = (async (): Promise<boolean> => {
+      try {
+        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+        // A plain fetch and parse (the loader's own FileLoader shows up as an aborted request in the browser logs).
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const gltf = await new GLTFLoader().parseAsync(await res.arrayBuffer(), url.slice(0, url.lastIndexOf('/') + 1));
+        this.registerModelScene(id, gltf.scene);
+        return true;
+      } catch (e) {
+        console.warn(`model ${id} could not be loaded, using the procedural version (${e instanceof Error ? e.message : String(e)})`);
+        return false;
+      } finally {
+        this.modelLoads.delete(id);
+      }
+    })();
+    this.modelLoads.set(id, job);
+    return job;
+  }
+
+  /** Loads every model the manifest lists (boot). Failures are skipped. */
+  async preloadModels(): Promise<void> {
+    await Promise.all(this.modelIds().map((id) => this.loadModel(id)));
+  }
+
+  /** Takes a parsed scene into the registry (the loader calls it; tests hand in a scene they parsed themselves). */
+  registerModelScene(id: string, scene: THREE.Object3D): void {
+    this.unloadModel(id, true);
+    const entry: ModelEntry = { scene, textures: new Set(), geometries: new Set(), materials: new Set(), refs: 0 };
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      entry.geometries.add(mesh.geometry);
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        entry.materials.add(m);
+        for (const v of Object.values(m)) if (v && (v as THREE.Texture).isTexture) entry.textures.add(v as THREE.Texture);
+      }
+    });
+    this.models.set(id, entry);
+  }
+
+  /** The shared scene of a loaded model (ref-count +1), or null. Clone it, never add it to a scene. Pair with `releaseModel`. */
+  acquireModel(id: string): THREE.Object3D | null {
+    const e = this.models.get(id);
+    if (!e) return null;
+    e.refs++;
+    return e.scene;
+  }
+
+  releaseModel(id: string): void {
+    const e = this.models.get(id);
+    if (e && e.refs > 0) e.refs--;
+  }
+
+  modelRefCount(id: string): number {
+    return this.models.get(id)?.refs ?? 0;
+  }
+
+  /** Frees a loaded model's geometry, materials and textures. Refused while someone still holds it (unless forced). */
+  unloadModel(id: string, force = false): boolean {
+    const e = this.models.get(id);
+    if (!e) return true;
+    if (e.refs > 0 && !force) return false;
+    for (const g of e.geometries) g.dispose();
+    for (const m of e.materials) m.dispose();
+    for (const t of e.textures) t.dispose();
+    this.models.delete(id);
+    return true;
+  }
+
+  /** Counts for the memory probe: parsed models and the textures they own. */
+  get modelStats(): { models: number; textures: number } {
+    let textures = 0;
+    for (const e of this.models.values()) textures += e.textures.size;
+    return { models: this.models.size, textures };
   }
 
   /** True when a real ingested image exists for the id (not a placeholder). */
@@ -109,6 +236,7 @@ export class AssetRegistry {
   /** True when the registry hands out and will dispose this texture (regions must not dispose it themselves). */
   owns(tex: THREE.Texture): boolean {
     for (const e of this.textures.values()) if (e.texture === tex || e.normal === tex) return true;
+    for (const m of this.models.values()) if (m.textures.has(tex)) return true;
     return false;
   }
 
@@ -139,6 +267,7 @@ export class AssetRegistry {
   disposeAll(): void {
     for (const e of this.textures.values()) e.texture.dispose();
     this.textures.clear();
+    for (const id of [...this.models.keys()]) this.unloadModel(id, true);
   }
 
   private resolve(p: string): string {

@@ -12,7 +12,8 @@ const voice = readJSON(PATHS.reqVoice, { lines: [] }).lines;
 
 const ids = {
   Texture: assets.filter((r) => r.kind === 'texture').map((r) => r.id),
-  Image: assets.filter((r) => r.kind !== 'texture').map((r) => r.id),
+  Image: assets.filter((r) => r.kind !== 'texture' && r.kind !== 'model').map((r) => r.id),
+  Model: assets.filter((r) => r.kind === 'model').map((r) => r.id),
   Sfx: sfx.map((r) => r.id),
   Music: music.map((r) => r.id),
   Voice: voice.map((r) => r.id),
@@ -29,7 +30,7 @@ const hint = (r) => {
   const p = r.placeholder || {};
   return `{ color: '${p.color || '#1f2533'}', pattern: '${p.pattern || (r.kind === 'texture' ? 'noise' : 'flat')}', scale: ${Number(p.scale) || 1} }`;
 };
-const hints = [...assets].sort((a, b) => a.id.localeCompare(b.id));
+const hints = assets.filter((r) => r.kind !== 'model').sort((a, b) => a.id.localeCompare(b.id));
 out += `\n/** Placeholder hints from the requests, used when no ingested file exists for an id. */\n`;
 out += `export const PLACEHOLDER_HINTS: Record<TextureId | ImageId, { color: string; pattern: string; scale: number }> = {\n`;
 out += hints.map((r) => `  ${r.id}: ${hint(r)},`).join('\n') + '\n};\n';

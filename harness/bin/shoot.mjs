@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, ROOT, R, parseArgs } from './lib.mjs';
-import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+import { npmRun, startServer, setOverlay, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
 const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back to public/ for new assets)
 
@@ -27,6 +27,7 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
     (id: any texture, decal, icon, portrait, keyart or backdrop id; view optional, e.g. floor_high_day; {id, look: 'day'}; {id, normal: 0} flattens normal maps)
   --frames 4 --every 500  take a sequence of shots (animation checks)
   --out name              file name (default shot_<time>) -> harness/reports/shots/<name>.png
+  --overlay <dir>         serve <dir>/assets first and merge its manifest (a scratch rigged model: node harness/bin/modelfixture.mjs prints the dir)
   --size 1280x720 | --headed
   --dpr 2                 device pixel ratio of the page (default 1; 2 is a Retina Mac)
 
@@ -42,6 +43,7 @@ async function main() {
   }
   if (!args.play && !fs.existsSync(R('dist', 'index.html'))) { console.log('dist/index.html missing: run with --build'); process.exit(1); }
   const [w, h] = String(args.size || '1280x720').split('x').map(Number);
+  if (args.overlay && args.overlay !== true) setOverlay(path.resolve(String(args.overlay)));
   const server = args.play ? null : await startServer();
   const { browser, gl } = await launch({ headed: !!args.headed });
   const base = args.play ? 'http://localhost:4477/play/' : server.url;

@@ -50,6 +50,7 @@ async function boot(): Promise<void> {
 
   await Promise.all([initRapier(), initNav()]); // both WASM modules must be ready before any physics world or navmesh exists
   await assets.init(import.meta.env.BASE_URL);
+  await assets.preloadModels(); // rigged character models the manifest lists (P2-042); none today is the normal case
   let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
   render.setScene(world.scene, world.camera, null);
   const regions = new RegionRuntime(

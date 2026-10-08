@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// NEZUMI_ROOT points the whole harness at a scratch copy (tests of ingest run in one); it is never set in normal use.
+export const ROOT = process.env.NEZUMI_ROOT ? path.resolve(process.env.NEZUMI_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const H = (...p) => path.join(ROOT, 'harness', ...p);
 export const R = (...p) => path.join(ROOT, ...p);
 
@@ -89,7 +90,9 @@ export function parseArgs(argv) {
 }
 
 // ---- asset request status (derived from files, never stored) ----
-export function manifest() { return readJSON(PATHS.manifest, { images: {}, audio: {} }); }
+export function manifest() { return readJSON(PATHS.manifest, { images: {}, audio: {}, models: {} }); }
+// The delivered file of an id, whichever kind it is: image, audio or rigged model.
+export function manifestEntry(man, id) { return man.images?.[id] || man.audio?.[id] || man.models?.[id]; }
 export function inboxFile(id) {
   if (!fs.existsSync(PATHS.inboxDir)) return null;
   const f = fs.readdirSync(PATHS.inboxDir).find((n) => n.startsWith(id + '.') && fs.statSync(path.join(PATHS.inboxDir, n)).isFile());
@@ -97,7 +100,7 @@ export function inboxFile(id) {
 }
 // waiting: nothing uploaded | received: uploaded, not processed yet | ready: in the game | redo: Claude asked for a new version
 export function statusOf(id, req, man = manifest()) {
-  const inMan = man.images?.[id] || man.audio?.[id];
+  const inMan = manifestEntry(man, id);
   if (req?.redo && (!inMan || Date.parse(inMan.ingestedAt || 0) < Date.parse(req.redo.at))) return inboxFile(id) ? 'received' : 'redo';
   if (inMan) return 'ready';
   if (inboxFile(id)) return 'received';
@@ -108,4 +111,19 @@ export function statusOf(id, req, man = manifest()) {
 export function splitList(v, sep = /[|,]/) {
   if (!v || v === true) return [];
   return String(v).split(sep).map((s) => s.trim()).filter(Boolean);
+}
+
+// Tiny lock so parallel agents (and the dashboard's ingest) do not lose writes to harness/requests/*.json.
+const LOCK = path.join(ROOT, 'harness', 'state', '.requests.lock');
+export function withLock(fn) {
+  const start = Date.now();
+  for (;;) {
+    try { fs.mkdirSync(path.dirname(LOCK), { recursive: true }); fs.mkdirSync(LOCK); break; }
+    catch {
+      try { if (Date.now() - fs.statSync(LOCK).mtimeMs > 30000) fs.rmdirSync(LOCK); } catch { /* raced */ }
+      if (Date.now() - start > 20000) throw new Error('requests lock busy for 20 s');
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+  try { return fn(); } finally { try { fs.rmdirSync(LOCK); } catch { /* ok */ } }
 }
