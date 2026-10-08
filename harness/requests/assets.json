@@ -4138,6 +4138,1260 @@
         "fit": "pending",
         "fitNote": "3D humans rebuilt to match in P2-037"
       }
+    },
+    {
+      "id": "tex_pachinko_cabinet",
+      "kind": "texture",
+      "intent": "pachinko machine cabinet body, dark laminate with gold trim bands (suggested tile 0.5 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, glossy-looking but flat dark purple-black laminate panels of a pachinko machine cabinet, thin worn gold trim bands and rows of small dull rivet dots spread evenly, fine scuffs and fingerprints, no lights, no screens, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_pachinko_cabinet.webp"
+      },
+      "placeholder": {
+        "color": "#2a1a3a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "M20",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.248Z"
+    },
+    {
+      "id": "tex_steel_balls",
+      "kind": "texture",
+      "intent": "pile of pachinko steel balls (suggested tile 0.3 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, a dense layer of small round steel pachinko balls packed together seen from above, each ball identical in size, dull grey with tiny dark gaps between them, dusty and oily, matte, no reflections, no highlight bands, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_steel_balls.webp"
+      },
+      "placeholder": {
+        "color": "#6b707a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "M20",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.293Z"
+    },
+    {
+      "id": "tex_ceiling_tile",
+      "kind": "texture",
+      "intent": "stained acoustic ceiling tile grid (suggested tile 1.2 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dingy off-white acoustic ceiling tiles with fine pinhole texture, thin dark grid seams, evenly spread tobacco yellowing and small water marks, every tile slightly different in tone, marks scattered irregularly, never in a row or column, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_ceiling_tile.webp"
+      },
+      "placeholder": {
+        "color": "#a39a86",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "pachinko",
+        "konbini",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.337Z"
+    },
+    {
+      "id": "tex_concrete_soot",
+      "kind": "texture",
+      "intent": "soot stained railway concrete (suggested tile 1.4 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, old railway underpass concrete wall, sooty grey-black with fine pitted surface, faint form-board lines, evenly spread diesel grime and pale efflorescence specks, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_concrete_soot.webp"
+      },
+      "placeholder": {
+        "color": "#2c2f36",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M17",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.380Z"
+    },
+    {
+      "id": "tex_steel_girder",
+      "kind": "texture",
+      "intent": "riveted railway steel girder (suggested tile 0.8 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark green-grey painted steel railway girder plate, rows of round rivet heads at regular spacing, flaking paint with orange rust specks spread evenly, matte, no reflections, no highlight bands, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_steel_girder.webp"
+      },
+      "placeholder": {
+        "color": "#2f3a38",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M17",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.423Z"
+    },
+    {
+      "id": "tex_brick_railway",
+      "kind": "texture",
+      "intent": "soot blackened railway arch brick (suggested tile 1.2 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, old red-brown brick wall of a railway arch, soot-darkened, mortar lines worn, every brick different in tone and chipping, chips and stains scattered irregularly, never in a row or column, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_brick_railway.webp"
+      },
+      "placeholder": {
+        "color": "#4a3330",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M17",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.465Z"
+    },
+    {
+      "id": "tex_concrete_oily",
+      "kind": "texture",
+      "intent": "oily stained stall floor concrete (suggested tile 1.2 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, rough grey concrete floor of an outdoor street stall, evenly spread small grease spots, dropped ash dust, fine aggregate, dark damp patches of similar size scattered across, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_concrete_oily.webp"
+      },
+      "placeholder": {
+        "color": "#262a33",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M19",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.505Z"
+    },
+    {
+      "id": "tex_plastic_crate",
+      "kind": "texture",
+      "intent": "plastic beer crate surface (suggested tile 0.4 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, scuffed plastic beer crate, faded red and yellow molded plastic with a regular grid of square ventilation slots and rounded ribs, evenly spread scratches and dirt, no printed logos, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_plastic_crate.webp"
+      },
+      "placeholder": {
+        "color": "#b4402f",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita",
+        "back_alley"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.592Z"
+    },
+    {
+      "id": "tex_laminate_shelf",
+      "kind": "texture",
+      "intent": "konbini shelf laminate (suggested tile 0.5 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, pale cream-white laminate store shelf surface, evenly spread scuffs, tiny scratches and faint sticky rings, very clean and bright but worn at random spots, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_laminate_shelf.webp"
+      },
+      "placeholder": {
+        "color": "#d4d0c4",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M13",
+        "konbini"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.648Z"
+    },
+    {
+      "id": "tex_wall_panel_konbini",
+      "kind": "texture",
+      "intent": "konbini wall panel (suggested tile 1.0 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, flat white and pale mint painted wall panels with thin vertical seams every so often, evenly spread scuffs, tape residue and faint grime, bright and clinical, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wall_panel_konbini.webp"
+      },
+      "placeholder": {
+        "color": "#c8d0c8",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M13",
+        "konbini"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.689Z"
+    },
+    {
+      "id": "tex_vinyl_koban_floor",
+      "kind": "texture",
+      "intent": "police box floor vinyl (suggested tile 0.9 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dull grey-green vinyl floor tiles with a speckled mottled pattern, worn dull patches and fine scratches evenly spread, thin dark seams, every tile slightly different in tone, marks scattered irregularly, never in a row or column, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_vinyl_koban_floor.webp"
+      },
+      "placeholder": {
+        "color": "#4b564f",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M15",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.729Z"
+    },
+    {
+      "id": "tex_desk_veneer",
+      "kind": "texture",
+      "intent": "scratched police desk surface (suggested tile 0.6 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, old dark brown wood veneer desk top, evenly spread fine scratches, pale ring marks of small size and ink dots, worn smooth, subtle wood grain running one direction, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_desk_veneer.webp"
+      },
+      "placeholder": {
+        "color": "#3d2c22",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M15",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.773Z"
+    },
+    {
+      "id": "tex_wall_navy_paint",
+      "kind": "texture",
+      "intent": "police box navy wall paint (suggested tile 1.0 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, flat navy blue #1E2A55 painted plaster wall, chipped paint with pale plaster showing in small specks evenly spread, faint scuffs at random spots, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wall_navy_paint.webp"
+      },
+      "placeholder": {
+        "color": "#1e2a55",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M15",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.818Z"
+    },
+    {
+      "id": "tex_paper_lantern",
+      "kind": "texture",
+      "intent": "red paper lantern surface (suggested tile 0.3 m)",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, lantern red #E2382B washi paper stretched over thin bamboo ribs, fine horizontal ribs at even spacing, fibrous paper grain, slightly uneven dye, evenly lit as if glowing softly from within, no designs, no characters, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_paper_lantern.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M19",
+        "gadoshita",
+        "shotengai"
+      ],
+      "priority": 3,
+      "batch": "B15 textures: Chapter 2",
+      "created": "2026-10-08T12:23:50.859Z"
+    },
+    {
+      "id": "decal_steel_balls_scatter",
+      "kind": "decal",
+      "intent": "a loose scatter of pachinko steel balls on a floor (suggested size 0.4 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, about fifteen small round steel pachinko balls spilled loosely on a floor, grey with small dull highlights, a few touching, none overlapping the edge, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_steel_balls_scatter.webp"
+      },
+      "placeholder": {
+        "color": "#6b707a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "M20",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:50.901Z"
+    },
+    {
+      "id": "decal_ball_box_spill",
+      "kind": "decal",
+      "intent": "a spilled tray of steel balls (suggested size 0.5 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a plastic ball tray tipped over with a fan of steel balls pouring out in a wide arc, grey balls and a pale blue plastic tray, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_ball_box_spill.webp"
+      },
+      "placeholder": {
+        "color": "#6b707a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:50.942Z"
+    },
+    {
+      "id": "decal_ashtray_spill",
+      "kind": "decal",
+      "intent": "spilled ashtray (suggested size 0.3 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a tipped over round glass ashtray with a spill of grey ash and crushed cigarette butts fanning out, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_ashtray_spill.webp"
+      },
+      "placeholder": {
+        "color": "#555a63",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:50.980Z"
+    },
+    {
+      "id": "decal_soot_smear",
+      "kind": "decal",
+      "intent": "soot smear on concrete (suggested size 0.8 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, an irregular dark soot smear with soft feathered edges, black and charcoal, a few grey streaks, as if wiped by a sleeve, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_soot_smear.webp"
+      },
+      "placeholder": {
+        "color": "#1c1e24",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.020Z"
+    },
+    {
+      "id": "decal_skewer_sticks",
+      "kind": "decal",
+      "intent": "used yakitori skewer sticks (suggested size 0.25 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, five bamboo yakitori skewer sticks lying loosely together, some with a little burnt tare glaze, pale bamboo with dark brown tips, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_skewer_sticks.webp"
+      },
+      "placeholder": {
+        "color": "#b8956a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.062Z"
+    },
+    {
+      "id": "decal_sake_puddle",
+      "kind": "decal",
+      "intent": "spilled sake and beer puddle (suggested size 0.4 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small pale amber puddle of spilled beer with a few foam bubbles and one tiny dropped bottle cap, glossy, irregular edge, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_sake_puddle.webp"
+      },
+      "placeholder": {
+        "color": "#a8742a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M17",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.105Z"
+    },
+    {
+      "id": "decal_wet_shoe_prints",
+      "kind": "decal",
+      "intent": "wet shoe prints (suggested size 0.9 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a trail of three dark wet leather shoe prints, large adult sole shape with a heel, fading as they go, damp grey-black, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_wet_shoe_prints.webp"
+      },
+      "placeholder": {
+        "color": "#20242c",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M13",
+        "M15",
+        "konbini",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.145Z"
+    },
+    {
+      "id": "decal_poison_bait",
+      "kind": "decal",
+      "intent": "poison bait pellets (suggested size 0.25 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small pile of bright blue-green rat poison pellets with a few scattered, glossy, slightly sinister, no packaging, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_poison_bait.webp"
+      },
+      "placeholder": {
+        "color": "#3fbf9a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "back_alley"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.182Z"
+    },
+    {
+      "id": "decal_van_tire_track",
+      "kind": "decal",
+      "intent": "wet van tire tracks (suggested size 1.5 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, two parallel wet dark tire tracks with a chevron tread pattern crossing the frame, glossy dark water look, soft edges, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_van_tire_track.webp"
+      },
+      "placeholder": {
+        "color": "#1a1e26",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "back_alley"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.224Z"
+    },
+    {
+      "id": "decal_lantern_glow",
+      "kind": "decal",
+      "intent": "red lantern light pool (suggested size 1.5 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a soft round pool of warm red light as if cast on the ground by a paper lantern, lantern red #E2382B fading to transparent at the edges, no object visible, very soft gradient, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_lantern_glow.webp"
+      },
+      "placeholder": {
+        "color": "#e2382b",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M19",
+        "shotengai",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.266Z"
+    },
+    {
+      "id": "decal_takoyaki_dropped",
+      "kind": "decal",
+      "intent": "dropped takoyaki and sauce (suggested size 0.3 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, two round fried takoyaki balls dropped on the ground with brown sauce splatter, a tiny bit of green onion and a wooden pick, steaming slightly, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_takoyaki_dropped.webp"
+      },
+      "placeholder": {
+        "color": "#8a5a2e",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M19",
+        "shotengai"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.306Z"
+    },
+    {
+      "id": "decal_scratch_marks",
+      "kind": "decal",
+      "intent": "claw scratch marks (suggested size 0.5 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, four long parallel claw scratches from a rat fight, pale lines gouged through dust and grime, slightly curved, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, no backdrop, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_scratch_marks.webp"
+      },
+      "placeholder": {
+        "color": "#b8b0a0",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M20",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B16 decals: Chapter 2",
+      "created": "2026-10-08T12:23:51.345Z"
+    },
+    {
+      "id": "portrait_human_bagman",
+      "kind": "portrait",
+      "intent": "Yakuza bagman in the Golden Dragon staff room, full-body character reference",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a heavyset middle-aged bagman, wide soft shoulders and a round belly, broad flat face with heavy jowls, thin slicked-back black hair, small suspicious narrow eyes, thin moustache, loud shiny purple suit jacket over an open collar shirt, gold watch, dark trousers, pointed black leather shoes with white spats, a cigarette box in one hand and a thick roll of banknotes in the other, palette of purple, gold and black, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_bagman.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": "B17 humans: Chapter 2 (one chat)",
+      "created": "2026-10-08T12:23:59.995Z"
+    },
+    {
+      "id": "portrait_human_yakitori_master",
+      "kind": "portrait",
+      "intent": "Yakitori master under the tracks, full-body character reference",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a stocky yakitori grill master in his sixties, strong forearms, square weathered face with deep age lines, short grey stubble, narrow focused eyes, white twisted hachimaki towel on his forehead, black short-sleeve work shirt with an apron stained brown with tare, dark trousers, black rubber boots, holding a fan in one hand and a skewer in the other, palette of charcoal black, warm sodium orange and white, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_yakitori_master.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B17 humans: Chapter 2 (one chat)",
+      "created": "2026-10-08T12:24:00.043Z"
+    },
+    {
+      "id": "portrait_human_drunk_salaryman",
+      "kind": "portrait",
+      "intent": "Drunk salaryman under the tracks, full-body character reference",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a tipsy salaryman in his forties swaying on his feet, loosened striped necktie, flushed round face with half closed eyes and a goofy grin, messy side-parted hair, rumpled grey suit with the jacket open, shirt untucked on one side, briefcase hanging low from one hand, scuffed brown shoes with one lace undone, palette of rumpled grey, flushed red and cream, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_drunk_salaryman.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M17",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B17 humans: Chapter 2 (one chat)",
+      "created": "2026-10-08T12:24:00.084Z"
+    },
+    {
+      "id": "portrait_human_clerk",
+      "kind": "portrait",
+      "intent": "Tired konbini clerk, full-body character reference",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a young tired konbini night clerk, slim and slouched, long narrow face with dark circles under half lidded eyes, messy short black hair, thin line of a mouth, bright green and white striped uniform shirt with a plain name tag, apron, dark trousers, white sneakers, a price scanner gun dangling from one hand, palette of fluorescent green, white and sleepy grey, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_clerk.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M13",
+        "konbini"
+      ],
+      "priority": 3,
+      "batch": "B17 humans: Chapter 2 (one chat)",
+      "created": "2026-10-08T12:24:00.126Z"
+    },
+    {
+      "id": "portrait_human_exterminator",
+      "kind": "portrait",
+      "intent": "Kujo Pest Control exterminator, full-body character reference",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a Kujo Pest Control exterminator, tall and bulky inside a pale yellow-grey hazmat coverall, a respirator mask with two round filters hiding the lower face, round goggles with dark lenses, a cap, thick rubber gloves, a backpack tank with a hose and spray wand, heavy black rubber boots with disposable white boot covers, a strong flashlight clipped on the chest, palette of hazard yellow, grey and black, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_exterminator.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "back_alley"
+      ],
+      "priority": 3,
+      "batch": "B17 humans: Chapter 2 (one chat)",
+      "created": "2026-10-08T12:24:00.166Z"
+    },
+    {
+      "id": "portrait_human_maintenance",
+      "kind": "portrait",
+      "intent": "Arcade roof maintenance worker, full-body character reference",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a lean maintenance worker in his fifties, wiry body, narrow face with tanned lined skin and a long jaw, bushy grey eyebrows, a white hard hat with a head torch, faded blue work jumpsuit with oil stains and a tool belt, a coil of wire over one shoulder, steel toe work boots, holding a long fluorescent tube in one hand, palette of faded blue, safety orange and grey, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_maintenance.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M18",
+        "shotengai"
+      ],
+      "priority": 3,
+      "batch": "B17 humans: Chapter 2 (one chat)",
+      "created": "2026-10-08T12:24:00.210Z"
+    },
+    {
+      "id": "portrait_dobu_grunt",
+      "kind": "portrait",
+      "intent": "Dobu-kai rat gang member",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a Dobu-kai gang rat, a big brown rat noticeably larger than a normal rat, broad heavy shoulders, scarred snout and a notched ear, narrow mean eyes, a necklace and earrings made of bent soda can pull tabs, murky olive #5B5A2E scrap cloth wrapped around one arm, matted damp fur, sneering with a chipped front tooth, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_dobu_grunt.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M17",
+        "M19",
+        "M20"
+      ],
+      "priority": 3,
+      "batch": "B18 Dobu-kai rats (one chat)",
+      "created": "2026-10-08T12:24:00.252Z"
+    },
+    {
+      "id": "portrait_dobu_thief",
+      "kind": "portrait",
+      "intent": "Dobu-kai thief who steals the capsule",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a lean Dobu-kai thief rat, wiry and fast looking, dark brown-grey fur, a long thin scar across one cheek, sharp quick eyes, a torn murky olive #5B5A2E hood cloth over his head, a small pull-tab pendant on a thread, a stolen capsule clutched under his chin, sly smirk, a smaller and sharper build than the gang grunts, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_dobu_thief.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M20"
+      ],
+      "priority": 3,
+      "batch": "B18 Dobu-kai rats (one chat)",
+      "created": "2026-10-08T12:24:00.296Z"
+    },
+    {
+      "id": "icon_nori_scrap",
+      "kind": "icon",
+      "intent": "a scrap of nori seaweed",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a torn scrap of dried nori seaweed sheet, deep green-black with a slight sheen and ragged edges, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_nori_scrap.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M13",
+        "konbini"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.338Z"
+    },
+    {
+      "id": "icon_umeboshi_bit",
+      "kind": "icon",
+      "intent": "a bit of umeboshi pickled plum",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small wrinkled pickled plum, deep red-pink with a glossy wet look and a tiny bite taken out, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_umeboshi_bit.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M13",
+        "konbini"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.377Z"
+    },
+    {
+      "id": "icon_chicken_scrap",
+      "kind": "icon",
+      "intent": "a scrap of grilled chicken",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small piece of grilled chicken meat with charred brown stripes and glossy tare glaze, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_chicken_scrap.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.421Z"
+    },
+    {
+      "id": "icon_tare_drop",
+      "kind": "icon",
+      "intent": "a drop of tare glaze",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single large glossy dark brown teardrop of yakitori tare sauce on a small ceramic dish, one highlight, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_tare_drop.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.460Z"
+    },
+    {
+      "id": "icon_charcoal_bit",
+      "kind": "icon",
+      "intent": "a chunk of binchotan charcoal",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small hard chunk of binchotan charcoal, black with a faint silver-grey sheen and a glowing orange ember crack, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_charcoal_bit.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.500Z"
+    },
+    {
+      "id": "icon_spring",
+      "kind": "icon",
+      "intent": "a small coil spring part",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small steel coil spring, silver-grey, compressed slightly, gadget part, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_spring.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M18"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.566Z"
+    },
+    {
+      "id": "icon_led_bead",
+      "kind": "icon",
+      "intent": "a tiny LED bead part",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tiny round LED bead with two thin metal legs, glowing neon cyan #2EE6D6, gadget part, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_led_bead.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M18"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.609Z"
+    },
+    {
+      "id": "icon_wire_coil",
+      "kind": "icon",
+      "intent": "a coil of thin copper wire",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a neat small coil of thin copper wire with the loose end sticking out, warm orange copper, gadget part, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_wire_coil.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M18"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.649Z"
+    },
+    {
+      "id": "icon_steel_ball",
+      "kind": "icon",
+      "intent": "a pachinko steel ball",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, one shiny round steel pachinko ball with a single bright highlight, silver-grey, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_steel_ball.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "M20"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.691Z"
+    },
+    {
+      "id": "icon_decoy_receipt",
+      "kind": "icon",
+      "intent": "a rolled receipt decoy",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tightly rolled paper receipt tied with a thin red string, bone white paper with faint grey lines, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_decoy_receipt.webp"
+      },
+      "placeholder": {
+        "color": "#ff9e3d",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M15",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B19 icons: Chapter 2",
+      "created": "2026-10-08T12:24:00.735Z"
+    },
+    {
+      "id": "keyart_m19_festival",
+      "kind": "keyart",
+      "intent": "Red Lantern Night festival from rat height",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a festival night street seen from the ground, rows of glowing red paper lanterns overhead, a takoyaki stall with steam, a forest of human legs and sandals blurred in the background, a small brown-grey rat with a nicked left ear crouched in the foreground near a stall wheel looking up, warm red and sodium light with cyan reflections, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m19_festival.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M19",
+        "cutscene"
+      ],
+      "priority": 3,
+      "batch": "B20 key art: Chapter 2",
+      "created": "2026-10-08T12:24:00.778Z"
+    },
+    {
+      "id": "keyart_m20_gonzo_rises",
+      "kind": "keyart",
+      "intent": "Chapter 2 ending, Gonzo rises from black water in the storm drain",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a round concrete storm drain mouth at night in heavy rain, black water churning, a huge brown rat boss with a gold foil tooth and a chain of soda can pull tabs rising out of the water from the center, eyes glinting, many small rat silhouettes on pipes behind him, a small brown-grey rat with a nicked left ear at the edge of the frame looking back, cold cyan light from a grate above, deep shadows, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m20_gonzo_rises.webp"
+      },
+      "placeholder": {
+        "color": "#141a26",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M20",
+        "cutscene"
+      ],
+      "priority": 3,
+      "batch": "B20 key art: Chapter 2",
+      "created": "2026-10-08T12:24:00.823Z"
     }
   ]
 }
