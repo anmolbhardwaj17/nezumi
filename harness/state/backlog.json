@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T21:53:25.860Z",
+  "updated": "2026-10-08T22:21:49.752Z",
   "phases": [
     {
       "id": "P0",
@@ -2364,11 +2364,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T12:37:12.970Z",
-      "started": "2026-10-08T21:35:29.010Z"
+      "started": "2026-10-08T21:35:29.010Z",
+      "done": "2026-10-08T22:21:49.622Z",
+      "summary": "Debug input box never created when hidden (verify=1 or webdriver), shown with input=1; verify fails a scenario with the box unless showInput; shoot --show-input; VERIFY.md rubric 12 and options. Verifier on snapshot 15fa83c: 5 mission and region shots clean, opt-in shot shows the box, quick OK.",
+      "commit": "13a24e6"
     },
     {
       "id": "P2-046",
@@ -3309,13 +3312,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol's screenshot of the title screen: harness/reports/anmol_title_screen.png. The key art is visibly pixelated and blocky (stretched about 2.5x on his screen, with what looks like a scanline overlay). Use it as the before shot."
       ],
       "created": "2026-10-08T19:09:21.141Z",
-      "started": "2026-10-08T21:35:29.048Z"
+      "started": "2026-10-08T21:35:29.048Z",
+      "done": "2026-10-08T22:21:49.686Z",
+      "summary": "Key art and backdrops ingested from the originals: lanczos3 to 2560x1707, limited unsharp, webp q94, 0.59 to 0.90 MB; textures unchanged. Shared keyart view: cover, slow drift, vignette, subtle grain, reduced motion off; scanline overlay removed. Verifier on snapshot: sharp at 1080p and DPR 2 crops, no halos or banding, no colour shift vs originals, menu readable on 16:9, 16:10, 21:9, 4:3, phone.",
+      "commit": "13a24e6"
     },
     {
       "id": "P2-081",
@@ -3402,10 +3408,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-08T21:53:25.503Z",
+      "started": "2026-10-08T21:59:15.857Z"
+    },
+    {
+      "id": "P2-085",
+      "phase": "P2",
+      "title": "title_keyart scenario never resizes; reduced-motion shot mid fade; chapter card crop",
+      "desc": "From the P2-080 verifier: (1) harness/bin/browser.mjs runStep handles step.wait first and returns before the viewport branch (line 156 vs 200), so title_keyart steps {viewport:[w,h], wait:900} never resize and its 1920, 1024x768, 21:9 and 16:10 shots are all 1280x720 under wrong names; make runStep do viewport (and any other action) before wait, check every scenario that combines keys still behaves, and assert the PNG size matches the name. (2) title_reduced_motion.png is shot about 200 ms after emulate while the title fades in; emulate before the title appears or wait about 900 ms. (3) chapter cards crop at 50% 50%, cutting the cat's head and the rat's tail on chapter 3; add a per-image focus point (manifest or a small table) for key art in the shared view.",
+      "accept": [
+        "title_keyart PNG sizes match their names (script assert), Read the 4:3 and 21:9 shots",
+        "title_reduced_motion shot shows a clean title",
+        "chapter card for chapter 3 keeps the cat's head and the rat (Read it)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T21:53:25.503Z"
+      "created": "2026-10-08T22:21:49.752Z"
     }
   ]
 }
