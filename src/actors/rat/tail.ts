@@ -29,6 +29,12 @@ export interface TailStepOpts {
    * point must be moved to stay out of walls and ceilings (`radius` is the tail radius there), or null if it is free.
    */
   collide?: (from: V3, to: V3, radius: number) => V3 | null;
+  /**
+   * Bending stiffness 0..1 (P2-051): each step moves every inner point this share of the way toward the middle of its two
+   * neighbours (position and previous position together, so it shapes the curve without adding speed). Irons out S kinks
+   * a long chain picks up on the floor; 0 keeps the plain rope.
+   */
+  smooth?: number;
 }
 
 export const DEFAULT_TAIL_STEP: TailStepOpts = {
@@ -152,6 +158,23 @@ export class VerletChain {
         const r = o.radiusBase + (o.radiusTip - o.radiusBase) * (i / (n - 1));
         const minY = o.groundY + r;
         if ((p[i * 3 + 1] ?? 0) < minY) p[i * 3 + 1] = minY;
+      }
+    }
+    // Bending stiffness: a light smoothing of the curve (no kinks), the length pass below restores the segment lengths.
+    const sm = Math.min(1, Math.max(0, o.smooth ?? 0)) * 0.5;
+    if (sm > 0) {
+      for (let i = 1; i < n - 1; i++) {
+        const k = i * 3;
+        for (let a = 0; a < 3; a++) {
+          const mid = ((p[k - 3 + a] ?? 0) + (p[k + 3 + a] ?? 0)) / 2;
+          const d = (mid - (p[k + a] ?? 0)) * sm;
+          p[k + a] = (p[k + a] ?? 0) + d;
+          q[k + a] = (q[k + a] ?? 0) + d;
+        }
+      }
+      for (let i = 1; i < n; i++) {
+        const r = o.radiusBase + (o.radiusTip - o.radiusBase) * (i / (n - 1));
+        if ((p[i * 3 + 1] ?? 0) < o.groundY + r) p[i * 3 + 1] = o.groundY + r;
       }
     }
     // Points resting on the floor are rubbed: a tail dragged along the ground trails straight instead of buzzing.

@@ -33,13 +33,13 @@ function runRat(w: PhysicsWorld, lift: number, collide: boolean): { minZ: number
     m.object.position.set(Math.sin(i * 0.2) * 0.04, 0, 0.02 + Math.sin(i * 0.13) * 0.01);
     m.object.updateMatrixWorld(true);
     a.update(1 / 60, { speed: 1.2, forced: lift ? 'run' : undefined });
-    for (let t = 1; t <= 8; t++) {
+    for (let t = 1; t < m.tail.n; t++) {
       const p = m.tail.point(t);
       minZ = Math.min(minZ, p.z);
       maxY = Math.max(maxY, p.y);
     }
   }
-  const tip = m.tail.point(8);
+  const tip = m.tail.point(m.tail.n - 1);
   m.dispose();
   return { minZ, maxY, tip: new THREE.Vector3(tip.x, tip.y, tip.z) };
 }
@@ -79,7 +79,7 @@ describe('tail against walls and ceilings', () => {
         m.object.updateMatrixWorld(true);
         m.applyPose(pose);
         m.updateTail(1 / 60);
-        for (let t = 1; t <= 8; t++) maxY = Math.max(maxY, m.tail.point(t).y);
+        for (let t = 1; t < m.tail.n; t++) maxY = Math.max(maxY, m.tail.point(t).y);
       }
       m.dispose();
       return maxY;

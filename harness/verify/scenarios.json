@@ -1142,6 +1142,68 @@
    ]
   },
   {
+   "name": "rat_anatomy",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rat_anatomy_shots.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-051: every variant's rig from debug.region('anatomy') (skull, jaw, 2 neck, 6 spine for Haru and 5 or more for the rest, shoulders, 3 bones per front leg, 4 per hind leg, 12 tail bones, 64 bones at most, 60k triangles and 3 draw calls at most, 4 influences, tail 0.9 to 1.1 BL with a tip 20% of the base or less); shots rat_anat_<variant>_tail, _side, _three_quarter, _run_side"
+  },
+  {
+   "name": "rat_tail_seq",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rat_tail_seq.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-051: tail frame sequences (6 frames 6 steps apart) of Haru running straight (side), running a tight turn (top_wide) and climbing (side): the 13 verlet points keep their lengths, the tail lags while running and turning and its shape changes every frame; shots rat_seq_tail_<move>_<view>_<n>"
+  },
+  {
    "name": "player_rat_gait",
    "steps": [
     {

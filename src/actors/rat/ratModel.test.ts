@@ -19,7 +19,7 @@ describe('RatModel', () => {
       for (let i = 0; i < pos.count; i++) {
         expect(Number.isFinite(pos.getX(i))).toBe(true);
         expect(si.getX(i)).toBeLessThan(bones);
-        expect(sw.getX(i) + sw.getY(i)).toBeCloseTo(1, 4);
+        expect(sw.getX(i) + sw.getY(i) + sw.getZ(i) + sw.getW(i)).toBeCloseTo(1, 4);
       }
       // Two material groups (fur, eyes) keep the rat at two draw calls.
       expect(g.groups.length).toBe(2);
@@ -128,8 +128,8 @@ describe('RatModel', () => {
       m.object.updateMatrixWorld(true);
       a.update(1 / 60, { speed: 1.8, sprint: true });
       lagMax = Math.max(lagMax, m.tailLag());
-      for (let t = 0; t < 8; t++) {
-        const q = m.bones[`tail${t}` as 'tail0'].quaternion;
+      for (const name of m.skeletonDef.tail) {
+        const q = m.bone(name).quaternion;
         expect(Number.isFinite(q.x + q.y + q.z + q.w)).toBe(true);
       }
     }

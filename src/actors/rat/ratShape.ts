@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { createRng } from '../../core/rng';
 import type { RatParams } from './params';
 import { ellipsoid, polygonize, roundCone, smin, type Sdf, type V3 } from './sdf';
+import { tailRadius, type RatSkeletonDef } from './skeleton';
+import { type Bend, BoneTree, chainShares, Influences, type Joint, relaxStretch, uniqueEdges, polylineLengths, polylineParam, smoothSkin, type P3 } from './skinning';
 
 /**
  * Smooth shape of the rat, built once per look and cached. The torso, head, snout, jaw, legs and tail root are one signed
@@ -14,8 +16,11 @@ export interface ShapeArrays {
   position: Float32Array;
   normal: Float32Array;
   color: Float32Array;
+  /** Four bone indices and weights per vertex (weights sum to 1). */
   skinIndex: Uint16Array;
   skinWeight: Float32Array;
+  /** Rest distance along the tail (m) for tail tube vertices, -1 elsewhere: the fur shader draws the tail rings from it. */
+  tail: Float32Array;
   index: Uint32Array;
 }
 
@@ -25,17 +30,13 @@ export interface RatShape {
 }
 
 export interface ShapeBones {
-  /** Rest (bind pose) position of each bone in model space. */
-  rest: Record<string, V3>;
-  /** Index of a bone by name. */
+  /** The anatomy rig (rest heads and tails of every bone, chains). */
+  skel: RatSkeletonDef;
+  /** Index of a bone by name (its slot in the skeleton). */
   index: (name: string) => number;
-  tailSegs: number;
-  tailBase: V3;
-  tailLen: number;
-  /** Everything stands this much higher than the sketch coordinates (the legs show under the belly). */
-  lift: number;
 }
 
+/** Up to four [bone index, weight] pairs (normalized when written). */
 type Skin = (x: number, y: number, z: number) => Array<[number, number]>;
 type ColorFn = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => THREE.Color;
 
@@ -108,11 +109,25 @@ class Parts {
   private readonly col: number[] = [];
   private readonly si: number[] = [];
   private readonly sw: number[] = [];
+  private readonly tl: number[] = [];
   private readonly idx: number[] = [];
   private count = 0;
+  private readonly inf = new Influences();
+  private readonly i4 = new Uint16Array(4);
+  private readonly w4 = new Float32Array(4);
 
-  /** `normal` null means "compute smooth normals from the triangles". */
-  add(position: ArrayLike<number>, index: ArrayLike<number>, normal: ArrayLike<number> | null, skin: Skin, color: ColorFn): void {
+  /**
+   * `normal` null means "compute smooth normals from the triangles". `skin` is per vertex pairs, or precomputed arrays
+   * (4 slots per vertex). `tail` gives the rest distance along the tail per vertex (-1 when omitted).
+   */
+  add(
+    position: ArrayLike<number>,
+    index: ArrayLike<number>,
+    normal: ArrayLike<number> | null,
+    skin: Skin | { skinIndex: Uint16Array; skinWeight: Float32Array },
+    color: ColorFn,
+    tail?: ArrayLike<number>,
+  ): void {
     const pos = Float32Array.from(position);
     const idx = Uint32Array.from(index);
     const nor = normal ? Float32Array.from(normal) : smoothNormals(pos, idx);
@@ -125,11 +140,21 @@ class Parts {
       this.pos.push(x, y, z);
       this.nor.push(nor[i * 3] as number, nor[i * 3 + 1] as number, nor[i * 3 + 2] as number);
       this.col.push(c.r, c.g, c.b);
-      const s = skin(x, y, z);
-      const a = s[0] as [number, number];
-      const b = s[1] ?? [a[0], 0];
-      this.si.push(a[0], b[0], 0, 0);
-      this.sw.push(a[1], b[1], 0, 0);
+      if (typeof skin === 'function') {
+        this.inf.clear();
+        for (const [b, w] of skin(x, y, z)) this.inf.add(b, w);
+        this.inf.write(this.i4, this.w4, 0);
+        for (let k = 0; k < 4; k++) {
+          this.si.push(this.i4[k] as number);
+          this.sw.push(this.w4[k] as number);
+        }
+      } else {
+        for (let k = 0; k < 4; k++) {
+          this.si.push(skin.skinIndex[i * 4 + k] as number);
+          this.sw.push(skin.skinWeight[i * 4 + k] as number);
+        }
+      }
+      this.tl.push(tail ? (tail[i] as number) : -1);
     }
     for (let i = 0; i < idx.length; i++) this.idx.push((idx[i] as number) + this.count);
     this.count += n;
@@ -142,6 +167,7 @@ class Parts {
       color: Float32Array.from(this.col),
       skinIndex: Uint16Array.from(this.si),
       skinWeight: Float32Array.from(this.sw),
+      tail: Float32Array.from(this.tl),
       index: Uint32Array.from(this.idx),
     };
   }
@@ -220,6 +246,73 @@ function tubeMesh(path: V3[], radii: number[], sides: number): { position: numbe
   return { position, index };
 }
 
+/**
+ * The tail (P2-051): ONE smooth tube straight back from `base` along -z, `length` long, radius `radius(u)` (u 0 at the
+ * base, 1 at the tip), closed by a round cap at the tip. Normals are analytic (radial, tilted by the taper), so the
+ * surface shades as one smooth taper with no rings of facets. Returns the rest distance `s` along the tail per vertex.
+ */
+export function tailTubeMesh(base: V3, length: number, radius: (u: number) => number, rings: number, sides: number): { position: number[]; normal: number[]; index: number[]; s: number[] } {
+  const position: number[] = [];
+  const normal: number[] = [];
+  const index: number[] = [];
+  const sArr: number[] = [];
+  const eps = 1e-3;
+  const ring = (z: number, r: number, nz: number, s: number): void => {
+    const nr = Math.sqrt(Math.max(0, 1 - nz * nz));
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      position.push(base[0] + ca * r, base[1] + sa * r, z);
+      normal.push(ca * nr, sa * nr, nz);
+      sArr.push(s);
+    }
+  };
+  // Body rings: denser toward the tip where the radius changes fastest relative to its size.
+  const tipR = radius(1);
+  const bodyLen = length - tipR;
+  for (let i = 0; i <= rings; i++) {
+    const u = (i / rings) * (bodyLen / length);
+    const s = u * length;
+    const r = radius(u);
+    // Slope of the taper: the normal leans toward the tip (-z) by atan(-dr/ds).
+    const dr = (radius(Math.min(1, u + eps)) - radius(Math.max(0, u - eps))) / ((Math.min(1, u + eps) - Math.max(0, u - eps)) * length);
+    const nz = dr / Math.hypot(1, dr);
+    ring(base[2] - s, r, nz, s);
+  }
+  // Round tip: a quarter circle of the tip radius, then one pole vertex.
+  const capRings = 4;
+  const zTip0 = base[2] - bodyLen;
+  for (let i = 1; i <= capRings; i++) {
+    const ph = (i / (capRings + 1)) * (Math.PI / 2);
+    ring(zTip0 - Math.sin(ph) * tipR, Math.cos(ph) * tipR, -Math.sin(ph), bodyLen + Math.sin(ph) * tipR);
+  }
+  const total = rings + 1 + capRings;
+  for (let i = 0; i < total - 1; i++) {
+    for (let k = 0; k < sides; k++) {
+      const k2 = (k + 1) % sides;
+      const a = i * sides + k;
+      const b = i * sides + k2;
+      const c = (i + 1) * sides + k;
+      const d = (i + 1) * sides + k2;
+      index.push(a, c, b, b, c, d);
+    }
+  }
+  const pole = position.length / 3;
+  position.push(base[0], base[1], zTip0 - tipR);
+  normal.push(0, 0, -1);
+  sArr.push(length);
+  const last = (total - 1) * sides;
+  for (let k = 0; k < sides; k++) index.push(last + k, pole, last + ((k + 1) % sides));
+  // The root end sits inside the rump fillet; close it with a fan so the tube is watertight.
+  const root = position.length / 3;
+  position.push(base[0], base[1], base[2]);
+  normal.push(0, 0, 1);
+  sArr.push(0);
+  for (let k = 0; k < sides; k++) index.push(root, k, (k + 1) % sides);
+  return { position, normal, index, s: sArr };
+}
+
 /** Flat, rounded ear (a lens) with a cup, an outline radius `outline(theta)` and one bone. Face normal `n`, up hint `upHint`. */
 function earMesh(
   c: V3,
@@ -292,6 +385,68 @@ function earMesh(
   return { position, index, front, rho: rhoA, theta: thetaA };
 }
 
+/**
+ * Merges vertices closer than `tol` (surface nets leaves a few near duplicates a few microns apart; with slightly
+ * different skin weights such a sliver edge would stretch hundreds of times its length in a bend) and drops the
+ * triangles that collapse.
+ */
+export function weldMesh<T extends { positions: ArrayLike<number>; normals: ArrayLike<number>; indices: ArrayLike<number> }>(m: T, tol: number): { positions: Float32Array; normals: Float32Array; indices: Uint32Array } {
+  const n = m.positions.length / 3;
+  const remap = new Uint32Array(n);
+  const grid = new Map<string, number[]>();
+  const keep: number[] = [];
+  const inv = 1 / tol;
+  for (let i = 0; i < n; i++) {
+    const x = m.positions[i * 3] as number;
+    const y = m.positions[i * 3 + 1] as number;
+    const z = m.positions[i * 3 + 2] as number;
+    const gx = Math.floor(x * inv);
+    const gy = Math.floor(y * inv);
+    const gz = Math.floor(z * inv);
+    let found = -1;
+    for (let dx = -1; dx <= 1 && found < 0; dx++) {
+      for (let dy = -1; dy <= 1 && found < 0; dy++) {
+        for (let dz = -1; dz <= 1 && found < 0; dz++) {
+          for (const j of grid.get(`${gx + dx},${gy + dy},${gz + dz}`) ?? []) {
+            const o = keep[j] as number;
+            if (Math.hypot((m.positions[o * 3] as number) - x, (m.positions[o * 3 + 1] as number) - y, (m.positions[o * 3 + 2] as number) - z) <= tol) {
+              found = j;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (found < 0) {
+      found = keep.length;
+      keep.push(i);
+      const key = `${gx},${gy},${gz}`;
+      const cellList = grid.get(key);
+      if (cellList) cellList.push(found);
+      else grid.set(key, [found]);
+    }
+    remap[i] = found;
+  }
+  const positions = new Float32Array(keep.length * 3);
+  const normals = new Float32Array(keep.length * 3);
+  keep.forEach((o, j) => {
+    for (let a = 0; a < 3; a++) {
+      positions[j * 3 + a] = m.positions[o * 3 + a] as number;
+      normals[j * 3 + a] = m.normals[o * 3 + a] as number;
+    }
+  });
+  const idx: number[] = [];
+  for (let t = 0; t + 2 < m.indices.length; t += 3) {
+    const a = remap[m.indices[t] as number] as number;
+    const b = remap[m.indices[t + 1] as number] as number;
+    const c = remap[m.indices[t + 2] as number] as number;
+    if (a !== b && b !== c && a !== c) idx.push(a, b, c);
+  }
+  return { positions, normals, indices: Uint32Array.from(idx) };
+}
+
+const sub3 = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
 /** Walks a point onto the field's zero surface (Newton steps along the gradient). */
 function snapToSurface(f: Sdf, p: V3, offset = 0): V3 {
   let x = p[0];
@@ -319,10 +474,13 @@ export const TORSO: ReadonlyArray<{ c: V3; r: V3; bone: string; k: number; long:
   { c: [0, 0.046, 0.054], r: [0.0175, 0.02, 0.024], bone: 'chest', k: 0.012, long: false },
 ];
 
+/** Skin weight tuning (P2-051), exported for the stretch tests: spine hand over half width in spine bone lengths, relax passes. */
+export const SKIN_TUNING = { spineW: 1.5, smoothPasses: 3, linear: false, leanNear: 0, leanFar: 0.03, leanMax: 1, leanHind: 1, narrow: 0.75, bdCap: 1.3, soft: 0.004, legTop: 0.01, armTop: 0, armW: 0.006, range: 0.0035, relaxTarget: 1.8, relaxPasses: 200 };
+
 /** Builds the smooth rat for `p`. Bone data comes from the model so this stays free of its tables. */
 export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
-  const L = bones.lift;
-  const rest = bones.rest;
+  const L = bones.skel.lift;
+  const TAIL_BASE_Z = bones.skel.tailBase[2];
   const bi = bones.index;
   const bd = p.build;
   const bz = Math.sqrt(bd);
@@ -342,10 +500,18 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   const tmp2 = new THREE.Color();
 
   // ---------------------------------------------------------------------------------------------------------------
-  // The blended body: primitives, each with the bone that moves it.
+  // The blended body: primitives, each in a body part (a chain of bones, see `skinning.ts`).
+  const skel = bones.skel;
+  const head = (name: string): V3 => {
+    const d = skel.bones.find((q) => q.name === name);
+    if (!d) throw new Error(`rat skeleton has no bone ${name}`);
+    return d.head;
+  };
+  const tailOf = (name: string): V3 => skel.bones.find((q) => q.name === name)?.tail ?? head(name);
+  type Group = 'torso' | 'jaw' | 'tailRoot' | 'legFL' | 'legFR' | 'legHL' | 'legHR';
   interface Prim {
     f: Sdf;
-    bone: string;
+    group: Group;
     /** Blend radius when this primitive is unioned into everything before it. */
     k: number;
     /** Bounding sphere (cx, cy, cz, radius): far from it the primitive cannot matter, so it is not evaluated. */
@@ -353,35 +519,36 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   }
   const at = (x: number, y: number, z: number): V3 => [x, y + L, z];
   const prims: Prim[] = [];
-  const P = (f: Sdf, bone: string, k: number, bound: [number, number, number, number]): void => {
-    prims.push({ f, bone, k, bound });
+  const P = (f: Sdf, group: Group, k: number, bound: [number, number, number, number]): void => {
+    prims.push({ f, group, k, bound });
   };
-  const ell = (c: V3, r: V3, bone: string, k: number): void => P(ellipsoid(c, r), bone, k, [c[0], c[1], c[2], Math.max(r[0], r[1], r[2])]);
-  const cone = (a: V3, b: V3, ra: number, rb: number, bone: string, k: number): void =>
-    P(roundCone(a, b, ra, rb), bone, k, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2 + Math.max(ra, rb)]);
+  const ell = (c: V3, r: V3, group: Group, k: number): void => P(ellipsoid(c, r), group, k, [c[0], c[1], c[2], Math.max(r[0], r[1], r[2])]);
+  const cone = (a: V3, b: V3, ra: number, rb: number, group: Group, k: number): void =>
+    P(roundCone(a, b, ra, rb), group, k, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2 + Math.max(ra, rb)]);
   // Torso: haunch, chest, nape.
   // Heavy haunches, a lean chest and shoulders, a neck that narrows into the wedge of the head.
-  for (const t of TORSO) ell(at(t.c[0], t.c[1], t.c[2]), [t.r[0] * bd, t.r[1] * bd, t.r[2] * (t.long ? bz : 1)], t.bone, t.k);
+  for (const t of TORSO) ell(at(t.c[0], t.c[1], t.c[2]), [t.r[0] * bd, t.r[1] * bd, t.r[2] * (t.long ? bz : 1)], 'torso', t.k);
   // Head: a flat skull, a long tapering snout that points slightly down, a smaller lower jaw under it.
-  ell(at(0, 0.0525, 0.085), [0.0185, 0.0182, 0.0335], 'head', 0.014);
-  cone(at(0, 0.0505, 0.101), at(0, 0.0455, 0.1495), 0.0112, 0.0034, 'head', 0.014);
-  cone(at(0, 0.0402, 0.097), at(0, 0.0372, 0.131), 0.0066, 0.0030, 'head', 0.003);
-  // Tail root: a fillet so the tail grows out of the rump.
-  cone(at(0, 0.042, -0.075), at(0, 0.0408, -0.102), 0.0125, 0.0092, 'hips', 0.008);
-  // Legs.
+  ell(at(0, 0.0525, 0.085), [0.0185, 0.0182, 0.0335], 'torso', 0.014);
+  cone(at(0, 0.0505, 0.101), at(0, 0.0455, 0.1495), 0.0112, 0.0034, 'torso', 0.014);
+  cone(at(0, 0.0402, 0.097), at(0, 0.0372, 0.131), 0.0066, 0.0030, 'jaw', 0.003);
+  // Tail root: a fillet so the tail grows out of the rump (it bends with the first tail bone, so the tube never kinks out of it).
+  cone(at(0, 0.042, -0.075), at(0, 0.0408, -0.102), 0.0125, 0.0092, 'tailRoot', 0.008);
+  // Legs (rest positions from the skeleton: upper arm and forearm heads, thigh and shin heads).
   for (const side of [1, -1] as const) {
-    const f = side === 1 ? 'fl' : 'fr';
-    const h = side === 1 ? 'hl' : 'hr';
-    const fu = rest[`${f}Up`] as V3;
-    const fk = rest[`${f}Low`] as V3;
-    cone(fu, fk, 0.0098 * bd, 0.0068, `${f}Up`, 0.007);
-    cone(fk, [fk[0], fk[1] - 0.022, fk[2]], 0.0066, 0.005, `${f}Low`, 0.004);
-    const hu = rest[`${h}Up`] as V3;
-    const hk = rest[`${h}Low`] as V3;
-    ell([hu[0] + side * 0.004, hu[1] - 0.007, hu[2] - 0.002], [0.0135 * bd, 0.0215, 0.0185], `${h}Up`, 0.013);
-    cone(hk, [hk[0], hk[1] - 0.022, hk[2]], 0.0072, 0.0052, `${h}Low`, 0.004);
+    const s = side === 1 ? 'L' : 'R';
+    const gf: Group = side === 1 ? 'legFL' : 'legFR';
+    const gh: Group = side === 1 ? 'legHL' : 'legHR';
+    const fu = head(`upperArm${s}`);
+    const fk = head(`forearm${s}`);
+    cone(fu, fk, 0.0098 * bd, 0.0068, gf, 0.007);
+    cone(fk, [fk[0], fk[1] - 0.022, fk[2]], 0.0066, 0.005, gf, 0.004);
+    const hu = head(`thigh${s}`);
+    const hk = head(`shin${s}`);
+    ell([hu[0] + side * 0.004, hu[1] - 0.007, hu[2] - 0.002], [0.0135 * bd, 0.0215, 0.0185], gh, 0.013);
+    cone(hk, [hk[0], hk[1] - 0.022, hk[2]], 0.0072, 0.0052, gh, 0.004);
   }
-  const legPrims = prims.filter((q) => /^(fl|fr|hl|hr)/.test(q.bone));
+  const legPrims = prims.filter((q) => q.group.startsWith('leg'));
   const legDist = (x: number, y: number, z: number): number => {
     let d = 1;
     for (const q of legPrims) d = Math.min(d, q.f(x, y, z));
@@ -403,11 +570,139 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     return d;
   };
 
-  // Skin weights: each primitive pulls with exp(-distance), merged per bone, the two strongest win.
-  const boneW = new Float32Array(32);
-  const WEIGHT_RANGE = 0.0035;
-  const bodySkin: Skin = (x, y, z) => {
-    boneW.fill(0);
+  // Skin weights. Each part is a chain: a centre line, its bones in order and the joints that hand a vertex from one bone to
+  // the next. The spine hand overs are wide (1.5 bone lengths, wider on a fat rat) so a 30 degree bend of one spine bone
+  // spreads over the whole flank instead of creasing it; legs hand over in a few mm at elbow, knee, wrist and ankle.
+  interface Chain {
+    line: P3[];
+    cum: number[];
+    bones: number[];
+    joints: Joint[];
+    /** Soft projection length (m), see polylineParamSoft. */
+    soft?: number;
+  }
+  const chain = (names: string[], line: P3[], widths: number[], centers?: number[]): Chain => {
+    const cum = polylineLengths(line);
+    // Joint j sits at the head of bone j (j >= 1), found by its position along the line.
+    const joints: Joint[] = [];
+    for (let j = 1; j < names.length; j++) {
+      const h = head(names[j] as string);
+      const c = centers?.[j - 1] ?? polylineParam(line, cum, h[0], h[1], h[2]);
+      joints.push({ c, w: widths[j - 1] as number });
+    }
+    return { line, cum, bones: names.map((n) => bi(n)), joints };
+  };
+  /** A chain entry that means "the torso's own weights here" instead of one bone. */
+  const TORSO_SKIN = -1;
+  const spineH = Math.hypot(...(sub3(tailOf('spine0'), head('spine0')) as [number, number, number]));
+  const spineW = SKIN_TUNING.spineW * spineH * Math.min(SKIN_TUNING.bdCap, Math.max(1, bd));
+  const torsoNames = ['hips', ...skel.spine, ...skel.neck, 'skull'];
+  const torsoLine: P3[] = [[0, head('spine0')[1], TAIL_BASE_Z], ...[...skel.spine, ...skel.neck, 'skull'].map((n) => head(n)), tailOf('skull')];
+  const torsoChain = chain(torsoNames, torsoLine, [...skel.spine.map(() => spineW), 0.008, 0.006, 0.008]);
+  torsoChain.soft = SKIN_TUNING.soft;
+  if (SKIN_TUNING.linear) for (let j = 0; j < skel.spine.length; j++) (torsoChain.joints[j] as Joint).linear = true;
+  // The tail: hips, then the tail bones. Measured straight back from the tail base (the rest tail is straight).
+  const tailNames = ['hips', ...skel.tail];
+  const tailJoint0 = { c: 0.006, w: 0.006 };
+  const tailJoints: Joint[] = [tailJoint0, ...skel.tail.slice(1).map((_, i) => ({ c: (i + 1) * skel.tailSeg, w: 0.9 * skel.tailSeg }))];
+  const tailBonesI = tailNames.map((n) => bi(n));
+  const tailShares: number[] = [];
+  const tailSkinAt = (s: number, inf: Influences, scale = 1): void => {
+    chainShares(s, tailJoints, tailShares);
+    for (let k = 0; k < tailShares.length; k++) inf.add(tailBonesI[k] as number, scale * (tailShares[k] as number));
+  };
+  const legChain = (names: string[]): Chain => {
+    const line: P3[] = [...names.map((n) => head(n)), tailOf(names[names.length - 1] as string)];
+    const c = chain(names, line, names.slice(1).map((n) => (/^(forearm|shin)/.test(n) ? 0.005 : n.startsWith('upperArm') ? SKIN_TUNING.armW : 0.003)));
+    // Front legs: the top of the arm is torso skin (it follows the spine exactly like the chest round it); the hand over to
+    // the upper arm sits 8 mm down from the shoulder joint, at the armpit where the leg comes out of the body.
+    if (names[0]?.startsWith('shoulder')) {
+      (c.joints[0] as Joint).c += SKIN_TUNING.armTop;
+      c.bones[0] = TORSO_SKIN;
+    }
+    return c;
+  };
+  // Hind legs: the top of the haunch muscle is torso skin too (it is fixed to the pelvis); the thigh takes over 5 mm under
+  // the hip joint, so a bend of the lumbar spine never tears the haunch away from the flank.
+  const hindChain = (names: string[]): Chain => {
+    const h0 = head(names[0] as string);
+    const top: P3 = [h0[0], h0[1] + 0.02, h0[2]];
+    const line: P3[] = [top, ...names.map((n) => head(n)), tailOf(names[names.length - 1] as string)];
+    const cum = polylineLengths(line);
+    const joints: Joint[] = [{ c: 0.02 + 0.005, w: SKIN_TUNING.legTop }];
+    for (let j = 1; j < names.length; j++) {
+      const h = head(names[j] as string);
+      joints.push({ c: polylineParam(line, cum, h[0], h[1], h[2]), w: j === 1 ? 0.005 : 0.003 });
+    }
+    return { line, cum, bones: [TORSO_SKIN, ...names.map((n) => bi(n))], joints };
+  };
+  const chains: Partial<Record<Group, Chain>> = {
+    torso: torsoChain,
+    legFL: legChain(skel.frontLeg.L),
+    legFR: legChain(skel.frontLeg.R),
+    legHL: hindChain(skel.hindLeg.L),
+    legHR: hindChain(skel.hindLeg.R),
+  };
+  const shares: number[] = [];
+  const torsoShares: number[] = [];
+  /** 0..1: share of a leg's lower bones handed to its upper leg bone (see bodyInfluences). */
+  let upperOnly = 0;
+  const chainSkinAt = (c: Chain, x: number, y: number, z: number, inf: Influences, scale: number): void => {
+    chainShares(polylineParam(c.line, c.cum, x, y, z, c.soft), c.joints, shares);
+    if (upperOnly > 0) {
+      // The first real leg bone (upper arm or thigh) is index 1; everything after it gives up `upperOnly` of its share.
+      for (let k = 2; k < shares.length; k++) {
+        const give = (shares[k] as number) * upperOnly;
+        shares[k] = (shares[k] as number) - give;
+        shares[1] = (shares[1] as number) + give;
+      }
+    }
+    for (let k = 0; k < shares.length; k++) {
+      const b = c.bones[k] as number;
+      const w = scale * (shares[k] as number);
+      if (b === TORSO_SKIN) {
+        if (!(w > 0)) continue;
+        // Skin that belongs to the torso at that point (the top of a leg, see legChain and hindChain).
+        torsoSkinAt(x, y, z, inf, w);
+      } else inf.add(b, w);
+    }
+  };
+  // Near a leg the torso skin leans toward the bone the leg hangs off (the shoulders' spine bone, the hips), over about
+  // 2.5 cm round the leg: then the leg and the flank round it move together when the spine bends (no tear at the armpit
+  // or the haunch), and the lean fades out slowly enough that it makes no crease of its own.
+  const near = { front: 0, hind: 0 };
+  // Near a leg the spine hand overs narrow (from 1.5 to 1 spine bone length, smoothly over the last 3 cm to the leg), so the
+  // flank there is shared by three spine bones at most and the leg bone keeps a slot of the four influence budget: no
+  // weight is dropped, so there is no step in the skin where the kept four change.
+  const jointsFull = torsoChain.joints.map((j) => ({ ...j }));
+  const leanJoints = jointsFull.map((j) => ({ ...j }));
+  const torsoSkinAt = (x: number, y: number, z: number, out: Influences, w: number): void => {
+    const s0 = polylineParam(torsoChain.line, torsoChain.cum, x, y, z, torsoChain.soft);
+    const lam = Math.min(1, Math.max(near.front, near.hind));
+    let joints: Joint[] = torsoChain.joints;
+    if (lam > 0) {
+      for (let j = 0; j < jointsFull.length; j++) {
+        const full = jointsFull[j] as Joint;
+        const narrow = j < skel.spine.length ? Math.min(full.w, SKIN_TUNING.narrow * spineH) : full.w;
+        (leanJoints[j] as Joint).w = full.w + (narrow - full.w) * lam;
+      }
+      joints = leanJoints;
+    }
+    chainShares(s0, joints, torsoShares);
+    for (let j = 0; j < torsoShares.length; j++) out.add(torsoChain.bones[j] as number, w * (torsoShares[j] as number));
+  };
+  const GROUPS: Group[] = ['torso', 'jaw', 'tailRoot', 'legFL', 'legFR', 'legHL', 'legHR'];
+  const groupW = new Map<Group, number>();
+  const WEIGHT_RANGE = SKIN_TUNING.range;
+  const tree = new BoneTree(skel.bones.map((b) => (b.parent ? bi(b.parent) : -1)));
+  const inf = new Influences(tree);
+  /** Influences of a point on the body surface: each part pulls with exp(-distance to its nearest primitive), split along its chain. */
+  const LEAN_NEAR = SKIN_TUNING.leanNear;
+  const LEAN_FAR = SKIN_TUNING.leanFar;
+  const bodyInfluences = (x: number, y: number, z: number): Influences => {
+    groupW.clear();
+    let dFront = 1;
+    let dHind = 1;
     for (const q of prims) {
       const bb = q.bound;
       const lim = WEIGHT_RANGE * 9 + bb[3];
@@ -416,30 +711,54 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
       const dz = z - bb[2];
       if (dx * dx + dy * dy + dz * dz > lim * lim) continue;
       const d = Math.max(0, q.f(x, y, z));
-      const b = bi(q.bone);
-      boneW[b] = Math.max(boneW[b] as number, Math.exp(-d / WEIGHT_RANGE));
+      const w = Math.exp(-d / WEIGHT_RANGE);
+      groupW.set(q.group, Math.max(groupW.get(q.group) ?? 0, w));
+      if (q.group === 'legFL' || q.group === 'legFR') dFront = Math.min(dFront, d);
+      else if (q.group === 'legHL' || q.group === 'legHR') dHind = Math.min(dHind, d);
     }
-    let b0 = 0;
-    let b1 = 0;
-    let w0 = -1;
-    let w1 = -1;
-    for (let b = 0; b < 32; b++) {
-      const w = boneW[b] as number;
-      if (w > w0) {
-        b1 = b0;
-        w1 = w0;
-        b0 = b;
-        w0 = w;
-      } else if (w > w1) {
-        b1 = b;
-        w1 = w;
+    near.front = SKIN_TUNING.leanMax * smooth(LEAN_FAR, LEAN_NEAR, dFront);
+    near.hind = SKIN_TUNING.leanHind * smooth(LEAN_FAR, LEAN_NEAR, dHind);
+    inf.clear();
+    const gT = groupW.get('torso') ?? 0;
+    for (const g of GROUPS) {
+      const w = groupW.get(g) ?? 0;
+      if (w < 1e-4) continue;
+      const c = chains[g];
+      if (g === 'torso') torsoSkinAt(x, y, z, inf, w);
+      else if (c) {
+        // Torso skin that only brushes a forearm or a shin (a fat belly over the elbow) follows the upper leg instead.
+        upperOnly = 1 - smooth(0.35, 0.6, w / (w + gT));
+        chainSkinAt(c, x, y, z, inf, w);
+        upperOnly = 0;
+      }
+      else if (g === 'jaw') inf.add(bi('jaw'), w);
+      else if (g === 'tailRoot') tailSkinAt(TAIL_BASE_Z - z, inf, w);
+    }
+    if (inf.bones.length === 0) inf.add(bi('hips'), 1);
+    return inf;
+  };
+
+  /** The stretch test bends: every spine bone 30 degrees up, down and to one side, about its own head. */
+  const spineBends = (): Bend[] => {
+    const parentOf = skel.bones.map((b2) => (b2.parent ? bi(b2.parent) : -1));
+    const out: Bend[] = [];
+    for (const name of skel.spine) {
+      const k = bi(name);
+      const moves = new Uint8Array(skel.bones.length);
+      for (let b2 = 0; b2 < skel.bones.length; b2++) {
+        for (let q = b2; q >= 0; q = parentOf[q] as number) {
+          if (q === k) {
+            moves[b2] = 1;
+            break;
+          }
+        }
+      }
+      const pivot = head(name);
+      for (const [axis, angle] of [[[1, 0, 0], Math.PI / 6], [[1, 0, 0], -Math.PI / 6], [[0, 1, 0], Math.PI / 6], [[0, 1, 0], -Math.PI / 6]] as const) {
+        out.push({ pivot, axis, angle, moves });
       }
     }
-    const s = w0 + Math.max(0, w1);
-    return [
-      [b0, w0 / s],
-      [b1, Math.max(0, w1) / s],
-    ];
+    return out;
   };
 
   const furColor: ColorFn = (x, y, z, _nx, ny) => {
@@ -466,13 +785,31 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   const E = new Parts();
 
   // Body mesh (grid cell 1.5 mm; the field only needs sampling near the surface).
-  const cell = 0.0019 * Math.min(1.7, Math.max(1, 1 / p.scale));
-  const m = polygonize(body, { min: [-0.07, 0.0, -0.125], max: [0.07, 0.105, 0.162], cell });
-  F.add(m.positions, m.indices, m.normals, bodySkin, legColor);
+  // A fat build has more surface: a slightly larger cell keeps every rat inside the 60k triangle budget (Gonzo 1.3).
+  const cell = 0.0019 * Math.min(1.7, Math.max(1, 1 / p.scale)) * Math.max(1, Math.pow(bd, 0.3));
+  // Bounds grow with the build so a fat rat's back is not cut flat by the grid (Gonzo's haunch reaches 0.112 m).
+  const top = Math.max(0.105, 0.0505 + L + 0.0415 * bd + 0.006);
+  const wide = Math.max(0.07, 0.033 * bd + 0.02);
+  const m = weldMesh(polygonize(body, { min: [-wide, 0.0, -0.125], max: [wide, top, 0.162], cell }), cell * 0.02);
+  {
+    const nv = m.positions.length / 3;
+    const si = new Uint16Array(nv * 4);
+    const sw = new Float32Array(nv * 4);
+    for (let v = 0; v < nv; v++) bodyInfluences(m.positions[v * 3] as number, m.positions[v * 3 + 1] as number, m.positions[v * 3 + 2] as number).write(si, sw, v, bi('hips'));
+    // Relax the weights over the surface: no hard step is left where two parts of the field meet (no creases in a bend).
+    smoothSkin(m.indices, si, sw, SKIN_TUNING.smoothPasses, 0.5, undefined, m.positions, tree);
+    // Then the few creases left are relaxed directly against the rig's own test: each spine bone bent 30 degrees (flex,
+    // extend, to the side) must stretch no edge to twice its length; aim a little under that.
+    if (SKIN_TUNING.relaxTarget > 0) {
+      const edges = uniqueEdges(m.indices, nv);
+      relaxStretch(m.positions, edges, si, sw, spineBends(), SKIN_TUNING.relaxTarget, SKIN_TUNING.relaxPasses, tree);
+    }
+    F.add(m.positions, m.indices, m.normals, { skinIndex: si, skinWeight: sw }, legColor);
+  }
 
   // ---------------------------------------------------------------------------------------------------------------
   // Nose, teeth, mouth, scar (all hug the surface).
-  const headSkin: Skin = () => [[bi('head'), 1]];
+  const headSkin: Skin = () => [[bi('skull'), 1]];
   const noseC = skinC.clone().lerp(new THREE.Color(0x4a2a30), 0.35);
   {
     const nose = ellipsoidMesh(at(0, 0.0458, 0.1512), [0.0049, 0.0043, 0.0046], 16, 12);
@@ -601,61 +938,47 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   // ---------------------------------------------------------------------------------------------------------------
   // Paws and toes: small smooth ellipsoids at the end of every leg.
   for (const side of [1, -1] as const) {
-    const f = side === 1 ? 'fl' : 'fr';
-    const h = side === 1 ? 'hl' : 'hr';
-    const lowF = `${f}Low`;
-    const lowH = `${h}Low`;
-    const fk = rest[lowF] as V3;
-    const hk = rest[lowH] as V3;
-    const paw = (bone: string, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, toeZ: number): void => {
+    const sd = side === 1 ? 'L' : 'R';
+    const fk = head(`forearm${sd}`);
+    const hk = head(`shin${sd}`);
+    const paw = (c: Chain, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, toeZ: number): void => {
+      // Skinned along the leg chain like the leg itself: the hand on the paw bone, the hind foot on foot and toes.
+      const skin: Skin = (x, y, z) => {
+        const i2 = new Influences();
+        chainSkinAt(c, x, y, z, i2, 1);
+        return i2.bones.map((b2, k) => [b2, i2.weights[k] as number] as [number, number]);
+      };
       const pm = ellipsoidMesh([cx, cy, cz], [rx, ry, rz], 16, 12);
-      F.add(pm.position, pm.index, null, () => [[bi(bone), 1]], () => skinC);
+      F.add(pm.position, pm.index, null, skin, () => skinC);
       for (let t = -1; t <= 1; t++) {
         const tm = ellipsoidMesh([cx + t * (rx * 0.72), cy - ry * 0.15, cz + toeZ], [0.0019, 0.0017, 0.0042], 12, 8);
-        F.add(tm.position, tm.index, null, () => [[bi(bone), 1]], () => padC);
+        F.add(tm.position, tm.index, null, skin, () => padC);
       }
     };
-    paw(lowF, fk[0], fk[1] - 0.022 - 0.001, fk[2] + 0.0035, 0.0058, 0.0029, 0.0066, 0.0066);
-    paw(lowH, hk[0], hk[1] - 0.022 - 0.001, hk[2] + 0.0095, 0.0058, 0.0029, 0.0145, 0.0148);
+    paw(chains[side === 1 ? 'legFL' : 'legFR'] as Chain, fk[0], fk[1] - 0.022 - 0.001, fk[2] + 0.0035, 0.0058, 0.0029, 0.0066, 0.0066);
+    paw(chains[side === 1 ? 'legHL' : 'legHR'] as Chain, hk[0], hk[1] - 0.022 - 0.001, hk[2] + 0.0095, 0.0058, 0.0029, 0.0145, 0.0148);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Tail: a tapered tube skinned across the tail bones; a faint ring pattern like the scales of a real tail.
+  // Tail (P2-046, P2-051): ONE smooth tapered tube, thick at the root, very thin at the tip, one body length at tailLength 1.
+  // No swellings: the ring pattern is drawn by the fur shader from the `tail` attribute, so the outline stays smooth.
   {
-    const sides = 16;
-    const ringsPerSeg = 16;
-    const rings = bones.tailSegs * ringsPerSeg + 1;
-    const total = bones.tailLen * p.tailLength;
-    const segLen = (bones.tailLen / bones.tailSegs) * p.tailLength;
-    const path: V3[] = [];
-    const radii: number[] = [];
-    for (let r = 0; r < rings; r++) {
-      const u = r / (rings - 1);
-      path.push([bones.tailBase[0], bones.tailBase[1], bones.tailBase[2] - u * total]);
-      // Thick at the root, long taper, and a faint ring swelling every few mm so the outline reads as scales.
-      const bump = 1 + 0.05 * Math.cos(((u * total) / 0.0075) * Math.PI * 2);
-      radii.push((0.0098 * Math.pow(1 - u, 0.85) + 0.0024 * u) * bump);
-    }
-    const tube = tubeMesh(path, radii, sides);
+    const base = skel.tailBase;
+    const len = skel.tailLength;
+    const tube = tailTubeMesh(base, len, tailRadius, skel.tail.length * 10, 16);
+    const pink = new THREE.Color(0xd99a98);
+    const tubeInf = new Influences();
     const skin: Skin = (_x, _y, z) => {
-      const u = (bones.tailBase[2] - z) / segLen;
-      const fq = Math.min(bones.tailSegs - 1, Math.max(0, u - 0.5));
-      const a = Math.floor(fq);
-      const t = fq - a;
-      const b = Math.min(bones.tailSegs - 1, a + 1);
-      return [
-        [bi(`tail${a}`), 1 - t],
-        [bi(`tail${b}`), t],
-      ];
+      tubeInf.clear();
+      tailSkinAt(base[2] - z, tubeInf);
+      return tubeInf.bones.map((b2, k) => [b2, tubeInf.weights[k] as number] as [number, number]);
     };
-    F.add(tube.position, tube.index, null, skin, (x, y, z) => {
-      void x;
-      void y;
-      const ring = 0.5 + 0.5 * Math.cos(((bones.tailBase[2] - z) / 0.0075) * Math.PI * 2);
-      tmp.copy(tailC).multiplyScalar(0.7 + 0.3 * ring * ring + (noise(x * 400, y * 400, z * 300) - 0.5) * 0.08);
-      // A little lighter and fleshier at the root.
-      return tmp.lerp(furC, 0.35 * smooth(bones.tailBase[2] - 0.03, bones.tailBase[2], z));
-    });
+    F.add(tube.position, tube.index, tube.normal, skin, (x, y, z, _nx, ny) => {
+      // Pinkish skin, a little darker along the top, lighter and furrier at the root; a faint mottle.
+      tmp.copy(tailC).lerp(pink, 0.18);
+      tmp.multiplyScalar(0.93 + 0.07 * -ny + (noise(x * 400, y * 400, z * 300) - 0.5) * 0.06);
+      return tmp.lerp(furC, 0.4 * smooth(base[2] - 0.022, base[2] + 0.004, z));
+    }, tube.s);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -664,7 +987,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     const cloudy = p.cloudyEye === (side === 1 ? 'left' : 'right');
     const eye = ellipsoidMesh(at(side * 0.0153, 0.0595, 0.1005), [0.0058, 0.0062, 0.0058], 20, 14);
     const col = new THREE.Color(cloudy ? 0x9db0b8 : p.eye);
-    E.add(eye.position, eye.index, null, () => [[bi('head'), 1]], () => col);
+    E.add(eye.position, eye.index, null, () => [[bi('skull'), 1]], () => col);
   }
 
   return { fur: F.arrays(), eyes: E.arrays() };
@@ -683,6 +1006,11 @@ export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
   return s;
 }
 
+/** Drops the cached shapes (tests that change SKIN_TUNING). */
+export function clearRatShapeCache(): void {
+  cache.clear();
+}
+
 export function cloneArrays(a: ShapeArrays): ShapeArrays {
   return {
     position: a.position.slice(),
@@ -690,6 +1018,7 @@ export function cloneArrays(a: ShapeArrays): ShapeArrays {
     color: a.color.slice(),
     skinIndex: a.skinIndex.slice(),
     skinWeight: a.skinWeight.slice(),
+    tail: a.tail.slice(),
     index: a.index.slice(),
   };
 }

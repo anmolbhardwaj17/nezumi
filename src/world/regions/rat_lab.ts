@@ -9,7 +9,7 @@ import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
  * A lineup mode shows the clan and the Dobu-kai side by side. Driven by `debug.region(cmd, args)`.
  */
 
-export type LabView = 'front' | 'side' | 'three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face';
+export type LabView = 'front' | 'side' | 'three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'tail';
 
 const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number] }> = {
   front: { offset: [0, 0.075, 0.5], look: [0, 0.05, 0] },
@@ -20,6 +20,8 @@ const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, 
   top_wide: { offset: [0.0, 0.85, -0.12], look: [0, 0.03, -0.12] },
   head: { offset: [0.14, 0.085, 0.22], look: [0, 0.058, 0.07] },
   face: { offset: [0.0, 0.075, 0.3], look: [0, 0.052, 0.08] },
+  /** Tail close-up from the side and above: the whole tube from the rump to the tip (P2-051). */
+  tail: { offset: [0.27, 0.13, -0.1], look: [0, 0.012, -0.175] },
 };
 
 const LINEUP: Array<{ variant: RatVariantId; cosmetics: Array<[SocketName, CosmeticId]> }> = [
@@ -314,6 +316,16 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         lightMul.fill = typeof a.fill === 'number' ? a.fill : lightMul.fill;
         lightMul.rim = typeof a.rim === 'number' ? a.rim : lightMul.rim;
         return { ...lightMul, hemi: hemi.intensity };
+      }
+      case 'anatomy': {
+        // The rig of a variant (default: the hero's): bones, parents, lengths, triangle and draw call budget, the tail tube.
+        const want = typeof a.variant === 'string' && isRatVariantId(a.variant) ? a.variant : null;
+        const hero = rats[0]?.model;
+        if (hero && (!want || hero.params.id === want)) return hero.anatomy();
+        const m = new RatModel(want ?? 'haru');
+        const out = m.anatomy();
+        m.dispose();
+        return out;
       }
       case 'info': {
         const r = rats[0];

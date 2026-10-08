@@ -64,7 +64,7 @@ export const RAT_VARIANTS = {
   /** Gonzo, the Dobu-kai boss: huge, wet matted brown, gold tooth. */
   gonzo: { ...BASE, id: 'gonzo', fur: 0x54402f, belly: 0x6a5441, skin: 0xa8766f, tail: 0x8f6c63, build: 1.3, earSize: 1.05, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, seed: 41 },
   /** Kobu: chubby pup, oversized ears. */
-  kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.55, scale: 0.62, tailLength: 0.85, seed: 53 },
+  kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.55, scale: 0.62, tailLength: 0.92, seed: 53 },
   /** Dobu-kai grunt: brown, bigger than Haru, scarred. */
   dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 1.12, earSize: 0.9, earDamage: 0.35, earDamageSide: 'left', scar: true, scale: 1.18, seed: 67 },
 } as const satisfies Record<string, RatParams>;

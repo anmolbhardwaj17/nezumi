@@ -247,3 +247,22 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-08 18:22 [P2-049] start (attempt 1): Movement test course, metrics probe and frame sequence shots
 - 2026-10-08 19:02 [P7-006] added: Dashboard: warn when an upload matches another card
 - 2026-10-08 19:02 mentor message mmuzklx0t handled: Three uploads had landed on the neighbouring cards. I moved them to the right ones. Only tex_concrete_oily needs a new image; it is a redo card in B15 with a new prompt.
+- 2026-10-08 19:31 [P2-049] done: Debug region move_course with every TECH station, read-only moveMetrics probe, sequence shot step, move_targets.json (85 rows, all enforced false), move_feel scenario. Baseline: sneak 0.40, walk 0.90, sprint 1.80 m/s; tap and held jump both 0.169 m; long jump 0.66 m; no coyote or buffer. Builder read 12 sequence frames and 10 station shots. Orchestrator self-check: typecheck, 814 tests, quick OK after fixing a rat test timeout flake.
+- 2026-10-08 19:31 [P2-070] added: Flake: stealth_lab_alert misses the stomp wind-up under the parallel pool
+- 2026-10-08 19:31 [P2-070] start (attempt 1): Flake: stealth_lab_alert misses the stomp wind-up under the parallel pool
+- 2026-10-08 19:31 [P2-051] start (attempt 1): Rat bone rig: skeleton generated in code, smooth mesh skinned to it, tapered tail tube
+- 2026-10-08 19:59 mentor message mmuzmukpi handled: The builder is on the rat bone rig (P2-051), after fixing a flaky guard check (P2-070).
+- 2026-10-08 20:47 added 2 tasks: P2-071, P2-072
+- 2026-10-08 20:47 [P2-071] deps now: P2-051
+- 2026-10-08 20:47 [P2-052] deps now: P2-051, P2-071, P2-072
+- 2026-10-08 20:47 mentor message mmuzojw1s handled: Fixing at the root, priority 1, right after the rat rig: camera keeps 1.5 body lengths and fades walls, tunnel framing, FOV 62, no one-axis scaling of the rat (squeeze becomes a pose), and the den floor scale, bumps and colour. Rubric items 13 to 16 added. Note: I did not receive the screenshot itself, only the text.
+- 2026-10-08 20:48 mentor message mmuzom06d handled: Got the screenshot, thanks. It shows all three causes: camera nearly on the rat with a wide lens, the rat squashed on one axis, and the floor blotches with strong bumps. I added it to P2-071 and P2-072 as the before shot, plus the shiny rainbow drawer knobs.
+- 2026-10-08 20:49 added 2 tasks: P2-073, P2-074
+- 2026-10-08 20:49 mentor message mmuzomnxq handled: Planned at priority 2 on the new skeleton, after the anatomy shape pass: P2-073 face rig with the ten presets, blinks and glances and per-rat looks; P2-074 driving them from dialogue, stealth and events, plus the dialogue camera.
+- 2026-10-08 20:50 added 2 tasks: P2-075, P7-007
+- 2026-10-08 20:51 mentor message mmuzoo21p handled: Done: P2-075 device-aware prompts with code-drawn Xbox, PlayStation and keyboard glyphs plus rumble (priority 3); the input rule is in GAME.md and TECH.md for every action from now on; P7-007 touch controls for tablets.
+- 2026-10-08 20:54 mentor message mmuzot2ng handled: Agreed. Phones and tablets play in landscape only, with a 'turn your device sideways' screen in portrait. Fullscreen comes to every device (setting, button, F key; home screen web app for iPhone). Desktop fullscreen is in P2-075, mobile landscape in P7-007.
+- 2026-10-08 20:56 mentor message mmuzowbxa handled: Yes, possible and a good idea if kept short (10 to 20 s), playable and skippable on repeat trips. Not coded; waiting for his go.
+- 2026-10-08 20:58 added 1 tasks: P2-076
+- 2026-10-08 20:58 [P2-067] deps now: P2-015, P2-059, P2-065, P2-076
+- 2026-10-08 20:58 mentor message mmuzoy188 handled: Added as P2-076 at priority 1: a reusable connector kit and the den to kitchen pipe first, 10 to 20 s, loads the kitchen while you climb, shorter on repeat. Every future link between areas will use it.
