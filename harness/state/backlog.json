@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T15:28:15.172Z",
+  "updated": "2026-10-08T16:05:39.044Z",
   "phases": [
     {
       "id": "P0",
@@ -2508,11 +2508,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-08T14:01:45.552Z"
+      "started": "2026-10-08T14:01:45.552Z",
+      "done": "2026-10-08T15:29:51.120Z",
+      "summary": "Anatomy skeleton generated from RatParams (40 to 41 bones, 5 or 6 spine, 12 tail), SDF mesh skinned with 4 weights, stretch-relax; tail is one smooth tapered tube with shader rings (tip 0.117 of base) on a 13 point verlet chain; adapter keeps gait, pups, cosmetics, art bench working. Verifier: every variant tail Read, tail sequences, before/after pairs, 31k to 57k tris and 3 calls per rat, perf p95 unchanged vs old build, M01 and M02 OK, 823 tests.",
+      "commit": "d91b3f5"
     },
     {
       "id": "P2-052",
@@ -2560,7 +2563,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P2-051 verifier: the sleeping pup in m01_pups_asleep_close.png lost its small curled pink tail (the pose adapter hides it). Give the curled and sleeping poses a tail rest pose on the new bones."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -2991,11 +2996,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T14:01:39.048Z",
-      "started": "2026-10-08T14:01:45.516Z"
+      "started": "2026-10-08T14:01:45.516Z",
+      "done": "2026-10-08T15:29:51.061Z",
+      "summary": "New ai:attack bus event; stealth_lab_alert, dark_stomp and m02_caught assert wind-up and contact from events; HUD shots hold the sim with simHold. Guard timing unchanged (0.58 to 0.7 s). Verifier: 9 pooled runs plus builder 10 of 10 all OK, quick OK.",
+      "commit": "d91b3f5"
     },
     {
       "id": "P2-071",
@@ -3016,12 +3024,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol's screenshot: harness/reports/anmol_tight_space_drawers.png (M01 objective 'walk to the chopstick ladder', den, under the drawers). Seen: camera almost on the rat with a wide lens, so the tail base fills the lower right and the body reads as a flat blob; the rat is squashed vertically (the one-axis scale). Reproduce this exact spot and use it as the before shot."
       ],
-      "created": "2026-10-08T15:17:49.370Z"
+      "created": "2026-10-08T15:17:49.370Z",
+      "started": "2026-10-08T15:32:17.674Z"
     },
     {
       "id": "P2-072",
@@ -3040,12 +3049,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol's screenshot: harness/reports/anmol_tight_space_drawers.png. The den floor: purple and teal blotches about 3 to 5 cm across with very strong bumps, wet looking. Also the drawer knobs are glossy chrome spheres with a rainbow rim (env reflection too strong for a matte den); make them matte brass or wood per STYLE_BIBLE."
       ],
-      "created": "2026-10-08T15:17:49.371Z"
+      "created": "2026-10-08T15:17:49.371Z",
+      "started": "2026-10-08T15:32:17.717Z"
     },
     {
       "id": "P2-073",
@@ -3166,6 +3176,49 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T15:28:15.099Z"
+    },
+    {
+      "id": "P7-008",
+      "phase": "P7",
+      "title": "Prebuild or lazy-build rat looks to cut the first region load",
+      "desc": "From the P2-051 verifier: the first den load went from about 1.25 s to 1.9 s because each rat look now takes about 0.4 s to build (cached after). Prebuild looks in a worker during the title screen, or build the player look first and the rest lazily, so the first load is back near 1.25 s.",
+      "accept": [
+        "Cold den load measured before and after (numbers in the report), at or under 1.3 s; no visual change (rat_lineup Read); tests and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T15:29:51.179Z"
+    },
+    {
+      "id": "P2-077",
+      "phase": "P2",
+      "title": "Rat idle behaviours: the six idles on the new skeleton",
+      "desc": "Anmol, 2026-10-08 (decisions.md 'Rat idle behaviours'). When the player gives no input the rat plays exactly these six, as pose keyframe clips (P2-053) blended with the face rig (P2-073): (1) look around and sniff after about 2 s idle, always active: head and neck turn, nose and whiskers twitch, ears swivel toward nearby sounds; (2) face grooming with the front paws after about 8 to 15 s; (3) rear up on the hind legs and look around after about 8 to 15 s (reuse the P2-056 rear up pose, without its stealth effect); (4) shake off water, only when wet from rain or a puddle (needs a wet flag on the rat, set by rain exposure and puddles, drying over time); (5) fiddle with equipped cosmetics, only when that cosmetic is worn: push up sunglasses, straighten the chain, flick the toothpick; (6) tense idle when a guard or cat is within its hearing range or the rat is hidden: crouch low, ears flat, eyes tracking the nearest threat; relaxed idles never play in this state. Rules: any input cancels an idle instantly (same frame); idles never emit noise events guards can hear; never the same idle twice in a row; each idle has a tiny sound, registered with assets.mjs (sfx, priority 3, batch for sfx), procedural placeholder until delivered. NPC rats (den, clan) use the same idle set through the same scheduler.",
+      "accept": [
+        "Frame-sequence screenshots (6 frames, side and three quarter) of each of the six idles, Read them: poses clear, no interpenetration, feet planted",
+        "Unit tests: idle scheduler timings (2 s, 8 to 15 s), no repeat twice in a row over a long run, tense state blocks relaxed idles, wet and cosmetic conditions, input cancels in the same step",
+        "No ai-audible noise event is emitted by any idle (test over a long idle run near a guard in stealth_lab)",
+        "An NPC rat in the den plays idles (frame sequence, Read it)",
+        "Six sfx requests registered (assets.mjs list shows them)",
+        "verify --mission M01 and M02 pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P2-053",
+        "P2-056",
+        "P2-073"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T16:05:39.044Z"
     }
   ]
 }
