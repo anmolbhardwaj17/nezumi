@@ -931,6 +931,8 @@ export class RegionRuntime {
       dir: [dir.x, dir.y, dir.z],
       yaw: p.rig.yaw,
       pitch: p.rig.pitch,
+      /** Raw look input the rig has applied so far (sum over fixed steps, before sensitivity and invert). */
+      lookIn: { x: p.rig.lookIn.x, y: p.rig.lookIn.y },
       length: len,
       ratOpacity: p.model.fadeValue,
       /** What the renderer really has: every material of the rat (fur, eyes), so a shot can be checked against the number. */

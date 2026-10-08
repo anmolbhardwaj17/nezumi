@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { makeWettable } from '../../render/materials';
-import type { RatPose } from './gait';
+import { applyCrawl, solveGait, type RatPose } from './gait';
 import { type RatParams, resolveRatParams, type RatVariantId } from './params';
-import { cloneArrays, ratShapeFor, type ShapeArrays } from './ratShape';
-import { boneKind, boneLength, buildRatSkeleton, RAT_BODY_LENGTH, RAT_LIFT, TAIL_BONES, tailRadius, type BoneKind, type RatSkeletonDef } from './skeleton';
+import { cloneArrays, ratShapeFor, TORSO_SOCKETS, type RatLandmarks, type ShapeArrays } from './ratShape';
+import { boneKind, boneLength, buildRatSkeleton, EAR, RAT_BODY_LENGTH, RAT_LIFT, TAIL_BONES, tailRadius, type BoneKind, type RatSkeletonDef } from './skeleton';
 import { VerletChain, type TailStepOpts } from './tail';
 
 /**
@@ -29,6 +29,16 @@ type V = [number, number, number];
 
 const L = RAT_LIFT;
 const TAIL_SEGS = TAIL_BONES;
+const WHISKER_SEGS = 3;
+/**
+ * The rest rig has straight legs; the standing pose bends them (LEG_REST), which lifts the paws about 3.3 mm off the
+ * floor. The body sits this much lower so the hand and the long hind foot stand on the ground (P2-052; P2-054 foot IK).
+ */
+export const STANCE_DROP = 0.0033;
+const smoothstepN = (e0: number, e1: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
 
 /**
  * Pose adapter (P2-051): the gait still writes the flat `RatPose` of the 21 bone rig (hips, chest, head, legs); these
@@ -54,7 +64,51 @@ export interface RatAnatomy {
   vertices: number;
   drawCalls: number;
   maxInfluences: number;
-  tail: { bones: number; verletPoints: number; length: number; lengthBL: number; baseRadius: number; tipRadius: number; tipRatio: number };
+  /** `length` is the whole tube from its base inside the rump; `visible` (and `lengthBL`) from the rump edge to the tip. */
+  tail: { bones: number; verletPoints: number; length: number; visible: number; lengthBL: number; baseRadius: number; tipRadius: number; tipRatio: number };
+  /** Body shape measurements (P2-052, GAME.md "Rat anatomy" shape rows), world meters at this rat's scale. */
+  shape: RatShapeMetrics;
+}
+
+/** Shape measurements of a rat (meters, world scale, feet on the floor at y 0). */
+export interface RatShapeMetrics {
+  /** Highest point of the back between the tail root and the neck, standing (idle). */
+  backHeight: number;
+  /** Lowest point of the belly midline between the front and hind legs: standing, and the highest and lowest over a walk cycle. */
+  belly: { idle: number; walkMax: number; walkMin: number };
+  /** Widest point across the haunches and across the shoulders (front legs included), standing. */
+  hipWidth: number;
+  shoulderWidth: number;
+  hipToShoulder: number;
+  /** Ear height (rest), each ear; `whole` is the undamaged ear (the taller one). */
+  ear: { L: number; R: number; whole: number; width: number };
+  eyeRadius: number;
+  whiskers: { perSide: number; minLength: number; maxLength: number };
+  /** Front paw (palm to finger tips) and hind foot (heel to toe tips) lengths, rest; fingers, thumb, toes. */
+  frontPawLength: number;
+  hindFootLength: number;
+  footToPaw: number;
+  fingers: number;
+  thumb: boolean;
+  toes: number;
+  /** Standing: how far the hind sole tilts from the floor (degrees, toes up positive) and the lowest point of each paw. */
+  hindFootTilt: number;
+  hindFootGap: number;
+  frontPawGap: number;
+  /** Highest point of the rat (ears included, tail not) standing and in the full squeeze crawl. */
+  height: number;
+  crawlHeight: number;
+  /** Snout length from the front of the eye to the nose tip. */
+  snoutLength: number;
+}
+
+interface WhiskerDef {
+  root: V;
+  /** Horizontal angle out from straight ahead, elevation, length. */
+  spread: number;
+  rise: number;
+  length: number;
+  side: 1 | -1;
 }
 
 export class RatModel {
@@ -64,7 +118,7 @@ export class RatModel {
   readonly rig = new THREE.Group();
   readonly params: RatParams;
   readonly mesh: THREE.SkinnedMesh;
-  readonly whiskers: THREE.LineSegments;
+  whiskers!: THREE.LineSegments;
   readonly bones: Record<BoneName, THREE.Bone> = {};
   readonly sockets = {} as Record<SocketName, THREE.Object3D>;
   readonly tail: VerletChain;
@@ -82,6 +136,11 @@ export class RatModel {
   /** Chest pitch and yaw share of each spine bone. */
   private readonly chest: number[];
   private readonly cosmetics = new Map<SocketName, Cosmetic>();
+  /** Rest landmarks measured on this rat's field (eyes, brow, mouth, whisker pad). */
+  readonly landmarks: RatLandmarks;
+  private readonly ranges: Record<string, [number, number]>;
+  private readonly whiskerDefs: WhiskerDef[] = [];
+  private whiskerWritten = Number.NaN;
   private readonly disposables: Array<{ dispose(): void }> = [];
   /** World collision for the tail (walls, ceilings); the player sets it once it has a physics world. */
   tailCollide: TailStepOpts['collide'] | null = null;
@@ -135,7 +194,9 @@ export class RatModel {
     this.rig.add(this.bone('hips'));
     this.rig.updateMatrixWorld(true);
 
-    const { fur, eyes } = this.buildGeometry(params);
+    const { fur, eyes, landmarks } = this.buildGeometry(params);
+    this.landmarks = landmarks;
+    this.ranges = fur.ranges;
     const skeleton = new THREE.Skeleton(this.boneOrder.map((n) => this.bone(n)));
     const furMat = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }), { wetRoughness: 0.45, darken: 0.72, envBoost: 1.4 });
     // Fake floor bounce: faces that point down (chin, throat, belly) get a share of their own colour back, because the
@@ -194,8 +255,7 @@ export class RatModel {
     this.rig.add(this.mesh);
     this.mesh.bind(skeleton);
 
-    this.whiskers = this.buildWhiskers();
-    this.bone('skull').add(this.whiskers);
+    this.bone('skull').add(this.buildWhiskers());
 
     this.buildSockets();
 
@@ -211,7 +271,7 @@ export class RatModel {
   // ---------------------------------------------------------------------------------------------------------------
   // Geometry
 
-  private buildGeometry(p: RatParams): { fur: ShapeArrays; eyes: ShapeArrays } {
+  private buildGeometry(p: RatParams): { fur: ShapeArrays; eyes: ShapeArrays; landmarks: RatLandmarks } {
     const order = this.boneOrder;
     const shape = ratShapeFor(p, {
       skel: this.skeletonDef,
@@ -221,7 +281,7 @@ export class RatModel {
         return i;
       },
     });
-    return { fur: cloneArrays(shape.fur), eyes: cloneArrays(shape.eyes) };
+    return { fur: cloneArrays(shape.fur), eyes: cloneArrays(shape.eyes), landmarks: shape.landmarks };
   }
 
   /** One indexed geometry: fur triangles first (material 0), eye triangles after (material 1). */
@@ -250,37 +310,72 @@ export class RatModel {
     return g;
   }
 
+  /**
+   * Whiskers (P2-052): nine per side in three rows from the whisker pad on the side of the snout, 3.6 to 4.7 cm, each a
+   * gentle three segment curve that sweeps back and droops. One line mesh (one draw call); the whisk is written into the
+   * vertices (`writeWhiskers`), so the roots stay on the snout while the whiskers fan forward.
+   */
   private buildWhiskers(): THREE.LineSegments {
-    const verts: number[] = [];
+    const pad = this.landmarks.whiskerPad;
     for (const side of [1, -1] as const) {
-      for (let i = 0; i < 4; i++) {
-        const row = i - 1.5;
-        const x0 = side * 0.0085;
-        const y0 = 0.0442 + L + row * 0.0028;
-        const z0 = 0.1355;
-        const spread = 0.35 + row * 0.16;
-        const droop = row * 0.14;
-        const len = 0.043 - Math.abs(row) * 0.004;
-        const mx = x0 + side * Math.sin(spread) * len * 0.55;
-        const my = y0 + Math.sin(droop) * len * 0.4 + 0.002;
-        const mz = z0 + Math.cos(spread) * len * 0.55;
-        const ex = x0 + side * Math.sin(spread + 0.1) * len;
-        const ey = y0 + Math.sin(droop) * len * 0.9 - 0.004;
-        const ez = z0 + Math.cos(spread + 0.1) * len;
-        verts.push(x0, y0, z0, mx, my, mz, mx, my, mz, ex, ey, ez);
+      for (let row = -1; row <= 1; row++) {
+        for (let col = 0; col < 3; col++) {
+          const k = (row + 1) * 3 + col;
+          this.whiskerDefs.push({
+            root: [side * (pad[0] - col * 0.0004 + 0.0002), pad[1] + row * 0.0024 - col * 0.0003, pad[2] - col * 0.0023 + Math.abs(row) * 0.0006],
+            spread: 0.42 + col * 0.24 + row * 0.06,
+            rise: 0.1 * row - 0.04 - col * 0.03,
+            length: 0.046 - Math.abs(row) * 0.0035 - col * 0.0022 - ((k * 7) % 3) * 0.0008,
+            side,
+          });
+        }
       }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-    // Local to the skull bone, so subtract the bone's rest position.
-    const h = this.rest['skull'] as V;
-    g.translate(-h[0], -h[1], -h[2]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(this.whiskerDefs.length * WHISKER_SEGS * 2 * 3), 3));
     const m = new THREE.LineBasicMaterial({ color: 0xe6dfd0, transparent: true, opacity: 0.85 });
     this.disposables.push(g, m);
     const l = new THREE.LineSegments(g, m);
     l.name = 'rat:whiskers';
     l.frustumCulled = false;
+    this.whiskers = l;
+    this.writeWhiskers(0);
     return l;
+  }
+
+  /** Writes the whisker lines for a whisk amount (0 rest, 1 fanned forward), local to the skull bone. */
+  private writeWhiskers(w: number): void {
+    if (Math.abs(w - this.whiskerWritten) < 0.004) return;
+    this.whiskerWritten = w;
+    const attr = this.whiskers.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const h = this.rest['skull'] as V;
+    let o = 0;
+    for (const d of this.whiskerDefs) {
+      let x = d.root[0];
+      let y = d.root[1];
+      let z = d.root[2];
+      const seg = d.length / WHISKER_SEGS;
+      for (let i = 0; i < WHISKER_SEGS; i++) {
+        // Each segment turns a little further back and down: a soft curve, not a straight stick.
+        const a = d.spread + i * 0.13 - w * 0.32;
+        const e = d.rise - i * 0.09 + w * 0.04;
+        const nx = x + d.side * Math.sin(a) * Math.cos(e) * seg;
+        const ny = y + Math.sin(e) * seg;
+        const nz = z + Math.cos(a) * Math.cos(e) * seg;
+        attr.setXYZ(o++, x - h[0], y - h[1], z - h[2]);
+        attr.setXYZ(o++, nx - h[0], ny - h[1], nz - h[2]);
+        x = nx;
+        y = ny;
+        z = nz;
+      }
+    }
+    attr.needsUpdate = true;
+  }
+
+  /** Whiskers per side and their lengths along the curve (model space, before scale). */
+  private whiskerStats(): { perSide: number; min: number; max: number } {
+    const lens = this.whiskerDefs.map((d) => d.length);
+    return { perSide: this.whiskerDefs.filter((d) => d.side === 1).length, min: Math.min(...lens), max: Math.max(...lens) };
   }
 
   private buildSockets(): void {
@@ -293,18 +388,20 @@ export class RatModel {
       this.sockets[name] = n;
     };
     const lastSpine = this.skeletonDef.spine[this.skeletonDef.spine.length - 1] as string;
-    // Same rest positions as the 21 bone rig, so every cosmetic fits as before.
-    at('eyes', 'skull', [0, 0.0595 + L, 0.1005]);
-    at('neck', lastSpine, [0, 0.05 + L, 0.055]);
-    at('mouth', 'skull', [0, 0.0375 + L, 0.139]);
-    at('head', 'skull', [0, 0.0725 + L, 0.082]);
-    at('body', 'hips', [0, 0.05 + L, -0.005]);
+    // P2-052: eyes, brow and mouth come from this rat's own field (the head shape differs per variant); body and neck sit on
+    // the torso axis, so a cosmetic scaled by build or neck grows about the same centre as the fur under it.
+    const lm = this.landmarks;
+    at('eyes', 'skull', [0, lm.eye[1], lm.eye[2]]);
+    at('neck', lastSpine, [TORSO_SOCKETS.neck[0], TORSO_SOCKETS.neck[1] + L, TORSO_SOCKETS.neck[2]]);
+    at('mouth', 'skull', [...lm.mouth] as V);
+    at('head', 'skull', [...lm.headTop] as V);
+    at('body', 'hips', [TORSO_SOCKETS.body[0], TORSO_SOCKETS.body[1] + L, TORSO_SOCKETS.body[2]]);
     const tb = this.skeletonDef.tailBase;
     const ts = TAIL_SOCKET_AT * this.params.tailLength;
     const ti = Math.min(TAIL_SEGS - 1, Math.floor(ts / this.skeletonDef.tailSeg));
     at('tail', this.skeletonDef.tail[ti] as string, [tb[0], tb[1], tb[2] - ts]);
-    at('earL', 'earL', [0.0215, 0.0605 + L, 0.0675]);
-    at('earR', 'earR', [-0.0215, 0.0605 + L, 0.0675]);
+    at('earL', 'earL', [EAR.x + 0.0007, EAR.y + L, EAR.z]);
+    at('earR', 'earR', [-EAR.x - 0.0007, EAR.y + L, EAR.z]);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -321,7 +418,7 @@ export class RatModel {
   applyPose(p: RatPose): void {
     const hips = this.bone('hips');
     const hr = this.restLocal['hips'] as THREE.Vector3;
-    hips.position.set(hr.x, hr.y + p.bob, hr.z);
+    hips.position.set(hr.x, hr.y + p.bob - STANCE_DROP, hr.z);
     hips.quaternion.setFromEuler(this.tmpE.set(p.hipsPitch, p.hipsYaw, p.hipsRoll, 'YXZ'));
     for (let i = 0; i < this.spineBones.length; i++) {
       const k = this.chest[i] ?? 0;
@@ -333,7 +430,7 @@ export class RatModel {
     }
     this.bone('earL').rotation.set(-p.earBack * 0.7, 0, p.earBack * 0.5);
     this.bone('earR').rotation.set(-p.earBack * 0.7, 0, -p.earBack * 0.5);
-    this.whiskers.scale.set(1 + p.whisker * 0.35, 1, 1 - p.whisker * 0.12);
+    this.writeWhiskers(Math.min(1, Math.max(0, p.whisker)));
     // The old front legs hung off the chest and turned with all of it; the shoulders now sit on an earlier spine bone, so
     // the arms get the chest share of the bones after it on top (same world angle as before).
     const ca = this.armChestShare;
@@ -345,6 +442,11 @@ export class RatModel {
     this.bone('shinL').rotation.set(p.hlLow, 0, 0);
     this.bone('thighR').rotation.set(p.hrUp, 0, -p.splay);
     this.bone('shinR').rotation.set(p.hrLow, 0, 0);
+    // P2-052: the long hind foot lies flat on the ground (heel down) whatever the thigh and shin do; on a wall (the body
+    // pitched up steeply) it lies flat against the wall instead. Foot IK (P2-054) replaces this.
+    const onFloor = 1 - smoothstepN(0.6, 1.0, Math.abs(p.hipsPitch));
+    this.bone('footL').rotation.set(-(p.hlUp + p.hlLow + p.hipsPitch * onFloor), 0, 0);
+    this.bone('footR').rotation.set(-(p.hrUp + p.hrLow + p.hipsPitch * onFloor), 0, 0);
     this.tailLift = p.tailLift;
     this.tailYaw = p.tailYaw;
   }
@@ -460,7 +562,8 @@ export class RatModel {
     }
     if (cosmetic) {
       // Cosmetics are cut for the default build; chunkier or leaner rats scale them across the body.
-      if (slot === 'body' || slot === 'neck') cosmetic.object.scale.set(this.params.build, this.params.build, 1);
+      if (slot === 'body') cosmetic.object.scale.set(this.params.build, this.params.build, 1);
+      if (slot === 'neck') cosmetic.object.scale.set(this.params.build * this.params.neck, this.params.build * this.params.neck, 1);
       // The bandage ring sits snug on the tapered tail tube (a hair wider than the tail where it is put).
       if (slot === 'tail') cosmetic.object.scale.set(1.06, 1.06, 1);
       this.sockets[slot].add(cosmetic.object);
@@ -509,11 +612,180 @@ export class RatModel {
         bones: this.skeletonDef.tail.length,
         verletPoints: this.tail.n,
         length: +tailLen.toFixed(4),
-        lengthBL: +(tailLen / (RAT_BODY_LENGTH * sc)).toFixed(3),
+        visible: +(tailLen - this.landmarks.tailExit * sc).toFixed(4),
+        lengthBL: +((tailLen - this.landmarks.tailExit * sc) / (RAT_BODY_LENGTH * sc)).toFixed(3),
         baseRadius: +(tailRadius(0) * sc).toFixed(5),
         tipRadius: +(tailRadius(1) * sc).toFixed(5),
         tipRatio: +(tailRadius(1) / tailRadius(0)).toFixed(3),
       },
+      shape: this.shapeMetrics(),
+    };
+  }
+
+  /**
+   * Measures the body (P2-052) on the skinned mesh: rest geometry for ears, paws and feet, the standing (idle) pose for the
+   * back, widths and foot plant, eight phases of the walk for the belly, the full squeeze crawl for its height. The model
+   * is posed for the measurement and every bone is put back afterwards.
+   */
+  shapeMetrics(): RatShapeMetrics {
+    const sc = this.params.scale;
+    const bones = this.mesh.skeleton.bones;
+    const saved = bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()] as const);
+    const objSaved = [this.object.position.clone(), this.object.quaternion.clone(), this.object.scale.clone()] as const;
+    const whiskerW = this.whiskerWritten;
+    this.object.position.set(0, 0, 0);
+    this.object.quaternion.identity();
+    this.object.scale.set(1, 1, 1);
+    for (const b of bones) b.scale.set(1, 1, 1);
+    const pos = this.mesh.geometry.getAttribute('position');
+    const v = new THREE.Vector3();
+    const range = (tag: string): [number, number] => this.ranges[tag] ?? [0, 0];
+    const restBox = (tag: string): THREE.Box3 => {
+      const b = new THREE.Box3();
+      const [a, e] = range(tag);
+      for (let i = a; i < e; i++) b.expandByPoint(v.fromBufferAttribute(pos, i));
+      return b;
+    };
+    const posed = (tag: string): Float32Array => {
+      const [a, e] = range(tag);
+      const out = new Float32Array((e - a) * 3);
+      for (let i = a; i < e; i++) {
+        this.mesh.getVertexPosition(i, v);
+        out[(i - a) * 3] = v.x * sc;
+        out[(i - a) * 3 + 1] = v.y * sc;
+        out[(i - a) * 3 + 2] = v.z * sc;
+      }
+      return out;
+    };
+    const pose = (p: RatPose): void => {
+      for (const b of bones) b.quaternion.identity();
+      this.applyPose(p);
+      for (const name of this.skeletonDef.tail) this.bone(name).quaternion.identity();
+      this.object.updateMatrixWorld(true);
+    };
+    const restHead = (n: string): V => this.rest[n] as V;
+    const zTail = this.skeletonDef.tailBase[2] * sc;
+    const zNeck = restHead('neck0')[2] * sc;
+    const zThigh = restHead('thighL')[2] * sc;
+    const zArm = restHead('upperArmL')[2] * sc;
+    const each = (a: Float32Array, fn: (x: number, y: number, z: number) => void): void => {
+      for (let i = 0; i < a.length; i += 3) fn(a[i] as number, a[i + 1] as number, a[i + 2] as number);
+    };
+    const bellyOf = (a: Float32Array): number => {
+      let lo = Infinity;
+      each(a, (x, y, z) => {
+        if (Math.abs(x) < 0.012 * sc && z > zThigh + 0.012 * sc && z < zArm - 0.012 * sc) lo = Math.min(lo, y);
+      });
+      return lo;
+    };
+
+    // Standing.
+    pose(solveGait('idle', 0, 0));
+    const body = posed('body');
+    let back = 0;
+    let hip = 0;
+    let shoulder = 0;
+    each(body, (x, y, z) => {
+      if (z > zTail && z < zNeck) back = Math.max(back, y);
+      if (y > 0.012 * sc && z > zThigh - 0.03 * sc && z < zThigh + 0.02 * sc) hip = Math.max(hip, Math.abs(x) * 2);
+      if (y > 0.012 * sc && Math.abs(z - zArm) < 0.012 * sc) shoulder = Math.max(shoulder, Math.abs(x) * 2);
+    });
+    const bellyIdle = bellyOf(body);
+    const foot = posed('footHL');
+    const paw = posed('pawFL');
+    let footLo = Infinity;
+    let pawLo = Infinity;
+    let fz0 = Infinity;
+    let fz1 = -Infinity;
+    each(foot, (_x, y, z) => {
+      footLo = Math.min(footLo, y);
+      fz0 = Math.min(fz0, z);
+      fz1 = Math.max(fz1, z);
+    });
+    each(paw, (_x, y) => {
+      pawLo = Math.min(pawLo, y);
+    });
+    // Sole tilt: the lowest point of the back third against the lowest point of the front third of the foot.
+    let backLo = Infinity;
+    let frontLo = Infinity;
+    const third = (fz1 - fz0) / 3;
+    each(foot, (_x, y, z) => {
+      if (z < fz0 + third) backLo = Math.min(backLo, y);
+      if (z > fz1 - third) frontLo = Math.min(frontLo, y);
+    });
+    const tilt = (Math.atan2(frontLo - backLo, 2 * third) * 180) / Math.PI;
+    let height = 0;
+    for (const t of ['body', 'earL', 'earR']) each(posed(t), (_x, y) => (height = Math.max(height, y)));
+
+    // Walking: the belly over the cycle.
+    let walkMax = -Infinity;
+    let walkMin = Infinity;
+    for (let k = 0; k < 8; k++) {
+      pose(solveGait('walk', (k / 8) * Math.PI * 2, 0));
+      const b = bellyOf(posed('body'));
+      walkMax = Math.max(walkMax, b);
+      walkMin = Math.min(walkMin, b);
+    }
+    // The full squeeze crawl.
+    pose(applyCrawl(solveGait('walk', 0, 0), 1));
+    let crawl = 0;
+    for (const t of ['body', 'earL', 'earR']) each(posed(t), (_x, y) => (crawl = Math.max(crawl, y)));
+
+    // Rest measurements.
+    const earL = restBox('earL');
+    const earR = restBox('earR');
+    const pawBox = restBox('pawFL');
+    const footBox = restBox('footHL');
+    const eyeBox = new THREE.Box3();
+    {
+      // Eyes are the second group of the merged geometry.
+      const g = this.mesh.geometry.groups[1];
+      const idx = this.mesh.geometry.getIndex();
+      if (g && idx) for (let i = g.start; i < g.start + g.count; i++) eyeBox.expandByPoint(v.fromBufferAttribute(pos, idx.getX(i)));
+    }
+    const w = this.whiskerStats();
+    const lm = this.landmarks;
+
+    // Put everything back.
+    bones.forEach((b, i) => {
+      const s0 = saved[i];
+      if (!s0) return;
+      b.position.copy(s0[0]);
+      b.quaternion.copy(s0[1]);
+      b.scale.copy(s0[2]);
+    });
+    this.object.position.copy(objSaved[0]);
+    this.object.quaternion.copy(objSaved[1]);
+    this.object.scale.copy(objSaved[2]);
+    this.object.updateMatrixWorld(true);
+    this.whiskerWritten = Number.NaN;
+    this.writeWhiskers(Number.isFinite(whiskerW) ? whiskerW : 0);
+
+    const r5 = (x: number): number => +x.toFixed(5);
+    const earH = (b: THREE.Box3): number => (b.max.y - b.min.y) * sc;
+    const pawLen = (pawBox.max.z - pawBox.min.z) * sc;
+    const footLen = (footBox.max.z - footBox.min.z) * sc;
+    return {
+      backHeight: r5(back),
+      belly: { idle: r5(bellyIdle), walkMax: r5(walkMax), walkMin: r5(walkMin) },
+      hipWidth: r5(hip),
+      shoulderWidth: r5(shoulder),
+      hipToShoulder: +(hip / Math.max(1e-6, shoulder)).toFixed(3),
+      ear: { L: r5(earH(earL)), R: r5(earH(earR)), whole: r5(Math.max(earH(earL), earH(earR))), width: r5((Math.max(earL.max.z - earL.min.z, earL.max.x - earL.min.x)) * sc) },
+      eyeRadius: r5(((eyeBox.max.y - eyeBox.min.y) / 2) * sc),
+      whiskers: { perSide: w.perSide, minLength: r5(w.min * sc), maxLength: r5(w.max * sc) },
+      frontPawLength: r5(pawLen),
+      hindFootLength: r5(footLen),
+      footToPaw: +(footLen / Math.max(1e-6, pawLen)).toFixed(3),
+      fingers: lm.fingers,
+      thumb: lm.thumb,
+      toes: lm.toes,
+      hindFootTilt: +tilt.toFixed(2),
+      hindFootGap: r5(footLo),
+      frontPawGap: r5(pawLo),
+      height: r5(height),
+      crawlHeight: r5(crawl),
+      snoutLength: r5((lm.nose[2] - lm.eye[2]) * sc),
     };
   }
 

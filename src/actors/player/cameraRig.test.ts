@@ -233,6 +233,14 @@ describe('look input', () => {
     c.applyLook({ x: 0, y: -99 }, base);
     expect(c.pitch).toBe(CAMERA.pitch.min);
   });
+
+  it('counts the raw look input it applied (lookIn), before sensitivity and invert', () => {
+    const r = new CameraRig(makeWorld(), 0);
+    r.applyLook({ x: 0.05, y: -0.02 }, { ...defaultSettings().camera, sensitivity: 3, invertX: true });
+    r.applyLook({ x: 0.01, y: 0.04 }, defaultSettings().camera);
+    expect(r.lookIn.x).toBeCloseTo(0.06);
+    expect(r.lookIn.y).toBeCloseTo(0.02);
+  });
 });
 
 describe('cutscene shots', () => {

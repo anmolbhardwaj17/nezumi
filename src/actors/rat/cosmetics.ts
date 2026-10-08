@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Cosmetic } from './ratModel';
-import { ellipsoid, smin, type Sdf } from './sdf';
-import { TORSO } from './ratShape';
+import type { Sdf } from './sdf';
+import { resolveRatParams } from './params';
+import { ratBodyField, TORSO_SOCKETS } from './ratShape';
+import { buildRatSkeleton } from './skeleton';
 
 /**
  * Placeholder cosmetics built from primitives, used to prove the sockets. Real shop items replace these. Each returns
@@ -23,23 +25,27 @@ export function makeSunglasses(): Cosmetic {
   const frame = new THREE.MeshStandardMaterial({ color: 0x15161c, roughness: 0.4, metalness: 0.2 });
   const lensGeo = new THREE.SphereGeometry(1, 18, 12);
   lensGeo.scale(0.0072, 0.0058, 0.0011);
-  const bridge = new THREE.BoxGeometry(0.0125, 0.002, 0.002);
+  const bridge = new THREE.BoxGeometry(0.02, 0.0018, 0.0018);
   const rim = new THREE.TorusGeometry(1, 0.1, 5, 20);
   rim.scale(0.0073, 0.0059, 0.0062);
   const armGeo = new THREE.BoxGeometry(0.002, 0.002, 1);
-  const turn = 0.5;
+  // P2-052: the beady eyes sit on the side of a narrower head (eye centre x 0.0135), so the lenses sit closer in and turn
+  // further to the side, each just over its eye.
+  const turn = 0.62;
+  const LX = 0.0168;
+  const LZ = 0.0036;
   for (const s of [1, -1]) {
     const l = new THREE.Mesh(lensGeo, lens);
-    l.position.set(s * 0.0198, 0.0, 0.0058);
+    l.position.set(s * LX, 0.0, LZ);
     l.rotation.y = s * turn;
     const r = new THREE.Mesh(rim, frame);
-    r.position.set(s * 0.0198, 0.0, 0.0058);
+    r.position.set(s * LX, 0.0, LZ);
     r.rotation.y = s * turn;
     // Arm: from the outer corner of the lens back along the side of the head to the ear.
-    const sx = s * 0.0262;
-    const sz = 0.0022;
-    const ex = s * 0.0178;
-    const ez = -0.0155;
+    const sx = s * (LX + 0.0072 * Math.cos(turn));
+    const sz = LZ - 0.0072 * Math.sin(turn);
+    const ex = s * 0.0162;
+    const ez = -0.0165;
     const a = new THREE.Mesh(armGeo, frame);
     const len = Math.hypot(ex - sx, ez - sz);
     a.scale.z = len;
@@ -48,7 +54,7 @@ export function makeSunglasses(): Cosmetic {
     g.add(l, r, a);
   }
   const b = new THREE.Mesh(bridge, frame);
-  b.position.set(0, 0.0034, 0.0098);
+  b.position.set(0, 0.0026, 0.0086);
   g.add(b);
   return make(g, [lens, frame, lensGeo, bridge, rim, armGeo]);
 }
@@ -62,10 +68,10 @@ export function makeChain(color = 0xd9a82a): Cosmetic {
   g.name = 'cosmetic:chain';
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.85 });
   const f = torso();
-  // Socket is at sketch (0, 0.05, 0.055). Ring centre and radii come from the torso field at that spot, plus a hair.
-  const SY = 0.05;
-  const SZ = 0.055;
-  const AX = 0.0455;
+  // Socket is on the nape axis (TORSO_SOCKETS.neck). Ring centre and radii come from the torso field at that spot, plus a hair.
+  const SY = TORSO_SOCKETS.neck[1];
+  const SZ = TORSO_SOCKETS.neck[2];
+  const AX = SY;
   const links = 40;
   const pieces: THREE.BufferGeometry[] = [];
   let bottomY = 0;
@@ -154,28 +160,29 @@ export function makeBandana(color = 0xe2382b): Cosmetic {
   const g = new THREE.Group();
   g.name = 'cosmetic:bandana';
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
-  const geo = new THREE.CylinderGeometry(0.028, 0.029, 0.007, 9, 1, true, -Math.PI * 0.62, Math.PI * 1.24);
+  // P2-052: a band round the brow of the narrower skull (an oval, longer than wide), tied off behind the ears.
+  const geo = new THREE.CylinderGeometry(1, 1.04, 0.0062, 18, 1, true, -Math.PI * 0.62, Math.PI * 1.24);
+  geo.scale(0.0168, 1, 0.0215);
   const m = new THREE.Mesh(geo, mat);
-  m.position.set(0, -0.014, 0.0);
-  m.rotation.x = -0.35;
+  m.position.set(0, -0.0062, 0.002);
+  m.rotation.x = -0.3;
   mat.side = THREE.DoubleSide;
   g.add(m);
   return make(g, [mat, geo]);
 }
 
-/** The torso field of the default build (same ellipsoids as the body), for cloth that has to lie on it. */
+/**
+ * The body field of the default rat (the very field the fur is meshed from: torso, haunches, shoulders, head), in sketch
+ * coordinates (unlifted), for cloth that has to lie on it. Cosmetics are cut for build 1 and scaled per rat.
+ */
 let torsoField: Sdf | null = null;
 function torso(): Sdf {
   if (torsoField) return torsoField;
-  const parts = TORSO.map((t) => ({ f: ellipsoid(t.c, t.r), k: t.k }));
-  torsoField = (x, y, z) => {
-    let d = (parts[0] as { f: Sdf }).f(x, y, z);
-    for (let i = 1; i < parts.length; i++) {
-      const q = parts[i] as { f: Sdf; k: number };
-      d = smin(d, q.f(x, y, z), q.k);
-    }
-    return d;
-  };
+  const p = resolveRatParams('haru');
+  const skel = buildRatSkeleton(p);
+  const { body } = ratBodyField(p, skel);
+  const L = skel.lift;
+  torsoField = (x, y, z) => body(x, y + L, z);
   return torsoField;
 }
 
@@ -202,10 +209,10 @@ export function makeHaori(): Cosmetic {
   const g = new THREE.Group();
   g.name = 'cosmetic:haori';
   const f = torso();
-  // Socket is at sketch (0, 0.05, -0.005); the field is in sketch coordinates.
-  const SY = 0.05;
-  const SZ = -0.005;
-  const AX = 0.043;
+  // Socket is on the torso axis (TORSO_SOCKETS.body); the field is in sketch coordinates.
+  const SY = TORSO_SOCKETS.body[1];
+  const SZ = TORSO_SOCKETS.body[2];
+  const AX = SY;
   const zs = 100;
   const as = 110;
   const z0 = -0.08;

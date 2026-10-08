@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { neutralPose, solveGait } from './gait';
 import { RAT_VARIANT_IDS, RAT_VARIANTS } from './params';
 import { RatModel } from './ratModel';
-import { boneKind, buildRatSkeleton, RAT_BODY_LENGTH, tailRadius } from './skeleton';
+import { boneKind, buildRatSkeleton, RAT_BODY_LENGTH, TAIL_BL, tailRadius } from './skeleton';
 import { chainShares, limitInfluences, polylineLengths, polylineParam, smoothSkin } from './skinning';
 
 describe('rat skeleton (P2-051)', () => {
@@ -49,7 +49,7 @@ describe('rat skeleton (P2-051)', () => {
     expect(len('footL') + len('toesL')).toBeGreaterThan(1.6 * len('pawL'));
   });
 
-  it('tail: one body length (0.9 to 1.1 BL) and a tip 20% of the base radius or less, for every variant', () => {
+  it('tail: one body length visible (0.9 to 1.1 BL from the rump edge) and a tip 20% of the base radius or less, for every variant', () => {
     expect(tailRadius(1) / tailRadius(0)).toBeLessThanOrEqual(0.2);
     // Monotone taper, no swellings (beads) anywhere along it.
     for (let u = 0; u < 1; u += 0.01) expect(tailRadius(u + 0.01)).toBeLessThanOrEqual(tailRadius(u) + 1e-12);
@@ -60,7 +60,9 @@ describe('rat skeleton (P2-051)', () => {
       expect(a.tail.lengthBL).toBeLessThanOrEqual(1.1);
       expect(a.tail.tipRatio).toBeLessThanOrEqual(0.2);
       expect(a.tail.verletPoints).toBeGreaterThanOrEqual(12);
-      expect(a.tail.length).toBeCloseTo(RAT_BODY_LENGTH * m.params.scale * m.params.tailLength, 3);
+      expect(a.tail.length).toBeCloseTo(RAT_BODY_LENGTH * TAIL_BL * m.params.scale * m.params.tailLength, 3);
+      // lengthBL is the visible tail, from the rump edge to the tip (P2-052): shorter than the whole tube.
+      expect(a.tail.visible).toBeLessThan(a.tail.length);
       // The mesh agrees: the tail tube vertices reach one tail length behind the base and the tip is thin.
       const g = m.mesh.geometry;
       const tail = g.getAttribute('ratTail');

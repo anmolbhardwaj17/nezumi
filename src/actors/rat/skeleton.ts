@@ -59,8 +59,12 @@ export function spineBonesFor(build: number): number {
 /** Where the lumbar spine starts (m, model z). */
 export const SPINE_START_Z = { z: -0.022 };
 export const TAIL_BONES = 12;
-/** Tail length at `tailLength` 1, in body lengths. */
-export const TAIL_BL = 1.0;
+/** Ear placement (sketch coordinates, unlifted: base height y, side x, z) and base radius at earSize 1 (P2-052). */
+export const EAR = { x: 0.0184, y: 0.0582, z: 0.0702, r: 0.0118 } as const;
+/** Side offset (m, model x) of the front and hind legs: narrow shoulders, wide hips (P2-052, GAME.md "Rat anatomy"). */
+export const LEG_X = { front: 0.0165, hind: 0.0285 } as const;
+/** Tail length at `tailLength` 1, in body lengths (bone length from the base inside the rump; the visible tail from the rump edge is about 1 BL). */
+export const TAIL_BL = 1.12;
 /** Rest tail base in model space. */
 export const TAIL_BASE: V3 = [0, 0.041 + RAT_LIFT, -0.083];
 
@@ -101,10 +105,10 @@ export function buildRatSkeleton(p: Pick<RatParams, 'build' | 'earSize' | 'tailL
   // Lower jaw: hinged under the back of the cheek, runs forward to the chin.
   add('jaw', 'skull', [0, 0.041 + L, 0.093], [0, 0.0372 + L, 0.133]);
   // Ears: the pivot sits low on the ear (it folds back at the base, not about its middle).
-  const earR = 0.0122 * p.earSize;
+  const earR = EAR.r * p.earSize;
   for (const side of [1, -1] as const) {
-    const base: V3 = [side * 0.0208, 0.0605 + L + earR * 0.45, 0.0675];
-    add(side === 1 ? 'earL' : 'earR', 'skull', base, [side * 0.0208, 0.0605 + L + earR * 2.05, 0.0675]);
+    const base: V3 = [side * EAR.x, EAR.y + L + earR * 0.45, EAR.z];
+    add(side === 1 ? 'earL' : 'earR', 'skull', base, [side * EAR.x, EAR.y + L + earR * 2.05, EAR.z]);
   }
 
   // Legs. Front: scapula on the last spine bone, upper arm, forearm, hand-like paw. Hind: thigh, shin, the long foot
@@ -119,21 +123,24 @@ export function buildRatSkeleton(p: Pick<RatParams, 'build' | 'earSize' | 'tailL
     }) ?? lastSpine;
   const UPPER = 0.026;
   const LOWER = 0.022;
+  // P2-052: the pear shape, narrow shoulders (the front legs tuck in under the chest) and wide haunches.
+  const FRONT_X = LEG_X.front;
+  const HIND_X = LEG_X.hind;
   const frontLeg = { L: [] as string[], R: [] as string[] };
   const hindLeg = { L: [] as string[], R: [] as string[] };
   for (const side of [1, -1] as const) {
     const s = side === 1 ? 'L' : 'R';
-    const fx = side * 0.0235;
+    const fx = side * FRONT_X;
     const up: V3 = [fx, 0.042 + L, 0.032];
     const fore: V3 = [fx, up[1] - UPPER, 0.032];
     const wrist: V3 = [fx, fore[1] - LOWER + 0.003, 0.032];
-    add(`shoulder${s}`, shoulderSpine, [side * 0.011, 0.05 + L, 0.038], up);
+    add(`shoulder${s}`, shoulderSpine, [side * FRONT_X * 0.5, 0.05 + L, 0.038], up);
     add(`upperArm${s}`, `shoulder${s}`, up, fore);
     add(`forearm${s}`, `upperArm${s}`, fore, wrist);
     add(`paw${s}`, `forearm${s}`, wrist, [fx, 0.0, 0.032 + 0.012]);
     frontLeg[s].push(`shoulder${s}`, `upperArm${s}`, `forearm${s}`, `paw${s}`);
 
-    const hx = side * 0.03;
+    const hx = side * HIND_X;
     const thigh: V3 = [hx, 0.042 + L, -0.05];
     const shin: V3 = [hx, thigh[1] - UPPER, -0.05];
     const heel: V3 = [hx, 0.004, -0.053];

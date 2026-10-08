@@ -214,8 +214,13 @@ export class CameraRig {
     this.sPitch = this.pitch;
   }
 
+  /** Raw look input (before sensitivity and invert) applied so far, for frame rate free checks (`cameraInfo.lookIn`). */
+  readonly lookIn = { x: 0, y: 0 };
+
   /** Applies a look sample (radians) with the player's settings. */
   applyLook(look: { x: number; y: number }, cam: CameraSettings): void {
+    this.lookIn.x += look.x;
+    this.lookIn.y += look.y;
     const d = lookDelta(look, cam);
     this.yaw = wrapAngle(this.yaw + d.dyaw);
     this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + d.dpitch));

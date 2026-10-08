@@ -1030,6 +1030,7 @@
   },
   {
    "name": "rat_tail_verlet",
+   "_note": "Resting lag limit 0.021 m (P2-052): the tail tube is 1.12 BL (about 1.05 BL visible) and the idle tail sways on the floor, so the settled lag is 1.5 to 1.9 cm; a whipping tail lags several cm.",
    "steps": [
     {
      "wait": 500
@@ -1085,7 +1086,7 @@
      ]
     },
     {
-     "waitFor": "window.__nezumi.debug.region('info').tailLag < 0.015",
+     "waitFor": "window.__nezumi.debug.region('info').tailLag < 0.021",
      "timeout": 5000
     },
     {
@@ -1170,7 +1171,7 @@
      "timeout": 180000
     }
    ],
-   "_note": "P2-051: every variant's rig from debug.region('anatomy') (skull, jaw, 2 neck, 6 spine for Haru and 5 or more for the rest, shoulders, 3 bones per front leg, 4 per hind leg, 12 tail bones, 64 bones at most, 60k triangles and 3 draw calls at most, 4 influences, tail 0.9 to 1.1 BL with a tip 20% of the base or less); shots rat_anat_<variant>_tail, _side, _three_quarter, _run_side"
+   "_note": "P2-051: every variant's rig from debug.region('anatomy') (skull, jaw, 2 neck, 6 spine for Haru and 5 or more for the rest, shoulders, 3 bones per front leg, 4 per hind leg, 12 tail bones, 64 bones at most, 60k triangles and 3 draw calls at most, 4 influences, tail 0.9 to 1.1 BL with a tip 20% of the base or less); shots rat_anat_<variant>_tail, _side, _three_quarter, _run_side; P2-052: shape rows for Haru (back 0.06 to 0.075 m, belly 0.02 m or less at a walk, hips 1.4x shoulders, ears 0.022 to 0.03 m, 8+ whiskers a side 0.035 to 0.05 m, 4 fingers and a thumb, hind foot 1.6x the paw and flat), pear and whiskers for every variant; extra stills _front, _top, _rear"
   },
   {
    "name": "rat_tail_seq",
@@ -1602,6 +1603,7 @@
   },
   {
    "name": "camera_settings",
+   "_note": "Look sensitivity and invert: yaw and pitch change per unit of raw look input the rig applied (cameraInfo.lookIn), so the check does not depend on frame rate or how long the input was held (P2-078).",
    "steps": [
     {
      "wait": 500
@@ -1622,59 +1624,40 @@
      "timeout": 10000
     },
     {
-     "eval": "(() => { window.__t = {}; const r = window.__nezumi.debug.region; r('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); r('cameraAim',{yaw:0,pitch:0.3}); window.__t.y0 = r('cameraInfo').yaw; window.__t.p0 = r('cameraInfo').pitch; })()"
+     "eval": "(() => { window.__t = {}; })()"
     },
     {
-     "input": "look",
-     "value": [
-      0.5,
-      0.5
-     ],
-     "ms": 300
+     "eval": "(() => { const D = window.__nezumi.debug; const r = D.region; r('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); const i = r('cameraAim',{yaw:0,pitch:0.3}); window.__t['s1'] = {y: i.yaw, p: i.pitch, lx: i.lookIn.x, ly: i.lookIn.y}; D.input('look', [0.5, 0.5]); })()"
     },
     {
-     "wait": 150
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').lookIn.x - window.__t.s1.lx > 0.08",
+     "timeout": 8000
     },
     {
-     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); window.__t.dy1 = i.yaw - window.__t.y0; window.__t.dp1 = i.pitch - window.__t.p0; })()"
+     "eval": "(() => { const D = window.__nezumi.debug; D.input('look', [0, 0]); const i = D.region('cameraInfo'); const s = window.__t.s1; const lx = i.lookIn.x - s.lx; const ly = i.lookIn.y - s.ly; if (!(lx > 0.08 && ly > 0.08)) throw new Error('look input not applied: ' + JSON.stringify({lx, ly})); if (!(i.pitch < 0.84 && i.pitch > -0.04)) throw new Error('pitch reached a limit: ' + i.pitch); window.__t.k1 = {yaw: (i.yaw - s.y) / lx, pitch: (i.pitch - s.p) / ly, lx, ly}; })()"
     },
     {
-     "eval": "(() => { const r = window.__nezumi.debug.region; r('cameraSettings',{sensitivity:2}); r('cameraAim',{yaw:0,pitch:0.3}); })()"
+     "eval": "(() => { const D = window.__nezumi.debug; const r = D.region; r('cameraSettings',{sensitivity:2,invertX:false,invertY:false}); const i = r('cameraAim',{yaw:0,pitch:0.3}); window.__t['s2'] = {y: i.yaw, p: i.pitch, lx: i.lookIn.x, ly: i.lookIn.y}; D.input('look', [0.5, 0.5]); })()"
     },
     {
-     "input": "look",
-     "value": [
-      0.5,
-      0.5
-     ],
-     "ms": 300
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').lookIn.x - window.__t.s2.lx > 0.08",
+     "timeout": 8000
     },
     {
-     "wait": 150
+     "eval": "(() => { const D = window.__nezumi.debug; D.input('look', [0, 0]); const i = D.region('cameraInfo'); const s = window.__t.s2; const lx = i.lookIn.x - s.lx; const ly = i.lookIn.y - s.ly; if (!(lx > 0.08 && ly > 0.08)) throw new Error('look input not applied: ' + JSON.stringify({lx, ly})); if (!(i.pitch < 0.84 && i.pitch > -0.04)) throw new Error('pitch reached a limit: ' + i.pitch); window.__t.k2 = {yaw: (i.yaw - s.y) / lx, pitch: (i.pitch - s.p) / ly, lx, ly}; })()"
     },
     {
-     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); window.__t.dy2 = i.yaw; window.__t.dp2 = i.pitch - 0.3; })()"
+     "eval": "(() => { const D = window.__nezumi.debug; const r = D.region; r('cameraSettings',{sensitivity:1,invertX:true,invertY:true}); const i = r('cameraAim',{yaw:0,pitch:0.3}); window.__t['s3'] = {y: i.yaw, p: i.pitch, lx: i.lookIn.x, ly: i.lookIn.y}; D.input('look', [0.5, 0.5]); })()"
     },
     {
-     "eval": "(() => { const r = window.__nezumi.debug.region; r('cameraSettings',{sensitivity:1,invertX:true,invertY:true}); r('cameraAim',{yaw:0,pitch:0.3}); })()"
+     "waitFor": "window.__nezumi.debug.region('cameraInfo').lookIn.x - window.__t.s3.lx > 0.08",
+     "timeout": 8000
     },
     {
-     "input": "look",
-     "value": [
-      0.5,
-      0.5
-     ],
-     "ms": 300
+     "eval": "(() => { const D = window.__nezumi.debug; D.input('look', [0, 0]); const i = D.region('cameraInfo'); const s = window.__t.s3; const lx = i.lookIn.x - s.lx; const ly = i.lookIn.y - s.ly; if (!(lx > 0.08 && ly > 0.08)) throw new Error('look input not applied: ' + JSON.stringify({lx, ly})); if (!(i.pitch < 0.84 && i.pitch > -0.04)) throw new Error('pitch reached a limit: ' + i.pitch); window.__t.k3 = {yaw: (i.yaw - s.y) / lx, pitch: (i.pitch - s.p) / ly, lx, ly}; })()"
     },
     {
-     "wait": 150
-    },
-    {
-     "eval": "(() => { const i = window.__nezumi.debug.region('cameraInfo'); window.__t.dy3 = i.yaw; window.__t.dp3 = i.pitch - 0.3; window.__nezumi.debug.region('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); })()"
-    },
-    {
-     "waitFor": "(() => { const t = window.__t; const r = (a,b) => Math.abs(a/b); return t.dy1 < 0 && t.dp1 > 0 && Math.abs(r(t.dy2,t.dy1)-2) < 0.5 && Math.abs(r(t.dp2,t.dp1)-2) < 0.5 && t.dy3 > 0 && t.dp3 < 0; })()",
-     "timeout": 2000
+     "eval": "(() => { window.__nezumi.debug.region('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); const t = window.__t; const near = (a, b) => Math.abs(a - b) < 0.02; if (!(near(t.k1.yaw, -1) && near(t.k1.pitch, 1) && near(t.k2.yaw, -2) && near(t.k2.pitch, 2) && near(t.k3.yaw, 1) && near(t.k3.pitch, -1))) throw new Error('camera change per unit of look input is off: ' + JSON.stringify(t)); return t; })()"
     },
     {
      "shot": "camera_settings"
