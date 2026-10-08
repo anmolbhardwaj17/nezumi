@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T20:28:16.675Z",
+  "updated": "2026-10-08T20:28:28.561Z",
   "phases": [
     {
       "id": "P0",
@@ -3331,6 +3331,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T19:58:02.236Z"
+    },
+    {
+      "id": "P2-082",
+      "phase": "P2",
+      "title": "Rat ears float off the head: seat them into the skull",
+      "desc": "Anmol, 2026-10-09: the ears look like they float and are not attached to the head skin. After P2-052 the ears are separate cupped shells (ratShape.ts earMesh form, skeleton.ts EAR moved 3 mm forward, r 0.0118); they likely sit on the ear bone with a gap to the skull surface, visible from the side, front and rear. Seat each ear base into the head: move it inward and down onto the skull field so the base is buried 1 to 2 mm, add a short fur root (a small flare where the ear meets the head, skinned to the skull and ear bones) so there is no visible seam or gap from any angle, keep the cup shape and the ear height range (0.022 to 0.03 m for Haru), and keep it attached when the ear bones move (ears back for scared, forward for curious later in P2-073). Every variant.",
+      "accept": [
+        "Close-up shots of the ear base on Haru, Ginko, Kobu and Gonzo from side, front, rear and top (Read them): no gap between ear and head from any angle, a soft fur root",
+        "A probe or unit test: the ear base points lie inside or within 1 mm of the skull surface in rest and with the ear bones rotated 30 degrees back and forward",
+        "rat_anatomy passes (ear height in range), rat_lineup Read",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T20:28:28.561Z"
     }
   ]
 }
