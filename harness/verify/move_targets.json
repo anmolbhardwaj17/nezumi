@@ -80,7 +80,7 @@
    "measure": "sprint_stop_time",
    "unit": "s",
    "range": [
-    0.0,
+    0,
     0.2
    ],
    "enforced": false
@@ -108,7 +108,7 @@
    "measure": "sprint_reverse_time",
    "unit": "s",
    "range": [
-    0.0,
+    0,
     0.25
    ],
    "enforced": false
@@ -138,7 +138,7 @@
    "unit": "0..1",
    "range": [
     0.95,
-    1.0
+    1
    ],
    "enforced": false
   },
@@ -331,7 +331,7 @@
    "measure": "air_reverse_walk_time",
    "unit": "s",
    "range": [
-    0.0,
+    0,
     0.25
    ],
    "enforced": false
@@ -345,7 +345,7 @@
    "measure": "air_reverse_sprint_time",
    "unit": "s",
    "range": [
-    0.0,
+    0,
     0.4
    ],
    "enforced": false
@@ -360,7 +360,7 @@
    "unit": "ratio",
    "range": [
     0.6,
-    10.0
+    10
    ],
    "note": "needs acceleration in the move model",
    "enforced": false
@@ -388,7 +388,7 @@
    "measure": "long_jump_sprint",
    "unit": "m",
    "range": [
-    1.0,
+    1,
     1.3
    ],
    "enforced": false
@@ -686,7 +686,7 @@
    "measure": null,
    "unit": "s",
    "range": [
-    0.0,
+    0,
     2.2
    ],
    "note": "needs pole climbing",
@@ -701,8 +701,8 @@
    "measure": "towel_climb_time",
    "unit": "s",
    "range": [
-    0.0,
-    2.0
+    0,
+    2
    ],
    "enforced": false
   },
@@ -731,7 +731,7 @@
    "unit": "m",
    "range": [
     1.2,
-    2.0
+    2
    ],
    "note": "needs the cord swing",
    "enforced": false
@@ -798,15 +798,15 @@
    "id": "cam_auto_follow",
    "section": "Camera",
    "line": "Auto follow",
-   "target": "a 90 degree offset is 90% closed within 1.2 s",
+   "target": "no look input for 1.5 s, then a 90 degree offset is 90% closed within 1.2 s running (Strong)",
    "station": "run_lane",
    "measure": null,
    "unit": "s",
    "range": [
-    0.0,
+    0,
     1.2
    ],
-   "note": "needs auto follow",
+   "note": "Anmol 2026-10-09: starts after 1.5 s idle look, Strong default",
    "enforced": false
   },
   {
@@ -818,7 +818,7 @@
    "measure": "cam_jump_pivot_rise",
    "unit": "m",
    "range": [
-    0.0,
+    0,
     0.03
    ],
    "enforced": false
@@ -832,8 +832,8 @@
    "measure": "cam_framing",
    "unit": "fraction",
    "range": [
-    1.0,
-    1.0
+    1,
+    1
    ],
    "enforced": false
   },

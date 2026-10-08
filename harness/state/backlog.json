@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T19:58:02.420Z",
+  "updated": "2026-10-08T20:09:42.005Z",
   "phases": [
     {
       "id": "P0",
@@ -2720,7 +2720,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol, 2026-10-09 (decisions.md 'Camera follow'): auto follow now starts after 1.5 s without look input (TECH.md Auto follow row rewritten: Strong 150 deg/s running, 70 walking, Gentle half, Off), look input always wins and pauses it 1.5 s, lock the movement reference yaw while a direction is held (no zigzag or spin), back turns the rat round and the camera swings behind, still when idle, slow sneaking, dialogue, cutscenes, hiding, climbing, squeezing and tight spaces. Setting 'Camera follow': Off, Gentle, Strong (default Strong) instead of an on/off 'Auto camera'. Extra acceptance: a frame sequence holding forward then right for 3 s, and back for 3 s, with no mouse input: the camera ends behind the rat each time, yaw jitter under 0.5 degrees per frame once settled, and the rat path has no zigzag (heading change only at the input change). Read the frames."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
