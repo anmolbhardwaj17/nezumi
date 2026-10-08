@@ -77,7 +77,7 @@
       "note": "swirl repeat about 25 cm each"
     },
     "tex_concrete_wet": {
-      "tile": 1.0,
+      "tile": 1,
       "roughness": 0.9,
       "metalness": 0,
       "wet": {
@@ -435,6 +435,111 @@
       "metalness": 0,
       "normalScale": 0.3,
       "note": "red paper lantern surface (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_concrete_market_wet": {
+      "tile": 1,
+      "roughness": 0.45,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Fish market floor: dark wet concrete with a glossy hose-washed look but flat painted. Tile (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_ice_crushed": {
+      "tile": 1,
+      "roughness": 0.45,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Crushed ice in fish crates, cold white-blue. Tile 0.5 m (crate tops). (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_tarp_blue": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Faded blue plastic tarp over market stacks. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_rubber_mat_ribbed": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Black ribbed rubber mat at market stalls and the sento door. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_roof_tar_gravel": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Rooftop floor: black tar paper with tiny gravel. Tile 2 m, rooftops are daylight so keep i (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_roof_tile_kawara": {
+      "tile": 1,
+      "roughness": 0.45,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Curved grey ceramic roof tiles (kawara) for eaves and low roofs. Tile 1.5 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_water_tank_steel": {
+      "tile": 1,
+      "roughness": 0.7,
+      "metalness": 0.5,
+      "normalScale": 0.2,
+      "note": "Rooftop water tank sides, matte painted steel with rivets. Tile 1.5 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_laundry_cloth": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Hanging laundry cloth, mixed faded sheets and towels. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_billboard_panel": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Rain-streaked billboard backing panel and catwalk plates. Tile 1.5 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_wood_hinoki_shrine": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Pale shrine wood for the offering table, priest house and eaves. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_moss_stone_path": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Mossy stone paving for the quiet stone paths (the stealth route, not gravel). Tile 2 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_wood_locker": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Bathhouse wooden lockers and shoe cubbies. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_tile_bathhouse_blue": {
+      "tile": 1,
+      "roughness": 0.45,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Blue bath tiles and the wet channel floor, small square tiles. Tile 1 m. Bathhouse tiles a (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_towel_terry": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Towels and bath mats in the changing room. Tile 0.7 m. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_tatami_aged_sepia": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "normalScale": 0.2,
+      "note": "Flashback floor: old tatami for young Tetsu scenes. Warm sepia brown. Tile 1.5 m. (Chapter 3, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
@@ -607,6 +712,96 @@
       "surface": "wall",
       "roughness": 0.8,
       "note": "claw scratch marks (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_fish_scales": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Scatter of silver fish scales on the market floor. Decal about 30 cm wide. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_fish_scrap_pile": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Small pile of fish scraps the rat can throw to distract a cat (visual only). Decal about 1 (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_ice_melt_puddle": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "Melted ice puddle with ice flecks. Decal about 50 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_gull_feathers": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "White and grey gull feathers and a dropping streak. Decal about 40 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_hose_water_trail": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "Wet trail of a dragged hose. Decal about 80 cm long. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_crow_shiny_things": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Shiny trinkets Karasu hoards: bottle cap, thin ring, pachinko ball, foil scrap. Decal abou (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_bird_dropping_roof": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "White bird droppings splatters for rooftops. Decal about 40 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_ema_plaques": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Blank wooden ema prayer plaques fallen near the shrine board. Decal about 30 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_offering_rice": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Spilled rice and a small sake cup, shrine offering leftovers. Decal about 25 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_fox_pawprints_wet": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Wet prints of cat paws on stone: Shiro was here. Decal about 60 cm long. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_soap_suds": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "Soap suds and a small puddle on bath tiles. Decal about 40 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_steam_drips": {
+      "size": 0.4,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "Condensation drip trails on a wall. Decal about 60 cm tall. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_wet_footprints_bare": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "Bare human wet footprints on tile. Decal about 60 cm long. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_cut_cable_sparks": {
+      "size": 0.4,
+      "surface": "wall",
+      "roughness": 0.8,
+      "note": "Frayed cut cable ends with sparks. Decal about 20 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_flood_silt": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Dried flood silt, flashback den floor after the flood. Decal about 50 cm. (Chapter 3, size from the art request; tune when the region is built)"
     }
   }
 }

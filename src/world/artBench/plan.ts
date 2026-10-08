@@ -112,6 +112,18 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_human_maintenance: null,
   portrait_dobu_grunt: null,
   portrait_dobu_thief: null,
+  // Chapter 3 (B23): no 3D variant mapped yet.
+  portrait_kit_shiro: null,
+  portrait_human_priest: null,
+  portrait_human_shrine_helper: null,
+  portrait_human_market_worker: null,
+  portrait_human_forklift_driver: null,
+  portrait_human_old_cook: null,
+  portrait_human_attendant: null,
+  portrait_human_bather: null,
+  portrait_human_technician: null,
+  portrait_human_dogcatcher: null,
+  portrait_market_cat: null,
 };
 
 /** Backdrop id to the look it belongs to (a night skyline is judged under night, a day one under day). */

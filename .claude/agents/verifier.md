@@ -2,7 +2,7 @@
 name: verifier
 description: Independently verifies a finished NEZUMI task or phase gate by building and running the game in a real browser, reading the screenshots and checking every acceptance criterion with evidence. Never edits game code. Use after every builder task and for phase and final gates.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
 effort: high
 ---
 

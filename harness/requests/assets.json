@@ -4392,11 +4392,12 @@
       },
       "promptAt": "2026-10-08T13:31:48.662Z",
       "review": {
-        "at": "2026-10-08T13:32:55.159Z",
-        "verdict": "redo",
-        "note": "The image here is the sooty railway concrete (now also on tex_concrete_soot, where it belongs). It stays as a stand-in. Please make a new one with the prompt on this card: a flat stall floor seen straight down, grease spots and ash, no board lines, no vertical streaks.",
-        "ingestedAt": "2026-10-08T13:24:29.511Z",
-        "removed": false
+        "at": "2026-10-08T19:07:06.488Z",
+        "verdict": "ok",
+        "note": "Even oily concrete, no grid at 1.2 m on floor or wall, seam 0.069 hides after ingest.",
+        "ingestedAt": "2026-10-08T13:36:42.393Z",
+        "fit": "ok",
+        "fitNote": "Art bench floor and wall, rat and high views, night and day: no visible repeat."
       }
     },
     {
@@ -4680,7 +4681,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:50.901Z"
+      "created": "2026-10-08T12:23:50.901Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.531Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:42:04.868Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_ball_box_spill",
@@ -4707,7 +4716,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:50.942Z"
+      "created": "2026-10-08T12:23:50.942Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.572Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:41:21.787Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_ashtray_spill",
@@ -4734,7 +4751,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:50.980Z"
+      "created": "2026-10-08T12:23:50.980Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.620Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:41:17.077Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_soot_smear",
@@ -4761,7 +4786,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.020Z"
+      "created": "2026-10-08T12:23:51.020Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.880Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:42:01.159Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_skewer_sticks",
@@ -4788,7 +4821,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.062Z"
+      "created": "2026-10-08T12:23:51.062Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.665Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:41:55.478Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_sake_puddle",
@@ -4816,7 +4857,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.105Z"
+      "created": "2026-10-08T12:23:51.105Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.709Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:41:41.601Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_wet_shoe_prints",
@@ -4845,7 +4894,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.145Z"
+      "created": "2026-10-08T12:23:51.145Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.924Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:42:23.302Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_poison_bait",
@@ -4872,7 +4929,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.182Z"
+      "created": "2026-10-08T12:23:51.182Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.749Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:41:34.270Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_van_tire_track",
@@ -4899,7 +4964,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.224Z"
+      "created": "2026-10-08T12:23:51.224Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.968Z",
+        "verdict": "ok",
+        "note": "Subtle at night on wet asphalt, which suits a wet track.",
+        "ingestedAt": "2026-10-08T13:42:18.338Z",
+        "fit": "ok",
+        "fitNote": "Art bench 1.5 m: faint at night, clear by day, no hard edges."
+      }
     },
     {
       "id": "decal_lantern_glow",
@@ -4927,7 +5000,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.266Z"
+      "created": "2026-10-08T12:23:51.266Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.011Z",
+        "verdict": "ok",
+        "note": "Strong saturated red; fine as a light pool under lanterns at night.",
+        "ingestedAt": "2026-10-08T13:41:26.084Z",
+        "fit": "ok",
+        "fitNote": "Art bench 1.5 m: soft edges, reads as light, not a sticker. Keep it to night scenes."
+      }
     },
     {
       "id": "decal_takoyaki_dropped",
@@ -4954,7 +5035,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.306Z"
+      "created": "2026-10-08T12:23:51.306Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.795Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:42:11.312Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "decal_scratch_marks",
@@ -4981,7 +5070,15 @@
       ],
       "priority": 3,
       "batch": "B16 decals: Chapter 2",
-      "created": "2026-10-08T12:23:51.345Z"
+      "created": "2026-10-08T12:23:51.345Z",
+      "review": {
+        "at": "2026-10-08T19:07:06.838Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:41:48.499Z",
+        "fit": "ok",
+        "fitNote": "Art bench at materials.json size on asphalt and concrete, night and day: clean cutout, reads at rat height."
+      }
     },
     {
       "id": "portrait_human_bagman",
@@ -5008,7 +5105,15 @@
       ],
       "priority": 3,
       "batch": "B17 humans: Chapter 2 (one chat)",
-      "created": "2026-10-08T12:23:59.995Z"
+      "created": "2026-10-08T12:23:59.995Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.054Z",
+        "verdict": "ok",
+        "note": "Full-body sheet matches the prompt; clean alpha.",
+        "ingestedAt": "2026-10-08T13:48:14.297Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
+      }
     },
     {
       "id": "portrait_human_yakitori_master",
@@ -5035,7 +5140,15 @@
       ],
       "priority": 3,
       "batch": "B17 humans: Chapter 2 (one chat)",
-      "created": "2026-10-08T12:24:00.043Z"
+      "created": "2026-10-08T12:24:00.043Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.097Z",
+        "verdict": "ok",
+        "note": "Full-body sheet matches the prompt; clean alpha.",
+        "ingestedAt": "2026-10-08T13:48:42.058Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
+      }
     },
     {
       "id": "portrait_human_drunk_salaryman",
@@ -5063,7 +5176,15 @@
       ],
       "priority": 3,
       "batch": "B17 humans: Chapter 2 (one chat)",
-      "created": "2026-10-08T12:24:00.084Z"
+      "created": "2026-10-08T12:24:00.084Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.141Z",
+        "verdict": "ok",
+        "note": "Full-body sheet matches the prompt; clean alpha.",
+        "ingestedAt": "2026-10-08T13:48:25.776Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
+      }
     },
     {
       "id": "portrait_human_clerk",
@@ -5090,7 +5211,15 @@
       ],
       "priority": 3,
       "batch": "B17 humans: Chapter 2 (one chat)",
-      "created": "2026-10-08T12:24:00.126Z"
+      "created": "2026-10-08T12:24:00.126Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.183Z",
+        "verdict": "ok",
+        "note": "Full-body sheet matches the prompt; clean alpha.",
+        "ingestedAt": "2026-10-08T13:48:18.924Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
+      }
     },
     {
       "id": "portrait_human_exterminator",
@@ -5117,7 +5246,15 @@
       ],
       "priority": 3,
       "batch": "B17 humans: Chapter 2 (one chat)",
-      "created": "2026-10-08T12:24:00.166Z"
+      "created": "2026-10-08T12:24:00.166Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.227Z",
+        "verdict": "ok",
+        "note": "Full-body sheet matches the prompt; clean alpha.",
+        "ingestedAt": "2026-10-08T13:48:32.223Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
+      }
     },
     {
       "id": "portrait_human_maintenance",
@@ -5144,7 +5281,15 @@
       ],
       "priority": 3,
       "batch": "B17 humans: Chapter 2 (one chat)",
-      "created": "2026-10-08T12:24:00.210Z"
+      "created": "2026-10-08T12:24:00.210Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.270Z",
+        "verdict": "ok",
+        "note": "Full-body sheet matches the prompt; clean alpha.",
+        "ingestedAt": "2026-10-08T13:48:37.133Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
+      }
     },
     {
       "id": "portrait_dobu_grunt",
@@ -5172,7 +5317,15 @@
       ],
       "priority": 3,
       "batch": "B18 Dobu-kai rats (one chat)",
-      "created": "2026-10-08T12:24:00.252Z"
+      "created": "2026-10-08T12:24:00.252Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.314Z",
+        "verdict": "ok",
+        "note": "Brown, big, scars, pull-tab jewelry, olive cloth: matches STORY.",
+        "ingestedAt": "2026-10-08T13:50:15.591Z",
+        "fit": "pending",
+        "fitNote": "Subtitle box on art bench reads fine. Compare fur colour, size, notched ear and pull-tab chain with the Dobu-kai 3D variant when it is built."
+      }
     },
     {
       "id": "portrait_dobu_thief",
@@ -5198,7 +5351,15 @@
       ],
       "priority": 3,
       "batch": "B18 Dobu-kai rats (one chat)",
-      "created": "2026-10-08T12:24:00.296Z"
+      "created": "2026-10-08T12:24:00.296Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.358Z",
+        "verdict": "ok",
+        "note": "Lean, olive hood, scar, capsule: matches the brief.",
+        "ingestedAt": "2026-10-08T13:50:22.462Z",
+        "fit": "pending",
+        "fitNote": "Compare with the thief 3D variant (olive hood, smaller build) when it is built."
+      }
     },
     {
       "id": "icon_nori_scrap",
@@ -5225,7 +5386,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.338Z"
+      "created": "2026-10-08T12:24:00.338Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.431Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:53:53.263Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_umeboshi_bit",
@@ -5252,7 +5421,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.377Z"
+      "created": "2026-10-08T12:24:00.377Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.482Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:54:14.100Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_chicken_scrap",
@@ -5279,7 +5456,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.421Z"
+      "created": "2026-10-08T12:24:00.421Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.525Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:53:40.317Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_tare_drop",
@@ -5306,7 +5491,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.460Z"
+      "created": "2026-10-08T12:24:00.460Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.568Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:54:08.999Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_charcoal_bit",
@@ -5333,7 +5526,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.500Z"
+      "created": "2026-10-08T12:24:00.500Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.612Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:53:33.227Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_spring",
@@ -5359,7 +5560,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.566Z"
+      "created": "2026-10-08T12:24:00.566Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.655Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:53:57.498Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_led_bead",
@@ -5385,7 +5594,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.609Z"
+      "created": "2026-10-08T12:24:00.609Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.698Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:53:48.855Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_wire_coil",
@@ -5411,7 +5628,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.649Z"
+      "created": "2026-10-08T12:24:00.649Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.739Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:54:18.700Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_steel_ball",
@@ -5438,7 +5663,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.691Z"
+      "created": "2026-10-08T12:24:00.691Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.781Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:54:02.746Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "icon_decoy_receipt",
@@ -5465,7 +5698,15 @@
       ],
       "priority": 3,
       "batch": "B19 icons: Chapter 2",
-      "created": "2026-10-08T12:24:00.735Z"
+      "created": "2026-10-08T12:24:00.735Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.823Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:53:45.188Z",
+        "fit": "ok",
+        "fitNote": "Art bench HUD slot at real size: reads clearly on the dark UI. Check the 3D pickup matches when Chapter 2 items are built."
+      }
     },
     {
       "id": "keyart_m19_festival",
@@ -5492,7 +5733,15 @@
       ],
       "priority": 3,
       "batch": "B20 key art: Chapter 2",
-      "created": "2026-10-08T12:24:00.778Z"
+      "created": "2026-10-08T12:24:00.778Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.866Z",
+        "verdict": "ok",
+        "note": "A bit more painterly-photo than ink linework, but sits with the other key art. No text.",
+        "ingestedAt": "2026-10-08T13:55:51.393Z",
+        "fit": "ok",
+        "fitNote": "Art bench title panel and chapter card: rat and lanterns stay clear of the panel."
+      }
     },
     {
       "id": "keyart_m20_gonzo_rises",
@@ -5519,7 +5768,1557 @@
       ],
       "priority": 3,
       "batch": "B20 key art: Chapter 2",
-      "created": "2026-10-08T12:24:00.823Z"
+      "created": "2026-10-08T12:24:00.823Z",
+      "review": {
+        "at": "2026-10-08T19:07:07.915Z",
+        "verdict": "ok",
+        "note": "Gonzo has the gold tooth and pull-tab chain from STORY.",
+        "ingestedAt": "2026-10-08T13:55:55.625Z",
+        "fit": "ok",
+        "fitNote": "Art bench title panel and chapter card: Gonzo sits right of the panel, readable."
+      }
+    },
+    {
+      "id": "tex_concrete_market_wet",
+      "kind": "texture",
+      "intent": "Fish market floor: dark wet concrete with a glossy hose-washed look but flat painted. Tile 2 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark grey wet concrete floor of a fish market, hose-washed, fine aggregate, tiny pale scale flecks and small hairline cracks scattered evenly, slightly bluish damp tone, no puddles,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_concrete_market_wet.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.118Z"
+    },
+    {
+      "id": "tex_ice_crushed",
+      "kind": "texture",
+      "intent": "Crushed ice in fish crates, cold white-blue. Tile 0.5 m (crate tops).",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, crushed ice chunks packed tightly, translucent white and pale blue, many small irregular shards of different sizes, tiny wet glints painted flat, a few scattered fish scale flecks,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_ice_crushed.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.163Z"
+    },
+    {
+      "id": "tex_tarp_blue",
+      "kind": "texture",
+      "intent": "Faded blue plastic tarp over market stacks. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, faded blue woven plastic tarp, fine cross-hatch weave, small even creases and tiny grommet-free wear spots, water beads painted flat,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tarp_blue.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "rooftops",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.207Z"
+    },
+    {
+      "id": "tex_rubber_mat_ribbed",
+      "kind": "texture",
+      "intent": "Black ribbed rubber mat at market stalls and the sento door. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, black ribbed rubber floor mat, shallow parallel ribs with small diamond studs, wet dark grey sheen painted flat, tiny scuffs,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_rubber_mat_ribbed.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "sento"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.248Z"
+    },
+    {
+      "id": "tex_roof_tar_gravel",
+      "kind": "texture",
+      "intent": "Rooftop floor: black tar paper with tiny gravel. Tile 2 m, rooftops are daylight so keep it pale grey-black.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, flat rooftop surface of weathered black tar paper sprinkled with small pale grey gravel, hairline seams, bird dirt specks and moss flecks scattered evenly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_roof_tar_gravel.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M30"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.290Z"
+    },
+    {
+      "id": "tex_roof_tile_kawara",
+      "kind": "texture",
+      "intent": "Curved grey ceramic roof tiles (kawara) for eaves and low roofs. Tile 1.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, curved grey-blue ceramic Japanese roof tiles in overlapping rows seen from above, each tile slightly different in tone, chipped edges, moss and soot flecks scattered irregularly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_roof_tile_kawara.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "inari_shrine",
+        "M23"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.335Z"
+    },
+    {
+      "id": "tex_water_tank_steel",
+      "kind": "texture",
+      "intent": "Rooftop water tank sides, matte painted steel with rivets. Tile 1.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, matte dull blue-grey painted steel panel with small rounded rivets in irregular positions, light rust freckles and flaking paint scattered evenly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_water_tank_steel.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M30"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.378Z"
+    },
+    {
+      "id": "tex_laundry_cloth",
+      "kind": "texture",
+      "intent": "Hanging laundry cloth, mixed faded sheets and towels. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, faded cotton cloth fabric, soft weave, mixed muted blues, creams and grey-greens with tiny irregular stitched patches and faint water stains spread evenly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_laundry_cloth.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M30"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.422Z"
+    },
+    {
+      "id": "tex_billboard_panel",
+      "kind": "texture",
+      "intent": "Rain-streaked billboard backing panel and catwalk plates. Tile 1.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dull grey galvanized sheet panel with fine diagonal scratches, small bolt heads in irregular positions and faint rain streak grime spread evenly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_billboard_panel.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M30"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.467Z"
+    },
+    {
+      "id": "tex_wood_hinoki_shrine",
+      "kind": "texture",
+      "intent": "Pale shrine wood for the offering table, priest house and eaves. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, pale weathered hinoki wood planks seen from above, fine straight grain, every plank different in tone and width, small knots and nail marks scattered irregularly, grey-beige,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wood_hinoki_shrine.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M23",
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.514Z"
+    },
+    {
+      "id": "tex_moss_stone_path",
+      "kind": "texture",
+      "intent": "Mossy stone paving for the quiet stone paths (the stealth route, not gravel). Tile 2 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, irregular flat grey stepping stones with narrow dark joints, every stone a different size and shape, thin moss and lichen flecks scattered evenly in the joints and edges,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_moss_stone_path.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M23",
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.558Z"
+    },
+    {
+      "id": "tex_wood_locker",
+      "kind": "texture",
+      "intent": "Bathhouse wooden lockers and shoe cubbies. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark honey-brown varnished wooden locker panels seen flat, vertical grain, every board different in tone, small dents and worn finger marks scattered evenly, tiny brass screw heads in irregular positions,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wood_locker.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.604Z"
+    },
+    {
+      "id": "tex_tile_bathhouse_blue",
+      "kind": "texture",
+      "intent": "Blue bath tiles and the wet channel floor, small square tiles. Tile 1 m. Bathhouse tiles already exist (tex_tile_bathhouse), this is the blue bath-edge variant.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small square glossy-painted pale blue ceramic bath tiles with grey grout, every tile slightly different in tone, tiny chips and soap film flecks scattered irregularly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tile_bathhouse_blue.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.646Z"
+    },
+    {
+      "id": "tex_towel_terry",
+      "kind": "texture",
+      "intent": "Towels and bath mats in the changing room. Tile 0.7 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, white and pale cream terry towel cloth, small soft loops, faint damp grey patches and tiny thread pulls scattered evenly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_towel_terry.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.691Z"
+    },
+    {
+      "id": "tex_tatami_aged_sepia",
+      "kind": "texture",
+      "intent": "Flashback floor: old tatami for young Tetsu scenes. Warm sepia brown. Tile 1.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, aged tatami mat weave in warm sepia brown tones, fine rush grass pattern, tiny worn spots and fiber stray marks scattered evenly, one flat warm tone,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tatami_aged_sepia.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "M28",
+        "den"
+      ],
+      "priority": 4,
+      "batch": "B21 textures: Chapter 3",
+      "created": "2026-10-08T19:06:12.733Z"
+    },
+    {
+      "id": "decal_fish_scales",
+      "kind": "decal",
+      "intent": "Scatter of silver fish scales on the market floor. Decal about 30 cm wide.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a loose scatter of tiny iridescent silver fish scales, about forty scales of different sizes and angles, pale blue and pink sheen,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_fish_scales.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:12.776Z"
+    },
+    {
+      "id": "decal_fish_scrap_pile",
+      "kind": "decal",
+      "intent": "Small pile of fish scraps the rat can throw to distract a cat (visual only). Decal about 15 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small heap of fish scraps: three little fish heads, a tail fin, a bit of pink fish flesh and a few scales,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_fish_scrap_pile.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:12.820Z"
+    },
+    {
+      "id": "decal_ice_melt_puddle",
+      "kind": "decal",
+      "intent": "Melted ice puddle with ice flecks. Decal about 50 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a pale blue meltwater puddle with a few small ice chips floating in it, soft irregular edge,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_ice_melt_puddle.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:12.863Z"
+    },
+    {
+      "id": "decal_gull_feathers",
+      "kind": "decal",
+      "intent": "White and grey gull feathers and a dropping streak. Decal about 40 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, four loose white and grey seagull feathers lying at different angles, with a small chalky white bird dropping splat near them,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_gull_feathers.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "rooftops"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:12.906Z"
+    },
+    {
+      "id": "decal_hose_water_trail",
+      "kind": "decal",
+      "intent": "Wet trail of a dragged hose. Decal about 80 cm long.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a winding dark wet trail with tiny water droplets along its edges, as if a hose was dragged across the floor,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_hose_water_trail.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:12.947Z"
+    },
+    {
+      "id": "decal_crow_shiny_things",
+      "kind": "decal",
+      "intent": "Shiny trinkets Karasu hoards: bottle cap, thin ring, pachinko ball, foil scrap. Decal about 25 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small loose cluster of shiny trinkets: a crushed bottle cap, a thin silver ring, one steel ball and a crumpled foil scrap, each with one painted highlight,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_crow_shiny_things.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M22"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:12.990Z"
+    },
+    {
+      "id": "decal_bird_dropping_roof",
+      "kind": "decal",
+      "intent": "White bird droppings splatters for rooftops. Decal about 40 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, three small chalky white and grey bird dropping splats of different sizes with tiny dried speckles,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_bird_dropping_roof.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.035Z"
+    },
+    {
+      "id": "decal_ema_plaques",
+      "kind": "decal",
+      "intent": "Blank wooden ema prayer plaques fallen near the shrine board. Decal about 30 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, three small blank pentagon-shaped wooden prayer plaques lying at different angles, plain pale wood with a thin red string loop, completely blank faces,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_ema_plaques.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.075Z"
+    },
+    {
+      "id": "decal_offering_rice",
+      "kind": "decal",
+      "intent": "Spilled rice and a small sake cup, shrine offering leftovers. Decal about 25 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small spill of white rice grains next to a tipped-over tiny white sake cup and one crumpled paper strip,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_offering_rice.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M23",
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.114Z"
+    },
+    {
+      "id": "decal_fox_pawprints_wet",
+      "kind": "decal",
+      "intent": "Wet prints of cat paws on stone: Shiro was here. Decal about 60 cm long.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a short trail of five wet round cat paw prints in a straight line on dark stone, slightly fading, droplets around them,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_fox_pawprints_wet.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "rooftops",
+        "M23",
+        "M30"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.155Z"
+    },
+    {
+      "id": "decal_soap_suds",
+      "kind": "decal",
+      "intent": "Soap suds and a small puddle on bath tiles. Decal about 40 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a patch of white soap bubbles with a few small floating bubbles and a thin film of wet around it, pale blue tint,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_soap_suds.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.219Z"
+    },
+    {
+      "id": "decal_steam_drips",
+      "kind": "decal",
+      "intent": "Condensation drip trails on a wall. Decal about 60 cm tall.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, several thin vertical condensation water drip trails running down, with small round droplets, pale blue-white,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_steam_drips.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "sento"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.258Z"
+    },
+    {
+      "id": "decal_wet_footprints_bare",
+      "kind": "decal",
+      "intent": "Bare human wet footprints on tile. Decal about 60 cm long.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a pair of wet bare human footprints walking, a few steps, each print shows heel, ball and toes, semi-transparent wet look,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_wet_footprints_bare.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.297Z"
+    },
+    {
+      "id": "decal_cut_cable_sparks",
+      "kind": "decal",
+      "intent": "Frayed cut cable ends with sparks. Decal about 20 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, three frayed cut electric cable ends with exposed copper strands and small painted yellow-white spark bursts at the tips,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_cut_cable_sparks.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "M29"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.338Z"
+    },
+    {
+      "id": "decal_flood_silt",
+      "kind": "decal",
+      "intent": "Dried flood silt, flashback den floor after the flood. Decal about 50 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a patch of dried grey-brown flood silt with fine cracks and a few tiny sticks and bottle caps pressed in, sepia tint,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_flood_silt.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "M28"
+      ],
+      "priority": 4,
+      "batch": "B22 decals: Chapter 3",
+      "created": "2026-10-08T19:06:13.382Z"
+    },
+    {
+      "id": "portrait_kit_shiro",
+      "kind": "portrait",
+      "intent": "Young Shiro, a kitten in the flashbacks (M24, M28). Sepia-leaning, with bell on red string.",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, young Shiro, a tiny pure white fluffy kitten with a short bobbed tail, big round curious pale eyes, both ears whole, a small brass bell hanging on a thin red string around the neck, soft fur, gentle and a little scared, slightly warm sepia-leaning palette for a flashback,, transparent background PNG, isolated subject, no backdrop, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_kit_shiro.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "M28",
+        "dialogue"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.428Z"
+    },
+    {
+      "id": "portrait_human_priest",
+      "kind": "portrait",
+      "intent": "Inari shrine priest, M23 and M25.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, an Inari shrine priest, middle-aged and slim, in a white kimono top with pale blue-grey hakama trousers, tall black eboshi hat, wooden geta sandals with white tabi socks, holding a bamboo broom, a thin calm face with a small beard, palette of white, pale blue-grey and black, with a touch of shrine vermilion at the broom cord,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_priest.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M23",
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.470Z"
+    },
+    {
+      "id": "portrait_human_shrine_helper",
+      "kind": "portrait",
+      "intent": "Shrine helper for the festival, M25.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a young shrine festival helper, in a short white happi coat with a red waist sash, white work trousers, white tabi socks and straw zori sandals, a white hachimaki headband with no markings, carrying a wooden tray of rice, friendly stocky build, palette of white, red and wood brown,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_shrine_helper.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.515Z"
+    },
+    {
+      "id": "portrait_human_market_worker",
+      "kind": "portrait",
+      "intent": "Fish market worker, M21.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a fish market worker, broad and strong, in a long white rubber apron over a navy sweater, tall white rubber boots with wet dark marks, thick orange rubber gloves, a white cap, holding a short hooked pole, palette of white, navy and orange,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_market_worker.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.559Z"
+    },
+    {
+      "id": "portrait_human_forklift_driver",
+      "kind": "portrait",
+      "intent": "Forklift driver, M21.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a forklift driver seen standing, stocky, in a hi-vis yellow-green vest over a grey work jacket, hard hat, heavy black steel-toe boots, thick work gloves, a small towel around the neck, palette of hi-vis yellow-green, grey and black,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_forklift_driver.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.604Z"
+    },
+    {
+      "id": "portrait_human_old_cook",
+      "kind": "portrait",
+      "intent": "Old cook of Hotaru Ramen thirty years ago, M24 flashback.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, the old ramen cook from thirty years ago, elderly with a round belly, in a white apron to mid shin over a dark shirt, a white headband, rolled-up sleeves, white rubber clogs, a ladle in one hand, stern lined face with a thick grey moustache, slightly warm sepia-leaning palette for a flashback,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_old_cook.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "ramen_kitchen"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.649Z"
+    },
+    {
+      "id": "portrait_human_attendant",
+      "kind": "portrait",
+      "intent": "Sento attendant at the high counter, M26.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a bathhouse attendant, middle-aged woman with a tidy bun, in a pale green kimono-style work coat with a white apron, white socks and wooden bath sandals, holding a small wooden clipboard, calm watchful face, palette of pale green, white and wood brown,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_attendant.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.698Z"
+    },
+    {
+      "id": "portrait_human_bather",
+      "kind": "portrait",
+      "intent": "Sento bather, M26.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a bather leaving the bath, round older man in a wrapped white towel at the waist and another towel over the shoulder, pink steamed skin tone, rubber bath sandals, a small wooden bucket in one hand, relaxed sleepy face, palette of white, pink and pale blue,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_bather.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.748Z"
+    },
+    {
+      "id": "portrait_human_technician",
+      "kind": "portrait",
+      "intent": "Telecom technician at the junction box, M29.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a telecom technician, thin and tall, in a dark grey work jumpsuit with orange reflective strips on the sleeves, a white hard hat with a head lamp, black rubber gloves, a tool belt with pliers and a cable tester, sturdy black boots, a yellow rain cape over the shoulders, palette of grey, orange and yellow,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_technician.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "back_alley",
+        "M29"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.820Z"
+    },
+    {
+      "id": "portrait_human_dogcatcher",
+      "kind": "portrait",
+      "intent": "Dogcatcher in the flood flashback, M28.",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a dogcatcher from thirty years ago, tall and thin, in a dark green uniform coat with a flat cap, high rubber boots, a long catch pole with a loop in one hand and a metal basket cage in the other, hard shadowed face, rain cape over the shoulders, slightly warm sepia-leaning palette for a flashback,, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_dogcatcher.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "den",
+        "back_alley",
+        "M28"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.864Z"
+    },
+    {
+      "id": "portrait_market_cat",
+      "kind": "portrait",
+      "intent": "Market cat, a big scruffy tabby that patrols crate stacks, M21.",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a market cat, a big scruffy orange and brown striped tabby, thick neck, one chewed ear, a fish bone hanging from the whiskers, alert narrowed amber eyes, no collar, wet fur, stocky and tough,, transparent background PNG, isolated subject, no backdrop, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_market_cat.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "fish_market",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B23 portraits: Chapter 3 (one chat)",
+      "created": "2026-10-08T19:06:13.907Z"
+    },
+    {
+      "id": "icon_katsuobushi",
+      "kind": "icon",
+      "intent": "Bonito flakes ingredient (M21 reward). Shown at 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small heap of thin pink-brown wavy dried bonito flakes, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_katsuobushi.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:13.947Z"
+    },
+    {
+      "id": "icon_inari_skin",
+      "kind": "icon",
+      "intent": "Inari tofu skin ingredient (M25). Shown at 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a golden-brown fried tofu pouch with a slightly open top, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_inari_skin.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:13.990Z"
+    },
+    {
+      "id": "icon_dashi_drop",
+      "kind": "icon",
+      "intent": "Dashi drop ingredient (M25). Shown at 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single amber broth drop with a small kombu leaf curled behind it, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_dashi_drop.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.034Z"
+    },
+    {
+      "id": "icon_ginger_sliver",
+      "kind": "icon",
+      "intent": "Pickled ginger sliver ingredient (M25). Shown at 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a thin pink pickled ginger sliver, curled, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_ginger_sliver.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M25"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.074Z"
+    },
+    {
+      "id": "icon_fish_scrap",
+      "kind": "icon",
+      "intent": "Throwable fish scrap used to distract a market cat (M21). HUD chip 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small fish head with a tail fin and a short bone, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_fish_scrap.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M21"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.115Z"
+    },
+    {
+      "id": "icon_tail_meter",
+      "kind": "icon",
+      "intent": "HUD icon for the Tail meter (M27). 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a pair of small paw prints on a tight dotted trail leading to a round sight circle, neon cyan accent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_tail_meter.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M27"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.156Z"
+    },
+    {
+      "id": "icon_slow_gnaw",
+      "kind": "icon",
+      "intent": "HUD icon for slow gnaw mode (M26). 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, two gentle gnawing front teeth on a thin strip of paper, with a tiny pulse ring around the teeth, neon cyan accent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_slow_gnaw.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M26"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.198Z"
+    },
+    {
+      "id": "icon_sneeze",
+      "kind": "icon",
+      "intent": "Status icon: sneezing from pepper (M23). 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small head of a person with a squeezed-eye sneeze and a puff of green pepper dust, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_sneeze.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M23"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.244Z"
+    },
+    {
+      "id": "icon_pup_carry",
+      "kind": "icon",
+      "intent": "HUD icon: carrying a pup (M28). 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tiny sleepy pink rat pup held in a small cloth sling, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_pup_carry.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M28"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.286Z"
+    },
+    {
+      "id": "icon_notebook_page",
+      "kind": "icon",
+      "intent": "Collectible: Mori notebook page (M26). 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a torn notebook page with blank wavy lines, a tiny red pin mark in one corner, no writing, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_notebook_page.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M26",
+        "inventory"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.328Z"
+    },
+    {
+      "id": "icon_shiny_ring",
+      "kind": "icon",
+      "intent": "Karasu trade item: thin silver ring (M22). 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a thin shiny silver ring with one bright highlight, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_shiny_ring.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M22",
+        "inventory"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.370Z"
+    },
+    {
+      "id": "icon_shiny_bottlecap",
+      "kind": "icon",
+      "intent": "Karasu trade item: crushed bottle cap (M22). 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a crimped bottle cap with a bright highlight, no logo or writing, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_shiny_bottlecap.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M22",
+        "inventory"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.414Z"
+    },
+    {
+      "id": "icon_shiny_pachinko_ball",
+      "kind": "icon",
+      "intent": "Karasu trade item: pachinko ball (M22). 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single polished steel ball with a bright highlight, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_shiny_pachinko_ball.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M22",
+        "inventory"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.456Z"
+    },
+    {
+      "id": "icon_kitten_bell",
+      "kind": "icon",
+      "intent": "Collectible: the kitten bell from the flashback (M24). 72 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small brass bell on a thin red string, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_kitten_bell.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "inventory"
+      ],
+      "priority": 4,
+      "batch": "B24 icons: Chapter 3",
+      "created": "2026-10-08T19:06:14.499Z"
+    },
+    {
+      "id": "keyart_m23_shiro_fox",
+      "kind": "keyart",
+      "intent": "M23: Shiro appears on the fox statue at the Inari shrine.",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a hillside Inari shrine at night in drifting fog, a tunnel of red torii gates behind, a stone fox statue with a red bib in the foreground, a large pure white bobtail cat sitting upright on the fox statue head looking down with faintly glowing pale eyes, one notched ear, red collar with a small brass bell, stone lantern glow in sodium orange, a small brown-grey rat with a nicked left ear at the bottom of the frame frozen on gravel looking up, cold cyan fog light, deep shadows,, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m23_shiro_fox.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M23",
+        "cutscene"
+      ],
+      "priority": 4,
+      "batch": "B25 key art: Chapter 3",
+      "created": "2026-10-08T19:06:14.542Z"
+    },
+    {
+      "id": "keyart_m30_tell_tetsu",
+      "kind": "keyart",
+      "intent": "M30: Shiro pins Haru on the tilted neon sign and lets him go.",
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a giant tilted neon sign on a rooftop billboard catwalk in heavy rain, the sign glowing magenta and cyan with no readable letters, a large white bobtail cat with one notched ear and a red collar standing over a small brown-grey rat with a nicked left ear, one paw lifting off the rat as he lets go, pale eyes faintly glowing, rain streaks, wet metal reflecting neon, the city skyline blurred far below, dramatic low angle,, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m30_tell_tetsu.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M30",
+        "cutscene"
+      ],
+      "priority": 4,
+      "batch": "B25 key art: Chapter 3",
+      "created": "2026-10-08T19:06:14.584Z"
     }
   ]
 }

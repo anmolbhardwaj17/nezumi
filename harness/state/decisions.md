@@ -424,3 +424,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - Decision: eyes, brow, mouth and whisker pad are landmarks measured on each rat's own field; the model hangs sockets and nine whiskers a side on them. Whiskers are written into one line mesh per frame (whisking no longer scales the whole set off the snout). The haori drapes on the real body field (`ratBodyField`), not a copy of the torso.
 - Why: Anmol's priority 1 anatomy request: the rat read as a round blob with stump legs from behind and the side. The GAME.md shape rows are now measured by `RatModel.anatomy().shape` and checked by a unit test and the rat_anatomy scenario.
 - Decision (verifier round 2): ears get a real form (5.5 mm cup, 3.5 mm half thickness at the base tapering to 0.9 mm at the top, top rim curls back, a little taller than wide, set 3 mm further forward); Kobu earSize 1.45 to 1.25, Ginko 0.95 to 0.88. The tail tube is 1.12 BL so the visible tail (rump edge to tip) is about 1.05 BL; tests and the rat_anatomy scenario measure the visible length.
+
+## 2026-10-09 Verifier on opus (Anmol)
+- Decision: the verifier now runs on opus with effort high. The builder, planner and art reviewer were already on Opus 5.5; content-writer and art-director stay on sonnet. Still never fable.
+- Why: the verifier makes the visual calls (rat or mouse, ear shape, night lighting), where Opus judges better. Its wall time is mostly the verify runs themselves, so the extra time per check is small; usage per check is higher, which Max 20x covers.
