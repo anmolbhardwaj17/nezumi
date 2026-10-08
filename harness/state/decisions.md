@@ -491,3 +491,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Key art: 2560 px ingest and one shared presentation (P2-080)
 - Decision: keyart and backdrop files are upscaled once at ingest (lanczos3 to 2560 wide, gentle unsharp, WebP q94, under 1.5 MB) instead of being stretched by the browser; the title and chapter cards use `src/ui/keyart.ts` (full bleed cover `<img>`, 56 s drift off under reduced motion, vignette, SVG grain). The scanline overlay is removed. The title art is now full bleed with the menu on the dark left side, because the style B key art puts the rat on the right third.
 - Why: Anmol saw the title art as blocky and not smooth: a 1024 px work copy upscaled to 1536 at q85, stretched 2.5x on Retina, under a 1 px scanline pattern.
+
+## 2026-10-09 Key art stays in style B (Anmol)
+- Decision: the Ghibli storybook experiment is dropped. The approved style B painted posters (title, five chapter cards, M19, M20) stay, and the remaining key art prompts (B25, B30) stay in style B.
+- Why: Anmol tried the storybook style for the title and a cat and rat scene and did not like it; the current set is fine for now.
