@@ -2934,7 +2934,7 @@
       "id": "keyart_chapter1",
       "kind": "keyart",
       "intent": "a young rat looking up at a giant steel ramen kitchen from the floor drain, steam and warm light",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: Haru, small, seen from behind in 3/4 view, crouched at a floor drain in the lower right, looking up at a huge steel ramen kitchen counter and big stock pot rising above him on the right, drawn as simple bold steel shapes. A warm sodium-orange glow spilling from the kitchen is the one warm accent, with steam as three or four flat bone-white wisps. The floor is dark wet tile with a few plain lines. Nothing else lit. Everything on the left is dark kitchen shadow. The left third of the image is calm dark negative space with nothing important in it, room for a logo and menu. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. In the back of a ramen kitchen at night, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back crouches beside a floor drain, seen from low rat height in three-quarter view from behind, on the right side of the frame. He looks up at a huge steel counter and a giant stock pot rising above him. Warm orange light spills from the kitchen and a few soft wisps of steam rise; this is the one warm accent. The dark wet tile floor reflects it. Everything else is cool blue-black kitchen shadow. The left third of the image is calm, dark, empty space. Gentle steam, wet reflections on the tiles. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -2957,23 +2957,23 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:09:50.789Z",
+        "at": "2026-10-08T19:34:42.068Z",
         "verdict": "redo",
-        "note": "Chapter 1 art, same set as the title: Haru at the floor drain looking up at the ramen kitchen. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-06T17:11:54.050Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:09:50.789Z",
-        "note": "Chapter 1 art, same set as the title: Haru at the floor drain looking up at the ramen kitchen. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image."
+        "at": "2026-10-08T19:34:42.067Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:09:50.789Z"
+      "promptAt": "2026-10-08T19:34:42.068Z"
     },
     {
       "id": "keyart_chapter2",
       "kind": "keyart",
       "intent": "red paper lanterns under an elevated railway at night, a train passing above, a rat silhouette on a beer crate",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: A low view under an elevated railway: dark brick arches in blue-black, a single train drawn as a flat black silhouette crossing the bridge at the top right with a plain row of pale windows. Below, a small stall with one red paper lantern (the one warm accent, plain and blank). Haru sits as a clear dark silhouette on an upturned beer crate in the lower right, ears up, tail curled on the ground, watching. Wet ground is flat dark. Nothing else lit, no crowds. The left third of the image is calm dark negative space with nothing important in it, room for a logo and menu. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Under an elevated railway at night, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back sits on an upturned beer crate in the lower right of the frame, ears up, tail curled on the ground, watching. Seen from low rat height in three-quarter view. Dark brick arches rise above him and a train crosses the bridge at the top right as a dark shape with a row of pale windows. A small food stall behind him is lit by one warm orange paper lantern, the one warm accent. Everything else is cool blue night. The left third of the image is calm, dark, empty space. Wet ground with soft reflections, a faint drizzle. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -2996,23 +2996,23 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:09:50.833Z",
+        "at": "2026-10-08T19:34:42.140Z",
         "verdict": "redo",
-        "note": "Chapter 2 art, same set as the title: lanterns under the railway. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-06T17:12:58.659Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:09:50.833Z",
-        "note": "Chapter 2 art, same set as the title: lanterns under the railway. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image."
+        "at": "2026-10-08T19:34:42.139Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:09:50.833Z"
+      "promptAt": "2026-10-08T19:34:42.140Z"
     },
     {
       "id": "keyart_chapter3",
       "kind": "keyart",
       "intent": "a white cat sitting on a stone fox statue at a foggy Inari shrine with red torii gates, looking down",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: A foggy Inari shrine at dawn, painted in flat pale blue-grey fog layers. On the right a stone fox statue on a plinth, with Shiro, a big white cat with a short bobbed tail, sitting on top, looking down with calm green eyes, drawn as the brightest shape in the image. One red torii gate stands in the middle distance as the one warm accent, the rest fades into fog. Haru is tiny, seen from behind on the ground at the bottom right, looking up at the cat. The left is empty fog and dark stone. The left third of the image is calm dark negative space with nothing important in it, room for a logo and menu. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. At dawn in a foggy Inari shrine, a stone fox statue on a plinth stands on the right, and Shiro, a white cat with a bobbed tail and a red collar, sits on top of it looking down with calm pale green eyes. He is the brightest shape in the picture. A brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back, tiny, stands on the ground at the bottom right, seen from low rat height and from behind, looking up at the cat. One red torii gate in the middle distance, glowing in the dawn light, is the one warm accent; everything else is cool pale blue-grey fog and dark stone. The left third of the image is calm, dark, empty space. Layered fog, damp stone, soft pale dawn. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -3035,23 +3035,23 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:09:50.877Z",
+        "at": "2026-10-08T19:34:42.226Z",
         "verdict": "redo",
-        "note": "Chapter 3 art, same set as the title: Shiro the white cat at the shrine. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-06T17:13:02.667Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:09:50.877Z",
-        "note": "Chapter 3 art, same set as the title: Shiro the white cat at the shrine. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image."
+        "at": "2026-10-08T19:34:42.225Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:09:50.877Z"
+      "promptAt": "2026-10-08T19:34:42.226Z"
     },
     {
       "id": "keyart_chapter4",
       "kind": "keyart",
       "intent": "flooded storm drains with black water and junk towers lit by lighter flames, a huge rat silhouette on top",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: A wide flooded storm drain tunnel, a dark round arch of wet concrete, black water filling the lower half with a few simple ink ripple lines. On the right a tall tower of junk (cans, bottles, a bike wheel, planks) rises from the water, drawn as one big dark shape, with a single small lighter flame on it as the one warm accent in sodium orange. On top sits Gonzo, a huge brown rat with a murky olive tint, a gold foil tooth and a chain of pull tabs, drawn as a heavy dark silhouette with only a few bone-white highlights, looking down. Haru is a tiny dark shape on a floating plank at the lower right. The left is dark water and tunnel wall. The left third of the image is calm dark negative space with nothing important in it, room for a logo and menu. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Inside a wide flooded storm drain tunnel, a dark round arch of wet concrete fills the frame, with black water covering the lower half. On the right a tall tower of junk (cans, bottles, a bike wheel, planks) rises from the water, with one small orange flame burning on it, the one warm accent. On top sits Gonzo, a huge olive-brown rat with wet matted fur, a gold tooth and a chain of soda can pull tabs, a heavy dark shape looking down. A brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back, tiny, stands on a floating plank at the lower right, seen from low rat height, looking up. Everything else is cool blue-black and teal-grey. The left third of the image is calm, dark, empty space. Dark rippling water, dripping concrete, faint mist. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -3074,23 +3074,23 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:09:50.920Z",
+        "at": "2026-10-08T19:34:42.303Z",
         "verdict": "redo",
-        "note": "Chapter 4 art, same set as the title: Gonzo above the flooded drains. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-06T17:13:06.974Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:09:50.920Z",
-        "note": "Chapter 4 art, same set as the title: Gonzo above the flooded drains. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image."
+        "at": "2026-10-08T19:34:42.302Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:09:50.920Z"
+      "promptAt": "2026-10-08T19:34:42.303Z"
     },
     {
       "id": "keyart_chapter5",
       "kind": "keyart",
       "intent": "a typhoon over the city at night, a giant red neon sign on a rooftop, a small rat and a white cat facing each other in the rain",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: A typhoon night on a flat rooftop, seen from rat height in side view. Heavy rain as bold straight slanted lines, low dark storm clouds as big flat shapes. On the right, one huge blank red neon sign panel on a steel frame glows red (the one warm accent, no writing, just a plain glowing rectangle with a bar). Haru, small and bone-lit, stands on the right of centre on the wet roof facing Shiro, a white cat with a short bobbed tail, a larger pale silhouette at the centre, both still, a thin thread line trailing from Haru. Wet roof is flat dark with one simple red reflection. The left is empty dark rain and sky. The left third of the image is calm dark negative space with nothing important in it, room for a logo and menu. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. On a flat rooftop in a typhoon at night, seen from low rat height in side view, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back stands on the right of centre on the wet roof, small and still, facing Shiro, a white cat with a bobbed tail and a red collar, a larger pale shape at the centre who stands equally still. A thin thread trails from the rat. On the far right a huge blank red neon sign panel on a steel frame glows red, the one warm accent, and a single red reflection lies on the wet roof. Heavy slanted rain, low dark storm clouds, cool blue-black everywhere else. The left third of the image is calm, dark, empty space. Wind-blown rain, wet reflections. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -3113,17 +3113,17 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T19:09:50.965Z",
+        "at": "2026-10-08T19:34:42.367Z",
         "verdict": "redo",
-        "note": "Chapter 5 art, same set as the title: Haru and Shiro on the typhoon rooftop. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-06T17:13:09.907Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:09:50.964Z",
-        "note": "Chapter 5 art, same set as the title: Haru and Shiro on the typhoon rooftop. Old image stays until the new one arrives. Make all six key art images in ONE ChatGPT chat, starting with the title image. For the other five, paste the prompt and add: same style as the first image."
+        "at": "2026-10-08T19:34:42.366Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:09:50.965Z"
+      "promptAt": "2026-10-08T19:34:42.367Z"
     },
     {
       "id": "backdrop_city_night",
@@ -5732,7 +5732,7 @@
       "id": "keyart_m19_festival",
       "kind": "keyart",
       "intent": "Red Lantern Night festival from rat height",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: Haru, seen from low rat height in 3/4 view, crouches alone in the lower right of the picture, filling about a third of the picture height, behind the big wooden wheel of a takoyaki cart, a small sealed brass message capsule tied on his back with a cord, peeking out and looking up. Above and beyond him, only three or four plain round red paper lanterns hang in a simple row on a dark rope, one of them slightly brighter: that single sodium-orange lantern is the one warm accent. Beyond the cart, instead of a crowd, just two pairs of human legs in plain dark trousers and wooden geta drawn as flat dark silhouettes, cut off at the knee, standing still. A thin ribbon of steam from the cart is drawn as a flat pale shape. The stall awning and the wall behind are dark, blank and plain. The left side of the image is calm dark negative space. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. At a night festival, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back crouches alone behind the big wooden wheel of a takoyaki cart in the lower right of the frame, peeking out and looking up, seen from low rat height in three-quarter view. Above him, three or four round paper lanterns hang in a row on a dark rope, and one of them glows warm orange: it is the one warm accent. Beyond the cart stand two pairs of human legs in plain dark trousers and wooden geta, cut off at the knee, standing still. A thin ribbon of steam rises from the cart. Everything else is cool blue night and dark blank awnings. Calm dark space on the left side of the image. Wet ground with soft reflections, a light drizzle. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -5755,23 +5755,23 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.778Z",
       "review": {
-        "at": "2026-10-08T19:11:33.119Z",
+        "at": "2026-10-08T19:34:42.423Z",
         "verdict": "redo",
-        "note": "Redo of the festival image. It was too neon and busy. The new version is a calmer hand-drawn picture: few lanterns, one orange glow, no crowd, no blur. The old image stays in the game until the new one arrives. Make all four mission pictures in one ChatGPT chat. Say 'same style as the first image' after the first.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-08T13:55:51.393Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:11:33.119Z",
-        "note": "Redo of the festival image. It was too neon and busy. The new version is a calmer hand-drawn picture: few lanterns, one orange glow, no crowd, no blur. The old image stays in the game until the new one arrives. Make all four mission pictures in one ChatGPT chat. Say 'same style as the first image' after the first."
+        "at": "2026-10-08T19:34:42.422Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:11:33.119Z"
+      "promptAt": "2026-10-08T19:34:42.423Z"
     },
     {
       "id": "keyart_m20_gonzo_rises",
       "kind": "keyart",
       "intent": "Chapter 2 ending, Gonzo rises from black water in the storm drain",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: a round concrete storm drain mouth fills the centre of the picture, drawn as a big simple dark circle in teal-grey with a few ink lines for the concrete rings. Out of the black still water in the middle, Gonzo rises: a huge brown rat, wet matted fur drawn as flat clumps, a necklace of flat soda can pull tabs, a single gold foil tooth showing in a sneer, the one warm accent and the only warm colour in the picture. He is drawn as a big heavy silhouette from low angle, eyes two small bone-white dots. Water is a few flat curved ink lines, not splashy. On the left edge, small and in the lower corner, Haru looks back over his shoulder on a concrete ledge, filling about a quarter of the picture height. A pale cold light falls from one square grate above onto Gonzo's head as a flat teal-grey shape. The rest is deep shadow, with three or four plain rat silhouettes on pipes behind, no faces, near black. Calm dark areas in the upper corners. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A round concrete storm drain mouth fills the centre of the picture, seen from low rat height. Out of the black still water in the middle rises Gonzo, a huge olive-brown rat with wet matted fur, a gold tooth and a chain of soda can pull tabs, a heavy dark shape from a low angle, a gold tooth showing in a sneer; the gold tooth is the one warm accent and the only warm colour in the picture. His eyes are two small pale dots. On the left edge, small in the lower corner, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back looks back over his shoulder from a concrete ledge. A pale cold light falls from one square grate above onto Gonzo's head. Three or four near-black rat silhouettes sit on pipes in the deep shadow behind. Calm dark areas in the upper corners. Black wet water with soft ripples, dripping concrete. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -5794,17 +5794,17 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.823Z",
       "review": {
-        "at": "2026-10-08T19:11:33.161Z",
+        "at": "2026-10-08T19:34:42.492Z",
         "verdict": "redo",
-        "note": "Redo of the Gonzo image. It was too glossy and full of effects. The new version is flat hand-drawn style with Gonzo as a big dark shape and one gold tooth. The old image stays until the new one arrives. Use the same ChatGPT chat as the festival image and say 'same style as the first image'.",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image.",
         "ingestedAt": "2026-10-08T13:55:55.625Z",
         "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:11:33.161Z",
-        "note": "Redo of the Gonzo image. It was too glossy and full of effects. The new version is flat hand-drawn style with Gonzo as a big dark shape and one gold tooth. The old image stays until the new one arrives. Use the same ChatGPT chat as the festival image and say 'same style as the first image'."
+        "at": "2026-10-08T19:34:42.490Z",
+        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
       },
-      "promptAt": "2026-10-08T19:11:33.161Z"
+      "promptAt": "2026-10-08T19:34:42.492Z"
     },
     {
       "id": "tex_concrete_market_wet",
@@ -7298,7 +7298,7 @@
       "id": "keyart_m23_shiro_fox",
       "kind": "keyart",
       "intent": "M23: Shiro appears on the fox statue at the Inari shrine.",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: a hillside Inari shrine at night in flat layered fog, drawn as stacked teal-grey bands. In the middle of the picture a stone fox statue with a plain blank red bib sits on a low pedestal. On the fox's head sits Shiro, a large pure white bobtail cat, upright, in clean side-on silhouette in bone white with simple ink lines, one notched ear, a red collar with a small brass bell, pale eyes as two plain light shapes, looking down. The red collar is the one warm accent. Behind the statue, a tunnel of torii gates is drawn as a few dark flat arches getting smaller, in near-black blue, not lit. At the bottom left, Haru, small, filling about a quarter of the picture height, is frozen on pale gravel (drawn as a flat light patch with a few dots) and looks up, one front paw lifted. A single stone lantern stands to one side, dark and plain. Calm dark negative space in the upper left and right. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. On a hillside Inari shrine at night in layered cool fog, a stone fox statue with a plain blank red bib sits on a low pedestal in the middle of the picture. On its head sits Shiro, a white cat with a bobbed tail and a red collar with one notched ear and a small brass bell, upright in clean side-on silhouette, pale eyes looking down. His red collar is the one warm accent. Behind the statue a tunnel of dark torii gates recedes into the fog. At the bottom left, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back, small, is frozen on pale gravel, one front paw lifted, looking up at the cat, seen from low rat height. A single stone lantern stands to one side, dark and unlit. Calm dark space in the upper left and right. Damp gravel, drifting fog. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -7320,13 +7320,13 @@
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.542Z",
-      "promptAt": "2026-10-08T19:11:33.203Z"
+      "promptAt": "2026-10-08T19:34:42.550Z"
     },
     {
       "id": "keyart_m30_tell_tetsu",
       "kind": "keyart",
       "intent": "M30: Shiro pins Haru on the tilted neon sign and lets him go.",
-      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: a tilted rooftop billboard sign seen at a slight low angle in heavy rain. The sign is a big blank tilted dark panel with a plain pale edge strip and nothing written on it; one thin cold magenta outline tube along its edge is the one warm accent. Shiro, a large white bobtail cat with one notched ear and a red collar, drawn as a bone-white silhouette with simple ink lines, stands over Haru on the catwalk. One front paw is lifting off Haru's chest as he lets him go. Haru lies small on his back on the wet metal, filling about a quarter of the picture height, looking up. The city far below is only flat layered dark blue-black roof shapes with no lit windows. Rain is a dozen thin straight lines only. Calm dark sky in the upper left and right. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. On a tilted rooftop billboard catwalk in heavy rain at night, seen from low rat height at a slight low angle, Shiro, a white cat with a bobbed tail and a red collar with one notched ear, stands over a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back, one front paw lifting off the rat's chest as he lets him go. The rat lies small on his back on the wet metal, looking up. The billboard is a big blank tilted dark panel, and one thin magenta-red neon tube along its edge is the one warm accent. The city far below is only layered dark blue-black roof shapes. Calm dark sky in the upper left and right. Thin straight rain, wet metal with soft reflections. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -7348,7 +7348,7 @@
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.584Z",
-      "promptAt": "2026-10-08T19:11:33.244Z"
+      "promptAt": "2026-10-08T19:34:42.618Z"
     }
   ]
 }
