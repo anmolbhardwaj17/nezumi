@@ -1,0 +1,401 @@
+{
+  "mission": "M31",
+  "triggers": {
+    "M31_open": "start",
+    "M31_current": "event:current_first",
+    "M31_current_against": "event:current_against",
+    "M31_platform": "event:floating_platform",
+    "M31_platform_sink": "event:platform_sink",
+    "M31_towers": "beat:2",
+    "M31_flicker": "event:lamp_flicker",
+    "M31_pipe": "event:pipe_balance",
+    "M31_wallkick": "event:wall_kick_hint",
+    "M31_stash": "beat:3",
+    "M31_capsule": "event:got_capsule",
+    "M31_eel": "event:got_eel",
+    "M31_exit": "beat:5",
+    "M31_end": "end",
+    "M31_caught": "event:detected",
+    "M31_retry": "event:retry",
+    "M31_idle": "idle:30",
+    "M31_optional": "event:optional_goal",
+    "M31_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M31_open": {
+      "lines": [
+        {
+          "id": "M31_010",
+          "speaker": "ginko",
+          "text": "Dobu-kai water. Black, cold and watched.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M31_010",
+          "note": "calm"
+        },
+        {
+          "id": "M31_020",
+          "speaker": "haru",
+          "text": "Their lamps are lighters on sticks. Fancy.",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M31_020",
+          "note": "light, nervous joke"
+        },
+        {
+          "id": "M31_030",
+          "speaker": "ginko",
+          "text": "The capsule is inside. Take it back.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M31_030",
+          "note": "calm, firm"
+        },
+        {
+          "id": "M31_040",
+          "speaker": "haru",
+          "text": "In, out, easy.",
+          "emotion": "cocky",
+          "trigger": "start",
+          "voice": "vo_M31_040",
+          "note": "quick"
+        },
+        {
+          "id": "M31_050",
+          "speaker": "ginko",
+          "text": "Say that again at the grate.",
+          "emotion": "amused",
+          "trigger": "start",
+          "voice": "vo_M31_050",
+          "note": "deadpan, small smile"
+        }
+      ]
+    },
+    "M31_current": {
+      "lines": [
+        {
+          "id": "M31_060",
+          "speaker": "ginko",
+          "text": "Current pulls. Swim with it to go fast. Against it, you tire.",
+          "emotion": "dry",
+          "trigger": "event:current_first",
+          "voice": "vo_M31_060",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M31_current_against": {
+      "lines": [
+        {
+          "id": "M31_070",
+          "speaker": "haru",
+          "text": "Against it. Bad idea. Very bad idea.",
+          "emotion": "strained",
+          "trigger": "event:current_against",
+          "voice": "vo_M31_070",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M31_platform": {
+      "lines": [
+        {
+          "id": "M31_080",
+          "speaker": "ginko",
+          "text": "Bottle, crate, foam tray. Hop on. Double jump when it drifts.",
+          "emotion": "dry",
+          "trigger": "event:floating_platform",
+          "voice": "vo_M31_080",
+          "note": "teacherly, double jump hint"
+        },
+        {
+          "id": "M31_090",
+          "speaker": "haru",
+          "text": "Stepping stones that float away. Lovely.",
+          "emotion": "cheeky",
+          "trigger": "event:floating_platform",
+          "voice": "vo_M31_090",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M31_platform_sink": {
+      "lines": [
+        {
+          "id": "M31_100",
+          "speaker": "haru",
+          "text": "It is sinking! Hop, hop, hop!",
+          "emotion": "alarmed",
+          "trigger": "event:platform_sink",
+          "voice": "vo_M31_100",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M31_towers": {
+      "lines": [
+        {
+          "id": "M31_110",
+          "speaker": "ginko",
+          "text": "Sentry towers. Lighter lamps. A flame makes a cone. Stay out of it.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M31_110",
+          "note": "low, urgent"
+        },
+        {
+          "id": "M31_120",
+          "speaker": "haru",
+          "text": "Tiny sunshine, huge problem.",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M31_120",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M31_flicker": {
+      "lines": [
+        {
+          "id": "M31_130",
+          "speaker": "ginko",
+          "text": "The flame dips every few seconds. Move when it dips.",
+          "emotion": "dry",
+          "trigger": "event:lamp_flicker",
+          "voice": "vo_M31_130",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M31_pipe": {
+      "lines": [
+        {
+          "id": "M31_140",
+          "speaker": "ginko",
+          "text": "Pipe over the water. Walk it slowly. Paws steady, no sprint.",
+          "emotion": "dry",
+          "trigger": "event:pipe_balance",
+          "voice": "vo_M31_140",
+          "note": "balance hint, calm"
+        }
+      ]
+    },
+    "M31_wallkick": {
+      "lines": [
+        {
+          "id": "M31_150",
+          "speaker": "ginko",
+          "text": "Slick wall. Jump at it, jump again, kick off. Then up.",
+          "emotion": "dry",
+          "trigger": "event:wall_kick_hint",
+          "voice": "vo_M31_150",
+          "note": "wall kick hint"
+        }
+      ]
+    },
+    "M31_stash": {
+      "lines": [
+        {
+          "id": "M31_160",
+          "speaker": "ginko",
+          "text": "Sentries hoard shiny things. Your capsule is in one stash.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M31_160",
+          "note": "calm"
+        },
+        {
+          "id": "M31_170",
+          "speaker": "haru",
+          "text": "Whose snack pile has my capsule?",
+          "emotion": "cheeky",
+          "trigger": "beat:3",
+          "voice": "vo_M31_170",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M31_capsule": {
+      "lines": [
+        {
+          "id": "M31_180",
+          "speaker": "haru",
+          "text": "Got it. Smells like old fish.",
+          "emotion": "happy",
+          "trigger": "event:got_capsule",
+          "voice": "vo_M31_180",
+          "note": "whisper, relieved"
+        }
+      ]
+    },
+    "M31_eel": {
+      "lines": [
+        {
+          "id": "M31_190",
+          "speaker": "haru",
+          "text": "An eel scrap! Miso will weep with joy.",
+          "emotion": "happy",
+          "trigger": "event:got_eel",
+          "voice": "vo_M31_190",
+          "note": "whisper, delighted"
+        }
+      ]
+    },
+    "M31_exit": {
+      "lines": [
+        {
+          "id": "M31_200",
+          "speaker": "ginko",
+          "text": "Back to the grate. They will notice soon.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M31_200",
+          "note": "urgent, low"
+        }
+      ]
+    },
+    "M31_end": {
+      "lines": [
+        {
+          "id": "M31_210",
+          "speaker": "ginko",
+          "text": "Capsule safe. Eel too. Good fishing.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M31_210",
+          "note": "rare warmth"
+        },
+        {
+          "id": "M31_220",
+          "speaker": "haru",
+          "text": "Their lamps are really bad at lighting.",
+          "emotion": "cocky",
+          "trigger": "end",
+          "voice": "vo_M31_220",
+          "note": "relieved laugh"
+        },
+        {
+          "id": "M31_230",
+          "speaker": "ginko",
+          "text": "They will be angrier tomorrow. Eat first.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M31_230",
+          "note": "calm"
+        }
+      ]
+    },
+    "M31_caught": {
+      "lines": [
+        {
+          "id": "M31_240",
+          "speaker": "ginko",
+          "text": "The lamp found you. Dive. Let the current take you.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M31_240",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M31_retry": {
+      "lines": [
+        {
+          "id": "M31_250",
+          "speaker": "haru",
+          "text": "Out of the cone. Easy.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M31_250",
+          "note": "low"
+        }
+      ]
+    },
+    "M31_idle": {
+      "lines": [
+        {
+          "id": "M31_260",
+          "speaker": "ginko",
+          "text": "The water is cold. Standing in it is colder.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M31_260",
+          "note": "dry"
+        }
+      ]
+    },
+    "M31_optional": {
+      "lines": [
+        {
+          "id": "M31_270",
+          "speaker": "ginko",
+          "text": "Bonus: never be seen. Not once.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M31_270",
+          "note": "dry"
+        }
+      ]
+    },
+    "M31_optional_done": {
+      "lines": [
+        {
+          "id": "M31_280",
+          "speaker": "ginko",
+          "text": "Not once seen. Even the lamps are jealous.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M31_280",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M31_b01",
+      "speaker": "dobu_sentry",
+      "text": "Lamp is low. Who has the oil?",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_M31_b01",
+      "note": "rough, bored, rat speech"
+    },
+    {
+      "id": "M31_b02",
+      "speaker": "dobu_sentry",
+      "text": "Quiet night. I hate quiet nights.",
+      "emotion": "bored",
+      "trigger": "idle:60",
+      "voice": "vo_M31_b02",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M31_b03",
+      "speaker": "dobu_sentry",
+      "text": "Hey! My eel!",
+      "emotion": "shouting",
+      "trigger": "event:eel_taken",
+      "voice": "vo_M31_b03",
+      "note": "rough, outraged, rat speech"
+    },
+    {
+      "id": "M31_b04",
+      "speaker": "dobu_sentry",
+      "text": "The boss will skin us if it is gone.",
+      "emotion": "worried",
+      "trigger": "event:stash_open",
+      "voice": "vo_M31_b04",
+      "note": "rough, nervous, rat speech"
+    },
+    {
+      "id": "M31_b05",
+      "speaker": "dobu_sentry",
+      "text": "Flame up! Watch the water!",
+      "emotion": "shouting",
+      "trigger": "event:lamp_swing",
+      "voice": "vo_M31_b05",
+      "note": "rough, sharp, rat speech"
+    }
+  ]
+}

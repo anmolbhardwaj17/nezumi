@@ -1,0 +1,455 @@
+{
+  "mission": "M35",
+  "triggers": {
+    "M35_open": "start",
+    "M35_choice": "beat:2",
+    "M35_ventA": "event:vent_a_chosen",
+    "M35_ventB": "event:vent_b_chosen",
+    "M35_halls": "beat:3",
+    "M35_feed": "event:feed_cable",
+    "M35_feed_cut": "event:feed_cut",
+    "M35_swing": "event:cord_swing",
+    "M35_pipe": "event:pipe_balance",
+    "M35_mori": "event:mori_patrol",
+    "M35_keypad": "beat:4",
+    "M35_keypad_wrong": "event:keypad_wrong",
+    "M35_keypad_ok": "event:keypad_ok",
+    "M35_magnet": "beat:5",
+    "M35_pull": "event:magnet_pull",
+    "M35_exit": "event:capsules_taken",
+    "M35_end": "end",
+    "M35_caught": "event:detected",
+    "M35_retry": "event:retry",
+    "M35_idle": "idle:30",
+    "M35_optional": "event:optional_goal",
+    "M35_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M35_open": {
+      "lines": [
+        {
+          "id": "M35_010",
+          "speaker": "ginko",
+          "text": "Kurohama Police Station. Twelve capsules locked in the evidence room.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M35_010",
+          "note": "calm"
+        },
+        {
+          "id": "M35_020",
+          "speaker": "haru",
+          "text": "Police station. Of course it is.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M35_020",
+          "note": "whisper"
+        },
+        {
+          "id": "M35_030",
+          "speaker": "ginko",
+          "text": "Mori is on duty. Do not be clever. Be silent.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M35_030",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M35_choice": {
+      "lines": [
+        {
+          "id": "M35_040",
+          "speaker": "ginko",
+          "text": "Two vents. A is short and watched. B is long and quiet. Your pick.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M35_040",
+          "note": "teacherly"
+        },
+        {
+          "id": "M35_050",
+          "speaker": "haru",
+          "text": "Short and watched, or long and boring.",
+          "emotion": "cheeky",
+          "trigger": "beat:2",
+          "voice": "vo_M35_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_ventA": {
+      "lines": [
+        {
+          "id": "M35_060",
+          "speaker": "ginko",
+          "text": "Vent A. Fast, but officers walk past the grille. Time it.",
+          "emotion": "dry",
+          "trigger": "event:vent_a_chosen",
+          "voice": "vo_M35_060",
+          "note": "calm"
+        }
+      ]
+    },
+    "M35_ventB": {
+      "lines": [
+        {
+          "id": "M35_070",
+          "speaker": "ginko",
+          "text": "Vent B. Slow, but it drops you behind the cameras. Patience.",
+          "emotion": "dry",
+          "trigger": "event:vent_b_chosen",
+          "voice": "vo_M35_070",
+          "note": "calm"
+        }
+      ]
+    },
+    "M35_halls": {
+      "lines": [
+        {
+          "id": "M35_080",
+          "speaker": "ginko",
+          "text": "Three cameras cover the hall. Time your moves, or blind them.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M35_080",
+          "note": "low, teacherly"
+        }
+      ]
+    },
+    "M35_feed": {
+      "lines": [
+        {
+          "id": "M35_090",
+          "speaker": "ginko",
+          "text": "There. Follow the cable to the camera room. Gnaw it. All three go dark.",
+          "emotion": "dry",
+          "trigger": "event:feed_cable",
+          "voice": "vo_M35_090",
+          "note": "calm"
+        },
+        {
+          "id": "M35_100",
+          "speaker": "haru",
+          "text": "Gnaw the feed. Easy for me.",
+          "emotion": "cocky",
+          "trigger": "event:feed_cable",
+          "voice": "vo_M35_100",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_feed_cut": {
+      "lines": [
+        {
+          "id": "M35_110",
+          "speaker": "haru",
+          "text": "Dark screens. Beautiful.",
+          "emotion": "happy",
+          "trigger": "event:feed_cut",
+          "voice": "vo_M35_110",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_swing": {
+      "lines": [
+        {
+          "id": "M35_120",
+          "speaker": "ginko",
+          "text": "The lamp cord hangs low. Swing across the gap and release at the top.",
+          "emotion": "dry",
+          "trigger": "event:cord_swing",
+          "voice": "vo_M35_120",
+          "note": "swing hint"
+        }
+      ]
+    },
+    "M35_pipe": {
+      "lines": [
+        {
+          "id": "M35_130",
+          "speaker": "ginko",
+          "text": "Ceiling pipe. Balance across it, slowly. Do not look down.",
+          "emotion": "dry",
+          "trigger": "event:pipe_balance",
+          "voice": "vo_M35_130",
+          "note": "balance hint"
+        }
+      ]
+    },
+    "M35_mori": {
+      "lines": [
+        {
+          "id": "M35_140",
+          "speaker": "ginko",
+          "text": "Mori. He frowns at everything. Wait for his shoes to pass.",
+          "emotion": "tense",
+          "trigger": "event:mori_patrol",
+          "voice": "vo_M35_140",
+          "note": "whisper, urgent"
+        }
+      ]
+    },
+    "M35_keypad": {
+      "lines": [
+        {
+          "id": "M35_150",
+          "speaker": "ginko",
+          "text": "The keypad. The order is on Mori's page from the bathhouse.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M35_150",
+          "note": "calm"
+        },
+        {
+          "id": "M35_160",
+          "speaker": "haru",
+          "text": "Press the keys in order by stepping on them.",
+          "emotion": "curious",
+          "trigger": "beat:4",
+          "voice": "vo_M35_160",
+          "note": "thinking"
+        }
+      ]
+    },
+    "M35_keypad_wrong": {
+      "lines": [
+        {
+          "id": "M35_170",
+          "speaker": "ginko",
+          "text": "Wrong order. It beeps. Wait for the shoes to pass, then try again.",
+          "emotion": "tense",
+          "trigger": "event:keypad_wrong",
+          "voice": "vo_M35_170",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M35_keypad_ok": {
+      "lines": [
+        {
+          "id": "M35_180",
+          "speaker": "haru",
+          "text": "Click. The locker is open.",
+          "emotion": "happy",
+          "trigger": "event:keypad_ok",
+          "voice": "vo_M35_180",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_magnet": {
+      "lines": [
+        {
+          "id": "M35_190",
+          "speaker": "denki",
+          "text": "Magnet charm! Metal capsules fly out! Whoosh! Do not drop it!",
+          "emotion": "excited",
+          "trigger": "beat:5",
+          "voice": "vo_M35_190",
+          "note": "very fast, in earpiece"
+        },
+        {
+          "id": "M35_200",
+          "speaker": "haru",
+          "text": "Whoosh. Got it.",
+          "emotion": "cocky",
+          "trigger": "beat:5",
+          "voice": "vo_M35_200",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_pull": {
+      "lines": [
+        {
+          "id": "M35_210",
+          "speaker": "denki",
+          "text": "Twelve! Hold it steady! They are coming to you!",
+          "emotion": "excited",
+          "trigger": "event:magnet_pull",
+          "voice": "vo_M35_210",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M35_exit": {
+      "lines": [
+        {
+          "id": "M35_220",
+          "speaker": "ginko",
+          "text": "Twelve capsules. Now leave. Exit vent is the far wall.",
+          "emotion": "tense",
+          "trigger": "event:capsules_taken",
+          "voice": "vo_M35_220",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M35_end": {
+      "lines": [
+        {
+          "id": "M35_230",
+          "speaker": "ginko",
+          "text": "Twelve capsules home. Mori will be furious in the morning.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M35_230",
+          "note": "rare warmth"
+        },
+        {
+          "id": "M35_240",
+          "speaker": "denki",
+          "text": "The magnet worked! I did not think the magnet would work!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M35_240",
+          "note": "very fast, giggling"
+        },
+        {
+          "id": "M35_250",
+          "speaker": "haru",
+          "text": "You did not think it would work?",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M35_250",
+          "note": "dry"
+        }
+      ]
+    },
+    "M35_caught": {
+      "lines": [
+        {
+          "id": "M35_260",
+          "speaker": "ginko",
+          "text": "Seen. Back to the vent, fast.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M35_260",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M35_retry": {
+      "lines": [
+        {
+          "id": "M35_270",
+          "speaker": "haru",
+          "text": "Slower. Quieter.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M35_270",
+          "note": "low"
+        }
+      ]
+    },
+    "M35_idle": {
+      "lines": [
+        {
+          "id": "M35_280",
+          "speaker": "ginko",
+          "text": "A police station is a bad place to nap.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M35_280",
+          "note": "dry"
+        }
+      ]
+    },
+    "M35_optional": {
+      "lines": [
+        {
+          "id": "M35_290",
+          "speaker": "ginko",
+          "text": "Bonus: ghost. No one sees you.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M35_290",
+          "note": "dry"
+        }
+      ]
+    },
+    "M35_optional_done": {
+      "lines": [
+        {
+          "id": "M35_300",
+          "speaker": "ginko",
+          "text": "A ghost. Mori will blame the wind.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M35_300",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M35_b01",
+      "speaker": "officer_foot",
+      "text": "Jiken wa nai na.",
+      "romaji": "Jiken wa nai na.",
+      "meaning": "No incidents.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_M35_b01",
+      "note": "tired, Japanese only"
+    },
+    {
+      "id": "M35_b02",
+      "speaker": "officer_foot",
+      "text": "Ijou nashi.",
+      "romaji": "Ijou nashi.",
+      "meaning": "All clear.",
+      "emotion": "bored",
+      "trigger": "idle:50",
+      "voice": "vo_M35_b02",
+      "note": "bored, Japanese only"
+    },
+    {
+      "id": "M35_b03",
+      "speaker": "mori",
+      "text": "Hm.",
+      "romaji": "Hm.",
+      "meaning": "Hm.",
+      "emotion": "calm",
+      "trigger": "event:mori_patrol",
+      "voice": "vo_bark_mori_hm",
+      "note": "low, thinking, Japanese only"
+    },
+    {
+      "id": "M35_b04",
+      "speaker": "mori",
+      "text": "Kamera ga kieta?",
+      "romaji": "Kamera ga kieta?",
+      "meaning": "Did the cameras go out?",
+      "emotion": "suspicious",
+      "trigger": "event:feed_cut",
+      "voice": "vo_M35_b04",
+      "note": "low, suspicious, Japanese only"
+    },
+    {
+      "id": "M35_b05",
+      "speaker": "officer_foot",
+      "text": "Denki ga okashii.",
+      "romaji": "Denki ga okashii.",
+      "meaning": "The power is odd.",
+      "emotion": "puzzled",
+      "trigger": "event:feed_cut_officer",
+      "voice": "vo_M35_b05",
+      "note": "puzzled, Japanese only"
+    },
+    {
+      "id": "M35_b06",
+      "speaker": "mori",
+      "text": "Dare da?",
+      "romaji": "Dare da?",
+      "meaning": "Who is there?",
+      "emotion": "shouting",
+      "trigger": "event:keypad_wrong",
+      "voice": "vo_M35_b06",
+      "note": "sharp, Japanese only"
+    }
+  ]
+}

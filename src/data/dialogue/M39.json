@@ -1,0 +1,393 @@
+{
+  "mission": "M39",
+  "triggers": {
+    "M39_open": "start",
+    "M39_plan": "beat:2",
+    "M39_denki": "event:denki_tools",
+    "M39_lure": "event:lure_hint",
+    "M39_firecracker": "event:firecracker_used",
+    "M39_rope1": "event:rope_one",
+    "M39_alert": "event:sentries_alerted",
+    "M39_swing": "event:rope_swing",
+    "M39_jump": "event:plank_gap",
+    "M39_timer": "event:timer_60",
+    "M39_rope2": "event:rope_two",
+    "M39_rope3": "event:rope_three",
+    "M39_collapse": "beat:4",
+    "M39_slide": "event:channel_slide",
+    "M39_end": "end",
+    "M39_timeout": "event:timer_expired",
+    "M39_caught": "event:detected",
+    "M39_retry": "event:retry",
+    "M39_idle": "idle:30",
+    "M39_optional": "event:optional_goal",
+    "M39_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M39_open": {
+      "lines": [
+        {
+          "id": "M39_010",
+          "speaker": "ginko",
+          "text": "The Dobu-kai are mustering at their junk bridge. They march at dawn.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M39_010",
+          "note": "low, urgent"
+        },
+        {
+          "id": "M39_020",
+          "speaker": "ginko",
+          "text": "Cut the three anchor ropes before they cross. Five minutes.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M39_020",
+          "note": "sharp"
+        },
+        {
+          "id": "M39_030",
+          "speaker": "haru",
+          "text": "Gnaw three ropes. Hide from eight guards.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M39_030",
+          "note": "dry"
+        }
+      ]
+    },
+    "M39_plan": {
+      "lines": [
+        {
+          "id": "M39_040",
+          "speaker": "ginko",
+          "text": "Gnawing is loud. Each rope draws sentries. Plan your retreat.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M39_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M39_denki": {
+      "lines": [
+        {
+          "id": "M39_050",
+          "speaker": "denki",
+          "text": "Firecrackers! Lure whistles! Toss them far! Boom!",
+          "emotion": "excited",
+          "trigger": "event:denki_tools",
+          "voice": "vo_M39_050",
+          "note": "very fast, in earpiece"
+        }
+      ]
+    },
+    "M39_lure": {
+      "lines": [
+        {
+          "id": "M39_060",
+          "speaker": "ginko",
+          "text": "Throw a lure the other way. Guards will follow the noise.",
+          "emotion": "dry",
+          "trigger": "event:lure_hint",
+          "voice": "vo_M39_060",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M39_firecracker": {
+      "lines": [
+        {
+          "id": "M39_070",
+          "speaker": "denki",
+          "text": "Boom! Did you hear it? Boom!",
+          "emotion": "excited",
+          "trigger": "event:firecracker_used",
+          "voice": "vo_M39_070",
+          "note": "very fast, giggling"
+        }
+      ]
+    },
+    "M39_rope1": {
+      "lines": [
+        {
+          "id": "M39_080",
+          "speaker": "haru",
+          "text": "One rope down. The bridge groans.",
+          "emotion": "whisper",
+          "trigger": "event:rope_one",
+          "voice": "vo_M39_080",
+          "note": "tense"
+        }
+      ]
+    },
+    "M39_alert": {
+      "lines": [
+        {
+          "id": "M39_090",
+          "speaker": "ginko",
+          "text": "Sentries are coming. Break away, then circle back.",
+          "emotion": "tense",
+          "trigger": "event:sentries_alerted",
+          "voice": "vo_M39_090",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M39_swing": {
+      "lines": [
+        {
+          "id": "M39_100",
+          "speaker": "ginko",
+          "text": "Rope swing to the next anchor. Let go at the top.",
+          "emotion": "dry",
+          "trigger": "event:rope_swing",
+          "voice": "vo_M39_100",
+          "note": "swing hint"
+        }
+      ]
+    },
+    "M39_jump": {
+      "lines": [
+        {
+          "id": "M39_110",
+          "speaker": "ginko",
+          "text": "Planks are missing. Double jump the gap.",
+          "emotion": "dry",
+          "trigger": "event:plank_gap",
+          "voice": "vo_M39_110",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M39_timer": {
+      "lines": [
+        {
+          "id": "M39_120",
+          "speaker": "ginko",
+          "text": "One minute left. They will march.",
+          "emotion": "tense",
+          "trigger": "event:timer_60",
+          "voice": "vo_M39_120",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M39_rope2": {
+      "lines": [
+        {
+          "id": "M39_130",
+          "speaker": "haru",
+          "text": "Two ropes. One left.",
+          "emotion": "whisper",
+          "trigger": "event:rope_two",
+          "voice": "vo_M39_130",
+          "note": "tense"
+        }
+      ]
+    },
+    "M39_rope3": {
+      "lines": [
+        {
+          "id": "M39_140",
+          "speaker": "haru",
+          "text": "Last rope. Hold on, bridge.",
+          "emotion": "whisper",
+          "trigger": "event:rope_three",
+          "voice": "vo_M39_140",
+          "note": "tense"
+        }
+      ]
+    },
+    "M39_collapse": {
+      "lines": [
+        {
+          "id": "M39_150",
+          "speaker": "ginko",
+          "text": "The bridge falls. Outrun the wave down the channel!",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M39_150",
+          "note": "shout"
+        },
+        {
+          "id": "M39_160",
+          "speaker": "haru",
+          "text": "Running! Always running!",
+          "emotion": "cocky",
+          "trigger": "beat:4",
+          "voice": "vo_M39_160",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M39_slide": {
+      "lines": [
+        {
+          "id": "M39_170",
+          "speaker": "ginko",
+          "text": "Wet slope. Slide and keep ahead of the wave.",
+          "emotion": "dry",
+          "trigger": "event:channel_slide",
+          "voice": "vo_M39_170",
+          "note": "slide hint"
+        }
+      ]
+    },
+    "M39_end": {
+      "lines": [
+        {
+          "id": "M39_180",
+          "speaker": "ginko",
+          "text": "The bridge is gone. So is the march. Otsukare.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M39_180",
+          "note": "rare warmth"
+        },
+        {
+          "id": "M39_190",
+          "speaker": "haru",
+          "text": "I made a mess of their bridge.",
+          "emotion": "cocky",
+          "trigger": "end",
+          "voice": "vo_M39_190",
+          "note": "tired laugh"
+        },
+        {
+          "id": "M39_200",
+          "speaker": "ginko",
+          "text": "Gonzo will want a very big fight now.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M39_200",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M39_timeout": {
+      "lines": [
+        {
+          "id": "M39_210",
+          "speaker": "ginko",
+          "text": "They are marching. We lost the bridge.",
+          "emotion": "tense",
+          "trigger": "event:timer_expired",
+          "voice": "vo_M39_210",
+          "note": "cold"
+        }
+      ]
+    },
+    "M39_caught": {
+      "lines": [
+        {
+          "id": "M39_220",
+          "speaker": "ginko",
+          "text": "You are loud. Find shadow. They search.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M39_220",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M39_retry": {
+      "lines": [
+        {
+          "id": "M39_230",
+          "speaker": "haru",
+          "text": "Lure first. Then gnaw.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M39_230",
+          "note": "low"
+        }
+      ]
+    },
+    "M39_idle": {
+      "lines": [
+        {
+          "id": "M39_240",
+          "speaker": "ginko",
+          "text": "Time is not on your side. Move.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M39_240",
+          "note": "dry"
+        }
+      ]
+    },
+    "M39_optional": {
+      "lines": [
+        {
+          "id": "M39_250",
+          "speaker": "ginko",
+          "text": "Bonus: cut all three ropes within three minutes.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M39_250",
+          "note": "dry"
+        }
+      ]
+    },
+    "M39_optional_done": {
+      "lines": [
+        {
+          "id": "M39_260",
+          "speaker": "ginko",
+          "text": "Three ropes in three. The bridge never knew.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M39_260",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M39_b01",
+      "speaker": "dobu_grunt",
+      "text": "Muster at the bridge! Line up!",
+      "emotion": "shouting",
+      "trigger": "idle:30",
+      "voice": "vo_M39_b01",
+      "note": "rough, loud, rat speech"
+    },
+    {
+      "id": "M39_b02",
+      "speaker": "dobu_grunt",
+      "text": "Who is chewing my rope?",
+      "emotion": "shouting",
+      "trigger": "event:rope_gnawed",
+      "voice": "vo_M39_b02",
+      "note": "rough, alarmed, rat speech"
+    },
+    {
+      "id": "M39_b03",
+      "speaker": "dobu_grunt",
+      "text": "Check the anchors! Now!",
+      "emotion": "shouting",
+      "trigger": "event:anchor_check",
+      "voice": "vo_M39_b03",
+      "note": "rough, alarmed, rat speech"
+    },
+    {
+      "id": "M39_b04",
+      "speaker": "dobu_sentry",
+      "text": "Something is gnawing. Sound the lamp.",
+      "emotion": "shouting",
+      "trigger": "event:sentry_alarm",
+      "voice": "vo_M39_b04",
+      "note": "rough, urgent, rat speech"
+    },
+    {
+      "id": "M39_b05",
+      "speaker": "dobu_grunt",
+      "text": "The bridge! The bridge is going!",
+      "emotion": "shouting",
+      "trigger": "event:bridge_falling",
+      "voice": "vo_M39_b05",
+      "note": "rough, panicking, rat speech"
+    }
+  ]
+}

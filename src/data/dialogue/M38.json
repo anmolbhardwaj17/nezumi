@@ -1,0 +1,437 @@
+{
+  "mission": "M38",
+  "triggers": {
+    "M38_open": "start",
+    "M38_entry": "beat:2",
+    "M38_command": "event:command_hint",
+    "M38_distract": "event:ginko_distract",
+    "M38_wallkick": "event:tile_wall_kick",
+    "M38_balance": "event:steam_pipe",
+    "M38_boiler": "beat:3",
+    "M38_envoy": "event:meeting_start",
+    "M38_trap": "event:trap_sprung",
+    "M38_escape": "beat:4",
+    "M38_steam": "event:steam_cover",
+    "M38_swing": "event:chain_swing",
+    "M38_ginko_hurt": "event:ginko_hit",
+    "M38_drain": "beat:5",
+    "M38_end": "end",
+    "M38_caught": "event:detected",
+    "M38_retry": "event:retry",
+    "M38_idle": "idle:30",
+    "M38_optional": "event:optional_goal",
+    "M38_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M38_open": {
+      "lines": [
+        {
+          "id": "M38_010",
+          "speaker": "tetsu",
+          "text": "Ginko goes to the boiler room. Haru goes with her.",
+          "emotion": "warm",
+          "trigger": "start",
+          "voice": "vo_M38_010",
+          "note": "slow, weak but firm"
+        },
+        {
+          "id": "M38_020",
+          "speaker": "tetsu",
+          "text": "A truce meeting. Hear them. Do not trust them.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M38_020",
+          "note": "slow, heavy"
+        },
+        {
+          "id": "M38_030",
+          "speaker": "ginko",
+          "text": "I speak for the clan tonight. Stay close, Haru.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M38_030",
+          "note": "calm"
+        }
+      ]
+    },
+    "M38_entry": {
+      "lines": [
+        {
+          "id": "M38_040",
+          "speaker": "ginko",
+          "text": "Bathhouse. Attendant with a mop. Wet floors. Walk, do not run.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M38_040",
+          "note": "low, teacherly"
+        }
+      ]
+    },
+    "M38_command": {
+      "lines": [
+        {
+          "id": "M38_050",
+          "speaker": "ginko",
+          "text": "Tell me where to make noise. I will draw their eyes.",
+          "emotion": "dry",
+          "trigger": "event:command_hint",
+          "voice": "vo_M38_050",
+          "note": "ally command hint"
+        },
+        {
+          "id": "M38_060",
+          "speaker": "haru",
+          "text": "You distract, I sneak. We make a team.",
+          "emotion": "cheeky",
+          "trigger": "event:command_hint",
+          "voice": "vo_M38_060",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M38_distract": {
+      "lines": [
+        {
+          "id": "M38_070",
+          "speaker": "ginko",
+          "text": "Noise made. Now go, quickly.",
+          "emotion": "dry",
+          "trigger": "event:ginko_distract",
+          "voice": "vo_M38_070",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M38_wallkick": {
+      "lines": [
+        {
+          "id": "M38_080",
+          "speaker": "ginko",
+          "text": "Tile wall with a pipe above. Kick off, then up the pipe.",
+          "emotion": "dry",
+          "trigger": "event:tile_wall_kick",
+          "voice": "vo_M38_080",
+          "note": "wall kick hint"
+        }
+      ]
+    },
+    "M38_balance": {
+      "lines": [
+        {
+          "id": "M38_090",
+          "speaker": "ginko",
+          "text": "Steam pipe is hot, but the valve rail is safe. Balance along it.",
+          "emotion": "dry",
+          "trigger": "event:steam_pipe",
+          "voice": "vo_M38_090",
+          "note": "balance hint"
+        }
+      ]
+    },
+    "M38_boiler": {
+      "lines": [
+        {
+          "id": "M38_100",
+          "speaker": "ginko",
+          "text": "Boiler room. Gonzo's envoy waits. Let me talk.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M38_100",
+          "note": "low"
+        }
+      ]
+    },
+    "M38_envoy": {
+      "lines": [
+        {
+          "id": "M38_110",
+          "speaker": "dobu_envoy",
+          "text": "Nezumi-gumi. Brave of you to come.",
+          "emotion": "smug",
+          "trigger": "event:meeting_start",
+          "voice": "vo_M38_110",
+          "note": "rough, slow, rat speech"
+        },
+        {
+          "id": "M38_120",
+          "speaker": "ginko",
+          "text": "We came for the truce Gonzo offered.",
+          "emotion": "dry",
+          "trigger": "event:meeting_start",
+          "voice": "vo_M38_120",
+          "note": "cold"
+        },
+        {
+          "id": "M38_130",
+          "speaker": "dobu_envoy",
+          "text": "Truce? Ha. We offered nothing.",
+          "emotion": "smug",
+          "trigger": "event:meeting_start",
+          "voice": "vo_M38_130",
+          "note": "rough, amused"
+        }
+      ]
+    },
+    "M38_trap": {
+      "lines": [
+        {
+          "id": "M38_140",
+          "speaker": "ginko",
+          "text": "A trap. Of course.",
+          "emotion": "dry",
+          "trigger": "event:trap_sprung",
+          "voice": "vo_M38_140",
+          "note": "flat, tired"
+        },
+        {
+          "id": "M38_150",
+          "speaker": "dobu_envoy",
+          "text": "Sound the cat!",
+          "emotion": "shouting",
+          "trigger": "event:trap_sprung",
+          "voice": "vo_M38_150",
+          "note": "rough, loud"
+        }
+      ]
+    },
+    "M38_escape": {
+      "lines": [
+        {
+          "id": "M38_160",
+          "speaker": "ginko",
+          "text": "A hired cat and four grunts. Through the steam. Go!",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M38_160",
+          "note": "sharp"
+        },
+        {
+          "id": "M38_170",
+          "speaker": "haru",
+          "text": "Where is the drain?",
+          "emotion": "alarmed",
+          "trigger": "beat:4",
+          "voice": "vo_M38_170",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M38_steam": {
+      "lines": [
+        {
+          "id": "M38_180",
+          "speaker": "ginko",
+          "text": "Steam hides us. Stay inside it and keep moving.",
+          "emotion": "dry",
+          "trigger": "event:steam_cover",
+          "voice": "vo_M38_180",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M38_swing": {
+      "lines": [
+        {
+          "id": "M38_190",
+          "speaker": "ginko",
+          "text": "Valve chain. Swing across and let go at the top.",
+          "emotion": "dry",
+          "trigger": "event:chain_swing",
+          "voice": "vo_M38_190",
+          "note": "swing hint"
+        }
+      ]
+    },
+    "M38_ginko_hurt": {
+      "lines": [
+        {
+          "id": "M38_200",
+          "speaker": "ginko",
+          "text": "I am fine. Keep going.",
+          "emotion": "tense",
+          "trigger": "event:ginko_hit",
+          "voice": "vo_M38_200",
+          "note": "strained"
+        }
+      ]
+    },
+    "M38_drain": {
+      "lines": [
+        {
+          "id": "M38_210",
+          "speaker": "ginko",
+          "text": "The drain. Down the channel. Slide, do not fight it.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M38_210",
+          "note": "urgent"
+        },
+        {
+          "id": "M38_220",
+          "speaker": "haru",
+          "text": "Slide! My favorite!",
+          "emotion": "cocky",
+          "trigger": "beat:5",
+          "voice": "vo_M38_220",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M38_end": {
+      "lines": [
+        {
+          "id": "M38_230",
+          "speaker": "ginko",
+          "text": "They set a trap in our own bathhouse.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M38_230",
+          "note": "cold"
+        },
+        {
+          "id": "M38_240",
+          "speaker": "ginko",
+          "text": "Tetsu will not be pleased. Neither am I.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M38_240",
+          "note": "cold, quiet"
+        },
+        {
+          "id": "M38_250",
+          "speaker": "haru",
+          "text": "Truce with Gonzo. Never again.",
+          "emotion": "determined",
+          "trigger": "end",
+          "voice": "vo_M38_250",
+          "note": "low"
+        }
+      ]
+    },
+    "M38_caught": {
+      "lines": [
+        {
+          "id": "M38_260",
+          "speaker": "ginko",
+          "text": "Seen. I will draw them. Run to cover.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M38_260",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M38_retry": {
+      "lines": [
+        {
+          "id": "M38_270",
+          "speaker": "haru",
+          "text": "Keep Ginko safe. Again.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M38_270",
+          "note": "low"
+        }
+      ]
+    },
+    "M38_idle": {
+      "lines": [
+        {
+          "id": "M38_280",
+          "speaker": "ginko",
+          "text": "Steam is no place to stand around.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M38_280",
+          "note": "dry"
+        }
+      ]
+    },
+    "M38_optional": {
+      "lines": [
+        {
+          "id": "M38_290",
+          "speaker": "ginko",
+          "text": "Bonus: do not let me get hurt.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M38_290",
+          "note": "dry"
+        }
+      ]
+    },
+    "M38_optional_done": {
+      "lines": [
+        {
+          "id": "M38_300",
+          "speaker": "ginko",
+          "text": "Not a scratch. Do not make it a habit.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M38_300",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M38_b01",
+      "speaker": "attendant",
+      "text": "Yuka ga nureteru yo.",
+      "romaji": "Yuka ga nureteru yo.",
+      "meaning": "The floor is wet.",
+      "emotion": "calm",
+      "trigger": "idle:30",
+      "voice": "vo_M38_b01",
+      "note": "calm, Japanese only"
+    },
+    {
+      "id": "M38_b02",
+      "speaker": "attendant",
+      "text": "Ofuro no jikan da.",
+      "romaji": "Ofuro no jikan da.",
+      "meaning": "It is bath time.",
+      "emotion": "bored",
+      "trigger": "idle:50",
+      "voice": "vo_M38_b02",
+      "note": "bored, Japanese only"
+    },
+    {
+      "id": "M38_b03",
+      "speaker": "dobu_grunt",
+      "text": "Nobody leaves the boiler room!",
+      "emotion": "shouting",
+      "trigger": "event:trap_sprung",
+      "voice": "vo_M38_b03",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M38_b04",
+      "speaker": "dobu_grunt",
+      "text": "Get the grey one! The rat is nothing!",
+      "emotion": "shouting",
+      "trigger": "event:grunt_chase",
+      "voice": "vo_M38_b04",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M38_b05",
+      "speaker": "market_cat",
+      "text": "Hired for the night. Fish up front.",
+      "emotion": "cold",
+      "trigger": "event:cat_appears",
+      "voice": "vo_M38_b05",
+      "note": "drawl, sly, cat speech"
+    },
+    {
+      "id": "M38_b06",
+      "speaker": "market_cat",
+      "text": "Two rats. Dinner and dessert.",
+      "emotion": "cold",
+      "trigger": "event:cat_chase",
+      "voice": "vo_M38_b06",
+      "note": "drawl, cat speech"
+    }
+  ]
+}

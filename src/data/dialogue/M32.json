@@ -1,0 +1,407 @@
+{
+  "mission": "M32",
+  "triggers": {
+    "M32_open": "start",
+    "M32_platform": "beat:2",
+    "M32_staff": "event:staff_turns",
+    "M32_tunnel": "beat:3",
+    "M32_schedule": "event:tunnel_schedule",
+    "M32_amber": "event:lights_amber",
+    "M32_train_pass": "event:train_pass",
+    "M32_rail": "event:third_rail",
+    "M32_rail_gap": "event:rail_jump",
+    "M32_duct": "beat:4",
+    "M32_wallkick": "event:duct_wall_kick",
+    "M32_drop": "event:bag_found",
+    "M32_done": "event:capsule_dropped",
+    "M32_end": "end",
+    "M32_caught": "event:detected",
+    "M32_hit": "event:train_hit",
+    "M32_retry": "event:retry",
+    "M32_idle": "idle:30",
+    "M32_optional": "event:optional_goal",
+    "M32_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M32_open": {
+      "lines": [
+        {
+          "id": "M32_010",
+          "speaker": "ginko",
+          "text": "Courier run. Subway. A gym bag on platform B.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M32_010",
+          "note": "calm"
+        },
+        {
+          "id": "M32_020",
+          "speaker": "ginko",
+          "text": "The contact is a night boxer. Do not ask why.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M32_020",
+          "note": "deadpan"
+        },
+        {
+          "id": "M32_030",
+          "speaker": "haru",
+          "text": "Boxers, rats, trains. Fine.",
+          "emotion": "cheeky",
+          "trigger": "start",
+          "voice": "vo_M32_030",
+          "note": "light"
+        }
+      ]
+    },
+    "M32_platform": {
+      "lines": [
+        {
+          "id": "M32_040",
+          "speaker": "ginko",
+          "text": "Station staff and late feet. Stay low, stay between shoes.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M32_040",
+          "note": "low, teacherly"
+        },
+        {
+          "id": "M32_050",
+          "speaker": "haru",
+          "text": "So many shoes. So little cheese.",
+          "emotion": "cheeky",
+          "trigger": "beat:2",
+          "voice": "vo_M32_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M32_staff": {
+      "lines": [
+        {
+          "id": "M32_060",
+          "speaker": "haru",
+          "text": "He is looking away. Go.",
+          "emotion": "whisper",
+          "trigger": "event:staff_turns",
+          "voice": "vo_M32_060",
+          "note": "tense"
+        }
+      ]
+    },
+    "M32_tunnel": {
+      "lines": [
+        {
+          "id": "M32_070",
+          "speaker": "ginko",
+          "text": "The tunnel is your road. Trains own it. You rent it.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M32_070",
+          "note": "calm, ominous"
+        },
+        {
+          "id": "M32_080",
+          "speaker": "haru",
+          "text": "Rent seems expensive.",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M32_080",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M32_schedule": {
+      "lines": [
+        {
+          "id": "M32_090",
+          "speaker": "ginko",
+          "text": "Tunnel lights turn amber before a train. The rail hums louder too.",
+          "emotion": "dry",
+          "trigger": "event:tunnel_schedule",
+          "voice": "vo_M32_090",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M32_amber": {
+      "lines": [
+        {
+          "id": "M32_100",
+          "speaker": "ginko",
+          "text": "Amber! Off the tracks, now!",
+          "emotion": "tense",
+          "trigger": "event:lights_amber",
+          "voice": "vo_M32_100",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M32_train_pass": {
+      "lines": [
+        {
+          "id": "M32_110",
+          "speaker": "haru",
+          "text": "That was close enough to taste.",
+          "emotion": "shaken",
+          "trigger": "event:train_pass",
+          "voice": "vo_M32_110",
+          "note": "breathless laugh"
+        }
+      ]
+    },
+    "M32_rail": {
+      "lines": [
+        {
+          "id": "M32_120",
+          "speaker": "ginko",
+          "text": "Third rail. Never touch it. The spark does not forgive.",
+          "emotion": "tense",
+          "trigger": "event:third_rail",
+          "voice": "vo_M32_120",
+          "note": "serious, low"
+        }
+      ]
+    },
+    "M32_rail_gap": {
+      "lines": [
+        {
+          "id": "M32_130",
+          "speaker": "ginko",
+          "text": "Jump the rail. Double jump if you must. Land clean.",
+          "emotion": "dry",
+          "trigger": "event:rail_jump",
+          "voice": "vo_M32_130",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M32_duct": {
+      "lines": [
+        {
+          "id": "M32_140",
+          "speaker": "ginko",
+          "text": "Maintenance duct. It reaches platform B. Climb, do not rush.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M32_140",
+          "note": "calm"
+        },
+        {
+          "id": "M32_150",
+          "speaker": "haru",
+          "text": "Ducts again. My old friends.",
+          "emotion": "cocky",
+          "trigger": "beat:4",
+          "voice": "vo_M32_150",
+          "note": "light"
+        }
+      ]
+    },
+    "M32_wallkick": {
+      "lines": [
+        {
+          "id": "M32_160",
+          "speaker": "ginko",
+          "text": "Narrow shaft. Kick off one wall, then the other. Zigzag up.",
+          "emotion": "dry",
+          "trigger": "event:duct_wall_kick",
+          "voice": "vo_M32_160",
+          "note": "wall kick hint"
+        }
+      ]
+    },
+    "M32_drop": {
+      "lines": [
+        {
+          "id": "M32_170",
+          "speaker": "haru",
+          "text": "Blue stripe. That is the gym bag.",
+          "emotion": "whisper",
+          "trigger": "event:bag_found",
+          "voice": "vo_M32_170",
+          "note": "tense"
+        },
+        {
+          "id": "M32_180",
+          "speaker": "ginko",
+          "text": "Drop the capsule inside. Gently.",
+          "emotion": "dry",
+          "trigger": "event:bag_found",
+          "voice": "vo_M32_180",
+          "note": "calm"
+        }
+      ]
+    },
+    "M32_done": {
+      "lines": [
+        {
+          "id": "M32_190",
+          "speaker": "haru",
+          "text": "Delivered. Smells like a gym.",
+          "emotion": "amused",
+          "trigger": "event:capsule_dropped",
+          "voice": "vo_M32_190",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M32_end": {
+      "lines": [
+        {
+          "id": "M32_200",
+          "speaker": "ginko",
+          "text": "Otsukare. Clean run. Even the train missed you.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M32_200",
+          "note": "rare warmth"
+        },
+        {
+          "id": "M32_210",
+          "speaker": "haru",
+          "text": "The train was rude about it.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M32_210",
+          "note": "tired laugh"
+        }
+      ]
+    },
+    "M32_caught": {
+      "lines": [
+        {
+          "id": "M32_220",
+          "speaker": "ginko",
+          "text": "Seen. Break line of sight behind a pillar.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M32_220",
+          "note": "sharp, low"
+        }
+      ]
+    },
+    "M32_hit": {
+      "lines": [
+        {
+          "id": "M32_230",
+          "speaker": "ginko",
+          "text": "You waited too long. Watch the lights.",
+          "emotion": "tense",
+          "trigger": "event:train_hit",
+          "voice": "vo_M32_230",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M32_retry": {
+      "lines": [
+        {
+          "id": "M32_240",
+          "speaker": "haru",
+          "text": "Lights first, then paws.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M32_240",
+          "note": "low"
+        }
+      ]
+    },
+    "M32_idle": {
+      "lines": [
+        {
+          "id": "M32_250",
+          "speaker": "ginko",
+          "text": "A schedule does not wait for you.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M32_250",
+          "note": "dry"
+        }
+      ]
+    },
+    "M32_optional": {
+      "lines": [
+        {
+          "id": "M32_260",
+          "speaker": "ginko",
+          "text": "Bonus: finish under six minutes.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M32_260",
+          "note": "dry"
+        }
+      ]
+    },
+    "M32_optional_done": {
+      "lines": [
+        {
+          "id": "M32_270",
+          "speaker": "ginko",
+          "text": "Under six. You beat the timetable.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M32_270",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M32_b01",
+      "speaker": "staff",
+      "text": "Saishuu densha da.",
+      "romaji": "Saishuu densha da.",
+      "meaning": "It is the last train.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_M32_b01",
+      "note": "tired, Japanese only"
+    },
+    {
+      "id": "M32_b02",
+      "speaker": "commuter",
+      "text": "Aa, tsukareta.",
+      "romaji": "Aa, tsukareta.",
+      "meaning": "Ah, I am tired.",
+      "emotion": "bored",
+      "trigger": "idle:25",
+      "voice": "vo_M32_b02",
+      "note": "tired, Japanese only"
+    },
+    {
+      "id": "M32_b03",
+      "speaker": "commuter",
+      "text": "Mou sugu densha da.",
+      "romaji": "Mou sugu densha da.",
+      "meaning": "The train is coming soon.",
+      "emotion": "bored",
+      "trigger": "event:train_soon",
+      "voice": "vo_M32_b03",
+      "note": "bored, Japanese only"
+    },
+    {
+      "id": "M32_b04",
+      "speaker": "staff",
+      "text": "Kiiroi sen no uchigawa ni osagari kudasai.",
+      "romaji": "Kiiroi sen no uchigawa ni osagari kudasai.",
+      "meaning": "Please stand behind the yellow line.",
+      "emotion": "calm",
+      "trigger": "event:announcement",
+      "voice": "vo_M32_b04",
+      "note": "flat announcement voice, Japanese only"
+    },
+    {
+      "id": "M32_b05",
+      "speaker": "commuter",
+      "text": "Wa! Nezumi?",
+      "romaji": "Wa! Nezumi?",
+      "meaning": "Whoa! A rat?",
+      "emotion": "shouting",
+      "trigger": "event:commuter_startled",
+      "voice": "vo_M32_b05",
+      "note": "startled, Japanese only"
+    }
+  ]
+}

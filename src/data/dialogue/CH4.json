@@ -1,0 +1,411 @@
+{
+  "mission": "CH4",
+  "triggers": {
+    "CH4_intro": "event:ch4_intro",
+    "CH4_outro": "event:ch4_outro",
+    "CH4_den_ginko_1": "event:den_ginko_1",
+    "CH4_den_ginko_2": "event:den_ginko_2",
+    "CH4_den_miso_1": "event:den_miso_shop_1",
+    "CH4_den_miso_2": "event:den_miso_shop_2",
+    "CH4_den_denki": "event:den_denki_1",
+    "CH4_den_tetsu_1": "event:den_tetsu_ch4",
+    "CH4_den_tetsu_2": "event:den_tetsu_ch4_ill",
+    "CH4_den_kobu": "event:den_kobu_ch4"
+  },
+  "dialogues": {
+    "CH4_intro": {
+      "lines": [
+        {
+          "id": "CH4_010",
+          "speaker": "ginko",
+          "text": "The Dobu-kai hold the drains. We take them back.",
+          "emotion": "dry",
+          "trigger": "event:ch4_intro",
+          "voice": "vo_CH4_010",
+          "note": "calm"
+        },
+        {
+          "id": "CH4_020",
+          "speaker": "tetsu",
+          "text": "Be wary of the water. It remembers.",
+          "emotion": "somber",
+          "trigger": "event:ch4_intro",
+          "voice": "vo_CH4_020",
+          "note": "low, slow, gravelly"
+        }
+      ]
+    },
+    "CH4_outro": {
+      "lines": [
+        {
+          "id": "CH4_030",
+          "speaker": "haru",
+          "text": "Gonzo said the cat wants Tetsu. And he was paid.",
+          "emotion": "somber",
+          "trigger": "event:ch4_outro",
+          "voice": "vo_CH4_030",
+          "note": "low, shaken"
+        },
+        {
+          "id": "CH4_040",
+          "speaker": "tetsu",
+          "text": "So. Shiro has made his move.",
+          "emotion": "somber",
+          "trigger": "event:ch4_outro",
+          "voice": "vo_CH4_040",
+          "note": "low, slow, heavy"
+        },
+        {
+          "id": "CH4_050",
+          "speaker": "ginko",
+          "text": "Then we make ours.",
+          "emotion": "dry",
+          "trigger": "event:ch4_outro",
+          "voice": "vo_CH4_050",
+          "note": "quiet, resolved"
+        }
+      ]
+    },
+    "CH4_den_ginko_1": {
+      "lines": [
+        {
+          "id": "CH4_060",
+          "speaker": "ginko",
+          "text": "The storm drains are theirs. Move through the water, not the walls.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_1",
+          "voice": "vo_CH4_060",
+          "note": "calm"
+        }
+      ]
+    },
+    "CH4_den_ginko_2": {
+      "lines": [
+        {
+          "id": "CH4_070",
+          "speaker": "ginko",
+          "text": "Gonzo is loud. The cat is quiet. I fear the quiet more.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_2",
+          "voice": "vo_CH4_070",
+          "note": "low"
+        }
+      ]
+    },
+    "CH4_den_miso_1": {
+      "lines": [
+        {
+          "id": "CH4_080",
+          "speaker": "miso",
+          "text": "Eel skewer tonight! Do not eat it all at once!",
+          "emotion": "warm",
+          "trigger": "event:den_miso_shop_1",
+          "voice": "vo_CH4_080",
+          "note": "raspy, teasing"
+        }
+      ]
+    },
+    "CH4_den_miso_2": {
+      "lines": [
+        {
+          "id": "CH4_090",
+          "speaker": "miso",
+          "text": "Antidote stew in the pot for the pups. Eat. You are too thin.",
+          "emotion": "scolding",
+          "trigger": "event:den_miso_shop_2",
+          "voice": "vo_CH4_090",
+          "note": "raspy, loving"
+        }
+      ]
+    },
+    "CH4_den_denki": {
+      "lines": [
+        {
+          "id": "CH4_100",
+          "speaker": "denki",
+          "text": "Shield! Magnet! Valve wrench! I made all of them, all in a week!",
+          "emotion": "excited",
+          "trigger": "event:den_denki_1",
+          "voice": "vo_CH4_100",
+          "note": "very fast, high"
+        }
+      ]
+    },
+    "CH4_den_tetsu_1": {
+      "lines": [
+        {
+          "id": "CH4_110",
+          "speaker": "tetsu",
+          "text": "The water took a lot from me once. Do not let it take you.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_ch4",
+          "voice": "vo_CH4_110",
+          "note": "low, slow, gravelly"
+        }
+      ]
+    },
+    "CH4_den_tetsu_2": {
+      "lines": [
+        {
+          "id": "CH4_120",
+          "speaker": "tetsu",
+          "text": "Shiro was my kitten once. I raised him in a boot.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_ch4_ill",
+          "voice": "vo_CH4_120",
+          "note": "weak, slow"
+        }
+      ]
+    },
+    "CH4_den_kobu": {
+      "lines": [
+        {
+          "id": "CH4_130",
+          "speaker": "kobu",
+          "text": "Haru, can I come on the raft next time? Please?",
+          "emotion": "happy",
+          "trigger": "event:den_kobu_ch4",
+          "voice": "vo_CH4_130",
+          "note": "small, squeaky"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "CH4_bark_dobu_sentry_suspicious",
+      "speaker": "dobu_sentry",
+      "text": "Who goes there?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dobu_sentry_suspicious",
+      "note": "rough sentry, rat speech; suspicious"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_investigating",
+      "speaker": "dobu_sentry",
+      "text": "Lamp saw something.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dobu_sentry_investigating",
+      "note": "rough sentry, rat speech; investigating"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_alert",
+      "speaker": "dobu_sentry",
+      "text": "Intruder! Raise the lamp!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_sentry_alert",
+      "note": "rough sentry, rat speech; alert"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_lost",
+      "speaker": "dobu_sentry",
+      "text": "Gone. Keep watching.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_sentry_lost",
+      "note": "rough sentry, rat speech; lost"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_back_to_work",
+      "speaker": "dobu_sentry",
+      "text": "Back to the tower.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dobu_sentry_back_to_work",
+      "note": "rough sentry, rat speech; back_to_work"
+    },
+    {
+      "id": "CH4_bark_dobu_lieutenant_suspicious",
+      "speaker": "dobu_lieutenant",
+      "text": "Smells like a thief.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dobu_lieutenant_suspicious",
+      "note": "deep, cold, rat speech; suspicious"
+    },
+    {
+      "id": "CH4_bark_dobu_lieutenant_investigating",
+      "speaker": "dobu_lieutenant",
+      "text": "Show yourself.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dobu_lieutenant_investigating",
+      "note": "deep, cold, rat speech; investigating"
+    },
+    {
+      "id": "CH4_bark_dobu_lieutenant_alert",
+      "speaker": "dobu_lieutenant",
+      "text": "There! Get him!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_lieutenant_alert",
+      "note": "deep, cold, rat speech; alert"
+    },
+    {
+      "id": "CH4_bark_dobu_lieutenant_lost",
+      "speaker": "dobu_lieutenant",
+      "text": "He slipped away.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_lieutenant_lost",
+      "note": "deep, cold, rat speech; lost"
+    },
+    {
+      "id": "CH4_bark_dobu_lieutenant_back_to_work",
+      "speaker": "dobu_lieutenant",
+      "text": "Back to your posts.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dobu_lieutenant_back_to_work",
+      "note": "deep, cold, rat speech; back_to_work"
+    },
+    {
+      "id": "CH4_bark_dobu_swimmer_suspicious",
+      "speaker": "dobu_swimmer",
+      "text": "Something in the water.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dobu_swimmer_suspicious",
+      "note": "rough, wet, rat speech; suspicious"
+    },
+    {
+      "id": "CH4_bark_dobu_swimmer_investigating",
+      "speaker": "dobu_swimmer",
+      "text": "Come out, runner.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dobu_swimmer_investigating",
+      "note": "rough, wet, rat speech; investigating"
+    },
+    {
+      "id": "CH4_bark_dobu_swimmer_alert",
+      "speaker": "dobu_swimmer",
+      "text": "Over there! Climb!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_swimmer_alert",
+      "note": "rough, wet, rat speech; alert"
+    },
+    {
+      "id": "CH4_bark_dobu_swimmer_lost",
+      "speaker": "dobu_swimmer",
+      "text": "Lost him. Wet again.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_swimmer_lost",
+      "note": "rough, wet, rat speech; lost"
+    },
+    {
+      "id": "CH4_bark_dobu_swimmer_back_to_work",
+      "speaker": "dobu_swimmer",
+      "text": "Keep paddling.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dobu_swimmer_back_to_work",
+      "note": "rough, wet, rat speech; back_to_work"
+    },
+    {
+      "id": "CH4_bark_gonzo_suspicious",
+      "speaker": "gonzo",
+      "text": "I smell a runner.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_gonzo_suspicious",
+      "note": "very deep, booming, wet growl; suspicious"
+    },
+    {
+      "id": "CH4_bark_gonzo_investigating",
+      "speaker": "gonzo",
+      "text": "Where are you hiding?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_gonzo_investigating",
+      "note": "very deep, booming, wet growl; investigating"
+    },
+    {
+      "id": "CH4_bark_gonzo_alert",
+      "speaker": "gonzo",
+      "text": "Found you!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_gonzo_alert",
+      "note": "very deep, booming, wet growl; alert"
+    },
+    {
+      "id": "CH4_bark_gonzo_lost",
+      "speaker": "gonzo",
+      "text": "Hm. Gone. For now.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_gonzo_lost",
+      "note": "very deep, booming, wet growl; lost"
+    },
+    {
+      "id": "CH4_bark_gonzo_back_to_work",
+      "speaker": "gonzo",
+      "text": "Back to my throne.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_gonzo_back_to_work",
+      "note": "very deep, booming, wet growl; back_to_work"
+    },
+    {
+      "id": "CH4_bark_commuter_suspicious",
+      "speaker": "commuter",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_commuter_suspicious",
+      "note": "tired, Japanese only; suspicious"
+    },
+    {
+      "id": "CH4_bark_commuter_investigating",
+      "speaker": "commuter",
+      "text": "Dare ka iru?",
+      "romaji": "Dare ka iru?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_commuter_investigating",
+      "note": "tired, Japanese only; investigating"
+    },
+    {
+      "id": "CH4_bark_commuter_alert",
+      "speaker": "commuter",
+      "text": "Wa! Nezumi!",
+      "romaji": "Wa! Nezumi!",
+      "meaning": "Whoa! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_commuter_alert",
+      "note": "tired, Japanese only; alert"
+    },
+    {
+      "id": "CH4_bark_commuter_lost",
+      "speaker": "commuter",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Must be my imagination.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_commuter_lost",
+      "note": "tired, Japanese only; lost"
+    },
+    {
+      "id": "CH4_bark_commuter_back_to_work",
+      "speaker": "commuter",
+      "text": "Sa, kaeru ka.",
+      "romaji": "Sa, kaeru ka.",
+      "meaning": "Well, time to go home.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_commuter_back_to_work",
+      "note": "tired, Japanese only; back_to_work"
+    }
+  ]
+}

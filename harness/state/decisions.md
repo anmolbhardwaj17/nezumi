@@ -461,3 +461,9 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Faster movement block: batching and a lighter check (Anmol)
 - Decision: in the movement rework block, related tasks go to one builder run (gait with gallop, jump feel with landings, ledges with balance lines and poles, swing with slides and launchers), and the verifier runs only for tasks with criteria that need reading screenshots; number-only tasks are self-checked against the probes, tests and named scenarios. The movement feel audit P2-069 does a full visual pass over the whole block. Written into CLAUDE.md step 5.
 - Why: Anmol saw the pace drop as Chapter 1 doubled to 81 tasks; this keeps quality and saves an estimated 20 to 30 percent.
+
+## 2026-10-09 Chapter 4 dialogue calls (content-writer)
+- Decision: Chapter 4 files are M31 to M40 and CH4.json. New archetype speakers: dobu_sentry, dobu_lieutenant, dobu_swimmer, gonzo (ai barks in CH4.json, rat speech in English) and commuter (Japanese). Mission files carry only event and idle barks. Station staff reuse the staff, clerk, drunk and yakitori_master bark ids already registered.
+- Decision: the M35 keypad lines never name digits. They say the order is on Mori's page from M26, so the builder owns the code.
+- Decision: the M33 ledger shows a circled line "S. Fish. Thursdays." to foreshadow Shiro; the M40 reveal still lands in the end cutscene. In M38 the envoy (speaker dobu_envoy) springs the trap and the hired cat is the market_cat speaker. Tetsu opens M38 by voice but does not attend (still weak after M25).
+- Decision: M36 has Ginko tell Tetsu's flood story (pups saved, kitten lost) so the player hears it before M40.

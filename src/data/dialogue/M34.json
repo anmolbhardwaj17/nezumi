@@ -1,0 +1,446 @@
+{
+  "mission": "M34",
+  "triggers": {
+    "M34_open": "start",
+    "M34_plan": "beat:2",
+    "M34_konbini": "event:konbini_enter",
+    "M34_shelf": "event:shelf_climb",
+    "M34_camera": "event:camera_sweep",
+    "M34_miso_dab": "event:got_miso_dab",
+    "M34_wasabi": "event:got_wasabi",
+    "M34_timer": "event:timer_60",
+    "M34_izakaya": "beat:3",
+    "M34_wallkick": "event:alley_wall_kick",
+    "M34_bone": "event:got_fish_bone",
+    "M34_ginger": "event:got_ginger",
+    "M34_timer30": "event:timer_30",
+    "M34_cook": "beat:4",
+    "M34_stew_done": "event:stew_done",
+    "M34_end": "end",
+    "M34_timeout": "event:timer_expired",
+    "M34_caught": "event:detected",
+    "M34_retry": "event:retry",
+    "M34_idle": "idle:30",
+    "M34_optional": "event:optional_goal",
+    "M34_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M34_open": {
+      "lines": [
+        {
+          "id": "M34_010",
+          "speaker": "miso",
+          "text": "The pups are sick. Poison in the pantry. Dobu-kai dirt!",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M34_010",
+          "note": "loud, raspy, scared"
+        },
+        {
+          "id": "M34_020",
+          "speaker": "kobu",
+          "text": "My tummy hurts, Haru...",
+          "emotion": "scared",
+          "trigger": "start",
+          "voice": "vo_M34_020",
+          "note": "small, squeaky, weak"
+        },
+        {
+          "id": "M34_030",
+          "speaker": "miso",
+          "text": "Antidote Stew. Four steps. Eight minutes. Go, go, go!",
+          "emotion": "scolding",
+          "trigger": "start",
+          "voice": "vo_M34_030",
+          "note": "loud, raspy"
+        },
+        {
+          "id": "M34_040",
+          "speaker": "haru",
+          "text": "Eight minutes. I can do that.",
+          "emotion": "determined",
+          "trigger": "start",
+          "voice": "vo_M34_040",
+          "note": "low, tight"
+        }
+      ]
+    },
+    "M34_plan": {
+      "lines": [
+        {
+          "id": "M34_050",
+          "speaker": "ginko",
+          "text": "Konbini first. Miso dab and wasabi from the counter.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M34_050",
+          "note": "fast, urgent"
+        },
+        {
+          "id": "M34_060",
+          "speaker": "ginko",
+          "text": "Then the izakaya under the tracks. Fish bone and ginger.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M34_060",
+          "note": "fast, urgent"
+        }
+      ]
+    },
+    "M34_konbini": {
+      "lines": [
+        {
+          "id": "M34_070",
+          "speaker": "ginko",
+          "text": "Clerk at the counter. Cameras in the corners. Use the shelves.",
+          "emotion": "tense",
+          "trigger": "event:konbini_enter",
+          "voice": "vo_M34_070",
+          "note": "low, teacherly"
+        }
+      ]
+    },
+    "M34_shelf": {
+      "lines": [
+        {
+          "id": "M34_080",
+          "speaker": "ginko",
+          "text": "Hop the lower shelf, double jump to the top. Cameras sweep, so time it.",
+          "emotion": "dry",
+          "trigger": "event:shelf_climb",
+          "voice": "vo_M34_080",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M34_camera": {
+      "lines": [
+        {
+          "id": "M34_090",
+          "speaker": "haru",
+          "text": "Camera is turning. Wait. Go.",
+          "emotion": "whisper",
+          "trigger": "event:camera_sweep",
+          "voice": "vo_M34_090",
+          "note": "tense"
+        }
+      ]
+    },
+    "M34_miso_dab": {
+      "lines": [
+        {
+          "id": "M34_100",
+          "speaker": "haru",
+          "text": "Miso dab. Obaa Miso will approve.",
+          "emotion": "happy",
+          "trigger": "event:got_miso_dab",
+          "voice": "vo_M34_100",
+          "note": "whisper, quick"
+        }
+      ]
+    },
+    "M34_wasabi": {
+      "lines": [
+        {
+          "id": "M34_110",
+          "speaker": "haru",
+          "text": "Wasabi. My nose is crying.",
+          "emotion": "strained",
+          "trigger": "event:got_wasabi",
+          "voice": "vo_M34_110",
+          "note": "whisper, pained"
+        }
+      ]
+    },
+    "M34_timer": {
+      "lines": [
+        {
+          "id": "M34_120",
+          "speaker": "miso",
+          "text": "One minute gone! Move your tail!",
+          "emotion": "scolding",
+          "trigger": "event:timer_60",
+          "voice": "vo_M34_120",
+          "note": "loud, raspy"
+        }
+      ]
+    },
+    "M34_izakaya": {
+      "lines": [
+        {
+          "id": "M34_130",
+          "speaker": "ginko",
+          "text": "Gadoshita now. Drunks, a grill master, hot smoke. Stay low.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M34_130",
+          "note": "urgent, low"
+        }
+      ]
+    },
+    "M34_wallkick": {
+      "lines": [
+        {
+          "id": "M34_140",
+          "speaker": "ginko",
+          "text": "The crates are tall. Wall kick between the two walls and up.",
+          "emotion": "dry",
+          "trigger": "event:alley_wall_kick",
+          "voice": "vo_M34_140",
+          "note": "wall kick hint"
+        }
+      ]
+    },
+    "M34_bone": {
+      "lines": [
+        {
+          "id": "M34_150",
+          "speaker": "haru",
+          "text": "Fish bone. The grill master will mourn it.",
+          "emotion": "cheeky",
+          "trigger": "event:got_fish_bone",
+          "voice": "vo_M34_150",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M34_ginger": {
+      "lines": [
+        {
+          "id": "M34_160",
+          "speaker": "haru",
+          "text": "Ginger. All four are mine.",
+          "emotion": "happy",
+          "trigger": "event:got_ginger",
+          "voice": "vo_M34_160",
+          "note": "whisper, relieved"
+        }
+      ]
+    },
+    "M34_timer30": {
+      "lines": [
+        {
+          "id": "M34_170",
+          "speaker": "miso",
+          "text": "Thirty seconds on my clock! Hurry!",
+          "emotion": "scolding",
+          "trigger": "event:timer_30",
+          "voice": "vo_M34_170",
+          "note": "loud, raspy, scared"
+        }
+      ]
+    },
+    "M34_cook": {
+      "lines": [
+        {
+          "id": "M34_180",
+          "speaker": "miso",
+          "text": "Miso first, bone next. Then ginger, then a pinch of wasabi. Slowly!",
+          "emotion": "scolding",
+          "trigger": "beat:4",
+          "voice": "vo_M34_180",
+          "note": "loud, raspy, teacherly"
+        },
+        {
+          "id": "M34_190",
+          "speaker": "miso",
+          "text": "Stir. Count with me. Do not rush the pot.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M34_190",
+          "note": "tender, tense"
+        }
+      ]
+    },
+    "M34_stew_done": {
+      "lines": [
+        {
+          "id": "M34_200",
+          "speaker": "miso",
+          "text": "It smells right. Give it to the pups.",
+          "emotion": "warm",
+          "trigger": "event:stew_done",
+          "voice": "vo_M34_200",
+          "note": "raspy, relieved"
+        }
+      ]
+    },
+    "M34_end": {
+      "lines": [
+        {
+          "id": "M34_210",
+          "speaker": "kobu",
+          "text": "Haru... I feel better. A little.",
+          "emotion": "happy",
+          "trigger": "end",
+          "voice": "vo_M34_210",
+          "note": "small, weak, relieved"
+        },
+        {
+          "id": "M34_220",
+          "speaker": "miso",
+          "text": "You saved them. And I did not even shout much.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M34_220",
+          "note": "tender, raspy"
+        },
+        {
+          "id": "M34_230",
+          "speaker": "ginko",
+          "text": "Dobu-kai poisoned children. That ends now.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M34_230",
+          "note": "cold, quiet"
+        }
+      ]
+    },
+    "M34_timeout": {
+      "lines": [
+        {
+          "id": "M34_240",
+          "speaker": "miso",
+          "text": "Time is up! Come back, we must try again.",
+          "emotion": "scolding",
+          "trigger": "event:timer_expired",
+          "voice": "vo_M34_240",
+          "note": "shaken"
+        }
+      ]
+    },
+    "M34_caught": {
+      "lines": [
+        {
+          "id": "M34_250",
+          "speaker": "ginko",
+          "text": "Seen. Go around. Every second counts.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M34_250",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M34_retry": {
+      "lines": [
+        {
+          "id": "M34_260",
+          "speaker": "haru",
+          "text": "The pups are waiting. Again.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M34_260",
+          "note": "low"
+        }
+      ]
+    },
+    "M34_idle": {
+      "lines": [
+        {
+          "id": "M34_270",
+          "speaker": "miso",
+          "text": "Do you hear a clock? I do! Move!",
+          "emotion": "scolding",
+          "trigger": "idle:30",
+          "voice": "vo_M34_270",
+          "note": "loud, raspy"
+        }
+      ]
+    },
+    "M34_optional": {
+      "lines": [
+        {
+          "id": "M34_280",
+          "speaker": "miso",
+          "text": "Finish with two minutes left. For the pups.",
+          "emotion": "scolding",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M34_280",
+          "note": "raspy, pleading"
+        }
+      ]
+    },
+    "M34_optional_done": {
+      "lines": [
+        {
+          "id": "M34_290",
+          "speaker": "miso",
+          "text": "Two minutes spare! My clever little runt.",
+          "emotion": "delighted",
+          "trigger": "event:optional_done",
+          "voice": "vo_M34_290",
+          "note": "raspy, proud"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M34_b01",
+      "speaker": "clerk",
+      "text": "Irasshaimase.",
+      "romaji": "Irasshaimase.",
+      "meaning": "Welcome.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_bark_clerk_irasshaimase",
+      "note": "flat, tired, Japanese only"
+    },
+    {
+      "id": "M34_b02",
+      "speaker": "yakitori_master",
+      "text": "Irasshai!",
+      "romaji": "Irasshai!",
+      "meaning": "Welcome!",
+      "emotion": "happy",
+      "trigger": "idle:25",
+      "voice": "vo_bark_yakitori_irasshai",
+      "note": "loud, cheerful, Japanese only"
+    },
+    {
+      "id": "M34_b03",
+      "speaker": "drunk",
+      "text": "Mou ippai!",
+      "romaji": "Mou ippai!",
+      "meaning": "One more drink!",
+      "emotion": "drunk",
+      "trigger": "idle:40",
+      "voice": "vo_M34_b03",
+      "note": "slurred, cheerful, Japanese only"
+    },
+    {
+      "id": "M34_b04",
+      "speaker": "drunk",
+      "text": "Ame da na.",
+      "romaji": "Ame da na.",
+      "meaning": "It is raining.",
+      "emotion": "drunk",
+      "trigger": "event:drunk_sings",
+      "voice": "vo_M34_b04",
+      "note": "slurred, singing, Japanese only"
+    },
+    {
+      "id": "M34_b05",
+      "speaker": "yakitori_master",
+      "text": "Aa! Hone ga nai!",
+      "romaji": "Aa! Hone ga nai!",
+      "meaning": "Huh? The bone is gone!",
+      "emotion": "puzzled",
+      "trigger": "event:bone_taken",
+      "voice": "vo_M34_b05",
+      "note": "gruff, puzzled, Japanese only"
+    },
+    {
+      "id": "M34_b06",
+      "speaker": "clerk",
+      "text": "Eh? Wasabi ga nai.",
+      "romaji": "Eh? Wasabi ga nai.",
+      "meaning": "Huh? The wasabi is missing.",
+      "emotion": "puzzled",
+      "trigger": "event:wasabi_taken",
+      "voice": "vo_M34_b06",
+      "note": "young, puzzled, Japanese only"
+    }
+  ]
+}

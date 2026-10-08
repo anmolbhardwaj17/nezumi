@@ -1,0 +1,392 @@
+{
+  "mission": "M37",
+  "triggers": {
+    "M37_open": "start",
+    "M37_run": "beat:2",
+    "M37_jump": "event:gap_jump",
+    "M37_doors": "event:doors_closing",
+    "M37_aboard": "beat:3",
+    "M37_lurch": "event:car_lurch",
+    "M37_moving": "event:moving_platform_hint",
+    "M37_lieutenants": "event:lieutenants_board",
+    "M37_fight": "beat:4",
+    "M37_shield_hint": "event:shield_combat_hint",
+    "M37_parry": "event:parry",
+    "M37_lt_down": "event:lieutenant_down",
+    "M37_station": "beat:5",
+    "M37_off": "event:doors_open",
+    "M37_end": "end",
+    "M37_caught": "event:detected",
+    "M37_retry": "event:retry",
+    "M37_idle": "idle:30",
+    "M37_optional": "event:optional_goal",
+    "M37_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M37_open": {
+      "lines": [
+        {
+          "id": "M37_010",
+          "speaker": "ginko",
+          "text": "Two Dobu-kai lieutenants have you. Platform A. Last train.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M37_010",
+          "note": "sharp"
+        },
+        {
+          "id": "M37_020",
+          "speaker": "haru",
+          "text": "Last train. Then I jump on.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M37_020",
+          "note": "breathless"
+        },
+        {
+          "id": "M37_030",
+          "speaker": "ginko",
+          "text": "Move! Doors close in ten seconds!",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M37_030",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M37_run": {
+      "lines": [
+        {
+          "id": "M37_040",
+          "speaker": "ginko",
+          "text": "Run along the platform edge. Watch the gap. Do not fall.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M37_040",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M37_jump": {
+      "lines": [
+        {
+          "id": "M37_050",
+          "speaker": "ginko",
+          "text": "Jump the gap. Double jump if the train slides.",
+          "emotion": "dry",
+          "trigger": "event:gap_jump",
+          "voice": "vo_M37_050",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M37_doors": {
+      "lines": [
+        {
+          "id": "M37_060",
+          "speaker": "haru",
+          "text": "Doors closing! Go go go!",
+          "emotion": "alarmed",
+          "trigger": "event:doors_closing",
+          "voice": "vo_M37_060",
+          "note": "shout"
+        }
+      ]
+    },
+    "M37_aboard": {
+      "lines": [
+        {
+          "id": "M37_070",
+          "speaker": "haru",
+          "text": "Aboard. That was too close.",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M37_070",
+          "note": "panting"
+        },
+        {
+          "id": "M37_080",
+          "speaker": "ginko",
+          "text": "Commuters. Feet everywhere. Hide under seats, between shoes.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M37_080",
+          "note": "low, teacherly"
+        }
+      ]
+    },
+    "M37_lurch": {
+      "lines": [
+        {
+          "id": "M37_090",
+          "speaker": "ginko",
+          "text": "The car lurches on curves. Hold the bag rack or fall.",
+          "emotion": "dry",
+          "trigger": "event:car_lurch",
+          "voice": "vo_M37_090",
+          "note": "teacherly, urgent"
+        }
+      ]
+    },
+    "M37_moving": {
+      "lines": [
+        {
+          "id": "M37_100",
+          "speaker": "ginko",
+          "text": "The floor moves under you. Aim your jumps ahead of the lurch.",
+          "emotion": "dry",
+          "trigger": "event:moving_platform_hint",
+          "voice": "vo_M37_100",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M37_lieutenants": {
+      "lines": [
+        {
+          "id": "M37_110",
+          "speaker": "dobu_lieutenant",
+          "text": "There you are, little thief.",
+          "emotion": "cold",
+          "trigger": "event:lieutenants_board",
+          "voice": "vo_M37_110",
+          "note": "deep, smug, rat speech"
+        },
+        {
+          "id": "M37_120",
+          "speaker": "haru",
+          "text": "You followed me onto a train?",
+          "emotion": "nervous",
+          "trigger": "event:lieutenants_board",
+          "voice": "vo_M37_120",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M37_fight": {
+      "lines": [
+        {
+          "id": "M37_130",
+          "speaker": "ginko",
+          "text": "Fight them on the floor. Shield up. Parry the bite, then strike.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M37_130",
+          "note": "sharp, teacherly"
+        }
+      ]
+    },
+    "M37_shield_hint": {
+      "lines": [
+        {
+          "id": "M37_140",
+          "speaker": "ginko",
+          "text": "Hold the shield. Block the charge. When he stumbles, bite.",
+          "emotion": "dry",
+          "trigger": "event:shield_combat_hint",
+          "voice": "vo_M37_140",
+          "note": "shield combat hint"
+        }
+      ]
+    },
+    "M37_parry": {
+      "lines": [
+        {
+          "id": "M37_150",
+          "speaker": "haru",
+          "text": "Parry! Take that!",
+          "emotion": "cocky",
+          "trigger": "event:parry",
+          "voice": "vo_M37_150",
+          "note": "breathless, pleased"
+        }
+      ]
+    },
+    "M37_lt_down": {
+      "lines": [
+        {
+          "id": "M37_160",
+          "speaker": "haru",
+          "text": "One down. Where is the other?",
+          "emotion": "alarmed",
+          "trigger": "event:lieutenant_down",
+          "voice": "vo_M37_160",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M37_station": {
+      "lines": [
+        {
+          "id": "M37_170",
+          "speaker": "ginko",
+          "text": "Next station soon. Get off when the doors open. Leave them on board.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M37_170",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M37_off": {
+      "lines": [
+        {
+          "id": "M37_180",
+          "speaker": "haru",
+          "text": "Out! Bye bye, lieutenants!",
+          "emotion": "cocky",
+          "trigger": "event:doors_open",
+          "voice": "vo_M37_180",
+          "note": "shout, laughing"
+        }
+      ]
+    },
+    "M37_end": {
+      "lines": [
+        {
+          "id": "M37_190",
+          "speaker": "ginko",
+          "text": "Last train, last laugh. Otsukare.",
+          "emotion": "amused",
+          "trigger": "end",
+          "voice": "vo_M37_190",
+          "note": "rare smile audible"
+        },
+        {
+          "id": "M37_200",
+          "speaker": "haru",
+          "text": "They are still riding. All the way to Tokyo.",
+          "emotion": "cheeky",
+          "trigger": "end",
+          "voice": "vo_M37_200",
+          "note": "tired laugh"
+        }
+      ]
+    },
+    "M37_caught": {
+      "lines": [
+        {
+          "id": "M37_210",
+          "speaker": "ginko",
+          "text": "They saw you. Fight or hide. Do not run in a car.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M37_210",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M37_retry": {
+      "lines": [
+        {
+          "id": "M37_220",
+          "speaker": "haru",
+          "text": "Shield up. Wait for the lurch.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M37_220",
+          "note": "low"
+        }
+      ]
+    },
+    "M37_idle": {
+      "lines": [
+        {
+          "id": "M37_230",
+          "speaker": "ginko",
+          "text": "Staying still on a moving train. Brave.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M37_230",
+          "note": "dry"
+        }
+      ]
+    },
+    "M37_optional": {
+      "lines": [
+        {
+          "id": "M37_240",
+          "speaker": "ginko",
+          "text": "Bonus: take no damage.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M37_240",
+          "note": "dry"
+        }
+      ]
+    },
+    "M37_optional_done": {
+      "lines": [
+        {
+          "id": "M37_250",
+          "speaker": "ginko",
+          "text": "Not one scratch. The shield earned its keep.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M37_250",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M37_b01",
+      "speaker": "dobu_lieutenant",
+      "text": "Stop. Right. There.",
+      "emotion": "cold",
+      "trigger": "event:lieutenant_charge",
+      "voice": "vo_M37_b01",
+      "note": "deep, cold, rat speech"
+    },
+    {
+      "id": "M37_b02",
+      "speaker": "dobu_lieutenant",
+      "text": "You cannot hide in a train.",
+      "emotion": "cold",
+      "trigger": "event:lieutenant_search",
+      "voice": "vo_M37_b02",
+      "note": "deep, cold, rat speech"
+    },
+    {
+      "id": "M37_b03",
+      "speaker": "dobu_lieutenant",
+      "text": "My bite is bigger than your shield.",
+      "emotion": "cold",
+      "trigger": "event:lieutenant_parried",
+      "voice": "vo_M37_b03",
+      "note": "deep, mocking, rat speech"
+    },
+    {
+      "id": "M37_b04",
+      "speaker": "dobu_lieutenant",
+      "text": "Boss will hear about this!",
+      "emotion": "shouting",
+      "trigger": "event:lieutenant_left_behind",
+      "voice": "vo_M37_b04",
+      "note": "deep, angry, rat speech"
+    },
+    {
+      "id": "M37_b05",
+      "speaker": "commuter",
+      "text": "Wa! Nezumi?",
+      "romaji": "Wa! Nezumi?",
+      "meaning": "Whoa! A rat?",
+      "emotion": "shouting",
+      "trigger": "event:commuter_startled",
+      "voice": "vo_M32_b05",
+      "note": "startled, Japanese only"
+    },
+    {
+      "id": "M37_b06",
+      "speaker": "commuter",
+      "text": "Tsugi wa Kurohama-eki.",
+      "romaji": "Tsugi wa Kurohama-eki.",
+      "meaning": "Next stop, Kurohama Station.",
+      "emotion": "calm",
+      "trigger": "event:station_soon",
+      "voice": "vo_M37_b06",
+      "note": "sleepy, flat, Japanese only"
+    }
+  ]
+}

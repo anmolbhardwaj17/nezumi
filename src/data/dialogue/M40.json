@@ -1,0 +1,516 @@
+{
+  "mission": "M40",
+  "triggers": {
+    "M40_open": "start",
+    "M40_gonzo_in": "event:gonzo_enters",
+    "M40_phase1": "beat:2",
+    "M40_dodge": "event:gonzo_charge",
+    "M40_stunned": "event:gonzo_stunned",
+    "M40_phase2": "beat:3",
+    "M40_valve_a": "event:valve_a",
+    "M40_valve_a_done": "event:valve_a_open",
+    "M40_junk": "event:junk_throw",
+    "M40_phase3": "beat:4",
+    "M40_parry": "event:parry",
+    "M40_valve_b": "event:valve_b",
+    "M40_slam": "event:valve_b_open",
+    "M40_swing": "event:pipe_swing",
+    "M40_jump": "event:platform_gap",
+    "M40_cut1": "event:cutscene_gonzo_down",
+    "M40_cut2": "event:cutscene_gonzo_reveal",
+    "M40_cut3": "event:cutscene_quiet",
+    "M40_end": "end",
+    "M40_caught": "event:detected",
+    "M40_retry": "event:retry",
+    "M40_idle": "idle:30",
+    "M40_optional": "event:optional_goal",
+    "M40_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M40_open": {
+      "lines": [
+        {
+          "id": "M40_010",
+          "speaker": "ginko",
+          "text": "Gonzo's arena. Flooded. He wants you.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M40_010",
+          "note": "low"
+        },
+        {
+          "id": "M40_020",
+          "speaker": "denki",
+          "text": "Shield! Fixed! Polished! Dented a little more! Good luck!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M40_020",
+          "note": "very fast"
+        },
+        {
+          "id": "M40_030",
+          "speaker": "haru",
+          "text": "Big rat. Big water. Little me.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M40_030",
+          "note": "whisper"
+        },
+        {
+          "id": "M40_040",
+          "speaker": "ginko",
+          "text": "Dodge his charge. Bait him into the wall. Then bite.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M40_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M40_gonzo_in": {
+      "lines": [
+        {
+          "id": "M40_050",
+          "speaker": "gonzo",
+          "text": "Little courier. You cut my bridge.",
+          "emotion": "mocking",
+          "trigger": "event:gonzo_enters",
+          "voice": "vo_M40_050",
+          "note": "very deep, wet growl"
+        },
+        {
+          "id": "M40_060",
+          "speaker": "gonzo",
+          "text": "Now I cut you.",
+          "emotion": "mocking",
+          "trigger": "event:gonzo_enters",
+          "voice": "vo_M40_060",
+          "note": "very deep, slow"
+        }
+      ]
+    },
+    "M40_phase1": {
+      "lines": [
+        {
+          "id": "M40_070",
+          "speaker": "ginko",
+          "text": "He charges in a line. Sidestep late. Let him hit the wall.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M40_070",
+          "note": "sharp, teacherly"
+        }
+      ]
+    },
+    "M40_dodge": {
+      "lines": [
+        {
+          "id": "M40_080",
+          "speaker": "ginko",
+          "text": "Wait. Wait. Now!",
+          "emotion": "tense",
+          "trigger": "event:gonzo_charge",
+          "voice": "vo_M40_080",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M40_stunned": {
+      "lines": [
+        {
+          "id": "M40_090",
+          "speaker": "ginko",
+          "text": "Stunned. Bite now. Three bites, then back off.",
+          "emotion": "tense",
+          "trigger": "event:gonzo_stunned",
+          "voice": "vo_M40_090",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M40_phase2": {
+      "lines": [
+        {
+          "id": "M40_100",
+          "speaker": "gonzo",
+          "text": "Grunts! Show the runt what a gang is!",
+          "emotion": "shouting",
+          "trigger": "beat:3",
+          "voice": "vo_M40_100",
+          "note": "very deep, booming"
+        },
+        {
+          "id": "M40_110",
+          "speaker": "ginko",
+          "text": "He summons grunts and throws junk. Open valve A. Flood the low ring.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M40_110",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M40_valve_a": {
+      "lines": [
+        {
+          "id": "M40_120",
+          "speaker": "haru",
+          "text": "Valve A. Turning. Come on.",
+          "emotion": "strained",
+          "trigger": "event:valve_a",
+          "voice": "vo_M40_120",
+          "note": "breathless, grunting"
+        }
+      ]
+    },
+    "M40_valve_a_done": {
+      "lines": [
+        {
+          "id": "M40_130",
+          "speaker": "denki",
+          "text": "Water rising! Low ring flooded! Beautiful!",
+          "emotion": "excited",
+          "trigger": "event:valve_a_open",
+          "voice": "vo_M40_130",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M40_junk": {
+      "lines": [
+        {
+          "id": "M40_140",
+          "speaker": "ginko",
+          "text": "He throws junk. Roll aside. The shield can take a hit.",
+          "emotion": "dry",
+          "trigger": "event:junk_throw",
+          "voice": "vo_M40_140",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M40_phase3": {
+      "lines": [
+        {
+          "id": "M40_150",
+          "speaker": "gonzo",
+          "text": "The whole arena is mine! Drown, courier!",
+          "emotion": "mocking",
+          "trigger": "beat:4",
+          "voice": "vo_M40_150",
+          "note": "booming, wet"
+        },
+        {
+          "id": "M40_160",
+          "speaker": "ginko",
+          "text": "Everything is flooding. Parry his bite with the shield. Open valve B.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M40_160",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M40_parry": {
+      "lines": [
+        {
+          "id": "M40_170",
+          "speaker": "haru",
+          "text": "Parry! Not today, Gonzo!",
+          "emotion": "cocky",
+          "trigger": "event:parry",
+          "voice": "vo_M40_170",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M40_valve_b": {
+      "lines": [
+        {
+          "id": "M40_180",
+          "speaker": "haru",
+          "text": "Valve B. Almost. Almost...",
+          "emotion": "strained",
+          "trigger": "event:valve_b",
+          "voice": "vo_M40_180",
+          "note": "breathless, grunting"
+        }
+      ]
+    },
+    "M40_slam": {
+      "lines": [
+        {
+          "id": "M40_190",
+          "speaker": "ginko",
+          "text": "The current! He is going into the wall!",
+          "emotion": "alarmed",
+          "trigger": "event:valve_b_open",
+          "voice": "vo_M40_190",
+          "note": "shout"
+        },
+        {
+          "id": "M40_200",
+          "speaker": "gonzo",
+          "text": "Urgh!",
+          "emotion": "shouting",
+          "trigger": "event:valve_b_open",
+          "voice": "vo_M40_200",
+          "note": "very deep, gasp"
+        }
+      ]
+    },
+    "M40_swing": {
+      "lines": [
+        {
+          "id": "M40_210",
+          "speaker": "ginko",
+          "text": "Swing the overhead pipe. Dodge the wave and land on the platform.",
+          "emotion": "dry",
+          "trigger": "event:pipe_swing",
+          "voice": "vo_M40_210",
+          "note": "swing hint"
+        }
+      ]
+    },
+    "M40_jump": {
+      "lines": [
+        {
+          "id": "M40_220",
+          "speaker": "ginko",
+          "text": "Platforms are sinking. Double jump to the next one.",
+          "emotion": "dry",
+          "trigger": "event:platform_gap",
+          "voice": "vo_M40_220",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M40_cut1": {
+      "lines": [
+        {
+          "id": "M40_230",
+          "speaker": "gonzo",
+          "text": "Heh... heh heh. You are good, runner.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_gonzo_down",
+          "voice": "vo_M40_230",
+          "note": "very deep, weakened, wet laugh"
+        },
+        {
+          "id": "M40_240",
+          "speaker": "haru",
+          "text": "It is over, Gonzo. Leave the gutters.",
+          "emotion": "determined",
+          "trigger": "event:cutscene_gonzo_down",
+          "voice": "vo_M40_240",
+          "note": "low"
+        }
+      ]
+    },
+    "M40_cut2": {
+      "lines": [
+        {
+          "id": "M40_250",
+          "speaker": "gonzo",
+          "text": "You think I am the one hunting you?",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_gonzo_reveal",
+          "voice": "vo_M40_250",
+          "note": "very deep, slow, wet growl"
+        },
+        {
+          "id": "M40_260",
+          "speaker": "gonzo",
+          "text": "The cat wants the old man.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_gonzo_reveal",
+          "voice": "vo_M40_260",
+          "note": "very deep, slow"
+        },
+        {
+          "id": "M40_270",
+          "speaker": "gonzo",
+          "text": "I was just paid to bring him.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_gonzo_reveal",
+          "voice": "vo_M40_270",
+          "note": "very deep, slow, final"
+        }
+      ]
+    },
+    "M40_cut3": {
+      "lines": [
+        {
+          "id": "M40_280",
+          "speaker": "haru",
+          "text": "Paid by who? Shiro?",
+          "emotion": "alarmed",
+          "trigger": "event:cutscene_quiet",
+          "voice": "vo_M40_280",
+          "note": "whisper"
+        },
+        {
+          "id": "M40_290",
+          "speaker": "ginko",
+          "text": "Quiet. Listen to the water.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_quiet",
+          "voice": "vo_M40_290",
+          "note": "low"
+        }
+      ]
+    },
+    "M40_end": {
+      "lines": [
+        {
+          "id": "M40_300",
+          "speaker": "ginko",
+          "text": "Gonzo is down. The Dobu-kai are broken. But not the cat.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M40_300",
+          "note": "quiet, serious"
+        },
+        {
+          "id": "M40_310",
+          "speaker": "haru",
+          "text": "Tetsu. We have to warn him.",
+          "emotion": "worried",
+          "trigger": "end",
+          "voice": "vo_M40_310",
+          "note": "small"
+        },
+        {
+          "id": "M40_320",
+          "speaker": "ginko",
+          "text": "Yes. Come. We go home.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M40_320",
+          "note": "quiet, tired"
+        }
+      ]
+    },
+    "M40_caught": {
+      "lines": [
+        {
+          "id": "M40_330",
+          "speaker": "ginko",
+          "text": "He has you. Dodge. Use the walls.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M40_330",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M40_retry": {
+      "lines": [
+        {
+          "id": "M40_340",
+          "speaker": "haru",
+          "text": "Sidestep late. Bite fast.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M40_340",
+          "note": "low"
+        }
+      ]
+    },
+    "M40_idle": {
+      "lines": [
+        {
+          "id": "M40_350",
+          "speaker": "ginko",
+          "text": "Standing in a flooding arena. Bold choice.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M40_350",
+          "note": "dry"
+        }
+      ]
+    },
+    "M40_optional": {
+      "lines": [
+        {
+          "id": "M40_360",
+          "speaker": "ginko",
+          "text": "Bonus: parry five times.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M40_360",
+          "note": "dry"
+        }
+      ]
+    },
+    "M40_optional_done": {
+      "lines": [
+        {
+          "id": "M40_370",
+          "speaker": "ginko",
+          "text": "Five parries. Denki will faint with joy.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M40_370",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M40_b01",
+      "speaker": "gonzo",
+      "text": "Run, little courier. I like the chase.",
+      "emotion": "mocking",
+      "trigger": "event:gonzo_stalk",
+      "voice": "vo_M40_b01",
+      "note": "very deep, wet growl"
+    },
+    {
+      "id": "M40_b02",
+      "speaker": "gonzo",
+      "text": "Hold still and I may bite gently!",
+      "emotion": "mocking",
+      "trigger": "event:gonzo_charge",
+      "voice": "vo_M40_b02",
+      "note": "very deep, booming laugh"
+    },
+    {
+      "id": "M40_b03",
+      "speaker": "gonzo",
+      "text": "You are faster than I thought.",
+      "emotion": "mocking",
+      "trigger": "event:gonzo_miss",
+      "voice": "vo_M40_b03",
+      "note": "very deep, grudging"
+    },
+    {
+      "id": "M40_b04",
+      "speaker": "gonzo",
+      "text": "Argh! My tooth!",
+      "emotion": "shouting",
+      "trigger": "event:gonzo_stunned",
+      "voice": "vo_M40_b04",
+      "note": "very deep, pained roar"
+    },
+    {
+      "id": "M40_b05",
+      "speaker": "dobu_grunt",
+      "text": "Boss! Hold on, Boss!",
+      "emotion": "shouting",
+      "trigger": "event:grunt_summoned",
+      "voice": "vo_M40_b05",
+      "note": "rough, panicked, rat speech"
+    },
+    {
+      "id": "M40_b06",
+      "speaker": "dobu_grunt",
+      "text": "The water! It is coming!",
+      "emotion": "shouting",
+      "trigger": "event:arena_flood",
+      "voice": "vo_M40_b06",
+      "note": "rough, panicked, rat speech"
+    }
+  ]
+}

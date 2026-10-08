@@ -1,0 +1,433 @@
+{
+  "mission": "M36",
+  "triggers": {
+    "M36_open": "start",
+    "M36_steer": "beat:2",
+    "M36_wall_push": "event:raft_wall_push",
+    "M36_swimmers": "beat:3",
+    "M36_swimmer_hint": "event:swimmer_climb",
+    "M36_swimmer_off": "event:swimmer_bitten",
+    "M36_damage": "event:raft_damage",
+    "M36_flood_memory": "event:flood_memory",
+    "M36_rapids": "beat:4",
+    "M36_jump": "event:rapids_gap",
+    "M36_drop": "event:the_drop",
+    "M36_landed": "event:raft_landed",
+    "M36_swimmers2": "event:swimmers_final",
+    "M36_outflow": "beat:5",
+    "M36_end": "end",
+    "M36_caught": "event:detected",
+    "M36_retry": "event:retry",
+    "M36_idle": "idle:30",
+    "M36_optional": "event:optional_goal",
+    "M36_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M36_open": {
+      "lines": [
+        {
+          "id": "M36_010",
+          "speaker": "ginko",
+          "text": "The storm is flooding the drains. The workshop must leave tonight.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M36_010",
+          "note": "urgent"
+        },
+        {
+          "id": "M36_020",
+          "speaker": "denki",
+          "text": "Parts! Soldering iron! Three coils! My whole life is in these boxes!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M36_020",
+          "note": "very fast, scared"
+        },
+        {
+          "id": "M36_030",
+          "speaker": "kobu",
+          "text": "Haru, the water is so loud!",
+          "emotion": "scared",
+          "trigger": "start",
+          "voice": "vo_M36_030",
+          "note": "small, squeaky"
+        },
+        {
+          "id": "M36_040",
+          "speaker": "haru",
+          "text": "Hold on to the raft. I steer.",
+          "emotion": "determined",
+          "trigger": "start",
+          "voice": "vo_M36_040",
+          "note": "steady"
+        }
+      ]
+    },
+    "M36_steer": {
+      "lines": [
+        {
+          "id": "M36_050",
+          "speaker": "ginko",
+          "text": "Bottle raft. Lean to steer. Push off the walls to turn.",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M36_050",
+          "note": "teacherly, urgent"
+        },
+        {
+          "id": "M36_060",
+          "speaker": "haru",
+          "text": "Push off the wall. Got it!",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M36_060",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M36_wall_push": {
+      "lines": [
+        {
+          "id": "M36_070",
+          "speaker": "ginko",
+          "text": "Wall ahead. Kick off it, hard, and swing the nose round.",
+          "emotion": "dry",
+          "trigger": "event:raft_wall_push",
+          "voice": "vo_M36_070",
+          "note": "wall kick hint"
+        }
+      ]
+    },
+    "M36_swimmers": {
+      "lines": [
+        {
+          "id": "M36_080",
+          "speaker": "ginko",
+          "text": "Swimmers! Dobu-kai climbing the edge. Bite them off before they get on.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M36_080",
+          "note": "sharp"
+        },
+        {
+          "id": "M36_090",
+          "speaker": "kobu",
+          "text": "They have teeth, Haru!",
+          "emotion": "scared",
+          "trigger": "beat:3",
+          "voice": "vo_M36_090",
+          "note": "squeak"
+        }
+      ]
+    },
+    "M36_swimmer_hint": {
+      "lines": [
+        {
+          "id": "M36_100",
+          "speaker": "ginko",
+          "text": "Face them at the edge. Bite. Do not let them reach the boxes.",
+          "emotion": "tense",
+          "trigger": "event:swimmer_climb",
+          "voice": "vo_M36_100",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M36_swimmer_off": {
+      "lines": [
+        {
+          "id": "M36_110",
+          "speaker": "haru",
+          "text": "Swim home, friend!",
+          "emotion": "cocky",
+          "trigger": "event:swimmer_bitten",
+          "voice": "vo_M36_110",
+          "note": "shout, breathless"
+        }
+      ]
+    },
+    "M36_damage": {
+      "lines": [
+        {
+          "id": "M36_120",
+          "speaker": "denki",
+          "text": "The raft is cracking! Mind the cracks! My coils!",
+          "emotion": "alarmed",
+          "trigger": "event:raft_damage",
+          "voice": "vo_M36_120",
+          "note": "very fast, high"
+        }
+      ]
+    },
+    "M36_flood_memory": {
+      "lines": [
+        {
+          "id": "M36_130",
+          "speaker": "ginko",
+          "text": "Tetsu told me about a night like this. Thirty years ago.",
+          "emotion": "somber",
+          "trigger": "event:flood_memory",
+          "voice": "vo_M36_130",
+          "note": "quiet"
+        },
+        {
+          "id": "M36_140",
+          "speaker": "ginko",
+          "text": "Water to the rafters. Pups in baskets. He chose them.",
+          "emotion": "somber",
+          "trigger": "event:flood_memory",
+          "voice": "vo_M36_140",
+          "note": "quiet, slow"
+        },
+        {
+          "id": "M36_150",
+          "speaker": "haru",
+          "text": "He chose the pups. And lost the kitten.",
+          "emotion": "somber",
+          "trigger": "event:flood_memory",
+          "voice": "vo_M36_150",
+          "note": "soft"
+        }
+      ]
+    },
+    "M36_rapids": {
+      "lines": [
+        {
+          "id": "M36_160",
+          "speaker": "ginko",
+          "text": "Rapids ahead. Hang on. A drop follows. Brace your paws.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M36_160",
+          "note": "urgent"
+        },
+        {
+          "id": "M36_170",
+          "speaker": "kobu",
+          "text": "I am going to be sick!",
+          "emotion": "scared",
+          "trigger": "beat:4",
+          "voice": "vo_M36_170",
+          "note": "squeak"
+        }
+      ]
+    },
+    "M36_jump": {
+      "lines": [
+        {
+          "id": "M36_180",
+          "speaker": "ginko",
+          "text": "A gap between pipes. Jump the debris, double jump if you must.",
+          "emotion": "dry",
+          "trigger": "event:rapids_gap",
+          "voice": "vo_M36_180",
+          "note": "double jump hint"
+        }
+      ]
+    },
+    "M36_drop": {
+      "lines": [
+        {
+          "id": "M36_190",
+          "speaker": "haru",
+          "text": "Waaaah!",
+          "emotion": "shout",
+          "trigger": "event:the_drop",
+          "voice": "vo_M36_190",
+          "note": "shout, long"
+        },
+        {
+          "id": "M36_200",
+          "speaker": "denki",
+          "text": "The coils! Catch the coils!",
+          "emotion": "alarmed",
+          "trigger": "event:the_drop",
+          "voice": "vo_M36_200",
+          "note": "very fast, high"
+        }
+      ]
+    },
+    "M36_landed": {
+      "lines": [
+        {
+          "id": "M36_210",
+          "speaker": "kobu",
+          "text": "We are alive! Haru, we are alive!",
+          "emotion": "happy",
+          "trigger": "event:raft_landed",
+          "voice": "vo_M36_210",
+          "note": "squeaky, relieved"
+        }
+      ]
+    },
+    "M36_swimmers2": {
+      "lines": [
+        {
+          "id": "M36_220",
+          "speaker": "ginko",
+          "text": "One more wave of swimmers. Hold the line.",
+          "emotion": "tense",
+          "trigger": "event:swimmers_final",
+          "voice": "vo_M36_220",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M36_outflow": {
+      "lines": [
+        {
+          "id": "M36_230",
+          "speaker": "ginko",
+          "text": "Bathhouse outflow. See the warm water? Steer into it.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M36_230",
+          "note": "calm, urgent"
+        }
+      ]
+    },
+    "M36_end": {
+      "lines": [
+        {
+          "id": "M36_240",
+          "speaker": "miso",
+          "text": "Out! Out of the water! Foolish, foolish children!",
+          "emotion": "scolding",
+          "trigger": "end",
+          "voice": "vo_M36_240",
+          "note": "loud, raspy, crying a little"
+        },
+        {
+          "id": "M36_250",
+          "speaker": "denki",
+          "text": "Parts saved! Mostly! Two coils floated away!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M36_250",
+          "note": "very fast"
+        },
+        {
+          "id": "M36_260",
+          "speaker": "ginko",
+          "text": "Good steering, Haru. Tetsu would have been proud.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M36_260",
+          "note": "rare warmth"
+        }
+      ]
+    },
+    "M36_caught": {
+      "lines": [
+        {
+          "id": "M36_270",
+          "speaker": "ginko",
+          "text": "They have boarded. Bite them off, quick.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M36_270",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M36_retry": {
+      "lines": [
+        {
+          "id": "M36_280",
+          "speaker": "haru",
+          "text": "Steady the raft. Face the swimmers.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M36_280",
+          "note": "low"
+        }
+      ]
+    },
+    "M36_idle": {
+      "lines": [
+        {
+          "id": "M36_290",
+          "speaker": "ginko",
+          "text": "Rafts do not steer themselves.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M36_290",
+          "note": "dry"
+        }
+      ]
+    },
+    "M36_optional": {
+      "lines": [
+        {
+          "id": "M36_300",
+          "speaker": "ginko",
+          "text": "Bonus: raft damage never above half.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M36_300",
+          "note": "dry"
+        }
+      ]
+    },
+    "M36_optional_done": {
+      "lines": [
+        {
+          "id": "M36_310",
+          "speaker": "denki",
+          "text": "Half or better! My coils are happy!",
+          "emotion": "excited",
+          "trigger": "event:optional_done",
+          "voice": "vo_M36_310",
+          "note": "very fast, delighted"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M36_b01",
+      "speaker": "dobu_swimmer",
+      "text": "Over the edge! Climb!",
+      "emotion": "shouting",
+      "trigger": "event:swimmer_climb",
+      "voice": "vo_M36_b01",
+      "note": "rough, wet, rat speech"
+    },
+    {
+      "id": "M36_b02",
+      "speaker": "dobu_swimmer",
+      "text": "Cold water! Move, move!",
+      "emotion": "shouting",
+      "trigger": "event:swimmer_wave",
+      "voice": "vo_M36_b02",
+      "note": "rough, wet, rat speech"
+    },
+    {
+      "id": "M36_b03",
+      "speaker": "dobu_swimmer",
+      "text": "The boss wants the boxes!",
+      "emotion": "shouting",
+      "trigger": "event:swimmer_aim",
+      "voice": "vo_M36_b03",
+      "note": "rough, wet, rat speech"
+    },
+    {
+      "id": "M36_b04",
+      "speaker": "dobu_swimmer",
+      "text": "Bite me and I bite back!",
+      "emotion": "shouting",
+      "trigger": "event:swimmer_bitten",
+      "voice": "vo_M36_b04",
+      "note": "rough, wet, rat speech"
+    },
+    {
+      "id": "M36_b05",
+      "speaker": "dobu_swimmer",
+      "text": "Glub! Not again!",
+      "emotion": "shouting",
+      "trigger": "event:swimmer_thrown",
+      "voice": "vo_M36_b05",
+      "note": "rough, wet, comic, rat speech"
+    }
+  ]
+}

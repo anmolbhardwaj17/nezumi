@@ -1,0 +1,415 @@
+{
+  "mission": "M33",
+  "triggers": {
+    "M33_open": "start",
+    "M33_gate": "beat:2",
+    "M33_rear_up": "event:rear_up_hint",
+    "M33_patrol": "event:patrol_pair",
+    "M33_takedown": "event:takedown_hint",
+    "M33_takedown_done": "event:takedown_done",
+    "M33_wake_warning": "event:grunt_waking",
+    "M33_junction": "beat:3",
+    "M33_pipes": "event:pipe_connector",
+    "M33_ledger": "event:got_ledger",
+    "M33_bulky_block": "event:squeeze_blocked",
+    "M33_read": "event:ledger_open",
+    "M33_escape": "beat:5",
+    "M33_slide": "event:channel_slide",
+    "M33_end": "end",
+    "M33_caught": "event:detected",
+    "M33_retry": "event:retry",
+    "M33_idle": "idle:30",
+    "M33_optional": "event:optional_goal",
+    "M33_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M33_open": {
+      "lines": [
+        {
+          "id": "M33_010",
+          "speaker": "denki",
+          "text": "Shield! Bottle cap! Dented! Perfect! Hold still, strapping it on!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M33_010",
+          "note": "very fast, high"
+        },
+        {
+          "id": "M33_020",
+          "speaker": "haru",
+          "text": "Denki, it is on my back.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M33_020",
+          "note": "dry"
+        },
+        {
+          "id": "M33_030",
+          "speaker": "denki",
+          "text": "Yes! Stops one bite! Maybe two! Do not test it!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M33_030",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M33_gate": {
+      "lines": [
+        {
+          "id": "M33_040",
+          "speaker": "ginko",
+          "text": "Junk gate. Gonzo patrols in pairs. Watch the gap between them.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M33_040",
+          "note": "low, teacherly"
+        },
+        {
+          "id": "M33_050",
+          "speaker": "haru",
+          "text": "Two big rats. One small me.",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M33_050",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M33_rear_up": {
+      "lines": [
+        {
+          "id": "M33_060",
+          "speaker": "ginko",
+          "text": "Rear up on your hind legs. See over the cans, then duck.",
+          "emotion": "dry",
+          "trigger": "event:rear_up_hint",
+          "voice": "vo_M33_060",
+          "note": "rear up hint"
+        }
+      ]
+    },
+    "M33_patrol": {
+      "lines": [
+        {
+          "id": "M33_070",
+          "speaker": "ginko",
+          "text": "Pairs split at the corner. One goes left. That is your window.",
+          "emotion": "dry",
+          "trigger": "event:patrol_pair",
+          "voice": "vo_M33_070",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M33_takedown": {
+      "lines": [
+        {
+          "id": "M33_080",
+          "speaker": "ginko",
+          "text": "Alone and facing away? Bite from behind. He sleeps for thirty seconds.",
+          "emotion": "dry",
+          "trigger": "event:takedown_hint",
+          "voice": "vo_M33_080",
+          "note": "teacherly, takedown hint"
+        },
+        {
+          "id": "M33_090",
+          "speaker": "haru",
+          "text": "Thirty seconds of nap. Sorry, friend.",
+          "emotion": "cheeky",
+          "trigger": "event:takedown_hint",
+          "voice": "vo_M33_090",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M33_takedown_done": {
+      "lines": [
+        {
+          "id": "M33_100",
+          "speaker": "haru",
+          "text": "Sweet dreams. Do not wake up soon.",
+          "emotion": "cheeky",
+          "trigger": "event:takedown_done",
+          "voice": "vo_M33_100",
+          "note": "whisper, pleased"
+        }
+      ]
+    },
+    "M33_wake_warning": {
+      "lines": [
+        {
+          "id": "M33_110",
+          "speaker": "ginko",
+          "text": "He stirs. Hide the body or leave quickly.",
+          "emotion": "tense",
+          "trigger": "event:grunt_waking",
+          "voice": "vo_M33_110",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M33_junction": {
+      "lines": [
+        {
+          "id": "M33_120",
+          "speaker": "ginko",
+          "text": "Pipe junction room. The ledger sits on a shelf. Look for the blue cover.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M33_120",
+          "note": "calm"
+        }
+      ]
+    },
+    "M33_pipes": {
+      "lines": [
+        {
+          "id": "M33_130",
+          "speaker": "ginko",
+          "text": "Pipe connectors join the junction. Climb the elbows, one by one.",
+          "emotion": "dry",
+          "trigger": "event:pipe_connector",
+          "voice": "vo_M33_130",
+          "note": "pipe connector hint"
+        }
+      ]
+    },
+    "M33_ledger": {
+      "lines": [
+        {
+          "id": "M33_140",
+          "speaker": "haru",
+          "text": "It is heavy. Like a loaf of bread.",
+          "emotion": "strained",
+          "trigger": "event:got_ledger",
+          "voice": "vo_M33_140",
+          "note": "breathless"
+        },
+        {
+          "id": "M33_150",
+          "speaker": "ginko",
+          "text": "Bulky carry. You cannot squeeze with it. Find the wide route.",
+          "emotion": "dry",
+          "trigger": "event:got_ledger",
+          "voice": "vo_M33_150",
+          "note": "bulky carry hint"
+        }
+      ]
+    },
+    "M33_bulky_block": {
+      "lines": [
+        {
+          "id": "M33_160",
+          "speaker": "ginko",
+          "text": "Too wide for that gap. Go around.",
+          "emotion": "dry",
+          "trigger": "event:squeeze_blocked",
+          "voice": "vo_M33_160",
+          "note": "dry"
+        }
+      ]
+    },
+    "M33_read": {
+      "lines": [
+        {
+          "id": "M33_170",
+          "speaker": "denki",
+          "text": "Names! Numbers! Who pays who! Whoa, the pages are wet!",
+          "emotion": "excited",
+          "trigger": "event:ledger_open",
+          "voice": "vo_M33_170",
+          "note": "very fast"
+        },
+        {
+          "id": "M33_180",
+          "speaker": "ginko",
+          "text": "One line is circled. \"S. Fish. Thursdays.\"",
+          "emotion": "tense",
+          "trigger": "event:ledger_open",
+          "voice": "vo_M33_180",
+          "note": "quiet, serious"
+        }
+      ]
+    },
+    "M33_escape": {
+      "lines": [
+        {
+          "id": "M33_190",
+          "speaker": "ginko",
+          "text": "They noticed. Down the current channel. Slide and do not stop.",
+          "emotion": "tense",
+          "trigger": "beat:5",
+          "voice": "vo_M33_190",
+          "note": "urgent"
+        },
+        {
+          "id": "M33_200",
+          "speaker": "haru",
+          "text": "Sliding is my best skill!",
+          "emotion": "cocky",
+          "trigger": "beat:5",
+          "voice": "vo_M33_200",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M33_slide": {
+      "lines": [
+        {
+          "id": "M33_210",
+          "speaker": "ginko",
+          "text": "Wet slope. Tuck in and slide. The shield rides your back.",
+          "emotion": "dry",
+          "trigger": "event:channel_slide",
+          "voice": "vo_M33_210",
+          "note": "slide hint"
+        }
+      ]
+    },
+    "M33_end": {
+      "lines": [
+        {
+          "id": "M33_220",
+          "speaker": "denki",
+          "text": "The whole city is in this book! Who bribes whom! I am so happy!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M33_220",
+          "note": "very fast"
+        },
+        {
+          "id": "M33_230",
+          "speaker": "ginko",
+          "text": "S again. Remember it. Mori feeds him.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M33_230",
+          "note": "quiet"
+        },
+        {
+          "id": "M33_240",
+          "speaker": "haru",
+          "text": "The cat is in the ledger?",
+          "emotion": "curious",
+          "trigger": "end",
+          "voice": "vo_M33_240",
+          "note": "small"
+        }
+      ]
+    },
+    "M33_caught": {
+      "lines": [
+        {
+          "id": "M33_250",
+          "speaker": "ginko",
+          "text": "Pair spotted you. Use the shield. Then break away.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M33_250",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M33_retry": {
+      "lines": [
+        {
+          "id": "M33_260",
+          "speaker": "haru",
+          "text": "Wait for the gap. Then go.",
+          "emotion": "determined",
+          "trigger": "event:retry",
+          "voice": "vo_M33_260",
+          "note": "low"
+        }
+      ]
+    },
+    "M33_idle": {
+      "lines": [
+        {
+          "id": "M33_270",
+          "speaker": "ginko",
+          "text": "Waiting beside a fortress is brave. Also silly.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M33_270",
+          "note": "dry"
+        }
+      ]
+    },
+    "M33_optional": {
+      "lines": [
+        {
+          "id": "M33_280",
+          "speaker": "ginko",
+          "text": "Bonus: no takedowns. Slip past everyone.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M33_280",
+          "note": "dry"
+        }
+      ]
+    },
+    "M33_optional_done": {
+      "lines": [
+        {
+          "id": "M33_290",
+          "speaker": "ginko",
+          "text": "Nobody bitten. Nobody sleeping. Clean.",
+          "emotion": "amused",
+          "trigger": "event:optional_done",
+          "voice": "vo_M33_290",
+          "note": "rare smile audible"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M33_b01",
+      "speaker": "dobu_grunt",
+      "text": "Gate is shut. Nobody gets in.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_M33_b01",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M33_b02",
+      "speaker": "dobu_grunt",
+      "text": "Boss wants the ledger guarded.",
+      "emotion": "bored",
+      "trigger": "idle:50",
+      "voice": "vo_M33_b02",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M33_b03",
+      "speaker": "dobu_grunt",
+      "text": "Hey, where did Gori go?",
+      "emotion": "puzzled",
+      "trigger": "event:grunt_missing",
+      "voice": "vo_M33_b03",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M33_b04",
+      "speaker": "dobu_grunt",
+      "text": "Wake up, you lazy lump!",
+      "emotion": "shouting",
+      "trigger": "event:grunt_found_asleep",
+      "voice": "vo_M33_b04",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M33_b05",
+      "speaker": "dobu_grunt",
+      "text": "The ledger! It is gone!",
+      "emotion": "shouting",
+      "trigger": "event:ledger_stolen",
+      "voice": "vo_M33_b05",
+      "note": "rough, alarmed, rat speech"
+    }
+  ]
+}
