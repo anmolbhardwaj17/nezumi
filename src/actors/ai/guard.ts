@@ -283,7 +283,11 @@ export class Guard {
       this.brain.state === 'alert' && visible,
     );
     for (const e of events) {
-      if (e.type === 'windup') this.shadow.start(e.spot, this.pos[1]);
+      if (e.type === 'windup') {
+        this.shadow.start(e.spot, this.pos[1]);
+        this.bus.emit('ai:attack', { id: this.spec.id, phase: 'windup', spot: [...e.spot] });
+      } else if (e.type === 'contact') this.bus.emit('ai:attack', { id: this.spec.id, phase: 'contact', spot: [...e.spot], hit: e.hit });
+      else if (e.type === 'grab_start' || e.type === 'grab_abort') this.bus.emit('ai:attack', { id: this.spec.id, phase: e.type });
       else if (e.type === 'caught') this.onCaught(e.how, pv);
     }
 

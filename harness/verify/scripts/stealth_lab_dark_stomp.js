@@ -125,16 +125,26 @@ try {
   const t0 = performance.now();
   while (performance.now() - t0 < 60000 && !failed) {
     const g = guard();
-    if (g.attack === 'windup' && !shotDone && g.attackT > 0.25 && g.attackT < 0.55) {
+    if (g.attack === 'windup' && !shotDone) {
       shotDone = true;
       note(`wind-up in the dark: cook ${JSON.stringify(g.pos)}, spot ${JSON.stringify(g.stompSpot)}, rat ${pos().map((n) => +n.toFixed(2))}, light ${player().light.toFixed(2)}`);
-      await window.__shot('stealth_lab_stomp_dark');
+      // Hold the sim 0.4 s into the wind-up (foot raised) for the shot, so a slow frame cannot step past it (P2-070).
+      if (g.attackT <= 0.4) {
+        D.region('simHold', { at: D.region('simHold').t + (0.4 - g.attackT) });
+        const th = performance.now();
+        while (!D.region('simHold').paused && performance.now() - th < 8000) await sleep(15);
+        await window.__shot('stealth_lab_stomp_dark');
+        D.region('simHold', { cancel: true, release: true });
+      } else note(`wind-up shot missed (polled at ${g.attackT})`);
     }
     failed = since(e0).find((e) => e.type === 'fail');
     await sleep(25);
   }
   D.timeScale(SCALE);
-  if (!shotDone) return fail(`no stomp wind-up in the dark (cook ${guard().state}, attack ${guard().attack})`);
+  // The wind-up is asserted from the recorded ai:attack events, not the sampled frame (P2-070).
+  const windups = since(e0).filter((e) => e.type === 'ai:attack' && e.data.id === 'cook' && e.data.phase === 'windup');
+  if (windups.length === 0) return fail(`no stomp wind-up event in the dark (cook ${guard().state}, attack ${guard().attack}, polled ${shotDone})`);
+  note(`wind-up events ${windups.length}, polled ${shotDone}`);
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
@@ -143,5 +153,6 @@ try {
   D.input('look', [0, 0]);
   D.input('sneak', false);
   D.input('sprint', false);
+  D.region('simHold', { cancel: true, release: true });
   D.timeScale(1);
 }

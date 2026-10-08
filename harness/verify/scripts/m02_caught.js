@@ -104,7 +104,9 @@ try {
   }, 40000);
   note(`fail ${JSON.stringify(failEvent.data)}, windup seen ${windup}`);
   if (failEvent.data.reason !== 'caught') return fail(`failed for ${JSON.stringify(failEvent.data)}, not caught`);
-  if (!windup) return fail('no stomp wind-up before the catch');
+  // From the recorded events (P2-070): a sampled frame at this speed can step past the 0.6 s wind-up.
+  const windupEv = D.events().find((e) => e.type === 'ai:attack' && e.data.phase === 'windup' && e.t > eB && e.t <= failEvent.t);
+  if (!windupEv) return fail(`no stomp wind-up event before the catch (windup polled ${windup})`);
   if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
   await until('the results screen', () => ui().screen === 'results', 5000);
   if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);

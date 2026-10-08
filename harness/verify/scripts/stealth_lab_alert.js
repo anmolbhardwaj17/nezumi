@@ -119,6 +119,29 @@ const key = async (code) => {
   await sleep(90);
 };
 const missionState = () => D.mission('state');
+// Attacks are asserted from the recorded ai:attack events (P2-070), never from a sampled frame: a slow frame or a long shot
+// can step past the whole 0.6 s wind-up. Shots of a phase hold the sim on an exact step instead (region('simHold')).
+const attacks = (t, phase) => since(t).filter((e) => e.type === 'ai:attack' && e.data.id === 'cook' && (!phase || e.data.phase === phase));
+const holdNow = async () => {
+  const h = D.region('simHold', { at: D.region('simHold').t });
+  const t0 = performance.now();
+  while (!D.region('simHold').paused && performance.now() - t0 < 5000) await sleep(20);
+  return h;
+};
+const release = () => D.region('simHold', { cancel: true, release: true });
+// Hold the sim `at` seconds into the cook's current wind-up (if it has not passed), shoot, release. Returns whether it shot.
+const shootWindupAt = async (name, at) => {
+  const g = guard();
+  const t = D.region('simHold').t;
+  if (g.attack !== 'windup' || g.attackT > at) return false;
+  D.region('simHold', { at: t + (at - g.attackT) });
+  const t0 = performance.now();
+  while (!D.region('simHold').paused && performance.now() - t0 < 8000) await sleep(15);
+  const ok = guard().attack === 'windup';
+  if (ok) await window.__shot(name);
+  release();
+  return ok;
+};
 const barkLines = (t) => since(t).filter((e) => e.type === 'dialogue:line' && String(e.data.dialogue ?? '').startsWith('CH1_bark')).map((e) => e.data.dialogue);
 
 try {
@@ -179,7 +202,7 @@ try {
   stop();
   D.input('sprint', false);
   if (!shotAlert) return fail(`the cook never reached alert (state ${guard().state}, meter ${guard().meter}); ui ${ui().screen} paused ${ui().paused} visible ${document.visibilityState}; trace ${trace.slice(-6).join(' | ')}`);
-  // From here on the game runs at quarter speed (the shots and the polling below then never miss the wind-up).
+  // From here on the game runs at quarter speed (the wind-up is asserted from ai:attack events; shots hold the sim).
   D.timeScale(0.25);
   const gA = guard();
   note(`alert: meter ${gA.meter}, cook at ${JSON.stringify(gA.pos)}, rat at ${pos().map((n) => +n.toFixed(2))}`);
@@ -190,6 +213,8 @@ try {
   const hudAlert = ui().hud.eyes;
   note(`alert eyes ${JSON.stringify(hudAlert)}`);
   if (hudAlert.length !== 1 || hudAlert[0].kind !== 'alert' || hudAlert[0].fill < 0.95) return fail(`the eye at alert is wrong: ${JSON.stringify(hudAlert)}`);
+  // Freeze the sim for the HUD shots so the cook cannot run the whole stomp while the shots are taken (the HUD still draws).
+  await holdNow();
   await window.__shot('hud_eyes_alert');
   // The colorblind set: same state, blue to orange and a burst shape.
   D.ui('setting', { path: 'access.colorblind', value: true });
@@ -198,34 +223,40 @@ try {
   if (hudCb[0].shape !== 'burst' || hudCb[0].color !== '#FF9E3D') return fail(`the colorblind eye is wrong: ${JSON.stringify(hudCb)}`);
   await window.__shot('hud_eyes_colorblind');
   D.ui('setting', { path: 'access.colorblind', value: false });
+  release();
   const sfxStinger = D.events().some((e) => e.type === 'mission:event' && e.data?.type === 'detected');
   if (!sfxStinger) return fail('no detected mission event on alert');
   // ---- C. Stand still: he runs up, winds up, the foot lands.
   const chase = [];
   let windupShot = false;
   let landShot = false;
-  let windupSpot = null;
-  let windupT = null;
   let failEvent = null;
   const tC = performance.now();
   while (performance.now() - tC < 40000 && !failEvent) {
     const g = guard();
     if (g.state !== 'alert') chase.push(g.state);
-    if (g.attack === 'windup' && !windupShot && g.attackT < 0.35) {
+    if (g.attack === 'windup' && !windupShot) {
       windupShot = true;
-      windupSpot = g.stompSpot;
-      windupT = g.attackT;
-      note(`wind-up: cook at ${JSON.stringify(g.pos)}, spot ${JSON.stringify(g.stompSpot)}, rat ${pos().map((n) => +n.toFixed(2))}`);
-      await window.__shot('stealth_lab_stomp_windup');
+      note(`wind-up polled at ${g.attackT}: cook at ${JSON.stringify(g.pos)}, spot ${JSON.stringify(g.stompSpot)}, rat ${pos().map((n) => +n.toFixed(2))}`);
+      if (!(await shootWindupAt('stealth_lab_stomp_windup', 0.3))) note('wind-up shot missed (the wind-up was past 0.3 s when polled)');
     }
-    if (windupShot && !landShot && g.attack === 'windup' && g.attackT >= 0.5) {
+    if (windupShot && !landShot && g.attack === 'windup') {
       landShot = true;
-      await window.__shot('stealth_lab_stomp_land');
+      await shootWindupAt('stealth_lab_stomp_land', 0.55);
     }
     failEvent = since(eB).find((e) => e.type === 'fail');
     await sleep(25);
   }
-  if (!windupShot) return fail(`no stomp wind-up seen (cook ${guard().state}, attack ${guard().attack})`);
+  // The wind-up, from the recorded events: a wind-up after the alert, then the foot came down on the rat.
+  const windups = attacks(eB, 'windup');
+  const contacts = attacks(eB, 'contact');
+  note(`attack events ${attacks(eB).map((e) => `${e.data.phase}${e.data.hit === undefined ? '' : e.data.hit ? ':hit' : ':miss'}@${e.t.toFixed(2)}`).join(', ')}; polled ${windupShot}`);
+  if (windups.length === 0) return fail(`no stomp wind-up event (cook ${guard().state}, attack ${guard().attack}, events ${attacks(eB).map((e) => e.data.phase)})`);
+  const windupEv = windups.at(-1);
+  const windupSpot = windupEv.data.spot;
+  const contactEv = contacts.find((e) => e.t >= windupEv.t);
+  if (!contactEv || !contactEv.data.hit) return fail(`the stomp after the wind-up did not land on the rat (contact ${JSON.stringify(contactEv?.data)})`);
+  if (Math.abs(contactEv.t - windupEv.t) > 3) return fail(`wind-up to contact took ${(contactEv.t - windupEv.t).toFixed(2)} s`);
   // Barks: the suspicious line played, the alert shout waited behind it.
   const barks = barkLines(eB);
   note(`barks ${barks.join(', ')}`);
@@ -234,7 +265,7 @@ try {
   note(`fail event ${JSON.stringify(failEvent.data)}, mission ${missionState().status}`);
   if (failEvent.data.reason !== 'caught') return fail(`mission failed for ${failEvent.data.reason}, not caught`);
   if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
-  if (windupSpot && Math.hypot(windupSpot[0] - guard().pos[0], windupSpot[2] - guard().pos[2]) > 0.5) return fail('the stomp spot is not in front of the cook');
+  if (Math.hypot(windupSpot[0] - guard().pos[0], windupSpot[2] - guard().pos[2]) > 0.5) return fail('the stomp spot is not in front of the cook');
   if (!(await until('the results screen', () => ui().screen === 'results', 5000))) return fail(`results did not show, screen ${ui().screen}`);
   if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);
   await sleep(300);
@@ -262,5 +293,6 @@ try {
   D.input('sneak', false);
   D.input('sprint', false);
   D.ui('setting', { path: 'access.colorblind', value: false });
+  release();
   D.timeScale(1);
 }

@@ -347,6 +347,12 @@ describe('Guard in the stealth lab: alert, chase, stomp, search', () => {
     expect(missionEvents(s, 'caught')[0]?.data?.how).toBe('stomp');
     expect(s.cook().caught).toBe(true);
     expect(s.cook().stompSpot).toEqual(spot);
+    // The attack phases are on the bus too (P2-070): one wind-up with the spot, then a contact that hit.
+    const attacks = s.events.filter((e) => e.type === 'ai:attack').map((e) => e.data as GameEvents['ai:attack']);
+    expect(attacks.map((a) => a.phase)).toEqual(['windup', 'contact']);
+    expect(dist(attacks[0]?.spot as Vec3Tuple, spot as Vec3Tuple)).toBeLessThan(0.002);
+    expect(attacks[1]?.hit).toBe(true);
+    expect(attacks.every((a) => a.id === 'cook')).toBe(true);
   });
 
   it('a catch nobody acts on (no mission): he holds the pose 2 s, stands down calm and walks back to patrol', async () => {
