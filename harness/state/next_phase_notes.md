@@ -14,3 +14,11 @@ Status 2026-10-07: all four items are planned as P2-002. Do not add them again.
 - Chapter 2 materials.json entries were added from the art requests suggested sizes; tune tile, roughness and normalScale when each region is built.
 - Dobu-kai portraits map to null in artBench PORTRAIT_VARIANT until their rat variants exist.
 - Native check wanted for the longer Japanese bark phrases (content-writer flagged them).
+
+## Standing rule for every PLAN_PHASE from P3 on (mentor, 2026-10-08): traversal routes and the new movement
+Applies to P3, P4, P5, P6 and any later phase. Read GAME.md "Movement feel", "Rat anatomy" and "Traversal routes in every region", and TECH.md "Movement feel".
+1. Every region task includes traversal routes as alternative stealth paths: at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables, ropes, chopsticks or pipes, poles and towels, cords to swing on, gutters and rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, or fast but loud). Acceptance: the routes are listed with anchor names in the region notes, each has a rat height shot, and each is driven end to end by a route scenario or an autopilot solution.
+2. Region layouts obey the reach rule (0.86 m highest reach from a flat floor, a 0.9 m counter needs help, gaps over 2.1 m are never jumpable) and put some loud surfaces on high routes, because guards look up at noise 1 m or more above their feet.
+3. Every mission task's solution uses at least one traversal route where the mission has one, and its acceptance criteria name the route.
+4. New rat characters (Dobu-kai, Gonzo variants, any new rat) use the shared rat rig with their own proportions; no separate meshes.
+5. Escort, tail and chase AI that follow the player's path (Kobu, Shiro, rival rats) must be told which traversal moves they can follow; a mission must not need a follower to do a move it cannot.

@@ -113,13 +113,120 @@ Every mission must have a matching `solutions/Mxx.solution.ts` (see VERIFY.md).
 
 `AudioBus` channels: master, music, sfx, voice, ambience. `sfx(id, {pos?})`, `voice(id)` (returns duration, used by dialogue to time subtitles; if no file, duration is estimated from text length), `music(id, {layer})`, ambience loops per region. Missing files: sfx plays a soft synthesized blip with pitch derived from the id hash; voice is silent (subtitles still show).
 
+### Rat rig (mentor, 2026-10-08)
+
+Every rat (player, clan, pups, Dobu-kai, Gonzo) is ONE skinned mesh on a bone rig generated in code from its `RatParams` (`src/actors/rat/skeleton.ts`). The smooth SDF body (P1-026) is kept: the field is meshed as before and skinned to the new bones (up to 4 influences, weights from distance to the bone segments), so the look stays smooth. Animation layers, in order: procedural locomotion (trot, gallop, foot IK, spine bend, tail counterbalance), pose keyframe clips (`src/actors/rat/clips/`, poses as named bone rotations written in code, crossfaded, with bone masks so a clip can own the spine and legs while the head keeps its look at), then the head and neck look at. Targets are in GAME.md "Rat anatomy".
+
 ### Save
 
 `localStorage` key `nezumi.save.v1` (wrap every access in try/catch; fall back to in-memory). Stores: mission progress and best results, cheese, owned and equipped cosmetics, gadgets and upgrades, settings, current buff. Schema versioned with migrations.
 
 ### Input
 
-Action layer: `move`, `look`, `sprint`, `sneak`, `jump`, `interact`, `gnaw`, `squeak`, `gadget`, `dodge`, `attack`, `pause`, `ui_*`. Bindings for keyboard/mouse and gamepad. Pointer lock on click. Design so touch (virtual stick + buttons) can be added as another device without touching gameplay code.
+Action layer: `move`, `look`, `sprint`, `sneak`, `jump`, `rear` (rear up, added 2026-10-08: keyboard R, gamepad left stick press), `interact`, `gnaw`, `squeak`, `gadget`, `dodge`, `attack`, `pause`, `ui_*`. Bindings for keyboard/mouse and gamepad. Pointer lock on click. Design so touch (virtual stick + buttons) can be added as another device without touching gameplay code.
+
+## Movement feel (mentor, 2026-10-08)
+
+Traversal feels like a classic 3D platformer rat (reference Ratatouille 2007): acrobatic, fast and forgiving. Stealth stays the core, so every fast or high move has a noise or sight cost. These numbers are the contract. They live in ONE tuning table in code (`src/actors/player/moveTuning.ts`, plain data, imported by the controller, the camera, the noise model and the tests) and a copy of the target ranges in `harness/verify/move_targets.json` that the verify script compares against. Change a number here, in the table and in the targets file in the same commit, with a decisions.md line.
+
+Units: meters, seconds, Haru at scale 1. One body length (BL) is 0.2 m (nose to tail root, GAME.md). Fall height is the highest point since the rat last had support minus the landing height. "Flat" means level tile on `move_course`.
+
+### How it is measured
+
+- **Debug probe:** `debug.region('moveMetrics', {start: true})` starts recording the player every fixed step (feet pos, velocity, mode, grounded, support height, camera pivot, camera pos, FOV, arm length, noise events with radius and surface); `region('moveMetrics', {stop: true})` returns the samples and a summary (apex above take off, time to apex, top speed, time to 90% of top speed, stop distance, fall height, landing kind). Read only, so the autopilot guard allows it.
+- **Region `move_course`** (debug, not story): stations in real meters, each with a named anchor and camera pose: run lane (8 m tile), jump wall with 0.1 m height marks, step boxes at 0.5, 0.72, 0.86 and 0.9 m, a long jump gap set (1.0, 1.6, 2.2 m), drop tower (0.5, 1.0, 2.5, 3.0, 6.5 m), ledges, a wall kick chimney (0.45 m wide, 1.2 m tall) and a single wall, a balance wire (4 m at 0.6 m), a rope, a chopstick bridge and a pipe, a pole (1.2 m), a broom handle, a towel on a 0.9 m counter, a hanging cord (0.6 m) over a 1.8 m gap, a gutter slide (25 degrees, 2 m), a rail, a spoon launcher beside a 0.9 m counter, landing pads of tile, metal, wood, cloth and cardboard, and a guard look up station (a cook beside a 2.1 m shelf). Tasks add their station when they add the move.
+- **Script `harness/verify/scripts/move_feel.js`** (scenario `move_feel`) drives each move through `debug.input` only, reads `moveMetrics`, writes the measured value of every row below into the report (`scenarios.move_feel.metrics`) and FAILS any value outside its range in `move_targets.json`.
+- **Frame sequences:** scenario step `{sequence: '<name>', frames: 6, every: <ms>, poses: ['side', 'three_quarter']}` (added with the course) shoots 6 frames of one move at `timeScale(0.25)` from fixed course poses: `seq_<move>_<pose>_<n>.png`. Every move in the table gets a sequence (`move_seq_*` scenarios).
+- **Unit tests** (`vitest`) for the pure parts: jump arcs from the tuning table, noise radii, fall classes, gaze band and look up rule, camera deadzone and lookahead math.
+
+### Run and momentum
+
+| Item | Target | Measured by |
+|---|---|---|
+| Sneak speed | 0.45 m/s (+-0.05) | run lane, sneak held |
+| Walk (trot) top speed | 1.1 m/s (+-0.08) | run lane |
+| Sprint (gallop) top speed | 2.6 m/s (+-0.15), 13 BL/s | run lane, sprint held |
+| Time to 90% of top speed from standstill | walk 0.12 s (+-0.04), sprint 0.30 s (+-0.06) | probe summary |
+| Stop from sprint on release | stopped within 0.20 s, skid 0.08 to 0.20 m | probe |
+| 180 degree reverse at sprint | 50% of speed in the new direction within 0.25 s | probe |
+| Carry | all speeds x0.8 (unchanged) | test |
+| Speed effect | at 2.2 m/s or more: FOV and arm per Camera below, a dust puff every gallop stride (`state().player.speedFx` 0 to 1) | probe, sequence shot |
+| Stamina | sprint drain unchanged from today | test |
+
+### Jump
+
+| Item | Target | Measured by |
+|---|---|---|
+| Tap jump (button held 0.08 s or less) apex | 0.20 m (+-0.03), 1 BL | jump wall |
+| Full jump (held 0.25 s or more) apex | 0.50 m (+-0.04), 2.5 BL; time to apex 0.26 to 0.34 s | jump wall |
+| Partial hold | apex grows monotonically with hold time between tap and full | test over 5 hold times |
+| Double jump | once per air time, after 0.10 s of air; adds 0.25 m (+-0.04) above the height where pressed; forward flip clip 0.35 s | jump wall |
+| Highest reach from flat floor | double jump apex 0.72 m (+-0.05), 3.6 BL; with a ledge grab tops up to 0.86 m; a 0.9 m top is NOT reachable | step boxes 0.86 (reached) and 0.9 (not) |
+| Double jump restored by | landing, ledge grab, climb, balance line, cord grab; not by a wall kick | test |
+| Coyote time | 120 ms after walking off an edge a jump is still a ground jump | edge test at 100 ms (jumps) and 160 ms (double jump only) |
+| Jump buffer | a press up to 150 ms before landing jumps on the landing frame | test at 120 ms (jumps) and 200 ms (no jump) |
+| Air control | air acceleration at least 60% of ground; from walk speed a full reverse input flips the horizontal velocity sign within 0.25 s, from sprint within 0.40 s | probe |
+| Air top speed | max(walk speed, take off speed) | probe |
+| Long jump | sprint plus full jump on flat clears 1.0 to 1.3 m; with a double jump at apex 1.5 to 1.9 m; 2.2 m gap is never cleared | gap set |
+| Terminal fall speed | 9 m/s | drop tower 6.5 m |
+
+Physics hint, not a target: rise gravity about 16 m/s2 while jump is held, a cut to about 30 m/s2 when released, fall gravity about 22 m/s2.
+
+### Landings and falls
+
+| Fall height | Result | Noise multiplier |
+|---|---|---|
+| under 0.6 m | normal landing: squash clip (body to 0.75 height for 0.06 s, back in 0.12 s), no loss of control | x1 |
+| 0.6 to 2.5 m, horizontal speed 0.6 m/s or more | landing roll 0.3 s (+-0.05), keeps at least 80% of horizontal speed | x0.7 |
+| 0.6 to 2.5 m, slower | crouch landing, movement at 30% for 0.15 s | x1 |
+| 2.5 to 6.0 m | hard landing: 0.7 s stun (no move, no jump), small camera shake (off with reduced shake) | x1.5 |
+| over 6.0 m, or a kill volume | knocked out: restart at the last checkpoint | none |
+
+Sneak held on landing is a soft landing: noise x0.6 (stacks with the roll). Counters (0.9 m), the spice shelf top (1.6 m) and a fridge top (1.8 m) are all safe drops. Measured on the drop tower (0.5, 1.0, 2.5 is still a roll, 3.0 is hard, 6.5 is a knock out).
+
+### Traversal
+
+| Move | Target | Station |
+|---|---|---|
+| Ledge grab | automatic (no button) when moving toward a wall within 0.06 m and its top is 0.04 to 0.14 m above the feet, rising or falling | ledges at 0.10 and 0.14 (grab), 0.18 (no grab) above the jump apex |
+| Pull up | 0.35 s (+-0.05) on jump, or forward held 0.18 s; shimmy along the edge 0.3 m/s; sneak drops | ledge |
+| Wall kick | in the air, touching a non climbable wall steeper than 70 degrees, jump within 0.15 s of contact: 1.6 m/s away and 2.6 m/s up; gains 0.15 to 0.30 m above the kick point and lands 0.35 to 0.65 m from the wall; the same wall is locked for 0.35 s | single wall |
+| Chimney | two walls 0.3 to 0.6 m apart: up 1.2 m in 6 kicks or fewer | chimney |
+| Balance line | wires, ropes, chopsticks, pipes (radius 0.002 to 0.03 m, `BuiltRegion.balanceLines`): snaps on landing within 0.07 m sideways and 0.05 m above the line; speed 0.8 m/s walk, 1.4 m/s sprint, 0.35 m/s sneak; never falls while the stick is within 70 degrees of the line; more than 70 degrees across for 0.5 s steps or hops off to that side; a slack rope sways up to 0.03 m; a normal jump works from the line | wire, rope, chopstick, pipe; 4 m end to end with the stick held 45 degrees off the line |
+| Pole climb | poles, broom handles, cables (radius 0.008 to 0.05 m): up 0.55 m/s, down 0.7 m/s, slide down with sneak 1.5 m/s, sprint climb 0.85 m/s with stamina; left and right circle the pole at 2.5 rad/s; jump off goes 0.35 m out and 0.2 m up | pole 1.2 m in 2.2 s or less |
+| Towel and wall climb | climbable surfaces: up 0.55 m/s, side 0.3 m/s, mantle over the top; grab from the air within 0.065 m | floor to the top of the 0.9 m counter by towel in 2.0 s or less |
+| Cord swing | grab by touching a cord in the air within 0.08 m; pump with forward and back: from hanging still to a 65 degree (+-5) arc within 3.0 s; decays to 20 degrees in 4 s without input; climb the cord 0.4 m/s; jump releases with the swing velocity plus 1.0 m/s up | 0.6 m cord at max arc released at the forward peak lands 1.2 to 2.0 m from the pivot, across the 1.8 m gap |
+| Slide | pipes, gutters, rails tilted 10 to 50 degrees (`BuiltRegion.slides`): starts when the rat steps or lands on one moving downhill; reaches 2.5 m/s within 1.2 s on 25 degrees, cap 3.2 m/s; sneak brakes to 1.0 m/s; lean 0.15 m/s on wide gutters, none on rails; jump off keeps the velocity (a ground jump, double jump allowed); run out at the bottom back to run speed within 0.3 s, never fall damage at the run out | gutter, rail |
+| Spring launcher | spoons on edge, chopstick levers, sponges, bent tin (`BuiltRegion.launchers`): fires when the rat lands on the pad from 0.15 m or more, or presses jump on it; apex 1.1 m (+-0.08) above the pad, 0.4 to 0.9 m horizontal throw along the launcher's set direction (per launcher), normal air control, double jump allowed after | spoon beside the 0.9 m counter puts the rat on the counter |
+
+### Camera (platformer follow)
+
+| Item | Target |
+|---|---|
+| Lookahead | the aim point leads the rat along its velocity: 0.12 m at walk, 0.30 m at sprint top speed (linear in speed), eased with tau 0.35 s, back to 0 within 0.8 s after stopping; none while climbing, hiding, squeezing or in a cutscene |
+| Auto follow | moving faster than 0.3 m/s with no look input for 0.8 s: the yaw swings toward behind the rat at up to 120 deg/s, a 90 degree offset is 90% closed within 1.2 s; off while hiding, climbing, squeezing, under subtitle framing, and when the new setting "Auto camera" is off (default on) |
+| Vertical deadzone | the pivot follows the last support height, not the rat: during a full jump on flat ground (apex 0.5 m) the pivot moves 0.03 m or less; on landing on a new support height it eases there (90% within 0.5 s); it follows the rat (tau 0.15 s) only when the rat is more than 0.6 m above the last support, and at once (tau 0.08 s) when the rat is more than 0.25 m below it |
+| Framing | the rat stays inside the middle 70% of the screen height through every station of `move_course` |
+| Fast run pull back | arm 0.7 m at walk to 0.95 m at sprint top speed, FOV 70 to 76 degrees; eased in over 0.4 s, back over 0.6 s |
+| Collision | unchanged: the camera never ends inside geometry (existing sweep and `cameraInfo.clear`) |
+
+### Stealth balance
+
+| Item | Target |
+|---|---|
+| Landing noise radius on tile (loud 1.0) | r = 0.1 + 2.0 x sqrt(fall height) (+-10%): 0.2 m drop 1.0 m, 0.5 m drop 1.5 m, 1.0 m drop 2.1 m, 2.5 m drop 3.3 m; times the surface loudness (metal 1.4, gravel 1.1, tile 1.0, concrete 0.8, wood 0.7, water 0.6, cardboard 0.35, paper 0.3, cloth 0.25), the landing multiplier (roll 0.7, soft 0.6, hard 1.5) and `noiseMul` |
+| Footsteps scale with speed | on tile: sneak 0.35 m, walk 1.4 m at 1.1 m/s, gallop 3.0 m at 2.6 m/s, linear between walk and sprint speeds |
+| Other move noises (times surface where it touches one) | double jump whoosh 0.4 m (no surface), wall kick 1.0 m, launcher 2.0 m (metal spoon on steel 2.8 m), slide 1.2 m every 0.25 s, cord creak 0.5 m, balance line steps x0.5 of a footstep, pole and towel climb 0.5 m per second |
+| Human gaze band | a human sees from 60 degrees below to 20 degrees above horizontal at eye height; a rat outside the band is not seen by either cone. Cats: 60 below to 60 above |
+| Guards look up | a human who hears a noise whose source is 1.0 m or more above his feet turns toward it and opens his band to 30 below and 70 above for 4 s (and for as long as he investigates that point); his head pitches up at least 20 degrees so the player can read it |
+| Look up check | `move_course` look up station: a rat on the 2.1 m shelf 1.0 m from the cook, in full light, keeps his meter at 0 for 5 s; after a full jump landing on the shelf (metal) the cook looks up within 0.6 s and his meter fills |
+
+### Level design rules that follow
+
+- From a flat floor the rat reaches 0.86 m at most. Anything a guard should guard at counter height (0.9 m) needs a climb, a prop step, a launcher or a balance line to reach. A 0.2 m prop beside it puts it in reach.
+- Gaps over 2.1 m are never jumpable; use them where a route must be forced.
+- Shelf boards 0.2 to 0.45 m apart are single full jumps (a shelf run); 0.45 to 0.72 m need a double jump.
+- High routes above 20 degrees of a guard's eye line are safe until the rat makes noise above him.
 
 ## Performance budgets (medium preset, 1080p, M1 MacBook Air class)
 

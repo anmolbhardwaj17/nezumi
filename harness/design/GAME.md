@@ -29,10 +29,17 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 
 | Verb | Detail |
 |---|---|
-| Move / sprint | Sprint drains stamina and is loud. |
+| Move / sprint | Trot 1.1 m/s, sprint is a bounding gallop at 2.6 m/s with a speed effect. Sprint drains stamina and is loud. |
 | Sneak | Slow, quiet, smaller vision profile. |
-| Jump | Short hop; can jump-grab ledges. |
-| Climb | On tagged surfaces only: cloth, cables, pipes, rough wood, rope. Climbable surfaces read visually (fibrous/grippy). |
+| Jump | Variable height: tap 0.20 m, hold 0.50 m. Double jump with a flip adds 0.25 m. Coyote time and jump buffer. Strong air control. |
+| Ledge grab | Automatic when a ledge top is within reach in the air; pull up, shimmy, drop. |
+| Wall kick | Kick off a plain wall in the air; chain up between two close walls. |
+| Balance | Run along wires, ropes, chopsticks and pipes without falling while the stick points along the line. |
+| Swing | Grab a hanging cord in the air, pump, release to fly across a gap. |
+| Slide | Slide down pipes, gutters and rails; jump off with the speed. |
+| Launch | Land on a springy object (spoon on edge, chopstick lever, sponge) to be thrown high. |
+| Rear up | Stand on the hind legs to look over things, nose twitching. Quiet, but easier to see. |
+| Climb | On tagged surfaces only: cloth, towels, cables, poles, broom handles, pipes, rough wood, rope. Circle around poles. Climbable surfaces read visually (fibrous/grippy). |
 | Squeeze | Through tagged gaps under doors, between boxes, into pipes. Humans and cats cannot follow. Big rats cannot fit some gaps. |
 | Carry | One item in the mouth (capsule, ingredient, coin). Carrying slows you and disables squeeze for bulky items. |
 | Gnaw | Hold to chew rope, string, wire, bags, paper. Makes noise in pulses. |
@@ -67,6 +74,54 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 | Crow | Rooftops only. Dive at you in open areas; shadows on the ground telegraph. |
 | Boss: Gonzo | Huge brown rat. Charge, slam, junk throw, roar (summon). Arena with environmental kills. |
 | Boss: Shiro | Rooftop in a typhoon. Pounce, swipe, ambush from cover, uses wind. Final phase is a rescue, not a kill. |
+
+## Movement feel (mentor, 2026-10-08)
+
+Traversal is a classic 3D platformer rat (reference: Ratatouille, 2007): acrobatic, fast and forgiving, jumping around on the things in the world. Stealth stays the core: every high or fast move costs noise or sight. TECH.md "Movement feel" is the full contract with every number and how a script measures it; this is the design summary with the same numbers. One body length (BL) is 0.2 m.
+
+| Feel | Target |
+|---|---|
+| Heroic jump | tap 0.20 m (1 BL), hold 0.50 m (2.5 BL), double jump with a flip +0.25 m, highest reach from the floor 0.86 m with a ledge grab (a 0.9 m counter is not reachable without help) |
+| Forgiving input | coyote time 120 ms, jump buffer 150 ms, reverse in the air within 0.25 s at walk speed |
+| Fast run | trot 1.1 m/s, gallop 2.6 m/s reached in 0.3 s, stops in 0.2 s with a short skid, FOV and camera pull back with speed |
+| Long jump | 1.0 to 1.3 m at a sprint, 1.5 to 1.9 m with the double jump, never 2.2 m |
+| Falls | squash under 0.6 m, roll up to 2.5 m when moving, hard landing (0.7 s stun) up to 6 m, knocked out above 6 m (restart at checkpoint) |
+| Traversal | balance lines 0.8 m/s (1.4 sprint), poles and towels up 0.55 m/s, cord swing to a 65 degree arc in 3 s, slides 2.5 m/s, launchers throw 1.1 m up, ledge pull up 0.35 s, wall kick gains 0.15 to 0.30 m |
+| Camera | lookahead 0.12 to 0.30 m, auto follow behind after 0.8 s, no vertical bob for jumps under 0.6 m, pulls back 0.7 to 0.95 m at a sprint |
+| Stealth cost | landing noise 0.1 + 2.0 x sqrt(fall height) m on tile times the surface (cloth 0.25, metal 1.4), roll x0.7, soft (sneak) x0.6, hard x1.5; gallop steps 3.0 m; launcher 2.0 m; humans see only up to 20 degrees above eye level until they hear something 1 m or more above their feet, then they look up for 4 s |
+
+## Rat anatomy (mentor, 2026-10-08)
+
+Every rat is a skinned mesh on a real bone rig generated in code, with the smooth fur look of P1-026 kept. One rig serves Haru, Tetsu, Ginko, Kobu, the pups, Gonzo and the Dobu-kai, each with its own proportions from `RatParams`.
+
+| Part | Target (Haru, scale 1) |
+|---|---|
+| Bones | skull, jaw, 2 neck, 6 spine (5 is the floor), 2 shoulders, hips, front legs 3 bones each (upper arm, forearm, hand-like paw), hind legs 4 bones each (thigh, shin, long foot, toes), tail 12 bones (10 is the floor) as the spine's continuation, ears; 64 bones at most |
+| Skin | 4 influences at most per vertex, weights sum to 1; a 30 degree bend of any spine bone stretches no triangle edge to more than 2x its rest length |
+| Shape | low slung pear body: back height 0.06 to 0.075 m, belly 0.02 m or less off the ground at a walk; hips at least 1.4x as wide as the shoulders; pointed snout; big round ears 0.022 to 0.03 m tall; small glossy beady eyes; 8 or more whiskers per side, 0.035 to 0.05 m long; no blob shapes, no cone legs |
+| Paws and feet | front paws hand-like (4 fingers and a thumb nub); hind foot at least 1.6x the front paw length and planted flat in stance |
+| Tail | one smooth tapered tube, 0.9 to 1.1 BL long, tip radius 20% of the base or less, pinkish with a fine ring texture, no beads, driven by the verlet sim through the 12 tail bones |
+| Budget | 60k triangles and 3 draw calls per rat at most |
+| Trot walk | diagonal pairs (left front with right hind) move together, within 10% of the cycle |
+| Gallop | bounding: the back flexes and extends every stride, summed spine pitch from 35 degrees or more arched to 10 degrees or more extended (range 45 degrees or more) |
+| Feet | foot IK: a planted foot slides 0.5 cm or less per step at walk and trot (1.0 cm in the gallop), on flat ground, a 20 degree ramp and a field of 2 cm steps |
+| Spine in turns | at a 3 rad/s turn while running the spine yaws 25 degrees or more in total toward the inside, each of the middle 4 spine bones 3 degrees or more; walking at 2 rad/s, 12 degrees or more |
+| Spine in moves | bunches (flex 20 degrees or more) before a jump without delaying it and on landing, arches when sniffing and jumping, stretches when running and reaching, curls and flattens in a squeeze (body 0.05 m tall or less), follows the surface on walls, pipes, poles and wires |
+| Head | head and neck turn on their own toward sounds and points of interest within 2.5 m: up to 75 degrees yaw and 40 degrees pitch, 90% of the way within 0.3 s, while the body keeps its course |
+| Tail balance | swings to the outside of turns (15 degrees or more at 3 rad/s), lifts 15 degrees or more at a jump apex, counters a lean on a balance line (opposite sign, 10 degrees or more for a 5 degree lean) |
+| Rear up (new verb) | hold `rear`: on the hind legs, eye height from about 0.055 m to 0.15 m or more within 0.35 s, nose twitch 6 to 10 Hz, the camera rises to see over a 0.12 m obstacle; no noise; a guard sees a reared rat 1.3x as easily; any move input drops out of it within 0.2 s |
+| No interpenetration | in every gait phase and clip frame, limb points stay outside the torso field (no deeper than 3 mm) and paws stay above the ground (no deeper than 2 mm) |
+
+Verification: frame sequence shots (6 frames, side and three quarter) of walk, run, jump, land, climb, wire balance, squeeze and rear up; foot slide and spine angles measured by script in `rat_lab` and `move_course`.
+
+## Traversal routes in every region (mentor, 2026-10-08)
+
+Every region gets traversal routes that give alternative stealth paths: shelf runs, balance lines (wires, cables, ropes, chopsticks, pipes), poles and towels to climb, cords to swing on, gutters and rails to slide, and launch points. Rules for region builders and planners:
+
+- Each region has at least 2 routes off the floor that connect its main anchors, each using at least 2 different traversal moves, and each a real choice: quieter or out of sight but slower, or faster but louder.
+- Use the reach rule: from a flat floor the rat reaches 0.86 m at most, so counter height (0.9 m) needs a climb, a prop step, a launcher or a balance line. Gaps over 2.1 m force a route.
+- High routes are safe from a guard's eyes until the rat makes noise above him (guards look up). Put loud surfaces (tin, steel) on some high routes so landing choices matter.
+- Every route is drawn in the region's notes (anchor names, which moves), has at least one shot from rat height, and is used by at least one autopilot solution or route scenario so it is proven traversable.
 
 ## Cooking (minigame)
 

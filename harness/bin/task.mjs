@@ -22,6 +22,7 @@ const HELP = `NEZUMI task CLI
   unblock <id> [--note "..."]     Back to todo, attempts reset
   skip <id> --reason "..."        Mark skipped (counts as done for deps and gates)
   note <id> "text"                Append a note to a task
+  deps <id> [--add a,b] [--remove c]  Add or remove dependencies of an existing task
   add --phase P2 --title "..." --desc "..." [--accept "a|b|c"] [--deps P2-001,P2-002]
       [--agent builder|planner|content-writer|art-director] [--priority 1-5] [--kind feature|bug|polish|mentor|art|content]
   add-json <file>                 Add many tasks: [{phase,title,desc,accept[],deps[],agent,priority,kind}]
@@ -238,6 +239,14 @@ switch (cmd) {
   case 'note': {
     const b = loadBacklog(); const t = taskById(b, args._[1]);
     t.notes = [...(t.notes || []), args._.slice(2).join(' ')]; saveBacklog(b); print('noted'); break;
+  }
+
+  case 'deps': {
+    const b = loadBacklog(); const t = taskById(b, args._[1]);
+    const add = splitList(args.add, /,/); const rem = new Set(splitList(args.remove, /,/));
+    for (const d of add) { if (d === t.id) { console.error('a task cannot depend on itself'); process.exit(2); } taskById(b, d); }
+    t.deps = [...new Set([...(t.deps || []), ...add])].filter((d) => !rem.has(d));
+    saveBacklog(b); appendJournal(`[${t.id}] deps now: ${t.deps.join(', ') || '-'}`); print(`${t.id} deps: ${t.deps.join(', ') || '-'}`); break;
   }
 
   case 'add': {

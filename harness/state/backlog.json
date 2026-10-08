@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T03:32:55.606Z",
+  "updated": "2026-10-08T12:46:34.516Z",
   "phases": [
     {
       "id": "P0",
@@ -1544,10 +1544,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-07T12:42:29.512Z"
+      "status": "doing",
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Verifier: (1) mission clock over 8 min in 2 of 9 runs (501 s, 636 s) from bot waits for the cook; (2) calm vision cone not readable at the player camera, m02_beat2_cone.png shows no wedge and crops the cook; (3) the bot hides only after the cook's search ended, so 'hidden rat under the fridge is not found' is never shown; (4) hide objective asked up to 30 s before the lid falls and completes on the cook's timer without hiding; (5) cook flickers suspicious/return about 60 times a run at the cone edge; test_scene subtitle-over-rat flake 1 of 2 quick runs.",
+        "Attempt 2 verifier FAIL (one blocker, small): the five attempt-1 findings are FIXED (clock 178 s x3, calm cone readable, hide during search proven, hide starts at the clang, cook flicker 7 changes per run). Blocker: hide camera in the fridge pocket shows no rat: M02_07_objective_complete.png and M02_08_checkpoint.png are floor tiles and the cook's translucent legs, no HIDING chip. Fix in src/systems/hide.ts (arm 0.5 m, cameraAvoidRange): give the squeeze pocket a minimum camera height and distance or let that spot override the avoid rule, show the HIDING chip. Then verify --mission M02 --no-build and Read M02_07/M02_08. Minor: brown slab across the bottom of the clang and rind shots; stale shots M02_06_checkpoint, M02_07_checkpoint, M02_08_objective_complete from older runs. Work is uncommitted in the tree: commit only after the verifier passes."
+      ],
+      "created": "2026-10-07T12:42:29.512Z",
+      "started": "2026-10-08T10:47:50.875Z"
     },
     {
       "id": "P2-016",
@@ -1611,14 +1615,17 @@
       "deps": [
         "P2-003",
         "P2-014",
-        "P2-017"
+        "P2-017",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). The spice shelf beat uses the kitchen shelf run from P2-067; the solution must use one traversal route."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1635,14 +1642,17 @@
         "region_leak cycles shotengai_west with exact geometry equality; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; docs/ARCHITECTURE.md updated"
       ],
       "deps": [
-        "P2-009"
+        "P2-009",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1689,14 +1699,17 @@
       "deps": [
         "P2-003",
         "P2-013",
-        "P2-020"
+        "P2-020",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1713,14 +1726,17 @@
         "region_leak cycles back_alley with exact geometry equality; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; docs/ARCHITECTURE.md updated"
       ],
       "deps": [
-        "P2-009"
+        "P2-009",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1757,14 +1773,17 @@
         "region_leak still exact; npm run typecheck && npm test && verify --quick pass"
       ],
       "deps": [
-        "P2-019"
+        "P2-019",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1786,14 +1805,17 @@
         "P2-004",
         "P2-019",
         "P2-022",
-        "P2-023"
+        "P2-023",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1862,14 +1884,17 @@
         "P2-004",
         "P2-024",
         "P2-027",
-        "P2-012"
+        "P2-012",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1884,14 +1909,17 @@
         "npm run typecheck && npm test && verify --quick pass"
       ],
       "deps": [
-        "P2-012"
+        "P2-012",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: Kobu cannot double jump, wall kick, swing, slide or launch. The trail follower must only take routes he can follow (walk, trot, climb, squeeze, balance on wide pipes); M07 must not need him to follow a move he cannot do."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1912,14 +1940,17 @@
       "deps": [
         "P2-004",
         "P2-014",
-        "P2-029"
+        "P2-029",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1942,14 +1973,17 @@
         "P2-019",
         "P2-022",
         "P2-012",
-        "P2-021"
+        "P2-021",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -1994,14 +2028,17 @@
         "P2-013",
         "P2-020",
         "P2-032",
-        "P2-021"
+        "P2-021",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -2022,14 +2059,17 @@
         "P2-005",
         "P2-014",
         "P2-017",
-        "P2-012"
+        "P2-012",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it."
+      ],
       "created": "2026-10-07T12:42:29.512Z"
     },
     {
@@ -2047,7 +2087,8 @@
       "deps": [
         "P2-005",
         "P2-032",
-        "P2-034"
+        "P2-034",
+        "P2-069"
       ],
       "agent": "builder",
       "priority": 2,
@@ -2262,11 +2303,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T03:32:44.793Z",
-      "started": "2026-10-08T03:32:55.606Z"
+      "started": "2026-10-08T03:32:55.606Z",
+      "done": "2026-10-08T04:29:06.804Z",
+      "summary": "verify runs scenarios in a pool of 4 isolated pages, perf and budget scenarios alone after the pool; per-scenario ms in latest.json, 10 slowest printed, --jobs N. 688 s to about 194 s. Builder: 3 runs in a row OK, DPR 2 perf identical old vs new. Orchestrator self-check: typecheck, 753 tests, quick OK in 194 s, 0 console errors.",
+      "commit": "a8501b3"
     },
     {
       "id": "P7-004",
@@ -2284,6 +2328,618 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T03:32:44.831Z"
+    },
+    {
+      "id": "P7-005",
+      "phase": "P7",
+      "title": "Offer the parked 3D human models again",
+      "desc": "Anmol parked the six model_human_* GLB requests (harness/requests/parked_models.json) but wants to maybe use them later. At P7 polish, put them back on the dashboard as an optional batch (move them into assets.json with assets.mjs, batch 'Optional: 3D humans'), with Step 0 (standing A-pose picture) and the textured-mode note kept. Never required; procedural humans remain the fallback.",
+      "accept": [
+        "The six cards show as optional on the dashboard; the game still runs with procedural humans; typecheck and tests pass"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 3,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T09:30:25.505Z"
+    },
+    {
+      "id": "P2-045",
+      "phase": "P2",
+      "title": "Debug input overlay hidden in screenshots",
+      "desc": "Hide the debug input overlay (bottom right box: input, move, look) in all verify.mjs and shoot.mjs screenshots by default. A scenario that needs it opts in with a scenario option (for example showInput: true) and shoot.mjs gets a --input flag. Keep it in the interactive dev build. Re-shoot a sample to show it is gone. Anmol, 2026-10-08, rubric item 12.",
+      "accept": [
+        "No debug input box in fresh shots from verify --quick (Read 5 mission and region shots)",
+        "A scenario with showInput true still shows it (Read one shot)",
+        "VERIFY.md scenario options documents the flag",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:37:12.970Z"
+    },
+    {
+      "id": "P2-046",
+      "phase": "P2",
+      "title": "Rat tail: one smooth tapered tube",
+      "desc": "Replace the beaded tail with one smooth tapered tube mesh, thick at the base and very thin at the tip, about body length, pinkish with a subtle ring texture (procedural, in the shader or a small generated texture), skinned or rebuilt each frame along the existing verlet points so the physics stays. No bead segments anywhere, smooth normals, no kinks at the joints. Apply to every rat variant in RAT_VARIANTS; keep variant tail colours. Keep the rat draw call and triangle budget (STYLE_BIBLE, rat_lab perf). Anmol, 2026-10-08, rubric item 10.",
+      "accept": [
+        "rat_lab shots of every variant show a smooth tapered tail, thin tip, ring texture readable up close, no beads (Read them, including a close-up and a running shot)",
+        "Tail still follows the verlet sim when running, turning and climbing (frame sequence shots)",
+        "rat_lab perf within the existing budget",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: folded into P2-051 (rat bone rig): the tail becomes one smooth tapered tube skinned to 12 tail bones, same look requirements"
+      ],
+      "created": "2026-10-08T12:37:12.971Z"
+    },
+    {
+      "id": "P2-047",
+      "phase": "P2",
+      "title": "Night bloom only on small emissives; ramen kitchen night relight",
+      "desc": "The M02 checkpoint shots show a huge blown-out glow that washes out a night scene. Retune bloom (threshold, strength, radius) so only small emissives bloom (bulbs, signs, pilot lights, screens, the fridge slot), and fix whatever large surface is blowing out (window, fridge light, hood light, wet floor reflection). The ramen kitchen at night must read as a dark scene with warm light pools per STYLE_BIBLE while still passing the light check. Check den, test_street and stealth_lab night too, since bloom is shared. Anmol, 2026-10-08, rubric item 11.",
+      "accept": [
+        "M02 checkpoint and beat shots and rk_rain_* views show no large blown-out glow (Read them, before and after)",
+        "lightcheck no FAIL on all night shots",
+        "den and test_street night shots still match STYLE_BIBLE (Read 2 each)",
+        "npm run typecheck && npm test && verify --quick && verify --mission M02 pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:37:12.971Z"
+    },
+    {
+      "id": "P2-048",
+      "phase": "P2",
+      "title": "Gnawed wall holes and detailed gaps: opening prefabs, replace all plain openings",
+      "desc": "No clean rectangular holes anywhere. Build reusable opening prefabs: (a) gnawed wall hole, arch shaped with a rounded top, chewed irregular edges, crumbled plaster, exposed brick, dust and debris at the threshold, a grimy version of the classic cartoon mouse hole; (b) under-furniture gap kits that keep the real shape but add real detail (leveling feet, vent grille, coils, dust bunnies, cables, a lost coin); (c) gaps around pipes, broken vent grates, cracked bricks. Interiors get depth: textured surfaces, gnaw marks, ambient occlusion, a little light leaking in. Use SurfaceKit and existing textures and decals (request any missing decal with assets.mjs, procedural fallback). Replace every plain opening in the finished regions (den, test_street, ramen_kitchen incl. the fridge pocket and back_door_gap, stealth_lab and other labs if visible), keeping colliders, squeeze gaps, anchors, links and hide spots working. Stay within each region perf budget. Anmol, 2026-10-08, rubric item 9.",
+      "accept": [
+        "prefab_gallery shows each opening prefab at rat height, night and day (Read them)",
+        "Every opening in den, test_street and ramen_kitchen re-shot at rat height: none is a plain rectangle (Read every shot)",
+        "region_travel, region_anchors, region_leak*, the M01 and M02 missions and stealth_lab_hide pass",
+        "perf scenarios within budget",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:37:12.971Z"
+    },
+    {
+      "id": "P2-049",
+      "phase": "P2",
+      "title": "Movement test course, metrics probe and frame sequence shots",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Tooling first, so every movement and anatomy task can prove its numbers. Build the debug region `move_course` (not story) with every station listed in TECH.md 'How it is measured' as simple tile and steel geometry with height marks, a named anchor and `side` and `three_quarter` camera poses per station; stations whose move does not exist yet are plain geometry for now. Add the read only probe `debug.region('moveMetrics', {start|stop})` (samples every fixed step: feet, velocity, mode, grounded, support height, camera pivot, camera pos, FOV, arm, noise events with radius and surface; summary: apex above take off, time to apex, top speed, time to 90% of top speed, stop distance, fall height, landing kind) and whitelist it for the autopilot guard. Add the scenario step `{sequence, frames, every, poses}` that shoots 6 frames of a move at timeScale 0.25 (`seq_<move>_<pose>_<n>.png`). Write `harness/verify/move_targets.json` with one row per target in TECH.md 'Movement feel' (id, range, station, `enforced: false`) and the scenario `move_feel` (script `harness/verify/scripts/move_feel.js`) that measures every row it can, writes `scenarios.move_feel.metrics`, fails only `enforced: true` rows that are out of range and lists the others as pending. Measure today's movement as the baseline. Document the region, probe, step and targets file in docs/ARCHITECTURE.md.",
+      "accept": [
+        "`node harness/bin/verify.mjs --only move_feel` runs and its report has `scenarios.move_feel.metrics` with a measured baseline for at least: sneak, walk and sprint top speed, time to top speed, tap and held jump apex, stop distance, fall height of the 1.0 m drop (quote the numbers)",
+        "`harness/verify/move_targets.json` parses and has a row for every target line in TECH.md 'Movement feel' (unit test counts the rows against a list in the test), all `enforced: false`",
+        "Setting one row to `enforced: true` with an impossible range makes `--only move_feel` FAIL with that row id in the message (show it, then revert)",
+        "A `move_seq_baseline_jump` scenario writes 12 frames (6 side, 6 three_quarter) of a held jump; Read them: rat in frame in every frame, course visible, not dark",
+        "Rat height shots of 4 course stations pass the VERIFY.md rubric (Read them)",
+        "Autopilot guard test still passes with `moveMetrics` whitelisted as read only",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.448Z"
+    },
+    {
+      "id": "P2-050",
+      "phase": "P2",
+      "title": "Movement and rear up tips, M01 teaching lines for the new moves",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Write short in-character teaching lines and tips for the new movement, used by the M01 retune and loading screens. In src/data/tips.json add one-line tips (Obaa Miso or Ginko voice) for: double jump, holding jump for height, ledge grab, wall kick, balance lines, pole climb, cord swing, slides, spoon launchers, landing roll, soft landing with sneak, landing noise on steel versus cloth, guards looking up when they hear something above them, rear up. In src/data/dialogue/M01.json add Ginko lines for the new M01 beats: the double jump onto the chopstick ladder ledge (trigger `event:ladder_ledge`), the wet pipe as a balance line (`event:pipe_balance`), a landing roll after the drop from the dais (`event:dais_drop`), and rear up to spot the pups over the nest rim (`event:rear_pups`). Register every new voice line with assets.mjs like the existing ones. Plain English, short sentences, no em dashes.",
+      "accept": [
+        "src/data/tips.json and src/data/dialogue/M01.json parse (node -e JSON.parse) and the dialogue loader test passes",
+        "At least 14 new tips, one per move listed in the description, each 90 characters or less",
+        "M01.json has lines for the four triggers `event:ladder_ledge`, `event:pipe_balance`, `event:dais_drop`, `event:rear_pups`",
+        "Every new voice line id is in harness/requests/voice.json (assets.mjs list shows them)",
+        "grep finds no em dash in the changed files",
+        "npm test passes"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 1,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.450Z"
+    },
+    {
+      "id": "P2-051",
+      "phase": "P2",
+      "title": "Rat bone rig: skeleton generated in code, smooth mesh skinned to it, tapered tail tube",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Replace the 21 bone rig with the anatomy rig from GAME.md 'Rat anatomy' (src/actors/rat/skeleton.ts generated from RatParams): skull, jaw, 2 neck, 6 spine, 2 shoulders, hips, front legs upper arm, forearm, paw, hind legs thigh, shin, long foot, toes, ears, 12 tail bones as the spine's continuation. Keep the smooth P1-026 SDF body: mesh the field as now and skin it to the new bones (4 influences at most, weights from distance to bone segments, smoothed so bends do not crease). Folds in P2-046: the tail becomes ONE smooth tapered tube (thick base, very thin tip, about one body length, pinkish with a subtle procedural ring texture, smooth normals, no beads or kinks), skinned to the 12 tail bones that follow the verlet chain (raise the chain to 12 or more points). Keep everything that uses the rat working through an adapter from the current RatPose keys to the new bones: player gait, pups (pose.ts), clan rats, cosmetics sockets, setFade, rat_lab views, art bench vs3d. Every variant in RAT_VARIANTS (haru, tetsu, ginko, gonzo, kobu, dobu) uses the same generator with its own proportions. Add `debug.region('anatomy', {variant})` in rat_lab returning bone names, parents, lengths, triangle and draw call counts.",
+      "accept": [
+        "Unit test: for every variant the skeleton has skull, jaw, 2 or more neck bones, 5 or more spine bones (6 for haru), shoulders, hips, 3 bones per front leg, 4 per hind leg, 10 or more tail bones (12 for haru), 64 bones at most",
+        "Unit test: every vertex has 4 influences or fewer and weights sum to 1 (within 1e-4); bending each spine bone 30 degrees stretches no triangle edge past 2x its rest length",
+        "Tail: tip radius 20% of the base or less, length 0.9 to 1.1 body length (unit test); rat_lab close-up, side and running shots of every variant show one smooth tapered tube with a readable ring texture and no beads (Read them)",
+        "Tail still follows the verlet sim when running, turning and climbing: frame sequence shots in rat_lab (Read them)",
+        "`region('anatomy')` reports 60k triangles or fewer and 3 draw calls or fewer per rat for every variant; rat_lab perf within 10% of before",
+        "No visible change for the worse: rat_lab lineup side and three_quarter shots compared with the previous ones (Read both), pups, cosmetics and art bench vs3d shots still pass",
+        "`node harness/bin/verify.mjs --mission M01` and `--mission M02` pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-049"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-052",
+      "phase": "P2",
+      "title": "Rat anatomy shape pass on the new rig, every variant",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Reshape the body field on the new rig to the GAME.md 'Rat anatomy' shape rows: low slung pear body (back height 0.06 to 0.075 m, belly 0.02 m or less off the ground at a walk), narrow shoulders and wide hips (hip width 1.4x shoulder width or more), pointed snout, big round ears 0.022 to 0.03 m tall, small glossy beady eyes, 8 or more whiskers per side 0.035 to 0.05 m long, hand-like front paws (4 fingers and a thumb nub), long hind feet that plant flat (1.6x the front paw length or more). No blob shapes, no cone legs. Apply to every variant with its own proportions and silhouette feature (Tetsu torn ear and haori, Ginko silver and earring, Gonzo huge with gold tooth, Kobu tiny with bandage, Dobu-kai lean and scarred). Keep cosmetics fitting (haori and chain follow the new torso). Keep the budget from the rig task.",
+      "accept": [
+        "`region('anatomy')` measurements are inside the GAME.md shape rows for haru (back height, belly clearance, hip to shoulder width ratio, ear height, whisker count and length, hind foot to front paw ratio), checked by a unit test",
+        "rat_lab lineup and per variant shots from side, three_quarter, front and top (Read them): pear body, narrow shoulders, wide hips, pointed snout, round ears, beady eyes, visible fingers on the front paws, long flat hind feet; no blobs, no cone legs",
+        "Cosmetics on haru (haori, chain, sunglasses, fedora) sit on the body without clipping in 3 views (Read them)",
+        "Art bench `vs3d` portrait shots still match the variants (Read them)",
+        "60k triangles and 3 draw calls or fewer per rat",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-051"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-053",
+      "phase": "P2",
+      "title": "Pose keyframe animation system blended with the procedural gait",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Add src/actors/rat/clips/: poses written in code as named bone rotations (and root offsets) on the new rig, clips as keyframe lists with easing, a player that crossfades clips (0.06 to 0.2 s) and layers them over the procedural gait with bone masks (spine plus legs, head and neck, tail) and an additive mode (for squash). Author the first clips: flip (double jump, full forward rotation in 0.35 s), land_squash, land_roll, crouch_land, hard_land, pull_up, ledge_hang, wall_kick, swing, rear_up. Other tasks add balance, slide and launch clips. The procedural gait and the head look at must still drive what a clip masks out. Add `debug.region('clip', {variant, name, t})` in rat_lab for stills and a `rat_seq_<clip>` sequence scenario per clip.",
+      "accept": [
+        "Unit tests: each clip samples to finite rotations at 0, mid and end; a crossfade from any gait state into any clip and back moves no bone more than 0.15 rad between two 60 Hz frames (continuity test over every pair)",
+        "Interpenetration test: in every clip frame (sampled at 30 points) limb points stay outside the torso field (no deeper than 3 mm) and paws above the ground plane (no deeper than 2 mm) when the clip is grounded",
+        "Frame sequences (6 frames, side and three_quarter) of flip, land_roll, pull_up, swing and rear_up (Read them): the pose reads clearly, nothing passes through the body",
+        "The masked layers work: during rear_up the head still turns toward a test sound (rat_lab scenario, yaw 30 degrees or more toward it)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-051"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-054",
+      "phase": "P2",
+      "title": "Trot walk and foot IK: planted feet that never slide, uneven ground",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Rebuild walk and sneak on the new rig as a trot (diagonal pairs) with foot IK: each foot plants at a world point found by a short ray down, stays locked until it lifts, and the leg chain (thigh, shin, foot, toes; upper arm, forearm, paw) solves to it; hips and shoulders adapt to the planted feet on ramps and steps. Sneak is a low crouched trot. Add to rat_lab a ramp (20 degrees) and a field of 2 cm steps, and a foot slide probe in `region('anatomy', {measure: 'footSlide', state, surface})` that returns the world drift of each planted foot per step.",
+      "accept": [
+        "Foot slide probe: 0.5 cm or less per planted step at walk and sneak over 20 steps on flat, on the 20 degree ramp and on the step field (quote the numbers)",
+        "Gait timing test: left front and right hind move together within 10% of the cycle at walk",
+        "Belly 0.02 m or less off the ground at a walk, 0.015 m or less at a sneak; no paw below the ground by more than 2 mm on the ramp and steps",
+        "Frame sequences of walk and sneak from side and three_quarter on flat and on the step field (Read them): feet plant flat, no skating",
+        "Player in the den and kitchen still walks normally (`verify --mission M01` passes)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-052"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-055",
+      "phase": "P2",
+      "title": "Bounding gallop, spine bend in turns, tail counterbalance, head look at",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Sprint becomes a bounding gallop on the new rig: the back flexes and extends each stride (summed spine pitch from 35 degrees or more arched to 10 degrees or more extended), front and hind pairs alternate, feet still IK planted (1.0 cm slide or less). The spine yaws into turns (3 rad/s while running: 25 degrees or more total, each of the middle 4 bones 3 degrees or more; walking at 2 rad/s: 12 degrees or more). The spine bunches before a jump (without delaying it) and on landing, arches when sniffing, stretches when reaching. The tail counterbalances: outside of turns 15 degrees or more at 3 rad/s, lifts 15 degrees or more at a jump apex, counters a lean. Head and neck look at sounds (noise events within 2.5 m) and points of interest (interactables, objectives): up to 75 degrees yaw and 40 pitch, 90% within 0.3 s, body keeps its course. Measure all of it in `region('anatomy', {measure: ...})`.",
+      "accept": [
+        "Anatomy probe numbers inside the GAME.md rows for gallop back flex, spine yaw at 3 rad/s running and 2 rad/s walking, tail at turns and jump apex, head look at speed and range (quote them)",
+        "Foot slide 1.0 cm or less per planted step in the gallop on flat",
+        "Frame sequences of run (gallop) and a running turn from side, three_quarter and top (Read them): the back visibly flexes and extends, the spine visibly curves into the turn, the tail swings out",
+        "Interpenetration test still passes for every gallop phase",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-053",
+        "P2-054"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-056",
+      "phase": "P2",
+      "title": "Verb poses on the new spine and the rear up stealth verb",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Move the existing verb poses to the new rig: climb follows the surface (spine aligned to walls, wrapped around poles, pipes and wires), squeeze curls and flattens the body (0.05 m tall or less) and follows the gap, carry and gnaw reuse the head and neck. Add the stealth verb rear up: input action `rear` (keyboard R, gamepad left stick press, rebindable, labels), hold to stand on the hind legs with the rear_up clip, eye height 0.15 m or more within 0.35 s, nose twitch 6 to 10 Hz, the camera pivot rises so the view sees over a 0.12 m obstacle, no noise, guards see a reared rat 1.3x as easily (perception movement multiplier), any move input drops out within 0.2 s. Add `state().player.reared` and the action to the input overlay. Update ui_menus row count expectations for the new binding row.",
+      "accept": [
+        "Unit tests: rear up eye height, timing, move input drop out, perception multiplier 1.3 while reared",
+        "rat_lab frame sequences of climb (wall and pole), squeeze and rear up from side and three_quarter (Read them): spine follows the wall and wraps the pole, the squeeze body is flat and curled, rear up stands on the hind feet with the nose twitching",
+        "Rear up over a 0.12 m crate on move_course: the shot from the rat camera shows the floor behind the crate, the standing shot does not (Read both)",
+        "Key rebinding page lists Rear up and rebinding it works (ui scenario)",
+        "Squeeze and climb scenarios of test_course and the den still pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-055"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-057",
+      "phase": "P2",
+      "title": "Core run and jump feel: variable jump, double jump flip, coyote, buffer, air control, momentum",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Create src/actors/player/moveTuning.ts (the one tuning table) and move the controller to the TECH.md 'Run and momentum' and 'Jump' rows: sneak 0.45, trot 1.1, gallop 2.6 m/s with quick acceleration, momentum and a short skid; variable jump (tap 0.20 m, held 0.50 m, gravity cut on release), a double jump with the flip clip (+0.25 m, once per air time, restored by grabs, not by wall kicks), coyote 120 ms, jump buffer 150 ms, air control (60% of ground acceleration or more), terminal fall 9 m/s, and the speed effect (`state().player.speedFx`, dust puffs every gallop stride). Old movement constants in player.ts go through the table. Add the run lane, jump wall, step boxes and gap set rows to move_feel as `enforced: true`. Register new sfx ids (flip whoosh) with assets.mjs. Existing verbs must keep working; climb, ledge and squeeze retunes come later. M01 and M02 solutions may fail on the new movement until their retune tasks (#18, #19 in this plan): run `verify --mission M01` and `--mission M02`, report the result in your summary, and do not retune them here.",
+      "accept": [
+        "`verify --only move_feel` passes with every Run and Jump row of move_targets.json enforced (quote the measured numbers for each)",
+        "Step boxes: the bot reaches the 0.86 m box with a double jump plus ledge grab and cannot reach the 0.9 m box after 5 tries (scenario)",
+        "Gap set: 1.0 m gap cleared at a sprint with a full jump, 2.2 m gap never cleared (scenario)",
+        "Unit tests for coyote (jump at 100 ms works, at 160 ms only a double jump), buffer (120 ms works, 200 ms does not) and partial hold monotonic apex",
+        "Frame sequences `move_seq_jump`, `move_seq_double_jump`, `move_seq_sprint` from side and three_quarter (Read them): the flip reads, the gallop reads, dust shows at a sprint",
+        "test_course_run and TEST mission still pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-049",
+        "P2-053",
+        "P2-055"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-058",
+      "phase": "P2",
+      "title": "Landings and forgiving falls: squash, roll, crouch, hard landing, knock out",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Implement the TECH.md 'Landings and falls' table: fall height tracked from the last support, squash under 0.6 m, roll 0.6 to 2.5 m when moving 0.6 m/s or more (keeps 80% of speed), crouch landing when slower, hard landing 2.5 to 6 m (0.7 s stun, camera shake that respects reduced shake), knock out above 6 m or in a kill volume (restart at the last checkpoint through the normal mission restart path, with a short message). Sneak held on landing is a soft landing. Use the clips from the keyframe task. Expose `state().player.lastLanding` {height, kind}. Enforce the drop tower rows in move_feel.",
+      "accept": [
+        "`verify --only move_feel` passes with the landing rows enforced: drop tower 0.5 m squash, 1.0 m roll at a run and crouch from standing, 2.5 m still a roll, 3.0 m hard with 0.7 s (+-0.1) stun, 6.5 m knock out and checkpoint restart (quote them)",
+        "Roll keeps 80% or more of horizontal speed (probe number)",
+        "Unit tests for the fall classes at the band edges (0.59, 0.61, 2.49, 2.51, 5.99, 6.01 m)",
+        "A 0.9 m counter drop and a 1.6 m shelf drop are never hurt (scenario)",
+        "Frame sequences `move_seq_land_roll`, `move_seq_hard_land` from side and three_quarter (Read them)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-059",
+      "phase": "P2",
+      "title": "Platformer camera: lookahead, auto follow, vertical deadzone, fast run pull back",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Extend CameraRig with the TECH.md 'Camera' rows: lookahead along velocity (0.12 m walk, 0.30 m sprint, eased), auto follow behind the rat after 0.8 s without look input (120 deg/s max; off while hiding, climbing, squeezing, under subtitle framing and when the new setting 'Auto camera' is off, default on), a vertical deadzone (the pivot follows the last support height; moves 0.03 m or less in a full jump on flat ground), fast run pull back (arm 0.7 to 0.95 m, FOV 70 to 76). Keep collision, hide framing, squeeze framing and subtitle tilt exactly as they are. Add the settings row and update ui_menus row count expectations. Enforce the camera rows in move_feel.",
+      "accept": [
+        "`verify --only move_feel` passes with every camera row enforced: pivot y change in a full flat jump 0.03 m or less, lookahead 0.30 m (+-0.05) at sprint, arm 0.95 m (+-0.05) and FOV 76 (+-1) at sprint top speed, auto follow closes a 90 degree offset 90% within 1.2 s (quote them)",
+        "The rat stays inside the middle 70% of the screen height through every move_feel station (projected per sample, reported)",
+        "Camera stays clear of geometry: `cameraInfo.clear` true in 6 poses near walls on move_course and in the den while running and jumping",
+        "Existing cameraRig unit tests, hide, squeeze and subtitle scenarios pass unchanged",
+        "Settings: 'Auto camera' row exists, persists after reload, turning it off stops auto follow (ui scenario)",
+        "Frame sequence `move_seq_camera_jump` (third person view during a full jump, 6 frames; Read them): the horizon does not bob",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-060",
+      "phase": "P2",
+      "title": "Ledge grab, pull up, shimmy and wall kick",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Retune the ledge sense to the TECH.md rows (automatic grab when the top is 0.04 to 0.14 m above the feet while rising or falling, moving toward the wall within 0.06 m), pull up 0.35 s with the pull_up clip, shimmy 0.3 m/s along the edge, sneak drops, jump from a hang kicks back off the wall. Wall kick: in the air against a non climbable wall steeper than 70 degrees, jump within 0.15 s of contact (1.6 m/s away, 2.6 m/s up, same wall locked 0.35 s), with the wall_kick clip; chimney walls 0.3 to 0.6 m apart chain upward. Register sfx ids (wall kick). Enforce the ledge, wall kick and chimney rows.",
+      "accept": [
+        "`verify --only move_feel` passes with ledge, pull up, wall kick and chimney rows enforced: ledges at +0.10 and +0.14 grabbed, +0.18 not; pull up 0.35 s (+-0.05); kick gains 0.15 to 0.30 m and lands 0.35 to 0.65 m out; chimney 1.2 m in 6 kicks or fewer (quote them)",
+        "A single wall cannot be climbed by repeated kicks (scenario: 5 kicks gain less than 0.35 m in total)",
+        "Frame sequences `move_seq_ledge`, `move_seq_wall_kick`, `move_seq_chimney` side and three_quarter (Read them)",
+        "test_course crate ledge scenario passes; `verify --mission M01` result is reported (pass, or the exact failing step for the M01 retune task)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-061",
+      "phase": "P2",
+      "title": "Balance lines: wires, ropes, chopsticks and pipes",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Add `BuiltRegion.balanceLines` (polyline, radius, surface, slack) and the balance mode: snap on landing within 0.07 m sideways and 0.05 m above, run 0.8 m/s, sprint 1.4, sneak 0.35, never fall while the stick is within 70 degrees of the line, step or hop off after 0.5 s across it, slack ropes sway up to 0.03 m, jumps work from the line. Add the balance clip (tail out, counterbalancing the lean through the procedural tail layer). Line steps are half a footstep of noise. Add move_course stations wire, rope, chopstick bridge and pipe; enforce their rows. Document the new BuiltRegion field.",
+      "accept": [
+        "`verify --only move_feel` passes with balance rows enforced: 4 m end to end on wire, rope, chopstick and pipe with the stick 45 degrees off the line and no fall; speeds 0.8, 1.4, 0.35 m/s (+-0.08) (quote them)",
+        "Stick 90 degrees across for 0.6 s steps off to that side, no fall damage (scenario)",
+        "Tail counters the lean on the wire: anatomy probe shows opposite sign and 10 degrees or more for a 5 degree lean",
+        "Frame sequences `move_seq_balance_wire` and `rat_seq_wire_balance` side and three_quarter (Read them): the rat stands on the wire, the tail is out",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-056",
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-062",
+      "phase": "P2",
+      "title": "Pole, broom handle and towel climbing",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Retune climbing to the TECH.md rows: climbables get a `pole` shape (radius 0.008 to 0.05 m) besides flat patches; up 0.55 m/s, down 0.7, sneak slide down 1.5, sprint climb 0.85 with stamina, side 0.3 on flat patches, circle a pole with left and right at 2.5 rad/s, jump off 0.35 m out and 0.2 m up, grab from the air within 0.065 m. Climb pose follows the surface (from the verb pose task). Add move_course stations pole, broom handle and towel on the 0.9 m counter; enforce their rows. Keep the den chopstick ladder and test_course burlap strip working.",
+      "accept": [
+        "`verify --only move_feel` passes with climb rows enforced: pole 1.2 m in 2.2 s or less, towel floor to counter top in 2.0 s or less, speeds within +-0.06 m/s, pole circle 2.5 rad/s (+-0.3) (quote them)",
+        "Jump off a pole lands 0.3 to 0.45 m out (probe)",
+        "Frame sequences `move_seq_pole_climb` and `move_seq_towel_climb` side and three_quarter (Read them): paws wrap the pole, spine follows it",
+        "test_course_run, the den climb in M01 and climb unit tests pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-056",
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-063",
+      "phase": "P2",
+      "title": "Cord swing on hanging cords",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Add `BuiltRegion.swingCords` (pivot, length, surface) and the swing mode: grab by touching the cord in the air within 0.08 m, pump with forward and back to a 65 degree (+-5) arc within 3.0 s, decay to 20 degrees in 4 s without input, climb the cord at 0.4 m/s, jump releases with the swing velocity plus 1.0 m/s up and restores the double jump. Swing clip from the keyframe task, cord drawn as a smooth curve that bends at the rat. Cord creak noise 0.5 m. Add the move_course cord station over the 1.8 m gap; enforce its rows. Register sfx (cord creak).",
+      "accept": [
+        "`verify --only move_feel` passes with swing rows enforced: arc 65 (+-5) within 3.0 s, decay to 20 degrees in 4 s, release lands 1.2 to 2.0 m from the pivot across the 1.8 m gap (quote them)",
+        "Unit test of the pendulum step (energy gain with pumping, no gain without, stable at timeScale 4)",
+        "Frame sequence `move_seq_swing` side and three_quarter (Read them): the cord bends at the paws, the rat swings and flies",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-053",
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-064",
+      "phase": "P2",
+      "title": "Slides down pipes, gutters and rails, and spring launchers",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Add `BuiltRegion.slides` (path, width, surface, kind gutter or rail) and `BuiltRegion.launchers` (pad, direction, throw, surface). Slide mode: starts stepping or landing on one moving downhill, reaches 2.5 m/s within 1.2 s on 25 degrees, cap 3.2, sneak brakes to 1.0, lean 0.15 m/s on gutters, jump off keeps velocity, run out to run speed within 0.3 s. Launchers (spoon on edge prefab with a visible flip, chopstick lever, sponge): fire on a landing from 0.15 m or more or a jump press on the pad, apex 1.1 m above the pad, horizontal throw per launcher. Slide and launch clips. Noises from the TECH.md stealth table. Register sfx (gutter slide, spoon boing). Add move_course stations gutter, rail and the spoon beside the 0.9 m counter; enforce rows.",
+      "accept": [
+        "`verify --only move_feel` passes with slide and launcher rows enforced: 2.5 m/s within 1.2 s on the 25 degree gutter, cap 3.2, brake 1.0 (+-0.1), launch apex 1.1 m (+-0.08), the spoon puts the rat on the 0.9 m counter (quote them)",
+        "Jumping off a slide keeps 90% or more of its horizontal speed (probe)",
+        "Frame sequences `move_seq_slide` and `move_seq_launch` side and three_quarter (Read them): the spoon visibly flips",
+        "Spoon launcher prefab shows in prefab_gallery at real size (Read the shot)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-057"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-065",
+      "phase": "P2",
+      "title": "Stealth balance for the new moves: landing noise by height and surface, speed noise, guards look up",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Implement the TECH.md 'Stealth balance' table in src/systems/noise.ts and src/actors/ai: landing radius 0.1 + 2.0 x sqrt(fall height) times surface, roll, soft and hard multipliers; footsteps scaled with speed (3.0 m at a gallop on tile); radii for double jump, wall kick, launcher, slide pulses, cord creak, balance steps and pole climb; the human gaze band (60 below to 20 above horizontal, cats 60 and 60) in perception for both cones; the look up rule (a noise 1.0 m or more above a human's feet: turn toward it, band 30 below to 70 above for 4 s and while investigating, head pitch 20 degrees or more up, readable on the human model). The HUD noise ring shows the new radii. Add the move_course look up station (cook beside a 2.1 m shelf); enforce the stealth rows. Check M02 still makes sense and list any number it now needs for the M02 retune task.",
+      "accept": [
+        "Unit tests: landing radius at 0.2, 0.5, 1.0, 2.5 m on tile within 10% of 1.0, 1.5, 2.1, 3.3 m and the surface, roll, soft and hard multipliers; gallop footstep 3.0 m; gaze band edges (19 degrees seen, 21 not; after a noise above, 69 seen)",
+        "`verify --only move_feel` look up station: meter stays 0 for 5 s with the rat on the 2.1 m shelf 1.0 m from the cook in full light; after a metal landing on the shelf the cook looks up within 0.6 s and the meter fills (quote the numbers)",
+        "Shot of the cook looking up at the shelf (Read it): the head tilt reads from rat height",
+        "stealth_lab and existing perception tests pass; M02 mission run result reported (pass, or the exact failure for the M02 retune task)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-058",
+        "P2-060",
+        "P2-061",
+        "P2-062",
+        "P2-063",
+        "P2-064"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-066",
+      "phase": "P2",
+      "title": "Den traversal routes and M01 retuned to the new movement",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Read missions.json M01, regions.json den, src/missions/defs/M01.ts and M01.solution.ts. Retune the den and M01 to the new movement, beat by beat: beat 2 the chopstick ladder ends at a ledge reached with a double jump plus grab (or the climb); widen the trench so it cannot be jumped (over 2.1 m, or a gap the double jump cannot clear) and make the wet pipe a balance line that floods; the drop off the dais teaches the roll; beat 5 the pups are spotted with rear up over the nest rim and the quiet route is the soft one. Add 2 den traversal routes as alternative paths (for example a shelf run along the pantry jars and a balance line on the LED bead string to the hatch), using the new lines from the content task (`event:ladder_ledge`, `event:pipe_balance`, `event:dais_drop`, `event:rear_pups`). Update missions.json M01 beat wording (same 5 beats, add double jump, balance and rear up to `introduces`) and its tests. Rewrite M01.solution.ts for the new movement (input actions only) and use one traversal route in it. Write the routes in regions.json den notes.",
+      "accept": [
+        "missions.json M01 still has 5 beats and lists the new verbs; M01 tests pass",
+        "`node harness/bin/verify.mjs --mission M01` passes with the new solution, which uses a balance line and a double jump (show the step list)",
+        "The old trench crossing is impossible: scenario `m01_flood` (or a new one) shows a sprint double jump falls short of the far bank",
+        "Two den traversal routes driven end to end by a scenario, each with a rat height shot (Read them); routes listed with anchor names in regions.json den notes",
+        "M01 shots at start, each checkpoint and the results pass the VERIFY.md rubric (Read them)",
+        "Run `node harness/bin/task.mjs mission M01 playable` after the verifier passes",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-050",
+        "P2-059",
+        "P2-065"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-067",
+      "phase": "P2",
+      "title": "Ramen kitchen traversal routes and M02 retuned to the new movement",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Read missions.json M02, regions.json ramen_kitchen, src/missions/defs/M02.ts, M02.solution.ts and the 2026-10-08 M02 decisions. Retune M02 to the new speeds, noise and gaze band so its beats still teach the vision cone, light gem and hiding (the cook's windows were built for a 0.9 m/s walk). Add 2 kitchen traversal routes as alternative stealth paths using the reach rule and the look up rule: for example a shelf run up the spice shelf (boards 0.2 to 0.3 m apart) to the dish rack, a balance line along the gas pipe or the noren string, a spoon launcher to the counter, a towel on the oven door; put steel on one high route so a careless landing makes the cook look up. Keep the routes away from the M02 cook lane rules in decisions.md. Rewrite M02.solution.ts for the new movement and use one route in it. Write the routes in regions.json ramen_kitchen notes. M03 later reuses these routes for the spice shelf beat.",
+      "accept": [
+        "`node harness/bin/verify.mjs --mission M02` passes 3 times in a row with the new solution, which uses one traversal route (show the step list and times)",
+        "Two kitchen routes driven end to end by a scenario, each with a rat height shot (Read them); routes listed in regions.json ramen_kitchen notes",
+        "A loud landing on the steel route makes the cook look up (scenario with his state and the shot)",
+        "M02 shots at start, each checkpoint and results pass the VERIFY.md rubric (Read them)",
+        "Run `node harness/bin/task.mjs mission M02 playable` after the verifier passes",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-015",
+        "P2-059",
+        "P2-065"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-068",
+      "phase": "P2",
+      "title": "test_street traversal routes: wire line, poles and a launch point",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Add traversal routes to test_street as the street reference for shotengai and back_alley builders: a cable or wire line between two poles above the street, a drain pipe to climb, a gutter to slide, a launch point onto the vending machine top, a shelf run along crates. Two routes from the start anchor to the far end, each with 2 or more different moves. Keep the street's perf and puddle shots unchanged.",
+      "accept": [
+        "Two routes driven end to end by a scenario (input only), each with rat height shots (Read them)",
+        "test_street perf scenarios within budget and the high quality puddle shots unchanged (Read them)",
+        "Routes listed in a comment at the top of test_street.ts and in docs/ARCHITECTURE.md",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-065"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
+    },
+    {
+      "id": "P2-069",
+      "phase": "P2",
+      "title": "Movement feel audit: every target measured, sequences reviewed, docs and knowledge updated",
+      "desc": "Read GAME.md 'Movement feel', 'Rat anatomy' and 'Traversal routes in every region', TECH.md 'Movement feel' and 'Rat rig', VERIFY.md 'Movement feel and rat anatomy'. Close the rework. Run `verify --only move_feel` and every `move_seq_*` and `rat_seq_*` scenario. Every row in move_targets.json must be enforced and in range; fix small drifts in moveTuning.ts. Make sure the full sequence set exists from side and three_quarter for walk, run, jump, double jump, land, roll, climb, pole, wire balance, swing, slide, launch, ledge, wall kick, squeeze and rear up. Update docs/ARCHITECTURE.md (movement and rig module map), knowledge.md (one line gotchas found during the rework) and TECH.md if a number had to change (with a decisions.md line). Confirm M01 and M02 still pass and test_course_run passes.",
+      "accept": [
+        "Every row in move_targets.json has `enforced: true` and `verify --only move_feel` passes (attach the metrics table: target vs measured)",
+        "All sequences listed in the description exist (side and three_quarter, 6 frames each) and the verifier Reads every one: poses read, no clipping, camera does not bob on plain jumps",
+        "Foot slide, spine yaw, gallop flex and rear up numbers inside GAME.md 'Rat anatomy' (quote them)",
+        "`verify --mission M01` and `--mission M02` pass",
+        "docs/ARCHITECTURE.md has the movement and rig sections",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P2-066",
+        "P2-067",
+        "P2-068"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T12:46:14.451Z"
     }
   ]
 }

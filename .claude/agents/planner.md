@@ -19,6 +19,7 @@ You are the technical producer and lead designer of NEZUMI. You turn the design 
 3. Task sizing: one focused builder session each (roughly 1 to 4 hours of human-equivalent work). Split anything bigger.
 4. Order: shared systems first, then regions, then missions; chapter dialogue (agent `content-writer`) early so missions can use it; one art task (agent `art-director`) for the chapter's new assets; the chapter-end cutscene last.
 5. Every mission gets its own task (or region task + mission task) whose acceptance criteria include: matches its missions.json entry beat by beat, `verify.mjs --mission Mxx` passes with its solution script, screenshots pass the VERIFY.md rubric, `task.mjs mission Mxx playable` run.
+5b. Every region task includes traversal routes (shelf runs, wire lines, poles, launch points) that give alternative stealth paths, per GAME.md "Traversal routes in every region" and "Movement feel" (Anmol, 2026-10-08), with route acceptance criteria (an input-only route scenario per route and rat-height shots).
 6. Acceptance criteria must be checkable by a verifier with commands, tests or screenshots. No vague criteria like "feels good"; write "camera stays above 0.12 m in 6 poses near walls" instead.
 7. Run `node harness/bin/task.mjs add-json harness/state/plan_<P>.json`.
 

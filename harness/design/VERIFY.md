@@ -119,6 +119,12 @@ Frame one asset yourself (for an art review or a fix): `node harness/bin/shoot.m
 
 UI sizes are CSS pixels at the 1280 x 720 shot size (`UI_SIZES` in `src/world/artBench/plan.ts`): HUD icon 40, inventory slot 72 with a 64 icon, wardrobe card 176.
 
+## Movement feel and rat anatomy (mentor, 2026-10-08)
+
+- Scenario `move_feel` (script `harness/verify/scripts/move_feel.js`) plays every station of the debug region `move_course` through `debug.input` only, reads `debug.region('moveMetrics')` and writes each measured value to `scenarios.move_feel.metrics`. It FAILS any value outside `harness/verify/move_targets.json` (the ranges from TECH.md "Movement feel"). A verifier quotes the measured numbers, not only the pass.
+- Frame sequences: scenarios `move_seq_<move>` shoot 6 frames per move at `timeScale(0.25)` from the `side` and `three_quarter` course poses (`seq_<move>_<pose>_<n>.png`). The verifier Reads every frame of a sequence it judges: the pose reads (flip, roll, pull up, swing), the camera does not bob on a plain jump, nothing clips.
+- Rat anatomy: `rat_lab` measures foot slide per planted step, spine yaw in turns, gallop back flex and rear up eye height (`debug.region('anatomy', {...})`, numbers in GAME.md "Rat anatomy") and shoots sequences of walk, run, jump, land, climb, wire balance, squeeze and rear up from the side and three quarter (`rat_seq_<move>_<pose>_<n>.png`). Fail on foot slide over the limit, a spine that does not bend in turns or the gallop, or any body part passing through another.
+
 ## Perf probes
 
 `verify.mjs --all` runs `__nezumi.debug.perf(5000)` in each region's heaviest scenario (listed in `harness/verify/scenarios.json` with `"perf": true`). If the browser fell back to software WebGL (SwiftShader), perf numbers are recorded but not judged (`perfJudged: false`). Budgets come from TECH.md.
