@@ -27,7 +27,11 @@ const root = R('harness', 'reports', 'fixtures', `glb_root_${name}${id === 'mode
 fs.rmSync(root, { recursive: true, force: true });
 fs.mkdirSync(path.join(root, 'harness', 'requests'), { recursive: true });
 fs.mkdirSync(path.join(root, 'assets_inbox'), { recursive: true });
-fs.writeFileSync(path.join(root, 'harness', 'requests', 'assets.json'), JSON.stringify(readJSON(R('harness', 'requests', 'assets.json'))));
+// The model cards are parked off the dashboard (decisions.md 2026-10-08); the scratch root gets them back so the pipeline stays tested.
+const scratchReqs = readJSON(R('harness', 'requests', 'assets.json'));
+const parked = readJSON(R('harness', 'requests', 'parked_models.json'), { requests: [] }).requests.filter((q) => !scratchReqs.requests.some((x) => x.id === q.id));
+scratchReqs.requests.push(...parked);
+fs.writeFileSync(path.join(root, 'harness', 'requests', 'assets.json'), JSON.stringify(scratchReqs));
 fs.copyFileSync(raw, path.join(root, 'assets_inbox', `${id}.glb`));
 const r = spawnSync(process.execPath, [R('harness', 'bin', 'ingest.mjs'), '--id', id], { env: { ...process.env, NEZUMI_ROOT: root }, encoding: 'utf8' });
 const man = readJSON(path.join(root, 'public', 'assets', 'manifest.json'), {});
