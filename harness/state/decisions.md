@@ -479,3 +479,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Atmosphere polish (Anmol)
 - Decision: priority 3 render task: subtle sun glare and lens flare (day missions, looking toward bright lamps), god rays through drain grates, windows and fog, dust motes in light beams, drips from gutters and awnings, optional raindrops on the camera in heavy rain and storms (setting), and mission-scripted weather changes (rain starting, fog rolling in). Inside the perf budget, scaled down on low, off or calmed by the no-flashing setting. Glare must stay subtle so night frames still pass rubric 11 (bloom only on small emissives, no washed-out glow); key art rules (no lens flare) are about the posters, not the game.
 - Why: Anmol wants more atmosphere in the world.
+
+## 2026-10-09 Option 1: verify on a snapshot while the next build starts (Anmol)
+- Decision: builder work is committed as soon as the builder reports (message ends with "(verifying)"); the verifier checks that commit in the worktree .worktrees/verify (harness/bin/snapshot.mjs) while the next builder starts in the main checkout, but only when the next task does not touch the same files or systems. Still one builder at a time. A failed check becomes the next fix on top; history is never rewritten. Option 2 (a second builder) was not taken.
+- Why: Anmol wants more speed without risk. This removes the 10 to 20 minute wait after every task, about 20 to 25 percent of the remaining time, with the same checks and no merges.
