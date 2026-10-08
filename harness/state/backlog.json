@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T19:09:21.141Z",
+  "updated": "2026-10-08T19:58:02.420Z",
   "phases": [
     {
       "id": "P0",
@@ -2736,7 +2736,8 @@
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
       "deps": [
-        "P2-057"
+        "P2-057",
+        "P2-081"
       ],
       "agent": "builder",
       "priority": 1,
@@ -2760,7 +2761,8 @@
       ],
       "deps": [
         "P2-056",
-        "P2-057"
+        "P2-057",
+        "P2-081"
       ],
       "agent": "builder",
       "priority": 1,
@@ -2784,7 +2786,8 @@
       ],
       "deps": [
         "P2-056",
-        "P2-057"
+        "P2-057",
+        "P2-081"
       ],
       "agent": "builder",
       "priority": 1,
@@ -3296,8 +3299,34 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol's screenshot of the title screen: harness/reports/anmol_title_screen.png. The key art is visibly pixelated and blocky (stretched about 2.5x on his screen, with what looks like a scanline overlay). Use it as the before shot."
+      ],
       "created": "2026-10-08T19:09:21.141Z"
+    },
+    {
+      "id": "P2-081",
+      "phase": "P2",
+      "title": "Surface-following spine: follow-the-leader chain through corners, edges, pipes and wires",
+      "desc": "Anmol, 2026-10-09 (decisions.md 'Spine follows the surface at corners', VERIFY.md rubric 17). The rat rotates as a rigid brick at wall corners. Build on the P2-051 rig, the P2-053 clips and the P2-054 foot IK: (1) the visual spine and tail are a follow-the-leader chain: each segment follows the path the head travelled (a breadcrumb trail of head positions and surface normals) and aligns to the surface under it, sampled with short raycasts at points along the body; the bend is spread over the joints with a per-joint limit (about 35 degrees) and damping; the physics collider stays simple, only the visual skeleton bends. (2) Floor to wall: the front paws reach up first, the front half rises onto the wall while the back half stays on the floor, the spine curves through the corner, then the hind legs follow. (3) Wall to top over an edge: the front goes over first, the body arches over the edge, the hind legs push and pull up, using the hand-posed pull_up clip blended with the procedural spine. (4) The same system for outside corners, climbing down (top to wall), wrapping around pipes and along wires; legs place their feet on the local surface with IK. (5) No snapping: the body root rotates at most a few degrees per frame (target 4 degrees per 60 Hz frame) during transitions. Add move_course stations for each transition if missing.",
+      "accept": [
+        "Side-view frame sequences (12 frames each, rat_seq_corner_*) of floor to wall, wall to top, top to wall going down, an outside corner and a pipe wrap, Read them: at least 3 frames per transition show the body bent across the corner, nothing passes through the wall",
+        "A probe over each transition reports max joint bend (35 degrees or less), max root rotation per frame (4 degrees or less) and min clearance of body points from the surface (no penetration deeper than 3 mm); numbers in the report and enforced in a scenario",
+        "Unit tests: follow-the-leader chain on a 90 degree corner and a pipe of 3 cm radius keeps joint limits and segment lengths",
+        "Climbing, the M01 chopstick ladder and towel climbs and the M02 route still pass; --mission M01 and M02 pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P2-053",
+        "P2-054"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T19:58:02.236Z"
     }
   ]
 }

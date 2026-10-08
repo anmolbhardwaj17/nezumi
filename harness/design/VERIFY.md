@@ -97,6 +97,7 @@ For each screenshot the verifier reads, check:
 14. Lens: no wide-angle look. Field of view 60 to 65 degrees (a little narrower when close, at most 68 when sprinting). No near-plane clipping: no cut-open walls, fur or tail at the frame edge.
 15. Rat proportions: the rat looks the same in every shot. It is never flattened or stretched on one axis; squeezing shows as a pose (lower, longer, legs tucked, head first, ears back). Compare against an open-floor shot of the same rat; any squash is a FAIL.
 16. Surface scale: textures read at real size from rat height. Huge colour blobs, stretched detail or strong fake bumps (normal map too strong) are a FAIL, as are colours outside the STYLE_BIBLE palette (no purple or teal blotches on a den floor).
+17. Surface transitions (Anmol, 2026-10-09): at wall corners, edges, outside corners, climbing down and pipe or wire wraps the rat curves its spine through the corner like a chain; it never rotates as a rigid block. In a side-view frame sequence of a transition at least 3 frames show the body bent across the corner, no spine or tail joint bends more than about 35 degrees, the body root turns only a few degrees per frame (no snap), and no body part passes through the wall or surface. Feet sit on the local surface.
 
 Verifier output: `PASS` or `FAIL` with a numbered list of concrete problems and the screenshot paths that show them.
 
