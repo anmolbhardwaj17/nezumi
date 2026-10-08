@@ -5712,7 +5712,7 @@
       "id": "keyart_m19_festival",
       "kind": "keyart",
       "intent": "Red Lantern Night festival from rat height",
-      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a festival night street seen from the ground, rows of glowing red paper lanterns overhead, a takoyaki stall with steam, a forest of human legs and sandals blurred in the background, a small brown-grey rat with a nicked left ear crouched in the foreground near a stall wheel looking up, warm red and sodium light with cyan reflections, no text, no letters, no watermark, landscape 1536x1024.",
+      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: Haru, seen from low rat height in 3/4 view, crouches alone in the lower right of the picture, filling about a third of the picture height, behind the big wooden wheel of a takoyaki cart, a small sealed brass message capsule tied on his back with a cord, peeking out and looking up. Above and beyond him, only three or four plain round red paper lanterns hang in a simple row on a dark rope, one of them slightly brighter: that single sodium-orange lantern is the one warm accent. Beyond the cart, instead of a crowd, just two pairs of human legs in plain dark trousers and wooden geta drawn as flat dark silhouettes, cut off at the knee, standing still. A thin ribbon of steam from the cart is drawn as a flat pale shape. The stall awning and the wall behind are dark, blank and plain. The left side of the image is calm dark negative space. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -5735,19 +5735,23 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.778Z",
       "review": {
-        "at": "2026-10-08T19:07:07.866Z",
-        "verdict": "ok",
-        "note": "A bit more painterly-photo than ink linework, but sits with the other key art. No text.",
+        "at": "2026-10-08T19:11:33.119Z",
+        "verdict": "redo",
+        "note": "Redo of the festival image. It was too neon and busy. The new version is a calmer hand-drawn picture: few lanterns, one orange glow, no crowd, no blur. The old image stays in the game until the new one arrives. Make all four mission pictures in one ChatGPT chat. Say 'same style as the first image' after the first.",
         "ingestedAt": "2026-10-08T13:55:51.393Z",
-        "fit": "ok",
-        "fitNote": "Art bench title panel and chapter card: rat and lanterns stay clear of the panel."
-      }
+        "removed": false
+      },
+      "redo": {
+        "at": "2026-10-08T19:11:33.119Z",
+        "note": "Redo of the festival image. It was too neon and busy. The new version is a calmer hand-drawn picture: few lanterns, one orange glow, no crowd, no blur. The old image stays in the game until the new one arrives. Make all four mission pictures in one ChatGPT chat. Say 'same style as the first image' after the first."
+      },
+      "promptAt": "2026-10-08T19:11:33.119Z"
     },
     {
       "id": "keyart_m20_gonzo_rises",
       "kind": "keyart",
       "intent": "Chapter 2 ending, Gonzo rises from black water in the storm drain",
-      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a round concrete storm drain mouth at night in heavy rain, black water churning, a huge brown rat boss with a gold foil tooth and a chain of soda can pull tabs rising out of the water from the center, eyes glinting, many small rat silhouettes on pipes behind him, a small brown-grey rat with a nicked left ear at the edge of the frame looking back, cold cyan light from a grate above, deep shadows, no text, no letters, no watermark, landscape 1536x1024.",
+      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: a round concrete storm drain mouth fills the centre of the picture, drawn as a big simple dark circle in teal-grey with a few ink lines for the concrete rings. Out of the black still water in the middle, Gonzo rises: a huge brown rat, wet matted fur drawn as flat clumps, a necklace of flat soda can pull tabs, a single gold foil tooth showing in a sneer, the one warm accent and the only warm colour in the picture. He is drawn as a big heavy silhouette from low angle, eyes two small bone-white dots. Water is a few flat curved ink lines, not splashy. On the left edge, small and in the lower corner, Haru looks back over his shoulder on a concrete ledge, filling about a quarter of the picture height. A pale cold light falls from one square grate above onto Gonzo's head as a flat teal-grey shape. The rest is deep shadow, with three or four plain rat silhouettes on pipes behind, no faces, near black. Calm dark areas in the upper corners. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -5770,13 +5774,17 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.823Z",
       "review": {
-        "at": "2026-10-08T19:07:07.915Z",
-        "verdict": "ok",
-        "note": "Gonzo has the gold tooth and pull-tab chain from STORY.",
+        "at": "2026-10-08T19:11:33.161Z",
+        "verdict": "redo",
+        "note": "Redo of the Gonzo image. It was too glossy and full of effects. The new version is flat hand-drawn style with Gonzo as a big dark shape and one gold tooth. The old image stays until the new one arrives. Use the same ChatGPT chat as the festival image and say 'same style as the first image'.",
         "ingestedAt": "2026-10-08T13:55:55.625Z",
-        "fit": "ok",
-        "fitNote": "Art bench title panel and chapter card: Gonzo sits right of the panel, readable."
-      }
+        "removed": false
+      },
+      "redo": {
+        "at": "2026-10-08T19:11:33.161Z",
+        "note": "Redo of the Gonzo image. It was too glossy and full of effects. The new version is flat hand-drawn style with Gonzo as a big dark shape and one gold tooth. The old image stays until the new one arrives. Use the same ChatGPT chat as the festival image and say 'same style as the first image'."
+      },
+      "promptAt": "2026-10-08T19:11:33.161Z"
     },
     {
       "id": "tex_concrete_market_wet",
@@ -7270,7 +7278,7 @@
       "id": "keyart_m23_shiro_fox",
       "kind": "keyart",
       "intent": "M23: Shiro appears on the fox statue at the Inari shrine.",
-      "prompt": "Strong visible ink outlines, comic-style linework. Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a hillside Inari shrine at night in drifting fog, a tunnel of red torii gates behind, a stone fox statue with a red bib in the foreground, a large pure white bobtail cat sitting upright on the fox statue head looking down with faintly glowing pale eyes, one notched ear, red collar with a small brass bell, stone lantern glow in sodium orange, a small brown-grey rat with a nicked left ear at the bottom of the frame frozen on gravel looking up, cold cyan fog light, deep shadows,, no text, no letters, no watermark, landscape 1536x1024.",
+      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: a hillside Inari shrine at night in flat layered fog, drawn as stacked teal-grey bands. In the middle of the picture a stone fox statue with a plain blank red bib sits on a low pedestal. On the fox's head sits Shiro, a large pure white bobtail cat, upright, in clean side-on silhouette in bone white with simple ink lines, one notched ear, a red collar with a small brass bell, pale eyes as two plain light shapes, looking down. The red collar is the one warm accent. Behind the statue, a tunnel of torii gates is drawn as a few dark flat arches getting smaller, in near-black blue, not lit. At the bottom left, Haru, small, filling about a quarter of the picture height, is frozen on pale gravel (drawn as a flat light patch with a few dots) and looks up, one front paw lifted. A single stone lantern stands to one side, dark and plain. Calm dark negative space in the upper left and right. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -7292,13 +7300,13 @@
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.542Z",
-      "promptAt": "2026-10-08T19:07:42.190Z"
+      "promptAt": "2026-10-08T19:11:33.203Z"
     },
     {
       "id": "keyart_m30_tell_tetsu",
       "kind": "keyart",
       "intent": "M30: Shiro pins Haru on the tilted neon sign and lets him go.",
-      "prompt": "Strong visible ink outlines, comic-style linework. Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a giant tilted neon sign on a rooftop billboard catwalk in heavy rain, the sign glowing magenta and cyan with no readable letters, a large white bobtail cat with one notched ear and a red collar standing over a small brown-grey rat with a nicked left ear, one paw lifting off the rat as he lets go, pale eyes faintly glowing, rain streaks, wet metal reflecting neon, the city skyline blurred far below, dramatic low angle,, no text, no letters, no watermark, landscape 1536x1024.",
+      "prompt": "Hand-drawn 2D key art illustration, like a Japanese animated film background painting mixed with an ukiyo-e woodblock print, Japanese neon noir mood. Confident dark ink outlines of even weight, flat cel shading with a few soft painted gradients, matte gouache texture with a light paper grain across the whole image. Limited palette: deep blue-black night (#141A26 and #0B0E14), teal-grey mid tones, bone white (#E8E0D0), plus ONE warm accent colour used in one place only. Values grouped into a few big simple shapes, large calm dark areas, one clear focal point, strong readable silhouette. No bokeh, no depth of field blur, no lens flare, no sparkles, no glossy plastic highlights, no photographic detail, no neon glow on every surface, no crowds, no tiny background people. Rain is a few thin straight pencil-like lines. Rats are drawn as real rats: low pear-shaped body, pointed snout, big cupped round ears, long thin tapered pink tail, long hind feet, small pink front paws with tiny fingers like a real rat (not human hands), fur drawn as flat clumps with ink lines, not fluffy and not hyper-detailed. Haru is a young brown-grey rat with a nicked left ear and a thin gold chain. SCENE: a tilted rooftop billboard sign seen at a slight low angle in heavy rain. The sign is a big blank tilted dark panel with a plain pale edge strip and nothing written on it; one thin cold magenta outline tube along its edge is the one warm accent. Shiro, a large white bobtail cat with one notched ear and a red collar, drawn as a bone-white silhouette with simple ink lines, stands over Haru on the catwalk. One front paw is lifting off Haru's chest as he lets him go. Haru lies small on his back on the wet metal, filling about a quarter of the picture height, looking up. The city far below is only flat layered dark blue-black roof shapes with no lit windows. Rain is a dozen thin straight lines only. Calm dark sky in the upper left and right. Wet ground is flat dark with a few simple ink reflections, no glow. All signs, banners, lanterns and walls are blank and plain: no text, no letters, no Japanese characters, no symbols, no logos, no watermark. Clean sharp edges, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -7320,7 +7328,7 @@
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.584Z",
-      "promptAt": "2026-10-08T19:07:42.235Z"
+      "promptAt": "2026-10-08T19:11:33.244Z"
     }
   ]
 }
