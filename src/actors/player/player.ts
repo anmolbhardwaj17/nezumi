@@ -386,15 +386,19 @@ export class PlayerSystem {
         this.airSprint = this.sprinting;
         break;
       case 'grab_ledge':
+        // P2-053 pose clips: hanging and pulling up are clips over the climb gait (the head stays the gait's).
+        this.animator.clips.play('ledge_hang');
         if (s.ledge) this.hanging = { ledge: s.ledge, hold: 0 };
         this.fallSpeed = 0;
         if (s.ledge) this.facing = Math.atan2(-s.ledge.normal[0], -s.ledge.normal[1]);
         break;
       case 'pull_up':
+        this.animator.clips.play('pull_up');
         if (this.hanging) this.mantle = { from: this.hanging.ledge.hang, to: this.hanging.ledge.land, t: 0 };
         this.hanging = null;
         break;
       case 'let_go':
+        this.animator.clips.stop('ledge_hang');
         this.hanging = null;
         this.ledgeLock = 0.4;
         this.controller.setVerticalSpeed(0);
@@ -469,6 +473,8 @@ export class PlayerSystem {
   private land(): void {
     const v = this.fallSpeed;
     this.surface = this.physics.surfaceBelow(...this.pos3());
+    // A normal landing squashes the body for a moment (an additive pose clip, never a scale). P2-058 picks roll, crouch and hard.
+    if (v > 1.0) this.animator.clips.play('land_squash');
     if (v > 0.8) {
       this.sfx('sfx_rat_land');
       this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul));
@@ -783,6 +789,7 @@ export class PlayerSystem {
     this.rig.snap(yaw);
     this.facing = yaw;
     this.velocity = 0;
+    this.animator.clips.clear();
     this.model.resetTail();
     this.model.setFade(1);
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EventBus, GameEvents, NoiseKind, Vec3Tuple } from '../../core/events';
-import { lerpPose, neutralPose, RatModel, type RatParams, type RatPose } from '../rat';
+import { BonePose, lerpPose, neutralPose, RatModel, TAIL_POSES, type RatParams, type RatPose, type TailPose } from '../rat';
 import { WakeMeter, type SleepState, type WakeEvent } from '../../systems/wake';
 import { pupPose } from './pose';
 
@@ -31,6 +31,10 @@ export class PupActor {
   private lookYaw: number;
   private readonly restYaw: number;
   private first = true;
+  /** The pose as bones, with the curled tail rest pose of a sleeping pup (P2-053) eased in by `curl`. */
+  private readonly bones: BonePose;
+  private curl = 1;
+  private curlPose: Required<TailPose> = { ...TAIL_POSES.sleep };
 
   /** Where transitions are reported; a region attaches it once its physics world exists. */
   bus: EventBus<GameEvents> | null;
@@ -41,6 +45,7 @@ export class PupActor {
   ) {
     this.bus = bus;
     this.model = new RatModel({ ...def.look });
+    this.bones = new BonePose(this.model.rigInfo);
     this.object.add(this.model.object);
     this.object.position.set(...def.pos);
     this.restYaw = def.yaw;
@@ -87,7 +92,19 @@ export class PupActor {
     const k = this.first ? 1 : 1 - Math.exp(-BLEND_RATE * Math.max(0, dt));
     this.first = false;
     lerpPose(this.pose, this.target, k);
-    this.model.applyPose(this.pose);
+    const bp = this.model.poseToBones(this.pose, this.bones);
+    // Asleep the small pink tail curls round the body and holds there; stirred a little looser; awake it is free.
+    const st = this.meter.state;
+    const want = st === 'awake' ? 0 : 1;
+    if (st !== 'awake') this.curlPose = { ...(st === 'asleep' ? TAIL_POSES.sleep : TAIL_POSES.stirred) };
+    this.curl += (want - this.curl) * k;
+    const c = this.curlPose;
+    const t = bp.tail;
+    t.lift += (c.lift - t.lift) * this.curl;
+    t.curlYaw = c.curlYaw * this.curl;
+    t.curlPitch = c.curlPitch * this.curl;
+    t.stiffness = 1 + (c.stiffness - 1) * this.curl;
+    this.model.writeBones(bp);
     this.model.updateTail(Math.min(dt, 0.1));
   }
 

@@ -408,3 +408,28 @@ VERIFY.md rubric 13 to 16. Proof scenarios `tight_spaces` (den drawer slot, move
 | `src/actors/rat/ratModel.ts` | Sockets and the nine whiskers a side come from the landmarks (`TORSO_SOCKETS` for body and neck, on the torso axis, so build scaling stays on the fur). `writeWhiskers(w)` writes the whisk into one line mesh. `applyPose` drops the stance by `STANCE_DROP` and keeps the hind feet flat. `shapeMetrics()` (also `anatomy().shape`, so `debug.region('anatomy')`) measures back height, belly over a walk cycle, hip and shoulder widths, ears, eyes, whiskers, paw and foot length, foot tilt and gap, standing and crawl height on the skinned mesh, and restores the pose. |
 | `src/actors/rat/params.ts` | `snout`, `neck`, `haunch` per variant (Tetsu long face, Ginko fine snout, Gonzo bull neck, Kobu short snout, Dobu-kai lean and long snouted). |
 | Tests and scenario | `ratAnatomy.test.ts` (GAME.md shape rows for Haru, pear, budget and whiskers for every variant); `rat_anatomy` scenario checks the same in the browser and shoots side, three quarter, front, top, rear, tail and run stills per variant. |
+
+## Pose clips over the procedural gait (P2-053)
+
+Layer order (TECH.md "Rat rig"): gait (`solveGait` to `RatPose`, `gaitToBones` to a `BonePose`), driven layers (crawl), override clips with bone masks, additive clips, head look at, verlet tail. Debug: `rat_lab` `region('clip', {variant, name, t, view, steps, hold, look})` and `region('clipInfo')`. Scenarios `rat_seq_<clip>` (6 stills, side and three_quarter, `rat_clip_seq.js`) and `rat_clip_look` (rear_up head turns toward a test sound).
+
+| Path | What |
+|---|---|
+| `src/actors/rat/clips/types.ts` | `PoseDef` (named bone eulers with L/R, `spine`, `lumbar`, `chest`, `gaitChest`, `head` shorthands; hips offset; root turn; tail rest pose; `plant`), `ClipDef` (keys with easing and `rootEase`, mode override or additive, mask per group body/head/tail, end once/hold/loop, fades, pivot, grounded, look share, lab staging). |
+| `clips/rig.ts` | `RigInfo` (bone order, groups, rest heads, parents, `lowK` belly factor), `BonePose` (eulers per bone, offset, root, tail state incl. `floor`, whisker, look; `blend`, `add`, `maxStep`), `gaitToBones` (the P2-051 adapter, pure). `STANCE_DROP`, `CHEST_SHARES`, `HEAD_SHARES` moved here (re-exported by ratModel). |
+| `clips/pose.ts` | `bindPose`/`bindClip` (shorthands, flat hind feet, planted legs, cached per rig), `sampleClip`, `groundedAt`, `EASE`. |
+| `clips/plant.ts` | Planar two bone leg solver: wrists and heels where they stand (plus reach), hands and feet flat. Authoring aid at bind time. |
+| `clips/player.ts` | `ClipPlayer`: `play`, `stop`, `drive`/`driveToward` (driven layers), `update`, `apply`, `info`. Distance aware fades (`FADE`). |
+| `clips/lookAt.ts` | `HeadLook`: world target, clamps 75/40 degrees, tau 0.13 s; a delta on top of the pose's head (yaw over the last two spine bones, neck0, neck1, skull; pitch over the neck and skull). |
+| `clips/library.ts` | `CLIPS`: flip, land_squash (additive), land_roll (barrel roll), crouch_land, hard_land, pull_up, ledge_hang, wall_kick, swing, rear_up, crawl (the P2-071 crawl as a phase driven loop); `TAIL_POSES` (pup sleep curl); `poseDefFromGait`. |
+| `clips/probe.ts` | `probePose(model)`: limb depth in the posed torso field, lowest paw, lowest trunk fur, eye height; `earGap(model)`: how far each ear base pulled off the head fur since the bind pose. Used by `clipProbe.test.ts`, `earSeat.test.ts` and `clipInfo`. |
+| `src/actors/rat/animator.ts` | Owns `clips` and `look`; the crawl amount drives the `crawl` clip (no more `applyCrawl` at runtime). |
+| `src/actors/rat/ratModel.ts` | `writeBones(bp)` (never a scale), `poseToBones`, `applyPose` = adapter + write; tail curl, stiffness and free hanging from the pose. |
+| `src/actors/player/player.ts` | grab_ledge plays ledge_hang, pull_up plays pull_up, let_go stops it, landings over 1 m/s play land_squash, `place` clears clips. |
+| `src/actors/pup/pup.ts` | Sleeping and stirred pups ease in `TAIL_POSES` (a curled tail that holds). |
+| `clips/plant.ts` `frontAt` | Wrists to a given rig space point (the ledge grip in ledge_hang and the start of pull_up). |
+| `rat_lab` clip staging | Lab `pendulum` (swing: the rat and the cord swing about the cord top), ledge clips use a rear three quarter view, clip camera never tilts. Scenarios `rat_clip_look` (30 and 75 degree sounds, ear gap) and `rat_ear_seat` (P2-082 close-ups `rat_ear_<variant>_<ear_side|ear_front|ear_rear|ear_top|turned>`). |
+
+## Ear seat (P2-082)
+
+`ratShape.ts`: `EAR_MOUND` adds a small fur swell to the body field just inside the bottom of each ear's rim (placed from the ear radius, so every ear size gets its own), so the ears stay wide on the sides of the head (portrait_haru) and still grow out of the skin. `EAR_SEAT`: the cup closes toward the base (`baseCup`); the ear moves in and down (`inward`) only as far as needed (about 1 mm) for its base arc (`arc` rad round the bottom of the rim) to sit `depth` inside the field; the lower `glue` share of the ear blends from the fur's own skin weights (`bodyInfluences` at the base) to the ear bone, so a neck bend or a big head turn keeps it on. No separate fur root mesh. `ShapeArrays.marks` / `RatModel.marks` (`earBaseL/R`) list the base rim vertices; `earSeat.test.ts` checks every variant at rest and with the ears turned 30 degrees back and forward; the earring socket hangs from the outer end of that rim.

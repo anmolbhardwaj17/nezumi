@@ -1205,6 +1205,442 @@
    "_note": "P2-051: tail frame sequences (6 frames 6 steps apart) of Haru running straight (side), running a tight turn (top_wide) and climbing (side): the 13 verlet points keep their lengths, the tail lags while running and turning and its shape changes every frame; shots rat_seq_tail_<move>_<view>_<n>"
   },
   {
+   "name": "rat_seq_flip",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"flip\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip flip: 6 stills from start to end, side and three_quarter (rat_seq_flip_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_land_squash",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"land_squash\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip land_squash: 6 stills from start to end, side and three_quarter (rat_seq_land_squash_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_land_roll",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"land_roll\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip land_roll: 6 stills from start to end, side and three_quarter (rat_seq_land_roll_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_crouch_land",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"crouch_land\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip crouch_land: 6 stills from start to end, side and three_quarter (rat_seq_crouch_land_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_hard_land",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"hard_land\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip hard_land: 6 stills from start to end, side and three_quarter (rat_seq_hard_land_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_pull_up",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"pull_up\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip pull_up: 6 stills from start to end, side and three_quarter (rat_seq_pull_up_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_ledge_hang",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"ledge_hang\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip ledge_hang: 6 stills from start to end, side and three_quarter (rat_seq_ledge_hang_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_wall_kick",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"wall_kick\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip wall_kick: 6 stills from start to end, side and three_quarter (rat_seq_wall_kick_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_swing",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"swing\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip swing: 6 stills from start to end, side and three_quarter (rat_seq_swing_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_rear_up",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"rear_up\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip rear_up: 6 stills from start to end, side and three_quarter (rat_seq_rear_up_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_crawl",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"crawl\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-053: pose clip crawl: 6 stills from start to end, side and three_quarter (rat_seq_crawl_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_clip_look",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_look.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-053: masked layers: during rear_up the head turns 30 degrees or more toward a test sound (look at layer over the clip); shots rat_clip_look_front, _three_quarter"
+  },
+  {
+   "name": "rat_ear_seat",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rat_ear_seat.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-082: ear base close-ups (side, front, rear, top) for haru, ginko, kobu, gonzo (rat_ear_<variant>_<view>) and a head turned 60 degrees (rat_ear_<variant>_turned); fails an ear base 2 mm off the head"
+  },
+  {
    "name": "player_rat_gait",
    "steps": [
     {

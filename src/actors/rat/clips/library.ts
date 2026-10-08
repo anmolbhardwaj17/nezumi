@@ -1,0 +1,358 @@
+import { applyCrawl, solveGait, type RatPose } from '../gait';
+import { resolveRatParams } from '../params';
+import { buildRatSkeleton } from '../skeleton';
+import { bindPose } from './pose';
+import { rigInfo } from './rig';
+import type { ClipDef, ClipKey, PoseDef, Rot, TailPose } from './types';
+
+/**
+ * The rat's pose clips (P2-053), written in code on the P2-051 bones. Numbers are radians (euler YXZ, local to the rest
+ * bone: + x tips the nose down and swings a leg's far end back) and meters (rig space, +z forward, +y up). Every clip is
+ * checked by `clips.test.ts` (finite samples, no bone faster than 0.15 rad per 60 Hz frame, crossfades from every gait
+ * state) and `clipProbe.test.ts` (limbs out of the torso, paws above the floor when grounded). Later tasks add balance,
+ * slide and launch clips; the gameplay that triggers each clip lands with its move (P2-056 to P2-063).
+ */
+
+/** A gait pose as a clip pose (the same adapter as `gaitToBones`, so the converted pose is identical). */
+export function poseDefFromGait(p: RatPose): PoseDef {
+  const ca = 0.5; // arms add the chest share of the spine bones after the shoulder (0.5 for 5 and 6 bone spines)
+  const eb = p.earBack;
+  // The adapter keeps the hind foot flat on the floor, or flat on the wall when the body is pitched up steeply.
+  const e = Math.min(1, Math.max(0, (Math.abs(p.hipsPitch) - 0.6) / 0.4));
+  const onFloor = 1 - e * e * (3 - 2 * e);
+  return {
+    bones: {
+      hips: [p.hipsPitch, p.hipsYaw, p.hipsRoll],
+      gaitChest: [p.chestPitch, p.chestYaw, 0],
+      head: [p.headPitch, p.headYaw, p.headRoll],
+      earL: [-eb * 0.7, 0, eb * 0.5],
+      earR: [-eb * 0.7, 0, -eb * 0.5],
+      upperArmL: [p.flUp + p.chestPitch * ca, p.chestYaw * ca, p.splay],
+      upperArmR: [p.frUp + p.chestPitch * ca, p.chestYaw * ca, -p.splay],
+      forearmL: [p.flLow, 0, 0],
+      forearmR: [p.frLow, 0, 0],
+      thighL: [p.hlUp, 0, p.splay],
+      thighR: [p.hrUp, 0, -p.splay],
+      shinL: [p.hlLow, 0, 0],
+      shinR: [p.hrLow, 0, 0],
+      footL: [-(p.hlUp + p.hlLow + p.hipsPitch * onFloor), 0, 0],
+      footR: [-(p.hrUp + p.hrLow + p.hipsPitch * onFloor), 0, 0],
+    },
+    offset: [0, p.bob, 0],
+    tail: { lift: p.tailLift, yaw: p.tailYaw },
+    whisker: Math.min(1, Math.max(0, p.whisker)),
+  };
+}
+
+// ---- Shared limb sets ----------------------------------------------------------------------------------------------
+
+type Bones = Record<string, Rot>;
+const merge = (...b: Bones[]): Bones => Object.assign({}, ...b);
+/** Standing legs (the gait's LEG_REST and splay). */
+const STAND: Bones = { upperArm: [0.3, 0, 0.08], forearm: [-0.55, 0, 0], thigh: [0.5, 0, 0.08], shin: [-0.95, 0, 0] };
+/** The gait's air pose legs: front reaching forward, hind trailing. */
+const AIR: Bones = { upperArm: [-0.9, 0, 0.35], forearm: [0.25, 0, 0], thigh: [1.15, 0, 0.35], shin: [-0.4, 0, 0], foot: [0.3, 0, 0] };
+const EARS_BACK = (k: number): Bones => ({ ear: [-0.7 * k, 0, 0.5 * k] });
+
+const key = (t: number, pose: PoseDef, ease?: ClipKey['ease'], rootEase?: ClipKey['rootEase']): ClipKey => ({ t, pose, ...(ease ? { ease } : {}), ...(rootEase ? { rootEase } : {}) });
+
+// ---- Clips ---------------------------------------------------------------------------------------------------------
+
+/** Tucked into a ball for the flip: back curled, chin in, front paws folded to the chest, knees up under the belly. */
+const FLIP_TUCK: Bones = merge({ hips: [0.08, 0, 0], spine: [0.85, 0, 0], head: [0.55, 0, 0], upperArm: [-0.1, 0, 0.2], forearm: [-0.6, 0, 0], thigh: [0.35, 0, 0.25], shin: [-1.25, 0, 0], foot: [0.8, 0, 0] }, EARS_BACK(1));
+
+/** Double jump: one full forward somersault in 0.35 s about the body centre, tucked into a ball through the top. */
+const flip: ClipDef = {
+  name: 'flip',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.06,
+  pivot: [0, 0.042, -0.015],
+  grounded: false,
+  look: 0,
+  note: 'double jump somersault, 0.35 s, tucked',
+  keys: [
+    key(0, { bones: merge(AIR, { hips: [-0.12, 0, 0], head: [-0.1, 0, 0] }, EARS_BACK(0.7)), offset: [0, 0.004, 0], tail: { lift: 0.2 }, whisker: 0.4 }),
+    key(0.1, { bones: FLIP_TUCK, root: [1.15, 0, 0], tail: { lift: 0.5 }, whisker: 0.5 }, 'linear', 'in'),
+    key(0.24, { bones: merge(FLIP_TUCK, { spine: [1.0, 0, 0], head: [0.65, 0, 0] }), root: [4.95, 0, 0], tail: { lift: 0.4 }, whisker: 0.5 }, 'linear', 'linear'),
+    key(0.35, { bones: merge(AIR, { hips: [-0.05, 0, 0], head: [0.0, 0, 0], upperArm: [-0.55, 0, 0.3], forearm: [0.0, 0, 0], thigh: [0.9, 0, 0.3], shin: [-0.6, 0, 0] }, EARS_BACK(0.6)), root: [Math.PI * 2, 0, 0], offset: [0, 0.004, 0], tail: { lift: 0.25 }, whisker: 0.4 }, 'linear', 'out'),
+  ],
+  lab: { state: 'air', feet: (t) => [0, 0.26 + 0.06 * Math.sin((Math.min(t, 0.35) / 0.35) * Math.PI), 0.2 * t], lift: 0.27, zoom: 1.9 },
+};
+
+/** The leg angles of a planted pose minus the standing ones (Haru's rig; every rat has the same legs): an additive delta. */
+const LEG_BONES = ['upperArm', 'forearm', 'paw', 'thigh', 'shin', 'foot'];
+const REF_RIG = rigInfo(buildRatSkeleton(resolveRatParams('haru')));
+function plantedDelta(p: PoseDef): PoseDef {
+  const planted = bindPose({ ...p, plant: { front: true, hind: true } }, REF_RIG, false);
+  const stand = bindPose({ bones: STAND, plant: { front: true, hind: true } }, REF_RIG, false);
+  const bones: Record<string, Rot> = { ...(p.bones ?? {}) };
+  for (const b of LEG_BONES) {
+    const i = REF_RIG.index[`${b}L`] as number;
+    bones[b] = [(planted.e[i * 3] as number) - (stand.e[i * 3] as number), 0, (p.bones?.[b]?.[2] ?? 0)];
+  }
+  return { ...p, bones };
+}
+
+/**
+ * Normal landing (under 0.6 m): additive squash, down in 0.075 s and back in 0.125 s. The paws stay planted, so the
+ * short legs allow about 6 mm of hips drop; the head and the spine dip with it. P2-058 tunes it against TECH.md.
+ */
+const landSquash: ClipDef = {
+  name: 'land_squash',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive landing squash: a pose (hips down, legs folded, paws planted), never a scale',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.08, plantedDelta({ bones: merge({ lumbar: [0.05, 0, 0], head: [0.22, 0, 0] }, EARS_BACK(0.35)), offset: [0, -0.005, 0], tail: { lift: -0.12 } }), 'linear'),
+    key(0.2, { bones: {} }, 'inOut'),
+  ],
+};
+
+/**
+ * Roll (0.6 to 2.5 m while moving): a shoulder roll about the long axis, 0.32 s, legs tucked and chin down, then back on
+ * the feet. A rat is too long to somersault on the floor (its nose and rump would sweep under it), so it barrels.
+ */
+const ROLL_TUCK: Bones = merge({ hips: [-0.6, 0, 0], spine: [1.9, 0, 0], head: [1.0, 0, 0], upperArm: [0.6, 0, -0.08], forearm: [-1.3, 0, 0], paw: [0.6, 0, 0], thigh: [0.0, 0, 0.1], shin: [-1.65, 0, 0], foot: [1.0, 0, 0] }, EARS_BACK(0.8));
+const ROLL_HALF: Bones = merge({ hips: [-0.28, 0, 0], spine: [0.95, 0, 0], head: [0.5, 0, 0], upperArm: [0.7, 0, -0.02], forearm: [-1.2, 0, 0], paw: [0.4, 0, 0], thigh: [0.22, 0, 0.06], shin: [-1.4, 0, 0], foot: [0.9, 0, 0] }, EARS_BACK(0.6));
+const landRoll: ClipDef = {
+  name: 'land_roll',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.08,
+  pivot: [0, 0.036, -0.012],
+  grounded: true,
+  look: 0,
+  note: 'landing roll, 0.32 s barrel roll along the run',
+  keys: [
+    key(0, { bones: merge({ upperArm: [0, 0, 0.1], thigh: [0, 0, 0.1], hips: [0.03, 0, 0], spine: [0.05, 0, 0], head: [0.1, 0, 0] }, EARS_BACK(0.6)), offset: [0, -0.004, 0], tail: { lift: 0.1 }, plant: { front: true, hind: true } }),
+    // Hop up and tuck into a curled ball (back rounded, chin in, all four legs folded under) before the fast spin, so the
+    // flank never sweeps through the floor; untuck on the way out.
+    key(0.06, { bones: ROLL_HALF, root: [-0.5, 0, 0.12], offset: [0, 0.03, 0], tail: { lift: 0.2 } }, 'linear', 'in'),
+    key(0.13, { bones: ROLL_TUCK, root: [-1.0, 0, 1.3], offset: [0, 0.045, 0], tail: { lift: 0.2 } }, 'linear', 'in'),
+    key(0.19, { bones: ROLL_TUCK, root: [-1.0, 0, 4.95], offset: [0, 0.045, 0], tail: { lift: 0.2 } }, 'linear', 'linear'),
+    key(0.25, { bones: ROLL_HALF, root: [-0.5, 0, 6.15], offset: [0, 0.03, 0], tail: { lift: 0.2 } }, 'linear', 'out'),
+    key(0.32, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], hips: [0.05, 0, 0], spine: [0.1, 0, 0], head: [0.1, 0, 0] }, EARS_BACK(0.4)), root: [0, 0, Math.PI * 2], offset: [0, -0.003, 0], tail: { lift: 0.15 }, plant: { front: true, hind: true } }, 'linear', 'out'),
+  ],
+  lab: { feet: (t) => [0, 0, 0.8 * Math.min(t, 0.3) + 0.3 * Math.max(0, t - 0.3)] },
+};
+
+/** Crouch landing (0.6 to 2.5 m, slow): a deep crouch with the paws planted, held, then up over 0.25 s. */
+const CROUCH: PoseDef = { bones: merge({ upperArm: [0.45, 0, 0.18], thigh: [0.75, 0, 0.14], lumbar: [0.02, 0, 0], head: [0.1, 0, 0] }, EARS_BACK(0.6)), offset: [0, -0.012, 0], tail: { lift: -0.1 }, plant: { front: true, hind: true } };
+const crouchLand: ClipDef = {
+  name: 'crouch_land',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.12,
+  grounded: true,
+  note: 'deep crouch landing, 0.15 s down then up',
+  keys: [
+    key(0, CROUCH),
+    key(0.15, { ...CROUCH, offset: [0, -0.011, 0] }, 'linear'),
+    key(0.27, { ...CROUCH, bones: merge({ upperArm: [0.22, 0, 0.13], thigh: [0.4, 0, 0.11], head: [0.1, 0, 0] }, EARS_BACK(0.3)), offset: [0, -0.006, 0] }, 'inOut'),
+    key(0.4, { bones: merge({ head: [0.08, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.1)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
+/** Hard landing (2.5 to 6 m): belly slams flat with the legs splayed, a dazed shake, then the rat pushes up (0.7 s stun). */
+const SPLAT: Bones = { upperArm: [0, 0, 0.5], thigh: [0, 0, 0.42], spine: [0.1, 0, 0] };
+const hardLand: ClipDef = {
+  name: 'hard_land',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.12,
+  grounded: true,
+  look: 0.3,
+  note: 'hard landing splat and get up, 0.7 s',
+  keys: [
+    key(0, { bones: merge(SPLAT, { upperArm: [0, 0, 0.4], thigh: [0, 0, 0.4], head: [0.05, 0, 0] }, EARS_BACK(0.9)), offset: [0, -0.012, 0], tail: { lift: -0.2 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.004 } }),
+    key(0.1, { bones: merge(SPLAT, { head: [-0.08, 0, 0.15] }, EARS_BACK(1)), offset: [0, -0.015, 0], tail: { lift: -0.3 }, plant: { front: true, hind: true, reachFront: 0.012, reachHind: -0.013 } }, 'linear'),
+    key(0.42, { bones: merge(SPLAT, { head: [-0.08, 0.25, -0.2] }, EARS_BACK(0.9)), offset: [0, -0.015, 0], tail: { lift: -0.3 }, plant: { front: true, hind: true, reachFront: 0.012, reachHind: -0.013 } }, 'inOut'),
+    key(0.56, { bones: merge({ upperArm: [0, 0, 0.38], thigh: [0, 0, 0.38], spine: [0.05, 0, 0], head: [0.02, 0.1, -0.05] }, EARS_BACK(0.5)), offset: [0, -0.01, 0], tail: { lift: -0.15 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.004 } }, 'inOut'),
+    key(0.7, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], head: [0.08, 0, 0] }, EARS_BACK(0.2)), tail: { lift: 0 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
+/** Rat lab staging: the top of the ledge prop (m above the lab floor). */
+export const LAB_LEDGE = 0.3;
+
+// Hanging and pulling up. The feet frame while hanging is LEDGE.hangDrop (0.085 m) under the top, the wall 3.4 cm ahead.
+/** Body upright against the wall, front paws hooked over the edge. */
+const HANG_BONES: Bones = merge({ hips: [0, 0, 0], spine: [-0.1, 0, 0], head: [0.5, 0, 0], upperArm: [-1.5, 0, 0.12], forearm: [0.35, 0, 0], paw: [0.6, 0, 0], thigh: [-0.2, 0, 0.2], shin: [-0.9, 0, 0], foot: [0.6, 0, 0] }, EARS_BACK(0.3));
+/** Wrists on the ledge top (y 8.5 cm over the hang feet, 4 mm for the hand) just past the wall face (3.4 cm ahead). */
+const HANG_GRIP: readonly [number, number] = [0.085 + 0.004, 0.034 + 0.007];
+const HANG: PoseDef = { bones: HANG_BONES, root: [-1.32, 0, 0], offset: [0, -0.012, 0.012], tail: { lift: -0.2 }, whisker: 0.3, plant: { front: true, frontAt: HANG_GRIP } };
+
+const ledgeHang: ClipDef = {
+  name: 'ledge_hang',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.08,
+  fadeOut: 0.1,
+  pivot: [0, 0.045, -0.012],
+  mask: { head: 0 },
+  grounded: false,
+  note: 'hanging from a ledge by the front paws, hind feet scrabbling at the wall (loop)',
+  keys: [
+    key(0, HANG),
+    key(0.6, { ...HANG, bones: merge(HANG_BONES, { thighL: [-0.45, 0, 0.2], shinL: [-1.1, 0, 0], thighR: [0.0, 0, -0.2], shinR: [-0.75, 0, 0] }), offset: [0, -0.014, 0.012] }),
+    key(1.2, HANG),
+  ],
+  lab: { prop: 'ledge', state: 'climb', feet: () => [0, LAB_LEDGE - 0.085, 0], lift: LAB_LEDGE - 0.02 },
+};
+
+/** Pull up: from the hang, chest over the edge, hind feet push, then standing on top (0.34 s, the mantle time). */
+const pullUp: ClipDef = {
+  name: 'pull_up',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.06,
+  pivot: [0, 0.045, -0.012],
+  grounded: [0.3, 0.34],
+  look: 0,
+  note: 'ledge pull up, 0.34 s',
+  keys: [
+    key(0, HANG),
+    // From the hooked grip the arms swing down and back under the shoulders while the driven feet rise and go over
+    // (player.runMantle), hands pressing on the top, then the rat stands.
+    key(0.08, { bones: merge({ spine: [0.1, 0, 0], head: [0.3, 0, 0], upperArm: [0.15, 0, 0.12], forearm: [-1.15, 0, 0], paw: [1.8, 0, 0], thigh: [-0.45, 0, 0.2], shin: [-0.8, 0, 0], foot: [0.8, 0, 0] }, EARS_BACK(0.35)), root: [-1.15, 0, 0], offset: [0, -0.008, 0.016], tail: { lift: -0.2 } }, 'linear'),
+    key(0.17, { bones: merge({ spine: [0.25, 0, 0], head: [0.2, 0, 0], upperArm: [0.45, 0, 0.12], forearm: [-1.0, 0, 0], paw: [1.1, 0, 0], thigh: [-0.5, 0, 0.2], shin: [-0.8, 0, 0], foot: [0.9, 0, 0] }, EARS_BACK(0.4)), root: [-0.62, 0, 0], offset: [0, 0.0, 0.016], tail: { lift: -0.2 } }, 'linear'),
+    key(0.26, { bones: merge({ spine: [0.15, 0, 0], head: [0.15, 0, 0], upperArm: [0.4, 0, 0.1], forearm: [-0.75, 0, 0], paw: [0.35, 0, 0], thigh: [0.2, 0, 0.12], shin: [-1.25, 0, 0], foot: [1.0, 0, 0] }, EARS_BACK(0.3)), root: [-0.18, 0, 0], offset: [0, 0.003, 0.006], tail: { lift: -0.1 } }, 'linear'),
+    key(0.34, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], head: [0.1, 0, 0] }, EARS_BACK(0.15)), tail: { lift: 0 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+  lab: {
+    prop: 'ledge',
+    state: 'climb',
+    lift: LAB_LEDGE - 0.02,
+    // The mantle path (player.runMantle): up first, then over the edge, landing 5.5 cm past it on top.
+    feet: (t) => {
+      const u = Math.min(1, t / 0.34);
+      const sm = (x: number): number => x * x * (3 - 2 * x);
+      const up = sm(Math.min(1, u * 1.6));
+      const over = sm(Math.max(0, (u - 0.35) / 0.65));
+      return [0, LAB_LEDGE - 0.085 + 0.085 * up, 0.089 * over];
+    },
+  },
+};
+
+/** Wall kick: tucked against the wall, then an explosive push off with the hind legs, back arched, front paws reaching. */
+const wallKick: ClipDef = {
+  name: 'wall_kick',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.1,
+  pivot: [0, 0.045, -0.02],
+  grounded: false,
+  look: 0.5,
+  note: 'wall kick push off, 0.32 s',
+  keys: [
+    key(0, { bones: merge({ hips: [0, 0, 0], spine: [0.3, 0, 0], head: [0.25, 0, 0], upperArm: [-0.6, 0, 0.25], forearm: [-0.2, 0, 0], thigh: [0.1, 0, 0.25], shin: [-1.4, 0, 0], foot: [0.9, 0, 0] }, EARS_BACK(0.6)), root: [-0.5, 0, 0], tail: { lift: 0.1 } }),
+    key(0.1, { bones: merge({ spine: [-0.35, 0, 0], head: [-0.2, 0, 0], upperArm: [-1.4, 0, 0.3], forearm: [0.3, 0, 0], thigh: [0.95, 0, 0.2], shin: [-0.55, 0, 0], foot: [0.4, 0, 0] }, EARS_BACK(1)), root: [-0.75, 0, 0], tail: { lift: 0.4 }, whisker: 0.6 }, 'linear'),
+    key(0.32, { bones: merge(AIR, { hips: [-0.12, 0, 0], head: [-0.1, 0, 0] }, EARS_BACK(0.7)), offset: [0, 0.004, 0], tail: { lift: 0.2 }, whisker: 0.4 }, 'inOut'),
+  ],
+  lab: { prop: 'wall', state: 'air', feet: (t) => [0, 0.2 + 0.9 * t - 1.6 * t * t, 0.5 * t], lift: 0.24 },
+};
+
+/**
+ * Cord swing: the rat hugs the cord the way rats hold a rope, front paws gripping it in front of the face and hind feet
+ * on it lower down, body hanging just behind it; pumping is a 1.2 s loop (the hind legs kick out and in, the back bends).
+ */
+const SWING_BONES: Bones = merge({ spine: [0.25, 0, 0], head: [-0.25, 0, 0], upperArm: [-0.55, 0, -0.1], forearm: [-0.65, 0, 0], paw: [0.6, 0, 0], thigh: [0.05, 0, 0.0], shin: [-0.85, 0, 0], foot: [0.5, 0, 0] }, EARS_BACK(0.4));
+const swing: ClipDef = {
+  name: 'swing',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.1,
+  fadeOut: 0.12,
+  pivot: [0, 0.045, -0.012],
+  grounded: false,
+  note: 'hanging on a cord, hugging it, pumping (loop); the head looks up the cord, the look at turns it',
+  keys: [
+    key(0, { bones: SWING_BONES, root: [-1.7, 0, 0], tail: { lift: -0.3 } }),
+    key(0.3, { bones: merge(SWING_BONES, { spine: [0.55, 0, 0], thigh: [-0.35, 0, 0.0], shin: [-1.1, 0, 0] }), root: [-1.6, 0, 0], tail: { lift: -0.1 } }),
+    key(0.6, { bones: SWING_BONES, root: [-1.7, 0, 0], tail: { lift: -0.3 } }),
+    key(0.9, { bones: merge(SWING_BONES, { spine: [-0.1, 0, 0], thigh: [0.75, 0, 0.0], shin: [-0.5, 0, 0] }), root: [-1.82, 0, 0], tail: { lift: -0.5 } }),
+    key(1.2, { bones: SWING_BONES, root: [-1.7, 0, 0], tail: { lift: -0.3 } }),
+  ],
+  // The cord swings in the lab: forward peak at 0.3 s (knees up), back peak at 0.9 s (legs out behind), 30 degrees.
+  lab: { prop: 'cord', state: 'climb', feet: () => [0, 0.2, 0], lift: 0.3, zoom: 1.6, pendulum: { pivot: [0.42, 0.03], amp: 0.52, period: 1.2 } },
+};
+
+/**
+ * Rear up's head mask: the clip only levels the nose (the body is pitched up), the rest of the head is the gait's idle
+ * sniffing and the look at. The head keys are divided by it so the blend lands on the levelled pitch.
+ */
+const REAR_HEAD = 0.5;
+
+/** Rear up: on the hind legs, back upright with the chest leaning forward so the head sees over things; held. */
+const rearUp: ClipDef = {
+  name: 'rear_up',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.08,
+  fadeOut: 0.12,
+  mask: { head: REAR_HEAD },
+  grounded: true,
+  note: 'rear up on the hind legs (held); the head is mostly the gait and the look at, the clip only levels the nose',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0 } }),
+    key(0.17, { bones: merge({ head: [0.55 / REAR_HEAD, 0, 0], hips: [-0.5, 0, 0], lumbar: [-0.1, 0, 0], chest: [0.2, 0, 0], upperArm: [0.0, 0, 0.1], forearm: [-0.8, 0, 0], paw: [0.3, 0, 0], thigh: [0.95, 0, 0.1] }, EARS_BACK(0)), offset: [0, 0.009, -0.012], tail: { lift: -0.1 }, plant: { hind: true, reachHind: 0.005 } }, 'inOut'),
+    key(0.35, { bones: merge({ head: [1.0 / REAR_HEAD, 0, 0], hips: [-0.7, 0, 0], lumbar: [-0.6, 0, 0], chest: [0.45, 0, 0], upperArm: [-0.2, 0, 0.12], forearm: [-1.1, 0, 0], paw: [0.6, 0, 0], thigh: [1.45, 0, 0.12], shin: [-0.85, 0, 0] }, EARS_BACK(-0.1)), offset: [0, 0.01, -0.025], tail: { lift: -0.25 }, plant: { hind: true, reachHind: 0.01 } }, 'inOut'),
+  ],
+  lab: { lift: 0.06 },
+};
+
+/** The squeeze crawl and hide tuck (P2-071 `applyCrawl`) as a driven loop: eight keys of one sneak cycle, low and long. */
+const crawl: ClipDef = {
+  name: 'crawl',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.15,
+  fadeOut: 0.15,
+  grounded: true,
+  note: 'squeeze crawl and hide tuck (driven by the crawl amount and the gait phase)',
+  keys: Array.from({ length: 9 }, (_, i) => {
+    const ph = (i / 8) * Math.PI * 2;
+    const p = poseDefFromGait(applyCrawl(solveGait('sneak', ph, 0), 1));
+    // A short shuffle in step with the sneak gait (its leg phases), the paws planted on the floor through it.
+    const step = (off: number): number => -0.007 * Math.cos(ph + off);
+    // 1.5 mm up from P2-071's pose: the belly rests on the floor instead of sinking into it.
+    p.offset = [0, (p.offset?.[1] ?? 0) + 0.0015, 0];
+    return key(i / 8, { ...p, plant: { front: true, hind: true, reachFront: [step(Math.PI / 2), step((3 * Math.PI) / 2)], reachHind: [step(0) - 0.007, step(Math.PI) - 0.007] } }, 'linear');
+  }),
+};
+
+export const CLIPS = {
+  flip,
+  land_squash: landSquash,
+  land_roll: landRoll,
+  crouch_land: crouchLand,
+  hard_land: hardLand,
+  pull_up: pullUp,
+  ledge_hang: ledgeHang,
+  wall_kick: wallKick,
+  swing,
+  rear_up: rearUp,
+  crawl,
+} satisfies Record<string, ClipDef>;
+
+export type ClipName = keyof typeof CLIPS;
+export const CLIP_NAMES = Object.keys(CLIPS) as ClipName[];
+
+/** Tail rest poses for still poses that are not clips (the sleeping pups' curl, P2-051 verifier note). */
+export const TAIL_POSES = {
+  /** Asleep: the tail curls round the body on the floor and holds there. */
+  sleep: { lift: -0.25, yaw: 0, curlYaw: 0.26, curlPitch: 0, stiffness: 3 },
+  /** Stirred: still curled, a little looser. */
+  stirred: { lift: -0.15, yaw: 0, curlYaw: 0.17, curlPitch: 0, stiffness: 2 },
+} satisfies Record<string, Required<TailPose>>;

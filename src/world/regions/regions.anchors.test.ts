@@ -54,5 +54,5 @@ describe('region anchors match harness/data/regions.json', () => {
         built.dispose();
       }
     }
-  });
+  }, 30_000); // builds every region (about 4 s alone, over 5 s under a parallel test load)
 });

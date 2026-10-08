@@ -1,10 +1,13 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RatAnimator } from './animator';
 import { makeChain, makeSunglasses } from './cosmetics';
 import { neutralPose, solveGait } from './gait';
 import { RAT_VARIANT_IDS, RAT_VARIANTS, resolveRatParams } from './params';
 import { RatModel, SOCKET_NAMES } from './ratModel';
+
+// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 describe('RatModel', () => {
   it('builds every variant as one skinned mesh with valid skin data', () => {

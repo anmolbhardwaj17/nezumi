@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { earGap, probePose } from '../../actors/rat/clips/probe';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 
@@ -9,17 +10,24 @@ import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
  * A lineup mode shows the clan and the Dobu-kai side by side. Driven by `debug.region(cmd, args)`.
  */
 
-export type LabView = 'front' | 'side' | 'three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'tail';
+export type LabView = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
 
 const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number] }> = {
   front: { offset: [0, 0.075, 0.5], look: [0, 0.05, 0] },
   side: { offset: [0.52, 0.07, 0], look: [0, 0.05, 0] },
   three_quarter: { offset: [0.34, 0.14, 0.36], look: [0, 0.045, 0] },
+  /** From behind and to the side: clips with a prop in front of the rat (a ledge) use it for their three quarter view. */
+  rear_three_quarter: { offset: [0.36, 0.12, -0.34], look: [0, 0.045, 0] },
   rear: { offset: [0.0, 0.1, -0.5], look: [0, 0.05, 0] },
   top: { offset: [0.0, 0.62, -0.05], look: [0, 0.03, -0.02] },
   top_wide: { offset: [0.0, 0.85, -0.12], look: [0, 0.03, -0.12] },
   head: { offset: [0.14, 0.085, 0.22], look: [0, 0.058, 0.07] },
   face: { offset: [0.0, 0.075, 0.3], look: [0, 0.052, 0.08] },
+  /** Ear seat close-ups (P2-082): where each ear grows out of the head, from the side, front, rear and above. */
+  ear_side: { offset: [0.17, 0.075, 0.075], look: [0, 0.06, 0.07] },
+  ear_front: { offset: [0.02, 0.085, 0.24], look: [0, 0.062, 0.07] },
+  ear_rear: { offset: [0.02, 0.11, -0.13], look: [0, 0.062, 0.07] },
+  ear_top: { offset: [0.0, 0.24, 0.02], look: [0, 0.058, 0.07] },
   /** Tail close-up from the side and above: the whole tube from the rump to the tip (P2-051). */
   tail: { offset: [0.27, 0.13, -0.1], look: [0, 0.012, -0.175] },
 };
@@ -100,6 +108,22 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   matchbox.receiveShadow = true;
   root.add(matchbox, cap);
 
+  // Clip props (P2-053): a ledge to hang from, a cord to swing on, a wall to kick off. Shown only for the clip that needs one.
+  const propMat = kit.surface({ color: 0x8a7a66, roughness: 0.8 });
+  const ledgeGeo = new THREE.BoxGeometry(0.5, 1, 0.36);
+  const wallGeo = new THREE.BoxGeometry(0.5, 0.6, 0.04);
+  const cordGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 8);
+  geos.push(ledgeGeo, wallGeo, cordGeo);
+  const ledge = new THREE.Mesh(ledgeGeo, propMat);
+  const wall = new THREE.Mesh(wallGeo, propMat);
+  const cord = new THREE.Mesh(cordGeo, kit.surface({ color: 0xb59a72, roughness: 0.9 }));
+  for (const m of [ledge, wall, cord]) {
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.visible = false;
+    root.add(m);
+  }
+
   // Lighting: warm key from the front-left with shadows, cyan and magenta rims from behind, soft fill from the right.
   const key = new THREE.SpotLight(0xffe2bd, 5, 6, 0.75, 0.9, 1.4);
   key.position.set(-0.55, 1.15, 1.05);
@@ -120,7 +144,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const hemi = new THREE.HemisphereLight(0x6a78a8, 0x6e5e50, 0.6);
   root.add(key, key.target, rimCyan, rimMagenta, fill, hemi);
 
-  type Mode = 'hero' | 'lineup';
+  type Mode = 'hero' | 'lineup' | 'clip';
   let mode: Mode = 'hero';
   let view: LabView = 'three_quarter';
   let radius = 0.45;
@@ -130,6 +154,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   let forced: RatState | null = null;
   let held = false;
   let phaseLock: number | null = null;
+  /** Clip stills (P2-053): the clip pinned at time t at full weight, the feet on the clip's lab path, a fixed camera. */
+  let clip: { name: ClipName; t: number; base: THREE.Vector3; anchor: THREE.Vector3 } | null = null;
   const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number }> = [];
 
   const clearRats = (): void => {
@@ -155,8 +181,16 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
   };
 
+  const hideProps = (): void => {
+    ledge.visible = false;
+    wall.visible = false;
+    cord.visible = false;
+  };
+
   const setHero = (o: HeroOpts): unknown => {
     clearRats();
+    hideProps();
+    clip = null;
     mode = 'hero';
     matchbox.visible = true;
     cap.visible = true;
@@ -183,6 +217,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
 
   const setLineup = (o: { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean }): unknown => {
     clearRats();
+    hideProps();
+    clip = null;
     mode = 'lineup';
     matchbox.visible = false;
     cap.visible = false;
@@ -205,11 +241,147 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     return { variants: LINEUP.map((e) => e.variant) };
   };
 
+  const clipFeet = (name: ClipName, t: number, out: THREE.Vector3): THREE.Vector3 => {
+    const f = CLIPS[name].lab?.feet?.(t) ?? [0, 0, 0];
+    return out.set(f[0], f[1], f[2]);
+  };
+
+  /**
+   * `region('clip', {variant, name, t, view, steps, hold, look})`: the clip pinned at time t at full weight over its lab
+   * gait state, the feet on the clip's lab path (a ledge, cord or wall prop where it needs one), the camera fixed on the
+   * middle of the path so a sequence shows the travel. `look` [x, y, z] (world) is a test sound for the head look at.
+   */
+  const setClip = (o: { variant?: string; name?: string; t?: number; view?: string; steps?: number; hold?: boolean; look?: [number, number, number] | null }): unknown => {
+    const name = (CLIP_NAMES as readonly string[]).includes(o.name ?? '') ? (o.name as ClipName) : null;
+    if (!name) return { error: `unknown clip ${o.name}`, clips: CLIP_NAMES };
+    clearRats();
+    hideProps();
+    mode = 'clip';
+    const variant: RatVariantId = o.variant && isRatVariantId(o.variant) ? o.variant : 'haru';
+    const def = CLIPS[name];
+    view = (o.view && o.view in VIEWS ? o.view : 'side') as LabView;
+    // A ledge stands in front of the rat: the three quarter view looks from behind it instead.
+    if (view === 'three_quarter' && def.lab?.prop === 'ledge') view = 'rear_three_quarter';
+    const dur = def.keys[def.keys.length - 1]?.t ?? 0;
+    const t = Math.max(0, Math.min(dur, o.t ?? 0));
+    forced = name === 'crawl' ? 'sneak' : (def.lab?.state ?? 'idle');
+    phaseLock = name === 'crawl' ? t * Math.PI * 2 : null;
+    const base = new THREE.Vector3(0, 0, 0);
+    const anchor = clipFeet(name, dur / 2, new THREE.Vector3());
+    anchor.y = def.lab?.lift ?? 0;
+    clip = { name, t, base, anchor };
+    matchbox.visible = true;
+    cap.visible = true;
+    const r = spawn(variant, 0.3);
+    r.anim.look.reset();
+    if (Array.isArray(o.look)) r.anim.look.target = new THREE.Vector3(o.look[0], o.look[1], o.look[2]);
+    const sc = r.model.params.scale;
+    // Props sit where the clip expects them in its feet frame (ledge top 8.5 cm over the hang feet, wall behind a kick).
+    r.model.tailCollide = null;
+    if (def.lab?.prop === 'ledge') {
+      ledge.visible = true;
+      ledge.scale.set(1, LAB_LEDGE, 1);
+      const face = 0.034 * sc;
+      ledge.position.set(0, LAB_LEDGE / 2, face + 0.18);
+      // The tail stays out of the ledge (in game the world collision does this).
+      r.model.tailCollide = (_from, to, rad) => (to.z > face - rad && to.y < LAB_LEDGE ? { x: to.x, y: to.y, z: face - rad } : null);
+    } else if (def.lab?.prop === 'wall') {
+      wall.visible = true;
+      const face = -0.1 * sc;
+      wall.position.set(0, 0.3, face - 0.02);
+      r.model.tailCollide = (_from, to, rad) => (to.z < face + rad ? { x: to.x, y: to.y, z: face + rad } : null);
+    }
+    stepAll(0, true);
+    held = false;
+    for (let i = 0; i < (o.steps ?? 60); i++) stepAll(1 / 60, false);
+    held = o.hold === true;
+    return { variant, name, t, duration: dur, view, mode: def.mode, grounded: def.grounded, mask: def.mask ?? {} };
+  };
+
+  /** Head yaw toward the look target and the pose checks, for the clip still on screen. */
+  const clipInfo = (): unknown => {
+    const r = rats[0];
+    if (!r || !clip) return { mode };
+    const m = r.model;
+    m.object.updateMatrixWorld(true);
+    const skull = m.bone('skull');
+    const q = skull.getWorldQuaternion(new THREE.Quaternion());
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    const bodyYaw = m.object.rotation.y;
+    const headYaw = Math.atan2(fwd.x, fwd.z);
+    const rel = (a: number): number => Math.atan2(Math.sin(a - bodyYaw), Math.cos(a - bodyYaw));
+    const tgt = r.anim.look.target;
+    const skullPos = skull.getWorldPosition(new THREE.Vector3());
+    const targetYaw = tgt ? Math.atan2(tgt.x - skullPos.x, tgt.z - skullPos.z) : null;
+    const deg = (x: number): number => +((x * 180) / Math.PI).toFixed(1);
+    const probe = probePose(m);
+    return {
+      name: clip.name,
+      t: clip.t,
+      bodyPitch: +m.object.rotation.x.toFixed(3),
+      layers: r.anim.clips.info(),
+      headYawDeg: deg(rel(headYaw)),
+      targetYawDeg: targetYaw === null ? null : deg(rel(targetYaw)),
+      lookStrength: +r.anim.look.strength.toFixed(3),
+      eyeY: +probe.eyeY.toFixed(4),
+      groundMin: +probe.groundMin.toFixed(4),
+      torsoDepth: +probe.torsoDepth.toFixed(4),
+      // P2-082: how far each ear base has pulled off the head since the bind pose (m).
+      earGap: (() => {
+        const g = earGap(m);
+        return +Math.max(g.L, g.R).toFixed(4);
+      })(),
+    };
+  };
+
   const heroPos = new THREE.Vector3();
   const heroQuat = new THREE.Quaternion();
+  const clipTmp = new THREE.Vector3();
+  const pivotTmp = new THREE.Vector3();
 
   function stepAll(dt: number, snap: boolean): void {
     void snap;
+    if (mode === 'clip' && clip) {
+      const r = rats[0];
+      if (!r) return;
+      clipFeet(clip.name, clip.t, clipTmp);
+      r.model.object.position.copy(clip.base).add(clipTmp);
+      r.model.object.rotation.set(0, 0, 0);
+      const pend = CLIPS[clip.name].lab?.pendulum;
+      if (pend) {
+        // The whole rat swings about the cord's top: rotate the feet about the pivot and tilt the body with it.
+        const a = pend.amp * Math.sin((2 * Math.PI * clip.t) / pend.period);
+        const py = clipTmp.y + pend.pivot[0];
+        const pz = clipTmp.z + pend.pivot[1];
+        const dy = clipTmp.y - py;
+        const dz = clipTmp.z - pz;
+        // Positive a swings the rat forward (+z) and up.
+        r.model.object.position.set(clip.base.x + clipTmp.x, clip.base.y + py + dy * Math.cos(a) - dz * Math.sin(-a), clip.base.z + pz + dy * Math.sin(-a) + dz * Math.cos(a));
+        r.model.object.rotation.x = -a;
+        pivotTmp.set(clip.base.x + clipTmp.x, clip.base.y + py, clip.base.z + pz);
+      }
+      if (phaseLock !== null) r.anim.phase = phaseLock;
+      if (clip.name !== 'crawl') r.anim.clips.drive(clip.name, 1, clip.t);
+      r.anim.update(dt, { speed: 0, forced, crawl: clip.name === 'crawl' ? 1 : 0 });
+      r.model.object.updateMatrixWorld(true);
+      heroPos.copy(clip.base).add(clip.anchor);
+      // The clip camera never tilts with the rat (a swing must show against the floor).
+      heroQuat.identity();
+      if (CLIPS[clip.name].lab?.prop === 'cord') {
+        // The cord runs from its top (the pendulum pivot, or straight up) down through the front paws.
+        const a = r.model.bone('pawL').getWorldPosition(new THREE.Vector3());
+        const b = r.model.bone('pawR').getWorldPosition(new THREE.Vector3());
+        a.add(b).multiplyScalar(0.5);
+        const top = pend ? pivotTmp.clone() : new THREE.Vector3(a.x, a.y + 0.6, a.z);
+        const end = a.clone().addScaledVector(top.clone().sub(a).normalize(), -0.03);
+        const dir = top.clone().sub(end);
+        cord.visible = true;
+        cord.scale.set(1, dir.length(), 1);
+        cord.position.copy(end).addScaledVector(dir, 0.5);
+        cord.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      }
+      return;
+    }
     if (mode === 'hero') {
       const r = rats[0];
       if (!r) return;
@@ -288,10 +460,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
     const v = VIEWS[view];
     const scale = rats[0]?.model.params.scale ?? 1;
-    const k = Math.pow(scale, 0.85);
+    // Clip sequences pull back so a flip, a kick or a pull up stays in frame (P2-053).
+    const k = Math.pow(scale, 0.85) * (mode === 'clip' && clip ? (CLIPS[clip.name].lab?.zoom ?? 1.25) : 1);
     // Offsets are in the rat's heading frame; scale with rat size so Gonzo and Kobu fill the same frame.
     // Climbing and gnawing rats stand tall: raise the frame.
-    const tall = forced === 'climb' ? 0.075 : forced === 'gnaw' ? 0.04 : 0;
+    const tall = mode === 'clip' ? 0 : forced === 'climb' ? 0.075 : forced === 'gnaw' ? 0.04 : 0;
     camPos.set(v.offset[0] * k, v.offset[1] * k + tall, v.offset[2] * k).applyQuaternion(heroQuat).add(heroPos);
     camLook.set(v.look[0] * k, v.look[1] * k + tall, v.look[2] * k).applyQuaternion(heroQuat).add(heroPos);
     camera.position.copy(camPos);
@@ -309,6 +482,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setHero(a as HeroOpts);
       case 'lineup':
         return setLineup(a as { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean });
+      case 'clip':
+        return setClip(a as Parameters<typeof setClip>[0]);
+      case 'clipInfo':
+        return clipInfo();
       case 'lights': {
         // Debug: multiply the light levels (the placeLights scale still applies on top for key, fill and rims).
         if (typeof a.hemi === 'number') hemi.intensity = a.hemi;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { REGION_DEFS } from '../../../data/regions';
 import { initRapier } from '../../../physics/rapier';
 import { PhysicsWorld } from '../../../physics/world';
@@ -32,6 +32,9 @@ import {
   vaultShape,
 } from './layout';
 import { DEN_PREFABS } from './props';
+
+// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();

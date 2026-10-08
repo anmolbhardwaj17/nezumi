@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T21:07:23.095Z",
+  "updated": "2026-10-08T21:13:03.157Z",
   "phases": [
     {
       "id": "P0",
@@ -2568,13 +2568,14 @@
       "priority": 1,
       "kind": "mentor",
       "status": "doing",
-      "attempts": 2,
+      "attempts": 3,
       "notes": [
         "From the P2-051 verifier: the sleeping pup in m01_pups_asleep_close.png lost its small curled pink tail (the pose adapter hides it). Give the curled and sleeping poses a tail rest pose on the new bones.",
-        "attempt 1 failed: Verifier: (1) head look-at during rear_up detaches the far ear above the skull and stretches head and neck into a tube (rat_clip_look_front/three_quarter, vrf53_rear_*); HeadLook.apply slerps neck and skull to an absolute yaw/pitch and throws away the clip head pitch; add the look on top of the current rotation and an ear-to-skull check; (2) ledge_hang and pull_up start: front paws not hooked over the ledge; (3) swing shows no swing, cord vertical, body barely pumps; (4) land_roll a rigid log with splayed legs; (5) global vitest testTimeout 20 s too broad, use per-test timeouts on heavy builds."
+        "attempt 1 failed: Verifier: (1) head look-at during rear_up detaches the far ear above the skull and stretches head and neck into a tube (rat_clip_look_front/three_quarter, vrf53_rear_*); HeadLook.apply slerps neck and skull to an absolute yaw/pitch and throws away the clip head pitch; add the look on top of the current rotation and an ear-to-skull check; (2) ledge_hang and pull_up start: front paws not hooked over the ledge; (3) swing shows no swing, cord vertical, body barely pumps; (4) land_roll a rigid log with splayed legs; (5) global vitest testTimeout 20 s too broad, use per-test timeouts on heavy builds.",
+        "attempt 2 failed: Verifier attempt 2: all fixed except land_roll is still a straight rigid log (belly-up frame reads as a dead rat; ROLL_TUCK keys library.ts:137-140 barely bend spine and neck); minor: in swing the body stays vertical while the cord tilts 30 degrees."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-08T20:31:43.543Z"
+      "started": "2026-10-08T21:13:03.118Z"
     },
     {
       "id": "P2-054",
@@ -3353,10 +3354,12 @@
       "priority": 1,
       "kind": "bug",
       "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Verifier: gap fixed and tests pass, but the fur root is a single small ellipsoid (ratShape.ts:1117-1122) that renders as a bead or wart under and behind each ear (rat_ear_haru_ear_side.png, ear_rear, ginko top); head-on the ears now sit close together on the crown and look mousey, the portrait has them wider and lower."
+      ],
       "created": "2026-10-08T20:28:28.561Z",
-      "started": "2026-10-08T20:31:43.583Z"
+      "started": "2026-10-08T21:13:03.156Z"
     },
     {
       "id": "P2-083",

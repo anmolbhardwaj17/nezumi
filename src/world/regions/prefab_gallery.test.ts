@@ -1,9 +1,12 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { QUALITY_PRESETS } from '../../render/quality';
 import { PREFABS } from '../prefabs/library';
 import type { BuiltRegion } from '../region';
 import { prefabGallery } from './prefab_gallery';
+
+// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 interface Info {
   props: number;

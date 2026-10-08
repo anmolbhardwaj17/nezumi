@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { makeWettable } from '../../render/materials';
-import { applyCrawl, solveGait, type RatPose } from './gait';
+import { solveGait, type RatPose } from './gait';
+import { BonePose, gaitToBones, rigInfo, type RigInfo } from './clips/rig';
+import { bindClip, sampleClip } from './clips/pose';
+import { quatFromEuler } from './clips/quat';
+import { CLIPS } from './clips/library';
 import { type RatParams, resolveRatParams, type RatVariantId } from './params';
 import { cloneArrays, ratShapeFor, TORSO_SOCKETS, type RatLandmarks, type ShapeArrays } from './ratShape';
 import { boneKind, boneLength, buildRatSkeleton, EAR, RAT_BODY_LENGTH, RAT_LIFT, TAIL_BONES, tailRadius, type BoneKind, type RatSkeletonDef } from './skeleton';
@@ -30,28 +34,8 @@ type V = [number, number, number];
 const L = RAT_LIFT;
 const TAIL_SEGS = TAIL_BONES;
 const WHISKER_SEGS = 3;
-/**
- * The rest rig has straight legs; the standing pose bends them (LEG_REST), which lifts the paws about 3.3 mm off the
- * floor. The body sits this much lower so the hand and the long hind foot stand on the ground (P2-052; P2-054 foot IK).
- */
-export const STANCE_DROP = 0.0033;
-const smoothstepN = (e0: number, e1: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-
-/**
- * Pose adapter (P2-051): the gait still writes the flat `RatPose` of the 21 bone rig (hips, chest, head, legs); these
- * shares spread the old single joints over the anatomy bones. Chest pitch and yaw bend the front three spine bones (their
- * weighted pivot sits where the old chest pivot was), the head turn is spread over the two neck bones and the skull.
- */
-export const CHEST_SHARES: readonly number[] = [0, 0, 0, 0.15, 0.35, 0.5];
-/** The chest shares for a spine of `n` bones: the same split over its last three bones. */
-export function chestShares(n: number): number[] {
-  const tail = CHEST_SHARES.slice(-3);
-  return [...new Array<number>(Math.max(0, n - tail.length)).fill(0), ...tail.slice(Math.max(0, tail.length - n))];
-}
-export const HEAD_SHARES: readonly number[] = [0.2, 0.35, 0.45];
+// The gait adapter's tables live with the clip rig (P2-053) and are re-exported here for older imports.
+export { STANCE_DROP, CHEST_SHARES, chestShares, HEAD_SHARES } from './clips/rig';
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
@@ -128,17 +112,20 @@ export class RatModel {
   private readonly restLocal: Record<BoneName, THREE.Vector3> = {};
   /** Rest (bind pose) head of every bone in model space. */
   private readonly rest: Record<string, V> = {};
-  private readonly spineBones: THREE.Bone[];
-  private readonly headBones: THREE.Bone[];
   private readonly tailBones: THREE.Bone[];
-  /** Share of the chest turn the arms add themselves (spine bones after the one the shoulders hang off). */
-  private readonly armChestShare: number;
-  /** Chest pitch and yaw share of each spine bone. */
-  private readonly chest: number[];
+  /** The rig as the clip system sees it (P2-053) and the pose the gait adapter writes into. */
+  readonly rigInfo: RigInfo;
+  private readonly gaitBones: BonePose;
+  /** Bones in rig order (same order as `rigInfo.names`). */
+  private readonly ordered: THREE.Bone[];
+  private readonly quat4 = new Float64Array(4);
   private readonly cosmetics = new Map<SocketName, Cosmetic>();
   /** Rest landmarks measured on this rat's field (eyes, brow, mouth, whisker pad). */
   readonly landmarks: RatLandmarks;
-  private readonly ranges: Record<string, [number, number]>;
+  /** Vertex ranges of the named mesh parts (body, pawFL, footHL ...), for shape measurements and the clip probe. */
+  readonly ranges: Record<string, [number, number]>;
+  /** Marked vertices (P2-082 `earBaseL` / `earBaseR`: the rim of each ear where it meets the head). */
+  readonly marks: Record<string, number[]>;
   private readonly whiskerDefs: WhiskerDef[] = [];
   private whiskerWritten = Number.NaN;
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -148,13 +135,18 @@ export class RatModel {
   private fade = 1;
   private tailLift = 0;
   private tailYaw = 0;
+  /** Extra bend per tail bone (P2-053 tail rest poses: a sleeping curl) and the pull multiplier toward the rest shape. */
+  private tailCurlPitch = 0;
+  private tailCurlYaw = 0;
+  private tailStiff = 1;
+  /** 1 when the tail rests on the plane of the feet, 0 when it hangs free (a clip off the floor). */
+  private tailFloor = 1;
   /** Tail rest curve in hips space (m, unscaled), recomputed per step. */
   private readonly tailRest: THREE.Vector3[] = [];
   private readonly tailTargets: THREE.Vector3[] = [];
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpQ2 = new THREE.Quaternion();
   private readonly tmpV = new THREE.Vector3();
-  private readonly tmpE = new THREE.Euler();
   private readonly segQuats: THREE.Quaternion[] = [];
 
   constructor(variant?: RatVariantId | Partial<RatParams>) {
@@ -182,21 +174,17 @@ export class RatModel {
       this.restLocal[name] = this.bone(name).position.clone();
       if (parent) this.bone(parent).add(this.bone(name));
     }
-    this.spineBones = this.skeletonDef.spine.map((n) => this.bone(n));
-    this.headBones = [...this.skeletonDef.neck, 'skull'].map((n) => this.bone(n));
     this.tailBones = this.skeletonDef.tail.map((n) => this.bone(n));
-    this.chest = chestShares(this.spineBones.length);
-    {
-      const sh = this.skeletonDef.bones.find((b) => b.name === 'shoulderL')?.parent ?? '';
-      const at = this.skeletonDef.spine.indexOf(sh);
-      this.armChestShare = at < 0 ? 0 : this.chest.slice(at + 1).reduce((a, b) => a + b, 0);
-    }
+    this.rigInfo = rigInfo(this.skeletonDef, params.build);
+    this.gaitBones = new BonePose(this.rigInfo);
+    this.ordered = this.rigInfo.names.map((n) => this.bone(n));
     this.rig.add(this.bone('hips'));
     this.rig.updateMatrixWorld(true);
 
     const { fur, eyes, landmarks } = this.buildGeometry(params);
     this.landmarks = landmarks;
     this.ranges = fur.ranges;
+    this.marks = fur.marks ?? {};
     const skeleton = new THREE.Skeleton(this.boneOrder.map((n) => this.bone(n)));
     const furMat = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }), { wetRoughness: 0.45, darken: 0.72, envBoost: 1.4 });
     // Fake floor bounce: faces that point down (chin, throat, belly) get a share of their own colour back, because the
@@ -400,8 +388,20 @@ export class RatModel {
     const ts = TAIL_SOCKET_AT * this.params.tailLength;
     const ti = Math.min(TAIL_SEGS - 1, Math.floor(ts / this.skeletonDef.tailSeg));
     at('tail', this.skeletonDef.tail[ti] as string, [tb[0], tb[1], tb[2] - ts]);
-    at('earL', 'earL', [EAR.x + 0.0007, EAR.y + L, EAR.z]);
-    at('earR', 'earR', [-EAR.x - 0.0007, EAR.y + L, EAR.z]);
+    // P2-082: the ears are seated into the head, so the earring hangs from the outer end of the seated ear's base rim.
+    const pos = this.mesh.geometry.getAttribute('position');
+    const rim = (tag: string, side: 1 | -1): V => {
+      let best: V | null = null;
+      for (const i of this.marks[tag] ?? []) {
+        const q: V = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+        if (!best || q[0] * side > best[0] * side) best = q;
+      }
+      return best ?? [side * EAR.x, EAR.y + L, EAR.z];
+    };
+    const rl = rim('earBaseL', 1);
+    const rr = rim('earBaseR', -1);
+    at('earL', 'earL', [rl[0] + 0.0007, rl[1] + 0.0035, rl[2]]);
+    at('earR', 'earR', [rr[0] - 0.0007, rr[1] + 0.0035, rr[2]]);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -414,41 +414,41 @@ export class RatModel {
     return b;
   }
 
-  /** Applies a gait pose (the 21 bone `RatPose` keys) to the anatomy bones through the adapter. */
+  /** Applies a gait pose (the 21 bone `RatPose` keys) to the anatomy bones through the adapter (`gaitToBones`). */
   applyPose(p: RatPose): void {
+    this.writeBones(gaitToBones(p, this.gaitBones));
+  }
+
+  /** The gait adapter alone: the bone pose of a `RatPose` (into `out`, or a scratch pose owned by the model). */
+  poseToBones(p: RatPose, out: BonePose = this.gaitBones): BonePose {
+    return gaitToBones(p, out);
+  }
+
+  /**
+   * Writes a full bone pose (gait, clips and their blend, P2-053) to the bones: every local rotation except the tail (the
+   * verlet sim writes those in `updateTail`), the hips offset and the root rotation, the tail rest shape and the whiskers.
+   * Never a scale (VERIFY.md rubric 15).
+   */
+  writeBones(bp: BonePose): void {
+    const r = this.rigInfo;
+    const q = this.quat4;
+    for (let i = 0; i < this.ordered.length; i++) {
+      if (r.group[i] === 'tail') continue;
+      bp.quat(i, q, 0);
+      (this.ordered[i] as THREE.Bone).quaternion.set(q[0] as number, q[1] as number, q[2] as number, q[3] as number);
+    }
     const hips = this.bone('hips');
     const hr = this.restLocal['hips'] as THREE.Vector3;
-    hips.position.set(hr.x, hr.y + p.bob - STANCE_DROP, hr.z);
-    hips.quaternion.setFromEuler(this.tmpE.set(p.hipsPitch, p.hipsYaw, p.hipsRoll, 'YXZ'));
-    for (let i = 0; i < this.spineBones.length; i++) {
-      const k = this.chest[i] ?? 0;
-      (this.spineBones[i] as THREE.Bone).quaternion.setFromEuler(this.tmpE.set(p.chestPitch * k, p.chestYaw * k, 0, 'YXZ'));
-    }
-    for (let i = 0; i < this.headBones.length; i++) {
-      const k = HEAD_SHARES[i] ?? 0;
-      (this.headBones[i] as THREE.Bone).quaternion.setFromEuler(this.tmpE.set(p.headPitch * k, p.headYaw * k, p.headRoll * k, 'YXZ'));
-    }
-    this.bone('earL').rotation.set(-p.earBack * 0.7, 0, p.earBack * 0.5);
-    this.bone('earR').rotation.set(-p.earBack * 0.7, 0, -p.earBack * 0.5);
-    this.writeWhiskers(Math.min(1, Math.max(0, p.whisker)));
-    // The old front legs hung off the chest and turned with all of it; the shoulders now sit on an earlier spine bone, so
-    // the arms get the chest share of the bones after it on top (same world angle as before).
-    const ca = this.armChestShare;
-    this.bone('upperArmL').rotation.set(p.flUp + p.chestPitch * ca, p.chestYaw * ca, p.splay);
-    this.bone('forearmL').rotation.set(p.flLow, 0, 0);
-    this.bone('upperArmR').rotation.set(p.frUp + p.chestPitch * ca, p.chestYaw * ca, -p.splay);
-    this.bone('forearmR').rotation.set(p.frLow, 0, 0);
-    this.bone('thighL').rotation.set(p.hlUp, 0, p.splay);
-    this.bone('shinL').rotation.set(p.hlLow, 0, 0);
-    this.bone('thighR').rotation.set(p.hrUp, 0, -p.splay);
-    this.bone('shinR').rotation.set(p.hrLow, 0, 0);
-    // P2-052: the long hind foot lies flat on the ground (heel down) whatever the thigh and shin do; on a wall (the body
-    // pitched up steeply) it lies flat against the wall instead. Foot IK (P2-054) replaces this.
-    const onFloor = 1 - smoothstepN(0.6, 1.0, Math.abs(p.hipsPitch));
-    this.bone('footL').rotation.set(-(p.hlUp + p.hlLow + p.hipsPitch * onFloor), 0, 0);
-    this.bone('footR').rotation.set(-(p.hrUp + p.hrLow + p.hipsPitch * onFloor), 0, 0);
-    this.tailLift = p.tailLift;
-    this.tailYaw = p.tailYaw;
+    hips.position.set(hr.x + bp.offset[0], hr.y + bp.offset[1], hr.z + bp.offset[2]);
+    quatFromEuler(bp.root[0], bp.root[1], bp.root[2], q, 0);
+    hips.quaternion.premultiply(this.tmpQ.set(q[0] as number, q[1] as number, q[2] as number, q[3] as number));
+    this.writeWhiskers(Math.min(1, Math.max(0, bp.whisker)));
+    this.tailLift = bp.tail.lift;
+    this.tailYaw = bp.tail.yaw;
+    this.tailCurlPitch = bp.tail.curlPitch;
+    this.tailCurlYaw = bp.tail.curlYaw;
+    this.tailStiff = Math.max(0.2, bp.tail.stiffness);
+    this.tailFloor = bp.tail.floor;
   }
 
   /**
@@ -471,9 +471,9 @@ export class RatModel {
       // Position of this segment on the old 8 segment curve.
       const o = (i + 0.5) * k - 0.5;
       const droop = o < 3 ? -0.3 + Math.max(0, o) * 0.1 : 0.02;
-      pitch += (droop + (o < 3.5 ? this.tailLift * 0.4 : this.tailLift * 0.15)) * k;
+      pitch += (droop + (o < 3.5 ? this.tailLift * 0.4 : this.tailLift * 0.15)) * k + this.tailCurlPitch;
       // Yaw accumulates along the tail, so a swing curls it instead of just shearing it sideways.
-      heading += yawIn * 0.22 * (0.4 + (0.6 * i) / (TAIL_SEGS - 1)) * k;
+      heading += yawIn * 0.22 * (0.4 + (0.6 * i) / (TAIL_SEGS - 1)) * k + this.tailCurlYaw;
       const cp = Math.cos(pitch);
       x += Math.sin(heading) * cp * seg;
       y += Math.sin(pitch) * seg;
@@ -487,7 +487,8 @@ export class RatModel {
     this.rig.updateMatrixWorld(true);
     this.computeTailRest();
     const hips = this.bone('hips');
-    const groundY = this.object.getWorldPosition(this.tmpV).y;
+    // Off the floor (a hang or a swing) the tail may hang below the feet; the world collision still keeps it out of walls.
+    const groundY = this.object.getWorldPosition(this.tmpV).y - (this.tailFloor < 0.5 ? 1 : 0);
     const floor = groundY + 0.004 * this.params.scale;
     for (let i = 0; i <= TAIL_SEGS; i++) {
       const t = this.tailTargets[i] as THREE.Vector3;
@@ -514,7 +515,7 @@ export class RatModel {
       radiusBase: 0.0065 * sc,
       radiusTip: Math.max(0.0012, tailRadius(1)) * sc,
       // Loose and floppy: the tip lags several centimeters on a turn or a sprint, so the tail whips.
-      stiffness: 6.5,
+      stiffness: 6.5 * this.tailStiff,
       damping: 0.955,
       // Twelve points pick up S kinks on the floor that eight did not: a little bending stiffness keeps one smooth curve.
       smooth: 0.6,
@@ -726,8 +727,11 @@ export class RatModel {
       walkMax = Math.max(walkMax, b);
       walkMin = Math.min(walkMin, b);
     }
-    // The full squeeze crawl.
-    pose(applyCrawl(solveGait('walk', 0, 0), 1));
+    // The full squeeze crawl (the `crawl` clip at full weight, P2-053).
+    for (const b of bones) b.quaternion.identity();
+    this.writeBones(sampleClip(bindClip(CLIPS.crawl, this.rigInfo), 0, new BonePose(this.rigInfo)));
+    for (const name of this.skeletonDef.tail) this.bone(name).quaternion.identity();
+    this.object.updateMatrixWorld(true);
     let crawl = 0;
     for (const t of ['body', 'earL', 'earR']) each(posed(t), (_x, y) => (crawl = Math.max(crawl, y)));
 

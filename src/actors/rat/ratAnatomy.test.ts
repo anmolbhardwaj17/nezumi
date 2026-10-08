@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RAT_VARIANT_IDS } from './params';
 import { RatModel } from './ratModel';
+
+// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /**
  * P2-052: the body shape rows of GAME.md "Rat anatomy", measured on the skinned mesh by `RatModel.anatomy().shape`

@@ -469,7 +469,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - Decision: M36 has Ginko tell Tetsu's flood story (pups saved, kitten lost) so the player hears it before M40.
 
 ## 2026-10-09 Ears seated in the head; look at as a delta (P2-082, P2-053 fixes)
-- Decision: ears move in and down onto the skull (Haru's ear centres about 1 cm closer to the midline) with a pinched base, a fur root and base skin weights taken from the fur. Why: the base rim floated 9 to 14 mm off the head field (Anmol: "floating ears"), and a skull only ear came off whenever the neck bent.
+- Decision (revised after review): ears stay wide on the sides of the head like portrait_haru; a small fur mound in the head field under each ear base holds the seat, the base is pinched and takes its skin weights from the fur. No collar mesh (it read as a wart) and no inward move (it made the face mousey). Why: the base rim floated 9 to 14 mm off the head field (Anmol: "floating ears"), and a skull only ear came off whenever the neck bent.
 - Decision: the head look at is a delta on the clip or gait head pose, yaw spread into the front spine. Why: the absolute look threw away rear_up's levelled head and wrung the neck.
 
 ## 2026-10-09 Verifier reuses a fresh builder quick run (Anmol asked why verify is slow)
