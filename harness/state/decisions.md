@@ -467,3 +467,11 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - Decision: the M35 keypad lines never name digits. They say the order is on Mori's page from M26, so the builder owns the code.
 - Decision: the M33 ledger shows a circled line "S. Fish. Thursdays." to foreshadow Shiro; the M40 reveal still lands in the end cutscene. In M38 the envoy (speaker dobu_envoy) springs the trap and the hired cat is the market_cat speaker. Tetsu opens M38 by voice but does not attend (still weak after M25).
 - Decision: M36 has Ginko tell Tetsu's flood story (pups saved, kitten lost) so the player hears it before M40.
+
+## 2026-10-09 Ears seated in the head; look at as a delta (P2-082, P2-053 fixes)
+- Decision: ears move in and down onto the skull (Haru's ear centres about 1 cm closer to the midline) with a pinched base, a fur root and base skin weights taken from the fur. Why: the base rim floated 9 to 14 mm off the head field (Anmol: "floating ears"), and a skull only ear came off whenever the neck bent.
+- Decision: the head look at is a delta on the clip or gait head pose, yaw spread into the front spine. Why: the absolute look threw away rear_up's levelled head and wrung the neck.
+
+## 2026-10-09 Verifier reuses a fresh builder quick run (Anmol asked why verify is slow)
+- Decision: in task mode the verifier first runs freshreport.mjs --mode quick; if the builder last quick run covers exactly the current tree (no file changed and no commit since it started), it does not run --quick again and spends the time on targeted runs and reading shots. freshreport now reads the newest quick or all report from history, since later --mission and --only runs overwrite latest.json. Extra verifier shots only where a criterion or a suspected defect needs them.
+- Why: a verifier pass took 15 to 25 minutes, of which about 5 to 7 minutes was re-running the same quick suite the builder had just run on the same files.
