@@ -943,7 +943,120 @@
       "normal": null,
       "kind": "portrait",
       "ingestedAt": "2026-10-07T17:04:22.240Z"
+    },
+    "tex_brick_railway": {
+      "path": "assets/textures/tex_brick_railway.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_brick_railway_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:24:17.714Z"
+    },
+    "tex_ceiling_tile": {
+      "path": "assets/textures/tex_ceiling_tile.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_ceiling_tile_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:24:23.283Z"
+    },
+    "tex_concrete_oily": {
+      "path": "assets/textures/tex_concrete_oily.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_concrete_oily_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:24:29.511Z"
+    },
+    "tex_pachinko_cabinet": {
+      "path": "assets/textures/tex_pachinko_cabinet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_pachinko_cabinet_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:17.518Z"
+    },
+    "tex_paper_lantern": {
+      "path": "assets/textures/tex_paper_lantern.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_paper_lantern_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:22.067Z"
+    },
+    "tex_plastic_crate": {
+      "path": "assets/textures/tex_plastic_crate.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_plastic_crate_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:31.288Z"
+    },
+    "tex_steel_balls": {
+      "path": "assets/textures/tex_steel_balls.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_steel_balls_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:37.008Z"
+    },
+    "tex_steel_girder": {
+      "path": "assets/textures/tex_steel_girder.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_steel_girder_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:43.334Z"
+    },
+    "tex_vinyl_koban_floor": {
+      "path": "assets/textures/tex_vinyl_koban_floor.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_vinyl_koban_floor_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:54.684Z"
+    },
+    "tex_wall_navy_paint": {
+      "path": "assets/textures/tex_wall_navy_paint.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_navy_paint_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:25:57.933Z"
+    },
+    "tex_wall_panel_konbini": {
+      "path": "assets/textures/tex_wall_panel_konbini.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_panel_konbini_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:26:15.874Z"
+    },
+    "tex_laminate_shelf": {
+      "path": "assets/textures/tex_laminate_shelf.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_laminate_shelf_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:32:24.115Z"
+    },
+    "tex_desk_veneer": {
+      "path": "assets/textures/tex_desk_veneer.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_desk_veneer_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:32:24.661Z"
+    },
+    "tex_concrete_soot": {
+      "path": "assets/textures/tex_concrete_soot.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_concrete_soot_n.webp",
+      "kind": "texture",
+      "ingestedAt": "2026-10-08T13:32:25.214Z"
     }
   },
-  "audio": {}
+  "audio": {},
+  "models": {}
 }

@@ -4165,7 +4165,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.248Z"
+      "created": "2026-10-08T12:23:50.248Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.669Z",
+        "verdict": "ok",
+        "note": "Good cabinet panels. Artcheck SEAM 0.21 comes from the hard panel edges, no visible line in the 2x2 tile or on the bench.",
+        "ingestedAt": "2026-10-08T13:25:17.518Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 0.5 m (night and day): reads as cabinet panels. Recheck on the real cabinet mesh in the pachinko region."
+      }
     },
     {
       "id": "tex_steel_balls",
@@ -4193,7 +4201,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.293Z"
+      "created": "2026-10-08T12:23:50.293Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.708Z",
+        "verdict": "ok",
+        "note": "Good even ball pack, matte enough.",
+        "ingestedAt": "2026-10-08T13:25:37.008Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 0.3 m: ball size reads right next to the rat. Recheck in the pachinko tray when the region exists."
+      }
     },
     {
       "id": "tex_ceiling_tile",
@@ -4221,7 +4237,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.337Z"
+      "created": "2026-10-08T12:23:50.337Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.746Z",
+        "verdict": "ok",
+        "note": "Good, even yellowing, tiles about 30 cm at 1.2 m.",
+        "ingestedAt": "2026-10-08T13:24:23.283Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 1.2 m: no stamped grid. Recheck on ceilings in pachinko, konbini, koban."
+      }
     },
     {
       "id": "tex_concrete_soot",
@@ -4249,7 +4273,19 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.380Z"
+      "created": "2026-10-08T12:23:50.380Z",
+      "redo": {
+        "at": "2026-10-08T13:31:48.619Z",
+        "note": "Wrong file: this card holds the brown wood desk top (it belongs on tex_desk_veneer). The sooty board-marked railway concrete you made is on the tex_concrete_oily card: upload that same image here, no new ChatGPT round needed."
+      },
+      "review": {
+        "at": "2026-10-08T13:32:43.389Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:32:25.214Z",
+        "fit": "pending",
+        "fitNote": "moved from the neighbouring card after an upload mix-up; recheck in the Chapter 2 region"
+      }
     },
     {
       "id": "tex_steel_girder",
@@ -4277,7 +4313,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.423Z"
+      "created": "2026-10-08T12:23:50.423Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.786Z",
+        "verdict": "ok",
+        "note": "Good, rivet rows are intended.",
+        "ingestedAt": "2026-10-08T13:25:43.334Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 0.8 m: rivets read at rat height. Recheck on gadoshita girders."
+      }
     },
     {
       "id": "tex_brick_railway",
@@ -4305,13 +4349,21 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.465Z"
+      "created": "2026-10-08T12:23:50.465Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.826Z",
+        "verdict": "ok",
+        "note": "Good, varied bricks, no repeating standout.",
+        "ingestedAt": "2026-10-08T13:24:17.714Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 1.2 m: no visible repeat. Recheck on gadoshita arches."
+      }
     },
     {
       "id": "tex_concrete_oily",
       "kind": "texture",
       "intent": "oily stained stall floor concrete (suggested tile 1.2 m)",
-      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, rough grey concrete floor of an outdoor street stall, evenly spread small grease spots, dropped ash dust, fine aggregate, dark damp patches of similar size scattered across, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, rough grey concrete floor of an outdoor street food stall seen straight down, fine aggregate and small pits, many small dark grease spots and drips of similar size scattered irregularly, light grey ash dust and a few tiny food crumbs, no board lines, no seams, no vertical streaks, no drips running in one direction, never in a row or column, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -4333,7 +4385,19 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.505Z"
+      "created": "2026-10-08T12:23:50.505Z",
+      "redo": {
+        "at": "2026-10-08T13:32:55.159Z",
+        "note": "The image here is the sooty railway concrete (now also on tex_concrete_soot, where it belongs). It stays as a stand-in. Please make a new one with the prompt on this card: a flat stall floor seen straight down, grease spots and ash, no board lines, no vertical streaks."
+      },
+      "promptAt": "2026-10-08T13:31:48.662Z",
+      "review": {
+        "at": "2026-10-08T13:32:55.159Z",
+        "verdict": "redo",
+        "note": "The image here is the sooty railway concrete (now also on tex_concrete_soot, where it belongs). It stays as a stand-in. Please make a new one with the prompt on this card: a flat stall floor seen straight down, grease spots and ash, no board lines, no vertical streaks.",
+        "ingestedAt": "2026-10-08T13:24:29.511Z",
+        "removed": false
+      }
     },
     {
       "id": "tex_plastic_crate",
@@ -4361,7 +4425,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.592Z"
+      "created": "2026-10-08T12:23:50.592Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.867Z",
+        "verdict": "ok",
+        "note": "Good molded slot grid, no logos.",
+        "ingestedAt": "2026-10-08T13:25:31.288Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 0.4 m. Recheck on the real crate prop, where the slot grid should match the crate faces."
+      }
     },
     {
       "id": "tex_laminate_shelf",
@@ -4388,7 +4460,19 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.648Z"
+      "created": "2026-10-08T12:23:50.648Z",
+      "redo": {
+        "at": "2026-10-08T13:31:48.536Z",
+        "note": "Wrong file: this card got the same purple pachinko cabinet image as tex_pachinko_cabinet. The cream laminate you made is on the tex_desk_veneer card: upload that same image here, no new ChatGPT round needed."
+      },
+      "review": {
+        "at": "2026-10-08T13:32:43.313Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:32:24.115Z",
+        "fit": "pending",
+        "fitNote": "moved from the neighbouring card after an upload mix-up; recheck in the Chapter 2 region"
+      }
     },
     {
       "id": "tex_wall_panel_konbini",
@@ -4415,7 +4499,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.689Z"
+      "created": "2026-10-08T12:23:50.689Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.906Z",
+        "verdict": "ok",
+        "note": "Good. Very bright on purpose (clinical konbini), washes out a bit under warm sconces.",
+        "ingestedAt": "2026-10-08T13:26:15.874Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 1.0 m. Recheck under konbini fluorescent lighting that it does not bloom out."
+      }
     },
     {
       "id": "tex_vinyl_koban_floor",
@@ -4442,7 +4534,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.729Z"
+      "created": "2026-10-08T12:23:50.729Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.957Z",
+        "verdict": "ok",
+        "note": "Good, mottled tiles vary in tone.",
+        "ingestedAt": "2026-10-08T13:25:54.684Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 0.9 m: tiles about 22 cm, no stamped grid. Recheck on the koban floor."
+      }
     },
     {
       "id": "tex_desk_veneer",
@@ -4469,7 +4569,19 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.773Z"
+      "created": "2026-10-08T12:23:50.773Z",
+      "redo": {
+        "at": "2026-10-08T13:31:48.577Z",
+        "note": "Wrong file: this card holds the pale cream shelf laminate (it belongs on tex_laminate_shelf). The dark brown scratched wood desk you made is on the tex_concrete_soot card: upload that same image here, no new ChatGPT round needed."
+      },
+      "review": {
+        "at": "2026-10-08T13:32:43.350Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-08T13:32:24.661Z",
+        "fit": "pending",
+        "fitNote": "moved from the neighbouring card after an upload mix-up; recheck in the Chapter 2 region"
+      }
     },
     {
       "id": "tex_wall_navy_paint",
@@ -4496,7 +4608,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.818Z"
+      "created": "2026-10-08T12:23:50.818Z",
+      "review": {
+        "at": "2026-10-08T13:31:58.996Z",
+        "verdict": "ok",
+        "note": "Good flat navy with even chips.",
+        "ingestedAt": "2026-10-08T13:25:57.933Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 1.0 m (night and day). Recheck on koban walls."
+      }
     },
     {
       "id": "tex_paper_lantern",
@@ -4524,7 +4644,15 @@
       ],
       "priority": 3,
       "batch": "B15 textures: Chapter 2",
-      "created": "2026-10-08T12:23:50.859Z"
+      "created": "2026-10-08T12:23:50.859Z",
+      "review": {
+        "at": "2026-10-08T13:31:59.033Z",
+        "verdict": "ok",
+        "note": "Good. Strong horizontal rib bands are the lantern ribs, fine at 0.3 m on a round lantern.",
+        "ingestedAt": "2026-10-08T13:25:22.067Z",
+        "fit": "pending",
+        "fitNote": "Art bench checked at 0.3 m on flat wall and floor. Recheck on the lantern mesh that the ribs run around the lantern, not top to bottom."
+      }
     },
     {
       "id": "decal_steel_balls_scatter",
