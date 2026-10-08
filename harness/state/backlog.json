@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T22:21:49.752Z",
+  "updated": "2026-10-08T22:49:25.534Z",
   "phases": [
     {
       "id": "P0",
@@ -2433,10 +2433,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:37:12.971Z"
+      "created": "2026-10-08T12:37:12.971Z",
+      "started": "2026-10-08T22:32:27.050Z"
     },
     {
       "id": "P2-049",
@@ -3362,14 +3363,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 3,
       "notes": [
         "attempt 1 failed: Verifier: gap fixed and tests pass, but the fur root is a single small ellipsoid (ratShape.ts:1117-1122) that renders as a bead or wart under and behind each ear (rat_ear_haru_ear_side.png, ear_rear, ginko top); head-on the ears now sit close together on the crown and look mousey, the portrait has them wider and lower.",
         "attempt 2 failed: Verifier attempt 2: ears now wide and attached, matching the portrait, bead gone; but EAR_MOUND (ratShape.ts:592, 657-664) is a flat ellipsoid (about 6.7 x 2.6 x 5.9 mm) that sticks out as a shelf with a dark undercut slot under each ear (Haru, Kobu worst)."
       ],
       "created": "2026-10-08T20:28:28.561Z",
-      "started": "2026-10-08T21:53:25.859Z"
+      "started": "2026-10-08T21:53:25.859Z",
+      "done": "2026-10-08T22:49:25.408Z",
+      "summary": "Ears rolled 23 degrees outward so the base lands on the skull (splayed like portrait_haru), round mound inside the head outline, never-overhangs test (under 0.6 mm, 11 degrees). Verifier on snapshot 0e388b1: every ear base zoomed from side, front, rear, top and turned on four rats, no gap, no shelf, no bead; quick, rat scenarios, M01 OK.",
+      "commit": "0e388b1"
     },
     {
       "id": "P2-083",
@@ -3408,11 +3412,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T21:53:25.503Z",
-      "started": "2026-10-08T21:59:15.857Z"
+      "started": "2026-10-08T21:59:15.857Z",
+      "done": "2026-10-08T22:49:25.468Z",
+      "summary": "Swing head turned 20 degrees and pitched, forward and back keys reworked; prop clearance probe and rat_clip_seq check (head 5 mm, body 1 mm), fails the old pose; min head 16.3 mm, body 2.2 mm; pull_up chest through the ledge fixed. Verifier: all 12 swing frames zoomed, cord clear; tests and quick OK.",
+      "commit": "0e388b1"
     },
     {
       "id": "P2-085",
@@ -3429,10 +3436,31 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-08T22:21:49.752Z",
+      "started": "2026-10-08T22:32:27.010Z"
+    },
+    {
+      "id": "P7-009",
+      "phase": "P7",
+      "title": "Rat close-up polish: ear base crease, ear back facets, paws closing on cords",
+      "desc": "From the P2-082 and P2-084 verifier: at 3x zoom a thin dark crease runs along the bottom rim of each ear and a soft shadow spreads onto the neck on Gonzo (blend more fur colour into the base); faint facet lines on the ear backs from the rear (smooth normals); in the swing the front paws stay open palms up beside the cord instead of curling around it; the near ear hangs below the tipped-back head at the forward peak; the clearance check uses the lab cord, add one for an in-region cord once swings exist in a region (P2-063).",
+      "accept": [
+        "Close-up ear shots show no crease or neck shadow (Read)",
+        "ear backs smooth from the rear",
+        "swing frames show fingers curled around the cord",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T22:21:49.752Z"
+      "created": "2026-10-08T22:49:25.534Z"
     }
   ]
 }
