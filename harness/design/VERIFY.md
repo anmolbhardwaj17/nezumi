@@ -89,6 +89,10 @@ For each screenshot the verifier reads, check:
 6. No obvious z-fighting, floating props, giant or tiny scale errors (a door is a door from a rat's view).
 7. Japanese text on signs is real Japanese from the word lists (not tofu boxes, not garbage).
 8. Matches STYLE_BIBLE palette and mood.
+9. Openings (Anmol, 2026-10-08): no clean rectangular hole cut into a wall anywhere. A gnawed wall hole is arch shaped with a rounded top, chewed irregular edges, crumbled plaster, exposed brick and debris at the threshold. Gaps under furniture keep their real shape but show real detail (leveling feet, vent grille, coils, dust, cables). Any opening interior has depth: textured surfaces, gnaw marks, ambient occlusion, a little light leaking in. A flat dark rectangle is a FAIL.
+10. Rat tail: one smooth tapered tube, thick at the base and very thin at the tip, about body length, pinkish with a subtle ring texture. Visible bead segments, a uniform thickness or a blunt tip is a FAIL, on every rat variant.
+11. Night lighting: bloom only on small emissives (bulbs, signs, pilot lights, screens). A large blown-out glow that washes out part of a night frame is a FAIL. Night reads as a dark scene with warm light pools (STYLE_BIBLE).
+12. No debug overlay in game screenshots: the debug input box (bottom right, "input move look") must not appear unless the scenario asks for it (debug or input scenarios). Its presence in a mission, region or beat shot is a FAIL.
 
 Verifier output: `PASS` or `FAIL` with a numbered list of concrete problems and the screenshot paths that show them.
 
