@@ -8,7 +8,7 @@ import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
-import { HIDE, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
+import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
@@ -558,7 +558,8 @@ export class PlayerSystem {
   private interactables(): Interactable[] {
     const w = this.ctx;
     if (!w) return [];
-    return [...w.interactables, ...(w.props?.interactables() ?? []), ...(w.hideSpots ?? []).map(hideInteractable)];
+    const hide = w.hideAvailable ? w.hideAvailable() : true;
+    return [...w.interactables, ...(w.props?.interactables() ?? []), ...(hide ? (w.hideSpots ?? []).map(hideInteractable) : [])];
   }
 
   private setFocus(f: Interactable | null): void {
@@ -727,7 +728,8 @@ export class PlayerSystem {
   /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
   updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, dt: number): CameraFrameState {
     // Inside a squeeze gap the rig drops its pivot to the flattened body and levels the arm.
-    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck });
+    const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
+    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, ...(avoid ? { avoid } : {}) });
     this.rig.applyTo(camera);
     this.model.setFade(ratFade(st.length));
     return st;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lookDelta, type CameraSettings } from '../../core/settings';
+import { HIDE } from '../../systems/hide';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -70,6 +71,8 @@ export interface CameraFrameInput {
   squeeze?: number;
   /** 0 to 1: the rat is tucked into a hide spot. The arm closes in on the spot (a short framing, not a cutscene shot). */
   hide?: number;
+  /** Horizontal position of the nearest human while hiding: the arm swings to the side away from him so the camera never sits against his leg. */
+  avoid?: { x: number; z: number };
 }
 
 export interface CameraFrameState {
@@ -192,6 +195,17 @@ export class CameraRig {
     const step = Math.min(0.1, Math.max(0, dt));
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
     const sq = Math.min(1, Math.max(0, input.squeeze ?? 0));
+    if (input.avoid && (input.hide ?? 0) > 0.3) {
+      // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
+      const ax = input.feet.x - input.avoid.x;
+      const az = input.feet.z - input.avoid.z;
+      if (Math.hypot(ax, az) > 0.02) {
+        const away = Math.atan2(-ax, -az);
+        const diff = wrapAngle(this.yaw - away);
+        const lim = HIDE.cameraAvoidAngle;
+        if (Math.abs(diff) > lim) this.yaw = wrapAngle(away + Math.sign(diff) * lim);
+      }
+    }
     this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.squeezePitch * sq, step, CAMERA.tau.orbit);
 
     const off = this.shot?.pivotOffset;

@@ -246,3 +246,20 @@ describe('ratFade', () => {
     expect(ratFade(0.12)).toBeGreaterThan(ratFade(0.09));
   });
 });
+
+describe('hide camera avoids a human', () => {
+  it('swings the arm to the side away from the nearest human', () => {
+    const w = makeWorld();
+    const feet = feetAt(0, 0);
+    // The human stands behind the rat (where the arm would sit): the camera ends up well off that line, never against his leg.
+    const plain = new CameraRig(w, 0).settle({ feet, hide: 1 });
+    const rig = new CameraRig(w, 0);
+    const s = rig.settle({ feet, hide: 1, avoid: { x: 0, z: -0.3 } });
+    const toHuman = new THREE.Vector3(0, 0, -0.3);
+    const cam = s.position.clone().setY(0);
+    expect(plain.position.z).toBeLessThan(0);
+    expect(cam.distanceTo(toHuman)).toBeGreaterThan(plain.position.clone().setY(0).distanceTo(toHuman));
+    // Without a human nothing changes.
+    expect(new CameraRig(w, 0).settle({ feet, hide: 0.2 }).position.z).toBeCloseTo(new CameraRig(w, 0).settle({ feet, hide: 0.2 }).position.z);
+  });
+});

@@ -1,4 +1,4 @@
-import type { EventBus, GameEvents } from '../../core/events';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Climbable } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
@@ -17,6 +17,10 @@ export interface VerbContext {
   props: PropWorld | null;
   /** The region's hide spots (the Hide prompt and the hide verb). */
   hideSpots?: readonly HideSpot[];
+  /** False while the Hide prompt would only be noise (story dialogue up, or nobody awake and hostile in the region, like the den). Default true. */
+  hideAvailable?: () => boolean;
+  /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
+  humans?: () => readonly Vec3Tuple[];
 }
 
 /** Numbers that dish buffs, upgrades and big rats change. Defaults are the normal rat. */

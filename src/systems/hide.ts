@@ -30,7 +30,25 @@ export const HIDE = {
   swell: 0.1,
   /** Short camera framing on the spot: arm length (m). */
   cameraDistance: 0.5,
+  /** The hide camera keeps its arm clear of a human within this range (m) of the rat. */
+  cameraAvoidRange: 2.5,
+  /** The camera sits within this angle (rad) of the direction away from that human. */
+  cameraAvoidAngle: 1.0,
 } as const;
+
+/** Horizontal position of the nearest human within `range` of (x, z), or null. */
+export function nearestHuman(humans: readonly Vec3Tuple[], x: number, z: number, range: number): { x: number; z: number } | null {
+  let best: { x: number; z: number } | null = null;
+  let bestD = range;
+  for (const h of humans) {
+    const d = Math.hypot(h[0] - x, h[2] - z);
+    if (d < bestD) {
+      bestD = d;
+      best = { x: h[0], z: h[2] };
+    }
+  }
+  return best;
+}
 
 /** The hide spot whose circle contains `feet` (horizontal distance, height within 0.15 m), nearest centre first. */
 export function hideSpotAt(spots: readonly HideSpot[], feet: Vec3Tuple): HideSpot | null {

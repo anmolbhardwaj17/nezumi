@@ -20,7 +20,7 @@ describe('hideSpotAt', () => {
   });
 });
 
-import { HIDE, hideFocusId, hideIdle, hideInteractable, isHiddenMode, leavesHide, type HideIntent } from './hide';
+import { HIDE, nearestHuman, hideFocusId, hideIdle, hideInteractable, isHiddenMode, leavesHide, type HideIntent } from './hide';
 import { pickFocus, type Interactable } from './interact';
 
 const idle: HideIntent = { move: 0, jump: false, interact: false, squeak: false, gnaw: false };
@@ -74,5 +74,14 @@ describe('the Hide prompt', () => {
     expect(pickFocus([hide, lever], [0.1, 0, 0], [0, 1], false)?.id).toBe('lever');
     // far from the lever, the spot is what is in reach
     expect(pickFocus([hide, lever], [-0.2, 0, 0], [0, 1], false)?.id).toBe(hide.id);
+  });
+});
+
+describe('nearestHuman', () => {
+  it('picks the closest human in range, none beyond it', () => {
+    const hs: [number, number, number][] = [[1, 0, 0], [0.4, 0, 0.3], [5, 0, 5]];
+    expect(nearestHuman(hs, 0, 0, HIDE.cameraAvoidRange)).toEqual({ x: 0.4, z: 0.3 });
+    expect(nearestHuman([[5, 0, 5]], 0, 0, HIDE.cameraAvoidRange)).toBeNull();
+    expect(nearestHuman([], 0, 0, 1)).toBeNull();
   });
 });
