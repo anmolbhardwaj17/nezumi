@@ -27,6 +27,9 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 
 ## Player verbs
 
+**Input rule (Anmol, 2026-10-08):** every action, new or old, works on keyboard, mouse and gamepad, and stays playable with touch later: one action per button, no combos that need several fingers or buttons at once, no long precise holds as the only way. A task that adds an action adds its binding for each device, its prompt glyphs, and keeps a single context button possible for touch.
+
+
 | Verb | Detail |
 |---|---|
 | Move / sprint | Trot 1.1 m/s, sprint is a bounding gallop at 2.6 m/s with a speed effect. Sprint drains stamina and is loud. |

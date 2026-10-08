@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T15:19:24.636Z",
+  "updated": "2026-10-08T15:20:56.038Z",
   "phases": [
     {
       "id": "P0",
@@ -3093,6 +3093,49 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-08T15:19:24.636Z"
+    },
+    {
+      "id": "P2-075",
+      "phase": "P2",
+      "title": "Device-aware button prompts with code-drawn glyphs, and controller rumble",
+      "desc": "Anmol, 2026-10-08 (decisions.md 'Input polish'). Detect the active device from the last input used: keyboard and mouse, Xbox-style controller, PlayStation controller (DualShock, DualSense), other gamepad, from the Gamepad API id string and vendor ids (Microsoft 045e, Sony 054c, and common others). Switch every prompt instantly in the HUD, tutorials and tips, menus, rebinding screens and dialogue hints. Draw the glyphs in code (canvas or SVG): Xbox A B X Y with their colours, LB RB LT RT, sticks and d-pad; PlayStation cross, circle, square, triangle, L1 R1 L2 R2, sticks; generic gamepad numbered buttons; keyboard key caps with the bound key text and mouse buttons. No image files. Rumble (gamepad vibrationActuator / hapticActuators where available) for stomps, landings (scaled by fall), detection and hits, with a settings toggle and intensity. Every existing action gets a binding on each device if any is missing.",
+      "accept": [
+        "A scenario stubs navigator.getGamepads with an Xbox id and a DualSense id and shoots the same prompt (for example the Hide prompt and a tutorial hint) for keyboard, Xbox and PlayStation (Read all three: correct glyphs, readable at 1080p and 720p)",
+        "The prompt switches within one frame when the last input changes device (scripted test)",
+        "Unit tests: device detection from a list of real Gamepad id strings, glyph for every action on every device",
+        "Rumble fires on stomp, landing, detection and hit with the toggle on and not with it off (stubbed actuator, test)",
+        "ui_menus row counts updated for the new settings rows",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T15:20:56.038Z"
+    },
+    {
+      "id": "P7-007",
+      "phase": "P7",
+      "title": "Touch controls for tablets",
+      "desc": "Anmol, 2026-10-08. Touch as another input device without changing gameplay code: a virtual move stick (floating, left half), camera drag (right half), context buttons that show only the actions available right now (jump always; interact, hide, climb, squeak, gnaw and gadget only when possible), a pause button, automatic touch detection (switch prompts and show the overlay on first touch, hide it on keyboard or gamepad input), UI scaling for tablet screens (safe areas, larger hit targets at least 44 px), and a performance pass for iPad-class hardware (preset choice, resolution scale, draw call and texture budgets measured with a mobile profile).",
+      "accept": [
+        "A scenario with touch emulation (Playwright hasTouch, a tablet viewport) completes the M01 opening with touch input only, and shoots the overlay (Read it)",
+        "Context buttons show only available actions (scripted checks at 3 spots)",
+        "UI fits a 1024x768 and a 2732x2048 viewport without overlap (Read both)",
+        "The mobile preset holds 30 fps or more on the reference tablet profile (perf scenario with CPU throttling, numbers in the report)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-08T15:20:56.038Z"
     }
   ]
 }
