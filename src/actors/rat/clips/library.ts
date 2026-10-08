@@ -183,6 +183,8 @@ const hardLand: ClipDef = {
 
 /** Rat lab staging: the top of the ledge prop (m above the lab floor). */
 export const LAB_LEDGE = 0.3;
+/** Rat lab staging: the ledge's front face, m ahead of the clip's feet frame at rat scale 1 (scaled with the rat). */
+export const LAB_LEDGE_FACE = 0.034;
 
 // Hanging and pulling up. The feet frame while hanging is LEDGE.hangDrop (0.085 m) under the top, the wall 3.4 cm ahead.
 /** Body upright against the wall, front paws hooked over the edge. */
@@ -223,8 +225,9 @@ const pullUp: ClipDef = {
   keys: [
     key(0, HANG),
     // From the hooked grip the arms swing down and back under the shoulders while the driven feet rise and go over
-    // (player.runMantle), hands pressing on the top, then the rat stands.
-    key(0.08, { bones: merge({ spine: [0.1, 0, 0], head: [0.3, 0, 0], upperArm: [0.15, 0, 0.12], forearm: [-1.15, 0, 0], paw: [1.8, 0, 0], thigh: [-0.45, 0, 0.2], shin: [-0.8, 0, 0], foot: [0.8, 0, 0] }, EARS_BACK(0.35)), root: [-1.15, 0, 0], offset: [0, -0.008, 0.016], tail: { lift: -0.2 } }, 'linear'),
+    // (player.runMantle), hands pressing on the top, then the rat stands. P2-084: the body stays back (offset z 0) while
+    // it is still below the top, or the chest cuts through the ledge's front edge (prop clearance in rat_clip_seq.js).
+    key(0.08, { bones: merge({ spine: [0.1, 0, 0], head: [0.3, 0, 0], upperArm: [0.15, 0, 0.12], forearm: [-1.15, 0, 0], paw: [1.8, 0, 0], thigh: [-0.45, 0, 0.2], shin: [-0.8, 0, 0], foot: [0.8, 0, 0] }, EARS_BACK(0.35)), root: [-1.15, 0, 0], offset: [0, -0.008, 0], tail: { lift: -0.2 } }, 'linear'),
     key(0.17, { bones: merge({ spine: [0.25, 0, 0], head: [0.2, 0, 0], upperArm: [0.45, 0, 0.12], forearm: [-1.0, 0, 0], paw: [1.1, 0, 0], thigh: [-0.5, 0, 0.2], shin: [-0.8, 0, 0], foot: [0.9, 0, 0] }, EARS_BACK(0.4)), root: [-0.62, 0, 0], offset: [0, 0.0, 0.016], tail: { lift: -0.2 } }, 'linear'),
     key(0.26, { bones: merge({ spine: [0.15, 0, 0], head: [0.15, 0, 0], upperArm: [0.4, 0, 0.1], forearm: [-0.75, 0, 0], paw: [0.35, 0, 0], thigh: [0.2, 0, 0.12], shin: [-1.25, 0, 0], foot: [1.0, 0, 0] }, EARS_BACK(0.3)), root: [-0.18, 0, 0], offset: [0, 0.003, 0.006], tail: { lift: -0.1 } }, 'linear'),
     key(0.34, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], head: [0.1, 0, 0] }, EARS_BACK(0.15)), tail: { lift: 0 }, plant: { front: true, hind: true } }, 'inOut'),
@@ -266,8 +269,11 @@ const wallKick: ClipDef = {
 /**
  * Cord swing: the rat hugs the cord the way rats hold a rope, front paws gripping it in front of the face and hind feet
  * on it lower down, body hanging just behind it; pumping is a 1.2 s loop (the hind legs kick out and in, the back bends).
+ * P2-084: the head is turned 20 degrees to one side of the cord and tipped back a little more at the forward peak (the
+ * back curls less there), and the forearms straighten at the back peak so the chest stays off the cord: the snout keeps
+ * 5 mm or more off the cord in every frame (`propClearance`, clipProbe.test.ts and rat_clip_seq.js).
  */
-const SWING_BONES: Bones = merge({ spine: [0.25, 0, 0], head: [-0.25, 0, 0], upperArm: [-0.55, 0, -0.1], forearm: [-0.65, 0, 0], paw: [0.6, 0, 0], thigh: [0.05, 0, 0.0], shin: [-0.85, 0, 0], foot: [0.5, 0, 0] }, EARS_BACK(0.4));
+const SWING_BONES: Bones = merge({ spine: [0.25, 0, 0], head: [-0.3, 0.35, 0], upperArm: [-0.55, 0, -0.1], forearm: [-0.45, 0, 0], paw: [0.6, 0, 0], thigh: [0.05, 0, 0.0], shin: [-0.85, 0, 0], foot: [0.5, 0, 0] }, EARS_BACK(0.4));
 const swing: ClipDef = {
   name: 'swing',
   mode: 'override',
@@ -279,9 +285,9 @@ const swing: ClipDef = {
   note: 'hanging on a cord, hugging it, pumping (loop); the head looks up the cord, the look at turns it',
   keys: [
     key(0, { bones: SWING_BONES, root: [-1.7, 0, 0], tail: { lift: -0.3 } }),
-    key(0.3, { bones: merge(SWING_BONES, { spine: [0.55, 0, 0], thigh: [-0.35, 0, 0.0], shin: [-1.1, 0, 0] }), root: [-1.6, 0, 0], tail: { lift: -0.1 } }),
+    key(0.3, { bones: merge(SWING_BONES, { spine: [0.35, 0, 0], head: [-0.4, 0.35, 0], thigh: [-0.35, 0, 0.0], shin: [-1.1, 0, 0] }), root: [-1.6, 0, 0], tail: { lift: -0.1 } }),
     key(0.6, { bones: SWING_BONES, root: [-1.7, 0, 0], tail: { lift: -0.3 } }),
-    key(0.9, { bones: merge(SWING_BONES, { spine: [-0.1, 0, 0], thigh: [0.75, 0, 0.0], shin: [-0.5, 0, 0] }), root: [-1.82, 0, 0], tail: { lift: -0.5 } }),
+    key(0.9, { bones: merge(SWING_BONES, { spine: [0.15, 0, 0], forearm: [0, 0, 0], thigh: [0.75, 0, 0.0], shin: [-0.5, 0, 0] }), root: [-1.82, 0, 0], tail: { lift: -0.5 } }),
     key(1.2, { bones: SWING_BONES, root: [-1.7, 0, 0], tail: { lift: -0.3 } }),
   ],
   // The cord swings in the lab: forward peak at 0.3 s (knees up), back peak at 0.9 s (legs out behind), 30 degrees.

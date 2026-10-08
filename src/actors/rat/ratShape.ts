@@ -589,14 +589,39 @@ export function torsoPart(t: (typeof TORSO)[number], p: Pick<RatParams, 'build' 
  * ear's rim, radii rx / ry / rz plus `rk` times the ear radius, blended into the head with `k`. The ears grow out of it,
  * wide on the sides of the head (portrait_haru), and it stays hidden under the ear base.
  */
-export const EAR_MOUND = { inset: 0.0032, drop: 0, rx: 0.0032, ry: 0.0026, rz: 0.0024, rk: 0.3, k: 0.006 } as const;
+export const EAR_MOUND = { inset: 0.005, drop: 0.003, rx: 0.005, ry: 0.006, rz: 0.0055, rk: 0, k: 0.01 };
 
 /**
  * Ear seat (P2-082): the cup closes toward the base (`baseCup`) and the base arc (rim points within `arc` rad of the
  * bottom) must be `depth` m inside the head field; if the mound does not already hold it, the ear moves in and down
  * (`inward` x per y) until it does. The bottom `glue` share of the ear follows the head fur's own skin weights.
  */
-export const EAR_SEAT = { baseCup: 0.3, depth: 0.0012, arc: 0.2, inward: 0.5, glue: 0.5 } as const;
+export const EAR_SEAT = { baseCup: 0.3, depth: 0.0012, arc: 0.2, inward: 0.5, glue: 0.5, roll: 0.4 };
+
+/**
+ * Ear frame (P2-082): face normal, rest centre, in-plane up (tilted out by `EAR_SEAT.roll`, so the top splays out like
+ * portrait_haru while the base comes in onto the skull) and the rest bottom of the base rim, for ear size `r` (m).
+ */
+export function earFrame(side: 1 | -1, r: number, lift: number): { nrm: V3; center: V3; up: V3; side: V3; bottom: V3 } {
+  const nrm: V3 = [side * 0.6, 0.1, 0.8];
+  const nl = Math.hypot(nrm[0], nrm[1], nrm[2]);
+  const w: V3 = [nrm[0] / nl, nrm[1] / nl, nrm[2] / nl];
+  // Plain up projected into the ear plane, and the in-plane axis that points away from the head.
+  let up: V3 = [-w[1] * w[0], 1 - w[1] * w[1], -w[1] * w[2]];
+  let ul = Math.hypot(up[0], up[1], up[2]);
+  up = [up[0] / ul, up[1] / ul, up[2] / ul];
+  const out: V3 = [side * (up[1] * w[2] - up[2] * w[1]), side * (up[2] * w[0] - up[0] * w[2]), side * (up[0] * w[1] - up[1] * w[0])];
+  const ca = Math.cos(EAR_SEAT.roll);
+  const sa = Math.sin(EAR_SEAT.roll);
+  up = [up[0] * ca + out[0] * sa, up[1] * ca + out[1] * sa, up[2] * ca + out[2] * sa];
+  ul = Math.hypot(up[0], up[1], up[2]);
+  up = [up[0] / ul, up[1] / ul, up[2] / ul];
+  const center: V3 = [side * EAR.x, EAR.y + lift + r * 1.02, EAR.z];
+  // The base rim: about 1.09 r below the centre in the plane, pushed along the normal by the cup and the thick base.
+  const off = 0.109 * r + 0.0017;
+  const bottom: V3 = [center[0] - up[0] * 1.09 * r + w[0] * off, center[1] - up[1] * 1.09 * r + w[1] * off, center[2] - up[2] * 1.09 * r + w[2] * off];
+  return { nrm, center, up, side: out, bottom };
+}
 
 /** Socket rest positions (sketch coordinates, unlifted) on the torso axis, so a cosmetic scaled by build stays on the fur. */
 export const TORSO_SOCKETS = { body: [0, 0.038, -0.005] as V3, neck: [0, 0.0435, 0.053] as V3 };
@@ -656,10 +681,8 @@ export function ratBodyField(p: RatParams, skel: RatSkeletonDef): { prims: BodyP
   for (const side of [1, -1] as const) {
     const m = EAR_MOUND;
     const r = EAR.r * p.earSize;
-    const bx = EAR.x + 0.065 * r + 0.001;
-    const by = EAR.y - 0.067 * r;
-    const bz = EAR.z + 0.087 * r + 0.0013;
-    ell(at(side * (bx - m.inset), by - m.drop, bz), [m.rx + m.rk * r, m.ry, m.rz + m.rk * r], 'torso', m.k);
+    const b = earFrame(side, r, L).bottom;
+    ell([b[0] - side * m.inset, b[1] - m.drop, b[2]], [m.rx + m.rk * r, m.ry + m.rk * r, m.rz + m.rk * r], 'torso', m.k);
   }
   // Tail root: a fillet so the tail grows out of the rump (it bends with the first tail bone, so the tube never kinks out of it).
   cone(at(0, 0.042, -0.075), at(0, 0.0408, -0.102), 0.0125, 0.0092, 'tailRoot', 0.008);
@@ -1063,11 +1086,12 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     const r = EAR.r * p.earSize;
     const damaged = p.earDamage > 0 && (p.earDamageSide === 'left') === (side === 1);
     // Set well back on the skull, apart from each other and turned out, so the head reads as a wedge and not a ball.
-    const nrm: V3 = [side * 0.6, 0.1, 0.8];
-    const center0: V3 = [side * EAR.x, EAR.y + L + r * 1.02, EAR.z];
+    const frame = earFrame(side, r, L);
+    const nrm = frame.nrm;
+    const center0 = frame.center;
     // Bite direction: top outer rim. Find the polar angle whose in-plane direction points there.
     const w = new THREE.Vector3(...nrm).normalize();
-    const vUp = new THREE.Vector3(0, 1, 0).addScaledVector(w, -w.y).normalize();
+    const vUp = new THREE.Vector3(...frame.up);
     const uAx = new THREE.Vector3().crossVectors(vUp, w).normalize();
     const want = new THREE.Vector3(side * 0.75, 1, 0.15).normalize();
     const biteAt = Math.atan2(want.dot(vUp), want.dot(uAx));
@@ -1094,7 +1118,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     // P2-082: seat the ear into the head. Its base arc (the bottom of the rim) moves in and down until every point of it
     // is EAR_SEAT.depth inside the body field, so no gap shows from any angle.
     const seatDir = new THREE.Vector3(-side * EAR_SEAT.inward, -1, 0).normalize();
-    const earAt = (c: V3): ReturnType<typeof earMesh> => earMesh(c, nrm, r, 0.0013, 0.0055, outline, [0, 1, 0], { thickBase: 0.0035, thickTip: 0.0009, curl: 0.0032, baseCup: EAR_SEAT.baseCup });
+    const earAt = (c: V3): ReturnType<typeof earMesh> => earMesh(c, nrm, r, 0.0013, 0.0055, outline, frame.up, { thickBase: 0.0035, thickTip: 0.0009, curl: 0.0032, baseCup: EAR_SEAT.baseCup });
     const trial = earAt(center0);
     const baseIdx: number[] = [];
     for (let k = 0; k < trial.rho.length; k++) {

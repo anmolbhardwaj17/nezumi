@@ -495,3 +495,11 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Key art stays in style B (Anmol)
 - Decision: the Ghibli storybook experiment is dropped. The approved style B painted posters (title, five chapter cards, M19, M20) stay, and the remaining key art prompts (B25, B30) stay in style B.
 - Why: Anmol tried the storybook style for the title and a cat and rat scene and did not like it; the current set is fine for now.
+
+## 2026-10-09 Ears splay out instead of sitting on a shelf (P2-082)
+- Decision: each ear's plane is rolled 0.4 rad outward (top out, base in) and the ear mound is a low round swell inside the head outline (rx 5, ry 6, rz 5.5 mm, 5 mm in and 3 mm under the rim, blend 10 mm). The seat then moves the ear about 2 mm in and down.
+- Why: with the old upright ears the base sat 4 to 8 mm outside the skull, so any mound that held it stuck out as a shelf with a dark undercut. Rolling the ear keeps the tops wide (portrait_haru ears splay out) while the base lands on the skull; Haru's ear height is 0.025 m (range 0.022 to 0.03).
+
+## 2026-10-09 Prop clearance in clip checks (P2-084)
+- Decision: `propClearance` measures head and trunk vertices (by skin weight) against the lab's cord and ledge; limits are absolute (head 5 mm off, trunk at most 1 mm in) because the props do not scale with the rat. The lab's cord stub below the paws scales with the rat (3 cm on Haru).
+- Why: the swing snout defect failed P2-053 three times by eye only. A number fails it automatically, and the same check found the pull_up chest cutting the ledge edge (fixed: offset z 0 at the 0.08 s key).

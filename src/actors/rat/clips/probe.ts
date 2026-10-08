@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RatModel } from '../ratModel';
 import { TORSO, torsoPart } from '../ratShape';
 import { ellipsoid, type Sdf } from '../sdf';
+import { boneKind } from '../skeleton';
 
 /**
  * Pose checks on a posed RatModel (P2-053, GAME.md "No interpenetration"): how deep the limbs reach into the torso field
@@ -211,4 +212,112 @@ export function noseToRump(m: RatModel): number {
   c.multiplyScalar(1 / Math.max(1, n)).applyMatrix4(m.rig.matrixWorld);
   const t = m.bone('tail0').getWorldPosition(new THREE.Vector3());
   return c.distanceTo(t);
+}
+
+/**
+ * A clip prop in world space (P2-084): a cord (a segment with a radius) or a ledge (a box). The lab builds these from the
+ * props it shows; `propClearance` measures the posed rat against them.
+ */
+export type PropShape = { kind: 'cord'; a: THREE.Vector3; b: THREE.Vector3; radius: number } | { kind: 'ledge'; box: THREE.Box3 };
+
+export interface PropClearance {
+  /** Closest head point (snout, skull, jaw fur and the nose) to the prop surface (m, world; negative inside it). */
+  head: number;
+  /** Closest trunk point (body fur, not the legs, paws, head or tail) to the prop surface (m, world; negative inside). */
+  body: number;
+  /** Rest position (rig space) of the closest head and trunk vertex, to tell which part it is. */
+  headRest: [number, number, number];
+  bodyRest: [number, number, number];
+}
+
+/** Body mesh vertices by part (P2-084), from their skin weights: head (skull and jaw) and trunk (no legs). Cached per model. */
+const partCache = new WeakMap<RatModel, { head: number[]; trunk: number[] }>();
+function bodyParts(m: RatModel): { head: number[]; trunk: number[] } {
+  const hit = partCache.get(m);
+  if (hit) return hit;
+  const g = m.mesh.geometry;
+  const si = g.getAttribute('skinIndex');
+  const sw = g.getAttribute('skinWeight');
+  const pos0 = g.getAttribute('position');
+  const bones = m.mesh.skeleton.bones;
+  const head: number[] = [];
+  const trunk: number[] = [];
+  const r = m.ranges['body'];
+  if (r) {
+    for (let i = r[0]; i < r[1]; i++) {
+      let hw = 0;
+      let lw = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = sw.getComponent(i, k);
+        if (!w) continue;
+        const kind = boneKind(bones[si.getComponent(i, k)]?.name ?? '');
+        if (kind === 'skull' || kind === 'jaw') hw += w;
+        else if (kind === 'frontLeg' || kind === 'hindLeg' || kind === 'shoulder' || kind === 'tail') lw += w;
+      }
+      if (hw >= 0.5) head.push(i);
+      else if (lw < 0.5 && pos0.getY(i) >= BODY_FROM_Y) trunk.push(i);
+    }
+  }
+  const nose = m.ranges['nose'];
+  if (nose) for (let i = nose[0]; i < nose[1]; i++) head.push(i);
+  const out = { head, trunk };
+  partCache.set(m, out);
+  return out;
+}
+
+/** Signed distance from a world point to the prop's surface (m, negative inside). */
+export function propDistance(prop: PropShape, p: THREE.Vector3): number {
+  if (prop.kind === 'cord') {
+    const ab = new THREE.Vector3().subVectors(prop.b, prop.a);
+    const t = Math.max(0, Math.min(1, new THREE.Vector3().subVectors(p, prop.a).dot(ab) / Math.max(1e-12, ab.lengthSq())));
+    return p.distanceTo(new THREE.Vector3().copy(prop.a).addScaledVector(ab, t)) - prop.radius;
+  }
+  const b = prop.box;
+  const dx = Math.max(b.min.x - p.x, p.x - b.max.x);
+  const dy = Math.max(b.min.y - p.y, p.y - b.max.y);
+  const dz = Math.max(b.min.z - p.z, p.z - b.max.z);
+  const out = Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0));
+  return out > 0 ? out : Math.max(dx, dy, dz);
+}
+
+/**
+ * Prop clearance (P2-084) on the posed model: how close the head and the trunk come to a cord or a ledge (m, world,
+ * negative when the prop passes through them). The paws and feet that grip the prop are not counted.
+ */
+export function propClearance(m: RatModel, prop: PropShape): PropClearance {
+  m.object.updateMatrixWorld(true);
+  const parts = bodyParts(m);
+  const pos0 = m.mesh.geometry.getAttribute('position');
+  const v = new THREE.Vector3();
+  const near = (ids: number[]): { d: number; rest: [number, number, number] } => {
+    let d = Infinity;
+    let at = -1;
+    for (const i of ids) {
+      m.mesh.getVertexPosition(i, v);
+      v.applyMatrix4(m.rig.matrixWorld);
+      const q = propDistance(prop, v);
+      if (q < d) {
+        d = q;
+        at = i;
+      }
+    }
+    return { d, rest: at < 0 ? [0, 0, 0] : [pos0.getX(at), pos0.getY(at), pos0.getZ(at)] };
+  };
+  const h = near(parts.head);
+  const b = near(parts.trunk);
+  return { head: h.d, body: b.d, headRest: h.rest, bodyRest: b.rest };
+}
+
+/** Cord radius (m) of the lab's cord prop. */
+export const CORD_RADIUS = 0.0022;
+
+/**
+ * The cord a swinging rat holds (P2-084): from its top (world) down through the middle of the front paws and on past them
+ * (3 cm on Haru, scaled with the rat). The lab draws its cord prop from this, and the clearance tests measure the same line.
+ */
+export function cordThroughPaws(m: RatModel, top: THREE.Vector3): PropShape & { kind: 'cord' } {
+  m.object.updateMatrixWorld(true);
+  const paws = m.bone('pawL').getWorldPosition(new THREE.Vector3()).add(m.bone('pawR').getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+  const a = paws.clone().addScaledVector(top.clone().sub(paws).normalize(), -0.03 * m.params.scale);
+  return { kind: 'cord', a, b: top.clone(), radius: CORD_RADIUS };
 }

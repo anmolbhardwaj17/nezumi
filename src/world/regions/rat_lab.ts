@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
-import { earGap, probePose } from '../../actors/rat/clips/probe';
+import { CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 
@@ -112,7 +112,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const propMat = kit.surface({ color: 0x8a7a66, roughness: 0.8 });
   const ledgeGeo = new THREE.BoxGeometry(0.5, 1, 0.36);
   const wallGeo = new THREE.BoxGeometry(0.5, 0.6, 0.04);
-  const cordGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 8);
+  const cordGeo = new THREE.CylinderGeometry(CORD_RADIUS, CORD_RADIUS, 1, 8);
   geos.push(ledgeGeo, wallGeo, cordGeo);
   const ledge = new THREE.Mesh(ledgeGeo, propMat);
   const wall = new THREE.Mesh(wallGeo, propMat);
@@ -181,10 +181,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
   };
 
+  /** The cord the clip on screen holds (P2-084), set each step while the cord prop shows. */
+  let cordProp: (PropShape & { kind: 'cord' }) | null = null;
   const hideProps = (): void => {
     ledge.visible = false;
     wall.visible = false;
     cord.visible = false;
+    cordProp = null;
   };
 
   const setHero = (o: HeroOpts): unknown => {
@@ -281,7 +284,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     if (def.lab?.prop === 'ledge') {
       ledge.visible = true;
       ledge.scale.set(1, LAB_LEDGE, 1);
-      const face = 0.034 * sc;
+      const face = LAB_LEDGE_FACE * sc;
       ledge.position.set(0, LAB_LEDGE / 2, face + 0.18);
       // The tail stays out of the ledge (in game the world collision does this).
       r.model.tailCollide = (_from, to, rad) => (to.z > face - rad && to.y < LAB_LEDGE ? { x: to.x, y: to.y, z: face - rad } : null);
@@ -318,6 +321,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     return {
       name: clip.name,
       t: clip.t,
+      scale: m.params.scale,
       bodyPitch: +m.object.rotation.x.toFixed(3),
       layers: r.anim.clips.info(),
       headYawDeg: deg(rel(headYaw)),
@@ -326,6 +330,17 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       eyeY: +probe.eyeY.toFixed(4),
       groundMin: +probe.groundMin.toFixed(4),
       torsoDepth: +probe.torsoDepth.toFixed(4),
+      // P2-084: how close the head and the trunk come to the clip's cord or ledge (m, negative inside it), or null.
+      props: (() => {
+        const shapes: Array<{ name: string; shape: PropShape }> = [];
+        if (cord.visible && cordProp) shapes.push({ name: 'cord', shape: cordProp });
+        if (ledge.visible) shapes.push({ name: 'ledge', shape: { kind: 'ledge', box: new THREE.Box3().setFromObject(ledge) } });
+        if (!shapes.length) return null;
+        return shapes.map(({ name, shape }) => {
+          const c = propClearance(m, shape);
+          return { prop: name, head: +c.head.toFixed(4), body: +c.body.toFixed(4), headRest: c.headRest.map((x) => +x.toFixed(4)), bodyRest: c.bodyRest.map((x) => +x.toFixed(4)) };
+        });
+      })(),
       // P2-082: how far each ear base has pulled off the head since the bind pose (m).
       earGap: (() => {
         const g = earGap(m);
@@ -370,10 +385,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       if (CLIPS[clip.name].lab?.prop === 'cord') {
         // The cord runs from its top (the pendulum pivot, or straight up) down through the front paws.
         const a = r.model.bone('pawL').getWorldPosition(new THREE.Vector3());
-        const b = r.model.bone('pawR').getWorldPosition(new THREE.Vector3());
-        a.add(b).multiplyScalar(0.5);
+        a.add(r.model.bone('pawR').getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
         const top = pend ? pivotTmp.clone() : new THREE.Vector3(a.x, a.y + 0.6, a.z);
-        const end = a.clone().addScaledVector(top.clone().sub(a).normalize(), -0.03);
+        const line = cordThroughPaws(r.model, top);
+        cordProp = line;
+        const end = line.a;
         const dir = top.clone().sub(end);
         cord.visible = true;
         cord.scale.set(1, dir.length(), 1);

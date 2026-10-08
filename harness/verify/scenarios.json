@@ -1504,7 +1504,7 @@
      "timeout": 90000
     }
    ],
-   "_note": "P2-053: pose clip pull_up: 6 stills from start to end, side and three_quarter (rat_seq_pull_up_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+   "_note": "P2-053: pose clip pull_up: 6 stills from start to end, side and three_quarter (rat_seq_pull_up_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor; P2-084: fails the prop within 5 mm of the head or over 1 mm into the trunk"
   },
   {
    "name": "rat_seq_ledge_hang",
@@ -1538,7 +1538,7 @@
      "timeout": 90000
     }
    ],
-   "_note": "P2-053: pose clip ledge_hang: 6 stills from start to end, side and three_quarter (rat_seq_ledge_hang_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+   "_note": "P2-053: pose clip ledge_hang: 6 stills from start to end, side and three_quarter (rat_seq_ledge_hang_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor; P2-084: fails the prop within 5 mm of the head or over 1 mm into the trunk"
   },
   {
    "name": "rat_seq_wall_kick",
@@ -1606,7 +1606,7 @@
      "timeout": 90000
     }
    ],
-   "_note": "P2-053: pose clip swing: 6 stills from start to end, side and three_quarter (rat_seq_swing_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+   "_note": "P2-053: pose clip swing: 6 stills from start to end, side and three_quarter (rat_seq_swing_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor; P2-084: fails the prop within 5 mm of the head or over 1 mm into the trunk"
   },
   {
    "name": "rat_seq_rear_up",
