@@ -7270,7 +7270,7 @@
       "id": "keyart_m23_shiro_fox",
       "kind": "keyart",
       "intent": "M23: Shiro appears on the fox statue at the Inari shrine.",
-      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a hillside Inari shrine at night in drifting fog, a tunnel of red torii gates behind, a stone fox statue with a red bib in the foreground, a large pure white bobtail cat sitting upright on the fox statue head looking down with faintly glowing pale eyes, one notched ear, red collar with a small brass bell, stone lantern glow in sodium orange, a small brown-grey rat with a nicked left ear at the bottom of the frame frozen on gravel looking up, cold cyan fog light, deep shadows,, no text, no letters, no watermark, landscape 1536x1024.",
+      "prompt": "Strong visible ink outlines, comic-style linework. Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a hillside Inari shrine at night in drifting fog, a tunnel of red torii gates behind, a stone fox statue with a red bib in the foreground, a large pure white bobtail cat sitting upright on the fox statue head looking down with faintly glowing pale eyes, one notched ear, red collar with a small brass bell, stone lantern glow in sodium orange, a small brown-grey rat with a nicked left ear at the bottom of the frame frozen on gravel looking up, cold cyan fog light, deep shadows,, no text, no letters, no watermark, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -7291,13 +7291,14 @@
       ],
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
-      "created": "2026-10-08T19:06:14.542Z"
+      "created": "2026-10-08T19:06:14.542Z",
+      "promptAt": "2026-10-08T19:07:42.190Z"
     },
     {
       "id": "keyart_m30_tell_tetsu",
       "kind": "keyart",
       "intent": "M30: Shiro pins Haru on the tilted neon sign and lets him go.",
-      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a giant tilted neon sign on a rooftop billboard catwalk in heavy rain, the sign glowing magenta and cyan with no readable letters, a large white bobtail cat with one notched ear and a red collar standing over a small brown-grey rat with a nicked left ear, one paw lifting off the rat as he lets go, pale eyes faintly glowing, rain streaks, wet metal reflecting neon, the city skyline blurred far below, dramatic low angle,, no text, no letters, no watermark, landscape 1536x1024.",
+      "prompt": "Strong visible ink outlines, comic-style linework. Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, a giant tilted neon sign on a rooftop billboard catwalk in heavy rain, the sign glowing magenta and cyan with no readable letters, a large white bobtail cat with one notched ear and a red collar standing over a small brown-grey rat with a nicked left ear, one paw lifting off the rat as he lets go, pale eyes faintly glowing, rain streaks, wet metal reflecting neon, the city skyline blurred far below, dramatic low angle,, no text, no letters, no watermark, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -7318,7 +7319,8 @@
       ],
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
-      "created": "2026-10-08T19:06:14.584Z"
+      "created": "2026-10-08T19:06:14.584Z",
+      "promptAt": "2026-10-08T19:07:42.235Z"
     }
   ]
 }
