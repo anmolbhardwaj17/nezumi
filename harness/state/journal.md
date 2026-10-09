@@ -521,3 +521,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 03:08 mentor message mmv1hkrmo handled: Lane 2 is set up: .worktrees/lane2 with lane.mjs, its own verifier snapshot, merge after PASS. It starts with P2-110 and P2-116 now.
 - 2026-10-10 03:08 [P2-110] start (attempt 1): Results Next button goes to the real next mission (M02 results offer M01)
 - 2026-10-10 03:08 [P2-116] start (attempt 1): Text and portrait fixes: objective and Ginko agree, night cook portrait, no stray period
+- 2026-10-10 03:21 [P2-122] done: 62 of 63 scripts on window.__sim (S.until, waitSim, holdAt, simPress, uiIdle), settle steps in scenarios.json, lockstep on 25 scenarios. Self-check: flakecheck 5 runs under load, 85 of 85 scenarios 5/5; typecheck; 1070 tests; quick --full passes except teleport_pose (a pre-existing flake that needs a game fix, filed as P2-123); M01 and M02 OK.
+- 2026-10-10 03:21 added 1 tasks: P2-123

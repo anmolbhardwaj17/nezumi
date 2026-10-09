@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T21:38:23.092Z",
+  "updated": "2026-10-09T21:51:44.329Z",
   "phases": [
     {
       "id": "P0",
@@ -4771,11 +4771,33 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T19:36:49.010Z",
-      "started": "2026-10-09T20:34:44.426Z"
+      "started": "2026-10-09T20:34:44.426Z",
+      "done": "2026-10-09T21:51:44.266Z",
+      "summary": "62 of 63 scripts on window.__sim (S.until, waitSim, holdAt, simPress, uiIdle), settle steps in scenarios.json, lockstep on 25 scenarios. Self-check: flakecheck 5 runs under load, 85 of 85 scenarios 5/5; typecheck; 1070 tests; quick --full passes except teleport_pose (a pre-existing flake that needs a game fix, filed as P2-123); M01 and M02 OK.",
+      "commit": "6cf2dff"
+    },
+    {
+      "id": "P2-123",
+      "phase": "P2",
+      "title": "Flake: teleport_pose, the rat pose after a teleport or checkpoint restart depends on frame timing",
+      "desc": "From P2-122. The rat's pose updates once per render frame over that frame's sim time, so its pose 0.1 s after a teleport or load depends on how sim steps fall into frames. In lockstep it repeats, and it shows a real bug: 0.1 s after an M02 checkpoint restart the tail still points up (a burst of steps on the long load frame hides this today). Fix in src/actors: settle the pose (tail chain, spine, feet) at once on a teleport or load so it does not depend on frame timing; then convert harness/verify/scripts/teleport_pose.js to window.__sim and set lockstep on the scenario. teleport_pose is in the quick core set, so it makes --quick fail at random until fixed.",
+      "accept": [
+        "teleport_pose converted to window.__sim with lockstep, flakecheck --runs 10 --jobs 2 --load 2: 10 of 10",
+        "shot after an M02 checkpoint restart at 0.1 s Read: tail down on the floor, feet planted",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T21:51:44.329Z"
     }
   ]
 }
