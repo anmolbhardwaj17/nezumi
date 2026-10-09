@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T16:33:20.056Z",
+  "updated": "2026-10-09T17:39:19.998Z",
   "phases": [
     {
       "id": "P0",
@@ -3035,7 +3035,8 @@
         "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found.",
         "From the P2-079 verifier: den_verbs failed once under heavy machine load ('sneaking should make small noise rings (got 0.28)', 1 step in 23 s), not reproduced in 4 reruns; if it recurs, log mode and grounded during the hatch goto in den_verbs.js.",
         "From the P2-054 verifier: the downhill hind shin shows as a short fur knob under the haunch (acceptable, polish here); whiskers brush the slope when sneaking downhill (0.5 mm); the 175 degree tail hairpin in the lab climb-in-place predates P2-054.",
-        "From the P2-056 verifier: the rear up head points steeply up (about 50 degrees) rather than level over the crate; level it a little."
+        "From the P2-056 verifier: the rear up head points steeply up (about 50 degrees) rather than level over the crate; level it a little.",
+        "POLISH from the P2-092 verifier: slow or sneaking walk-off from the 1.0 m pillar holds a high camera (about 58 degrees down, no horizon) for 0.4 to 0.5 s around the landing; the ramen counter diagonal walk-off shows the counter board over half the screen for one frame; the jump apex tail has only about 35 px headroom."
       ],
       "created": "2026-10-08T12:46:14.451Z"
     },
@@ -3403,10 +3404,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T19:58:02.236Z"
+      "created": "2026-10-08T19:58:02.236Z",
+      "started": "2026-10-09T17:16:18.362Z"
     },
     {
       "id": "P2-082",
@@ -3697,11 +3699,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T13:11:34.232Z",
-      "started": "2026-10-09T16:07:49.278Z"
+      "started": "2026-10-09T16:07:49.278Z",
+      "done": "2026-10-09T17:39:19.930Z",
+      "summary": "Squeeze blockers in a bulkyBlock group that only a bulky carry's move query sees: the matchbox stops at the gap face at walk and sprint (feet z 6.968, face 7.0), normal squeezes, hides, camera and AI unaffected. Verifier on snapshot 1f81ae5: Rapier tests, bulky_squeeze, test_course_run, tight_spaces, M01, M02 OK.",
+      "commit": "1f81ae5"
     },
     {
       "id": "P7-012",
@@ -3759,11 +3764,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T15:39:25.738Z",
-      "started": "2026-10-09T16:07:49.222Z"
+      "started": "2026-10-09T16:07:49.222Z",
+      "done": "2026-10-09T17:39:19.858Z",
+      "summary": "Camera deadzone follows a ledge drop at once, drop framing, apex headroom (tail in frame), cam_follow_gentle repeatable (respawn on a held step), footnote fixed. Verifier on snapshot 1f81ae5: pillar and counter walk-offs at walk, sprint, sneak and diagonal never top-down (min pitch -1.02 vs -1.54), rat on screen every frame, 24 camera rows pass.",
+      "commit": "1f81ae5"
     }
   ]
 }
