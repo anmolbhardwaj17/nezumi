@@ -286,6 +286,8 @@ export class RegionRuntime {
     scene.add(draw.object);
     draw.setEnabled(this.colliderDebugOn);
     this.physics = physics;
+    // The rig's rim light backs off walls the rat faces (a ray against world colliders, P2-047).
+    this.render.setFocusClearance((o, d, max) => physics.raycastWorld({ x: o.x, y: o.y, z: o.z }, { x: d.x, y: d.y, z: d.z }, max, false)?.toi ?? null);
     this.debugDraw = draw;
     const props = new PropWorld(physics, this.game.bus, built.root);
     this.props = props;
@@ -541,6 +543,7 @@ export class RegionRuntime {
     this.props = null;
     this.debugDraw?.dispose();
     this.debugDraw = null;
+    this.render.setFocusClearance(null);
     this.physics?.dispose();
     this.physics = null;
   }
@@ -726,6 +729,8 @@ export class RegionRuntime {
     }
     // Scales the readability fill and rim lights (0 = off). They are a render aid and must never change the light level.
     if (cmd === 'readability') return this.render.setReadabilityScale(typeof a['scale'] === 'number' ? a['scale'] : 1);
+    // The follow lights now: position and intensity of the fill and the rim (P2-047: the rim backs off walls).
+    if (cmd === 'rigInfo') return this.render.rigInfo();
     // Negative control for the leak checks: dispose becomes a no-op while on (debug only, off by default).
     if (cmd === 'geometrySummary') return liveGeometrySummary();
     if (cmd === 'captureStacks') {

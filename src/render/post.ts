@@ -54,6 +54,15 @@ class SepiaGradeEffect extends Effect {
   }
 }
 
+/**
+ * Bloom shape (P2-047, VERIFY rubric 11): only small emissives may bloom (bulbs, signs, pilot lights, screens). The old
+ * 7 level chain with radius 0.72 spread a lit wall or a hot floor spot into a glow a third of the frame wide; 5 levels and
+ * a smaller radius keep the halo to a few centimetres round a bulb, and a narrow knee keeps lit surfaces out of it.
+ */
+export const BLOOM_LEVELS = 5;
+export const BLOOM_RADIUS = 0.55;
+export const BLOOM_SMOOTHING = 0.15;
+
 /** Bloom with mipmap blur never uses the target it allocates for the deprecated blur path; keep it at 1 x 1. */
 class LeanBloomEffect extends BloomEffect {
   override setSize(width: number, height: number): void {
@@ -98,7 +107,7 @@ export class PostStack {
     // output buffer, which therefore needs no depth renderbuffer (8 MB at 1080p).
     this.composer.outputBuffer.depthBuffer = false;
     this.renderPass = new RenderPass(scene, camera);
-    this.bloom = new LeanBloomEffect({ mipmapBlur: true, intensity: 0.8, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, radius: 0.72, levels: 7 });
+    this.bloom = new LeanBloomEffect({ mipmapBlur: true, intensity: 0.8, luminanceThreshold: 1.0, luminanceSmoothing: BLOOM_SMOOTHING, radius: BLOOM_RADIUS, levels: BLOOM_LEVELS });
     this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.5 });
     this.grade = new SepiaGradeEffect();
     this.noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });

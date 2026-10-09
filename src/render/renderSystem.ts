@@ -70,6 +70,7 @@ export class RenderSystem {
     this.post?.setScene(scene, camera);
     if (setup) {
       this.rig = new LightingRig(scene, this.quality.shadowMapSize);
+      this.rig.clearance = this.clearance;
       this.rig.setShadowBounds(setup.shadow);
       this.rain = new RainFx(this.quality.rainStreaks, this.quality.rainSplashes, setup.groundY);
       scene.add(this.rain.group);
@@ -89,6 +90,17 @@ export class RenderSystem {
   setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3, low = 0): void {
     this.rig?.setFocus(feet, toCamera, low);
   }
+
+  /**
+   * Ray query the rig uses to keep the rim light off walls (P2-047): free distance from `origin` along unit `dir` up to
+   * `max`, or null. The region runtime passes its physics world; null turns the clamp off.
+   */
+  setFocusClearance(fn: ((origin: THREE.Vector3, dir: THREE.Vector3, max: number) => number | null) | null): void {
+    this.clearance = fn;
+    if (this.rig) this.rig.clearance = fn;
+  }
+
+  private clearance: ((origin: THREE.Vector3, dir: THREE.Vector3, max: number) => number | null) | null = null;
 
   setVariant(partial: Partial<RegionVariant>): void {
     this.applyVariant({ ...this.variant, ...partial });
@@ -131,10 +143,17 @@ export class RenderSystem {
     return this.readability;
   }
 
+  /** Debug: where the follow lights are and how bright (null without a lighting rig). */
+  rigInfo(): { fill: number[]; fillIntensity: number; rim: number[]; rimIntensity: number } | null {
+    const r = this.rig;
+    if (!r) return null;
+    const p = (v: THREE.Vector3): number[] => [v.x, v.y, v.z].map((n) => Number(n.toFixed(3)));
+    return { fill: p(r.fill.position), fillIntensity: Number(r.fill.intensity.toFixed(3)), rim: p(r.rim.position), rimIntensity: Number(r.rim.intensity.toFixed(3)) };
+  }
+
   private applyReadability(): void {
     if (!this.rig) return;
-    this.rig.fill.intensity = this.look.lighting.fillIntensity * this.readability;
-    this.rig.rim.intensity = this.look.lighting.rimIntensity * this.readability;
+    this.rig.setReadability(this.look.lighting.fillIntensity * this.readability, this.look.lighting.rimIntensity * this.readability);
   }
 
   private applyPostLook(l: ResolvedLook | null): void {

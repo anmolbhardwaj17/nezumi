@@ -226,7 +226,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   winTex.generateMipmaps = false;
   winTex.needsUpdate = true;
   textures.push(winTex);
-  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e14, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: day ? 0.85 : 0.9, roughness: 0.2, metalness: 0 }));
+  // P2-047: the night glass (bokeh city lights) filled a third of the counter view; 0.6 keeps it under the bloom knee.
+  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e14, map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: day ? 0.85 : 0.6, roughness: 0.2, metalness: 0 }));
   const glass = mesh(new THREE.PlaneGeometry(WINDOW.w, WINDOW.h), glassMat, [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.012], { receive: false });
   glass.rotation.y = 0;
   const fz = KITCHEN.z0 + 0.022;
@@ -425,6 +426,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addPuddle(-1.25, 0.55, 0.16, 0.1, 5.2);
   if (!past) addPuddle(0.5, -0.95, 0.22, 0.13, 8.1);
 
+  const KITCHEN_NIGHT_EXPOSURE = 0.8;
   // ---- Light. Motivated practicals (STYLE_BIBLE): two cool tubes, the range pilot, the fridge glow, the exit sign, the window and the alley.
   const addLight = (pos: V3, color: number, intensity: number, distance: number, minOn = 0.9): THREE.PointLight => {
     const light = new THREE.PointLight(color, intensity, distance, 1.7);
@@ -448,11 +450,23 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
   tubeAt(-0.9, -0.3, 0);
   tubeAt(1.0, 0.95, 1);
-  addLight([0.25, 1.1, -1.32], 0x58a8ff, 1.6, 2.4);
+  // The range pilot glow. P2-047: 15 cm over the range top at 1.6 cd it burnt a rat on the stove white; 30 cm up and dimmer
+  // it is a cool pool on the plate.
+  addLight([0.25, 1.25, -1.36], 0x58a8ff, 0.7, 1.8);
   // The warm pool on the floor in front of the fridge slot: low and 30 cm out. At 12 cm in front of the kickplate (before P2-071)
   // it burnt a blown disc onto the fridge front right beside the camera of a rat tucked in the pocket; inside the pocket it lit the
   // hidden rat to BRIGHT.
-  const fridgeGlow = addLight([FRIDGE.x0 - 0.3, 0.04, FRIDGE_CZ], 0xff9a3c, 1.3, 1.8);
+  // P2-047: as a point light 4 cm over the floor it burnt a blown disc into the tiles in front of the slot (three clamps the
+  // falloff at 1 / 0.01, a hundred times the light), lit the rat at the slot BRIGHT, and at 22 cm it put a hot spot on the
+  // counter side next to the fridge. Now a soft dim cone 30 cm up pointing at the floor: a warm pool in front of the slot
+  // that never reaches a wall or a cabinet (at 0.8 cd the pale tile under the camera of a rat in the slot read near white).
+  const FRIDGE_GLOW = 0.4;
+  const fridgeGlow = new THREE.SpotLight(0xff9a3c, FRIDGE_GLOW, 1.0, 0.7, 0.9, 1.7);
+  fridgeGlow.position.set(FRIDGE.x0 - 0.3, 0.3, FRIDGE_CZ);
+  fridgeGlow.target.position.set(FRIDGE.x0 - 0.36, 0, FRIDGE_CZ);
+  fridgeGlow.castShadow = false;
+  root.add(fridgeGlow, fridgeGlow.target);
+  practicals.push({ light: fridgeGlow, lightBase: FRIDGE_GLOW, minOn: 0.9 });
   addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], 0xff3a2a, 1.0, 2.2);
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
   // The alley's sodium lamp is outside, behind the door: it lights the alley step seen under the door and leaks onto the
@@ -513,7 +527,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
     // The window light shivers with the rain; the day light is steady.
     windowLight.intensity = (day ? 3.5 : 2.4) * practicalLevel({ minOn: 0.9 }, level) * (rainy ? 0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 3.1) : 1);
-    fridgeGlow.intensity = 1.5 * practicalLevel({ minOn: 0.9 }, level) * (0.92 + 0.08 * Math.sin(t * 2.2));
+    fridgeGlow.intensity = FRIDGE_GLOW * practicalLevel({ minOn: 0.9 }, level) * (0.92 + 0.08 * Math.sin(t * 2.2));
     if (DROPS > 0 && t - lastDrops > 0.05) {
       writeDrops(Math.min(0.2, t - lastDrops));
       lastDrops = t;
@@ -536,6 +550,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     ambience,
     indoor: true,
     env: 'interior',
+    // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
+    // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).
+    ...(past ? {} : { exposureBoost: KITCHEN_NIGHT_EXPOSURE }),
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,

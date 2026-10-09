@@ -608,7 +608,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
   // P2-071: about 20% up from the first pass, the night den sat just under the readability WARN line (mean 0.084).
   candle([-1.75, 1.12, 0.35], 0xff7a4a, 1.85, 4.4, 0.9);
-  candle([SHRINE.cx, SHRINE.h + 0.07, SHRINE.cz + 0.2], 0xffa04a, 3.8, 4.4, 1.7);
+  // The shrine candles' pool. P2-047: at 7 cm over the dais and 15 cm in from the ladder it burnt the head of a rat climbing
+  // over the edge white (den_verb_climb); 32 cm up over the shrine's middle it lights the dais and the climber evenly.
+  candle([SHRINE.cx, SHRINE.h + 0.32, SHRINE.cz - 0.05], 0xffa04a, 2.8, 4.4, 1.7);
   candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 2.3, 3.4, 2.9);
   candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xffb061, 1.45, 3.0, 6.1);
   candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.3, 0.46, BENCH.cz + 0.1], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.7, 3.2, 5.3);
@@ -717,7 +719,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).
-    exposureBoost: 1.12,
+    // P2-047: the tighter bloom (it no longer spreads candle glow over the whole vault) and the follow lights without specular
+    // took about 18% off the dark den shots and the rim no longer lights the wall in front of the rat; the exposure gives it back without making any glow bigger.
+    exposureBoost: 1.55,
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,

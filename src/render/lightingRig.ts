@@ -13,6 +13,81 @@ export interface ShadowBounds {
 }
 
 /**
+ * The readability lights have no visible source (STYLE_BIBLE), but a point light near the camera puts a mirror highlight
+ * on every glossy surface the rat faces: a camera flash spot on cabinet doors and the back door (P2-047). Their decay is
+ * this marker value, and the point light loop of three's shader chunk keeps only `READABILITY_SPECULAR` of the specular
+ * from a light with it, so the follow lights are (almost) diffuse only. No other light may use this decay.
+ */
+export const READABILITY_DECAY = 1.625;
+export const READABILITY_SPECULAR = 0;
+
+const RE_DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+
+/** Patches the point light loop of `lights_fragment_begin` (pure string edit; returns the input when it does not match). */
+export function patchPointLightLoop(chunk: string): string {
+  const a = chunk.indexOf('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )');
+  const b = chunk.indexOf('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
+  if (a < 0 || b < a) return chunk;
+  const loop = chunk.slice(a, b);
+  const at = loop.indexOf(RE_DIRECT);
+  if (at < 0 || loop.includes('nzSpec')) return chunk;
+  // Braces: the unrolled loop pastes the body once per light into one scope, so the temporary needs its own block.
+  const patched =
+    `{ vec3 nzSpec = reflectedLight.directSpecular; ${RE_DIRECT} ` +
+    `if ( abs( pointLight.decay - ${READABILITY_DECAY.toFixed(3)} ) < 0.001 ) reflectedLight.directSpecular = mix( nzSpec, reflectedLight.directSpecular, ${READABILITY_SPECULAR.toFixed(2)} ); }`;
+  return chunk.slice(0, a) + loop.slice(0, at) + patched + loop.slice(at + RE_DIRECT.length) + chunk.slice(b);
+}
+
+// Before any material compiles (this module is imported by the render system).
+THREE.ShaderChunk.lights_fragment_begin = patchPointLightLoop(THREE.ShaderChunk.lights_fragment_begin);
+
+/** Readability light placement around the rat (m): fill height; rim height, distance behind and to the side. */
+const FILL_HEIGHT = 0.45;
+const RIM_HEIGHT = 0.3;
+const RIM_BACK = 0.45;
+const RIM_SIDE = 0.2;
+/** A wall closer than this beyond the rim gets dimmed rim light (m). */
+export const RIM_WALL_CLEAR = 0.55;
+
+/** Closest the rim slides toward the rat when a wall is near (m, horizontal). */
+export const RIM_MIN_REACH = 0.1;
+
+/** Horizontal rim distance from the rat for a wall `hit` meters away (normal distance `reach`): RIM_WALL_CLEAR off the wall. Pure. */
+export function rimReach(hit: number, reach: number): number {
+  return Math.min(reach, Math.max(RIM_MIN_REACH, hit - RIM_WALL_CLEAR));
+}
+
+/**
+ * Rim light factor for a wall `gap` meters beyond the rim (negative: the rim is inside it). A point light at 0.2 m from a
+ * pale wall lights it about 5 times brighter than it lights the rat: full rim from 0.55 m, none under 0.12 m. Pure.
+ */
+export function rimWallScale(gap: number): number {
+  const t = Math.min(1, Math.max(0, (gap - 0.12) / (RIM_WALL_CLEAR - 0.12)));
+  return t * t * (3 - 2 * t);
+}
+
+/** A wall closer than this to the fill, beyond the rat, gets a dimmer fill (m; the rat itself is 0.35 m from the fill). */
+export const FILL_WALL_CLEAR = 0.9;
+
+/** Fill factor for a wall `dist` meters from the fill on the far side of the rat: 0.75 at 0.4 m or closer, 1 from 0.9 m. Pure. */
+export function fillWallScale(dist: number): number {
+  const t = Math.min(1, Math.max(0, (dist - 0.4) / (FILL_WALL_CLEAR - 0.4)));
+  return 0.75 + 0.25 * t * t * (3 - 2 * t);
+}
+
+/**
+ * Intensity factor for a readability light lowered to `y` (m over the feet) from its normal height `full` in a tunnel. The
+ * illuminance right under a point light goes as 1 / y^decay (1.6), so a full strength light 7 cm over the floor lit it 20
+ * times brighter (the blown fridge pocket floor). Exponent 1.1 fixed that but made pipes and drawers black (tight_pipe_inside
+ * mean 0.23 to 0.07); 0.45 keeps about 0.43 at 7 cm: the pocket floor reads lit, not blown, and pipes keep their light. Pure.
+ */
+export const TUNNEL_EXP = 0.45;
+export function tunnelScale(y: number, full: number): number {
+  if (y >= full) return 1;
+  return Math.pow(Math.max(0.01, y) / full, TUNNEL_EXP);
+}
+
+/**
  * Per-scene lighting: hemisphere fill, key directional (moon or sun, the only default shadow caster), sky dome and
  * exponential fog. `apply` re-targets all of it to a LightingPreset, so changing time of day is one call.
  */
@@ -20,8 +95,8 @@ export class LightingRig {
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   readonly key = new THREE.DirectionalLight(0xffffff, 1);
   /** Readability lights that follow the rat: soft fill on the camera side, cool rim on the far side. No shadows, no visible source. */
-  readonly fill = new THREE.PointLight(0xffffff, 0, 4, 1.6);
-  readonly rim = new THREE.PointLight(0xffffff, 0, 4, 1.6);
+  readonly fill = new THREE.PointLight(0xffffff, 0, 4, READABILITY_DECAY);
+  readonly rim = new THREE.PointLight(0xffffff, 0, 4, READABILITY_DECAY);
   readonly fog = new THREE.FogExp2(0x000000, 0.05);
   private readonly sky: THREE.Mesh;
   private readonly skyUniforms = { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } };
@@ -102,12 +177,10 @@ export class LightingRig {
       this.bounds.center.z + Math.cos(az) * Math.cos(el) * d,
     );
     this.fill.color.setHex(p.fillColor);
-    this.fill.intensity = p.fillIntensity;
-    this.fillBase = p.fillIntensity;
     this.fill.visible = p.fillIntensity > 0;
     this.rim.color.setHex(p.rimColor);
-    this.rim.intensity = p.rimIntensity;
     this.rim.visible = p.rimIntensity > 0;
+    this.setReadability(p.fillIntensity, p.rimIntensity);
     this.fog.color.setHex(p.fogColor);
     this.fog.density = p.fogDensity;
     this.skyUniforms.top.value.setHex(p.skyTop);
@@ -115,29 +188,83 @@ export class LightingRig {
   }
 
   /**
+   * Base intensities of the readability lights (the preset times the debug readability scale). `setFocus` scales them per
+   * frame for tunnels and walls, so this is the only place that sets the full value.
+   */
+  setReadability(fill: number, rim: number): void {
+    this.fillBase = fill;
+    this.rimBase = rim;
+    this.fill.intensity = fill * this.fillScale;
+    this.rim.intensity = rim * this.rimScale;
+  }
+
+  /**
+   * Free distance along a ray from `origin` in unit direction `dir`, up to `max` (null = nothing hit). The region runtime
+   * gives the physics world here, so the rim light can back off a wall; without it the rim is never clamped.
+   */
+  clearance: ((origin: THREE.Vector3, dir: THREE.Vector3, max: number) => number | null) | null = null;
+
+  /**
    * Places the readability lights around the rat's feet. `toCamera` is the horizontal direction from the rat to the camera
    * (any length; zero keeps the last one). Fill sits above and toward the camera so the rat's back and the floor ahead glow;
    * the rim sits above and beyond the rat so its silhouette gets an edge.
-   */
-  /**
+   *
    * `low` (0 to 1, the camera's tunnel framing): under a low ceiling the fill and rim drop to just above the rat's back, so
    * they light the rat and the underside over it (from above the board or drawer they only lit its top and left the ceiling
-   * pure black).
+   * pure black). A point light a few cm over the floor burns a blown disc into it (P2-047: the fridge pocket floor), so the
+   * intensity drops with the height (`tunnelScale`): the floor right under the light gets about what it gets at full height.
+   *
+   * The rim faces where the rat is going, so a rat close to a wall put the rim against the wall: a glowing spot in every
+   * region (P2-047). A ray from the rat toward the rim (`clearance`) dims it when the wall is near (`rimWallScale`).
    */
   setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3, low = 0): void {
     const h = Math.hypot(toCamera.x, toCamera.z);
     if (h > 1e-4) this.focusDir.set(toCamera.x / h, 0, toCamera.z / h);
     const d = this.focusDir;
     const k = Math.min(1, Math.max(0, low));
-    // In a tunnel the fill keeps its distance (closer it burns the rat and the pocket walls white) and is a little dimmer.
-    this.fill.position.set(feet.x + d.x * 0.35, feet.y + 0.45 + (0.07 - 0.45) * k, feet.z + d.z * 0.35);
-    if (this.fill.visible) this.fill.intensity = this.fillBase * (1 - 0.2 * k);
-    this.rim.position.set(feet.x - d.x * 0.45 - d.z * 0.2, feet.y + 0.3 + (0.06 - 0.3) * k, feet.z - d.z * 0.45 + d.x * 0.2);
+    // In a tunnel the fill keeps its distance (closer it burns the rat and the pocket walls white).
+    const fillY = FILL_HEIGHT + (0.07 - FILL_HEIGHT) * k;
+    const rimY = RIM_HEIGHT + (0.06 - RIM_HEIGHT) * k;
+    this.fill.position.set(feet.x + d.x * 0.35, feet.y + fillY, feet.z + d.z * 0.35);
+    const rx = -d.x * RIM_BACK - d.z * RIM_SIDE;
+    const rz = -d.z * RIM_BACK + d.x * RIM_SIDE;
+    this.rim.position.set(feet.x + rx, feet.y + rimY, feet.z + rz);
+    this.fillScale = tunnelScale(fillY, FILL_HEIGHT);
+    let wall = 1;
+    if (this.clearance) {
+      // Near a wall the rim slides in toward the rat so it stays RIM_WALL_CLEAR off the wall, and dims so the rat gets the
+      // same edge light as before; only when even that is too close does it fade out.
+      const reach = Math.hypot(rx, rz);
+      this.rayOrigin.set(feet.x, feet.y + rimY, feet.z);
+      this.rayDir.set(rx / reach, 0, rz / reach);
+      const hit = this.clearance(this.rayOrigin, this.rayDir, reach + RIM_WALL_CLEAR);
+      if (hit !== null) {
+        const r = rimReach(hit, reach);
+        this.rim.position.set(feet.x + this.rayDir.x * r, feet.y + rimY, feet.z + this.rayDir.z * r);
+        const lift = rimY - 0.06;
+        wall = Math.pow(Math.hypot(r, lift) / Math.hypot(reach, lift), READABILITY_DECAY) * rimWallScale(hit - r);
+      }
+    }
+    this.rimScale = tunnelScale(rimY, RIM_HEIGHT) * wall;
+    if (this.clearance) {
+      // The fill lights the wall just beyond a rat that faces one (a warm patch over its head): dim it a little there.
+      this.rayOrigin.set(this.fill.position.x, feet.y + fillY, this.fill.position.z);
+      this.rayDir.set(-d.x, 0, -d.z);
+      const hit = this.clearance(this.rayOrigin, this.rayDir, FILL_WALL_CLEAR);
+      this.fillScale *= fillWallScale(hit === null ? Infinity : hit);
+    }
+    this.fill.intensity = this.fillBase * this.fillScale;
+    this.rim.intensity = this.rimBase * this.rimScale;
   }
 
   private readonly focusDir = new THREE.Vector3(0, 0, 1);
-  /** Fill intensity from the preset (`setFocus` dims it in tunnels). */
+  private readonly rayOrigin = new THREE.Vector3();
+  private readonly rayDir = new THREE.Vector3();
+  /** Readability intensities (preset times the debug scale) and the per frame tunnel and wall factors. */
   private fillBase = 0;
+  private rimBase = 0;
+  private fillScale = 1;
+  private rimScale = 1;
 
   /** Keeps the sky dome centred on the camera so it never parallaxes. */
   follow(camera: THREE.Camera): void {

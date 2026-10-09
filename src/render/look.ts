@@ -74,7 +74,7 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     hemiSky: 0x4a5a85, hemiGround: 0x1a2030, hemiIntensity: 1.0,
     keyColor: 0x7f96c8, keyIntensity: 0.9, keyElevationDeg: 48, keyAzimuthDeg: 50,
     exposure: 0.95, envIntensity: 0.9, practicals: 1,
-    bloomIntensity: 0.85, bloomThreshold: 0.85, vignette: 0.55, saturation: 1.05,
+    bloomIntensity: 0.85, bloomThreshold: 1.05, vignette: 0.55, saturation: 1.05,
     fillColor: 0xffd9b0, fillIntensity: 0.5, rimColor: 0x6fd6ff, rimIntensity: 0.18,
   },
   dusk: {
@@ -82,7 +82,7 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     hemiSky: 0x8a6ab0, hemiGround: 0x2a1f2c, hemiIntensity: 1.3,
     keyColor: 0xff8a4a, keyIntensity: 3.2, keyElevationDeg: 18, keyAzimuthDeg: 40,
     exposure: 1.0, envIntensity: 0.9, practicals: 0.7,
-    bloomIntensity: 0.7, bloomThreshold: 0.85, vignette: 0.45, saturation: 1.05,
+    bloomIntensity: 0.7, bloomThreshold: 1.0, vignette: 0.45, saturation: 1.05,
     fillColor: 0xffc79a, fillIntensity: 0.25, rimColor: 0x8fb0ff, rimIntensity: 0.15,
   },
   dawn: {
