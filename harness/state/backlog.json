@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:47:34.067Z",
+  "updated": "2026-10-09T23:55:24.128Z",
   "phases": [
     {
       "id": "P0",
@@ -4511,9 +4511,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Verifier: (1) the opening rat is about 9 to 10% of the frame height, not 15 to 25% (M01_start.png 68 px of 720, phone 9.6%); the probe measured ratScreen's 12 x 23 cm proxy box, which roughly doubles the height from a high angle. (2) The nest dominates: bright cream, about 26% of the height, reads as noodles or straw, so Haru is not the clear subject; the palette is warm but muddy brown, not the title's lantern orange against deep blue. (3) The opening frames the rat smaller than normal follow play (about 20%). Fix: closer, lower three-quarter opening (about 25 to 35 degrees pitch) with the drawn rat at 15 to 25% and never smaller than in follow play; measure from ratPoints (head, back, feet; tail excluded) not the proxy; calm the nest (darker, lower contrast receipt strips with faint print, smaller footprint) and put warm candle rim light on Haru so he is the brightest subject; keep den_high_dpr2 on a fixed view that includes the east den. Soft nest, rim below the back, M01 and perf budget passed."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 30,
       "started": "2026-10-09T23:05:38.605Z"
@@ -4881,11 +4883,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T23:05:16.964Z",
-      "started": "2026-10-09T23:05:38.565Z"
+      "started": "2026-10-09T23:05:38.565Z",
+      "done": "2026-10-09T23:55:24.003Z",
+      "summary": "Root cause: the wall-clock run sprinted into the east wall during a slow screenshot and read idle. Now lockstep with sim waits and a respawn per gait. Verifier on snapshot 6f04c55: flakecheck 5/5 under load (builder 10/10), gait shots Read.",
+      "commit": "bbc9436"
     },
     {
       "id": "P2-127",
@@ -4907,6 +4912,26 @@
       "notes": [],
       "created": "2026-10-09T23:35:59.104Z",
       "started": "2026-10-09T23:47:34.067Z"
+    },
+    {
+      "id": "P2-128",
+      "phase": "P2",
+      "title": "Den look: floor and wall blotches read as stains and burns; faceted pebbles; plain rat fur at play distance",
+      "desc": "P2-114 verifier (first impression): den floor blotches look like dried stains or vomit and wall blotches like burns (v114_m01_move_1.png in .worktrees/verify at 6f04c55); faceted icosahedron pebbles near the pups' nest (m01_pups_asleep_close.png); the rat reads as a plain smooth brown with no fur texture and spiky white whiskers, far from the title rat. Make the den grime read as damp concrete and soot per STYLE_BIBLE, smooth or remove the pebbles, and give the rat a visible fur read at play distance (fur shading or texture, rim light) within the rat budget (3 draw calls).",
+      "accept": [
+        "den shots from the play camera Read next to title_keyart: grime reads as damp and soot, no vomit or burn look",
+        "no faceted pebbles in den shots",
+        "rat close and play-distance shots show a fur read; rat draw calls stay 3",
+        "lightcheck and den perf within budget; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T23:55:24.127Z"
     }
   ]
 }
