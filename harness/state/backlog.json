@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T17:39:19.998Z",
+  "updated": "2026-10-09T17:39:36.706Z",
   "phases": [
     {
       "id": "P0",
@@ -70,6 +70,15 @@
         "Chapter 1 voice and asset requests registered",
         "playtest checklist written"
       ],
+      "playtest": []
+    },
+    {
+      "id": "P2B",
+      "name": "Look and life",
+      "goal": "Cinematic lighting, atmosphere, living world and sound on all Chapter 1 regions, written into STYLE_BIBLE and TECH as the standard for every later region",
+      "exit": [],
+      "missions": [],
+      "status": "planned",
       "playtest": []
     },
     {
