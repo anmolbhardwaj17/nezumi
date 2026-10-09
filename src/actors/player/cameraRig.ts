@@ -53,6 +53,20 @@ export const CAMERA = {
    * the view's right so the rat sits left of centre (behind the shoulder), blended in and out with `tau`.
    */
   tunnel: { pitch: 0.14, shoulder: 0.025, tau: 0.25 },
+  /**
+   * Ledge drops (P2-092): the rat walked or fell off a support and the normal arm behind it is blocked by that support
+   * (the pillar or counter it left). Then the camera holds behind and above: the lift search runs for where the rat will
+   * land (so the camera rises before the pivot drops past the edge), accepts an arm of `arm` m, never goes above
+   * `maxElev` rad of orbit elevation (no top down view), and lifts with `tauLift`. It stays on after the landing until
+   * the normal arm is clear again (the rat walked on) or the player looks; `tauIn` and `tauOut` blend it.
+   */
+  drop: { arm: 0.45, maxElev: 1.05, band: 0.45, tauLift: 0.025, tauIn: 0.03, tauOut: 0.35, tauPos: 0.04, gravity: MOVE.jump.fall, path: [0.35, 0.7, 1] },
+  /**
+   * Jump apex headroom (P2-092): in the air above the deadzone base the pivot slides back along the arm (level) by `perM`
+   * m per m of height, at most `max`, so the raised tail tip stays in frame at a full jump's top. Only the camera's
+   * distance changes: its height and view pitch stay put (cam_jump_height, cam_jump_horizon).
+   */
+  apexBack: { perM: 0.19, max: 0.15 },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -283,6 +297,15 @@ export class CameraRig {
   private readonly guardV = new THREE.Vector3();
   /** Lookahead actually used this step after the wall check (world x, z). */
   readonly lead = { x: 0, z: 0 };
+  /** Ledge drop framing (see `CAMERA.drop`): latched on, and its smoothed weight. */
+  private dropOn = false;
+  private dropS = 0;
+  private readonly fallPts = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  private readonly keepPivot = new THREE.Vector3();
+  private readonly prevPivot = new THREE.Vector3();
+  private prevPivotOk = false;
+  private readonly dropV = new THREE.Vector3();
+  private readonly dropD = new THREE.Vector3();
 
   constructor(
     private readonly probe: CameraProbe,
@@ -349,6 +372,9 @@ export class CameraRig {
     this.moveRef.reset();
     this.pullK = 0;
     this.guardS = 0;
+    this.dropOn = false;
+    this.dropS = 0;
+    this.prevPivotOk = false;
     this.sinceSnap = 0;
     this.fresh = true;
   }
@@ -456,10 +482,20 @@ export class CameraRig {
         this.lead.z *= k;
       }
     }
+    // Apex headroom: in the air above the base the pivot slides back level along the arm (cut short by anything behind).
+    let back = 0;
+    if (m && !m.supported && m.free && !this.shot && hide < 0.02 && sq < 0.05) back = Math.min(CAMERA.apexBack.max, Math.max(0, input.feet.y - baseY) * CAMERA.apexBack.perM);
+    if (back > 1e-4) {
+      const bx = -Math.sin(this.sYaw);
+      const bz = -Math.cos(this.sYaw);
+      this.pivot.set(input.feet.x + this.lead.x, py, input.feet.z + this.lead.z);
+      const hit = this.probe.castSphere(this.pivot, { x: bx, y: 0, z: bz }, back, CAMERA.probeRadius);
+      if (hit !== null) back = Math.max(0, hit - 0.005);
+    }
     this.pivot.set(
-      input.feet.x + this.lead.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh,
+      input.feet.x + this.lead.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh - Math.sin(this.sYaw) * back,
       py + (off?.[1] ?? 0),
-      input.feet.z + this.lead.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh,
+      input.feet.z + this.lead.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh - Math.cos(this.sYaw) * back,
     );
 
     if (tight > 0.5 && hide > 0.3 && !this.shot) {
@@ -491,7 +527,9 @@ export class CameraRig {
     const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide;
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
-    const desired = this.desiredS + pull;
+    // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).
+    const desired0 = this.desiredS + pull;
+    const desired = desired0 + (Math.min(desired0, CAMERA.drop.arm) - desired0) * this.dropS;
 
     // Tight space: if the arm is cut short, find the smallest change of pitch that gives (nearly) full length. In a tunnel
     // the level arm is tried before lifting (a top down view is wrong in a pipe); in the open, lifting comes first.
@@ -518,6 +556,28 @@ export class CameraRig {
     let liftTarget = 0;
     let radius: number = CAMERA.probeRadius;
     let throughWanted = false;
+    const blocked = this.clearLength(this.sYaw, this.sPitch, desired, radius) < desired * 0.75;
+    // The drop framing's own test uses the normal arm (the drop arm is shorter and would let it go too soon).
+    const blocked0 = desired0 > desired + 1e-4 ? this.clearLength(this.sYaw, this.sPitch, desired0, radius) < desired0 * 0.75 : blocked;
+    // Ledge drop (CAMERA.drop): on when the rat drops below the support it left with the normal arm blocked; off once
+    // the normal arm is clear (the rat walked on, or the player turned the camera to open space) or in a framing of its
+    // own (hide, squeeze, tunnel, cutscene, climbing).
+    const dropAllowed = !!m && m.free && !this.shot && hide < 0.02 && sq < 0.05;
+    // Where the dropping rat's pivot will be on the way down (CAMERA.drop.path), so the camera starts to rise before the
+    // pivot passes the edge rather than after the arm is already cut short.
+    const path = m && !m.supported && this.deadzone.dropping && dropAllowed ? this.fallPath(input.feet, m, yOff) : 0;
+    let pathBlocked = false;
+    if (path > 0 && !this.dropOn && !blocked0) {
+      this.keepPivot.copy(this.pivot);
+      for (let i = 0; i < path && !pathBlocked; i++) {
+        this.pivot.copy(this.fallPts[i] as THREE.Vector3);
+        pathBlocked = this.clearLength(this.sYaw, this.sPitch, desired0, radius) < desired0 * 0.75;
+      }
+      this.pivot.copy(this.keepPivot);
+    }
+    if (!dropAllowed || (!blocked0 && !pathBlocked && !(path > 0 && this.dropOn))) this.dropOn = false;
+    else if (path > 0) this.dropOn = true;
+    this.dropS = approach(this.dropS, this.dropOn ? 1 : 0, step, this.dropOn ? CAMERA.drop.tauIn : CAMERA.drop.tauOut);
     // In a tunnel the small sphere along the level arm comes first: a 9 cm slot only fits the 2.2 cm sphere, and lifting
     // straight up the face of the furniture would win otherwise (the camera popping up over the chest as the rat comes out).
     const tunnelArm = (): { lift: number; len: number } | null => {
@@ -529,7 +589,48 @@ export class CameraRig {
       }
       return null;
     };
-    if (this.clearLength(this.sYaw, this.sPitch, desired, radius) < desired * 0.75) {
+    if (this.dropOn && m) {
+      // Behind and above: the lowest lift up to the elevation cap that gives the drop arm, here and at every point of the
+      // fall still to come (the most any of them needs). Where none does, the longest arm within the cap; where the rat
+      // stands or lands, unless that is shorter than `minArm` (right at the foot of the wall): then the lowest higher lift
+      // that has `minArm`. In the air on the way down a short arm for a few steps is better than a top down swing.
+      const cap = Math.max(0, CAMERA.drop.maxElev - this.sPitch);
+      const lifts = [...offsets.filter((l) => l >= 0 && l < cap - 1e-6), cap];
+      const above = offsets.filter((l) => l > cap + 1e-6);
+      const want = Math.min(desired, CAMERA.drop.arm) * 0.9;
+      const capped = (stand: boolean): number => {
+        let best = 0;
+        let bestLen = -1;
+        for (const l of lifts) {
+          const len = this.clearLength(this.sYaw, elev(l), desired, radius);
+          if (len > bestLen + 1e-4) {
+            bestLen = len;
+            best = l;
+          }
+          if (len >= want) return l;
+        }
+        if (!stand || bestLen >= minWant - 1e-3) return best;
+        for (const l of above) {
+          const len = this.clearLength(this.sYaw, elev(l), desired, radius);
+          if (len > bestLen + 1e-4) {
+            bestLen = len;
+            best = l;
+          }
+          if (len >= minWant - 1e-3) return l;
+        }
+        return best;
+      };
+      let lift = capped(m.supported);
+      if (path > 0) {
+        this.keepPivot.copy(this.pivot);
+        for (let i = 0; i < path; i++) {
+          this.pivot.copy(this.fallPts[i] as THREE.Vector3);
+          lift = Math.max(lift, capped(i === path - 1));
+        }
+        this.pivot.copy(this.keepPivot);
+      }
+      liftTarget = lift;
+    } else if (blocked) {
       const tun = tunnelArm();
       let r = tun ?? search(radius);
       if (tun) radius = CAMERA.tight.radius;
@@ -554,7 +655,7 @@ export class CameraRig {
       }
       liftTarget = r.lift;
     }
-    this.lift = approach(this.lift, liftTarget, step, liftTarget > this.lift ? CAMERA.tau.liftUp : CAMERA.tau.liftDown);
+    this.lift = approach(this.lift, liftTarget, step, liftTarget > this.lift ? (this.dropOn ? CAMERA.drop.tauLift : CAMERA.tau.liftUp) : CAMERA.tau.liftDown);
 
     const elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
     // Final sweep along the actual direction: pull in at once, ease back out. The tight sphere is kept while the arm is still short.
@@ -580,6 +681,22 @@ export class CameraRig {
     const s = this.state;
     armDirection(this.sYaw, elevation, this.dir);
     s.position.copy(this.pivot).addScaledVector(this.dir, this.length);
+    // Ledge drop: the arm's change of length and angle as it passes the edge is eased (the pivot's own move is not),
+    // so the camera swoops round the corner instead of jumping; only through free space with a clear line to the pivot.
+    if (this.dropS > 0.01 && !this.fresh && this.prevPivotOk) {
+      const k = 1 - Math.exp(-step / CAMERA.drop.tauPos);
+      const c = this.dropV.copy(this.prev.position).add(this.pivot).sub(this.prevPivot);
+      c.lerp(s.position, k + (1 - k) * (1 - this.dropS));
+      const to = this.dropD.copy(c).sub(this.pivot);
+      const L = to.length();
+      if (L > 1e-3 && this.probe.sphereTouchesWorld && !this.probe.sphereTouchesWorld(c, radius)) {
+        to.multiplyScalar(1 / L);
+        const hit = this.probe.castSphere(this.pivot, to, L, 0.01);
+        if (hit === null) s.position.copy(c);
+      }
+    }
+    this.prevPivot.copy(this.pivot);
+    this.prevPivotOk = true;
 
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
@@ -601,9 +718,11 @@ export class CameraRig {
         if (depth > 0.01) below = Math.max(below, Math.atan2(-this.anchorV.y, depth));
       }
       const target = Math.atan(limit * th);
-      const want = below > target ? Math.min(a.maxTilt, below - target) : 0;
+      // A ledge drop frames the rat from behind and above on purpose: the ring nearest the camera is right under it there,
+      // and anchoring it would tip the view straight down (the framing guard still keeps the rat's box in the band).
+      const want = (below > target ? Math.min(a.maxTilt, below - target) : 0) * (1 - this.dropS);
       // In the air the tilt only grows (a fall past an edge), it never eases out: a jump on flat ground leaves the horizon still.
-      if (!(m && !m.supported && want < this.anchorS)) this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
+      if (!(m && !m.supported && want < this.anchorS && this.dropS < 0.5)) this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
       if (this.anchorS > 1e-4) {
         this.euler.x -= this.anchorS;
         s.quaternion.setFromEuler(this.euler);
@@ -614,7 +733,8 @@ export class CameraRig {
       const g = CAMERA.guard;
       this.guardS = approach(this.guardS, 0, step, g.tauOut);
       const th = Math.tan((this.fov * Math.PI) / 360);
-      const lim = Math.atan(g.band * th);
+      // A ledge drop narrows the band (`CAMERA.drop.band`): seen from above and close, the whole rat stays in frame.
+      const lim = Math.atan((g.band + (CAMERA.drop.band - g.band) * this.dropS) * th);
       const baseX = this.euler.x;
       for (let pass = 0; pass < 2; pass++) {
         this.euler.x = baseX + this.guardS;
@@ -659,6 +779,38 @@ export class CameraRig {
       this.fresh = false;
     }
     return s;
+  }
+
+  /**
+   * The pivot along a dropping rat's fall still to come (P2-092): the time to the ground under it (a sphere cast straight
+   * down, again under the landing spot in case that is lower), the horizontal speed carried, gravity `CAMERA.drop.gravity`;
+   * points at `CAMERA.drop.path` fractions of that time, the last on the landing. Writes `fallPts`; returns how many (0
+   * with no ground within 10 m).
+   */
+  private fallPath(feet: { x: number; y: number; z: number }, m: NonNullable<CameraFrameInput['motion']>, yOff: number): number {
+    const r = 0.02;
+    const g = CAMERA.drop.gravity;
+    const groundBelow = (x: number, z: number): number | null => {
+      const d = this.probe.castSphere({ x, y: feet.y + r + 0.005, z }, { x: 0, y: -1, z: 0 }, 10, r);
+      return d === null ? null : feet.y - Math.max(0, d - 0.005);
+    };
+    const tFor = (gy: number): number => {
+      const h = Math.max(0, feet.y - gy);
+      return (m.vy + Math.sqrt(Math.max(0, m.vy * m.vy + 2 * g * h))) / g;
+    };
+    const g0 = groundBelow(feet.x, feet.z);
+    if (g0 === null) return 0;
+    let t = tFor(g0);
+    const g1 = groundBelow(feet.x + m.vx * t, feet.z + m.vz * t);
+    const gy = g1 === null ? g0 : Math.min(g0, g1);
+    t = tFor(gy);
+    const fr = CAMERA.drop.path;
+    for (let i = 0; i < fr.length; i++) {
+      const tt = t * (fr[i] as number);
+      const y = Math.max(gy, feet.y + m.vy * tt - 0.5 * g * tt * tt);
+      (this.fallPts[i] as THREE.Vector3).set(feet.x + m.vx * tt, y + yOff, feet.z + m.vz * tt);
+    }
+    return fr.length;
   }
 
   /**

@@ -2339,6 +2339,41 @@
    ]
   },
   {
+   "name": "bulky_squeeze",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_course",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 1200
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/bulky_squeeze.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-091: carrying the bulky matchbox, push straight into the test_course door gap at a walk and at a sprint: the feet never pass the door face (z 7.0), no squeeze starts, the bulky prompt shows (bulky_squeeze_walk.png, bulky_squeeze_sprint.png). Dropped, the same push crawls through. The refusal is physical: a blocker only a bulky carry collides with fills every squeeze gap."
+  },
+  {
    "name": "test_course_verbs",
    "steps": [
     {
@@ -4285,6 +4320,44 @@
     }
    ],
    "_note": "P2-059: the platformer follow camera stays clear of geometry (cameraInfo.clear every 2 steps) while the rat sprints and jumps next to walls: move_course west wall, south west corner, along the jump wall, inside the chimney; den toward the south wall by the stove and the east wall by the hatch. camwall_<n>.png at the top of each jump."
+  },
+  {
+   "name": "camera_walkoff",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "script": "harness/verify/scripts/camera_walkoff.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-092: the game follow camera on a ledge walk off: walk and sprint off the 1.0 m drop tower pillar, walk off the 0.9 m counter. Every step: orbit elevation under 1.07 rad and view pitch above -1.15 rad (no top down look, the old rig looked straight down for 0.3 s), the rat on screen (0.1 to 0.9 of the height), the camera clear of geometry. Frames walkoff_<case>_<n>.png every 60 ms of sim from the step the rat leaves the edge: no ledge top filling the screen, the rat in frame every frame (HUD hidden)."
   },
   {
    "name": "move_seq_double_jump",

@@ -111,8 +111,11 @@ export const CAM_FEEL = {
    * vertical speed fed forward (no lag at a 9 m/s fall). On a new support it eases there with `tauLand` (90% in 0.5 s).
    * While supported, a change of the feet height of `slopeStep` m or less per step (a ramp, 0.7 m/s vertical) is followed
    * at once, so walking a ramp never leaves the pivot behind.
+   * A drop (P2-092): once the feet in the air are `dropBelow` m under the support the rat left (a walk off a ledge, a fall
+   * past an edge), the base follows them down at once (the fall speed fed forward, the last few cm closed with `tauDrop`)
+   * instead of holding the `below` band, so the camera never stays up on the ledge looking across its top.
    */
-  deadzone: { above: 0.6, below: 0.25, tauAbove: 0.15, tauBelow: 0.08, tauLand: 0.5 / Math.log(10), slopeStep: 0.012 },
+  deadzone: { above: 0.6, below: 0.25, tauAbove: 0.15, tauBelow: 0.08, tauLand: 0.5 / Math.log(10), slopeStep: 0.012, dropBelow: 0.03, tauDrop: 0.04 },
   /** Fast run pull back: arm 0.7 m at walk to 0.95 m at sprint, FOV 62 to 68, eased in over 0.4 s and out over 0.6 s (90%). */
   pullBack: { tauIn: 0.4 / Math.log(10), tauOut: 0.6 / Math.log(10) },
   /**

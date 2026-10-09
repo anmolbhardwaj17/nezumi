@@ -175,7 +175,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       open('bindings', 'Key bindings', bindings),
       back,
     ],
-    footnote: 'Camera follow turns the view behind the rat when you run and leave the mouse or right stick alone for a moment.',
+    footnote: 'Camera follow turns the view behind the rat while it walks or runs, once you leave the mouse or right stick alone for a moment.',
   });
 
   const access: PageFactory = () => ({

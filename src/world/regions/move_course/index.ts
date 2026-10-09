@@ -591,6 +591,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     cook_spot: { pos: new THREE.Vector3(...LOOK_UP.cook), yaw: 0 },
     tight_pipe: { pos: new THREE.Vector3(TIGHT.pipe.x0 - TIGHT.approach, 0, TIGHT.pipe.z), yaw: Math.PI / 2 },
     tight_gap: { pos: new THREE.Vector3(TIGHT.gap.x0 - TIGHT.approach, 0, (TIGHT.gap.z0 + TIGHT.gap.z1) / 2), yaw: Math.PI / 2 },
+    // On the 0.9 m counter top, 0.35 m from its open south edge, facing it (P2-092 walk off camera, move_seq_camera_counter).
+    s_counter_edge: { pos: new THREE.Vector3(-0.5, COUNTER.h, COUNTER.z0 + 0.35), yaw: Math.PI },
   };
   const cameraPoses: Record<string, CameraPose> = {
     overview: { pos: [-8.0, 3.6, -1.6], target: [0.5, 0, 6.5] },

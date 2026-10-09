@@ -68,10 +68,16 @@ export class Deadzone {
   base = Number.NaN;
   /** Feet height of the previous step while supported (NaN otherwise): a slope is followed step by step. */
   private lastY = Number.NaN;
+  /** Feet height of the last support (NaN before the first): the ledge a drop is measured from. */
+  support = Number.NaN;
+  /** The rat is in the air more than `dropBelow` under the support it left (P2-092): the base follows it down at once. */
+  dropping = false;
 
   reset(): void {
     this.base = Number.NaN;
     this.lastY = Number.NaN;
+    this.support = Number.NaN;
+    this.dropping = false;
   }
 
   /** `supported`: on the ground or held by something (climbing, hanging, hiding); `vy` is the feet's vertical speed (m/s). */
@@ -79,9 +85,14 @@ export class Deadzone {
     const D = CAM_FEEL.deadzone;
     if (!Number.isFinite(this.base)) {
       this.base = feetY;
+      if (supported) this.support = feetY;
       return this.base;
     }
     if (supported) {
+      // Landing from a drop: the base was following the feet down, it closes the last few cm at once.
+      if (this.dropping && this.base > feetY) this.base = feetY;
+      this.support = feetY;
+      this.dropping = false;
       // Walking a ramp moves the support a little every step: the base moves with it (no lag); a step, a ledge or a landing
       // (a jump of more than `slopeStep` in one step) eases there instead.
       const dy = feetY - this.lastY;
@@ -91,8 +102,15 @@ export class Deadzone {
       return this.base;
     }
     this.lastY = Number.NaN;
+    this.dropping = Number.isFinite(this.support) && feetY < this.support - D.dropBelow;
     const d = feetY - this.base;
-    if (d < -D.below) {
+    if (this.dropping) {
+      // Follow down at once: the fall speed fed forward, the gap to the feet closed fast, never below the feet.
+      if (d < 0) {
+        if (vy < 0) this.base = Math.max(feetY, this.base + vy * dt);
+        this.base = approach(this.base, feetY, dt, D.tauDrop);
+      }
+    } else if (d < -D.below) {
       if (vy < 0) this.base += vy * dt;
       this.base = approach(this.base, feetY + D.below, dt, D.tauBelow);
     } else if (d > D.above) {

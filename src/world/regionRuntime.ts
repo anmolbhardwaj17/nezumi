@@ -14,6 +14,7 @@ import type { InputManager } from '../core/input';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
+import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
 import type { GuardInfo, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
@@ -282,6 +283,8 @@ export class RegionRuntime {
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant): void {
     const physics = new PhysicsWorld();
     physics.addStatics(built.colliders);
+    // A bulky carry cannot enter any squeeze gap (P2-091): a blocker only that rat collides with fills each opening.
+    physics.addSqueezeBlockers((built.squeezeGaps ?? []).map(squeezeBlocker).filter((b): b is SqueezeBlockBox => b !== null));
     this.setupNav(built, scene, variant);
     const draw = new ColliderDebugDraw(physics);
     scene.add(draw.object);

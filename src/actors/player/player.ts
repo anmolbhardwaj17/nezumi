@@ -535,6 +535,8 @@ export class PlayerSystem {
     this.kick[1] *= Math.exp(-3 * dt);
     if (air) this.fallSpeed = Math.max(this.fallSpeed, -this.controller.verticalSpeed);
     const g = jumpGravity(this.mode === 'air' ? this.jumpKind : 'none', this.controller.verticalSpeed, this.jumpCut);
+    // A bulky carry runs into the squeeze mouth blockers (P2-091): the refusal is physical, not only the prompt.
+    this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
     this.controller.step(dt, this.vel[0] + this.kick[0], this.vel[1] + this.kick[1], g, MOVE.jump.terminal);
     if (this.jumpKind === 'ground') this.jumpHeld += dt;
   }

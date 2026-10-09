@@ -156,23 +156,45 @@ describe('vertical deadzone', () => {
     expect(b).toBeGreaterThanOrEqual(0.27 - 1e-3);
   });
 
-  it('a fall: holds until the feet are 0.25 m under the support, then keeps that edge with no lag at 9 m/s', () => {
+  it('a fall off a support (P2-092): follows the feet down at once, with no lag at 9 m/s, and lands on them', () => {
     const dz = new Deadzone();
     dz.step(DT, 2.5, 0, true);
     let y = 2.5;
-    const vy = -9;
+    let vy = 0;
     let b = 2.5;
-    for (let i = 0; i < 1; i++) {
-      y += vy * DT;
-      b = dz.step(DT, y, vy, false);
-    }
+    // A walk off the edge: under the 3 cm drop threshold the base holds (a jump's own dip never moves it).
+    vy -= 40 * DT;
+    y += vy * DT;
+    b = dz.step(DT, y, vy, false);
+    expect(2.5 - y).toBeLessThan(0.03);
     expect(b).toBe(2.5);
-    for (let i = 0; i < 12; i++) {
-      y += vy * DT;
+    expect(dz.dropping).toBe(false);
+    let worst = 0;
+    for (let i = 0; i < 40 && y > 0; i++) {
+      vy = Math.max(-9, vy - 40 * DT);
+      y = Math.max(0, y + vy * DT);
       b = dz.step(DT, y, vy, false);
+      if (i > 6) worst = Math.max(worst, b - y);
+      expect(b).toBeGreaterThanOrEqual(y - 1e-9);
     }
-    expect(b - y).toBeGreaterThan(0.2);
-    expect(b - y).toBeLessThan(0.3);
+    expect(dz.dropping).toBe(true);
+    expect(worst).toBeLessThan(0.03);
+    expect(dz.step(DT, 0, 0, true)).toBe(0);
+    expect(dz.dropping).toBe(false);
+  });
+
+  it('a jump that comes down where it took off is not a drop: the base never moves', () => {
+    const dz = new Deadzone();
+    dz.step(DT, 0.3, 0, true);
+    let y = 0.3;
+    let vy = 3.36;
+    for (let i = 0; i < 80 && y >= 0.3; i++) {
+      vy -= (vy > 0 ? 10.8 : 40) * DT;
+      y = Math.max(0.3, y + vy * DT);
+      expect(dz.step(DT, y, vy, y <= 0.3 && i > 0)).toBe(0.3);
+      expect(dz.dropping).toBe(false);
+      if (y <= 0.3 && i > 0) break;
+    }
   });
 
   it('follows a rat more than 0.6 m above the support (a launcher) and is gentle about it', () => {

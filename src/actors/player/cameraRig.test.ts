@@ -544,3 +544,84 @@ describe('deadzone over boxes (P2-059)', () => {
     expect(worstStep).toBeLessThan(0.04);
   });
 });
+
+describe('ledge drops and jump headroom (P2-092)', () => {
+  const DT = 1 / 60;
+  /** A floor and a 1 m pillar from z -0.2 to 0.2 (x -0.2 to 0.2), the rat walking off its +z edge. */
+  const tower = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10]), boxFromBounds([-0.2, 0, -0.2], [0.2, 1, 0.2])]);
+    w.step();
+    return w;
+  };
+  const viewPitch = (q: THREE.Quaternion): number => Math.asin(new THREE.Vector3(0, 0, -1).applyQuaternion(q).y);
+
+  for (const speed of [1.1, 2.6]) {
+    it(`walking off a 1 m pillar at ${speed} m/s the camera holds behind and above: never top down, never inside, the rat seen`, () => {
+      const w = tower();
+      const rig = new CameraRig(w, 0);
+      const feet = { x: 0, y: 1, z: 0 };
+      rig.settle({ feet: { ...feet }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, facing: 0 });
+      let vy = 0;
+      let air = false;
+      let hidden = 0;
+      let worstElev = 0;
+      let worstPitch = 0;
+      for (let i = 0; i < 90; i++) {
+        feet.z += speed * DT;
+        const over = Math.abs(feet.z) < 0.2 + 0.03 && feet.y >= 1 - 1e-6;
+        if (!over && feet.y > 0) {
+          air = true;
+          vy = Math.max(-9, vy - 40 * DT);
+          feet.y = Math.max(0, feet.y + vy * DT);
+          if (feet.y === 0) {
+            vy = 0;
+            air = false;
+          }
+        }
+        const s = rig.update(DT, { feet: { ...feet }, motion: { vx: 0, vy, vz: speed, supported: !air, free: true }, facing: 0 });
+        const p = rig.pivotPoint;
+        const d = s.position.clone().sub(p);
+        worstElev = Math.max(worstElev, Math.atan2(d.y, Math.hypot(d.x, d.z)));
+        worstPitch = Math.min(worstPitch, viewPitch(s.quaternion));
+        expect(w.sphereTouchesWorld(s.position, 0.02), `camera inside at step ${i}`).toBe(false);
+        const body = new THREE.Vector3(feet.x, feet.y + 0.05, feet.z);
+        const to = body.clone().sub(s.position);
+        if (w.castSphere(s.position, to.clone().normalize(), to.length() - 0.03, 0.005) !== null) hidden++;
+      }
+      expect(worstElev).toBeLessThan(CAMERA.drop.maxElev + 0.02);
+      // Old rig: about -1.5 rad (straight down) for 0.3 s.
+      expect(worstPitch).toBeGreaterThan(-1.15);
+      // The body is never behind the edge for more than a step as the camera crosses it (old rig: 3 to 4 steps).
+      expect(hidden).toBeLessThanOrEqual(1);
+    });
+  }
+
+  it('a full jump on flat ground backs the camera off at the top (tail headroom) without moving its height or view pitch', () => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10])]);
+    w.step();
+    const rig = new CameraRig(w, 0);
+    const feet = { x: 0, y: 0, z: -5 };
+    rig.settle({ feet: { ...feet }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, facing: 0 });
+    const z0 = rig.last.position.z;
+    let vy = 0;
+    let back = 0;
+    const ys: number[] = [];
+    const pitches: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      if (i === 5) vy = 3.36;
+      if (i >= 5) vy -= (vy > 0 ? 10.8 : 40) * DT;
+      feet.y = Math.max(0, feet.y + vy * DT);
+      if (feet.y === 0 && i > 6) vy = 0;
+      const s = rig.update(DT, { feet: { ...feet }, motion: { vx: 0, vy, vz: 0, supported: feet.y === 0, free: true }, facing: 0 });
+      back = Math.max(back, z0 - s.position.z);
+      ys.push(s.position.y);
+      pitches.push(viewPitch(s.quaternion));
+    }
+    expect(back).toBeGreaterThan(0.05);
+    expect(back).toBeLessThanOrEqual(CAMERA.apexBack.max + 1e-9);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.005);
+    expect(((Math.max(...pitches) - Math.min(...pitches)) * 180) / Math.PI).toBeLessThan(0.1);
+  });
+});

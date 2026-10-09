@@ -1,6 +1,6 @@
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import type { Rapier } from './rapier';
-import { interactionGroups } from './groups';
+import { bulkyMoveFilter, interactionGroups } from './groups';
 
 /** Rat-sized body (meters). The real rat is about 0.2 m long; physics uses an upright capsule 9 cm tall, 6 cm wide. */
 export const RAT_BODY = {
@@ -47,6 +47,8 @@ export class RatController {
   private vy = 0;
   private groundedNow = false;
   private lowNow = false;
+  /** Move query filter: the player's groups, plus the squeeze mouth blockers while a bulky carry is held (P2-091). */
+  private moveFilter: number;
 
   constructor(
     private readonly R: Rapier,
@@ -61,6 +63,7 @@ export class RatController {
       R.ColliderDesc.capsule(RAT_BODY.halfCylinder, RAT_BODY.radius).setCollisionGroups(interactionGroups(group)),
       this.body,
     );
+    this.moveFilter = interactionGroups('player');
     this.kcc = world.createCharacterController(RAT_BODY.skin);
     this.kcc.setUp({ x: 0, y: 1, z: 0 });
     this.kcc.setMaxSlopeClimbAngle(RAT_BODY.maxSlopeClimb);
@@ -96,6 +99,18 @@ export class RatController {
     this.collider.setRadius(r);
     this.collider.setHalfHeight(h);
     this.collider.setTranslationWrtParent({ x: 0, y: r + h - RAT_BODY.halfHeight, z: 0 });
+  }
+
+  /**
+   * A bulky carry is (true) or is not in the mouth (P2-091): with it the moves also collide with the squeeze mouth
+   * blockers (`PhysicsWorld.addSqueezeBlockers`), so the rat physically stops at every squeeze mouth at any speed.
+   */
+  setBulky(on: boolean): void {
+    this.moveFilter = on ? bulkyMoveFilter() : interactionGroups('player');
+  }
+
+  get bulky(): boolean {
+    return this.moveFilter !== interactionGroups('player');
   }
 
   /** Foot position. */
@@ -152,14 +167,14 @@ export class RatController {
     else this.kcc.enableSnapToGround(RAT_BODY.snapDistance);
 
     const desired = { x: vx * dt, y: this.vy * dt, z: vz * dt };
-    this.kcc.computeColliderMovement(this.collider, desired, this.R.QueryFilterFlags.EXCLUDE_SENSORS, interactionGroups('player'));
+    this.kcc.computeColliderMovement(this.collider, desired, this.R.QueryFilterFlags.EXCLUDE_SENSORS, this.moveFilter);
     let m: { x: number; y: number; z: number } = this.kcc.computedMovement();
     // Crease wedge (P2-079): with the floor under it and an overhang edge (a 9 cm squeeze mouth lintel against the
     // 9.2 cm capsule) touching its top, Rapier can zero the whole move, so the rat could not even back out. When a
     // grounded walk is fully blocked, retry the horizontal part alone; the step still counts as grounded.
     const want = Math.hypot(desired.x, desired.z);
     if (this.groundedNow && this.vy <= 0 && want > 1e-5 && Math.hypot(m.x, m.z) < want * 0.05) {
-      this.kcc.computeColliderMovement(this.collider, { x: desired.x, y: 0, z: desired.z }, this.R.QueryFilterFlags.EXCLUDE_SENSORS, interactionGroups('player'));
+      this.kcc.computeColliderMovement(this.collider, { x: desired.x, y: 0, z: desired.z }, this.R.QueryFilterFlags.EXCLUDE_SENSORS, this.moveFilter);
       const h = this.kcc.computedMovement();
       if (Math.hypot(h.x, h.z) > Math.hypot(m.x, m.z)) m = { x: h.x, y: h.y, z: h.z };
     }

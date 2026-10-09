@@ -1,7 +1,7 @@
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { rapier, type Rapier } from './rapier';
 import type { ColliderDesc } from './colliders';
-import { cameraQueryGroups, interactionGroups } from './groups';
+import { bulkyBlockGroups, cameraQueryGroups, interactionGroups } from './groups';
 import { RatController } from './ratController';
 import type { Surface } from '../systems/noise';
 
@@ -95,6 +95,26 @@ export class PhysicsWorld {
       case 'trimesh':
         return R.ColliderDesc.trimesh(new Float32Array(d.vertices), new Uint32Array(d.indices));
     }
+  }
+
+  /**
+   * Squeeze mouth blockers (P2-091): fixed boxes only a rat carrying something bulky collides with (`bulkyBlockGroups`),
+   * never the camera, AI, props or a normal rat. Returns the colliders.
+   */
+  addSqueezeBlockers(boxes: readonly { pos: readonly [number, number, number]; half: readonly [number, number, number]; yaw: number }[]): RAPIERNS.Collider[] {
+    const out: RAPIERNS.Collider[] = [];
+    for (const b of boxes) {
+      const cd = this.R.ColliderDesc.cuboid(b.half[0], b.half[1], b.half[2]);
+      cd.setTranslation(b.pos[0], b.pos[1], b.pos[2]);
+      cd.setRotation({ x: 0, y: Math.sin(b.yaw / 2), z: 0, w: Math.cos(b.yaw / 2) });
+      cd.setCollisionGroups(bulkyBlockGroups());
+      cd.setFriction(0);
+      const col = this.world.createCollider(cd);
+      this.staticInfo.set(col.handle, { surface: 'wood', tag: 'squeeze_blocker' });
+      this.statics.push(col);
+      out.push(col);
+    }
+    return out;
   }
 
   /** Removes every static collider with this tag (a gate that drops, a door that opens). Returns how many were removed. */

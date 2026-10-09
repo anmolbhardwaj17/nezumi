@@ -22,6 +22,8 @@ export const SQUEEZE = {
   speed: 0.22,
   /** Vertical tolerance between the feet and a mouth. */
   heightTolerance: 0.04,
+  /** Mouth points sit this far outside the opening's face (every gap definition follows it; the bulky blocker starts there). */
+  mouthInset: 0.04,
 } as const;
 
 export type SqueezeBlock = 'bulky' | 'too_big';
@@ -111,4 +113,33 @@ export function squeezeAt(list: readonly SqueezeGap[], feet: Vec3Tuple, facing: 
     return { entry: { gap, from, length, dir }, s };
   }
   return null;
+}
+
+/** A box (centre, half extents, yaw about y) in world meters. */
+export interface SqueezeBlockBox {
+  pos: Vec3Tuple;
+  half: Vec3Tuple;
+  yaw: number;
+}
+
+/**
+ * The bulky carry blocker of a gap (P2-091): a box filling the opening between the two mouths (each mouth point is
+ * `SQUEEZE.mouthInset` outside its face), `width` wide and `height` tall over the path. Only a rat with a bulky carry
+ * collides with it (`bulkyBlock` group), so the refusal is physical at a walk or a sprint while normal squeezing, which
+ * is a driven crawl, never touches it. Null for a degenerate gap.
+ */
+export function squeezeBlocker(gap: SqueezeGap): SqueezeBlockBox | null {
+  const ax = gap.b[0] - gap.a[0];
+  const az = gap.b[2] - gap.a[2];
+  const len = Math.hypot(ax, az);
+  if (len < 1e-6) return null;
+  const inset = Math.min(SQUEEZE.mouthInset, len / 2 - 0.01);
+  const half = Math.max(0.01, len / 2 - inset);
+  const y0 = Math.min(gap.a[1], gap.b[1]);
+  const y1 = Math.max(gap.a[1], gap.b[1]) + gap.height;
+  return {
+    pos: [(gap.a[0] + gap.b[0]) / 2, (y0 + y1) / 2, (gap.a[2] + gap.b[2]) / 2],
+    half: [gap.width / 2, (y1 - y0) / 2, half],
+    yaw: Math.atan2(ax, az),
+  };
 }

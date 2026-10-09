@@ -66,6 +66,12 @@ async function run(anchor, events, end, o = {}) {
   D.timeScale(o.scale ?? 4);
   if (!D.respawn(anchor)) throw new Error(`no anchor ${anchor}`);
   if (o.rest) await rested();
+  // Place the rat again on a held step, so the number of steps from the respawn to the start is exact (P2-092): the idle
+  // rat's ground contact alternates between two heights 0.1 mm apart on every step, so a wall clock wait (the stamina
+  // refill) left the start state, and through the first step's tiny side slip the follow camera, on the parity of that
+  // wait (cam_follow_gentle read 1.54, 1.54, 1.52). The respawn also resets the follow state (rate, side, move reference).
+  await holdAt(hold().t + DT);
+  if (!D.respawn(anchor)) throw new Error(`no anchor ${anchor}`);
   await holdAt(hold().t + (o.settle ?? 0.5));
   const t0 = hold().t;
   D.region('moveMetrics', { start: true });

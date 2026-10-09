@@ -25,5 +25,7 @@ describe('collision groups', () => {
     expect(groupsInteract('trigger', 'trigger')).toBe(false);
     expect(groupsInteract('world', 'world')).toBe(false);
     expect(groupsInteract('item', 'player')).toBe(true);
+    // Squeeze blockers (P2-091) never touch anything in the world step; only a bulky carry's move query sees them.
+    for (const g of GROUP_NAMES) expect(groupsInteract('bulkyBlock', g)).toBe(false);
   });
 });
