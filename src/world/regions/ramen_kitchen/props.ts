@@ -290,11 +290,16 @@ function fridge(b: PartBuilder, tint: number): void {
   const bb = FRIDGE.bodyBottom;
   const h = FRIDGE.height;
   const fz = d / 2;
-  b.box('steel', tint, [w, h - bb, d], { at: [0, bb + (h - bb) / 2, 0] });
+  // Painted sheet steel (P2-048 attempt 3: brushed steel at 1 m a repeat read as wood grain on a fridge body).
+  b.box('enamel', tint, [w, h - bb, d], { at: [0, bb + (h - bb) / 2, 0] });
   // Doors: a freezer door at the top and a fridge door below, seams between, tall handles.
-  b.box('steel', STEEL_DARK, [w - 0.04, 0.012, 0.01], { at: [0, 1.28, fz + 0.002] });
-  b.box('steel', STEEL, [w - 0.03, 0.55, 0.012], { at: [0, 1.56, fz + 0.005] });
-  b.box('steel', STEEL_LIGHT, [w - 0.03, 1.08, 0.012], { at: [0, 0.72, fz + 0.005] });
+  b.box('enamel', 0x5a6068, [w - 0.04, 0.012, 0.01], { at: [0, 1.28, fz + 0.002] });
+  const df = b.parts.length;
+  b.box('enamel', tint, [w - 0.03, 0.55, 0.012], { at: [0, 1.56, fz + 0.005] });
+  b.box('enamel', tint, [w - 0.03, 1.08, 0.012], { at: [0, 0.72, fz + 0.005] });
+  // Scuffed and greyer toward the floor (mops, boots, kitchen grease).
+  b.shade(df, (_x, y) => 0.86 + 0.14 * Math.min(1, Math.max(0, (y - 0.18) / 0.6)));
+  wallFilm(b, -0.05, 0.3, fz + 0.0115, w * 0.8, 0.28, 0x4a4238);
   for (const [y0, hh] of [[1.4, 0.3], [0.9, 0.5]] as const) b.box('metal', 0xc8ccd2, [0.022, hh, 0.03], { at: [w / 2 - 0.07, y0, fz + 0.025] });
   b.box('paint', 0x1a1c20, [w + 0.002, 0.03, d + 0.002], { at: [0, h + 0.015, 0] });
   // Kickplate: thin dark panels left and right of the slot and one over it, side plinths and a back.
@@ -303,9 +308,10 @@ function fridge(b: PartBuilder, tint: number): void {
   const sh = FRIDGE.slotH;
   const plate = FRIDGE.plate;
   // Kickplate panels: dark enamelled steel (textured, P2-048 attempt 2), side plinths and a back.
-  b.box('enamel', 0x3a3e44, [w / 2 - sl, ph, plate], { at: [-(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
-  b.box('enamel', 0x3a3e44, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
-  b.box('enamel', 0x3a3e44, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
+  // The panel behind the louvres is in their shadow (the gaps between slats read dark, like a real grille, not a fence).
+  b.box('enamel', 0x15181b, [w / 2 - sl, ph, plate], { at: [-(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
+  b.box('enamel', 0x15181b, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
+  b.box('enamel', 0x15181b, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
   for (const s of [-1, 1]) b.box('enamel', 0x2a2e32, [0.02, ph, d], { at: [s * (w / 2 - 0.01), ph / 2, 0] });
   // The kickplate is a louvred vent grille (P2-048): pressed steel slats across both panels, grey with kitchen grease and
   // dust settled on the lower ones; the slot is where a section of the grille broke out. Its edges are bent tabs, one slat
@@ -313,32 +319,74 @@ function fridge(b: PartBuilder, tint: number): void {
   for (const s of [-1, 1]) {
     const pw = w / 2 - sl - 0.03;
     const px = s * (sl + 0.015 + pw / 2);
-    for (let k = 0; k < 7; k++) {
+    // Pressed sheet louvres (P2-048 attempt 3): thin, angled down, cool grey, so they read as a steel grille and not as
+    // wooden slats under the fridge's warm glow.
+    for (let k = 0; k < 13; k++) {
       const f = b.parts.length;
-      b.box('enamel', k % 2 ? 0x7a8088 : 0x8a9098, [pw, 0.007, 0.004], { at: [px, 0.016 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
-      b.shade(f, () => 0.65 + 0.05 * k);
+      b.box('enamel', 0x4a5058, [pw, 0.006, 0.0012], { at: [px, 0.013 + k * 0.008, fz + 0.0025], rot: [-0.85, 0, 0] });
+      b.shade(f, () => 0.75 + 0.025 * k);
     }
     b.box('enamel', 0x5a6068, [0.006, ph - 0.01, 0.006], { at: [s * (sl + 0.004), ph / 2, fz + 0.001] });
     // Torn tabs where the broken section was riveted on.
-    for (const y of [0.02, 0.05, 0.075]) b.box('enamel', 0x8a9098, [0.012, 0.005, 0.0015], { at: [s * (sl - 0.002), y, fz + 0.004], rot: [0, s * 0.6, s * 0.35] });
+    for (const y of [0.02, 0.05, 0.075]) b.box('enamel', 0x5a6068, [0.012, 0.005, 0.0015], { at: [s * (sl - 0.002), y, fz + 0.004], rot: [0, s * 0.6, s * 0.35] });
     // Grease and dust film on the lower slats, soft edged.
     wallFilm(b, px, 0.03, fz + 0.006, pw * 0.9, 0.05, 0x4a4238);
   }
-  for (let k = 0; k < 2; k++) b.box('enamel', 0x8a9098, [FRIDGE.slotW - 0.02, 0.007, 0.004], { at: [0, sh + 0.012 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
-  b.box('enamel', 0x9aa0a8, [0.07, 0.007, 0.004], { at: [-0.03, sh + 0.002, fz + 0.006], rot: [-0.9, 0.2, 0.18] });
-  b.box('enamel', 0x8a9098, [FRIDGE.slotW - 0.02, 0.0016, 0.012], { at: [sl + 0.1, 0.0008, fz + 0.07], rot: [0, 0.6, 0] });
+  for (let k = 0; k < 4; k++) b.box('enamel', 0x4a5058, [FRIDGE.slotW - 0.02, 0.006, 0.0012], { at: [0, sh + 0.006 + k * 0.008, fz + 0.0025], rot: [-0.85, 0, 0] });
+  b.box('enamel', 0x5a6068, [0.07, 0.006, 0.0012], { at: [-0.03, sh + 0.006, fz + 0.005], rot: [-1.1, 0.2, 0.18] });
+  b.box('enamel', 0x4a5058, [FRIDGE.slotW - 0.02, 0.0012, 0.006], { at: [sl + 0.1, 0.0006, fz + 0.07], rot: [0, 0.6, 0] });
   dustPatch(b, sl + 0.1, fz + 0.07, 0.07, 0.035, 7, 0x7a746a);
   // Under the fridge: levelling feet, the condenser coil and cord, dust bunnies, a lost coin, AO (the crawl path stays clear).
   underGap(b, { w: w - 0.04, back: -d / 2 + 0.005, front: fz - plate - 0.005, h: bb - 0.004, coils: true, cable: true, coin: true, bunnies: 6, keepClear: [[-sl - 0.02, sl + 0.02]], seed: 131 });
   // Inside the pocket: a compressor, a warm light leak along the foot of the back wall and under the slot lintel, a dropped
   // chopstick and dust. The leaks are thin dim lines tucked into corners (P2-071: at head height the old 0.4 m strip and the
   // 0.1 m bar in the middle of the taller slot read as flat glowing slabs across the rat at the 0.3 m camera arm).
-  b.box('paint', 0x1c1e22, [0.3, 0.07, 0.2], { at: [0.0, 0.04, -d / 2 + 0.15] });
-  b.box('glow', 0x5a3212, [0.4, 0.004, 0.005], { at: [0, 0.002, -d / 2 + 0.023] });
-  b.box('glow', 0x4a2a10, [FRIDGE.slotW - 0.01, 0.003, 0.006], { at: [0, sh - 0.0015, fz - plate - 0.003] });
+  compressor(b, 0, -d / 2 + 0.15);
+  // The warm light in the pocket (P2-048 attempt 3: the old glowing bars read as solid orange planks): soft additive pools
+  // on the floor, one along the foot of the back wall and one just inside the slot, spilling a little out under the lintel.
+  floorHaze(b, 0x9a5a20, 0, -d / 2 + 0.06, 0.5, 0.1, 0.4);
+  floorHaze(b, 0x8a4a18, 0, fz - plate - 0.02, FRIDGE.slotW + 0.08, 0.12, 0.35);
   // A magnet and a paper tag on the door at human height; a dent low on the door where a trolley hits it.
   b.box('paint', 0xe8e0d0, [0.07, 0.09, 0.003], { at: [-0.12, 1.38, fz + 0.012], rot: [0, 0, 0.05] });
   b.sphere('paint', 0xc23a2c, 0.012, { at: [-0.12, 1.42, fz + 0.015] }, 8);
+}
+
+/** A soft additive pool of light on the floor (w by d, centred), brightest in the middle and gone at every edge. */
+function floorHaze(b: PartBuilder, color: number, x: number, z: number, w: number, d: number, peak: number): void {
+  const g = new THREE.PlaneGeometry(w, d, 8, 4);
+  g.rotateX(-HALF_PI);
+  const f = b.parts.length;
+  b.add('haze', color, g, { at: [x, 0.0016, z] });
+  b.shade(f, (px, _y, pz) => {
+    const u = Math.min(1, Math.abs(px - x) / (w / 2));
+    const v = Math.min(1, Math.abs(pz - z) / (d / 2));
+    return peak * (1 - u * u) * (1 - u * u) * (1 - v * v) * (1 - v * v);
+  });
+}
+
+/**
+ * The fridge's compressor in the pocket (P2-048 attempt 3, was an untextured box): a squat black painted shell on rubber
+ * grommets and a rusty base plate, a weld seam, copper pipes looping off the top, a terminal box with its cable, a maker's
+ * label and grime. Under 11 cm tall (the pocket is 13 cm).
+ */
+function compressor(b: PartBuilder, cx: number, cz: number): void {
+  b.box('rust', 0x8a6a58, [0.3, 0.006, 0.2], { at: [cx, 0.003, cz] });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.cyl('rubber', 0x3a3836, 0.011, 0.012, 0.012, { at: [cx + sx * 0.11, 0.012, cz + sz * 0.07] }, 10);
+  const sf = b.parts.length;
+  b.add('enamel', 0x3a3e44, new THREE.CapsuleGeometry(0.042, 0.11, 6, 20), { at: [cx, 0.058, cz], rot: [0, 0, HALF_PI], scale: [0.85, 1, 1] });
+  // Darker underneath and grimy on top.
+  b.shade(sf, (_x, y) => 0.6 + 0.4 * Math.min(1, Math.max(0, (y - 0.03) / 0.05)));
+  b.add('metal', 0x2a2c30, new THREE.TorusGeometry(0.042, 0.0016, 4, 24), { at: [cx, 0.058, cz], rot: [0, HALF_PI, 0], scale: [1, 0.85, 1] });
+  // Copper suction and discharge pipes looping up off the shell and away to the back.
+  b.tube('metal', 0xc0804a, [[cx + 0.03, 0.09, cz + 0.005], [cx + 0.045, 0.108, cz - 0.03], [cx + 0.08, 0.112, cz - 0.07], [cx + 0.14, 0.11, cz - 0.09]], 0.0035, undefined, 6, 16);
+  b.tube('metal', 0xb07040, [[cx - 0.02, 0.092, cz], [cx - 0.03, 0.11, cz - 0.04], [cx - 0.07, 0.112, cz - 0.08], [cx - 0.14, 0.108, cz - 0.09]], 0.003, undefined, 6, 16);
+  // Terminal box on the front with its cable running off to the side.
+  b.box('paint', 0x23262a, [0.045, 0.032, 0.022], { at: [cx + 0.07, 0.052, cz + 0.04] });
+  b.tube('rubber', 0x2a2a2c, [[cx + 0.092, 0.05, cz + 0.045], [cx + 0.12, 0.03, cz + 0.06], [cx + 0.15, 0.005, cz + 0.06]], 0.003, undefined, 5, 10);
+  // Maker's label (a pale plate with a red band) on the front of the shell, and grime round it.
+  b.box('paper', 0xd8d0b8, [0.05, 0.028, 0.001], { at: [cx - 0.03, 0.06, cz + 0.0425], rot: [-0.2, 0, 0] });
+  b.box('paint', 0xb83a2c, [0.05, 0.006, 0.0012], { at: [cx - 0.03, 0.069, cz + 0.0418], rot: [-0.35, 0, 0] });
+  dustPatch(b, cx, cz, 0.2, 0.14, 41, 0x5a544a);
 }
 
 const fridgeColliders = (): ColliderSpec[] => {
@@ -573,13 +621,27 @@ const BACK_DOOR = def({
     for (const s of [-1, 1]) b.box('steel', STEEL_DARK, [0.07, 2.06, 0.07], { at: [s * 0.485, 1.03, 0.035] });
     b.box('steel', STEEL_DARK, [1.04, 0.07, 0.07], { at: [0, 2.03, 0.035] });
     // The 4 cm gap under the door is real now: a torn rubber sweep hangs in strips, one strip lies curled on the floor.
+    // P2-048 attempt 3: dark grey rubber with a little sheen (the painted metal grain reads as moulded rubber), each strip
+    // wavy and torn along its bottom edge, scuffed paler where it dragged on the threshold; never flat black slabs.
     for (let i = 0; i < 6; i++) {
       const x = -0.3 + i * 0.13;
       const len = [0.1, 0.06, 0.11, 0.04, 0.09, 0.07][i] as number;
       const drop = [0.012, 0.008, 0.014, 0.006, 0.012, 0.01][i] as number;
-      b.box('rubber', 0x141416, [len, drop, 0.003], { at: [x, 0.04 - drop / 2, 0.042], rot: [0.25, 0, 0.04 * (i % 2 ? 1 : -1)] });
+      const g = new THREE.BoxGeometry(len, drop, 0.003, 8, 2, 1);
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      for (let k = 0; k < pos.count; k++) {
+        const px = pos.getX(k), py = pos.getY(k);
+        // Torn bottom edge (ragged length) and a slow wave along the strip.
+        if (py < 0) pos.setY(k, py + drop * 0.35 * (0.5 + 0.5 * Math.sin(px * 310 + i * 1.7)) * (0.5 + 0.5 * Math.sin(px * 97 + i)));
+        pos.setZ(k, pos.getZ(k) + 0.0025 * Math.sin(px * 60 + i * 2.1));
+      }
+      const f = b.parts.length;
+      b.add('enamel', 0x3c3c40, g, { at: [x, 0.04 - drop / 2, 0.044], rot: [-0.3, 0, 0.04 * (i % 2 ? 1 : -1)] });
+      // The sweep's moulded rib along its top: a rounded bead that catches the light.
+      b.cyl('enamel', 0x5a5a60, 0.0016, 0.0016, len, { at: [x, 0.0375, 0.0455], rot: [0, 0, HALF_PI + 0.04 * (i % 2 ? 1 : -1)] }, 8);
+      b.shade(f, (_px, py) => 0.75 + 0.6 * Math.max(0, 0.04 - drop * 0.6 - py) / (drop * 0.4));
     }
-    b.tube('rubber', 0x141416, [[0.18, 0.003, 0.08], [0.22, 0.004, 0.1], [0.25, 0.006, 0.09], [0.24, 0.003, 0.07]], 0.0025, undefined, 4, 10);
+    b.tube('enamel', 0x3c3c40, [[0.18, 0.003, 0.08], [0.22, 0.004, 0.1], [0.25, 0.006, 0.09], [0.24, 0.003, 0.07]], 0.0025, undefined, 5, 10);
     b.box('metal', 0xc8ccd2, [0.03, 0.14, 0.04], { at: [0.36, 1.0, 0.065] });
     b.box('metal', 0xc8ccd2, [0.05, 0.05, 0.02], { at: [0.36, 1.16, 0.052] });
     b.box('steel', STEEL_LIGHT, [0.86, 0.22, 0.008], { at: [0, 0.15, 0.047] });

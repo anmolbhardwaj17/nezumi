@@ -139,15 +139,20 @@ function normalise(geo: THREE.BufferGeometry, color: THREE.Color): THREE.BufferG
     g = g.toNonIndexed();
     geo.dispose();
   }
+  // An optional per vertex `shade` (itemSize 1) multiplies the tint: baked AO and light that a helper knows per vertex
+  // (a bent tunnel's depth along its path), which a position only `shade()` cannot work out.
+  const shadeAttr = g.getAttribute('shade') as THREE.BufferAttribute | undefined;
+  const shadeAt = shadeAttr ? Float32Array.from({ length: shadeAttr.count }, (_, i) => shadeAttr.getX(i)) : null;
   for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
   if (!g.getAttribute('normal')) g.computeVertexNormals();
   const n = g.getAttribute('position').count;
   if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    col[i * 3] = color.r;
-    col[i * 3 + 1] = color.g;
-    col[i * 3 + 2] = color.b;
+    const k = shadeAt ? Math.max(0, shadeAt[i] ?? 1) : 1;
+    col[i * 3] = color.r * k;
+    col[i * 3 + 1] = color.g * k;
+    col[i * 3 + 2] = color.b * k;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
@@ -238,7 +243,7 @@ export class PartBuilder {
     for (const p of this.parts) {
       const def: PropMatDef = PROP_MATS[p.mat];
       // Overlays (haze, dust, scratch) keep the 0..1 UVs their helper gave them.
-      if (!def.overlay) projectUV(p.geo, def.texture ? (def.tile ?? tileMeters(def.texture)) : 1);
+      if (!def.overlay) projectUV(p.geo, def.texture ? (def.tile ?? tileMeters(def.texture)) : (def.tile ?? 1));
       const pos = p.geo.getAttribute('position') as THREE.BufferAttribute;
       const col = p.geo.getAttribute('color') as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {

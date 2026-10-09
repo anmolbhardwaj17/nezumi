@@ -127,9 +127,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   steel.metalness = 0.45;
   steel.roughness = 0.45;
   const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xe0d0b0 });
-  const matMat = kit.surface({ color: 0x4a4034, roughness: 1, wet: false });
-  const matStripe = kit.surface({ color: 0x7a6a52, roughness: 1, wet: false });
-  const matMud = kit.surface({ color: 0x2a251f, roughness: 1, wet: false });
+  // The doormat is woven coir (P2-048 attempt 3: flat colours read as plain brown bands at rat height): the burlap weave, tinted.
+  // The weave at 7 cm a repeat (threads 3 to 4 mm, coir bristles at rat scale), not the sack's 20 cm.
+  const matMat = kit.surface({ texture: 'tex_burlap_climb', tint: 0x7a7266, wet: false });
+  const matStripe = kit.surface({ texture: 'tex_burlap_climb', tint: 0xa8a090, wet: false });
+  const matMud = kit.surface({ texture: 'tex_burlap_climb', tint: 0x4a4640, wet: false });
+  for (const m of [matMat, matStripe, matMud]) m.userData['tileMeters'] = 0.07;
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3 } = {}): THREE.Mesh => {
     geos.push(geo);
@@ -278,17 +281,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const d = p.max[1] - p.min[1];
     const mat = p.surface === 'cloth' ? matMat : cardboard;
     colliders.push(boxFromBounds([p.min[0], 0, p.min[1]], [p.max[0], 0.012, p.max[1]], { tag: p.id, surface: p.surface }));
-    const m = mesh(p.surface === 'cloth' ? new THREE.BoxGeometry(w, 0.012, d) : tiledBox(w, 0.012, d, tileForMaterial(mat)), mat, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
+    const m = mesh(tiledBox(w, 0.012, d, tileForMaterial(mat)), mat, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
     m.receiveShadow = true;
     if (p.surface === 'cloth') {
       // A woven doormat, not a brown slab at rat scale: pale ribs across it, a worn muddy strip along the door side and a dark border.
       const ribs = 9;
       for (let i = 0; i < ribs; i++) {
         const z = p.min[1] + (d * (i + 0.5)) / ribs;
-        mesh(new THREE.BoxGeometry(w - 0.06, 0.0135, 0.018), matStripe, [(p.min[0] + p.max[0]) / 2, 0.006, z]);
+        mesh(tiledBox(w - 0.06, 0.0135, 0.018, tileForMaterial(matStripe)), matStripe, [(p.min[0] + p.max[0]) / 2, 0.006, z]);
       }
-      mesh(new THREE.BoxGeometry(w - 0.02, 0.0138, d * 0.28), matMud, [(p.min[0] + p.max[0]) / 2, 0.006, p.max[1] - d * 0.2]);
-      for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.03, 0.0142, d), matMud, [(p.min[0] + p.max[0]) / 2 + (sx * (w - 0.03)) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
+      mesh(tiledBox(w - 0.02, 0.0138, d * 0.28, tileForMaterial(matMud)), matMud, [(p.min[0] + p.max[0]) / 2, 0.006, p.max[1] - d * 0.2]);
+      for (const sx of [-1, 1]) mesh(tiledBox(0.03, 0.0142, d, tileForMaterial(matMud)), matMud, [(p.min[0] + p.max[0]) / 2 + (sx * (w - 0.03)) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
     }
   }
 

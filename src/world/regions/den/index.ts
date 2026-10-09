@@ -335,23 +335,26 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const z0 = KITCHEN_PIPE.z;
     const branch = new THREE.CylinderGeometry(0.085, 0.085, 0.22, 16, 1, true);
     branch.rotateX(HALF_PI);
+    // Outside only (P2-048 attempt 3): the liner below is the inside now, and a double sided branch showed its top through
+    // the elbow where the pipe turns up.
     const hollow = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
-    hollow.side = THREE.DoubleSide;
     mesh(branch, hollow, [x, 0.085, z0 + 0.11], { cast: true });
     // Inside the mouth (P2-048): a rusty liner darkening toward the elbow, a damp line on the bottom and a warm glint where
     // the riser turns up toward the kitchen, instead of a flat black disc.
     {
       const pb = new PartBuilder();
-      roundTunnel(pb, 0.079, 0.085, 0.19, { mat: 'rust', color: 0xd0b098, taper: 1, bend: 0, drop: 0, backGlow: 0xa0602a, backBias: [0, 0.7], grit: false, seed: 7 });
+      roundTunnel(pb, 0.079, 0.085, 0.19, { mat: 'rust', color: 0xd0b098, taper: 1, turn: { dir: 'up', straight: 0.045, radius: 0.1, angle: Math.PI / 2, tail: 0.08 }, backGlow: 0xa0602a, spill: 0.45, grit: false, seed: 7 });
       for (const [mat, geo] of pb.build()) mesh(geo, propKit.material(mat), [x, 0, z0 + 0.22], { receive: true });
     }
     const rim = new THREE.TorusGeometry(0.087, 0.009, 6, 20);
     mesh(rim, steel, [x, 0.085, z0 + 0.22], { cast: true });
     // The riser starts at the top of the branch (P2-048: it used to run down through the branch and was what you saw in
     // the mouth instead of the pipe's inside); the tee's crown is a short collar.
-    const rise = new THREE.CylinderGeometry(0.07, 0.07, 2.135, 14);
+    // Open ended (P2-048 attempt 3): the branch's elbow turns up inside the riser, and a closed riser's bottom cap would
+    // show from inside the elbow as a lit disc.
+    const rise = new THREE.CylinderGeometry(0.07, 0.07, 2.135, 14, 1, true);
     mesh(rise, rust, [x, 0.17 + 2.135 / 2, z0 + 0.075], { cast: true });
-    const collar = new THREE.CylinderGeometry(0.078, 0.086, 0.03, 14);
+    const collar = new THREE.CylinderGeometry(0.078, 0.086, 0.03, 14, 1, true);
     mesh(collar, rust, [x, 0.165, z0 + 0.075], { cast: true });
     for (const y of [0.55, 1.1, 1.65]) {
       const strap = new THREE.TorusGeometry(0.073, 0.006, 5, 14);

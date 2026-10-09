@@ -484,9 +484,10 @@ const wardrobeDef = def({
  * chewed mortar round it) is part of the `open_hatch_tunnel` opening prefab (P2-048 attempt 2). Wall at z = 0.
  */
 function hatch(b: PartBuilder): void {
-  b.box('cloth', 0x8f2a22, [0.3, 0.006, 0.2], { at: [0, 0.003, 0.17] });
-  b.box('cloth', 0x2a2418, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.09] });
-  b.box('cloth', 0x2a2418, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.25] });
+  // A woven mat (the burlap weave, P2-048 attempt 3: flat cloth read as a plain red slab in the hatch close up).
+  b.box('burlap', 0xd04a3a, [0.3, 0.006, 0.2], { at: [0, 0.003, 0.17] });
+  b.box('burlap', 0x6a5440, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.09] });
+  b.box('burlap', 0x6a5440, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.25] });
 }
 
 const hatchDef = def({

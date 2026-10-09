@@ -4,7 +4,7 @@ import type { PrefabDef } from './library/types';
 import { PartBuilder, boundsOf, triangleCount } from './parts';
 import { SurfaceKit } from './geom';
 import { castsShadow, propMatDef, type PropMatId } from './propMats';
-import { dustAlphaTexture } from './overlayTex';
+import { dustAlphaTexture, paintedMetalTextures } from './overlayTex';
 import { getTexture, releaseTexture } from '../../assets/registry';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
@@ -26,6 +26,7 @@ export class PropKit {
   /** Region local prefabs (the den's shrine, stove, bench) that are not in the shared library. */
   private readonly local = new Map<string, PrefabDef>();
   private dustAlpha: THREE.DataTexture | null = null;
+  private paint: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
   private readonly decalIds: Array<'decal_scratch_marks'> = [];
 
   /** Adds region local prefab definitions. Ids must not clash with the library. */
@@ -60,6 +61,14 @@ export class PropKit {
       std.polygonOffsetFactor = -2;
       std.polygonOffsetUnits = -2;
       mat = this.surfaces.track(std);
+    } else if (d.procedural === 'paintedMetal') {
+      this.paint ??= paintedMetalTextures();
+      const std = this.surfaces.surface({ roughness: d.roughness ?? 0.45, metalness: d.metalness ?? 0.2, wet: false });
+      std.map = this.paint.map;
+      std.normalMap = this.paint.normal;
+      std.normalScale.set(d.normalScale ?? 0.5, d.normalScale ?? 0.5);
+      std.vertexColors = true;
+      mat = std;
     } else if (d.glow !== undefined) {
       // Unlit: vertex colour times a gain above 1, so LEDs and flames bloom and nothing else does.
       mat = this.surfaces.track(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(d.glow) }));
@@ -111,6 +120,9 @@ export class PropKit {
     this.surfaces.dispose();
     this.dustAlpha?.dispose();
     this.dustAlpha = null;
+    this.paint?.map.dispose();
+    this.paint?.normal.dispose();
+    this.paint = null;
     for (const id of this.decalIds) releaseTexture(id);
     this.decalIds.length = 0;
   }

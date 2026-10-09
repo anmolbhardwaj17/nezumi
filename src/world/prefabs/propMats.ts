@@ -25,6 +25,8 @@ export interface PropMatDef {
    * (procedural alpha falloff, vertex colour tint), `scratch` is the delivered scratch decal (carved grooves).
    */
   overlay?: 'haze' | 'dust' | 'scratch';
+  /** A surface made in code, not from an asset: `paintedMetal` (overlayTex.ts), tinted by vertex colour, `tile` meters per repeat. */
+  procedural?: 'paintedMetal';
 }
 
 const GLOSS_WET = { wetRoughness: 0.18, darken: 0.85, envBoost: 1.6 } as const;
@@ -48,10 +50,11 @@ export const PROP_MATS = {
   rust: { texture: 'tex_metal_rust' },
   steel: { texture: 'tex_steel_brushed' },
   /**
-   * Painted or galvanised sheet metal (vent grilles, cabinet doors, kickplates, hatch doors, P2-048 attempt 2): the brushed
-   * steel grain, but mostly a dielectric so it shows its colour in a dim room instead of mirroring a black environment.
+   * Painted or galvanised sheet metal (vent grilles, cabinet doors, kickplates, fridge bodies, hatch doors). P2-048
+   * attempt 3: the brushed steel grain read as wooden slats under warm light, so it has its own procedural paint: a cool
+   * flat grey with a soft mottle and a fine orange peel (`paintedMetalTextures`), a little sheen, low metalness.
    */
-  enamel: { texture: 'tex_steel_brushed', metalness: 0.15, roughness: 0.55, tile: 0.3, normalScale: 0.08 },
+  enamel: { procedural: 'paintedMetal', metalness: 0.2, roughness: 0.45, tile: 0.18, normalScale: 0.04 },
   wood: { texture: 'tex_wood_old' },
   cardboard: { texture: 'tex_cardboard' },
   brick: { texture: 'tex_sewer_brick_wet' },
