@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T20:46:19.739Z",
+  "updated": "2026-10-09T21:38:16.976Z",
   "phases": [
     {
       "id": "P0",
@@ -2060,8 +2060,7 @@
         "npm run typecheck && npm test && verify --quick pass; docs/ARCHITECTURE.md updated"
       ],
       "deps": [
-        "P2-010",
-        "P2-106"
+        "P2-010"
       ],
       "agent": "builder",
       "priority": 1,
@@ -2069,7 +2068,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Game wrapper, priority 1 (Anmol 2026-10-10): the sequencer is needed by the Chapter 1 intro (P2-120 script, P2-121 build), M09 and the finale. Support painted still shots (an image id with a slow pan) besides in-engine shots, and a call to the in-game chapter card (P2-111)."
+        "Game wrapper, priority 1 (Anmol 2026-10-10): the sequencer is needed by the Chapter 1 intro (P2-120 script, P2-121 build), M09 and the finale. Support painted still shots (an image id with a slow pan) besides in-engine shots, and a call to the in-game chapter card (P2-111).",
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 70
@@ -4391,15 +4391,15 @@
         "Scenario results_next_m01: after M01 on a fresh save Next reads 'Next: Kitchen After Close' and pressing it starts M02 (mission:start event with M02)",
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 20
     },
@@ -4415,15 +4415,15 @@
         "Reduced motion: no fade, a plain cut (shot or debug state)",
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 90
     },
@@ -4438,16 +4438,15 @@
         "Shots loading_screen_390x800.png and one with a gamepad glyph tip Read: readable, no overflow, glyphs drawn",
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Anmol 2026-10-10: going from M01 to M02 shows a plain black screen. The loading screen must cover every region and mission change (results Next, mission select, region travel, retry after a reload): fade out, then the loading screen with a tip and a key art or region still, then fade in. Never more than a few frames of plain black. Measure the longest plain black gap in an M01 to M02 scenario (target: 0.2 s or less) and show a frame sequence of the change."
+        "Anmol 2026-10-10: going from M01 to M02 shows a plain black screen. The loading screen must cover every region and mission change (results Next, mission select, region travel, retry after a reload): fade out, then the loading screen with a tip and a key art or region still, then fade in. Never more than a few frames of plain black. Measure the longest plain black gap in an M01 to M02 scenario (target: 0.2 s or less) and show a frame sequence of the change.",
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 100
@@ -4511,15 +4510,15 @@
         "The overlap check runs in verify for the mission beat shots and fails on an overlap (unit test for the check)",
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 40
     },
@@ -4535,15 +4534,15 @@
         "Shot M02_end.png Read: 'NEVER FULLY DETECTED' with no period; M02 tests updated",
         "`verify --mission M01` and `--mission M02` pass; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 50
     },
@@ -4583,7 +4582,6 @@
         "TECH.md budgets in ms and a decisions.md line; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
       ],
       "deps": [
-        "P2-106",
         "P2-093"
       ],
       "agent": "builder",
@@ -4591,7 +4589,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 120
     },

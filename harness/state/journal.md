@@ -511,3 +511,11 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 02:04 [P2-122] start (attempt 1): Move the remaining verify scripts to window.__sim and lockstep
 - 2026-10-10 02:16 [P2-101] done: Presets as data (movePresets.ts, Snappy frozen bit for bit), Movement feel row on Controls, F8 tuning panel with ?debug=1, region('movePreset') and move= URL, 252 move_feel rows with presets. Verifier on snapshot 28c1e72: FRESH quick reused by tree hash, 70 enforced rows unchanged, ui_menus, ui_gamepad, persist across reload, panel edits live.
 - 2026-10-10 02:16 [P2-102] done: Weighty ground: walk 0.367 s and sprint 0.60 s to 90%, walk stop 0.094 m, sprint skid 0.353 m, turn 329/300/180 deg/s, sprint radius 0.82 m, skid-turn faces at 0.35 s, max yaw step 10 deg, in-place 180 in 6 steps. Verifier on snapshot 28c1e72: every Weighty and Balanced row in range, sequences and own play-camera reversal and stop Read, M01 and M02 OK.
+- 2026-10-10 03:08 [P2-110] deps now: -
+- 2026-10-10 03:08 [P2-116] deps now: -
+- 2026-10-10 03:08 [P2-111] deps now: -
+- 2026-10-10 03:08 [P2-112] deps now: -
+- 2026-10-10 03:08 [P2-118] deps now: P2-093
+- 2026-10-10 03:08 [P2-032] deps now: P2-010
+- 2026-10-10 03:08 [P2-115] deps now: -
+- 2026-10-10 03:08 mentor message mmv1hkrmo handled: Lane 2 is set up: .worktrees/lane2 with lane.mjs, its own verifier snapshot, merge after PASS. It starts with P2-110 and P2-116 now.
