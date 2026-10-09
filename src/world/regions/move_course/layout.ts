@@ -207,6 +207,10 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   run_lane_close_three_quarter: pose([RUN_LANE.x + 0.42, 0.2, 0.75], [RUN_LANE.x, 0.05, 1.35]),
   ...dropLand(DROP_TOWER.pillars[2] as (typeof DROP_TOWER.pillars)[number], 6.3),
   ...dropLand(DROP_TOWER.pillars[4] as (typeof DROP_TOWER.pillars)[number], 6.25),
+  // P2-081: side on at the towel's foot (floor to wall) and at the counter's top edge (wall to top), close enough to see
+  // the spine curve through the corner.
+  towel_close_side: pose([COUNTER.towel.x + 0.62, 0.15, COUNTER.z0 - 0.17], [COUNTER.towel.x, 0.13, COUNTER.z0 - 0.15]),
+  towel_top_side: pose([COUNTER.towel.x + 0.62, COUNTER.h + 0.02, COUNTER.z0 - 0.06], [COUNTER.towel.x, COUNTER.h - 0.01, COUNTER.z0 - 0.04]),
 };
 
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */

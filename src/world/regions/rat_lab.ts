@@ -3,6 +3,8 @@ import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, FACE_PRESETS, isFacePre
 import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
 import { buildGaitCourse, LAB_SURFACES, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
+import { CORNER_NAMES, cornerDef, cornerFrame, cornerMeshes, isCornerName, type CornerDef, type CornerName } from '../../actors/rat/lab/cornerCourse';
+import { CornerRun, type CornerFrameStats } from '../../actors/rat/lab/cornerProbe';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 
@@ -186,7 +188,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const hemi = new THREE.HemisphereLight(0x6a78a8, 0x6e5e50, 0.6);
   root.add(key, key.target, rimCyan, rimMagenta, fill, hemi);
 
-  type Mode = 'hero' | 'lineup' | 'clip';
+  type Mode = 'hero' | 'lineup' | 'clip' | 'corner';
   let mode: Mode = 'hero';
   let view: LabView = 'three_quarter';
   let radius = 0.45;
@@ -205,6 +207,21 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   /** Clip stills (P2-053): the clip pinned at time t at full weight, the feet on the clip's lab path, a fixed camera. */
   let clip: { name: ClipName; t: number; base: THREE.Vector3; anchor: THREE.Vector3 } | null = null;
   const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number }> = [];
+  /** P2-081 corner course: the transition on screen, its run and its prop meshes (built once per transition). */
+  let corner: { def: CornerDef; run: CornerRun } | null = null;
+  const cornerMat = kit.surface({ color: 0x8a7a66, roughness: 0.85 });
+  const cornerProps = new Map<CornerName, THREE.Mesh[]>();
+  const showCorner = (name: CornerName | null): void => {
+    for (const [n, ms] of cornerProps) for (const mm of ms) mm.visible = n === name;
+    if (name && !cornerProps.has(name)) {
+      const ms = cornerMeshes(cornerDef(name), cornerMat);
+      for (const mm of ms) {
+        geos.push(mm.geometry);
+        root.add(mm);
+      }
+      cornerProps.set(name, ms);
+    }
+  };
 
   const clearRats = (): void => {
     for (const r of rats) r.model.dispose();
@@ -240,6 +257,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     pole.visible = false;
     climbKind = null;
     cordProp = null;
+    corner = null;
+    showCorner(null);
   };
 
   const setHero = (o: HeroOpts): unknown => {
@@ -401,6 +420,108 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     return { variant, name, t, duration: dur, view, mode: def.mode, grounded: def.grounded, mask: def.mask ?? {} };
   };
 
+  /**
+   * `region('corner', {transition, variant, t, hold})` (P2-081): the hero runs a corner course transition (floor_wall,
+   * wall_top, top_wall, outside, pipe) from its start for `t` s in 60 Hz steps (repeatable stills), the camera fixed
+   * side on to the plane of the transition.
+   */
+  const setCorner = (o: { transition?: string; variant?: string; t?: number; hold?: boolean }): unknown => {
+    if (!isCornerName(o.transition)) return { error: `unknown transition ${o.transition}`, transitions: CORNER_NAMES };
+    clearRats();
+    lane = null;
+    lean = 0;
+    hideProps();
+    mode = 'corner';
+    matchbox.visible = false;
+    cap.visible = false;
+    phaseLock = null;
+    forced = 'sneak';
+    view = 'side';
+    const variant: RatVariantId = o.variant && isRatVariantId(o.variant) ? o.variant : 'haru';
+    const def = cornerDef(o.transition);
+    showCorner(def.name);
+    const r = spawn(variant, 0.3);
+    r.anim.look.reset();
+    corner = { def, run: new CornerRun(def, r.model, r.anim) };
+    held = false;
+    // Never a zero length first step: the verlet tail scales its velocity by the step ratio.
+    const steps = Math.round(Math.max(0, Math.min(def.duration, o.t ?? 0)) * 60);
+    for (let i = 0; i <= steps; i++) corner.run.step(1 / 60);
+    held = o.hold === true;
+    return { transition: def.name, variant, t: +corner.run.t.toFixed(4), duration: def.duration, speed: def.speed, s: +r.anim.surface.s.toFixed(4), weight: +r.anim.surface.weight.toFixed(3) };
+  };
+
+  /**
+   * `region('cornerProbe', {transition, variant, every})` (P2-081): the whole transition in 60 Hz steps, measured on every
+   * step (joint bends, the hips' turn per step, the mesh's clearance from the prop). Returns the worst of each and the
+   * number of steps bent across the corner. The hero is left at the end of the run.
+   */
+  const cornerProbe = (o: { transition?: string; variant?: string; every?: number }): unknown => {
+    const start = setCorner({ transition: o.transition, ...(o.variant ? { variant: o.variant } : {}), t: 0, hold: true });
+    if (!corner) return start;
+    const run = corner.run;
+    const n = Math.round(corner.def.duration * 60);
+    const r4 = (x: number): number => +x.toFixed(4);
+    const r2 = (x: number): number => +x.toFixed(2);
+    const worst = { spine: 0, spineBone: '', neck: 0, tail: 0, tailRoot: 0, rootStep: 0, body: Infinity, paws: Infinity, tailClear: Infinity, lag: 0, limited: 0, bentFrames: 0, bodyAt: 0, pawsAt: 0, tailAt: 0, rootAt: 0 };
+    const samples: CornerFrameStats[] = [];
+    run.measure(o.every ?? 3);
+    for (let i = 0; i < n; i++) {
+      run.step(1 / 60);
+      const f = run.measure(o.every ?? 3);
+      samples.push(f);
+      if (f.spine > worst.spine) {
+        worst.spine = f.spine;
+        worst.spineBone = f.spineBone;
+      }
+      worst.neck = Math.max(worst.neck, f.neck);
+      worst.tail = Math.max(worst.tail, f.tail);
+      worst.tailRoot = Math.max(worst.tailRoot, f.tailRoot);
+      if (f.rootStep > worst.rootStep) {
+        worst.rootStep = f.rootStep;
+        worst.rootAt = f.t;
+      }
+      if (f.body < worst.body) {
+        worst.body = f.body;
+        worst.bodyAt = f.t;
+      }
+      if (f.paws < worst.paws) {
+        worst.paws = f.paws;
+        worst.pawsAt = f.t;
+      }
+      if (f.tailClear < worst.tailClear) {
+        worst.tailClear = f.tailClear;
+        worst.tailAt = f.t;
+      }
+      worst.lag = Math.max(worst.lag, f.lag);
+      worst.limited += f.limited;
+      if (f.bent > 30) worst.bentFrames++;
+    }
+    held = true;
+    return {
+      transition: corner.def.name,
+      steps: n,
+      maxSpineDeg: r2(worst.spine),
+      spineBone: worst.spineBone,
+      maxNeckDeg: r2(worst.neck),
+      maxTailDeg: r2(worst.tail),
+      tailRootDeg: r2(worst.tailRoot),
+      maxRootStepDeg: r2(worst.rootStep),
+      rootAt: r4(worst.rootAt),
+      minBody: r4(worst.body),
+      bodyAt: r4(worst.bodyAt),
+      minPaws: r4(worst.paws),
+      pawsAt: r4(worst.pawsAt),
+      minTail: r4(worst.tailClear),
+      tailAt: r4(worst.tailAt),
+      maxLag: r4(worst.lag),
+      limitedJoints: worst.limited,
+      bentSteps: worst.bentFrames,
+      // Shot frames (12, evenly over the run) bent across the corner.
+      bentShots: Array.from({ length: 12 }, (_, k) => samples[Math.min(samples.length - 1, Math.max(0, Math.round((k / 11) * n) - 1))]).filter((f) => f && f.bent > 30).length,
+    };
+  };
+
   /** Head yaw toward the look target and the pose checks, for the clip still on screen. */
   const clipInfo = (): unknown => {
     const r = rats[0];
@@ -558,6 +679,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
 
   function stepAll(dt: number, snap: boolean): void {
     void snap;
+    if (mode === 'corner' && corner) {
+      corner.run.step(dt);
+      return;
+    }
     if (mode === 'clip' && clip) {
       const r = rats[0];
       if (!r) return;
@@ -683,6 +808,21 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       focusToCam.set(camera.position.x, 0, camera.position.z);
       return true;
     }
+    if (mode === 'corner' && corner) {
+      // Side on to the transition's plane, from the rat's left, fixed on the corner (P2-081).
+      const f = cornerFrame(corner.def);
+      const c = corner.def.camera;
+      camLook.copy(f.origin).addScaledVector(f.forward, c.center.x).addScaledVector(f.up, c.center.y);
+      camPos.copy(camLook).addScaledVector(f.lateral, c.dist).addScaledVector(f.forward, c.off?.x ?? 0).addScaledVector(f.up, c.off?.y ?? 0);
+      camera.position.copy(camPos);
+      camera.up.copy(f.up.y > 0.99 ? up : f.up);
+      camera.lookAt(camLook);
+      camera.up.set(0, 1, 0);
+      placeLights(camPos, camLook);
+      focusFeet.copy(camLook);
+      focusToCam.copy(camPos).sub(camLook);
+      return true;
+    }
     const v = VIEWS[view];
     const scale = rats[0]?.model.params.scale ?? 1;
     // Clip sequences pull back so a flip, a kick or a pull up stays in frame (P2-053).
@@ -711,6 +851,16 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setClip(a as Parameters<typeof setClip>[0]);
       case 'clipInfo':
         return clipInfo();
+      case 'corner':
+        return setCorner(a as Parameters<typeof setCorner>[0]);
+      case 'cornerProbe':
+        return cornerProbe(a as Parameters<typeof cornerProbe>[0]);
+      case 'cornerInfo': {
+        const r = rats[0];
+        if (!r || !corner) return null;
+        const f = corner.run.measure();
+        return { ...f, s: r.anim.surface.s, sTarget: r.anim.surface.sTarget, bentLayer: r.anim.surface.bent, climbWeight: r.anim.climbWeight, crest: r.anim.crestWeight, ik: r.anim.loco.weight, layers: r.anim.clips.info() };
+      }
       case 'face':
         return setFace(a as Parameters<typeof setFace>[0]);
       case 'faceInfo':

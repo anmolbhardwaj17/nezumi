@@ -8,6 +8,7 @@ import { lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, sol
 import { RatLocomotion } from './locomotion';
 import type { RatModel } from './ratModel';
 import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
+import { SurfaceFollow, type SurfaceDrive } from './spine/surfaceFollow';
 
 export interface RatMotion {
   /** Horizontal ground speed in m/s (or climb speed in m/s while climbing). */
@@ -27,6 +28,13 @@ export interface RatMotion {
   rear?: boolean;
   /** Climbing (P2-056): the surface the rat is on, or null. The body turns onto it (`CLIMB_POSE`). */
   climb?: ClimbSurface | null;
+  /**
+   * A surface transition (P2-081): the spine follows the surface path of a corner, edge or pipe (`SurfaceFollow`). While
+   * it has weight it owns the trunk and replaces the rigid quarter turn of `CLIMB_POSE`.
+   */
+  surface?: SurfaceDrive | null;
+  /** 0..1 progress over an edge (P2-081): drives the `crest` clip (the pull up's limbs) while the body arches over. */
+  crest?: number | null;
 }
 
 /** What the rat climbs: a flat wall or a pole, with where its surface is in the feet frame. */
@@ -75,6 +83,9 @@ export const TAIL_BALANCE = { turn: 0.35, lean: 5, air: 1.5, hold: 2.5 } as cons
  */
 export const SNIFF = { first: 2.2, every: 4.5 } as const;
 
+/** Tail stiffness multiplier while it follows a surface (P2-081). */
+const SURFACE_TAIL_HOLD = 30;
+
 const BLEND_RATE = 16;
 /** After a state change the gait pose crossfades for this long (s); then it follows the solver exactly. */
 const STATE_FADE = 0.3;
@@ -112,6 +123,10 @@ export class RatAnimator {
   private readonly aimTmp: [number, number] = [0, 0];
   /** Foot planting, body adapt and leg IK (P2-054): runs under the clips, gives way to clips that own the body. */
   readonly loco: RatLocomotion;
+  /** Surface following spine (P2-081): corners, edges, pipes; driven by `RatMotion.surface`. */
+  readonly surface: SurfaceFollow;
+  /** The crest clip weight this frame (P2-081). */
+  crestWeight = 0;
   /** The gait as bones, and the final layered pose written to the model this frame. */
   readonly base: BonePose;
   readonly out: BonePose;
@@ -146,12 +161,19 @@ export class RatAnimator {
     this.base = new BonePose(model.rigInfo);
     this.out = new BonePose(model.rigInfo);
     this.loco = new RatLocomotion(model);
+    this.surface = new SurfaceFollow(model);
     const p = model.params;
     this.face = new RatFace(p.id, p.seed * 31 + Math.round(timeOffset * 1000), p.cloudyEye);
     this.face.browScale = p.browSize;
     const ri = model.rigInfo;
     this.faceBones = { earL: ri.index['earL'] ?? 0, earR: ri.index['earR'] ?? 0, skull: ri.head[ri.head.length - 1] as number };
   }
+
+  private readonly tailFollow = {
+    targets: [] as readonly THREE.Vector3[],
+    weight: 0,
+    push: (p: { x: number; y: number; z: number }, r: number): boolean => this.surface.pushOut(p, r),
+  };
 
   /** One fixed sim step of clip time (only with `clipClock` 'step'). */
   stepClips(dt: number): void {
@@ -192,6 +214,8 @@ export class RatAnimator {
     this.look.reset();
     this.face.snap();
     this.loco.reset();
+    this.surface.reset();
+    this.crestWeight = 0;
     this.model.resetTail();
   }
 
@@ -270,21 +294,35 @@ export class RatAnimator {
     this.base.root[2] -= this.leanNow;
     // An active tail: it holds its swing out of a turn, against a lean and up in a jump instead of trailing loose.
     this.base.tail.stiffness *= 1 + TAIL_BALANCE.hold * Math.min(1, Math.abs(turn) / 3 + Math.abs(this.leanNow) * 6 + (state === 'air' ? 1 : 0));
+    // P2-081: the surface follow moves its lead and chain first; a bent body takes the feet off the walking IK.
+    this.surface.drive(m.surface ?? null, this.first2 ? 0 : h);
     // Feet: planted world points, the body follows them (ramps, steps); the IK gives way to clips that own the body.
-    this.loco.plan(h, state, this.phase / (Math.PI * 2), Math.max(0, m.speed), 1 - this.clips.bodyWeight());
+    this.loco.plan(h, state, this.phase / (Math.PI * 2), Math.max(0, m.speed), (1 - this.clips.bodyWeight()) * (1 - this.surface.bent));
     this.loco.adaptBody(this.base);
     // The squeeze crawl and hide tuck follow the crawl amount, in step with the gait (one clip second per gait cycle).
     const ct = this.phase / (Math.PI * 2);
     if (this.first2) this.clips.drive('crawl', m.crawl ?? 0, ct);
     else this.clips.driveToward('crawl', m.crawl ?? 0, ct, h, this.base);
-    // Climbing: the wall or pole clip, driven with the same clock; it fades out when the rat leaves the surface.
-    const want = cl ? (cl.kind === 'pole' ? 'climb_pole' : 'climb_wall') : null;
+    // Climbing: the wall or pole clip, driven with the same clock; it fades out when the rat leaves the surface. On a
+    // surface transition (P2-081) the climb pose comes in as the body bends onto the wall, before the climb starts.
+    const bentWant = this.surface.bent;
+    const want = cl ? (cl.kind === 'pole' ? 'climb_pole' : 'climb_wall') : bentWant > 1e-3 ? 'climb_wall' : null;
+    const wantW = cl ? 1 : bentWant;
     if (want && this.climbClip && this.climbClip !== want) this.clips.drive(this.climbClip, 0, ct);
     if (want) this.climbClip = want;
     if (this.climbClip) {
-      const w = this.first2 ? (want ? 1 : 0) : this.clips.driveToward(this.climbClip, want ? 1 : 0, ct, h, this.base);
+      const w = this.first2 ? (want ? wantW : 0) : this.clips.driveToward(this.climbClip, want ? wantW : 0, ct, h, this.base);
       if (this.first2) this.clips.drive(this.climbClip, w, ct);
       if (w <= 1e-4 && !want) this.climbClip = null;
+    }
+    // Over an edge (P2-081): the pull up's limbs (`crest`), driven by the owner's progress, over the climb pose.
+    const crest = m.crest ?? null;
+    if (crest !== null || this.crestWeight > 1e-4) {
+      const on = crest !== null ? Math.sin(Math.PI * Math.min(1, Math.max(0, crest))) : 0;
+      const cw = Math.min(1, on * 2.2);
+      const dur = this.clips.duration('crest');
+      this.crestWeight = this.first2 ? cw : this.crestWeight + (cw - this.crestWeight) * Math.min(1, h * 14);
+      this.clips.drive('crest', this.crestWeight, dur * Math.min(1, Math.max(0, crest ?? 1)));
     }
     this.first2 = false;
     // Rear up (P2-056): a held clip while the owner says so; it fades back to the gait when let go.
@@ -307,7 +345,15 @@ export class RatAnimator {
     if (this.clipClock === 'frame') this.clips.update(h);
     this.clips.apply(this.base, this.out);
     this.climbWeight = this.climbClip ? this.clips.weightOf(this.climbClip) : 0;
-    if (this.climbWeight > 1e-4) this.onSurface(this.out, this.climbWeight, cl);
+    // The rigid quarter turn of the climb pose only where no surface follow owns the trunk (the lab's in place climb).
+    const sw = this.surface.weight;
+    if (this.climbWeight > 1e-4 && sw < 1 - 1e-4) this.onSurface(this.out, this.climbWeight * (1 - sw), cl);
+    // A following tail lies on the surface it follows (pushed out of it), not on the plane of the feet.
+    // It is held to the way it came: stiffer toward its targets than the loose floor tail, so it does not fold at an edge.
+    if (sw > 1e-4) {
+      this.out.tail.floor *= 1 - sw;
+      this.out.tail.stiffness *= 1 + SURFACE_TAIL_HOLD * sw;
+    }
     this.rearWeight = this.clips.weightOf('rear_up');
     this.twitch = 0;
     if (this.rearWeight > 1e-3) {
@@ -326,7 +372,9 @@ export class RatAnimator {
     this.face.update(h);
     this.face.applyPose(this.out, this.faceBones);
     this.model.writeBones(this.out);
+    this.surface.applyTrunk(this.out.offset);
     this.loco.solve(h);
+    this.surface.placeFeet(this.loco.weight);
     // A glance overrides the look target for this frame only (the owner's target object is left as it was).
     const own = this.look.target;
     if (this.glance) {
@@ -338,6 +386,10 @@ export class RatAnimator {
     this.look.target = own;
     this.loco.clearHead(h);
     this.aimEyes(aimAt, h);
+    this.surface.updateTail();
+    this.tailFollow.targets = this.surface.tailTargets;
+    this.tailFollow.weight = this.surface.tailWeight;
+    this.model.tailFollow = this.surface.tailWeight > 1e-4 ? this.tailFollow : null;
     this.model.updateTail(h);
     return state;
   }

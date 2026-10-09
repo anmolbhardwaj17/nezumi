@@ -491,6 +491,32 @@ const climbPole: ClipDef = {
   }),
 };
 
+/** Limb bones of a pose (arms, legs, ears), without the trunk, head or tail. */
+function limbsOnly(b: Readonly<Record<string, Rot>> | undefined): Bones {
+  const out: Bones = {};
+  for (const [k, v] of Object.entries(b ?? {})) if (/^(shoulder|upperArm|forearm|paw|thigh|shin|foot|toes|ear)/.test(k)) out[k] = v;
+  return out;
+}
+const CLIMB_KEY0 = (climbWall.keys[0] as ClipKey).pose;
+/**
+ * Over an edge (P2-081, the wall to top transition): the hand posed pull up's limbs (its keys from the hands pressing
+ * on the top to the hind legs' push, at half speed) on the climb pose's trunk. Driven by the player and the lab with the
+ * progress over the edge while the surface follow arches the back over it; it ends on the climb pose, planted.
+ */
+const crest: ClipDef = {
+  name: 'crest',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.12,
+  fadeOut: 0.12,
+  grounded: false,
+  note: "over an edge: the pull up's arms and push off legs on the climb pose; the surface follow bends the back over the edge",
+  keys: [
+    ...pullUp.keys.slice(1, 4).map((k) => key((k.t - 0.08) * 2, { bones: merge(CLIMB_KEY0.bones ?? {}, limbsOnly(k.pose.bones)), ...(CLIMB_KEY0.offset ? { offset: CLIMB_KEY0.offset } : {}), tail: { lift: 0.2 }, whisker: 0.3 }, k.ease)),
+    key(0.66, { ...CLIMB_KEY0, tail: { lift: 0.2 } }, 'inOut'),
+  ],
+};
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -508,6 +534,7 @@ export const CLIPS = {
   crawl,
   climb_wall: climbWall,
   climb_pole: climbPole,
+  crest,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

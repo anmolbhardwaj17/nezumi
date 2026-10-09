@@ -5181,6 +5181,284 @@
      "timeout": 90000
     }
    ]
+  },
+  {
+   "name": "move_seq_towel_climb",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "towel_climb",
+     "station": "towel",
+     "frames": 12,
+     "every": 70,
+     "start": 120,
+     "poses": [
+      "close_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-081 rubric 17: the player walks into the towel and climbs: 12 side frames at its foot (seq_towel_climb_close_side_<n>.png): the front goes up the towel first, the spine curves through the corner, the hind legs follow; nothing in the towel."
+  },
+  {
+   "name": "move_seq_towel_top",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "towel_top",
+     "station": "towel",
+     "frames": 12,
+     "every": 60,
+     "start": 2380,
+     "poses": [
+      "top_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-081 rubric 17: the same climb at the counter top: 12 side frames over the edge (seq_towel_top_top_side_<n>.png): the front over first, the back arching over the edge with the pull up's limbs, then the hind legs; nothing in the counter."
+  },
+  {
+   "name": "rat_seq_corner_floor_wall",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__cornerSeq = {\"moves\": [\"floor_wall\"], \"frames\": 12}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_corner_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-081 (VERIFY.md rubric 17): walking at a 0.42 m block: the front paws go up its face first, the front half rises while the hind legs stay on the floor, the spine curves through the corner, then the hind legs follow. 12 side view frames rat_seq_corner_floor_wall_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics floor_wall_*)."
+  },
+  {
+   "name": "rat_seq_corner_wall_top",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__cornerSeq = {\"moves\": [\"wall_top\"], \"frames\": 12}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_corner_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-081 (VERIFY.md rubric 17): climbing the last of a 0.30 m face, over its top edge: the front over first, the back arching over the edge with the pull up limbs (crest clip), the hind legs coming up after. 12 side view frames rat_seq_corner_wall_top_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics wall_top_*)."
+  },
+  {
+   "name": "rat_seq_corner_top_wall",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__cornerSeq = {\"moves\": [\"top_wall\"], \"frames\": 12}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_corner_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-081 (VERIFY.md rubric 17): walking off the top of a 0.42 m block head first, over its edge and down the face. 12 side view frames rat_seq_corner_top_wall_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics top_wall_*)."
+  },
+  {
+   "name": "rat_seq_corner_outside",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__cornerSeq = {\"moves\": [\"outside\"], \"frames\": 12}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_corner_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-081 (VERIFY.md rubric 17): climbing sideways along a pillar face round its vertical outside corner onto the next face (seen from above, the plane of the bend). 12 side view frames rat_seq_corner_outside_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics outside_*)."
+  },
+  {
+   "name": "rat_seq_corner_pipe",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__cornerSeq = {\"moves\": [\"pipe\"], \"frames\": 12}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_corner_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-081 (VERIFY.md rubric 17): over a 3 cm radius pipe lying across the floor: up, over the top, down the far side. 12 side view frames rat_seq_corner_pipe_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics pipe_*)."
   }
  ]
 }

@@ -18,6 +18,8 @@ import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, t
 import { CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
+import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
+import type { GroundFn } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
 import { senseLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
@@ -193,6 +195,11 @@ export class PlayerSystem {
   private climbLock = 0;
   private ledgeLock = 0;
   private climbing: { c: Climbable; s: ClimbState } | null = null;
+  /** The climbable a climb_top mantle goes over (P2-081: the surface follow keeps arching the body over its edge). */
+  private mantleClimb: Climbable | null = null;
+  /** P2-081: the climbable the visual spine is following (walking up to it, on it, over its top). */
+  private readonly surfaceDriver: ClimbSurfaceDriver;
+  private readonly ratGround: GroundFn;
   private hanging: { ledge: LedgeHit; hold: number } | null = null;
   private mantle: Mantle | null = null;
   private squeezing: { entry: SqueezeEntry; p: SqueezeProgress } | null = null;
@@ -239,7 +246,9 @@ export class PlayerSystem {
     this.animator.clipClock = 'step';
     this.model.tailCollide = makeTailCollide(physics);
     // P2-054: feet plant on (and the tail lies on) the real colliders, found by short rays down.
-    this.animator.setGround(makeRatGround(physics));
+    this.ratGround = makeRatGround(physics);
+    this.animator.setGround(this.ratGround);
+    this.surfaceDriver = new ClimbSurfaceDriver(this.animator.surface, this.model.params.scale);
     this.listen(ctx);
     this.object.add(this.model.object);
     this.object.rotation.order = 'YXZ';
@@ -657,6 +666,7 @@ export class PlayerSystem {
         break;
       case 'mantle_done':
         this.mantle = null;
+        this.mantleClimb = null;
         this.fallSpeed = 0;
         break;
       case 'climb_start':
@@ -671,6 +681,7 @@ export class PlayerSystem {
         break;
       case 'climb_top':
         if (this.climbing) this.mantle = { from: climbFeet(this.climbing.c, this.climbing.s.u, this.climbing.s.h), to: climbTopExit(this.climbing.c, this.climbing.s.u), t: 0 };
+        this.mantleClimb = this.climbing?.c ?? null;
         this.climbing = null;
         break;
       case 'climb_bottom':
@@ -1039,6 +1050,23 @@ export class PlayerSystem {
     return { kind: 'wall', surface: CLIMB.offset, lift };
   }
 
+  /**
+   * P2-081: the surface follow's drive for this frame (walking up to a climbable, climbing it, going over its top and
+   * walking off on top), from the interpolated feet; null lets it fade out. Also sets the crest progress (read next).
+   */
+  private surfaceDrive(dt: number): ReturnType<ClimbSurfaceDriver['update']> {
+    const climbing = this.mode === 'climb' ? (this.climbing?.c ?? null) : this.mode === 'mantle' ? this.mantleClimb : null;
+    const mode = this.mode === 'climb' || this.mode === 'mantle' ? this.mode : this.mode === 'ground' && this.controller.grounded ? 'ground' : 'other';
+    return this.surfaceDriver.update(dt, { mode, feet: [this.tmp.x, this.tmp.y, this.tmp.z], facing: this.facing, climbing }, this.ctx?.climbables ?? [], this.ratGround);
+  }
+
+  /** Debug read (P2-081): the surface follow on the climbable the rat is at. */
+  surfaceInfo(): { climbable: string | null; weight: number; bent: number; s: number; target: number; crest: number } {
+    const f = this.animator.surface;
+    const r = (x: number): number => +x.toFixed(4);
+    return { climbable: this.surfaceDriver.climbable?.id ?? null, weight: r(f.weight), bent: r(f.bent), s: r(f.s), target: r(f.sTarget), crest: r(this.animator.crestWeight) };
+  }
+
   /** The gait state the animator should show for the current verb mode (null lets velocity decide). */
   private verbState(): RatState | null {
     switch (this.mode) {
@@ -1086,6 +1114,8 @@ export class PlayerSystem {
         crawl: Math.max(this.flatten, this.tuck),
         rear: this.rear.up,
         climb: this.climbSurface(),
+        surface: this.surfaceDrive(animDt),
+        crest: this.surfaceDriver.crest,
       });
       this.strideDust();
       this.dust.update(animDt);
@@ -1173,6 +1203,8 @@ export class PlayerSystem {
     this.mode = 'ground';
     this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
+    this.mantleClimb = null;
+    this.surfaceDriver.reset();
     this.kick = [0, 0];
     this.facing = yaw;
     this.rear = newRear();

@@ -142,3 +142,9 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - The dashboard on 4477 is Anmol's long running view: never stop it. After editing `dashboard.mjs` restart only the listener (`lsof -nP -iTCP:4477 -sTCP:LISTEN`) with nohup; `/play/` serves the current dist.
 - `harness/bin/gallery.mjs` writes to ~/Downloads/ratgame on purpose; `NEZUMI_NO_GALLERY=1` turns it off.
 - Never add tasks to a phase that is not planned yet; put follow ups in the active phase or P7. Sweep and verify snapshots live in `.worktrees/` (git ignored, excluded from vitest).
+- Surface follow (P2-081): never step a lab rat with dt 0 before real steps: the verlet tail scales velocity by h / lastDt, and a 1e-4 first step flings the tail on the next 1/60 step (`setCorner` steps 1/60 first).
+- Surface follow: the root (pelvis) is the chord tail base to spine0, but the hips are placed on the path station itself; placing them on the chord sinks the haunches by the chord's sagitta over an edge.
+- Surface follow: rounding a convex box corner by shrinking the box cuts INTO the corner; arch an outside edge with a bulge circle smooth-unioned on (`profileFields` edges), which lifts the path off the edge instead.
+- Tail on a transition: the joint limit at an outside edge forces the tail off the surface near the edge (a 4 to 6 cm bridge); smaller tail bulges let the verlet dip into the corner and get pushed out, which kinks it past 35 degrees.
+- Feet on a surface: aim the ray from under the girdle along the body's down axis, not from the posed foot to the nearest point (that drags every foot to the edge's corner); a target near a second face (pipe beside the floor) must be pushed out of it too, then lift the solved foot by its deepest heel, sole or toe point.
+- Corner course numbers come from `CornerRun` headless in vitest in about 2 s for all five (a throwaway `__scratch` test is the fast loop); the browser probe gives the same numbers.

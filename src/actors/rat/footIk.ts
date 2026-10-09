@@ -86,6 +86,8 @@ export interface LegTarget {
   normal: Vec3;
   /** Foot heading (world yaw). */
   yaw: number;
+  /** Foot forward (world), in place of `yaw` (P2-081: feet on a wall, where a heading has no meaning). */
+  fwd?: Vec3;
   /** Least heel or palm lift (rad). */
   lift: number;
   /** Planted (toes lie flat) or swinging (toes curl with the foot). */
@@ -148,7 +150,8 @@ export class LegSolver {
     const Lmax = (L1 + L2) * REACH;
     // Flat foot frame: up is the ground normal, forward the foot's heading laid on the ground, left = up x forward.
     up.set(t.normal.x, t.normal.y, t.normal.z).normalize();
-    fwd.set(Math.sin(t.yaw), 0, Math.cos(t.yaw));
+    if (t.fwd) fwd.set(t.fwd.x, t.fwd.y, t.fwd.z);
+    else fwd.set(Math.sin(t.yaw), 0, Math.cos(t.yaw));
     fwd.addScaledVector(up, -fwd.dot(up)).normalize();
     left.crossVectors(up, fwd);
     this.basis.makeBasis(left, up, fwd);

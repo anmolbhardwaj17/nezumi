@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T18:03:21.643Z",
+  "updated": "2026-10-09T18:04:05.563Z",
   "phases": [
     {
       "id": "P0",
@@ -3559,7 +3559,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "POLISH from the P2-073 verifier: eye glances under 30 degrees hard to see with near-black eyes (lighter iris ring or a catchlight that shifts with gaze); Tetsu and Gonzo snout scars render as a bright glowing white stitched line (tone to a pale fur seam); Tetsu's cloudy eye reads as a grey glass marble (let a faint pupil show through); sleepy lid a domed shell with a hard seam at 3/4; pups show a neutral face with no blinks (they do not run the animator)."
+        "POLISH from the P2-073 verifier: eye glances under 30 degrees hard to see with near-black eyes (lighter iris ring or a catchlight that shifts with gaze); Tetsu and Gonzo snout scars render as a bright glowing white stitched line (tone to a pale fur seam); Tetsu's cloudy eye reads as a grey glass marble (let a faint pupil show through); sleepy lid a domed shell with a hard seam at 3/4; pups show a neutral face with no blinks (they do not run the animator).",
+        "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },

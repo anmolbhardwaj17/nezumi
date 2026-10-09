@@ -92,6 +92,11 @@ export class ClipPlayer {
     return name in this.library;
   }
 
+  /** Length of a clip (s), 0 for an unknown name. */
+  duration(name: string): number {
+    return name in this.library ? this.bound(name).duration : 0;
+  }
+
   /**
    * Crossfade time between pose `from` and the clip around time `t` (forward from `t` for a fade in, back from it for a
    * fade out): at least `min`, and long enough that the fade's own turn (the distance over the fade time) plus the clip's

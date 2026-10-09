@@ -148,6 +148,11 @@ export class RatModel {
    * it the tail lies on the plane of the feet.
    */
   tailGround: ((x: number, z: number, yRef: number) => { y: number } | null) | null = null;
+  /**
+   * Surface following tail (P2-081): world rest targets along the surface path behind the hips (13 points, the root
+   * first), blended over the body's rest shape by `weight`, and a push out of the surface the body follows.
+   */
+  tailFollow: { targets: readonly THREE.Vector3[]; weight: number; push: (p: { x: number; y: number; z: number }, radius: number) => boolean } | null = null;
   private tailReady = false;
   private fade = 1;
   private tailLift = 0;
@@ -706,6 +711,9 @@ export class RatModel {
       // A tail cannot rest below the floor, so the rest shape lies on it.
       if (i > 0 && t.y < gy + lift) t.y = gy + lift;
     }
+    // P2-081: on a surface transition the rest shape follows the way the body came (round the corner, over the edge).
+    const tf = this.tailFollow;
+    if (tf && tf.weight > 1e-4) for (let i = 1; i <= TAIL_SEGS; i++) (this.tailTargets[i] as THREE.Vector3).lerp(tf.targets[i] as THREE.Vector3, tf.weight);
     const root = this.tailTargets[0] as THREE.Vector3;
     const sc = this.params.scale;
     if (!this.tailReady) {
@@ -730,10 +738,22 @@ export class RatModel {
       // Twelve points pick up S kinks on the floor that eight did not: a little bending stiffness keeps one smooth curve.
       smooth: 0.6,
       ...(floorAt ? { floorAt } : {}),
-      ...(this.tailCollide ? { collide: this.tailCollide } : {}),
+      ...(this.tailCollide || (tf && tf.weight > 1e-4) ? { collide: this.collideTail(tf && tf.weight > 1e-4 ? tf : null) } : {}),
       ...opts,
     });
     this.writeTailBones();
+  }
+
+  /** The tail's world collision: the followed surface first (P2-081), then the world colliders. */
+  private collideTail(tf: RatModel['tailFollow']): NonNullable<TailStepOpts['collide']> {
+    const wc = this.tailCollide;
+    if (!tf) return wc as NonNullable<TailStepOpts['collide']>;
+    return (from, to, radius) => {
+      const p = { x: to.x, y: to.y, z: to.z };
+      const moved = tf.push(p, radius);
+      const hit = wc ? wc(from, p, radius) : null;
+      return hit ?? (moved ? p : null);
+    };
   }
 
   /** Distance (m, world) between the tail tip and where the rest shape wants it: zero standing still, large when whipped. */
