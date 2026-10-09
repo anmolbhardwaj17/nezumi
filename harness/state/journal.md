@@ -507,3 +507,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 01:06 [P2-101] start (attempt 1): Movement presets as data (Weighty, Balanced, Snappy), the Movement feel setting and the ?debug=1 tuning panel
 - 2026-10-10 01:06 [P2-102] start (attempt 1): Weighty ground movement: momentum, skid stops, turning arcs, pivot and skid-turn, turning in place with steps
 - 2026-10-10 01:12 mentor message mmv1dga6q handled: Agreed. P2-102 (building) adds momentum and arcs; P2-103 next adds lean, bank, gather, landing weight, and now also stride rise and fall, spine flex in the gallop and shoulder and hip roll, with before and after sequences.
+- 2026-10-10 01:12 mentor message mmv1dh04y handled: Yes, that black gap is the region load. Added to P2-112 (loading screen, priority 1): fade out, a loading screen with a tip and art, fade in, on every mission and region change, with the black gap measured at 0.2 s or less.
