@@ -75,6 +75,14 @@ export const IDLE_STEP = 0.13;
 export const IDLE_STRAY = { dist: 0.014, yaw: 0.45 } as const;
 /** Ground differences under a foot larger than this (m at scale 1) mean an edge: the foot looks for a flat patch. */
 const EDGE = 0.003;
+/** How high a swinging foot clears a step edge it passes over (m at scale 1, at the top of its arc). */
+const EDGE_CLEAR = 0.006;
+/**
+ * A planted foot lifts once it is this far behind its girdle (m at scale 1, P2-054 attempt 2): a leg swung further back
+ * folds the skin at the armpit or the hip (a fin, a teal lit crease) and the forearm vanishes into the chest. On flat
+ * ground the reach lifts the feet before this; on steps and ramps this does.
+ */
+const TRAIL_MAX = { front: 0.012, hind: 0.016 } as const;
 /** How far a landing spot may move to stay off an edge (m at scale 1), in this many tries each way. */
 const EDGE_SEARCH = { step: 0.006, tries: 7 } as const;
 /** Foot extent around the contact point along its heading (m at scale 1): heel side (hind longer) and toe side. */
@@ -107,6 +115,12 @@ export interface FootState {
   to: Vec3;
   toNormal: Vec3;
   toYaw: number;
+  /**
+   * Swing progress when the foot's phase entered its swing (the rest of the swing follows the phase from there), or -1
+   * while a foot that lifted early is still inside its stance phase (P2-054 attempt 2: it lands with its diagonal
+   * partner at the normal touch down, not again in the middle of its own stance).
+   */
+  s0: number;
 }
 
 export type FootEvent = { kind: 'down' | 'up'; foot: number; t: number; cycle: number; pos: Vec3 };
@@ -137,6 +151,12 @@ export interface PlanInput {
    *  below it (m, world): landings are kept inside the leg's reach. */
   girdles?: readonly Vec3[];
   reachFwd?: (i: number, drop: number) => number;
+  /** Upper arm and thigh swing back from the last solve (rad) and the most each may reach (front, hind): past it a planted
+   *  foot lifts. */
+  back?: readonly number[];
+  backMax?: readonly [number, number];
+  /** Rest height of the front and hind girdle joints over the feet (m, scaled): moves the home spots up a slope. */
+  girdleH?: readonly [number, number];
 }
 
 const v3 = (x = 0, y = 0, z = 0): Vec3 => ({ x, y, z });
@@ -161,6 +181,8 @@ export class FootPlanner {
   private ready = false;
   private gait: FootGait | null = null;
   private readonly prevMargin = [1, 1, 1, 1];
+  private readonly prevBack = [0, 0, 0, 0];
+  private readonly prevPlanted = [false, false, false, false];
   private readonly fromNow = v3();
 
   constructor() {
@@ -182,6 +204,7 @@ export class FootPlanner {
       to: v3(),
       toNormal: v3(0, 1, 0),
       toYaw: 0,
+      s0: 0,
     }));
   }
 
@@ -213,7 +236,7 @@ export class FootPlanner {
   }
 
   /** Where foot i's home spot will be `tau` seconds from now (body moving on at its velocity and turn rate). */
-  homeWorld(inp: PlanInput, i: number, tau: number, out: Vec3): Vec3 {
+  homeWorld(inp: PlanInput, i: number, tau: number, out: Vec3, slope = true): Vec3 {
     const h = inp.homes[i] as Vec3;
     const g = this.gait;
     const reach = g ? (isFront(i) ? g.reach[0] : g.reach[1]) * inp.scale : 0;
@@ -233,6 +256,16 @@ export class FootPlanner {
     out.x = px + h.x * cy + hz * sy;
     out.z = pz - h.x * sy + hz * cy;
     out.y = inp.pos.y + h.y;
+    if (slope && inp.girdleH) {
+      // On a slope the body stands square to the ground, so a leg's foot sits where the girdle's perpendicular meets
+      // the ground: uphill of the point straight below it by the girdle height x sin(slope) (14 mm on 20 degrees).
+      const g = inp.ground(out.x, out.z, inp.pos.y + 0.08 * inp.scale);
+      if (g && g.ny < 0.9999) {
+        const hg = (isFront(i) ? inp.girdleH[0] : inp.girdleH[1]) * g.ny;
+        out.x -= g.nx * hg;
+        out.z -= g.nz * hg;
+      }
+    }
     return out;
   }
 
@@ -311,6 +344,28 @@ export class FootPlanner {
     return m - fall * 1.1 < TRAIL_MARGIN;
   }
 
+  /** How far planted foot i is behind its girdle along the heading (m, world; negative when it is ahead). */
+  private behind(inp: PlanInput, i: number, f: FootState): number {
+    const g = inp.girdles?.[i];
+    if (!g) return -Infinity;
+    const fx = Math.sin(inp.yaw);
+    const fz = Math.cos(inp.yaw);
+    // Measured square to the ground: down a slope the foot under the girdle stands behind it (and ahead of it uphill).
+    const n = f.plantNormal;
+    const hg = (inp.girdleH ? (isFront(i) ? inp.girdleH[0] : inp.girdleH[1]) : 0) * n.y;
+    return -((f.plant.x - g.x) * fx + (f.plant.z - g.z) * fz) - (n.x * fx + n.z * fz) * hg;
+  }
+
+  /** Has leg i swung back past its limit (the upper arm or thigh, last frame)? */
+  private swungBack(inp: PlanInput, i: number): boolean {
+    const a = inp.back?.[i];
+    const lim = inp.backMax?.[isFront(i) ? 0 : 1];
+    if (a === undefined || lim === undefined) return false;
+    // At the rate it has been swinging back, would it pass the limit next frame?
+    const prev = this.prevBack[i] as number;
+    return a + (this.prevPlanted[i] ? Math.max(0, a - prev) : 0) > lim;
+  }
+
   /** Is planted foot i behind its girdle (the leg trailing)? */
   private trailing(inp: PlanInput, i: number, f: FootState): boolean {
     const g = inp.girdles?.[i];
@@ -334,6 +389,7 @@ export class FootPlanner {
     f.fromYaw = f.yaw;
     f.fromLift = f.lift;
     f.s = Math.max(0, Math.min(0.95, s0));
+    f.s0 = 0;
     f.dur = Math.max(0.03, dur);
     this.events.push({ kind: 'up', foot: i, t: this.t, cycle: inp.cycle, pos: { ...f.plant } });
   }
@@ -364,10 +420,12 @@ export class FootPlanner {
         if (want && !want.stance) {
           // Lift off: the swing takes the rest of this foot's cycle.
           this.liftOff(inp, i, f, want.u, (1 - want.duty) / rate);
-        } else if (want && ((strain > 1.0 && want.u > 0.5) || (this.runningOut(inp, i) && this.trailing(inp, i, f)))) {
+        } else if (want && ((strain > 1.0 && want.u > 0.5) || (this.runningOut(inp, i) && this.trailing(inp, i, f)) || this.behind(inp, i, f) > (isFront(i) ? TRAIL_MAX.front : TRAIL_MAX.hind) * sc || this.swungBack(inp, i))) {
           // Out of reach late in stance, or trailing behind its girdle at the end of its reach (a step changed the body's
-          // height): lift now rather than slide.
-          this.liftOff(inp, i, f, 0, Math.min(IDLE_STEP, (1 - want.duty) / rate));
+          // height): lift now rather than slide. The swing lasts until the foot's own touch down in the cycle, so the
+          // diagonal pair still lands together.
+          this.liftOff(inp, i, f, 0, ((1 - want.u) * want.duty + (1 - want.duty)) / rate);
+          f.s0 = -1;
         } else if (!want) {
           const home = this.homeWorld(inp, i, 0, v3());
           const d = Math.hypot(home.x - f.plant.x, home.z - f.plant.z);
@@ -385,8 +443,14 @@ export class FootPlanner {
         }
       }
       if (!f.stance) {
-        if (want && !want.stance) f.s = Math.max(f.s, want.u);
-        else f.s += inp.dt / f.dur;
+        if (want && !want.stance) {
+          if (f.s0 < 0) f.s0 = Math.min(0.95, f.s);
+          f.s = Math.max(f.s, f.s0 + (1 - f.s0) * want.u);
+        } else if (want && f.s0 >= 0 && f.s >= 0.6) {
+          // The phase is back in stance: land now, on the same frame as the diagonal partner (one frame is 0.17 of a
+          // cycle at the cadence up a ramp). A step from standing still that the gait caught early finishes its swing.
+          f.s = 1;
+        } else f.s = Math.min(want ? 0.95 : 1, f.s + inp.dt / f.dur);
         const left = Math.max(0, 1 - f.s) * f.dur;
         // Land under the home spot as it will be at the middle of the next stance: from the foot's own phase, so a foot
         // that lands a frame late (the cycle steps past its touch down at high cadence) is still aimed at its mid stance.
@@ -402,7 +466,11 @@ export class FootPlanner {
       this.pose(inp, i, f, want);
     }
     if (this.events.length > 64) this.events.splice(0, this.events.length - 64);
-    for (let i = 0; i < 4; i++) this.prevMargin[i] = inp.margin?.[i] ?? 1;
+    for (let i = 0; i < 4; i++) {
+      this.prevMargin[i] = inp.margin?.[i] ?? 1;
+      this.prevBack[i] = inp.back?.[i] ?? 0;
+      this.prevPlanted[i] = (this.feet[i] as FootState).stance;
+    }
     void sc;
   }
 
@@ -422,13 +490,31 @@ export class FootPlanner {
     }
     const u = smooth(f.s);
     // The foot rises before it moves forward and stops moving forward before it sets down (it clears step edges).
-    const uh = smooth((f.s - 0.08) / 0.84);
+    // A front paw swings forward from the start (ease out): hanging behind the shoulder while it rises folds the elbow up
+    // and back into the armpit (P2-054 attempt 2). A hind foot peels off first and then swings.
+    const uh = front ? 1 - (1 - smooth(f.s / 0.85)) ** 1.6 : smooth((f.s - 0.08) / 0.84);
     // The lift off point travels with the body (in its frame, not the world's): a foot that lifts at the end of its
     // reach never falls further behind before the swing carries it forward.
     const a = this.fromNow;
     a.x = f.from.x + (inp.pos.x - f.bodyAtLift.x);
-    a.y = f.from.y;
     a.z = f.from.z + (inp.pos.z - f.bodyAtLift.z);
+    // A foot that lifted at the very end of its reach (or past it: the body went on a frame) is pulled in toward its
+    // girdle by what the leg is short, so the leg is never stretched past its length and the toes never dip into the
+    // ground behind the body.
+    const st = inp.strain?.[i] ?? 0;
+    const gj = inp.girdles?.[i];
+    if (st > 0.95 && gj && f.s < 0.5) {
+      const k = Math.min(0.4, (st - 0.95) * 4) * (1 - f.s / 0.5);
+      a.x += (gj.x - a.x) * k;
+      a.z += (gj.z - a.z) * k;
+    }
+    // ... and along the ground's slope where it lifted (down a ramp a foot held at its lift off height rises into the
+    // body as the body goes down; flat tiles of the step field have no slope).
+    {
+      const pn = f.plantNormal;
+      const ny = Math.max(0.5, pn.y);
+      a.y = f.from.y - (pn.x / ny) * (a.x - f.from.x) - (pn.z / ny) * (a.z - f.from.z);
+    }
     const b = f.to;
     // Out to the side at mid swing (the hind foot passes outside the haunch), back in to land.
     const side = (inp.homes[i] as Vec3).x >= 0 ? 1 : -1;
@@ -443,16 +529,27 @@ export class FootPlanner {
     const hz = Math.cos(f.yaw);
     const yRef = Math.max(a.y, b.y) + 0.05 * sc;
     let floor = -Infinity;
-    // Early in the swing also look a little further ahead of the toes (a leg at the end of its reach is pulled forward).
-    for (const d of [-ext[0], 0, ext[1], f.s < 0.5 ? ext[1] + 0.012 : ext[1]]) {
+    let here = Number.NaN;
+    for (const d of [-ext[0], 0, ext[1]]) {
       const under = inp.ground(f.pos.x + hx * d * sc, f.pos.z + hz * d * sc, yRef);
-      if (under) floor = Math.max(floor, under.y);
+      // Carried back to under the contact along the ground's own slope: a ramp is no edge to clear, a step still is.
+      if (!under) continue;
+      const y = under.y + ((under.nx * hx + under.nz * hz) / Math.max(0.5, under.ny)) * d * sc;
+      floor = Math.max(floor, y);
+      if (d === 0) here = y;
     }
     if (!Number.isFinite(floor)) floor = base;
-    // The foot comes up quickly off the ground (a fast rise, a slower set down), so a toe never scrapes the step ahead.
+    // The arc rides on the ground under the foot, not on a straight line from the lift off height to the landing height:
+    // stepping up a 2 cm step the paw stays low until it reaches the edge instead of rising under the shoulder and folding
+    // the leg up into the chest (P2-054 attempt 2). Without ground under it, the straight line.
+    const ride = Number.isNaN(here) ? base : Math.max(here, Math.min(a.y, b.y));
     const sw = Math.min(1, f.s);
-    const arc = sw < 0.4 ? Math.sin((Math.PI / 2) * (sw / 0.4)) : Math.cos((Math.PI / 2) * ((sw - 0.4) / 0.6));
-    f.pos.y = Math.max(base, floor + 0.003 * sc * arc) + lift * arc;
+    // A front paw's arc follows its forward progress (it rises as it swings under the shoulder, not while it still hangs
+    // behind it); a hind foot comes up quickly off the ground (a fast rise, a slower set down).
+    const arc = front ? Math.sin(Math.PI * Math.min(1, uh)) : sw < 0.4 ? Math.sin((Math.PI / 2) * (sw / 0.4)) : Math.cos((Math.PI / 2) * ((sw - 0.4) / 0.6));
+    // Over a step edge the foot clears the edge by `EDGE_CLEAR`, not by the edge plus the whole arc: a paw lifted 3 cm
+    // above the lower floor folds the leg up into the chest (P2-054 attempt 2).
+    f.pos.y = Math.max(ride + lift * arc, floor + EDGE_CLEAR * sc * arc);
     f.yaw = f.fromYaw + wrapAngle(f.toYaw - f.fromYaw) * u;
     const n = f.normal;
     n.x = f.plantNormal.x + (f.toNormal.x - f.plantNormal.x) * u;
@@ -469,15 +566,23 @@ export class FootPlanner {
   }
 }
 
-/** Touch down events of two feet paired by time: the largest lag (cycle fractions) between foot a landing and foot b. */
-export function pairLag(events: readonly FootEvent[], a: number, b: number): number {
+/**
+ * Touch down events of two feet paired by time: the largest lag (cycle fractions) between a touch down of one foot and
+ * the nearest touch down of the other, both ways (a foot that takes an extra step, or misses one, shows as a lag). Only
+ * touch downs that pass `counted` are judged; their partners may be anywhere.
+ */
+export function pairLag(events: readonly FootEvent[], a: number, b: number, counted: (e: FootEvent) => boolean = () => true): number {
   const da = events.filter((e) => e.kind === 'down' && e.foot === a);
   const db = events.filter((e) => e.kind === 'down' && e.foot === b);
-  let worst = 0;
-  for (const e of da) {
-    let best = Infinity;
-    for (const q of db) best = Math.min(best, Math.abs(frac(e.cycle - q.cycle + 0.5) - 0.5));
-    if (Number.isFinite(best)) worst = Math.max(worst, best);
-  }
-  return worst;
+  const oneWay = (xs: FootEvent[], ys: FootEvent[]): number => {
+    let worst = 0;
+    for (const e of xs) {
+      if (!counted(e)) continue;
+      let best = Infinity;
+      for (const q of ys) best = Math.min(best, Math.abs(e.cycle - q.cycle));
+      if (Number.isFinite(best)) worst = Math.max(worst, Math.min(0.5, best));
+    }
+    return worst;
+  };
+  return Math.max(oneWay(da, db), oneWay(db, da));
 }

@@ -109,7 +109,7 @@
    "id": "trot_pair_lag",
    "section": "Rat anatomy",
    "line": "Trot walk",
-   "target": "left front with right hind (and right front with left hind) land within 10% of the cycle",
+   "target": "left front with right hind (and right front with left hind) land within 10% of the cycle, both ways, walk and sneak on flat, ramp and steps",
    "measure": "trot_pair_lag",
    "unit": "cycle",
    "range": [
@@ -181,8 +181,59 @@
     0,
     0.003
    ],
-   "enforced": false,
-   "note": "reported: a leg folded under a 2 cm step comes close to the chest"
+   "enforced": true
+  },
+  {
+   "id": "belly_uneven",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "the belly never goes into the ramp or a step (walk and sneak)",
+   "measure": "belly_uneven",
+   "unit": "m",
+   "range": [
+    0,
+    1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "snout_clear",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "snout and nose stay 2 mm or more above the ground on flat, ramp and steps (walk and sneak)",
+   "measure": "snout_clear",
+   "unit": "m",
+   "range": [
+    0.002,
+    1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "whisker_clear",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "whiskers lie on the ground, never through it (1 mm at most), flat, ramp and steps",
+   "measure": "whisker_clear",
+   "unit": "m",
+   "range": [
+    -0.001,
+    1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "trot_steps_balance",
+   "section": "Rat anatomy",
+   "line": "Trot walk",
+   "target": "each foot touches down as often as the others (within 10%) on every surface: no extra hind or front steps",
+   "measure": "trot_steps_balance",
+   "unit": "ratio",
+   "range": [
+    1,
+    1.1
+   ],
+   "enforced": true
   },
   {
    "id": "gallop_arch",

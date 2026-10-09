@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { TorsoField } from './clips/probe';
 import { HEAD_SHARES, type BonePose } from './clips/rig';
-import { FOOT_GAITS, FootPlanner, isFront, type GroundFn, type GroundHit, type Vec3 } from './feet';
+import { FOOT_GAITS, FootPlanner, isFront, type GroundFn, type GroundHit, type PlanInput, type Vec3 } from './feet';
 import { contactWorld, LegSolver, legDefs, REACH, type LegBones, type LegDef } from './footIk';
 import { solveGait, type RatState } from './gait';
 import type { RatModel } from './ratModel';
@@ -23,12 +24,64 @@ const SIT = { max: 0.02, ease: 0.08 } as const;
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 /** Share of the body's ground pitch the head takes back (it stays nearer level than the body). */
 const HEAD_LEVEL = 0.6;
+/** Up a slope the head lifts this share of the body's pitch on top of it (nose up, clear of the rising ground). */
+const HEAD_UPHILL = 0.25;
 /** Landings stay inside this share of the leg's reach (the girdle still moves a little before the foot is down). */
 const LAND_REACH = 1.0;
+/**
+ * Slopes (P2-054 attempt 2): the short legs reach less of the ground behind and ahead when the body tips with a ramp, so
+ * the stride shortens by `stride` x the slope (the cadence rises, the diagonal pairs keep together) and both girdles sit
+ * `crouch` x the slope lower (m at scale 1 per unit of rise over run), which widens each leg's reach along the ground.
+ */
+export const SLOPE = { stride: 0.8, crouch: 0.008 } as const;
+/**
+ * Swing clearance (P2-054 attempt 2): points on the hand and foot (end bone frame at rest, m at scale 1, with a radius;
+ * `toes` points ride the toes bone) and the forearm and shin rod radius; a swinging limb deeper than `LIMB_CLEAR` in the
+ * torso moves out.
+ */
+const LIMB_POINTS: { front: ReadonlyArray<readonly [number, number, number, number, boolean]>; hind: ReadonlyArray<readonly [number, number, number, number, boolean]> } = {
+  front: [
+    [-0.003, -0.0015, 0.002, 0.0022, false],
+    [0.003, -0.0015, 0.002, 0.0022, false],
+    [-0.003, -0.0015, 0.007, 0.0022, false],
+    [0.003, -0.0015, 0.007, 0.0022, false],
+    [-0.002, -0.0015, 0.012, 0.0022, false],
+    [0.002, -0.0015, 0.012, 0.0022, false],
+  ],
+  hind: [
+    [0.0, -0.0015, -0.002, 0.0026, false],
+    [0.002, -0.0015, 0.006, 0.0026, false],
+    [0.002, -0.0015, 0.014, 0.0026, false],
+    [0.003, -0.0015, 0.021, 0.0026, false],
+    [0.003, -0.0012, 0.004, 0.0026, true],
+  ],
+};
+const LIMB_ROD = { front: 0.0036, hind: 0.0042 } as const;
+const LIMB_CLEAR = 0.0012;
+/**
+ * Largest swing back of the upper arm and the thigh from straight down in their parent's frame (rad, P2-054 attempt 2):
+ * past it the skin of the armpit or the hip folds over (a fin, a teal or black crease). A swinging foot moves forward to
+ * stay inside it; a planted foot (its leg straighter, pushing off) lifts at `stance` more (`FootPlanner`, `PlanInput.back`).
+ * Flat walking stays under 0.7 front, 1.05 hind.
+ */
+export const SWING_BACK = { front: 0.95, hind: 1.2, stance: 0.12 } as const;
+/** Ground rays along a pushed swinging foot (m at scale 1, along the heading from its contact): heel side to toes. */
+const SWING_RAYS = { front: [-0.012, 0, 0.012], hind: [-0.028, -0.014, 0, 0.014] } as const;
+/**
+ * Snout clearance (P2-054 attempt 2): bands of rest z (rig units) along the snout whose lowest points are checked, the
+ * clearance kept (m at scale 1), the largest neck lift (rad) and how fast it eases back (1/s).
+ */
+const SNOUT = { bands: [[0.1, 0.112], [0.112, 0.124], [0.124, 0.136], [0.136, 0.146], [0.146, 0.2]] as ReadonlyArray<readonly [number, number]>, clear: 0.004, maxLift: 0.7, relax: 6, ahead: 0.06 } as const;
+/** Whisker points follow the highest ground sample within this distance (m at scale 1). */
+const WHISKER_REACH = 0.03;
+/** Ground samples for the whiskers: skull frame (x, z) offsets, rig units (the whisker fan reaches about 5 cm out). */
+const WHISKER_GRID: ReadonlyArray<readonly [number, number]> = [-0.03, 0, 0.03].flatMap((x) => [0.045, 0.07, 0.095].map((z) => [x, z] as const));
+/** Where a girdle sits between the heights of its two feet (0 the lower, 1 the higher): front, hind. */
+const GIRDLE_LOW = { front: 0.5, hind: 0.5 } as const;
 /** Girdle roll on uneven ground: the share of a left/right step taken by tilting the girdle, and the largest tilt (rad). */
 const ROLL = { share: 0.6, max: 0.35 } as const;
 /** Body frame z (m at scale 1) of the points under the belly that the body keeps clear of, and the belly's height over the feet per gait. */
-const BELLY_SAMPLES = [-0.035, -0.015, 0.005, 0.02] as const;
+const BELLY_SAMPLES = [-0.04, -0.034, -0.028, -0.022, -0.016, -0.01, -0.004, 0.002, 0.008, 0.014, 0.02, 0.026] as const;
 const BELLY_CLEAR: Partial<Record<RatState, number>> = { idle: 0.012, walk: 0.009, carry: 0.009, sneak: 0.004, run: 0.009 };
 /**
  * The gallop's body motion (P2-055, m at scale 1): each girdle rises `lift` while both its feet are in the air and sits
@@ -106,6 +159,9 @@ export class RatLocomotion {
   private absH = 0;
   private absF = 0;
   private raise = 0;
+  /** Ground slope along the heading (rise over run, + uphill; smoothed) and the stride share it leaves (P2-054 att. 2). */
+  slope = 0;
+  strideScale = 1;
   /** Girdle rolls (rad, + lifts the left side): hips, shoulders. */
   rollH = 0;
   rollF = 0;
@@ -121,17 +177,29 @@ export class RatLocomotion {
   private surgeLast = 0;
   private readonly homeNow: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
   private readonly girdleW: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
+  private readonly homeW: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
   private readonly solver = new LegSolver();
   private readonly lastPos = new THREE.Vector3();
   private lastYaw = 0;
   private haveLast = false;
   private readonly tmpV = new THREE.Vector3();
+  private readonly tmpA = new THREE.Vector3();
+  private readonly tmpB = new THREE.Vector3();
+  private readonly pushV = new THREE.Vector3();
+  private readonly swingQ = new THREE.Quaternion();
+  private field: TorsoField | null = null;
+  private snout: THREE.Vector3[] | null = null;
+  private readonly whiskerGrid: Array<{ x: number; z: number; plane: THREE.Plane | null }> = WHISKER_GRID.map(() => ({ x: 0, z: 0, plane: null }));
+  /** Neck lift keeping the snout off the ground this frame (rad, nose up). */
+  headLift = 0;
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly tiltQ = new THREE.Quaternion();
   private readonly need = [0, 0, 0, 0];
   /** Reach left per leg after the last solve (share of the leg). */
   readonly margin = [1, 1, 1, 1];
+  /** Upper arm and thigh swing back after the last solve (rad, `swingBack`). */
+  readonly backNow = [0, 0, 0, 0];
   private dropH = 0;
   private dropF = 0;
   private readonly flat: GroundFn;
@@ -212,6 +280,26 @@ export class RatLocomotion {
     return this.homeNow;
   }
 
+  /** Rest heights of the front and hind girdle joints over the floor (m, scaled). */
+  private girdleHeights(): [number, number] {
+    this.homeSpots();
+    const f = this.girdleRest[0];
+    const hd = this.girdleRest[2];
+    return [f ? f.y : 0.04 * this.model.params.scale, hd ? hd.y : 0.04 * this.model.params.scale];
+  }
+
+  /** Ground slope (dy/dx, dy/dz) of a plane with unit normal n; a near vertical normal is capped at 60 degrees. */
+  private gradient(n: Vec3): [number, number] {
+    const ny = Math.max(0.5, n.y);
+    return [-n.x / ny, -n.z / ny];
+  }
+
+  /** Each foot's home spot in the world as the body stands now (feet frame height). */
+  private homesWorldNow(inp: PlanInput): Vec3[] {
+    for (let i = 0; i < 4; i++) this.planner.homeWorld(inp, i, 0, this.homeW[i] as Vec3, false);
+    return this.homeW;
+  }
+
   /** Last frame's girdle joints, placed with the body as it stands now (world). */
   private girdlesWorld(): Vec3[] {
     const obj = this.model.object;
@@ -288,8 +376,8 @@ export class RatLocomotion {
     }
     const g = FOOT_GAITS[state];
     const moving = !!g && state !== 'idle';
-    const stride = (g?.stride ?? 0.13) * sc;
-    const inp = {
+    const stride = (g?.stride ?? 0.13) * sc * this.strideScale;
+    const inp: PlanInput = {
       dt: h,
       state,
       moving,
@@ -302,8 +390,11 @@ export class RatLocomotion {
       homes: this.homesNow(),
       scale: sc,
       ground: this.groundFn(),
+      girdleH: this.girdleHeights(),
       strain: this.strain,
       margin: this.margin,
+      back: this.backNow,
+      backMax: [SWING_BACK.front + SWING_BACK.stance, SWING_BACK.hind + SWING_BACK.stance],
       // The trot keeps its landings inside the leg's reach; the gallop's surge and see-saw already time its feet.
       ...(this.girdleValid && state !== 'run' ? { girdles: this.girdlesWorld(), reachFwd: this.reachFwd } : {}),
     };
@@ -324,11 +415,30 @@ export class RatLocomotion {
     // Girdle heights over the body's floor: between the two feet of the pair, so a leg on a step folds and the other reaches.
     const f = this.planner.feet;
     // Smoothed in world height, so a body that pops up a step (the controller's step up) does not jolt the hips.
+    // Each foot's support carried along its own ground slope to under its home spot: on a ramp a trailing foot is lower
+    // than the ground under its girdle, and the bare support would sink the body uphill and lift it downhill (P2-054
+    // attempt 2). Flat tiles have no slope, so the step field still follows the feet.
+    const homesW = this.homesWorldNow(inp);
+    const atHome = (i: number): number => {
+      const q = f[i] as (typeof f)[number];
+      const hw = homesW[i] as Vec3;
+      const [gx, gz] = this.gradient(q.normal);
+      return q.support + gx * (hw.x - q.pos.x) + gz * (hw.z - q.pos.z);
+    };
+    // Between the pair's two feet, nearer the lower one (`GIRDLE_LOW`): the legs are nearly straight at a walk, so the leg
+    // to the lower foot is the one that runs out of reach; the other folds a little more.
     const girdle = (a: number, b: number): number => {
-      const ya = (f[a] as { support: number }).support;
-      const yb = (f[b] as { support: number }).support;
+      const ya = atHome(a);
+      const yb = atHome(b);
       const lo = Math.min(ya, yb);
-      return lo + (Math.max(ya, yb) - lo) * 0.5;
+      return lo + (Math.max(ya, yb) - lo) * (a < 2 ? GIRDLE_LOW.front : GIRDLE_LOW.hind);
+    };
+    // The smoothing would lag a slope by rate^-1 x speed (4 cm at a walk, 1.5 cm of height on 20 degrees): the girdles move
+    // with the ground's slope under their feet at once and only smooth the rest (steps, landings).
+    const ff = (a: number, b: number): number => {
+      const [ax, az] = this.gradient((f[a] as (typeof f)[number]).normal);
+      const [bx, bz] = this.gradient((f[b] as (typeof f)[number]).normal);
+      return (((ax + bx) / 2) * this.vel.x + ((az + bz) / 2) * this.vel.z) * h;
     };
     const k = 1 - Math.exp(-ADAPT.rate * h);
     const clampL = (x: number): number => Math.max(-ADAPT.maxLift * sc, Math.min(ADAPT.maxLift * sc, x));
@@ -336,6 +446,8 @@ export class RatLocomotion {
       this.absH = girdle(2, 3);
       this.absF = girdle(0, 1);
     }
+    this.absH += ff(2, 3);
+    this.absF += ff(0, 1);
     this.absH += (girdle(2, 3) - this.absH) * k;
     this.absF += (girdle(0, 1) - this.absF) * k;
     // The belly clears what is under it (a step between the front and the hind feet): ground under the middle of the
@@ -345,6 +457,22 @@ export class RatLocomotion {
     const hm = this.homeSpots();
     const zH = (hm[2] as Vec3).z;
     const zF = (hm[0] as Vec3).z;
+    // Slope along the heading, from the ground under the four home spots (flat tiles of the step field count as level).
+    let grad = 0;
+    let n = 0;
+    for (const hw of homesW) {
+      const gh = gf(hw.x, hw.z, pos.y + 0.08 * sc);
+      if (!gh) continue;
+      const [gx, gz] = this.gradient({ x: gh.nx, y: gh.ny, z: gh.nz });
+      grad += gx * Math.sin(yaw) + gz * Math.cos(yaw);
+      n++;
+    }
+    grad = n ? grad / n : 0;
+    this.slope += (grad - this.slope) * k;
+    const crouch = SLOPE.crouch * Math.abs(this.slope) * sc;
+    // The gait cycle runs on the stride used this frame (the animator advanced the phase with it); the next frame's
+    // stride follows the slope.
+    this.strideScale = moving ? 1 / (1 + SLOPE.stride * Math.abs(this.slope)) : 1;
     let raise = 0;
     for (const z of BELLY_SAMPLES) {
       const zz = z * sc;
@@ -352,12 +480,12 @@ export class RatLocomotion {
       if (!g) continue;
       // The line of the feet under this point of the belly, between the hind and the front girdle.
       const t = Math.min(1, Math.max(0, (zz - zH) / Math.max(1e-6, zF - zH)));
-      const line = this.absH + (this.absF - this.absH) * t;
-      raise = Math.max(raise, g.y + 0.003 * sc - (line + belly));
+      const line = this.absH + (this.absF - this.absH) * t - crouch;
+      raise = Math.max(raise, g.y + 0.0045 * sc - (line + belly));
     }
     this.raise += (raise - this.raise) * (raise > this.raise ? 1 : k);
-    this.liftH = clampL(this.absH - pos.y + this.raise);
-    this.liftF = clampL(this.absF - pos.y + this.raise);
+    this.liftH = clampL(this.absH - pos.y + this.raise - crouch);
+    this.liftF = clampL(this.absF - pos.y + this.raise - crouch);
     // Girdle roll: a foot on a step lifts its side of the hips (or shoulders) by a share of the difference, so neither leg
     // has to fold or stretch the whole step.
     const hmR = this.homeSpots();
@@ -391,39 +519,149 @@ export class RatLocomotion {
     const sc = this.model.params.scale;
     const span = Math.max(0.02 * sc, (homes[0] as Vec3).z - (homes[2] as Vec3).z);
     const w = this.weight;
-    const lh = this.liftH + this.gaitH;
-    const lf = this.liftF + this.gaitF;
-    const pitch = Math.max(-ADAPT.maxPitch, Math.min(ADAPT.maxPitch, Math.atan2(lf - lh, span)));
-    // Nose up is a negative pitch (positive tips the nose down). The root turns about the hips joint, which sits a little
-    // in front of the hind feet, so the hind girdle needs a small extra lift to stay on its feet.
+    // Ground pitch: the girdle heights are the ground line under the home spots (hind and front), so the pitch is that
+    // line's slope; the root turns about the hips joint, which takes the line's height under it.
+    const hipsZ = this.model.rigInfo.hipsRest[2] * sc;
+    const hindZ = (homes[2] as Vec3).z;
+    const pg = Math.atan2(this.liftF - this.liftH, span);
+    // The gallop's see-saw keeps its own span (P2-055, tuned on it).
+    const pgait = Math.atan2(this.gaitF - this.gaitH, span);
+    const pitch = Math.max(-ADAPT.maxPitch, Math.min(ADAPT.maxPitch, pg + pgait));
+    const groundShare = Math.abs(pg + pgait) > 1e-9 ? pg / (pg + pgait) : 1;
+    const pGround = pitch * groundShare;
+    const pGait = pitch - pGround;
+    // Nose up is a negative pitch (positive tips the nose down).
     base.root[0] -= pitch * w;
     // Roll the hips and twist the back so the shoulders take their own roll.
     const ri0 = this.model.rigInfo;
     base.e[ri0.hips * 3 + 2] = (base.e[ri0.hips * 3 + 2] as number) + this.rollH * w;
     const nS = ri0.spine.length;
     for (const b of ri0.spine) base.e[b * 3 + 2] = (base.e[b * 3 + 2] as number) + ((this.rollF - this.rollH) * w) / nS;
-    // The head keeps most of its own level when the body tips with the ground (a rat looks ahead, not at its feet).
+    // The head keeps most of its own level when the body tips nose down (down a slope, the gallop's see-saw: a rat looks
+    // ahead, not at its feet). Up a slope it follows the body and lifts a little more, so the snout and whiskers stay off
+    // the rising ground ahead (P2-054 attempt 2: the sneaking snout dragged up the ramp).
+    const headPitch = (pGround > 0 ? -pGround * HEAD_UPHILL : pGround * HEAD_LEVEL) + pGait * HEAD_LEVEL;
     const ri = this.model.rigInfo;
     ri.head.forEach((b, k) => {
-      base.e[b * 3] = (base.e[b * 3] as number) + pitch * w * HEAD_LEVEL * (HEAD_SHARES[k] ?? 0);
+      base.e[b * 3] = (base.e[b * 3] as number) + headPitch * w * (HEAD_SHARES[k] ?? 0);
     });
-    const hipsZ = this.model.rigInfo.hipsRest[2] * sc;
-    const hindZ = (homes[2] as Vec3).z;
-    // Nose up (an upslope, the gallop's front in the air, the pelvis tipped up by the arch) swings the haunches down onto
-    // the hind feet: lift the body by what the haunch centre would sink, so the feet stay clear of the haunch.
-    const tilt = -pitch * w + (base.e[this.model.rigInfo.hips * 3] as number);
+    // Nose up from the pose (the gallop's front in the air, the pelvis tipped up by the arch) swings the haunches down onto
+    // the hind feet: lift the body by what the haunch centre would sink, so the feet stay clear of the haunch. A slope
+    // tips the ground with the body, so the ground pitch does not count.
+    const tilt = -pGait * w + (base.e[this.model.rigInfo.hips * 3] as number);
     const sink = tilt < 0 ? -Math.sin(tilt) * (hipsZ - HAUNCH_Z * sc) : 0;
-    base.offset[1] += ((lh + Math.sin(pitch) * (hipsZ - hindZ)) * w + sink * w) / sc;
+    const yGround = this.liftH + Math.tan(pGround) * (hipsZ - hindZ);
+    const yGait = this.gaitH + Math.sin(pGait) * (hipsZ - hindZ);
+    base.offset[1] += ((yGround + yGait) * w + sink * w) / sc;
     base.offset[2] += (this.surge / sc) * w;
   }
 
+  private solveLeg(i: number, push?: THREE.Vector3): void {
+    const f = this.planner.feet[i] as FootPlanner['feet'][number];
+    const pos = push ? { x: f.pos.x + push.x, y: f.pos.y + push.y, z: f.pos.z + push.z } : f.pos;
+    this.strain[i] = this.solver.solve(this.legs[i] as LegDef, this.bones[i] as LegBones, { pos, normal: f.normal, yaw: f.yaw, lift: f.lift, stance: f.stance, curl: f.stance ? 0 : 0.35 * Math.sin(Math.PI * Math.min(1, f.s)), toeFlat: f.stance ? 1 : Math.max(0, 1 - f.s / 0.3, (f.s - 0.75) / 0.25) }, this.weight);
+    this.need[i] = f.stance ? this.solver.need : 0;
+    this.margin[i] = this.solver.margin;
+  }
+
   private solveLegs(): void {
+    for (let i = 0; i < 4; i++) this.solveLeg(i);
+  }
+
+  /** How deep leg i's hand or foot and the lower half of its forearm or shin are inside the torso (m, world). */
+  private limbDepth(i: number): number {
+    const field = this.field as TorsoField;
+    const b = this.bones[i] as LegBones;
+    const d = this.legs[i] as LegDef;
+    const sc = this.model.params.scale;
+    let worst = -Infinity;
+    const p = this.tmpV;
+    const pts = d.front ? LIMB_POINTS.front : LIMB_POINTS.hind;
+    for (const [x, y, z, r, toes] of pts) {
+      const bone = toes && b.toes ? b.toes : b.end;
+      p.set(d.contactRest.x >= 0 ? x : -x, y, z).applyMatrix4(bone.matrixWorld);
+      worst = Math.max(worst, field.depth(p) + r * sc);
+    }
+    // The lower half of the forearm or shin (the rod the probe checks).
+    const a = b.lower.getWorldPosition(this.tmpA);
+    const e = b.end.getWorldPosition(this.tmpB);
+    const rod = d.front ? LIMB_ROD.front : LIMB_ROD.hind;
+    for (let k = 0; k <= 4; k++) {
+      p.lerpVectors(a, e, 0.5 + k * 0.125);
+      worst = Math.max(worst, field.depth(p) - rod * sc);
+    }
+    return worst;
+  }
+
+  /** How far leg i's upper bone (upper arm, thigh) points back from straight down in its parent's frame (rad, + back). */
+  swingBack(i: number): number {
+    const b = this.bones[i] as LegBones;
+    const j = b.upper.getWorldPosition(this.tmpA);
+    const k = b.lower.getWorldPosition(this.tmpB).sub(j);
+    (b.upper.parent as THREE.Object3D).getWorldQuaternion(this.swingQ).invert();
+    k.applyQuaternion(this.swingQ);
+    return Math.atan2(-k.z, -k.y);
+  }
+
+  /**
+   * Keeps swinging hands and feet out of the torso (GAME.md "No interpenetration", 3 mm; P2-054 attempt 2): a paw that
+   * comes up under the chest (stepping up, the front of a ramp) or a foot that swings up into the haunch is moved out to
+   * the side, and a little down while it is well above the ground, until it clears; the leg is solved again. Planted feet
+   * never move.
+   */
+  private clearSwing(): void {
     const feet = this.planner.feet;
+    if (!feet.some((f) => !f.stance)) return;
+    if (!this.field) this.field = new TorsoField(this.model);
+    const m = this.model;
+    const sc = m.params.scale;
+    const obj = m.object;
+    obj.getWorldQuaternion(this.tmpQ);
+    const yaw = this.tmpE.setFromQuaternion(this.tmpQ, 'YXZ').y;
+    const gf = this.groundFn();
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
     for (let i = 0; i < 4; i++) {
       const f = feet[i] as (typeof feet)[number];
-      this.strain[i] = this.solver.solve(this.legs[i] as LegDef, this.bones[i] as LegBones, { pos: f.pos, normal: f.normal, yaw: f.yaw, lift: f.lift, stance: f.stance, curl: f.stance ? 0 : 0.35 * Math.sin(Math.PI * Math.min(1, f.s)), toeFlat: f.stance ? 1 : Math.max(0, 1 - f.s / 0.3) }, this.weight);
-      this.need[i] = f.stance ? this.solver.need : 0;
-      this.margin[i] = this.solver.margin;
+      if (f.stance) continue;
+      const push = this.pushV.set(0, 0, 0);
+      // The upper arm or thigh never swings further back than `SWING_BACK` (the skin at the armpit and the hip folds
+      // over past it): the foot moves forward until it does not.
+      const maxBack = isFront(i) ? SWING_BACK.front : SWING_BACK.hind;
+      const L1 = (this.legs[i] as LegDef).L1 * sc;
+      let back = this.swingBack(i);
+      for (let it = 0; it < 6 && back > maxBack + 0.01; it++) {
+        const step = (back - maxBack) * L1 * 1.1 + 0.0005 * sc;
+        push.x += fx * step;
+        push.z += fz * step;
+        // ... staying above the ground it moves over (a ramp rising ahead, the riser of a step).
+        let floor = -Infinity;
+        for (const d of isFront(i) ? SWING_RAYS.front : SWING_RAYS.hind) {
+          const g = gf(f.pos.x + push.x + fx * d * sc, f.pos.z + push.z + fz * d * sc, f.pos.y + push.y + 0.06 * sc);
+          if (g) floor = Math.max(floor, g.y + ((g.nx * fx + g.nz * fz) / Math.max(0.5, g.ny)) * d * sc);
+        }
+        if (Number.isFinite(floor)) push.y = Math.max(push.y, floor + 0.003 * sc - f.pos.y);
+        this.solveLeg(i, push);
+        m.rig.updateMatrixWorld(true);
+        back = this.swingBack(i);
+      }
+      this.field.update();
+      let depth = this.limbDepth(i);
+      if (depth <= LIMB_CLEAR * sc) continue;
+      const side = ((this.homeSpots()[i] as Vec3).x >= 0 ? 1 : -1) as number;
+      for (let it = 0; it < 6 && depth > LIMB_CLEAR * sc; it++) {
+        const step = depth - LIMB_CLEAR * sc + 0.0006 * sc;
+        push.x += Math.cos(yaw) * side * step;
+        push.z += -Math.sin(yaw) * side * step;
+        // Down too while the foot is well clear of the ground under it.
+        const under = gf(f.pos.x + push.x, f.pos.z + push.z, f.pos.y + 0.05 * sc);
+        const room = under ? f.pos.y + push.y - (under.y + 0.004 * sc) : 0;
+        if (room > 0) push.y -= Math.min(room, step * 0.5);
+        this.solveLeg(i, push);
+        m.rig.updateMatrixWorld(true);
+        this.field.update();
+        depth = this.limbDepth(i);
+      }
     }
   }
 
@@ -466,6 +704,7 @@ export class RatLocomotion {
       this.solveLegs();
     }
     m.rig.updateMatrixWorld(true);
+    this.clearSwing();
     const feet = this.planner.feet;
     // Where the girdles stand in the body frame now, for next frame's home spots.
     const obj = m.object;
@@ -479,6 +718,7 @@ export class RatLocomotion {
     }
     this.girdleValid = true;
     this.surgeLast = this.surge * this.weight;
+    for (let i = 0; i < 4; i++) this.backNow[i] = this.swingBack(i);
     if (this.meter?.enabled) {
       const full = this.weight >= 0.999;
       for (let i = 0; i < 4; i++) {
@@ -487,6 +727,122 @@ export class RatLocomotion {
         this.meter.sample(i, f.stance, full, f.plant, this.tmpV);
       }
     }
+  }
+
+  /** Lowest snout points (rest, relative to the skull head, rig units): one per band along the snout, and the nose tip. */
+  private snoutPoints(): THREE.Vector3[] {
+    if (this.snout) return this.snout;
+    const m = this.model;
+    const pos = m.mesh.geometry.getAttribute('position');
+    const skull = m.skeletonDef.bones.find((b) => b.name === 'skull');
+    const h = skull ? skull.head : [0, 0, 0];
+    const bands = SNOUT.bands;
+    const best: Array<THREE.Vector3 | null> = bands.map(() => null);
+    const scan = (r: [number, number] | undefined): void => {
+      if (!r) return;
+      for (let i = r[0]; i < r[1]; i++) {
+        const z = pos.getZ(i);
+        const k = bands.findIndex(([a, b]) => z >= a && z < b);
+        if (k < 0) continue;
+        const y = pos.getY(i);
+        const cur = best[k];
+        if (!cur || y < cur.y + (h[1] as number)) best[k] = new THREE.Vector3(pos.getX(i) - (h[0] as number), y - (h[1] as number), z - (h[2] as number));
+      }
+    };
+    scan(m.ranges['body']);
+    scan(m.ranges['nose']);
+    this.snout = best.filter((b): b is THREE.Vector3 => b !== null);
+    return this.snout;
+  }
+
+  /**
+   * Keeps the snout and whiskers off the ground (P2-054 attempt 2: sneaking up the ramp the nose and whiskers dragged
+   * into the slope, and on the step field the snout ran into the risers). After the look at: the lowest snout points are
+   * checked against the ground under them and the neck lifts the head until the lowest is `SNOUT.clear` up (at once when
+   * it must rise, easing back down); whiskers that still reach the ground lie along it.
+   */
+  clearHead(dt: number): void {
+    const m = this.model;
+    if (!this.planned || this.weight <= 0) {
+      this.headLift = 0;
+      m.floorWhiskers(null);
+      return;
+    }
+    const sc = m.params.scale;
+    const gf = this.groundFn();
+    const pts = this.snoutPoints();
+    m.rig.updateMatrixWorld(true);
+    const skull = m.bone('skull');
+    const neck0 = m.bone('neck0');
+    const pivot = neck0.getWorldPosition(this.tmpA);
+    const p = this.tmpV;
+    let need = 0;
+    // Where the snout will be a moment from now too: a riser ahead is cleared before the nose reaches it.
+    const ahead = SNOUT.ahead;
+    for (const q of pts) {
+      p.copy(q).applyMatrix4(skull.matrixWorld);
+      const lever = Math.max(0.02 * sc, Math.hypot(p.x - pivot.x, p.z - pivot.z));
+      for (const tau of [0, ahead]) {
+        const x = p.x + this.vel.x * tau;
+        const z = p.z + this.vel.z * tau;
+        const g = gf(x, z, p.y + 0.06 * sc);
+        if (!g) continue;
+        const clear = (p.y + this.vel.y * tau - g.y) * g.ny;
+        const deficit = SNOUT.clear * sc - clear;
+        if (deficit > 0) need = Math.max(need, Math.asin(Math.min(1, deficit / lever)));
+      }
+    }
+    need = Math.min(SNOUT.maxLift, need * this.weight);
+    this.headLift = need > this.headLift ? need : this.headLift + (need - this.headLift) * (1 - Math.exp(-SNOUT.relax * dt));
+    if (this.headLift > 1e-4) {
+      const share = 1 / m.skeletonDef.neck.length;
+      for (const n of m.skeletonDef.neck) m.bone(n).quaternion.multiply(this.tiltQ.setFromAxisAngle(AXIS_X, -this.headLift * share));
+      m.rig.updateMatrixWorld(true);
+    }
+    // Whiskers: the ground on a small grid around the snout (in the skull's frame), each whisker point onto the plane of
+    // the nearest sample under it.
+    const grid = this.whiskerGrid;
+    let any = false;
+    for (let k = 0; k < WHISKER_GRID.length; k++) {
+      const [gx, gz] = WHISKER_GRID[k] as readonly [number, number];
+      p.set(gx, 0, gz).applyMatrix4(skull.matrixWorld);
+      const g = gf(p.x, p.z, p.y + 0.06 * sc);
+      const cell = grid[k] as { x: number; z: number; plane: THREE.Plane | null };
+      cell.x = p.x;
+      cell.z = p.z;
+      if (g) {
+        cell.plane = cell.plane ?? new THREE.Plane();
+        cell.plane.setFromNormalAndCoplanarPoint(this.tmpA.set(g.nx, g.ny, g.nz), this.tmpB.set(p.x, g.y, p.z));
+        any = true;
+      } else if (cell.plane) cell.plane = null;
+    }
+    if (!any) {
+      m.floorWhiskers(null);
+      return;
+    }
+    // The highest of the samples near the point (a whisker over a riser rides up onto the higher tile).
+    const r2 = (WHISKER_REACH * sc) ** 2;
+    m.floorWhiskers((v) => {
+      let best: THREE.Plane | null = null;
+      let bh = -Infinity;
+      let nearest: THREE.Plane | null = null;
+      let nd = Infinity;
+      for (const c of grid) {
+        if (!c.plane) continue;
+        const d = (c.x - v.x) ** 2 + (c.z - v.z) ** 2;
+        if (d < nd) {
+          nd = d;
+          nearest = c.plane;
+        }
+        if (d > r2) continue;
+        const h = -c.plane.distanceToPoint(v);
+        if (h > bh) {
+          bh = h;
+          best = c.plane;
+        }
+      }
+      return best ?? nearest;
+    }, 0.0005 * sc);
   }
 
   /** Forget the feet (a teleport): they are planted again under the body on the next frame. */

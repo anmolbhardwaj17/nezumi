@@ -4144,6 +4144,108 @@
    "_note": "P2-054: sneak (low crouched trot) frame sequences on flat (one cycle) and across the step field, side and three_quarter"
   },
   {
+   "name": "rat_seq_walk_ramp",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_ramp_up\", \"hero\": {\"state\": \"walk\", \"surface\": \"ramp\", \"at\": 0.3}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"walk_ramp_down\", \"hero\": {\"state\": \"walk\", \"surface\": \"ramp\", \"at\": 2.2}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-054 attempt 2: trot walk up and down the 20 degree ramp, one gait cycle each, side and three_quarter (rat_seq_walk_ramp_up_<view>_<n>, rat_seq_walk_ramp_down_<view>_<n>): body square to the slope, diagonal pairs together, head and whiskers off the slope; fails a limb 3 mm into the torso or a paw 2 mm under the ground"
+  },
+  {
+   "name": "rat_seq_sneak_ramp",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"sneak_ramp_up\", \"hero\": {\"state\": \"sneak\", \"surface\": \"ramp\", \"at\": 0.6}, \"steps\": 90, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.035}, {\"name\": \"sneak_ramp_down\", \"hero\": {\"state\": \"sneak\", \"surface\": \"ramp\", \"at\": 2.5}, \"steps\": 90, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.035}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-054 attempt 2: sneak (low trot) up and down the ramp, one cycle each, side and three_quarter: snout and whiskers clear the rising slope, no teal tear at the hip"
+  },
+  {
+   "name": "rat_seq_step_up",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_step_up\", \"hero\": {\"state\": \"walk\", \"surface\": \"steps\", \"at\": 0.2}, \"steps\": 80, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0167}, {\"name\": \"sneak_step_up\", \"hero\": {\"state\": \"sneak\", \"surface\": \"steps\", \"at\": 0.9}, \"steps\": 82, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0167}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-054 attempt 2: the exact step up moment on the 2 cm step field (the front paw swinging up onto the higher tile and landing, frame by frame), walk and sneak, side and three_quarter: the forearm stays outside the chest, no paw out of the flank, no elbow fin"
+  },
+  {
    "name": "rat_seq_run",
    "steps": [
     {

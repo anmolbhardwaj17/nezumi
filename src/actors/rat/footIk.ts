@@ -235,7 +235,10 @@ export class LegSolver {
       if (t.stance) toesQ.copy(flat);
       else {
         toesQ.copy(endWorld).multiply(liftQ.setFromAxisAngle(X, t.curl ?? 0));
-        if ((t.toeFlat ?? 0) > 0) toesQ.slerp(flat, Math.min(1, t.toeFlat ?? 0));
+        // A heel the leg had to lift further than asked (out of reach) would tip the toes into the ground: they lie flat.
+        const forced = Math.max(0, a - Math.max(0, t.lift)) / 0.25;
+        const tf = Math.max(t.toeFlat ?? 0, Math.min(1, forced));
+        if (tf > 0) toesQ.slerp(flat, Math.min(1, tf));
       }
     }
     // World to local: each bone's rotation under its parent's.

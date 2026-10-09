@@ -154,6 +154,16 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   rimCyan.position.set(-0.7, 0.45, -0.75);
   const rimMagenta = new THREE.PointLight(0xff3d8b, 0.7, 4, 1.6);
   rimMagenta.position.set(0.75, 0.4, -0.7);
+  // The rims cast shadows (P2-054 attempt 2): without them they lit the undersides between the legs and the creases where
+  // the legs meet the body from behind, bright teal and magenta patches that read as tears in the skin.
+  for (const rim of [rimCyan, rimMagenta]) {
+    rim.castShadow = shadowsOn;
+    rim.shadow.mapSize.set(512, 512);
+    rim.shadow.bias = -0.0006;
+    rim.shadow.normalBias = 0.002;
+    rim.shadow.camera.near = 0.05;
+    rim.shadow.camera.far = 3;
+  }
   const fill = new THREE.PointLight(0xd2e0ff, 0.7, 4, 1.5);
   fill.position.set(0.8, 0.5, 0.9);
   // Soft sky and floor bounce, as every game region has, so undersides (chin, belly) are not pure black.

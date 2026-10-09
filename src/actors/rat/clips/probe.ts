@@ -65,6 +65,43 @@ function torsoPieces(m: RatModel): TorsoPiece[] {
   return out;
 }
 
+/**
+ * The torso field of a posed rat, for checks every frame (P2-054 attempt 2: the foot IK keeps swinging paws out of the
+ * chest and haunch). `update()` after the bones move, then `depth(p)` for world points: how far inside the torso the
+ * point is (m, world; negative outside).
+ */
+export class TorsoField {
+  private readonly pieces: TorsoPiece[];
+  private readonly inv: THREE.Matrix4[];
+  private readonly rigInv = new THREE.Matrix4();
+  private readonly w = new THREE.Vector3();
+  private readonly v = new THREE.Vector3();
+  private sc = 1;
+
+  constructor(private readonly m: RatModel) {
+    this.pieces = torsoPieces(m);
+    this.inv = this.pieces.map(() => new THREE.Matrix4());
+  }
+
+  update(): void {
+    const m = this.m;
+    this.sc = m.params.scale;
+    this.rigInv.copy(m.rig.matrixWorld).invert();
+    this.pieces.forEach((p, i) => (this.inv[i] as THREE.Matrix4).multiplyMatrices(this.rigInv, p.bone.matrixWorld).invert());
+  }
+
+  depth(p: THREE.Vector3): number {
+    const v = this.v.copy(p).applyMatrix4(this.rigInv);
+    let d = Infinity;
+    for (let i = 0; i < this.pieces.length; i++) {
+      const pc = this.pieces[i] as TorsoPiece;
+      const w = this.w.copy(v).applyMatrix4(this.inv[i] as THREE.Matrix4).add(pc.rest);
+      d = Math.min(d, pc.f(w.x, w.y, w.z));
+    }
+    return -d * this.sc;
+  }
+}
+
 /** Measures the current pose (call after the bones are written). */
 export function probePose(m: RatModel): PoseProbe {
   m.object.updateMatrixWorld(true);

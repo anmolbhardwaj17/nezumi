@@ -130,6 +130,8 @@ export class RatModel {
   readonly marks: Record<string, number[]>;
   private readonly whiskerDefs: WhiskerDef[] = [];
   private whiskerWritten = Number.NaN;
+  private whiskerFloored = false;
+  private readonly tmpM = new THREE.Matrix4();
   private readonly disposables: Array<{ dispose(): void }> = [];
   /** World collision for the tail (walls, ceilings); the player sets it once it has a physics world. */
   tailCollide: TailStepOpts['collide'] | null = null;
@@ -199,14 +201,15 @@ export class RatModel {
     // real lights never reach them and a front view went black. Strength 0 on top, about 0.3 straight down.
     furMat.onBeforeCompile = (shader): void => {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float ratTail;\nvarying vec3 vRatP;\nvarying float vRatTail;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;');
+        .replace('#include <common>', '#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;');
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
         varying vec3 vRatP;
         varying float vRatTail;
+        varying float vRatLimb;
         float ratHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float ratNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -232,13 +235,36 @@ export class RatModel {
         }`,
         )
         .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+        // Skin folds (P2-054 attempt 2): where a leg swings far back the skin between it and the body folds over, and the
+        // folded-over faces still face the camera while their skinned normals point away from it; lit from behind (the
+        // rim lights) they showed as bright teal tears at the armpit and the hip. Such a normal is bent back toward the
+        // viewer and the fold is shaded as the dark crease it is.
+        vec3 ratView = normalize(vViewPosition);
+        float ratFold = dot(normal, ratView);
+        if (ratFold < 0.0) normal = normalize(normal - ratView * (ratFold * 1.1));
+        diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.05, 0.4, -ratFold);`,
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+        // Where a leg meets the body its edge is turned away from the camera inside the crease, and a light from behind (a
+        // rim) drew a thin bright line there that read as a tear (P2-054 attempt 2): grazing direct light on the limbs is
+        // dimmed, as the body would shade it.
+        float ratGraze = 1.0 - smoothstep(0.05, 0.45, abs(dot(normal, normalize(vViewPosition))));
+        float ratCrease = 1.0 - 0.8 * vRatLimb * ratGraze;
+        reflectedLight.directDiffuse *= ratCrease;
+        reflectedLight.directSpecular *= ratCrease;`,
+        )
+        .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
         vec3 ratWorldN = inverseTransformDirection(normal, viewMatrix);
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);`,
         );
     };
-    furMat.customProgramCacheKey = (): string => 'rat_fur_bounce_v4_tail';
+    furMat.customProgramCacheKey = (): string => 'rat_fur_bounce_v6_crease';
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
     this.disposables.push(furMat, eyeMat);
     const merged = this.assemble(fur, eyes);
@@ -297,6 +323,20 @@ export class RatModel {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(cat(fur.skinIndex, eyes.skinIndex), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(cat(fur.skinWeight, eyes.skinWeight), 4));
     g.setAttribute('ratTail', new THREE.BufferAttribute(cat(fur.tail, eyes.tail), 1));
+    // How much each vertex is limb (skin weight on the leg bones; the upper arm and thigh count half, they are mostly the
+    // flank and the haunch): the fur shader keeps grazing light off the limbs where they meet the body (P2-054 attempt 2).
+    const limbW = this.boneOrder.map((n) => {
+      const k = boneKind(n);
+      if (k !== 'frontLeg' && k !== 'hindLeg') return 0;
+      return /^(upperArm|thigh)/.test(n) ? 0.5 : 1;
+    });
+    const limb = new Float32Array(nf + eyes.position.length / 3);
+    for (let i = 0; i < nf; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) w += (fur.skinWeight[i * 4 + k] as number) * (limbW[fur.skinIndex[i * 4 + k] as number] ?? 0);
+      limb[i] = Math.min(1, w);
+    }
+    g.setAttribute('ratLimb', new THREE.BufferAttribute(limb, 1));
     const index = new Uint32Array(fur.index.length + eyeIndex.length);
     index.set(fur.index, 0);
     index.set(eyeIndex, fur.index.length);
@@ -339,9 +379,38 @@ export class RatModel {
     return l;
   }
 
+  /**
+   * Lays the whiskers along the ground where they would go through it (P2-054 attempt 2: up a ramp or into a step they
+   * poked through the floor): every whisker point under `plane` (world, the ground under the snout) moves onto it, plus
+   * `lift` (m); `plane` may be a function giving the ground plane under each point. Call after the bones are final for
+   * the frame; null puts them back to their own curve.
+   */
+  floorWhiskers(plane: THREE.Plane | ((p: THREE.Vector3) => THREE.Plane | null) | null, lift = 0.0005): void {
+    if (!plane && !this.whiskerFloored) return;
+    const w = this.whiskers;
+    this.writeWhiskers(Number.isNaN(this.whiskerWritten) ? 0 : this.whiskerWritten, true);
+    this.whiskerFloored = false;
+    if (!plane) return;
+    w.updateMatrixWorld(true);
+    const attr = w.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const inv = this.tmpM.copy(w.matrixWorld).invert();
+    const v = this.tmpV;
+    for (let i = 0; i < attr.count; i++) {
+      v.fromBufferAttribute(attr, i).applyMatrix4(w.matrixWorld);
+      const pl = typeof plane === 'function' ? plane(v) : plane;
+      if (!pl) continue;
+      const d = pl.distanceToPoint(v) - lift;
+      if (d >= 0) continue;
+      v.addScaledVector(pl.normal, -d).applyMatrix4(inv);
+      attr.setXYZ(i, v.x, v.y, v.z);
+      this.whiskerFloored = true;
+    }
+    attr.needsUpdate = true;
+  }
+
   /** Writes the whisker lines for a whisk amount (0 rest, 1 fanned forward), local to the skull bone. */
-  private writeWhiskers(w: number): void {
-    if (Math.abs(w - this.whiskerWritten) < 0.004) return;
+  private writeWhiskers(w: number, force = false): void {
+    if (!force && Math.abs(w - this.whiskerWritten) < 0.004) return;
     this.whiskerWritten = w;
     const attr = this.whiskers.geometry.getAttribute('position') as THREE.BufferAttribute;
     const h = this.rest['skull'] as V;

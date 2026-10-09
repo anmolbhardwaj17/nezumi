@@ -46,10 +46,10 @@ function motionFor(state: RatState, speed: number, extra: Partial<RatMotion> = {
   return { speed, sneak: state === 'sneak', sprint: state === 'run', forced: state === 'idle' ? null : state, ...extra };
 }
 
-const setCache = new WeakMap<RatModel, { belly: number[]; paws: number[] }>();
+const setCache = new WeakMap<RatModel, { belly: number[]; paws: number[]; head: number[] }>();
 
 /** Vertex index lists of the belly midline and the four paws (rest geometry), sampled every other vertex. */
-function meshSets(m: RatModel): { belly: number[]; paws: number[] } {
+function meshSets(m: RatModel): { belly: number[]; paws: number[]; head: number[] } {
   const hit = setCache.get(m);
   if (hit) return hit;
   const sets = buildSets(m);
@@ -57,7 +57,7 @@ function meshSets(m: RatModel): { belly: number[]; paws: number[] } {
   return sets;
 }
 
-function buildSets(m: RatModel): { belly: number[]; paws: number[] } {
+function buildSets(m: RatModel): { belly: number[]; paws: number[]; head: number[] } {
   const pos = m.mesh.geometry.getAttribute('position');
   const rest = (n: string): number => m.skeletonDef.bones.find((b) => b.name === n)?.head[2] ?? 0;
   const zT = rest('thighL');
@@ -75,7 +75,31 @@ function buildSets(m: RatModel): { belly: number[]; paws: number[] } {
     const r = m.ranges[part];
     if (r) for (let i = r[0]; i < r[1]; i += 2) paws.push(i);
   }
-  return { belly, paws };
+  // The snout (fur ahead of the eyes) and the nose pad, every 2nd vertex.
+  const head: number[] = [];
+  for (let i = body[0]; i < body[1]; i += 2) if (pos.getZ(i) > SNOUT_FROM_Z) head.push(i);
+  const nose = m.ranges['nose'];
+  if (nose) for (let i = nose[0]; i < nose[1]; i += 2) head.push(i);
+  return { belly, paws, head };
+}
+
+/** Rest z (rig space, m) from which body fur counts as the snout for the head clearance. */
+const SNOUT_FROM_Z = 0.1;
+
+/** Lowest whisker point over the ground (m, along the ground normal; negative is through it). */
+function whiskerClearance(m: RatModel, ground: GroundFn, v: THREE.Vector3): number {
+  const w = m.bone('skull').getObjectByName('rat:whiskers') as THREE.LineSegments | undefined;
+  if (!w) return Infinity;
+  w.updateMatrixWorld(true);
+  const pos = w.geometry.getAttribute('position');
+  let lo = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(w.matrixWorld);
+    const g = ground(v.x, v.z, v.y + 0.2);
+    const d = g ? (v.y - g.y) * g.ny : v.y;
+    if (d < lo) lo = d;
+  }
+  return lo;
 }
 
 /** The vertex of the last `clearance` call that came lowest (index into the mesh), for failure messages. */
@@ -117,6 +141,8 @@ export interface FootSlideReport {
   maxSlide: number;
   meanSlide: number;
   perFoot: number[];
+  /** Touch downs per foot over the cycles of the counted part (every landing, however short its stance). */
+  downs: number[];
   /** Gait timing: largest lag between the touch downs of the diagonal pairs (cycle fractions), FL with HR and FR with HL. */
   pairLag: [number, number];
   /** Belly midline over the ground (m): highest and lowest over the run. */
@@ -124,6 +150,9 @@ export interface FootSlideReport {
   /** Lowest paw vertex over the ground (m, negative is under it) and deepest limb point in the torso (m). */
   pawMin: number;
   torsoDepth: number;
+  /** Lowest snout or nose point and lowest whisker point over the ground (m, along its normal). */
+  snoutMin: number;
+  whiskerMin: number;
   /** Seconds simulated. */
   seconds: number;
   /** Where the lowest paw, the deepest limb and the lowest belly were (for a failure message). */
@@ -158,6 +187,8 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
   let torsoWorst = '';
   let bellyWorst = '';
   let bellyMinSeen = Infinity;
+  let snoutMin = Infinity;
+  let whiskerMin = Infinity;
   const p = new THREE.Vector3();
   const tooLong = 120;
   const steps = (): number[] => [0, 1, 2, 3].map((f) => meter.steps.filter((s) => s.foot === f && counted(s.at.x, s.at.z)).length);
@@ -193,6 +224,8 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
         torso = pr.torsoDepth;
         torsoWorst = `${pr.worst} at z ${p.z.toFixed(3)}`;
       }
+      snoutMin = Math.min(snoutMin, clearance(m, sets.head, ground, v));
+      whiskerMin = Math.min(whiskerMin, whiskerClearance(m, ground, v));
       if (b < bellyMinSeen) {
         bellyMinSeen = b;
         bellyWorst = `at z ${p.z.toFixed(3)}`;
@@ -202,7 +235,7 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
   const all = meter.steps.filter((s) => counted(s.at.x, s.at.z));
   const per = [0, 1, 2, 3].map((f) => Math.max(0, ...all.filter((s) => s.foot === f).map((s) => s.drift)));
   const mean = all.length ? all.reduce((a, s) => a + s.drift, 0) / all.length : 0;
-  const downs = events.filter((e) => counted(e.pos.x, e.pos.z));
+  const inside = (e: FootEvent): boolean => counted(e.pos.x, e.pos.z);
   const report: FootSlideReport = {
     measure: 'footSlide',
     variant: m.params.id,
@@ -214,10 +247,20 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
     maxSlide: r4(Math.max(0, ...per)),
     meanSlide: r4(mean),
     perFoot: per.map(r4),
-    pairLag: [r4(pairLag(downs, 0, 3)), r4(pairLag(downs, 1, 2))],
+    downs: (() => {
+      // Over the same gait cycles for every foot (the cycles in which any foot touched down on the counted part, less one
+      // at each end), so a front foot reaching the counted part first does not count more.
+      const cs = events.filter((e) => e.kind === 'down' && inside(e)).map((e) => e.cycle);
+      const c0 = Math.min(...cs) + 1;
+      const c1 = Math.max(...cs) - 1;
+      return [0, 1, 2, 3].map((f) => events.filter((e) => e.kind === 'down' && e.foot === f && e.cycle >= c0 && e.cycle < c1).length);
+    })(),
+    pairLag: [r4(pairLag(events, 0, 3, inside)), r4(pairLag(events, 1, 2, inside))],
     belly: { max: r4(bellyMax), min: r4(bellyMin) },
     pawMin: r4(pawMin),
     torsoDepth: r4(torso),
+    snoutMin: r4(snoutMin),
+    whiskerMin: r4(whiskerMin),
     seconds: r4(t),
     worst: { paw: pawWorst, torso: torsoWorst, belly: bellyWorst, slide: (() => {
       const w = all.reduce((a, s) => (s.drift > (a?.drift ?? -1) ? s : a), all[0]);
@@ -428,7 +471,15 @@ export interface LookReport {
 export function measureLook(o: { variant?: RatVariantId; state?: RatState; yaw?: number; pitch?: number; dist?: number } = {}): LookReport {
   const state = o.state ?? 'idle';
   const speed = state === 'idle' ? 0 : (PROBE_SPEED[state] ?? 0.9);
-  const rig = makeRig(o.variant ?? 'haru');
+  // Looking down, the rat stands at a ledge edge (the floor drops 0.5 m just past its front paws): on flat ground a head
+  // pitched 40 degrees down would put the snout through the floor, which the snout clearance (P2-054 attempt 2) stops.
+  const down = (o.pitch ?? 0) < 0;
+  const edge = 0.07;
+  const ledge: GroundFn = (_x, z, yRef) => {
+    const y = z < edge ? 0 : -0.5;
+    return y <= yRef + 1e-6 ? { y, nx: 0, ny: 1, nz: 0 } : null;
+  };
+  const rig = down && state === 'idle' ? makeRig(o.variant ?? 'haru', ledge) : makeRig(o.variant ?? 'haru');
   const { model: m, anim } = rig;
   const yawW = ((o.yaw ?? 75) * Math.PI) / 180;
   const pitchW = ((o.pitch ?? 0) * Math.PI) / 180;

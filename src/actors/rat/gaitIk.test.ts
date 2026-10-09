@@ -42,6 +42,9 @@ describe('foot planner (P2-054)', () => {
     expect(pairLag(events, 1, 2)).toBeLessThanOrEqual(0.1);
     // ... and the pairs alternate: left front and right front land half a cycle apart.
     expect(pairLag(events, 0, 1)).toBeGreaterThan(0.35);
+    // Both ways: an extra touch down of one foot with no partner near it counts.
+    const extra: FootEvent[] = [...events, { kind: 'down', foot: 3, t: 0, cycle: (events.find((e) => e.kind === 'down' && e.foot === 3)?.cycle ?? 0) + 0.5, pos: { x: 0, y: 0, z: 0 } }];
+    expect(pairLag(extra, 0, 3)).toBeGreaterThan(0.3);
   });
 
   it('a planted foot stays on the same world point until it lifts', () => {
@@ -98,11 +101,15 @@ describe('foot IK on the rat (P2-054, GAME.md Rat anatomy)', () => {
         expect(Math.min(...r.steps)).toBeGreaterThanOrEqual(20);
         expect(r.maxSlide).toBeLessThanOrEqual(0.005);
         expect(r.pawMin).toBeGreaterThanOrEqual(-0.002);
-        if (surface === 'flat') {
-          expect(r.belly.max).toBeLessThanOrEqual(state === 'walk' ? 0.02 : 0.015);
-          expect(r.torsoDepth).toBeLessThanOrEqual(0.003);
-          expect(Math.max(...r.pairLag)).toBeLessThanOrEqual(0.1);
-        }
+        // GAME.md "No interpenetration" on every surface (P2-054 attempt 2): limbs 3 mm at most into the torso, the belly,
+        // snout and whiskers never through the ground; the diagonal pairs land together both ways, no foot takes extra steps.
+        expect(r.torsoDepth).toBeLessThanOrEqual(0.003);
+        expect(r.belly.min).toBeGreaterThanOrEqual(0);
+        expect(r.snoutMin).toBeGreaterThanOrEqual(0.002);
+        expect(r.whiskerMin).toBeGreaterThanOrEqual(-0.001);
+        expect(Math.max(...r.pairLag)).toBeLessThanOrEqual(0.1);
+        expect(Math.max(...r.downs) / Math.min(...r.downs)).toBeLessThanOrEqual(1.1);
+        if (surface === 'flat') expect(r.belly.max).toBeLessThanOrEqual(state === 'walk' ? 0.02 : 0.015);
       });
     }
   }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T01:32:39.026Z",
+  "updated": "2026-10-09T02:38:40.086Z",
   "phases": [
     {
       "id": "P0",
@@ -2433,10 +2433,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "todo",
       "attempts": 2,
       "notes": [
-        "attempt 1 failed: Verifier: four gnawed holes meet the brief and the den culvert is much better, but: z-fighting and jagged floor polygons inside the partition hole and culvert (open_stealth_lab_pocket_slot_close, gallery partition and culvert close); vent_broken, fridge grille louvres and gap floor are flat untextured 'paint'; tunnel-end backGlow discs read as solid balls (den kitchen pipe orange ball, hatch teal ball); hatch_tunnel a clean circle above the floor and pipe_gap a clean disc with a floating lip ring; cracked bricks unreadable dark boxes with teal seams; gallery cabinet flat two-tone box; den mouse hole too dark from the follow camera with a blue line; back_door_gap close-up does not show the gap; board and partition on a brick host, gnaw marks look like stickers."
+        "attempt 1 failed: Verifier: four gnawed holes meet the brief and the den culvert is much better, but: z-fighting and jagged floor polygons inside the partition hole and culvert (open_stealth_lab_pocket_slot_close, gallery partition and culvert close); vent_broken, fridge grille louvres and gap floor are flat untextured 'paint'; tunnel-end backGlow discs read as solid balls (den kitchen pipe orange ball, hatch teal ball); hatch_tunnel a clean circle above the floor and pipe_gap a clean disc with a floating lip ring; cracked bricks unreadable dark boxes with teal seams; gallery cabinet flat two-tone box; den mouse hole too dark from the follow camera with a blue line; back_door_gap close-up does not show the gap; board and partition on a brick host, gnaw marks look like stickers.",
+        "attempt 2 failed: Verifier attempt 2: gnawed holes, cabinet, lab slot, mouse hole, back door threshold now meet the brief; z-fighting gone; perf, missions OK. Still: (1) tunnel end caps are a pure black 0x000000 disc inside a lit wallSpill ring, reading as a black ball (kit.ts:602 roundTunnel; den pipe, hatch, gallery hatch; culvert end a flat black arch) plus flat black floor rectangles in the pipe and hatch tunnel; (2) enamel (tex_steel_brushed tile 0.3) reads as wooden slats under warm kitchen light on the fridge kickplate and the gallery vent; (3) fridge pocket lintel leak is a solid orange plank, compressor an untextured box; (4) back door sweep strips are flat pure black slabs, mat edge flat bands; (5) open hatch door a big near-black faceted disc; (6) cracked bricks proud of the wall with a grey border, clean dark cavity, sticker slab on a fallen brick; minor: partition inner walls flat black."
       ],
       "created": "2026-10-08T12:37:12.971Z",
       "started": "2026-10-09T01:06:03.172Z"
@@ -2604,13 +2605,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: slide, timing on flat, belly and missions met; but on the 2 cm step field a front leg passes through the chest up to 5.9 mm (forearm inside, paw out of the flank, elbow fin; v_worst_walk_steps_0p2_side/three_quarter); a teal tear patch at the hip on the sneak ramp and the armpit on flat; trot breaks on the ramp (hind feet 50% more steps, sneak pair lag 0.47, pairLag one-directional); snout drags into the slope uphill in sneak; no ramp or step-up frame sequence."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-08T23:50:24.337Z"
+      "started": "2026-10-09T02:17:04.685Z"
     },
     {
       "id": "P2-055",

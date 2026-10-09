@@ -98,7 +98,7 @@ export class RatAnimator {
     this.state = state;
     this.time += h;
     // Ground per gait cycle: the foot gait's stride (scaled with the rat, so feet keep pace with the ground), else the table.
-    const stride = (FOOT_GAITS[state]?.stride ?? STRIDE[state]) * (FOOT_GAITS[state] ? this.model.params.scale : 1);
+    const stride = (FOOT_GAITS[state]?.stride ?? STRIDE[state]) * (FOOT_GAITS[state] ? this.model.params.scale * this.loco.strideScale : 1);
     const moving = state !== 'idle' && state !== 'gnaw' && state !== 'air';
     if (moving) this.phase += (Math.PI * 2 * Math.max(0, m.speed) * h) / stride;
     else if (state === 'air') this.phase += h * 10;
@@ -145,6 +145,7 @@ export class RatAnimator {
     this.model.writeBones(this.out);
     this.loco.solve(h);
     this.look.apply(this.model, h, this.out.look);
+    this.loco.clearHead(h);
     this.model.updateTail(h);
     return state;
   }
