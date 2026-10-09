@@ -36,6 +36,10 @@ export interface DebugHost {
   activeActions(): string[];
   /** Simulated seconds, for event timestamps. */
   now(): number;
+  /** Lockstep on or off (FixedStepLoop, P2-093). */
+  setLockstep(on: boolean): void;
+  /** The sim clock: seconds, steps, render frames, paused, lockstep, time scale. */
+  clock(): SimClock;
   /** Starts a mission by id (loads its region, places the rat, starts the objective graph). Rejects for an unknown id. */
   startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
   /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`). */
@@ -120,6 +124,18 @@ export interface NezumiDebugState {
   input?: string[];
 }
 
+/** The sim clock as scripts see it (`debug.clock()`, `debug.frames(n)`). */
+export interface SimClock {
+  /** Simulated seconds (whole steps). */
+  t: number;
+  steps: number;
+  /** Render frames since boot. */
+  frame: number;
+  paused: boolean;
+  lockstep: boolean;
+  scale: number;
+}
+
 export interface PerfResult {
   avgFps: number;
   p95FrameMs: number;
@@ -145,6 +161,19 @@ export interface NezumiApi {
     setTime(time: string): void;
     setWeather(weather: string): void;
     timeScale(n: number): void;
+    /**
+     * Lockstep (P2-093): every render frame runs exactly `timeScale` steps of sim whatever the frame took, so a loaded page
+     * runs slower instead of catching up in bursts. Pass true or false to set it, nothing to read it. Scenario option
+     * `lockstep: true` (URL `lockstep=1`) turns it on before the scenario's first step. Verify and debug only.
+     */
+    lockstep(on?: boolean): boolean;
+    /** The sim clock (seconds, steps, render frames, paused, lockstep, scale). */
+    clock(): SimClock;
+    /**
+     * Resolves right after `n` more render frames (their steps, pose and render) and before the next one, with the clock.
+     * With lockstep on, a script that waits on frames and sets input in between steers the same steps on every run.
+     */
+    frames(n?: number): Promise<SimClock>;
     perf(ms: number): Promise<PerfResult>;
     events(): Array<{ t: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
@@ -186,6 +215,20 @@ declare global {
 }
 
 export const frameStats = { fps: 60, lastFrameMs: 16.6 };
+
+/** Scripts waiting on render frames (`debug.frames`), resolved by `debugFrameDone` at the end of each frame. */
+const frameWaiters: Array<{ left: number; resolve: () => void }> = [];
+
+/** Called by the render loop after every frame (steps, pose, render). */
+export function debugFrameDone(): void {
+  for (let i = frameWaiters.length - 1; i >= 0; i--) {
+    const w = frameWaiters[i] as { left: number; resolve: () => void };
+    if (--w.left <= 0) {
+      frameWaiters.splice(i, 1);
+      w.resolve();
+    }
+  }
+}
 
 const MAX_EVENTS = 600;
 /** Too chatty for the log: sound requests (the noise events carry the same facts). */
@@ -257,6 +300,15 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       setTime: (t) => host.setTime(t),
       setWeather: (w) => host.setWeather(w),
       timeScale: (n) => host.setTimeScale(n),
+      lockstep: (on) => {
+        if (typeof on === 'boolean') host.setLockstep(on);
+        return host.clock().lockstep;
+      },
+      clock: () => host.clock(),
+      frames: (n = 1) =>
+        new Promise((resolve) => {
+          frameWaiters.push({ left: Math.max(1, Math.floor(n)), resolve: () => resolve(host.clock()) });
+        }),
       perf: (ms) =>
         new Promise((resolve) => {
           samples.length = 0;

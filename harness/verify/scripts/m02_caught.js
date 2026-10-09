@@ -5,10 +5,12 @@
 //   B  the rat walks into the cook's view: his eye fills, he goes alert (eye shot), runs up, the stomp lands: mission failed, reason caught
 //   C  Retry from the results screen: back on the drain (the checkpoint) with the two scraps still delivered (objective done, only the
 //      rind left on the floor, the chashu and the noodle clump are not put back) and a new cook (the hide beat starts over: the lid falls again)
+// Timing (P2-093): the scenario runs in lockstep (the bot's ticks are whole frames too), the script steers once per render
+// frame and every wait is a game condition with a timeout in sim seconds (window.__sim). Shots hold the sim on one step.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
-const note = (s) => log.push(`${(performance.now() / 1000).toFixed(1)}s ${s}`);
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const SCALE = 2;
 const player = () => D.state().player;
 const pos = () => player().pos;
@@ -28,22 +30,13 @@ const move = (dx, dz) => {
   const right = [-Math.cos(yaw), Math.sin(yaw)];
   D.input('move', [(dx / len) * right[0] + (dz / len) * right[1], (dx / len) * fwd[0] + (dz / len) * fwd[1]]);
 };
-const until = async (what, fn, timeoutMs = 20000, every = 25) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < timeoutMs) {
-    const v = fn();
-    if (v) return v;
-    await sleep(every);
-  }
+const cookCtx = () => {
   const g = guard();
-  throw new Error(`timeout waiting for ${what} (rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}, cook ${g ? `${g.state} meter ${g.meter} at ${JSON.stringify(g.pos)}` : 'none'})`);
+  return `rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}, cook ${g ? `${g.state} meter ${g.meter} at ${JSON.stringify(g.pos)}` : 'none'}`;
 };
-const key = async (code) => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-  await sleep(70);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-  await sleep(90);
-};
+/** Waits on a condition polled per frame; `simSec` of sim (o.paused: the sim stands still, only the wall cap counts). */
+const until = (what, fn, simSec = 40, o = {}) => S.until(what, fn, simSec, { ctx: cookCtx, ...o });
+const key = S.key;
 // The scraps lying around (the kitchen's spice jars are props too).
 const props = () => (D.region('playerInfo').props || []).map((p) => p.id).filter((id) => id.startsWith('scrap_'));
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -67,22 +60,19 @@ try {
   if (!g0) return fail('no cook');
   // The lid falls when the cook stands still at the far west end of his lane (up to 30 s): wait at speed.
   D.timeScale(4);
-  await until('the cook to search', () => guard().state === 'search', 60000);
+  await until('the cook to search', () => guard().state === 'search', 120);
   D.timeScale(1);
   const eB = D.events().at(-1)?.t ?? 0;
   let sprint = false;
-  const t0 = performance.now();
+  const t0 = S.clock().t;
   let eyeShot = false;
-  while (performance.now() - t0 < 60000) {
+  while (S.clock().t - t0 < 60) {
     const g = guard();
     if (g.state === 'alert') break;
     if (g.state === 'suspicious' || g.state === 'investigate' || g.sees) sprint = true;
     if (!eyeShot && g.meter > 0.3 && typeof window.__shot === 'function') {
       eyeShot = true;
-      D.timeScale(0.25);
-      await sleep(150);
-      await window.__shot('m02_caught_eye');
-      D.timeScale(1);
+      await S.shot('m02_caught_eye');
     }
     // Toward the cook (he searches near the range and the drain), in the open. Stop 0.9 m short of him: since P2-057 a
     // gallop skids about 0.13 m, and a poll late under load let the rat slide into his 0.35 m grab range (a grab catch,
@@ -91,7 +81,7 @@ try {
     D.input('sprint', sprint && gap > 0.9);
     if (gap > 0.9) move(g.pos[0] - pos()[0], g.pos[2] - pos()[2]);
     else move(0, 0);
-    await sleep(25);
+    await S.frames(1);
   }
   D.input('move', [0, 0]);
   D.input('sprint', false);
@@ -105,29 +95,25 @@ try {
     const g = guard();
     if (g.attack === 'windup') windup = true;
     return D.events().find((e) => e.type === 'fail' && e.t > eB);
-  }, 40000);
+  }, 80);
   note(`fail ${JSON.stringify(failEvent.data)}, windup seen ${windup}`);
   if (failEvent.data.reason !== 'caught') return fail(`failed for ${JSON.stringify(failEvent.data)}, not caught`);
   // From the recorded events (P2-070): a sampled frame at this speed can step past the 0.6 s wind-up.
   const windupEv = D.events().find((e) => e.type === 'ai:attack' && e.data.phase === 'windup' && e.t > eB && e.t <= failEvent.t);
   if (!windupEv) return fail(`no stomp wind-up event before the catch (windup polled ${windup})`);
   if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
-  await until('the results screen', () => ui().screen === 'results', 5000);
+  await until('the results screen', () => ui().screen === 'results', 4, { paused: true });
   if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);
-  await sleep(300);
-  if (typeof window.__shot === 'function') {
-    D.timeScale(0.25);
-    await sleep(150);
-    await window.__shot('m02_caught');
-    D.timeScale(SCALE);
-  }
+  // Let the results screen draw in (UI frames; the sim is paused under it).
+  await S.frames(18);
+  await S.shot('m02_caught');
 
   // ---- C. Retry: the checkpoint, the scraps kept, a fresh cook.
   if (ui().results.focus !== 'retry') return fail(`Retry is not focused: ${ui().results.focus}`);
   await key('Enter');
-  await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 15000);
-  await until('the rat on the ground', () => player() && player().grounded, 10000);
-  await sleep(500);
+  await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 30, { paused: true });
+  await until('the rat on the ground', () => player() && player().grounded, 20);
+  await S.waitSim(1.0);
   const m1 = missionState();
   const p1 = pos();
   note(`after retry: rat ${p1.map((n) => +n.toFixed(2))}, checkpoint ${m1.checkpoint}, done ${JSON.stringify(m1.done)}, objective ${m1.objective?.id}, props ${JSON.stringify(props())}, cook ${guard()?.state}`);

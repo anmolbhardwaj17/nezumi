@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// Builds placeholder pixels for every texture id; about 5 s alone, slower when the machine is busy (P2-073 verifier).
-vi.setConfig({ testTimeout: 30_000 });
+// Builds placeholder pixels for every texture id (about 2 s alone, shared by two tests); the default timeout in vite.config.ts
+// tolerates a busy machine (P2-073 verifier, P2-093).
 import { makePlaceholderPixels, parseHex, PLACEHOLDER_PATTERNS, type PlaceholderHint } from './placeholders';
 import { AssetRegistry } from './registry';
 import { PLACEHOLDER_HINTS, Texture_IDS, type TextureId } from './ids.generated';
@@ -15,12 +15,19 @@ interface Req {
 // Rigged models (kind model, P2-042) have no placeholder picture: the procedural human is their fallback.
 const requests = (JSON.parse(readFileSync('harness/requests/assets.json', 'utf8')) as { requests: Req[] }).requests.filter((r) => r.kind !== 'model');
 const textureReqs = requests.filter((r) => r.kind === 'texture');
+// Every request's pixels are built once and shared by the tests that read them (P2-093: the file built all 64 twice).
+const pixelCache = new Map<string, Uint8ClampedArray>();
+const pixelsOf = (r: Req): Uint8ClampedArray => {
+  let px = pixelCache.get(r.id);
+  if (!px) pixelCache.set(r.id, (px = makePlaceholderPixels(r.id, r.placeholder)));
+  return px;
+};
 
 describe('placeholders', () => {
   it('builds a placeholder for every texture id in harness/requests/assets.json', () => {
     expect(textureReqs.length).toBeGreaterThan(0);
     for (const r of textureReqs) {
-      const px = makePlaceholderPixels(r.id, r.placeholder);
+      const px = pixelsOf(r);
       expect(px.length).toBe(128 * 128 * 4);
       expect(px[3]).toBe(255);
     }
@@ -63,7 +70,7 @@ describe('placeholders', () => {
 
   it('stays on palette: dark-leaning, desaturated, never magenta', () => {
     for (const r of textureReqs) {
-      const px = makePlaceholderPixels(r.id, r.placeholder);
+      const px = pixelsOf(r);
       const base = parseHex(r.placeholder.color);
       let sr = 0, sg = 0, sb = 0;
       for (let i = 0; i < px.length; i += 4) { sr += px[i] as number; sg += px[i + 1] as number; sb += px[i + 2] as number; }

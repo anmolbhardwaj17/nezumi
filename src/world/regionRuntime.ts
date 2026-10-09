@@ -345,7 +345,7 @@ export class RegionRuntime {
       this.sampleMove(dt);
       if (this.holdAt !== null && this.game.loop.simTime >= this.holdAt - 1e-6) {
         this.holdAt = null;
-        this.game.setPaused(true);
+        this.game.setPaused(true, true);
       }
     });
   }
@@ -607,7 +607,9 @@ export class RegionRuntime {
     if (p) {
       const alpha = (simTime - this.game.loop.simTime) / this.game.loop.stepSec;
       // Animation runs on simulated time, so pause freezes the rat and timeScale slows the gait with the world.
-      const animDt = this.lastPoseSim < 0 ? 0 : Math.min(0.1, Math.max(0, simTime - this.lastPoseSim));
+      // The first frame after a load poses one 60 Hz frame (P2-093): when a sim hold lands in that frame (a restart's first
+      // steps all run in the long load frame), no later frame advances the render time, and the rat kept the old region's tail.
+      const animDt = this.lastPoseSim < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, simTime - this.lastPoseSim));
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
       const now = performance.now();

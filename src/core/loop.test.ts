@@ -106,4 +106,83 @@ describe('FixedStepLoop', () => {
     loop.advance(0.1);
     expect(dts.every((d) => d === S)).toBe(true);
   });
+
+  describe('lockstep (P2-093, verify)', () => {
+    it('runs timeScale steps per frame whatever the real frame took', () => {
+      const { loop, dts } = make();
+      loop.setLockstep(true);
+      loop.setTimeScale(2);
+      // A loaded page: long and short frames alike are worth exactly two steps, and the render shows the latest step.
+      for (const f of [0.001, 0.25, 0.016, 3, Number.NaN]) {
+        const r = loop.advance(f);
+        expect(r.steps).toBe(2);
+        expect(r.alpha).toBe(1);
+      }
+      expect(dts.length).toBe(10);
+      expect(loop.lockFrameSec()).toBeCloseTo(2 * S, 9);
+    });
+
+    it('carries fractions: time scale 0.5 runs a step every other frame', () => {
+      const { loop } = make();
+      loop.setLockstep(true);
+      loop.setTimeScale(0.5);
+      const steps = Array.from({ length: 6 }, () => loop.advance(0.1).steps);
+      expect(steps).toEqual([0, 1, 0, 1, 0, 1]);
+    });
+
+    it('the same frames give the same steps on a fast and a slow page', () => {
+      const run = (frame: (i: number) => number): number[] => {
+        const { loop } = make();
+        loop.setLockstep(true);
+        loop.setTimeScale(2);
+        return Array.from({ length: 30 }, (_, i) => loop.advance(frame(i)).steps);
+      };
+      expect(run(() => 1 / 60)).toEqual(run((i) => (i % 3 === 0 ? 0.2 : 0.005)));
+    });
+
+    it('stops and reports 0 sim per frame while paused', () => {
+      const { loop } = make();
+      loop.setLockstep(true);
+      loop.setPaused(true);
+      expect(loop.advance(S).steps).toBe(0);
+      expect(loop.lockFrameSec()).toBe(0);
+    });
+  });
+
+  describe('exact pause (the debug sim hold)', () => {
+    it('renders the held step itself and drops the leftover real time', () => {
+      let n = 0;
+      const loop: FixedStepLoop = new FixedStepLoop(() => {
+        if (++n === 2) loop.setPaused(true, true);
+      });
+      // A frame worth 2.6 steps: the hold lands after step 2, the render shows that step (alpha 1, not 0.6).
+      const r = loop.advance(2.6 * S);
+      expect(r.steps).toBe(2);
+      expect(r.alpha).toBe(1);
+      expect(loop.advance(S).alpha).toBe(1);
+      loop.setPaused(false);
+      // No leftover: the first frame after the release runs exactly one step for one step of real time.
+      expect(loop.advance(S).steps).toBe(1);
+    });
+
+    it('a pause after a capped long frame never reports alpha over 1 (no extrapolated render time)', () => {
+      const { loop } = make({ maxFrameSec: 0.25, maxSteps: 6 });
+      let n = 0;
+      const l2 = new FixedStepLoop(() => {
+        if (++n === 6) l2.setPaused(true);
+      });
+      l2.advance(0.25);
+      expect(l2.advance(S).alpha).toBeLessThanOrEqual(1);
+      loop.advance(0.1);
+      loop.setPaused(true);
+      expect(loop.advance(S).alpha).toBeLessThanOrEqual(1);
+    });
+
+    it('a normal pause keeps its interpolation', () => {
+      const { loop } = make();
+      loop.advance(1.5 * S);
+      loop.setPaused(true);
+      expect(loop.advance(S).alpha).toBeCloseTo(0.5, 6);
+    });
+  });
 });

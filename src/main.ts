@@ -18,7 +18,8 @@ import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
 import { MISSION_ORDER, nextMission } from './meta/progress';
-import { frameStats, installDebugApi } from './debug/api';
+import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
+import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
@@ -305,7 +306,8 @@ async function boot(): Promise<void> {
     frameStats.lastFrameMs = dtMs;
     renderFrame++;
     frameStats.fps += (1000 / Math.max(1, dtMs) - frameStats.fps) * 0.1;
-    input.poll(dtMs / 1000);
+    // Lockstep (verify, P2-093): the frame is worth a fixed slice of sim, so injected look (a rate) adds the same each frame.
+    input.poll(game.loop.lockstep ? game.loop.lockFrameSec() : dtMs / 1000);
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
@@ -320,6 +322,7 @@ async function boot(): Promise<void> {
     pause.tick();
     resultsScreen.shell.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
+    debugFrameDone();
   });
 
   await loadUiFonts();
@@ -339,6 +342,9 @@ async function boot(): Promise<void> {
   });
   game.setScene('title');
 
+  // Seeded randomness (P2-093): debug, verify and automated pages keep the fixed seed so every run draws the same numbers;
+  // a player's game gets a new stream per boot.
+  if (!new URLSearchParams(location.search).has('debug') && navigator.webdriver !== true) seedGameRandom(Date.now() >>> 0);
   if (new URLSearchParams(location.search).has('debug')) {
     overlay = createInputOverlay(input, inputOverlayWanted(location.search, navigator.webdriver === true));
     const api = installDebugApi(
@@ -373,6 +379,8 @@ async function boot(): Promise<void> {
         injectInput: (action, value) => input.inject(action, value as Parameters<InputManager['inject']>[1]),
         activeActions: () => input.snapshot().active,
         now: () => game.loop.simTime,
+        setLockstep: (on) => game.loop.setLockstep(on),
+        clock: () => ({ t: game.loop.simTime, steps: game.loop.stepCount, frame: renderFrame, paused: game.loop.paused, lockstep: game.loop.lockstep, scale: game.loop.timeScale }),
         startMission: (id, opts) => missions.start(id, opts),
         missionCommand: (cmd, args) => missions.command(cmd, args),
         uiCommand: (cmd, args = {}) => {
@@ -478,6 +486,8 @@ async function boot(): Promise<void> {
       },
       __BUILD_ID__,
     );
+    // Scenario option `lockstep: true` (P2-093): fixed sim per render frame from the first step of the scenario.
+    if (new URLSearchParams(location.search).get('lockstep') === '1') game.loop.setLockstep(true);
     api.ready = true;
   }
 }

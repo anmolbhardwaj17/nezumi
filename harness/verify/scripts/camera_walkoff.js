@@ -5,25 +5,15 @@
 // 0.3 s), the rat's box must stay on screen (0.1 to 0.9 of the height, never projected behind the camera) and the camera
 // never ends inside geometry. Frames: walkoff_<case>_<n>.png every 60 ms of sim from the first step off the edge.
 // Moves only through debug.input; respawn and cameraPlace are setup; simHold pauses on exact steps.
+// Timing (P2-093): every wait is a sim hold polled per render frame (window.__sim); a held step renders exactly that step
+// (the loop's exact pause), so the live camera read by cameraInfo is the camera of that step on every run.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const note = (s) => log.push(s);
-const hold = () => D.region('simHold');
-const holdAt = async (t) => {
-  const h = hold();
-  if (h.paused && t <= h.t + 1e-6) return;
-  D.region('simHold', { at: t });
-  D.region('simHold', { release: true });
-  const t0 = performance.now();
-  while (performance.now() - t0 < 20000) {
-    const x = hold();
-    if (x.paused && x.t >= t - 1e-6) return;
-    await sleep(4);
-  }
-  throw new Error(`timeout waiting for sim ${t.toFixed(3)}`);
-};
-const release = () => D.region('simHold', { cancel: true, release: true });
+const hold = S.hold;
+const holdAt = S.holdAt;
+const release = S.release;
 const clear = () => {
   D.input('move', [0, 0]);
   D.input('sprint', false);
@@ -58,7 +48,7 @@ async function walkOff(c) {
     const cam = D.region('cameraInfo');
     if (cam && cam.clear === false) note(`${c.name}: camera not clear at frame ${i}`);
     if (window.__shot) {
-      await sleep(60);
+      await S.frames(1);
       await window.__shot(`walkoff_${c.name}_${i + 1}`);
     }
   }

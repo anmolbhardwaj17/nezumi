@@ -6,10 +6,12 @@
 //   B  walk in lamp A's pool in front of the cook: suspicious (eyes shot), then sprint at him: alert (eyes shots, bark, stinger)
 //   C  stand still: he runs up, stops, winds the stomp up (foot shadow shot), the foot lands: caught, mission failed with reason caught
 //   D  Retry from the results screen: back at the checkpoint with the cook calm and the objective already done
+// Timing (P2-093): the scenario runs in lockstep, the script steers once per render frame and every wait is a game
+// condition with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js). Shots hold the sim on a step.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
-const note = (s) => log.push(`${(performance.now() / 1000).toFixed(1)}s ${s}`);
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const SCALE = 2;
 const player = () => D.state().player;
 const pos = () => player().pos;
@@ -40,57 +42,48 @@ const turnTo = async (target) => {
   if (lookSign === 0) {
     const y0 = camYaw();
     D.input('look', [1, 0]);
-    await sleep(150);
+    await S.frames(8);
     D.input('look', [0, 0]);
-    await sleep(100);
+    await S.frames(6);
     lookSign = Math.sign(wrap(camYaw() - y0)) || 1;
   }
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 400; i++) {
     const diff = wrap(target - camYaw());
     if (Math.abs(diff) < 0.06) break;
     D.input('look', [lookSign * Math.max(-2.5, Math.min(2.5, diff * 3)), 0]);
-    await sleep(30);
+    await S.frames(1);
   }
   D.input('look', [0, 0]);
-  await sleep(150);
+  await S.frames(8);
 };
 const stop = () => D.input('move', [0, 0]);
-const until = async (what, fn, timeoutMs = 20000, every = 25) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < timeoutMs) {
-    const v = fn();
-    if (v) return v;
-    await sleep(every);
-  }
+const cookCtx = () => {
   const g = guard();
-  throw new Error(`timeout waiting for ${what} (rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}, cook ${g ? `${g.state} meter ${g.meter} at ${JSON.stringify(g.pos)}` : 'none'})`);
+  return `rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}, cook ${g ? `${g.state} meter ${g.meter} at ${JSON.stringify(g.pos)}` : 'none'}`;
 };
+/** Waits on a condition polled per frame; `simSec` of sim (o.paused: the sim stands still, only the wall cap counts). */
+const until = (what, fn, simSec = 40, o = {}) => S.until(what, fn, simSec, { ctx: cookCtx, ...o });
+/** Steers once per render frame; `timeout` and `settle` are sim seconds. */
 const goto = async (x, z, o = {}) => {
   const tol = o.tol ?? 0.1;
-  const t0 = performance.now();
+  const t0 = S.clock().t;
   for (;;) {
     const p = pos();
     const d = Math.hypot(x - p[0], z - p[2]);
     if (d <= tol) break;
-    if (performance.now() - t0 > (o.timeout ?? 25000)) throw new Error(`goto (${x}, ${z}) timed out at ${JSON.stringify(p.map((n) => +n.toFixed(2)))}`);
+    if (S.clock().t - t0 > (o.timeout ?? 50)) throw new Error(`goto (${x}, ${z}) timed out after ${o.timeout ?? 50} s of sim at ${JSON.stringify(p.map((n) => +n.toFixed(2)))}`);
     if (o.watch) o.watch();
     D.input('sneak', !!o.sneak);
     D.input('sprint', !!o.sprint && d > 0.15);
     move(x - p[0], z - p[2]);
-    await sleep(20);
+    await S.frames(1);
   }
   stop();
   D.input('sneak', false);
   D.input('sprint', false);
-  await sleep(o.settle ?? 100);
+  await S.waitSim(o.settle ?? 0.2);
 };
-const shot = async (name) => {
-  if (typeof window.__shot !== 'function') return;
-  D.timeScale(0.25);
-  await sleep(150);
-  await window.__shot(name);
-  D.timeScale(SCALE);
-};
+const shot = S.shot;
 // Turn the camera toward the cook (the follow camera then shows him in the frame).
 const lookAtCook = async () => {
   stop();
@@ -101,42 +94,22 @@ const lookAtCook = async () => {
 
 
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const press = async (action, ms = 80) => {
-  D.input(action, false);
-  await sleep(40);
-  D.input(action, true);
-  await sleep(ms);
-  D.input(action, false);
-  await sleep(40);
-};
 const anchor = (name) => D.region('anchorPos', { name });
 
 const ui = () => D.ui('state');
-const key = async (code) => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-  await sleep(70);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-  await sleep(90);
-};
+const key = S.key;
 const missionState = () => D.mission('state');
 // Attacks are asserted from the recorded ai:attack events (P2-070), never from a sampled frame: a slow frame or a long shot
 // can step past the whole 0.6 s wind-up. Shots of a phase hold the sim on an exact step instead (region('simHold')).
 const attacks = (t, phase) => since(t).filter((e) => e.type === 'ai:attack' && e.data.id === 'cook' && (!phase || e.data.phase === phase));
-const holdNow = async () => {
-  const h = D.region('simHold', { at: D.region('simHold').t });
-  const t0 = performance.now();
-  while (!D.region('simHold').paused && performance.now() - t0 < 5000) await sleep(20);
-  return h;
-};
-const release = () => D.region('simHold', { cancel: true, release: true });
+const holdNow = S.holdNow;
+const release = S.release;
 // Hold the sim `at` seconds into the cook's current wind-up (if it has not passed), shoot, release. Returns whether it shot.
 const shootWindupAt = async (name, at) => {
   const g = guard();
   const t = D.region('simHold').t;
   if (g.attack !== 'windup' || g.attackT > at) return false;
-  D.region('simHold', { at: t + (at - g.attackT) });
-  const t0 = performance.now();
-  while (!D.region('simHold').paused && performance.now() - t0 < 8000) await sleep(15);
+  await S.holdAt(t + (at - g.attackT));
   const ok = guard().attack === 'windup';
   if (ok) await window.__shot(name);
   release();
@@ -147,7 +120,7 @@ const barkLines = (t) => since(t).filter((e) => e.type === 'dialogue:line' && St
 try {
   D.ui('setting', { path: 'access.colorblind', value: false }); // a setting from an earlier scenario must not leak in
   D.timeScale(SCALE);
-  await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 8000);
+  await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 16);
   if (D.state().mission !== 'LAB') return fail(`mission is ${D.state().mission}, not LAB`);
   if (!guard()) return fail('the lab has no guard named cook');
   const e0 = mark();
@@ -155,28 +128,28 @@ try {
   // ---- A. Behind the crate: the objective and the checkpoint.
   const spot = anchor('squeak_spot');
   await goto(spot[0], spot[2], { sneak: true, tol: 0.1 });
-  await until('the checkpoint', () => missionState().checkpoint === 'cp_crate', 4000);
+  await until('the checkpoint', () => missionState().checkpoint === 'cp_crate', 8);
   note(`checkpoint ${missionState().checkpoint}, objectives done ${JSON.stringify(missionState().done)}`);
 
   // ---- B. The lamp A pool, in front of the cook: walk until suspicious, then sprint at him.
   const pool = anchor('pool_a');
-  await goto(-2.5, 1.0, { sneak: true, tol: 0.15, timeout: 20000 });
-  await until('the cook calm', () => guard().meter < 0.02, 30000);
+  await goto(-2.5, 1.0, { sneak: true, tol: 0.15, timeout: 40 });
+  await until('the cook calm', () => guard().meter < 0.02, 60);
   const eB = mark();
   const pace = [[-0.3, -0.5], [-0.8, -0.5], [-0.8, -0.1], [-0.3, -0.1]];
-  await goto(pool[0] - 0.9, pool[2] + 0.2, { tol: 0.15, timeout: 15000 });
+  await goto(pool[0] - 0.9, pool[2] + 0.2, { tol: 0.15, timeout: 30 });
   let pi = 0;
   let sprint = false;
   let shotSusp = false;
   let shotAlert = false;
   let hudAtSusp = null;
-  const t0 = performance.now();
+  const t0 = S.clock().t;
   const trace = [];
-  let lastTrace = 0;
-  while (performance.now() - t0 < 60000) {
+  let lastTrace = -9;
+  while (S.clock().t - t0 < 120) {
     const g = guard();
-    if (performance.now() - lastTrace > 1500) {
-      lastTrace = performance.now();
+    if (S.clock().t - lastTrace > 3) {
+      lastTrace = S.clock().t;
       if (ui().paused) return fail(`the game paused while the rat paced (screen ${ui().screen}, mission ${missionState().status})`);
       trace.push(`${g.age} ${g.state} m${g.meter} ${g.sees ? g.zone : g.blind} d${dist2(g.pos, pos()).toFixed(2)} st${g.stateTime} ${g.legs}`);
     }
@@ -197,7 +170,7 @@ try {
     if (Math.hypot(target[0] - p[0], target[1] - p[2]) < 0.1) pi++;
     D.input('sprint', sprint);
     move(target[0] - p[0], target[1] - p[2]);
-    await sleep(25);
+    await S.frames(1);
   }
   stop();
   D.input('sprint', false);
@@ -208,8 +181,7 @@ try {
   note(`alert: meter ${gA.meter}, cook at ${JSON.stringify(gA.pos)}, rat at ${pos().map((n) => +n.toFixed(2))}`);
   if (!hudAtSusp || hudAtSusp.length !== 1 || hudAtSusp[0].kind !== 'suspicious' || !(hudAtSusp[0].fill > 0.25)) return fail(`the eye at suspicious is wrong: ${JSON.stringify(hudAtSusp)}`);
   // The HUD draws once per render frame, so it can lag the state by one frame: wait until it shows the alert eye.
-  const hudT0 = performance.now();
-  while (performance.now() - hudT0 < 3000 && ui().hud.eyes[0]?.kind !== 'alert') await sleep(30);
+  await until('the HUD alert eye', () => ui().hud.eyes[0]?.kind === 'alert', 2).catch(() => null);
   const hudAlert = ui().hud.eyes;
   note(`alert eyes ${JSON.stringify(hudAlert)}`);
   if (hudAlert.length !== 1 || hudAlert[0].kind !== 'alert' || hudAlert[0].fill < 0.95) return fail(`the eye at alert is wrong: ${JSON.stringify(hudAlert)}`);
@@ -218,7 +190,8 @@ try {
   await window.__shot('hud_eyes_alert');
   // The colorblind set: same state, blue to orange and a burst shape.
   D.ui('setting', { path: 'access.colorblind', value: true });
-  await sleep(150);
+  // The HUD reads facts every 6th frame (it draws while the sim is held).
+  await until('the colorblind eye', () => ui().hud.eyes[0]?.shape === 'burst', 1, { paused: true, wallMs: 3000 }).catch(() => null);
   const hudCb = ui().hud.eyes;
   if (hudCb[0].shape !== 'burst' || hudCb[0].color !== '#FF9E3D') return fail(`the colorblind eye is wrong: ${JSON.stringify(hudCb)}`);
   await window.__shot('hud_eyes_colorblind');
@@ -231,8 +204,8 @@ try {
   let windupShot = false;
   let landShot = false;
   let failEvent = null;
-  const tC = performance.now();
-  while (performance.now() - tC < 40000 && !failEvent) {
+  const tC = S.clock().t;
+  while (S.clock().t - tC < 15 && !failEvent) {
     const g = guard();
     if (g.state !== 'alert') chase.push(g.state);
     if (g.attack === 'windup' && !windupShot) {
@@ -245,7 +218,7 @@ try {
       await shootWindupAt('stealth_lab_stomp_land', 0.55);
     }
     failEvent = since(eB).find((e) => e.type === 'fail');
-    await sleep(25);
+    if (!failEvent) await S.frames(1);
   }
   // The wind-up, from the recorded events: a wind-up after the alert, then the foot came down on the rat.
   const windups = attacks(eB, 'windup');
@@ -266,18 +239,19 @@ try {
   if (failEvent.data.reason !== 'caught') return fail(`mission failed for ${failEvent.data.reason}, not caught`);
   if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
   if (Math.hypot(windupSpot[0] - guard().pos[0], windupSpot[2] - guard().pos[2]) > 0.5) return fail('the stomp spot is not in front of the cook');
-  if (!(await until('the results screen', () => ui().screen === 'results', 5000))) return fail(`results did not show, screen ${ui().screen}`);
+  if (!(await until('the results screen', () => ui().screen === 'results', 2, { paused: true }))) return fail(`results did not show, screen ${ui().screen}`);
   if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);
-  await sleep(300);
+  // Let the results screen draw in (UI frames; the sim is paused under it).
+  await S.frames(18);
   D.timeScale(SCALE);
   await shot('stealth_lab_caught');
 
   // ---- D. Retry: back at the checkpoint, the cook calm, the objective done.
   if (ui().results.focus !== 'retry') return fail(`Retry is not focused: ${ui().results.focus}`);
   await key('Enter');
-  if (!(await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 10000))) return fail(`retry did not resume play: ${ui().screen} ${missionState().status}`);
-  await until('player on the ground', () => player() && player().grounded, 8000);
-  await sleep(500);
+  if (!(await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 20, { paused: true }))) return fail(`retry did not resume play: ${ui().screen} ${missionState().status}`);
+  await until('player on the ground', () => player() && player().grounded, 16);
+  await S.waitSim(1.0);
   const p1 = pos();
   const m1 = missionState();
   note(`after retry: rat ${p1.map((n) => +n.toFixed(2))}, checkpoint ${m1.checkpoint}, done ${JSON.stringify(m1.done)}, cook ${guard()?.state} meter ${guard()?.meter}`);

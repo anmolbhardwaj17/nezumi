@@ -12,38 +12,22 @@ const T = window.__scriptData;
 if (!T || !Array.isArray(T.rows)) return { ok: false, reason: 'no targets: the scenario step needs data: harness/verify/move_targets.json' };
 const log = [];
 const note = (s) => log.push(s);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Timing (P2-093): waits poll once per render frame with sim second timeouts (window.__sim, harness/verify/scripts/lib/sim.js).
+const S = window.__sim;
 const DT = 1 / 60;
 const r4 = (n) => (typeof n === 'number' ? Math.round(n * 10000) / 10000 : n);
 
 const hold = () => D.region('simHold');
-const waitFor = async (what, fn, ms = 20000) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < ms) {
-    if (fn()) return;
-    await sleep(4);
-  }
-  throw new Error(`timeout waiting for ${what}`);
-};
 /** Pauses the loop at the end of the first step at or after sim time t (no-op when already paused there). */
-const holdAt = async (t) => {
-  const h = hold();
-  if (h.paused && t <= h.t + 1e-6) return;
-  D.region('simHold', { at: t });
-  D.region('simHold', { release: true });
-  await waitFor(`sim ${t.toFixed(3)}`, () => {
-    const x = hold();
-    return x.paused && x.t >= t - 1e-6;
-  });
-};
+const holdAt = S.holdAt;
 /** Disarms any hold and lets the loop run. */
-const release = () => D.region('simHold', { cancel: true, release: true });
+const release = S.release;
 const clearInput = () => {
   D.input('move', [0, 0]);
   for (const b of ['jump', 'sprint', 'sneak']) D.input(b, false);
 };
 const player = () => D.state().player;
-const rested = () => waitFor('stamina to refill', () => (player()?.stamina ?? 0) >= 0.99, 30000);
+const rested = () => S.until('stamina to refill', () => (player()?.stamina ?? 0) >= 0.99, 60);
 
 const ev = (at, fn) => ({ at, fn });
 const fwd = (k = 1) => () => D.input('move', [0, k]);

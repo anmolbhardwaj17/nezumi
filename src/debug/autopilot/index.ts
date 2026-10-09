@@ -37,5 +37,18 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
 export async function runAutopilot(debug: NezumiApi['debug'], id: string, opts: AutopilotOptions = {}, deps?: PilotDeps): Promise<AutopilotResult> {
   const solution = SOLUTIONS[id];
   if (!solution) return { ok: false, ms: 0, reason: `no solution script for ${id}`, detections: 0 };
-  return new Pilot(makeSafeDebug(debug), opts, deps).run(id, solution);
+  return new Pilot(makeSafeDebug(debug), opts, deps ?? (debug.lockstep() ? lockstepDeps(debug) : undefined)).run(id, solution);
+}
+
+/** Render frames a control tick of `ms` waits in lockstep (60 Hz frames, at least one). */
+export function framesFor(ms: number): number {
+  return Math.max(1, Math.round((ms * 60) / 1000));
+}
+
+/**
+ * In lockstep (P2-093) the bot's control ticks wait whole render frames instead of wall ms, so it steers the same sim
+ * steps on every run, also on a loaded page. Its timeouts stay on the mission clock and the wall clock as before.
+ */
+export function lockstepDeps(debug: Pick<NezumiApi['debug'], 'frames'>): PilotDeps {
+  return { sleep: async (ms) => void (await debug.frames(framesFor(ms))), wall: () => performance.now() };
 }

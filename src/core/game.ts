@@ -45,9 +45,10 @@ export class Game {
     };
   }
 
-  setPaused(paused: boolean): void {
+  /** `exact`: the debug sim hold (FixedStepLoop.setPaused), the render shows the held step itself. */
+  setPaused(paused: boolean, exact = false): void {
     if (paused === this.loop.paused) return;
-    this.loop.setPaused(paused);
+    this.loop.setPaused(paused, exact);
     this.bus.emit('pause:change', { paused });
   }
 

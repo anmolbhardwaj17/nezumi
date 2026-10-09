@@ -2,6 +2,11 @@
  * Fixed-timestep accumulator. Pure logic (no DOM, no three) so it is unit-testable.
  * Physics and gameplay run in fixed 1/60 s steps; rendering runs once per display frame and
  * interpolates with `alpha`. `timeScale` scales simulated time, `paused` freezes it.
+ *
+ * Lockstep (P2-093, verify and debug only): every `advance` runs `timeScale` steps' worth of sim no matter how long the real
+ * frame was (fractions carry over, so 0.5 runs a step every other frame), and the render shows the latest step exactly
+ * (alpha 1). A loaded page then runs slower instead of catching up in bursts of steps, so a script that steers per frame
+ * sees the same sim every run. An exact pause (the debug sim hold) also renders the held step itself (alpha 1).
  */
 export const FIXED_HZ = 60;
 export const MIN_TIME_SCALE = 0.25;
@@ -28,6 +33,8 @@ export class FixedStepLoop {
   private accumulator = 0;
   private scale = 1;
   private pausedFlag = false;
+  private exactPause = false;
+  private lock = false;
   /** Total simulated time in seconds (only advances in whole steps). */
   simTime = 0;
   stepCount = 0;
@@ -55,16 +62,42 @@ export class FixedStepLoop {
     return this.pausedFlag;
   }
 
-  setPaused(p: boolean): void {
+  /**
+   * `exact` (the debug sim hold): the render shows the step the loop stopped on (alpha 1) and the leftover real time is
+   * dropped, so the held frame and the steps after the release do not depend on how long the last real frame was.
+   */
+  setPaused(p: boolean, exact = false): void {
     this.pausedFlag = p;
+    this.exactPause = p && exact;
+    if (this.exactPause) this.accumulator = 0;
+  }
+
+  get lockstep(): boolean {
+    return this.lock;
+  }
+
+  /** Lockstep on or off (see the header). Switching drops the leftover real time. */
+  setLockstep(on: boolean): void {
+    this.lock = on;
+    this.accumulator = 0;
+  }
+
+  /** Sim seconds the next `advance` will add in lockstep (0 while paused); input polls use it as the frame length. */
+  lockFrameSec(): number {
+    return this.pausedFlag ? 0 : this.scale * this.stepSec;
+  }
+
+  private get exactAlpha(): boolean {
+    return this.lock || (this.pausedFlag && this.exactPause);
   }
 
   /** Feed one real frame (seconds). Runs zero or more fixed steps. */
   advance(frameSec: number): AdvanceResult {
-    if (this.pausedFlag || !Number.isFinite(frameSec) || frameSec <= 0) {
-      return { steps: 0, alpha: this.accumulator / this.stepSec };
+    if (this.pausedFlag || (!this.lock && (!Number.isFinite(frameSec) || frameSec <= 0))) {
+      return { steps: 0, alpha: this.exactAlpha ? 1 : Math.min(1, this.accumulator / this.stepSec) };
     }
-    this.accumulator += Math.min(frameSec, this.maxFrameSec) * this.scale;
+    // Lockstep: the frame is worth exactly `timeScale` steps, whatever the real frame took.
+    this.accumulator += this.lock ? this.scale * this.stepSec : Math.min(frameSec, this.maxFrameSec) * this.scale;
     let steps = 0;
     // A step may pause the loop (the debug sim hold): no further step runs in this frame, so the hold lands on that exact step.
     while (!this.pausedFlag && this.accumulator >= this.stepSec - 1e-9 && steps < this.maxSteps) {
@@ -77,6 +110,6 @@ export class FixedStepLoop {
     // Hit the cap: drop the backlog instead of chasing it.
     if (steps === this.maxSteps && this.accumulator >= this.stepSec) this.accumulator = 0;
     if (this.accumulator < 0) this.accumulator = 0;
-    return { steps, alpha: Math.min(1, this.accumulator / this.stepSec) };
+    return { steps, alpha: this.exactAlpha ? 1 : Math.min(1, this.accumulator / this.stepSec) };
   }
 }

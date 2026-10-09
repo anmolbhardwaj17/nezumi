@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gameRandom } from '../../core/random';
 
 /**
  * Dust puffs kicked up behind the hind feet at a gallop (P2-057, TECH.md "Speed effect": a puff every gallop stride).
@@ -99,10 +100,15 @@ export class DustPuffs {
     const p = this.puffs[this.next] as Puff;
     this.next = (this.next + 1) % DUST.pool;
     p.age = 0;
-    p.life = DUST.life * (0.85 + 0.3 * Math.random());
+    p.life = DUST.life * (0.85 + 0.3 * gameRandom());
     p.k = Math.max(0, Math.min(1, k));
     p.pos.set(x, y, z);
     p.vel.set(vel[0], vel[1] + DUST.rise, vel[2]);
+  }
+
+  /** Lifetime of every puff in the pool (tests: seeded randomness). */
+  lifetimes(): number[] {
+    return this.puffs.map((p) => p.life);
   }
 
   /** Number of puffs alive (debug and tests). */

@@ -5,6 +5,7 @@
 //   node harness/bin/verify.mjs --all              everything: checks, scenarios incl. perf, every mission with a solution script
 //   node harness/bin/verify.mjs --only a,b*        typecheck + tests + build + boot + only the named scenarios (prefix* allowed); for iterating on one feature
 // Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
+//   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,11 +27,15 @@ const mode = args.all ? 'all' : args.mission ? 'mission' : args.only ? 'only' : 
 const onlyPats = args.only ? String(args.only).split(',').map((x) => x.trim()).filter(Boolean) : null;
 const picked = (name) => !onlyPats || onlyPats.some((p) => p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : name === p);
 const timeScale = Number(args.timescale || 4);
+// --repeat N (P2-093 flake check): every picked scenario runs N times in the pool; the report goes to harness/reports/flakecheck/
+// (never latest.json, history or timings), shots to harness/reports/flakecheck/shots, and the run ends with a pass count table.
+const REPEAT = Math.max(0, Number(args.repeat || 0) | 0);
+const REPORT_OUT = args.report ? path.resolve(String(args.report)) : REPEAT ? path.join(ROOT, 'harness', 'reports', 'flakecheck', 'last.json') : PATHS.reportLatest;
 const report = { mode, ok: false, startedAt: nowISO(), finishedAt: null, commit: git('rev-parse --short HEAD') || null, gl: null, checks: {}, boot: null, consoleErrors: [], warnings: [], failedRequests: [], scenarios: {}, missions: {}, failReason: null };
 // The tree hash at the start lets a verifier on the snapshot of this exact tree reuse this run (freshreport.mjs --tree).
 if (mode === 'quick' || mode === 'all') report.tree = treeHash();
 const fail = (why) => { if (!report.failReason) report.failReason = why; };
-const shotsDir = PATHS.shots;
+const shotsDir = args.shots ? path.resolve(String(args.shots)) : REPEAT ? path.join(ROOT, 'harness', 'reports', 'flakecheck', 'shots') : PATHS.shots;
 
 /** --quick: the core set plus the scenarios mapped to the changed files (harness/verify/quick.json); --quick --full runs them all. */
 function quickPick(all, list) {
@@ -71,8 +76,10 @@ function missionTimeout(id) {
 }
 
 // `verify=1` hides the debug input box (VERIFY.md rubric 12); a scenario with `showInput: true` gets `input=1` and shows it.
-async function freshPage(browser, base, quality, dpr = 1, { showInput = false } = {}) {
-  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}`, { dpr });
+// `lockstep: true` (P2-093) gives `lockstep=1`: every render frame runs a fixed slice of sim, so a loaded page runs slower
+// instead of catching up in bursts of steps (debug.lockstep in src/debug/api.ts).
+async function freshPage(browser, base, quality, dpr = 1, { showInput = false, lockstep = false } = {}) {
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}${lockstep ? '&lockstep=1' : ''}`, { dpr });
   const ready = await waitReady(page);
   return { page, log, ready };
 }
@@ -148,7 +155,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
-  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true });
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true });
   const ctx = { page, shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done
@@ -227,12 +234,16 @@ async function runScenarios(browser, base) {
   if (mode === 'quick' && !args.full) list = quickPick(all, list);
 
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
+  if (REPEAT) list = list.flatMap((s) => runsAlone(s) ? [s] : Array.from({ length: REPEAT }, (_, k) => ({ ...s, name: `${s.name}#${k + 1}`, baseName: s.name })));
   const hints = readJSON(TIMINGS_FILE, {});
   const pool = list.filter((s) => !runsAlone(s));
   const alone = list.filter(runsAlone);
   const done = new Map();
   // Longest first (times of the last runs) so the pool ends together instead of one worker running a 40 s scenario last.
-  const queue = pool.map((s, i) => ({ s, i })).sort((a, b) => (hints[b.s.name] || 0) - (hints[a.s.name] || 0) || a.i - b.i);
+  // Repeats run round by round (every scenario once, then again), so load from the other pages is spread over all of them.
+  const hint = (s) => hints[s.baseName || s.name] || 0;
+  const round = (s) => (s.baseName ? Number(s.name.split('#').pop()) : 0);
+  const queue = pool.map((s, i) => ({ s, i })).sort((a, b) => round(a.s) - round(b.s) || hint(b.s) - hint(a.s) || a.i - b.i);
   const jobs = Math.min(JOBS, queue.length);
   const poolT0 = Date.now();
   const worker = async () => {
@@ -252,7 +263,7 @@ async function runScenarios(browser, base) {
     absorb(d.log);
     report.scenarios[sc.name] = d.res;
   }
-  try {
+  if (!REPEAT) try {
     const t = { ...hints };
     for (const [n, d] of done) t[n] = d.res.ms;
     writeJSON(TIMINGS_FILE, t);
@@ -358,8 +369,9 @@ async function main() {
   console.log(`verify ${mode}${mode === 'mission' ? ' ' + args.mission : ''}${mode === 'only' ? ' ' + onlyPats.join(',') : ''}`);
 
   // 1. Static checks and build
-  const steps = mode === 'mission' ? ['build'] : ['typecheck', 'test', 'build'];
+  const steps = mode === 'mission' || args['no-checks'] ? ['build'] : ['typecheck', 'test', 'build'];
   if (args['no-build']) steps.splice(steps.indexOf('build'), 1);
+  if (REPEAT) console.log(`  repeat: each scenario ${REPEAT} times, ${JOBS} page(s) at a time`);
   for (const s of steps) {
     const r = npmRun(s);
     report.checks[s] = r;
@@ -430,10 +442,31 @@ async function lightPass() {
   if (fails.length) fail(`${fails.length} screenshot(s) too dark to play or unreadable (lightcheck), first: ${fails[0]}`);
 }
 
+// --repeat: pass counts per scenario and the distinct failure reasons, the proof table of a flake check.
+function printRepeat() {
+  const by = new Map();
+  for (const [n, r] of Object.entries(report.scenarios)) {
+    const base = n.split('#')[0];
+    const row = by.get(base) || { runs: 0, pass: 0, reasons: new Map(), ms: [] };
+    row.runs++; if (r.ok) row.pass++; else { const k = String(r.errors?.[0] ?? 'failed').slice(0, 160); row.reasons.set(k, (row.reasons.get(k) || 0) + 1); }
+    row.ms.push(r.ms || 0);
+    by.set(base, row);
+  }
+  report.repeat = { runs: REPEAT, jobs: JOBS, table: Object.fromEntries([...by].map(([n, r]) => [n, { pass: r.pass, runs: r.runs, reasons: Object.fromEntries(r.reasons), msMax: Math.max(...r.ms) }])) };
+  console.log(`\n  FLAKECHECK (${REPEAT} runs each, --jobs ${JOBS})`);
+  console.log(`    ${'scenario'.padEnd(26)} pass   slowest`);
+  for (const [n, r] of by) {
+    console.log(`    ${n.padEnd(26)} ${`${r.pass}/${r.runs}`.padEnd(6)} ${(Math.max(...r.ms) / 1000).toFixed(1)} s${r.pass < r.runs ? '  FLAKY' : ''}`);
+    for (const [why, c] of r.reasons) console.log(`      ${c}x ${why}`);
+  }
+}
+
 async function finish() {
   printSlowest();
+  if (REPEAT) printRepeat();
   const lt0 = Date.now();
-  try { await lightPass(); } catch (e) { report.warnings.push(`lightcheck error: ${e.message || e}`); }
+  // A flake check judges pass counts only (the shots of N copies overwrite each other); normal runs check every shot.
+  if (!REPEAT) try { await lightPass(); } catch (e) { report.warnings.push(`lightcheck error: ${e.message || e}`); }
   if (report.consoleErrors.length) fail(`${report.consoleErrors.length} console error(s), first: ${report.consoleErrors[0].text}`);
   report.lightMs = Date.now() - lt0;
   report.ok = !report.failReason;
@@ -441,7 +474,8 @@ async function finish() {
   report.durationMs = Date.parse(report.finishedAt) - Date.parse(report.startedAt);
   report.consoleErrors = report.consoleErrors.slice(0, 50);
   report.failedRequests = [...new Set(report.failedRequests)].slice(0, 30);
-  writeJSON(PATHS.reportLatest, report);
+  writeJSON(REPORT_OUT, report);
+  if (REPORT_OUT !== PATHS.reportLatest) { console.log(`\nVERIFY ${mode.toUpperCase()}${REPEAT ? ` x${REPEAT}` : ''}: ${report.ok ? 'OK' : 'FAIL'}\nreport: ${path.relative(ROOT, REPORT_OUT)}`); if (!report.ok) console.log(`reason: ${report.failReason}`); process.exitCode = report.ok ? 0 : 1; return; }
   // Game history for Anmol: a few new, visually distinct shots go to ~/Downloads/ratgame (never fails the run).
   if (!process.env.NEZUMI_NO_GALLERY && mode !== 'only') { try { const g = spawnSync(process.execPath, [path.join(ROOT, 'harness', 'bin', 'gallery.mjs'), '--max', '3'], { encoding: 'utf8', timeout: 60000 }); if (g.stdout) console.log(g.stdout.trim()); } catch { /* history is optional */ } }
   fs.mkdirSync(PATHS.reportHistory, { recursive: true });

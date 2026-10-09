@@ -5,6 +5,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import { applyRun } from '../../meta/progress';
+import { seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript } from './def';
@@ -151,6 +152,8 @@ export class MissionRuntime {
   async start(id: string, opts: { checkpoint?: number; seed?: number } = {}): Promise<void> {
     const def = this.deps.defs(id);
     if (!def) throw new Error(`unknown mission: ${id}`);
+    // A seeded start (debug and verify) restarts the shared random stream, so the run draws the same numbers.
+    if (opts.seed !== undefined) seedGameRandom(opts.seed);
     this.abandon();
     const run = this.newRun(def);
     this.run = run;

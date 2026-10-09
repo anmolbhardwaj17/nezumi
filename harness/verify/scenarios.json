@@ -2237,7 +2237,8 @@
   },
   {
    "name": "camera_settings",
-   "_note": "Look sensitivity and invert: yaw and pitch change per unit of raw look input the rig applied (cameraInfo.lookIn), so the check does not depend on frame rate or how long the input was held (P2-078).",
+   "lockstep": true,
+   "_note": "Look sensitivity and invert: yaw and pitch change per unit of raw look input the rig applied (cameraInfo.lookIn), so the check does not depend on frame rate or how long the input was held (P2-078). P2-093: the look is held for whole lockstep frames by harness/verify/scripts/camera_settings.js.",
    "steps": [
     {
      "wait": 500
@@ -2258,40 +2259,8 @@
      "timeout": 10000
     },
     {
-     "eval": "(() => { window.__t = {}; })()"
-    },
-    {
-     "eval": "(() => { const D = window.__nezumi.debug; const r = D.region; r('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); const i = r('cameraAim',{yaw:0,pitch:0.3}); window.__t['s1'] = {y: i.yaw, p: i.pitch, lx: i.lookIn.x, ly: i.lookIn.y}; D.input('look', [0.5, 0.5]); })()"
-    },
-    {
-     "waitFor": "window.__nezumi.debug.region('cameraInfo').lookIn.x - window.__t.s1.lx > 0.08",
-     "timeout": 8000
-    },
-    {
-     "eval": "(() => { const D = window.__nezumi.debug; D.input('look', [0, 0]); const i = D.region('cameraInfo'); const s = window.__t.s1; const lx = i.lookIn.x - s.lx; const ly = i.lookIn.y - s.ly; if (!(lx > 0.08 && ly > 0.08)) throw new Error('look input not applied: ' + JSON.stringify({lx, ly})); if (!(i.pitch < 0.84 && i.pitch > -0.04)) throw new Error('pitch reached a limit: ' + i.pitch); window.__t.k1 = {yaw: (i.yaw - s.y) / lx, pitch: (i.pitch - s.p) / ly, lx, ly}; })()"
-    },
-    {
-     "eval": "(() => { const D = window.__nezumi.debug; const r = D.region; r('cameraSettings',{sensitivity:2,invertX:false,invertY:false}); const i = r('cameraAim',{yaw:0,pitch:0.3}); window.__t['s2'] = {y: i.yaw, p: i.pitch, lx: i.lookIn.x, ly: i.lookIn.y}; D.input('look', [0.5, 0.5]); })()"
-    },
-    {
-     "waitFor": "window.__nezumi.debug.region('cameraInfo').lookIn.x - window.__t.s2.lx > 0.08",
-     "timeout": 8000
-    },
-    {
-     "eval": "(() => { const D = window.__nezumi.debug; D.input('look', [0, 0]); const i = D.region('cameraInfo'); const s = window.__t.s2; const lx = i.lookIn.x - s.lx; const ly = i.lookIn.y - s.ly; if (!(lx > 0.08 && ly > 0.08)) throw new Error('look input not applied: ' + JSON.stringify({lx, ly})); if (!(i.pitch < 0.84 && i.pitch > -0.04)) throw new Error('pitch reached a limit: ' + i.pitch); window.__t.k2 = {yaw: (i.yaw - s.y) / lx, pitch: (i.pitch - s.p) / ly, lx, ly}; })()"
-    },
-    {
-     "eval": "(() => { const D = window.__nezumi.debug; const r = D.region; r('cameraSettings',{sensitivity:1,invertX:true,invertY:true}); const i = r('cameraAim',{yaw:0,pitch:0.3}); window.__t['s3'] = {y: i.yaw, p: i.pitch, lx: i.lookIn.x, ly: i.lookIn.y}; D.input('look', [0.5, 0.5]); })()"
-    },
-    {
-     "waitFor": "window.__nezumi.debug.region('cameraInfo').lookIn.x - window.__t.s3.lx > 0.08",
-     "timeout": 8000
-    },
-    {
-     "eval": "(() => { const D = window.__nezumi.debug; D.input('look', [0, 0]); const i = D.region('cameraInfo'); const s = window.__t.s3; const lx = i.lookIn.x - s.lx; const ly = i.lookIn.y - s.ly; if (!(lx > 0.08 && ly > 0.08)) throw new Error('look input not applied: ' + JSON.stringify({lx, ly})); if (!(i.pitch < 0.84 && i.pitch > -0.04)) throw new Error('pitch reached a limit: ' + i.pitch); window.__t.k3 = {yaw: (i.yaw - s.y) / lx, pitch: (i.pitch - s.p) / ly, lx, ly}; })()"
-    },
-    {
-     "eval": "(() => { window.__nezumi.debug.region('cameraSettings',{sensitivity:1,invertX:false,invertY:false}); const t = window.__t; const near = (a, b) => Math.abs(a - b) < 0.02; if (!(near(t.k1.yaw, -1) && near(t.k1.pitch, 1) && near(t.k2.yaw, -2) && near(t.k2.pitch, 2) && near(t.k3.yaw, 1) && near(t.k3.pitch, -1))) throw new Error('camera change per unit of look input is off: ' + JSON.stringify(t)); return t; })()"
+     "script": "harness/verify/scripts/camera_settings.js",
+     "timeout": 60000
     },
     {
      "shot": "camera_settings"
@@ -2300,6 +2269,7 @@
   },
   {
    "name": "test_course_run",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3693,6 +3663,7 @@
   },
   {
    "name": "stealth_lab_alert",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3929,6 +3900,7 @@
   },
   {
    "name": "m02_caught",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3965,6 +3937,7 @@
   },
   {
    "name": "move_feel",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -4323,6 +4296,7 @@
   },
   {
    "name": "camera_walkoff",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500

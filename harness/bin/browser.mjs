@@ -203,6 +203,9 @@ async function runAction(ctx, step) {
         const data = JSON.parse(fs.readFileSync(path.resolve(ROOT, step.data), 'utf8'));
         await page.evaluate((d) => { window.__scriptData = d; }, data);
       }
+      // The sim timed helpers (harness/verify/scripts/lib/sim.js, P2-093) as window.__sim, fresh for every script step.
+      const lib = fs.readFileSync(path.join(ROOT, 'harness', 'verify', 'scripts', 'lib', 'sim.js'), 'utf8');
+      await page.evaluate(`window.__sim = ${lib.replace(/^(\/\/.*\n)+/, '')};`);
       const src = fs.readFileSync(path.resolve(ROOT, step.script), 'utf8');
       const limit = step.timeout || 180000;
       let handle;
