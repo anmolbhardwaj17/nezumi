@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:08:13.491Z",
+  "updated": "2026-10-09T23:08:13.741Z",
   "phases": [
     {
       "id": "P0",
@@ -4552,8 +4552,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 2,
+      "status": "doing",
+      "attempts": 3,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
         "attempt 1 failed: Verifier: the per-dialogue objective gate overshoots. (1) M02_brief is cut 0.4 to 0.9 s in, so the scraps line that says what the mission is gets lost. (2) The reworded hide line M02_170 never shows: BarkSystem's own DialogueQueue (src/main.ts) cuts a mission story line it thinks is its own bark. (3) At human pace M01_wake, M01_ladder and M01_pipe lines are cut mid-sentence; the first impression of Haru and Ginko is lost. Fix: gate instruction lines, not whole dialogues (tag lines or split flavour and instruction); let flavour finish at a line boundary and never cut mid-sentence; let briefs span the next objective; bark queue stops only its own id; add a human-pace check (4 s start pause) asserting M01_wake lines 1 to 2, the M02 scraps line and M02_170 each show for their read time. Probes in scratchpad/v116/. Portraits, the period fix and the action-word test passed.",
@@ -4561,7 +4561,7 @@
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 50,
-      "started": "2026-10-09T22:21:05.311Z"
+      "started": "2026-10-09T23:08:13.740Z"
     },
     {
       "id": "P2-117",
