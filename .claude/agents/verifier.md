@@ -39,3 +39,6 @@ FIX DIRECTION: <2-5 short lines for the builder>
 ## Waiting for long commands
 
 Run long commands (verify --all, builds, mission loops) in the foreground with a long Bash timeout (up to 600000 ms) and wait for them. Never start background `sleep` or polling loops to wait: every background shell shows up as a separate monitor for Anmol. If you truly need a background job, start one, and stop it when done.
+
+## Severity rule (Anmol, 2026-10-09)
+Follow VERIFY.md "Severity rule": FAIL only for unmet criteria or enforced numbers, flaws a player would notice at normal play distance (1x, play or follow camera), or flaky checks. Cosmetic flaws seen only at 2x or more zoom, only in lab or gallery close-ups, or only from debug angles go under a POLISH heading in your report (one line each with the shot), not under PROBLEMS, and do not fail the task.

@@ -100,6 +100,8 @@ For each screenshot the verifier reads, check:
 16. Surface scale: textures read at real size from rat height. Huge colour blobs, stretched detail or strong fake bumps (normal map too strong) are a FAIL, as are colours outside the STYLE_BIBLE palette (no purple or teal blotches on a den floor).
 17. Surface transitions (Anmol, 2026-10-09): at wall corners, edges, outside corners, climbing down and pipe or wire wraps the rat curves its spine through the corner like a chain; it never rotates as a rigid block. In a side-view frame sequence of a transition at least 3 frames show the body bent across the corner, no spine or tail joint bends more than about 35 degrees, the body root turns only a few degrees per frame (no snap), and no body part passes through the wall or surface. Feet sit on the local surface.
 
+**Severity rule (Anmol, 2026-10-09):** fail a task only for (a) an acceptance criterion or enforced number that is not met, (b) a rubric problem a player would notice at normal play distance: visible at 1x in a game, mission, region or beat shot from the play or follow camera, or (c) a flaky or failing check. A cosmetic flaw that only shows at 2x or more zoom, only in a lab or gallery close-up, or only from a debug camera angle a player never gets, is NOT a fail: list it under POLISH (one line each, with the shot) so the orchestrator files it for the polish phase. When unsure whether a player would notice, say so and lean to POLISH for cosmetic issues and to FAIL for anything that breaks the body (parts through each other at play distance), readability or play.
+
 Verifier output: `PASS` or `FAIL` with a numbered list of concrete problems and the screenshot paths that show them.
 
 ## Art bench (every delivered image in a real scene)
