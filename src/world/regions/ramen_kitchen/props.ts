@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
-import { COUNTER_H, FRIDGE, RANGE_H, SHELF, TOWEL } from './layout';
+import { COUNTER_H, DOOR_MAT, FRIDGE, RANGE_H, SHELF, TOWEL } from './layout';
 
 /**
  * Kitchen only props (P2-014): steel counters, the island, the gas range, the fridge with its warm slot, the spice
@@ -683,6 +683,51 @@ const BACK_DOOR = def({
   colliders: () => [box([0.45, 0.98, 0.02], [0, 0.98, 0.02]), box([0.025, 1.03, 0.035], [-0.485, 1.03, 0.035]), box([0.025, 1.03, 0.035], [0.485, 1.03, 0.035])],
 });
 
+/**
+ * Wear on the back door mat (P2-086: from the follow camera the old pale ribs read as brown wooden boards): soft mud
+ * tracked in from the alley along the door side, a pale trodden path down the middle, grit, and coir bristles fraying
+ * out of both short ends. Origin at the mat's middle on the floor; the mat's top is 12 mm up.
+ */
+const DOOR_MAT_W = DOOR_MAT.x1 - DOOR_MAT.x0;
+const DOOR_MAT_D = DOOR_MAT.z1 - DOOR_MAT.z0;
+const DOOR_MAT_WEAR = def({
+  id: 'kit_door_mat_wear',
+  label: 'mud, a trodden path and frayed bristles on the back door mat',
+  family: 'small',
+  size: [1.124, 0.0155, 0.516],
+  usedBy: ['ramen_kitchen'],
+  surface: 'cloth',
+  shadow: false,
+  build(b) {
+    const top = 0.012;
+    const hw = DOOR_MAT_W / 2, hd = DOOR_MAT_D / 2;
+    // Mud along the door side (+z), in blotches, never a strip.
+    for (let i = 0; i < 6; i++) dustPatch(b, -hw * 0.75 + i * hw * 0.3, hd * (0.45 + 0.12 * Math.sin(i * 2.3)), 0.11 + 0.03 * (i % 2), 0.09, 300 + i, i % 2 ? 0x3a3026 : 0x4a3e30, top);
+    // The trodden path: paler, flattened fibre down the middle toward the door.
+    dustPatch(b, 0.05, 0.02, 0.16, hd * 0.85, 311, 0xb4a488, top);
+    dustPatch(b, -0.2, -0.08, 0.12, 0.12, 312, 0x5a4c3a, top);
+    // Grit on the mat.
+    for (let i = 0; i < 14; i++) {
+      const h = (k: number): number => {
+        const v = Math.sin(i * 91.7 + k * 47.3) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      const r = 0.0015 + 0.0015 * h(3);
+      b.add('concrete', i % 2 ? 0x5a544c : 0x7a7064, new THREE.IcosahedronGeometry(r, 0), { at: [(h(1) - 0.5) * DOOR_MAT_W * 0.8, top + r * 0.5, hd * 0.2 + h(2) * hd * 0.7], scale: [1, 0.6, 1] });
+    }
+    // Coir bristles fraying out of both short ends: stiff strands, a few bent.
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 36; i++) {
+        const t = (Math.sin(i * 12.9898 + sx * 7.1) * 43758.5453) % 1;
+        const f = Math.abs(t);
+        const len = 0.006 + 0.008 * f;
+        const z = -hd + 0.01 + ((DOOR_MAT_D - 0.02) * (i + 0.5 * f)) / 36;
+        b.box('cloth', i % 3 ? 0x7a6a50 : 0x9a8a6a, [len, 0.0012, 0.0012], { at: [sx * (hw + len / 2 - 0.002), 0.0016 + 0.006 * f, z], rot: [0, (f - 0.5) * 0.6, -sx * 0.25 * f] });
+      }
+    }
+  },
+});
+
 export const KITCHEN_PREFABS: readonly PrefabDef[] = [
   COUNTER_A,
   COUNTER_B,
@@ -707,6 +752,7 @@ export const KITCHEN_PREFABS: readonly PrefabDef[] = [
   KITTEN_BASKET,
   HOOD,
   BACK_DOOR,
+  DOOR_MAT_WEAR,
 ];
 
 export const JAR_IDS = JARS.map((j) => j.id);

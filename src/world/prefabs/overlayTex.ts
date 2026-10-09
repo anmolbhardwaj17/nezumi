@@ -122,3 +122,68 @@ export function paintedMetalTextures(size = 256): { map: THREE.DataTexture; norm
   };
   return { map: mk(col, 'painted_metal', true), normal: mk(nrm, 'painted_metal_n', false) };
 }
+
+/**
+ * Fired clay (the `clay` prop surface, P2-086): the face of one loose brick, no mortar lines (a wall brick texture
+ * tiled over a single fallen brick showed joints across it). A blotchy firing mottle, fine sand grain, dark iron specks,
+ * pale lime grains and small pits; low contrast so the part's vertex colour (the brick's red) carries it. Returns the
+ * colour map and a matching normal map (pits and grain), both seamless. Procedural like the painted metal.
+ */
+export function clayBrickTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+  const mottle = periodicNoise(3, 61);
+  const mottle2 = periodicNoise(8, 67);
+  const grain = periodicNoise(96, 71);
+  const grain2 = periodicNoise(192, 73);
+  const specks = periodicNoise(48, 79);
+  const lime = periodicNoise(40, 83);
+  const pits = periodicNoise(24, 89);
+  const height = new Float32Array(size * size);
+  const col = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const u = i / size, v = j / size;
+      const m = 0.6 * mottle(u * 3, v * 3) + 0.4 * mottle2(u * 8, v * 8);
+      const g = 0.55 * grain(u * 96, v * 96) + 0.45 * grain2(u * 192, v * 192);
+      const sp = Math.max(0, (specks(u * 48, v * 48) - 0.8) / 0.2);
+      const li = Math.max(0, (lime(u * 40, v * 40) - 0.86) / 0.14);
+      const pit = Math.max(0, (pits(u * 24, v * 24) - 0.82) / 0.18);
+      height[j * size + i] = 0.5 * g - 1.2 * pit * pit;
+      // As dark on average as the concrete texture the wall's bricks used before (about 0.33 sRGB, a little brighter for the fine grain), so the vertex colour
+      // gives the same brick red and a fallen brick sits in the room's light like the ones still in the wall.
+      const k = 0.42 + 0.09 * (m - 0.5) + 0.06 * (g - 0.5) - 0.14 * sp - 0.12 * pit;
+      const o = (j * size + i) * 4;
+      // Lime grains: pale and less red; the rest takes the vertex colour.
+      col[o] = Math.round(255 * Math.min(1, Math.max(0, k + 0.05 * li)));
+      col[o + 1] = Math.round(255 * Math.min(1, Math.max(0, k * 0.97 + 0.14 * li)));
+      col[o + 2] = Math.round(255 * Math.min(1, Math.max(0, k * 0.95 + 0.16 * li)));
+      col[o + 3] = 255;
+    }
+  }
+  const nrm = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const hx = (height[j * size + ((i + 1) % size)] as number) - (height[j * size + ((i - 1 + size) % size)] as number);
+      const hy = (height[((j + 1) % size) * size + i] as number) - (height[((j - 1 + size) % size) * size + i] as number);
+      const nx = -hx * 1.5, ny = -hy * 1.5, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      const o = (j * size + i) * 4;
+      nrm[o] = Math.round(((nx / l) * 0.5 + 0.5) * 255);
+      nrm[o + 1] = Math.round(((ny / l) * 0.5 + 0.5) * 255);
+      nrm[o + 2] = Math.round(((nz / l) * 0.5 + 0.5) * 255);
+      nrm[o + 3] = 255;
+    }
+  }
+  const mk = (data: Uint8Array, name: string, srgb: boolean): THREE.DataTexture => {
+    const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    t.name = name;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { map: mk(col, 'clay_brick', true), normal: mk(nrm, 'clay_brick_n', false) };
+}

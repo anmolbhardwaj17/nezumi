@@ -444,6 +444,11 @@ export interface GnawedHoleSpec {
   through?: boolean;
   /** Side shift of the tunnel at its far end (a bend you cannot see round). */
   bend?: number;
+  /**
+   * Which way a blind tunnel turns once it is in the wall (P2-086): +1 toward +x, -1 toward -x (default: the sign of
+   * `bend`). The far light falls on the outer wall of the turn, so pick the side the usual camera sees into.
+   */
+  turn?: 1 | -1;
   innerMat: PropMatId;
   innerColor: number;
   /** Raw fresh material at a chewed edge (pale wood, white plaster) and the groove colour. */
@@ -539,12 +544,24 @@ export function gnawedHole(b: PartBuilder, s: GnawedHoleSpec): OpeningShape {
     if (s.through) gnawRing(b, hole, -s.depth - 0.0009, groove, 10, seed + 9, 0.012, -1);
   }
 
-  // The tunnel: blind holes narrow and bend away into the dark; a board hole is a short straight passage.
+  // The tunnel: a board hole is a short straight passage. A blind hole runs in, then turns (P2-086, the roundTunnel and
+  // culvert treatment): its far end is round the bend, closed by the liner itself as dark as the walls there, and far
+  // light is only a haze on the outer wall of the turn. A flat unlit plate at the end read as a painted panel close up.
   const depth = s.depth;
-  const rings = s.through ? tunnelRings(depth, { n: 3, taper: 1, start: -faceZ }) : tunnelRings(depth, { n: 6, taper: 0.78, bend: s.bend ?? 0.035, start: -faceZ });
+  const turnDir: 1 | -1 = s.turn ?? ((s.bend ?? 0.035) >= 0 ? 1 : -1);
+  const start = -faceZ;
+  const rings = s.through
+    ? tunnelRings(depth, { n: 3, taper: 1, start })
+    : bentRings({ start, straight: start + depth * 0.38, radius: Math.max(w * 0.75, depth * 0.45), angle: 1.2, turn: turnDir, tail: depth * 0.12, taper: 0.8, nStraight: 3, nArc: 8 });
+  const back = rings[rings.length - 1] as LinerRing;
+  const sEnd = ringS(back);
   // A blind hole's chewed mouth smooths into a plain burrow deeper in (the far end never shows the bites as a silhouette).
   const smoothHole = s.through ? undefined : ccw(archOutline({ ...s.hole, chew: s.hole.chew ? s.hole.chew * 0.4 : 0, bites: 0 }));
-  const tun = liner(hole, false, rings, [0, 0], FLOOR_LIFT, smoothHole);
+  // Ambient occlusion of a blind tunnel along its centre line (not z: the turn runs sideways); the floor edge darker.
+  const ao = s.ao ?? 0.84;
+  const depthShade = (q: LinerRing): number => 1 - ao * smooth(sEnd * 0.15, sEnd * 0.92, ringS(q));
+  const blindShade: LinerShade = (q, _k, _ox, oy) => depthShade(q) * (0.84 + 0.16 * Math.min(1, Math.max(0, oy) / (s.hole.h * 0.5)));
+  const tun = liner(hole, false, rings, [0, 0], FLOOR_LIFT, smoothHole, s.through ? undefined : blindShade);
   const from = b.parts.length;
   b.add(s.innerMat, s.innerColor, tun.walls);
   // A hole through a partition or board is open at floor level: its floor is the room floor (no second floor to fight it).
@@ -575,14 +592,8 @@ export function gnawedHole(b: PartBuilder, s: GnawedHoleSpec): OpeningShape {
       crumb(b, mat, color, x, zz, 0.0018 + 0.003 * Math.pow(rnd(k + 740, seed), 2), seed * 17 + k);
     }
   } else {
-    // Ambient occlusion: light at the mouth, dark at the bend; the floor edge darker than the middle.
-    const ao = s.ao ?? 0.84;
-    b.shade(from, (_x, y, z) => (1 - ao * smooth(depth * 0.2, depth * 0.95, -z)) * (0.84 + 0.16 * Math.min(1, y / (s.hole.h * 0.5))));
-    const back = rings[rings.length - 1] as LinerRing;
-    const backPts = (smoothHole ?? hole).map(([x, y]) => [x * back.scale + back.dx, y * back.scale + back.dy] as Pt);
-    // The far end: unlit, dark; where light leaks round the bend it is a dim warm brown, not a black cut out.
-    const capColor = s.glow != null ? new THREE.Color(s.glow).multiplyScalar(0.18).getHex() : 0x000000;
-    b.add('glow', capColor, capPolygon(backPts, -back.depth + 0.0005));
+    // The far end, round the bend: the liner itself (the smoothed burrow outline on the last ring), as dark as the walls.
+    b.add(s.innerMat, s.innerColor, ringCap(smoothHole ?? hole, back, [0, 0], depthShade(back) * 0.8));
     // Gnaw grooves on the tunnel walls just inside the mouth, running into the tunnel.
     const nh = outwardNormals(hole, false);
     for (let k = 0; k < 6; k++) {
@@ -594,12 +605,30 @@ export function gnawedHole(b: PartBuilder, s: GnawedHoleSpec): OpeningShape {
     }
     // Dust on the tunnel floor just inside the mouth.
     if (s.dust != null) dustPatch(b, 0, faceZ - 0.035, w * 0.42, 0.04, seed + 7, s.dust, FLOOR_LIFT);
-    // Light leaking in round the far bend: a thin crack of glow, a faint pool on the tunnel floor and a soft haze.
     if (s.glow != null) {
-      const side = (s.bend ?? 0.035) >= 0 ? 1 : -1;
-      const gx = back.dx + side * w * back.scale * 0.42;
-      b.box('glow', s.glow, [0.003, s.hole.h * 0.55 * back.scale, 0.002], { at: [gx, s.hole.h * 0.3 * back.scale, -back.depth + 0.002], rot: [0, 0, 0.08] });
-      wallSpill(b, hole, false, rings, depth * 0.25, depth, s.glow, [0, 0], [side, 0.2], s.spill ?? 0.3, [0, s.hole.h * 0.4], s.spillWrap ?? 0.2, smoothHole);
+      // Light leaking in round the far bend: an additive haze on the outer wall of the turn (the wall seen down the
+      // straight part) and a pool of it on the floor there, rising toward the bend. Nothing on the end itself.
+      const outer = -turnDir;
+      const peak = s.spill ?? 0.35;
+      const wrap = s.spillWrap ?? 0.2;
+      const sA = start + depth * 0.12;
+      const spillShade: LinerShade = (q, _k, ox, oy) => {
+        const side = Math.min(1, Math.max(0, (ox * outer) / (w * 0.5 * q.scale)));
+        // Brightest low on the wall (the light comes along the floor round the bend), fading toward the crown.
+        const low = 1 - 0.5 * Math.min(1, Math.max(0, oy) / (s.hole.h * q.scale));
+        return peak * smooth(sA, sEnd * 0.9, ringS(q)) * (wrap + (1 - wrap) * side * side) * low;
+      };
+      const hz = liner(hole, false, rings.map((q) => ({ ...q, scale: q.scale * 0.985 })), [0, 0], FLOOR_LIFT * 2, smoothHole, spillShade);
+      const hf = b.parts.length;
+      b.add('haze', s.glow, hz.walls);
+      // The walls' haze eases off at the floor and the floor's pool is weaker, so the corner between them never draws a
+      // bright seam (both full there did) nor a dark band.
+      b.shade(hf, (_x, y) => 0.45 + 0.55 * smooth(0.002, 0.02, y));
+      if (hz.floor) {
+        const ff = b.parts.length;
+        b.add('haze', s.glow, hz.floor);
+        b.shade(ff, () => 0.6);
+      }
     }
   }
   // Threshold: crumbs, chunks and a dust film in front (both sides of a board).
@@ -967,11 +996,13 @@ export function pipeGap(b: PartBuilder, s: { r: number; gap: number; cy: number;
   }
   gnawRing(b, hole, -0.0078, 0xd0b8a0, 8, seed + 7, s.cy - R * 0.2);
   // The hole round the pipe: a rough tunnel darkening fast, rubble on its bottom.
-  const tun = liner(hole, true, tunnelRings(0.14, { n: 4, taper: 0.9, start: 0.008 }), [0, s.cy]);
-  const from = b.parts.length;
+  // The pipe runs straight through, so the hole cannot turn: it fades with depth and its far end is the liner itself,
+  // as dark as the walls there (P2-086: no hard black cap).
+  const pipeRings = tunnelRings(0.14, { n: 4, taper: 0.9, start: 0.008 });
+  const pipeShade = (q: LinerRing): number => 1 - 0.9 * smooth(0.01, 0.1, q.depth);
+  const tun = liner(hole, true, pipeRings, [0, s.cy], FLOOR_LIFT, undefined, (q) => pipeShade(q));
   b.add('concrete', 0x8a7a6a, tun.walls);
-  b.shade(from, (_x, _y, z) => 1 - 0.9 * smooth(0.01, 0.1, -z));
-  b.add('glow', 0x000000, capPolygon(circleOutline(R * 0.9, s.cy, 20), -0.139));
+  b.add('concrete', 0x8a7a6a, ringCap(hole, pipeRings[pipeRings.length - 1] as LinerRing, [0, s.cy], pipeShade(pipeRings[pipeRings.length - 1] as LinerRing) * 0.8));
   for (let k = 0; k < 7; k++) crumb(b, 'concrete', [0x6a5a4c, 0x8a6a58][k % 2] as number, (rnd(k + 200, seed) - 0.5) * R * 0.9, -0.012 - 0.05 * rnd(k + 210, seed), 0.003 + 0.002 * rnd(k + 220, seed), seed + 40 + k, s.cy - R * 0.93);
   // An old rag stuffed into the bottom left of the gap, a few frayed threads hanging from it.
   for (let k = 0; k < 6; k++) {
@@ -1049,24 +1080,86 @@ export function brokenVent(b: PartBuilder, s: { w: number; h: number; y0: number
   // Grime: a dark stain spreading down from the sill, soot above the frame where the warm air came out.
   wallFilm(b, 0.01, s.y0 - fw - 0.03, 0.0004, s.w * 0.7, 0.06, 0x3a3026);
   wallFilm(b, 0, s.y0 + s.h + fw + 0.02, 0.0004, s.w * 1.1, 0.045, 0x2e2a24);
-  // The duct: a galvanised liner with a seam ring, dust on its floor, dark at the back.
-  const rings = tunnelRings(s.depth, { n: 3, taper: 1 });
-  const tun = liner(hole, true, rings, [0, s.y0 + s.h / 2]);
-  const from = b.parts.length;
+  // The duct: a galvanised liner with a seam ring, dust on its floor. It runs in, then turns up (an elbow, P2-086): the
+  // far end is round the bend, closed by the duct's own sheet as dark as the walls there, never a black plate.
+  const pivot: Pt = [0, s.y0 + s.h / 2];
+  const rings = bentRings({ straight: s.depth * 0.6, radius: s.h * 0.75, angle: Math.PI / 2, turn: 'up', tail: 0.05, taper: 1, nStraight: 3, nArc: 8 });
+  const back = rings[rings.length - 1] as LinerRing;
+  const sEnd = ringS(back);
+  const ductShade = (q: LinerRing): number => 1 - 0.88 * smooth(0, sEnd * 0.8, ringS(q));
+  const tun = liner(hole, true, rings, pivot, FLOOR_LIFT, undefined, (q, _k, _ox, oy) => ductShade(q) * (oy < -s.h / 2 + 0.002 ? 0.8 : 1));
   b.add('enamel', 0xc4beb2, tun.walls);
-  b.shade(from, (_x, y, z) => (1 - 0.85 * smooth(0, s.depth * 0.8, -z)) * (y < s.y0 + 0.002 ? 0.8 : 1));
+  b.add('enamel', 0xc4beb2, ringCap(hole, back, pivot, ductShade(back) * 0.8));
   const seam = -s.depth * 0.42;
   const sf = b.parts.length;
   for (const [w, h, x, y] of [[s.w, 0.004, 0, s.y0 + 0.002], [s.w, 0.004, 0, s.y0 + s.h - 0.002], [0.004, s.h, -s.w / 2 + 0.002, s.y0 + s.h / 2], [0.004, s.h, s.w / 2 - 0.002, s.y0 + s.h / 2]] as const) {
     b.box('enamel', 0x8a867c, [w, h, 0.008], { at: [x, y, seam] });
   }
   b.shade(sf, () => 0.45);
-  b.add('glow', 0x000000, capPolygon(rectOutline(s.w * 0.95, s.h * 0.95, s.y0 + s.h * 0.025), -s.depth + 0.001));
   dustPatch(b, 0, -s.depth * 0.35, s.w * 0.42, s.depth * 0.3, seed, 0x8a857c, s.y0);
   dustBunny(b, s.w * 0.2, -s.depth * 0.5, 0.01, seed, s.y0);
   // Droppings: something has been through here.
   for (let k = 0; k < 4; k++) b.add('rubber', 0x1a140e, new THREE.CapsuleGeometry(0.0012, 0.004, 2, 5), { at: [-s.w * 0.25 + 0.012 * k + 0.01 * rnd(k, seed), s.y0 + 0.0013, -0.03 - 0.03 * rnd(k + 5, seed)], rot: [0, rnd(k + 9, seed) * 3, Math.PI / 2] });
   return { cut: rectOutline(s.w + 0.002, s.h + 0.002, s.y0 - 0.001), hole };
+}
+
+/**
+ * One loose brick (P2-086: plain boxes read as sharp blocks): every edge chamfered 2 to 3 mm, the corners of its long
+ * face knocked off unevenly, a couple of conchoidal chips (flat facets cut into a corner), faces a little uneven. Centred
+ * on the origin, `l` along x, `h` up, `w` along z. `broken` leaves one end ragged (a half brick snapped off).
+ */
+export function chippedBrick(l: number, h: number, w: number, seed: number, broken = false): THREE.BufferGeometry {
+  const c = 0.0025;
+  // The long face's outline (x by y), each corner chamfered by its own small amount (worn arrises, never a machined bevel).
+  const corner = (k: number): number => c * (0.6 + 0.9 * rnd(k, seed));
+  const hx = l / 2, hy = h / 2;
+  const cs = [corner(0), corner(1), corner(2), corner(3)] as const;
+  const corners: Pt[] = [
+    [-hx + cs[0], -hy], [hx - cs[1], -hy], [hx, -hy + cs[1]], [hx, hy - cs[2]], [hx - cs[2], hy], [-hx + cs[3], hy], [-hx, hy - cs[3]], [-hx, -hy + cs[0]],
+  ];
+  // Long edges split every 2 cm (and the faces swept from them every 1.7 cm) so chips and the rough snapped end have
+  // vertices to move.
+  const pts: Pt[] = [];
+  corners.forEach((a, i) => {
+    const b2 = corners[(i + 1) % corners.length] as Pt;
+    const n = Math.max(1, Math.round(Math.hypot(b2[0] - a[0], b2[1] - a[1]) / 0.02));
+    for (let k = 0; k < n; k++) pts.push([a[0] + ((b2[0] - a[0]) * k) / n, a[1] + ((b2[1] - a[1]) * k) / n]);
+  });
+  const shape = new THREE.Shape(ccw(pts).map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: w - 2 * c, steps: Math.max(3, Math.round(w / 0.017)), bevelEnabled: true, bevelThickness: c, bevelSize: c * 0.8, bevelSegments: 1, curveSegments: 1 });
+  g.translate(0, 0, -(w - 2 * c) / 2);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  // Chips: flat facets cut into corners (whatever lies beyond the plane is pressed onto it): two or three small conchoidal
+  // chips, and for a half brick the snapped end as one slanted break across the +x end.
+  const cuts: Array<{ p: THREE.Vector3; n: THREE.Vector3 }> = [];
+  const nChips = 3 + (rnd(50, seed) > 0.5 ? 1 : 0);
+  for (let k = 0; k < nChips; k++) {
+    // Mostly the top corners (the ones that hit the floor first and the ones the camera sees).
+    const sx = broken && k < 2 ? -1 : rnd(k + 40, seed) > 0.5 ? 1 : -1, sy = k < 2 ? 1 : rnd(k + 41, seed) > 0.5 ? 1 : -1, sz = k === 0 ? 1 : rnd(k + 42, seed) > 0.5 ? 1 : -1;
+    const n = new THREE.Vector3(sx * (0.5 + 0.7 * rnd(k + 43, seed)), sy * (0.8 + 0.6 * rnd(k + 44, seed)), sz * (0.5 + 0.7 * rnd(k + 45, seed))).normalize();
+    const cornerPt = new THREE.Vector3(sx * hx, sy * hy, sz * (w / 2));
+    cuts.push({ p: cornerPt.addScaledVector(n, -(0.009 + 0.01 * rnd(k + 46, seed))), n });
+  }
+  if (broken) {
+    const n = new THREE.Vector3(1, 0.25 * (rnd(60, seed) - 0.5), 0.5 * (rnd(61, seed) - 0.5)).normalize();
+    cuts.push({ p: new THREE.Vector3(hx - 0.006, 0, 0), n });
+  }
+  const v = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    for (const ch of cuts) {
+      const d = tmp.copy(v).sub(ch.p).dot(ch.n);
+      if (d > 0) v.addScaledVector(ch.n, -d);
+    }
+    // Uneven faces: a fraction of a millimetre (more on a snapped end), keyed on position so shared corners stay closed.
+    const rough = broken && v.x > hx - 0.014 ? 0.0028 : 0.0006;
+    const e = rough * hashNoise(v.x * 90, v.y * 90, v.z * 90, seed);
+    if (broken && v.x > hx - 0.014) v.x += e;
+    else v.multiplyScalar(1 + e / Math.max(0.02, v.length()));
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  return flat(g);
 }
 
 /** A rectangle's outline, its edges cut into short steps (so a broken end can follow a ragged hole). */
@@ -1149,7 +1242,7 @@ export function crackedBricks(b: PartBuilder, s: { seed: number }): OpeningShape
       const bf = b.parts.length;
       const brick = (pts: Pt[], at: V3, rot: V3 = [0, 0, 0]): void => {
         const g = new THREE.ExtrudeGeometry(new THREE.Shape(ccw(pts).map(([px, py]) => new THREE.Vector2(px, py))), { depth: 0.008, bevelEnabled: false });
-        b.add('concrete', tint, flat(g), { at, rot });
+        b.add('clay', tint, flat(g), { at, rot });
       };
       if (crack) {
         // Split across: two halves, the right one dropped 2 mm and pushed out 2 mm, a dark crack between.
@@ -1188,9 +1281,13 @@ export function crackedBricks(b: PartBuilder, s: { seed: number }): OpeningShape
   b.shade(bp, () => 0.18);
   for (let k = 0; k < 8; k++) crumb(b, 'concrete', [0x8a5040, 0xb4ab9c][k % 2] as number, (rnd(k + 400, seed) - 0.5) * 0.15, -0.02 - 0.12 * rnd(k + 410, seed), 0.003 + 0.004 * rnd(k + 420, seed), seed + 60 + k, FLOOR_LIFT);
   // The fallen bricks: one whole, one broken in two, mortar chips still stuck on top, chips everywhere.
-  b.add('concrete', 0xe08a66, flat(new THREE.BoxGeometry(bw, bh, 0.1)), { at: [0.22, bh / 2, 0.13], rot: [0, 0.5, 0] });
-  b.add('concrete', 0xd07a58, flat(new THREE.BoxGeometry(0.1, bh, 0.1)), { at: [-0.17, bh / 2, 0.11], rot: [0, -0.3, 0] });
-  b.add('concrete', 0xe89872, flat(new THREE.BoxGeometry(0.09, bh * 0.85, 0.1)), { at: [-0.27, bh * 0.425 + 0.009, 0.2], rot: [0.05, 0.6, 0.12] });
+  // Chipped clay bricks (P2-086: plain sharp boxes before), the same clay as the bricks in the wall.
+  const fb = b.parts.length;
+  b.add('clay', 0xe08a66, chippedBrick(bw, bh, 0.1, seed + 1), { at: [0.22, bh / 2, 0.13], rot: [0, 0.5, 0] });
+  b.add('clay', 0xd07a58, chippedBrick(0.1, bh, 0.1, seed + 2, true), { at: [-0.17, bh / 2, 0.11], rot: [0, -0.3, 0] });
+  b.add('clay', 0xe89872, chippedBrick(0.09, bh * 0.85, 0.1, seed + 3, true), { at: [-0.27, bh * 0.425 + 0.009, 0.2], rot: [0.05, 0.6 + Math.PI, 0.12] });
+  // A little darker toward the floor (their own shadow and dirt).
+  b.shade(fb, (_x, y) => 0.78 + 0.22 * Math.min(1, y / bh));
   for (let k = 0; k < 4; k++) {
     const u = (rnd(k + 500, seed) - 0.5) * 0.17, v = (rnd(k + 510, seed) - 0.5) * 0.07;
     const r = 0.003 + 0.003 * rnd(k + 520, seed);

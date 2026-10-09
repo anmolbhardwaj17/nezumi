@@ -25,8 +25,11 @@ export interface PropMatDef {
    * (procedural alpha falloff, vertex colour tint), `scratch` is the delivered scratch decal (carved grooves).
    */
   overlay?: 'haze' | 'dust' | 'scratch';
-  /** A surface made in code, not from an asset: `paintedMetal` (overlayTex.ts), tinted by vertex colour, `tile` meters per repeat. */
-  procedural?: 'paintedMetal';
+  /**
+   * A surface made in code, not from an asset: `paintedMetal` or `clayBrick` (overlayTex.ts), tinted by vertex colour,
+   * `tile` meters per repeat.
+   */
+  procedural?: 'paintedMetal' | 'clayBrick';
 }
 
 const GLOSS_WET = { wetRoughness: 0.18, darken: 0.85, envBoost: 1.6 } as const;
@@ -55,6 +58,8 @@ export const PROP_MATS = {
    * flat grey with a soft mottle and a fine orange peel (`paintedMetalTextures`), a little sheen, low metalness.
    */
   enamel: { procedural: 'paintedMetal', metalness: 0.2, roughness: 0.45, tile: 0.18, normalScale: 0.04 },
+  /** Fired clay of a single loose or broken brick (P2-086): grain, specks, pits, no mortar lines; the vertex colour is the brick's red. */
+  clay: { procedural: 'clayBrick', metalness: 0, roughness: 0.88, tile: 0.14, normalScale: 0.5 },
   wood: { texture: 'tex_wood_old' },
   cardboard: { texture: 'tex_cardboard' },
   brick: { texture: 'tex_sewer_brick_wet' },

@@ -26,6 +26,7 @@ import {
   COUNTER_H,
   DISH_RACK,
   DOOR,
+  DOOR_MAT,
   DRAIN,
   FLOOR_SURFACES,
   FRIDGE,
@@ -127,12 +128,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   steel.metalness = 0.45;
   steel.roughness = 0.45;
   const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xe0d0b0 });
-  // The doormat is woven coir (P2-048 attempt 3: flat colours read as plain brown bands at rat height): the burlap weave, tinted.
-  // The weave at 7 cm a repeat (threads 3 to 4 mm, coir bristles at rat scale), not the sack's 20 cm.
-  const matMat = kit.surface({ texture: 'tex_burlap_climb', tint: 0x7a7266, wet: false });
-  const matStripe = kit.surface({ texture: 'tex_burlap_climb', tint: 0xa8a090, wet: false });
-  const matMud = kit.surface({ texture: 'tex_burlap_climb', tint: 0x4a4640, wet: false });
-  for (const m of [matMat, matStripe, matMud]) m.userData['tileMeters'] = 0.07;
+  // The doormat is woven coir: the burlap weave, tinted. P2-086: at 7 cm a repeat the weave melted into flat brown from the
+  // follow camera and the pale ribs read as wooden boards; at 30 cm a repeat (tufts about 1 cm, a coarse coir mat) with a
+  // deeper normal the weave still reads at play distance. Wear, mud and frayed ends come from the `kit_door_mat_wear` prefab.
+  const matMat = kit.surface({ texture: 'tex_burlap_climb', tint: 0xc8b48e, wet: false, normalScale: 0.9 });
+  const matMud = kit.surface({ texture: 'tex_burlap_climb', tint: 0x6a5e50, wet: false, normalScale: 0.9 });
+  for (const m of [matMat, matMud]) m.userData['tileMeters'] = 0.3;
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3 } = {}): THREE.Mesh => {
     geos.push(geo);
@@ -284,14 +285,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const m = mesh(tiledBox(w, 0.012, d, tileForMaterial(mat)), mat, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
     m.receiveShadow = true;
     if (p.surface === 'cloth') {
-      // A woven doormat, not a brown slab at rat scale: pale ribs across it, a worn muddy strip along the door side and a dark border.
-      const ribs = 9;
-      for (let i = 0; i < ribs; i++) {
-        const z = p.min[1] + (d * (i + 0.5)) / ribs;
-        mesh(tiledBox(w - 0.06, 0.0135, 0.018, tileForMaterial(matStripe)), matStripe, [(p.min[0] + p.max[0]) / 2, 0.006, z]);
-      }
-      mesh(tiledBox(w - 0.02, 0.0138, d * 0.28, tileForMaterial(matMud)), matMud, [(p.min[0] + p.max[0]) / 2, 0.006, p.max[1] - d * 0.2]);
-      for (const sx of [-1, 1]) mesh(tiledBox(0.03, 0.0142, d, tileForMaterial(matMud)), matMud, [(p.min[0] + p.max[0]) / 2 + (sx * (w - 0.03)) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
+      // A woven doormat: a darker bound edge along the long sides; mud, a trodden path and frayed ends are a prefab (below).
+      for (const sz of [-1, 1]) mesh(tiledBox(w, 0.0132, 0.022, tileForMaterial(matMud)), matMud, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2 + (sz * (d - 0.022)) / 2]);
     }
   }
 
@@ -310,6 +305,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at(past ? 'kit_fridge_old' : 'kit_fridge', (FRIDGE.x0 + FRIDGE.x1) / 2, 0, FRIDGE_CZ, -HALF_PI);
   at('kit_spice_shelf', SHELF.cx, 0, KITCHEN.z0);
   at('kit_back_door', DOOR.cx, 0, KITCHEN.z1, Math.PI);
+  at('kit_door_mat_wear', (DOOR_MAT.x0 + DOOR_MAT.x1) / 2, 0, (DOOR_MAT.z0 + DOOR_MAT.z1) / 2);
   // Openings (P2-048): the drain pit under its grate, the gnawed mouse hole in the east wall.
   at('open_drain_pit', DRAIN.x, 0, DRAIN.z);
   at('open_hole_plaster', MOUSE_HOLE.x, 0, MOUSE_HOLE.z, -HALF_PI);

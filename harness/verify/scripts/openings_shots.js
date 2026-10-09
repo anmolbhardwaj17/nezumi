@@ -51,7 +51,8 @@ try {
     for (let i = 0; i < 80 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
     for (const v of views) {
       const info = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
-      await sleep(500);
+      // About 1.2 s for the rat's pose and the follow camera to settle after the teleport (P2-086).
+      await sleep(1200);
       const ci = D.region('cameraInfo') || {};
       log.push(`${region}/${v.name}: arm ${ci.arm != null ? Number(ci.arm).toFixed(2) : '?'} clear ${ci.clear}`);
       if (ci.clear === false) problems.push(`${region}/${v.name}: camera not clear`);

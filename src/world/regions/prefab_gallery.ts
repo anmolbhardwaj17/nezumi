@@ -404,7 +404,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
         await frames(4);
         return { ok: true, id, mount: o.mount };
       }
-      placeRat(o.x - (wide ? 0.36 : 0.17), o.z + 0.07, 1.9);
+      // The cracked bricks have fallen bricks on the floor in front: the rat stands clear of them, beyond the left one (P2-086).
+      if (id === 'open_bricks_cracked') placeRat(o.x - 0.5, o.z + 0.34, 1.75);
+      else placeRat(o.x - (wide ? 0.36 : 0.17), o.z + 0.07, 1.9);
       pose = view === 'high'
         ? { pos: [o.x + 0.1, 0.55, o.z + 0.75], target: [o.x, 0.08, o.z] }
         : view === 'close'

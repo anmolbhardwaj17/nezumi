@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../library/types';
 import { PartBuilder } from '../parts';
 import { crackedBricks, culvert, gnawedHole, pipeGap, pit, roundTunnel, brokenVent, underGap, wallFilm, type OpeningShape } from './kit';
@@ -42,7 +43,7 @@ const HOLE_PLASTER = reg({
   label: 'gnawed mouse hole in a plastered wall: crumbled plaster, exposed brick, tunnel',
   family: 'masonry',
   mount: 'wall',
-  size: [0.185, 0.178, 0.299],
+  size: [0.185, 0.178, 0.321],
   usedBy: ['ramen_kitchen'],
   shadow: false,
   make: (b) => gnawedHole(b, {
@@ -51,6 +52,8 @@ const HOLE_PLASTER = reg({
     bandMat: 'brick',
     bandColor: 0xc89a82,
     depth: 0.2,
+    // Turns left (seen from the room): the follow camera in the kitchen looks in from that side, so the lit outer wall faces it.
+    turn: -1,
     innerMat: 'concrete',
     innerColor: 0xb0a494,
     glow: 0x9a5a28,
@@ -67,12 +70,13 @@ const HOLE_BRICK = reg({
   label: 'gnawed hole in a brick wall: chewed mortar, broken brick edge, rubble tunnel',
   family: 'masonry',
   mount: 'wall',
-  size: [0.174, 0.156, 0.329],
+  size: [0.191, 0.156, 0.341],
   usedBy: ['den'],
   shadow: false,
   make: (b) => gnawedHole(b, {
     hole: { w: 0.12, h: 0.135, chew: 0.008, bites: 4, biteR: 0.011, seed: 21, n: 56, lean: -0.06 },
     depth: 0.22,
+    turn: -1,
     innerMat: 'brick',
     innerColor: 0xf4d6c4,
     freshColor: 0xc8a894,
@@ -80,9 +84,10 @@ const HOLE_BRICK = reg({
     grooveColor: 0xe0c8b4,
     ao: 0.72,
     glow: 0x8a4c1c,
-    // The den corner is dark: a stronger warm spill makes the hole read from the follow camera (P2-048 attempt 2).
-    spill: 1.2,
-    spillWrap: 0.6,
+    // The den corner is dark: a stronger warm spill makes the hole read from the follow camera (P2-048 attempt 2); P2-086:
+    // the spill is the only light now (no glow plate), on the outer wall of the turn.
+    spill: 0.85,
+    spillWrap: 0.35,
     crumbs: BRICK_CRUMBS,
     dust: 0xb4a898,
     seed: 21,
@@ -183,7 +188,7 @@ const VENT_BROKEN = reg({
   label: 'broken wall vent: louvres missing and hanging, dusty duct',
   family: 'masonry',
   mount: 'wall',
-  size: [0.244, 0.256, 0.346],
+  size: [0.244, 0.28, 0.396],
   usedBy: ['ramen_kitchen'],
   shadow: false,
   make: (b) => brokenVent(b, { w: 0.2, h: 0.12, y0: 0.08, depth: 0.25, seed: 81 }),
@@ -275,6 +280,15 @@ const GAP_CABINET = reg({
     b.box('paint', 0xd8d2c0, [0.06, 0.022, 0.002], { at: [0.15, top - 0.04, fz - 0.005] });
     b.box('paint', 0xb83a2c, [0.05, 0.004, 0.0025], { at: [0.15, top - 0.034, fz - 0.005] });
     b.box('paper', 0xe8e0cc, [0.05, 0.065, 0.002], { at: [-0.19, gapH + bodyH * 0.72, fz - 0.004], rot: [0, 0, 0.08] });
+    // The underside (P2-086: a uniform pure black band in the close shot): bounce light off the floor as an additive warm
+    // haze facing down, brightest at the open front and fading in blotches toward the back, a grime film and a label.
+    const under = new THREE.PlaneGeometry(0.58, 0.46, 8, 8);
+    under.rotateX(Math.PI / 2);
+    b.add('paper', 0xd8d0bc, new THREE.PlaneGeometry(0.06, 0.035).rotateX(Math.PI / 2), { at: [0.12, gapH - 0.0006, 0.12], rot: [0, 0.2, 0] });
+    b.add('dust', 0x2e2a24, new THREE.PlaneGeometry(0.4, 0.3).rotateX(Math.PI / 2), { at: [-0.05, gapH - 0.0009, 0.02] });
+    const uf = b.parts.length;
+    b.add('haze', 0x6e665a, under, { at: [0, gapH - 0.0014, 0.0] });
+    b.shade(uf, (x, _y, z) => (0.12 + 0.6 * Math.pow(Math.min(1, Math.max(0, (z + 0.23) / 0.46)), 1.6)) * (0.8 + 0.2 * Math.sin(x * 23 + z * 17)));
     underGap(b, { w: 0.58, back: -0.24, front: 0.24, h: gapH, coils: true, cable: true, coin: true, bunnies: 5, seed: 121 });
   },
   colliders: (): ColliderSpec[] => [{ shape: 'box', pos: [0, 0.09 + 0.205, 0], half: [0.3, 0.205, 0.25] }],
