@@ -375,3 +375,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 09:53 [P2-087] added: Rat pose glitch for about 1 s after a teleport into a low space
 - 2026-10-09 10:22 [P2-086] start (attempt 1): Openings follow-up: gnawed-hole glow plate, remaining black caps, chipped fallen bricks
 - 2026-10-09 10:41 [P2-054] done: Foot planner and leg IK: no sliding (0.0 to 0.4 mm), diagonal trot pair lag 0 on flat, ramp and steps, equal touchdowns, belly 9 to 12 mm walk and 5 to 6 sneak, limbs 0 mm into the torso, head lifts uphill, tail rides ramps and steps (tail clearance enforced at -1 mm), no hind heel cavity. Verifier attempt 3 on snapshot f268f72: every ramp, step and flat sequence Read from four views, M01 and M02 OK, P2-055 unchanged.
+- 2026-10-09 10:55 [P2-087] start (attempt 1): Rat pose glitch for about 1 s after a teleport into a low space
+- 2026-10-09 10:55 [P2-056] start (attempt 1): Verb poses on the new spine and the rear up stealth verb
+- 2026-10-09 11:13 [P2-086] done: Gnawed holes bend with wall haze (no glow plate), every tunnel ends in a ringCap or fade (no 0x000000 in the kit), vent elbow, chipped clay bricks, lit cabinet underside, woven door mat, openings shots wait 1.2 s. Verifier on snapshot 8f40f92: close, follow, night and own inside views Read, no plate, no black cap; gallery, region, travel, leak, perf, quick, M01, M02 OK.
+- 2026-10-09 11:13 [P7-010] added: Openings close-up polish: corner haze line, vent louvre undersides, brick cavity edge
