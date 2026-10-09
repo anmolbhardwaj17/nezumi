@@ -13,6 +13,33 @@ const pos = () => player().pos;
 const events = () => D.events();
 const fail = (reason) => ({ ok: false, reason, log });
 const modes = () => events().filter((e) => e.type === 'player:mode').map((e) => `${e.data.from}>${e.data.to}:${e.data.reason}`);
+// Sim exact holds (P2-057): the jump height depends on how long jump is held, so a wall clock press is a different jump
+// on a loaded page. `region('simHold')` pauses the loop on an exact step (a timing aid like move_feel's, not a move);
+// inputs set while paused are read by the next step.
+const simHold = () => D.region('simHold');
+const holdAt = async (t) => {
+  D.region('simHold', { at: t });
+  D.region('simHold', { release: true });
+  const t0 = performance.now();
+  while (performance.now() - t0 < 8000) {
+    const h = simHold();
+    if (h.paused && h.t >= t - 1e-6) return h.t;
+    await sleep(4);
+  }
+  throw new Error(`timeout waiting for sim ${t.toFixed(3)}`);
+};
+const simRelease = () => D.region('simHold', { cancel: true, release: true });
+/** Holds `action` for exactly `sec` of sim (from the next step), after `lead` s of sim with the current inputs. */
+const simPress = async (action, sec, lead = 0) => {
+  try {
+    const t = await holdAt(simHold().t + lead);
+    D.input(action, true);
+    await holdAt(t + sec);
+  } finally {
+    D.input(action, false);
+    simRelease();
+  }
+};
 
 // Move input is camera relative, so every move reads the camera yaw (it changes when the script turns the camera with `look`).
 const camYaw = () => D.region('cameraYaw');
@@ -145,8 +172,9 @@ try {
   await goto(bw[0], bw[2], { tol: 0.03 });
   D.input('sprint', true);
   move(1, 0);
-  await sleep(120);
-  await press('jump', 70);
+  // Run up and hop in sim time (P2-057: a wall clock hold is a bigger jump on a loaded page): 0.24 s, then 0.14 s held,
+  // what the old 120 ms and 70 ms gave at time scale 2.
+  await simPress('jump', 0.14, 0.24);
   let onPipe = false;
   let maxDrop = 0;
   const t0 = performance.now();

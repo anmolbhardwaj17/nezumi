@@ -35,6 +35,8 @@ export const CARRY_SPEED_MUL = MOVE.carryMul;
 const TURN_RATE = MOVE.turnRate; // rad/s the body turns toward its movement direction
 /** Seconds after leaving the ground in which a jump still works and the ground mode holds. */
 const COYOTE = MOVE.coyote;
+/** Steps of grounded history a fall height is measured from (the movement probe's `SUPPORT_LOOKBACK`). */
+const SUPPORT_STEPS = 6;
 const LAND_CLIPS = ['land_squash', 'land_roll', 'crouch_land', 'hard_land'] as const;
 const MANTLE_TIME = 0.34;
 /** Hang: forward held this long pulls up on its own. */
@@ -171,6 +173,9 @@ export class PlayerSystem {
   private jumpFresh = true;
   /** Highest feet height since the last support (fall height of the next landing). */
   private peakY = 0;
+  /** Grounded feet heights of the last few steps, as [step, y] (the support a fall is measured from). */
+  private readonly supportHist: Array<[number, number]> = [];
+  private stepN = 0;
   /** Landing aftermath (P2-058): roll (velocity carried), crouch (slowed), hard stun, knocked out. */
   private rollT = 0;
   private rollVel: V2 = [0, 0];
@@ -231,6 +236,7 @@ export class PlayerSystem {
     this.prev = this.cur.clone();
     this.model = new RatModel(variant);
     this.animator = new RatAnimator(this.model);
+    this.animator.clipClock = 'step';
     this.model.tailCollide = makeTailCollide(physics);
     // P2-054: feet plant on (and the tail lies on) the real colliders, found by short rays down.
     this.animator.setGround(makeRatGround(physics));
@@ -307,6 +313,8 @@ export class PlayerSystem {
 
   /** Fixed step, before `physics.step`: reads input, decides the verb mode and queues the controller move. */
   preStep(dt: number): void {
+    // Clip time runs on sim steps (P2-058): a clip started on step k is at (n - k) steps on step n whatever was rendered.
+    this.animator.stepClips(dt);
     this.rig.applyLook(this.input.axis('look'), settings.camera);
     this.sneakWanted = nextSneak(this.sneakWanted, this.input.down('sneak'), this.input.pressed('sneak'), settings.controls.toggleSneak);
     this.squeakCooldown = Math.max(0, this.squeakCooldown - dt);
@@ -973,13 +981,26 @@ export class PlayerSystem {
       const az = (this.cur.z - this.prev.z) / dt;
       const want = Math.hypot(this.vel[0], this.vel[1]);
       const kicked = Math.abs(this.kick[0]) + Math.abs(this.kick[1]) > 0.02;
-      if (this.mode === 'air' && !kicked && this.velocity < want - 1e-3) this.vel = [ax, az];
-      // Fall height: the highest point since the last support (the support itself while standing).
-      if (this.controller.grounded && this.mode === 'ground') this.peakY = f[1];
-      else if (!this.controller.grounded) this.peakY = Math.max(this.peakY, f[1]);
+      // Not on the touch down step: the floor contact can shave that step's horizontal move, which is no wall, and the
+      // landing (roll or crouch) reads this speed (P2-058: a loaded run once rolled at 0.56 m/s and was a crouch).
+      if (this.mode === 'air' && !this.controller.grounded && !kicked && this.velocity < want - 1e-3) this.vel = [ax, az];
+      // Fall height: the highest point since the last support (the support itself while standing). The round capsule
+      // tips over an edge for a few steps while still grounded (about 2 cm down, sometimes with a one step bump on the
+      // corner), so the support is the highest grounded feet height of the last `SUPPORT_STEPS` steps: the same height the
+      // movement probe measures a drop from.
+      this.stepN++;
+      if (this.controller.grounded && this.mode === 'ground') {
+        this.peakY = f[1];
+        this.supportHist.push([this.stepN, f[1]]);
+      } else if (!this.controller.grounded) {
+        for (const [n, y] of this.supportHist) if (n > this.stepN - SUPPORT_STEPS) this.peakY = Math.max(this.peakY, y);
+        this.peakY = Math.max(this.peakY, f[1]);
+      }
+      while (this.supportHist.length > 0 && (this.supportHist[0] as [number, number])[0] <= this.stepN - SUPPORT_STEPS) this.supportHist.shift();
     } else {
       this.vel = [0, 0];
       this.peakY = f[1];
+      this.supportHist.length = 0;
     }
     // Speed effect: 0 to 1 over 1.4 to 2.2 m/s on the ground, held in the air, eased.
     const fxWant = this.mode === 'ground' ? Math.min(1, Math.max(0, (this.velocity - MOVE.speedFx.from) / (MOVE.speedFx.full - MOVE.speedFx.from))) : this.mode === 'air' ? this.speedFx : 0;
@@ -1148,6 +1169,7 @@ export class PlayerSystem {
     this.airJumps = 1;
     this.bufferT = 0;
     this.peakY = feet[1];
+    this.supportHist.length = 0;
     this.rollT = this.crouchT = this.stunT = this.flipT = 0;
     this.knockedOut = false;
     this.speedFx = 0;

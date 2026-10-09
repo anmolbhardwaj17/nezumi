@@ -4,6 +4,33 @@ const D = window.__nezumi.debug;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = [];
 const player = () => D.state().player;
+// Sim exact holds (P2-057): the jump height depends on how long jump is held, so a wall clock press is a different jump
+// on a loaded page. `region('simHold')` pauses the loop on an exact step (a timing aid like move_feel's, not a move);
+// inputs set while paused are read by the next step.
+const simHold = () => D.region('simHold');
+const holdAt = async (t) => {
+  D.region('simHold', { at: t });
+  D.region('simHold', { release: true });
+  const t0 = performance.now();
+  while (performance.now() - t0 < 8000) {
+    const h = simHold();
+    if (h.paused && h.t >= t - 1e-6) return h.t;
+    await sleep(4);
+  }
+  throw new Error(`timeout waiting for sim ${t.toFixed(3)}`);
+};
+const simRelease = () => D.region('simHold', { cancel: true, release: true });
+/** Holds `action` for exactly `sec` of sim (from the next step), after `lead` s of sim with the current inputs. */
+const simPress = async (action, sec, lead = 0) => {
+  try {
+    const t = await holdAt(simHold().t + lead);
+    D.input(action, true);
+    await holdAt(t + sec);
+  } finally {
+    D.input(action, false);
+    simRelease();
+  }
+};
 const until = async (what, fn, ms = 6000) => {
   const t0 = performance.now();
   while (performance.now() - t0 < ms) { if (fn()) return; await sleep(25); }
@@ -28,7 +55,7 @@ try {
   D.respawn('a_ledge'); await sleep(300);
   aim(0, 0.12); await sleep(200);
   D.input('move', [0, 1]); await sleep(600);
-  D.input('jump', true); await sleep(60); D.input('jump', false);
+  await simPress('jump', 0.06);
   await until('hang', () => player().mode === 'hang', 2000);
   aim(Math.PI / 2, 0.1); await sleep(300);
   await shot('verb_hang_side');

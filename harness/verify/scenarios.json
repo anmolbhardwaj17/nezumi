@@ -4156,7 +4156,7 @@
      "station": "drop_300",
      "frames": 6,
      "every": 140,
-     "start": 600,
+     "start": 690,
      "poses": [
       "close_side",
       "close_three_quarter",
@@ -4174,7 +4174,7 @@
      ]
     }
    ],
-   "_note": "P2-058 walk off the 3.0 m drop: the hard landing splat and the 0.7 s stun in 6 frames every 140 ms from 600 ms (seq_hard_land_<pose>_<n>.png) (HUD hidden)."
+   "_note": "P2-058 walk off the 3.0 m drop: the hard landing splat and the 0.7 s stun in 6 frames every 140 ms from 690 ms, the touch down at about 0.7 s since the 40 m/s2 fall retune (seq_hard_land_<pose>_<n>.png) (HUD hidden)."
   },
   {
    "name": "move_course_views",

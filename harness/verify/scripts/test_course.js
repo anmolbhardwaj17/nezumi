@@ -33,6 +33,33 @@ const press = async (action, ms = 80) => {
   D.input(action, false);
   await sleep(40);
 };
+// Sim exact holds (P2-057): the jump height depends on how long jump is held, so a wall clock press is a different jump
+// on a loaded page. `region('simHold')` pauses the loop on an exact step (a timing aid like move_feel's, not a move);
+// inputs set while paused are read by the next step.
+const simHold = () => D.region('simHold');
+const holdAt = async (t) => {
+  D.region('simHold', { at: t });
+  D.region('simHold', { release: true });
+  const t0 = performance.now();
+  while (performance.now() - t0 < 8000) {
+    const h = simHold();
+    if (h.paused && h.t >= t - 1e-6) return h.t;
+    await sleep(4);
+  }
+  throw new Error(`timeout waiting for sim ${t.toFixed(3)}`);
+};
+const simRelease = () => D.region('simHold', { cancel: true, release: true });
+/** Holds `action` for exactly `sec` of sim (from the next step), after `lead` s of sim with the current inputs. */
+const simPress = async (action, sec, lead = 0) => {
+  try {
+    const t = await holdAt(simHold().t + lead);
+    D.input(action, true);
+    await holdAt(t + sec);
+  } finally {
+    D.input(action, false);
+    simRelease();
+  }
+};
 const until = async (what, fn, timeoutMs = 12000, every = 25) => {
   const t0 = performance.now();
   while (performance.now() - t0 < timeoutMs) {
@@ -106,8 +133,8 @@ try {
   D.input('sprint', true);
   move(0, 1);
   // P2-057: speed builds up now (no instant gallop), so a tap from a standstill lands short of the book; hold the jump
-  // (a full 0.5 m jump) and the air time carries the rat over it at any page speed.
-  await press('jump', 260);
+  // (a full 0.5 m jump: 0.3 s of sim is past the 0.25 s full hold) and the air time carries the rat over it.
+  await simPress('jump', 0.3);
   await until('landed past the book', () => player().mode === 'ground' && pos()[2] > 3.1, 3000);
   if (!modes().slice(hopStart).some((m) => m === 'ground>air:jump')) return fail('the hop did not go through the jump mode');
   D.input('sprint', false);
@@ -117,9 +144,10 @@ try {
 
   // ---- 3. Jump at the 22 cm crate, grab the ledge, mantle up.
   await goto(0, 3.42, { tol: 0.03 });
+  // A 0.3 s run up at the crate, then a 0.06 s tap (a 0.2 m hop): both in sim time, so the hop is the same at any load
+  // (a wall clock 60 ms press at time scale 2 became a bigger jump under load and cleared the ledge without a grab).
   move(0, 1);
-  await sleep(150);
-  await press('jump', 60);
+  await simPress('jump', 0.06, 0.3);
   // The grab from the mode events, not the polled mode: with forward held the hang pulls up after 0.18 s of sim, which a
   // poll on a loaded page (long frames at time scale 2) can miss entirely.
   const grabFrom = modes().length;
@@ -265,6 +293,7 @@ try {
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
 } finally {
+  simRelease();
   for (const a of ['sprint', 'sneak', 'gnaw', 'jump', 'interact', 'squeak']) D.input(a, false);
   D.input('move', [0, 0]);
   D.timeScale(1);

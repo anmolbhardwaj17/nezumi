@@ -108,3 +108,5 @@
 {"id":"mmv0ugiqx","ts":"2026-10-09T10:50:21.944Z","reply":"Explained what is running now and why the last few tasks took long.","tasks":[]}
 {"id":"mmv0ulxkn","ts":"2026-10-09T10:54:34.473Z","reply":"Done: verifiers now fail only what a player would notice at play distance, unmet criteria or flaky checks; close-up-only cosmetics are logged into P7 polish tasks.","tasks":[]}
 {"id":"mmv0va90v","ts":"2026-10-09T11:14:25.093Z","reply":"Added: the sidebar now shows a whole-game estimate (about 193 tasks left, 7 to 11 days of nonstop running at the recent pace), updated live.","tasks":[]}
+{"id":"mmv0x0h52","ts":"2026-10-09T12:02:43.732Z","reply":"Added Live now strips on the Overview: the builder's and the verifier's most recently written shots, refreshing on their own. It only reads files, so no extra time for the builders.","tasks":[]}
+{"id":"mmv0x32sv","ts":"2026-10-09T12:03:53.662Z","reply":"Removed the Newest screenshots strip from the Overview; only the two live strips stay.","tasks":[]}

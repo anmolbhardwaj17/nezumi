@@ -42,8 +42,11 @@ export const MOVE = {
     tapApex: 0.215,
     /** Held this long (s) or more is a full jump: letting go later changes nothing. */
     holdFull: 0.25,
-    /** Falling gravity (m/s2) and terminal fall speed (m/s). */
-    fall: 32,
+    /**
+     * Falling gravity (m/s2) and terminal fall speed (m/s). 40 (P2-057 attempt 2, was 32): a sprint jump flies 1.26 m,
+     * one 60 Hz step of margin under the 1.3 m long jump cap (32 flew 1.2999 m).
+     */
+    fall: 40,
     terminal: 9,
   },
   /** Double jump: once per air time, after `minAir` s of air, a forward flip that adds about 0.25 m above where it was pressed. */

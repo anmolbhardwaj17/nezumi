@@ -107,6 +107,10 @@ export class RatController {
   /** Teleport (spawn, checkpoint respawn). */
   setFeet(x: number, y: number, z: number): void {
     this.body.setTranslation({ x, y: y + RAT_BODY.halfHeight + RAT_BODY.skin, z }, true);
+    // The collider follows the body only in the next world step, so the first step after a teleport would compute its
+    // move from where the rat was before (a few 1e-5 m of ground snap that then depend on how long it stood there):
+    // move the collider now, so every respawn starts from the same physics state.
+    this.world.propagateModifiedBodyPositionsToColliders();
     this.vy = 0;
   }
 

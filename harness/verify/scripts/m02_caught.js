@@ -84,9 +84,13 @@ try {
       await window.__shot('m02_caught_eye');
       D.timeScale(1);
     }
-    // Toward the cook (he searches near the range and the drain), in the open.
-    D.input('sprint', sprint);
-    move(g.pos[0] - pos()[0], g.pos[2] - pos()[2]);
+    // Toward the cook (he searches near the range and the drain), in the open. Stop 0.9 m short of him: since P2-057 a
+    // gallop skids about 0.13 m, and a poll late under load let the rat slide into his 0.35 m grab range (a grab catch,
+    // not the stomp this step checks). From there he runs up and stomps.
+    const gap = Math.hypot(g.pos[0] - pos()[0], g.pos[2] - pos()[2]);
+    D.input('sprint', sprint && gap > 0.9);
+    if (gap > 0.9) move(g.pos[0] - pos()[0], g.pos[2] - pos()[2]);
+    else move(0, 0);
     await sleep(25);
   }
   D.input('move', [0, 0]);

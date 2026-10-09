@@ -66,7 +66,7 @@ function makeRig(o: { statics?: ColliderDesc[]; start?: [number, number, number]
   return rig;
 }
 
-/** Walks off a 0.5 m pillar: the step count at which the rat last had support, and at which it landed. */
+/** Walks off a pillar of height h: the step count at which the rat last had support, and at which it landed. */
 function calibrateWalkOff(h: number): { leave: number; land: number } {
   const r = makeRig({ statics: [floor(), pillar(h)], start: [0, h, 0] });
   r.input.inject('move', [0, 1]);
@@ -87,13 +87,14 @@ const doubleJumps = (r: Rig): number => r.modes().filter((m) => m.reason === 'do
 
 describe('coyote time and jump buffer (P2-057, real physics)', () => {
   it('a jump 100 ms after walking off an edge is a ground jump; at 160 ms it is only a double jump', () => {
-    const cal = calibrateWalkOff(0.5);
+    // Off the 1.0 m pillar (P2-057 retune: at 40 m/s2 fall gravity a walk off 0.5 m is down in about 0.16 s).
+    const cal = calibrateWalkOff(1.0);
     expect(cal.leave).toBeGreaterThan(0);
     for (const [ms, ground] of [
       [100, true],
       [160, false],
     ] as const) {
-      const r = makeRig({ statics: [floor(), pillar(0.5)], start: [0, 0.5, 0] });
+      const r = makeRig({ statics: [floor(), pillar(1.0)], start: [0, 1.0, 0] });
       r.input.inject('move', [0, 1]);
       r.tick(cal.leave + Math.round(ms / 1000 / DT));
       r.input.inject('jump', true);
@@ -202,6 +203,59 @@ describe('landings and falls (P2-058, real physics)', () => {
     }
     expect(sum / n / (L?.speed ?? 1)).toBeGreaterThanOrEqual(0.8);
     expect(drop(1.0, 0.4).player.snapshot().lastLanding?.kind).toBe('crouch');
+  });
+
+  it('the fall height is the real drop (feet on the support to feet on the floor), so the band edges hold for real drops', () => {
+    const edges: Array<[number, string]> = [
+      [0.59, 'normal'],
+      [0.61, 'roll'],
+      [2.49, 'roll'],
+      [2.51, 'hard'],
+      [5.99, 'hard'],
+      [6.01, 'knockout'],
+    ];
+    for (const [h, kind] of edges) {
+      const L = drop(h).player.snapshot().lastLanding;
+      expect(Math.abs((L?.height ?? 0) - h), `${h} m drop measured ${L?.height}`).toBeLessThan(0.004);
+      expect(L?.kind, `${h} m drop`).toBe(kind);
+    }
+    // Slow (a crouch from 0.61 m, never a roll).
+    expect(drop(0.61, 0.4).player.snapshot().lastLanding?.kind).toBe('crouch');
+  });
+
+  it('clip time runs on sim steps: the roll is at the same time after the same steps whatever frames were rendered', () => {
+    const rollT = (frames: number[]): number => {
+      const r = drop(1.0);
+      // Rendered frames between the steps (any count, any dt) do not move the clip; each step moves it one step.
+      for (let k = 0; k < 9; k++) {
+        for (let f = 0; f < (frames[k % frames.length] ?? 0); f++) r.player.sync(0.5, 0.04);
+        r.tick();
+      }
+      return r.player.animator.clips.info().find((l) => l.name === 'land_roll')?.t ?? -1;
+    };
+    const a = rollT([0]);
+    expect(a).toBeGreaterThan(0.1);
+    expect(rollT([1])).toBeCloseTo(a, 6);
+    expect(rollT([3, 0, 2])).toBeCloseTo(a, 6);
+  });
+
+  it('a respawn starts from the same physics state whatever the rat did before (the drop is bit for bit the same)', () => {
+    const after = (steps: number): string => {
+      const r = makeRig({ statics: [floor(), pillar(1.0)], start: [0, 0, 1.5] });
+      r.input.inject('move', [0, 1]);
+      r.tick(steps); // walk on the floor first, for a different time
+      r.input.inject('move', [0, 0]);
+      r.tick(steps % 7);
+      r.player.place([0, 1.0, 0], 0);
+      r.tick(30);
+      r.input.inject('move', [0, 1]);
+      r.tick(40);
+      const s = r.player.snapshot();
+      return JSON.stringify([s.pos, s.lastLanding]);
+    };
+    const a = after(5);
+    expect(after(17)).toBe(a);
+    expect(after(42)).toBe(a);
   });
 
   it('a 0.9 m counter and a 1.6 m shelf are safe drops (never hard, never a stun)', () => {

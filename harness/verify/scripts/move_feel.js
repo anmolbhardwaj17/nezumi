@@ -279,18 +279,19 @@ await measure('reach 0.90', async () => {
   detail.box090 = tries;
 });
 
-// ---- Drop tower 0.5 m: coyote time and jump buffer (calibrated on a plain walk off, the physics is deterministic).
+// ---- Drop tower 1.0 m: coyote time (P2-057 retune: at 40 m/s2 fall gravity a walk off the 0.5 m pillar lands in about
+// 0.16 s, so the 160 ms press would be a jump off the floor) (calibrated on a plain walk off, the physics is deterministic).
 await measure('coyote and buffer', async () => {
-  const cal = await run('s_drop_050', [ev(0, fwd())], 1.4);
+  const cal = await run('s_drop_100', [ev(0, fwd())], 1.4);
   const ia = firstAir(cal);
-  if (ia < 1) throw new Error('the rat never left the 0.5 m pillar');
+  if (ia < 1) throw new Error('the rat never left the 1.0 m pillar');
   const tLeave = cal.samples[ia - 1].t - cal.t0;
   const il = firstLandAfter(cal, ia);
   const tLand = cal.samples[il].t - cal.t0;
   detail.coyoteCalibration = { leave: r4(tLeave), land: r4(tLand) };
   detail.coyote = {};
   for (const [key, dtj] of [['coyote_100ms_jumps', 0.1], ['coyote_160ms_ground_jump', 0.16]]) {
-    const r = await run('s_drop_050', [ev(0, fwd()), ev(tLeave + dtj, jump(true)), ev(tLeave + dtj + 0.05, jump(false))], tLeave + dtj + 0.6);
+    const r = await run('s_drop_100', [ev(0, fwd()), ev(tLeave + dtj, jump(true)), ev(tLeave + dtj + 0.05, jump(false))], tLeave + dtj + 0.6);
     V[key] = groundJumpAfter(r, r.t0 + tLeave + dtj);
     detail.coyote[key] = { groundJump: V[key], doubleJump: r.modes.some((m) => m.reason === 'double_jump') };
   }
@@ -376,7 +377,7 @@ await measure('gap 2.2', async () => {
 const dropRun = async (anchor, k = 1, extra = [], o = {}) => run(anchor, [ev(0, fwd(k)), ...extra], 2.4, o);
 await measure('drops', async () => {
   for (const [anchor, key] of [['s_drop_020', '020'], ['s_drop_050', '050'], ['s_drop_100', '100'], ['s_drop_250', '250'], ['s_drop_300', '300']]) {
-    // The 0.5 m drop runs at time scale 1: the squash clip runs on rendered frames.
+    // The 0.5 m drop runs at time scale 1 (it did when the squash clip ran on rendered frames; clips run on sim steps now).
     const r = await dropRun(anchor, 1, [], key === '050' ? { scale: 1 } : {});
     const L = mainLanding(r);
     if (!L) throw new Error(`${anchor}: no landing`);
@@ -414,7 +415,9 @@ await measure('soft landing', async () => {
   detail.softLanding = L ? { noise: L.noise, fall: L.fall } : null;
 });
 await measure('terminal', async () => {
-  const r = await run('s_drop_650', [ev(0, fwd())], 2.4);
+  // Let go of the stick 1.5 s in (after the touch down at about 1.1 s, before the restart 1.2 s later), so the restarted
+  // rat stands on its spawn instead of walking on from it.
+  const r = await run('s_drop_650', [ev(0, fwd()), ev(1.5, stop())], 2.4);
   V.terminal_fall_speed = r.summary.maxFallSpeed;
   V.land_650_kind = r.summary.landingKind;
   detail.drop_650 = mainLanding(r);

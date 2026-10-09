@@ -22,6 +22,33 @@ const guard = () => {
 const mark = () => D.events().at(-1)?.t ?? 0;
 const since = (t) => D.events().filter((e) => e.t > t);
 const aiEvents = (t = 0) => since(t).filter((e) => e.type === 'ai:state').map((e) => `${e.data.from}>${e.data.to}:${e.data.reason}`);
+// Sim exact holds (P2-057): the jump height depends on how long jump is held, so a wall clock press is a different jump
+// on a loaded page. `region('simHold')` pauses the loop on an exact step (a timing aid like move_feel's, not a move);
+// inputs set while paused are read by the next step.
+const simHold = () => D.region('simHold');
+const holdAt = async (t) => {
+  D.region('simHold', { at: t });
+  D.region('simHold', { release: true });
+  const t0 = performance.now();
+  while (performance.now() - t0 < 8000) {
+    const h = simHold();
+    if (h.paused && h.t >= t - 1e-6) return h.t;
+    await sleep(4);
+  }
+  throw new Error(`timeout waiting for sim ${t.toFixed(3)}`);
+};
+const simRelease = () => D.region('simHold', { cancel: true, release: true });
+/** Holds `action` for exactly `sec` of sim (from the next step), after `lead` s of sim with the current inputs. */
+const simPress = async (action, sec, lead = 0) => {
+  try {
+    const t = await holdAt(simHold().t + lead);
+    D.input(action, true);
+    await holdAt(t + sec);
+  } finally {
+    D.input(action, false);
+    simRelease();
+  }
+};
 
 const camYaw = () => D.region('cameraYaw');
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -163,9 +190,8 @@ try {
   // P2-057: the tap hop is 0.2 m at 1.1 m/s now (it flies about 0.36 m), so take off 0.6 m short of the can to land on
   // the book behind it (the old 0.17 m hop at 0.9 m/s took off at -2.46 and now overshoots past the can).
   await until('the rat at the book', () => pos()[2] > -2.62, 3000);
-  D.input('jump', true);
-  await sleep(80);
-  D.input('jump', false);
+  // Held 0.16 s of sim (what the old 80 ms gave at time scale 2), exact at any page load (P2-057: the hold sets the height).
+  await simPress('jump', 0.16);
   const pt0 = performance.now();
   const trace = [];
   const knocked = () => since(eB).find((e) => e.type === 'noise:emit' && e.data.kind === 'knock' && e.data.source === 'can') ?? null;

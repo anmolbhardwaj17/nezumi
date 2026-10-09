@@ -115,6 +115,12 @@ export class RatAnimator {
   /** The rear up weight this frame (0 to 1) and the twitch angle written on the skull (rad, + nose down). */
   rearWeight = 0;
   twitch = 0;
+  /**
+   * Who advances the clip times: `frame` (default) each `update` with the frame's dt; `step` only `stepClips`, called
+   * from the owner's fixed sim step (the player, P2-058), so a clip started on a sim step is at the same time on every
+   * run whatever the render frames were (frame sequences shoot the same pose from every camera).
+   */
+  clipClock: 'frame' | 'step' = 'frame';
 
   constructor(readonly model: RatModel, timeOffset = 0) {
     this.time = timeOffset;
@@ -123,6 +129,11 @@ export class RatAnimator {
     this.base = new BonePose(model.rigInfo);
     this.out = new BonePose(model.rigInfo);
     this.loco = new RatLocomotion(model);
+  }
+
+  /** One fixed sim step of clip time (only with `clipClock` 'step'). */
+  stepClips(dt: number): void {
+    if (this.clipClock === 'step') this.clips.update(dt);
   }
 
   /** The ground the feet stand on (a short ray down, world); null is flat ground at the rat's own height. */
@@ -260,7 +271,7 @@ export class RatAnimator {
       this.idleT = 0;
       this.nextSniff = SNIFF.first;
     }
-    this.clips.update(h);
+    if (this.clipClock === 'frame') this.clips.update(h);
     this.clips.apply(this.base, this.out);
     this.climbWeight = this.climbClip ? this.clips.weightOf(this.climbClip) : 0;
     if (this.climbWeight > 1e-4) this.onSurface(this.out, this.climbWeight, cl);
