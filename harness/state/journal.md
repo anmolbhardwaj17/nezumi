@@ -428,3 +428,8 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 23:09 [P2-091] done: Squeeze blockers in a bulkyBlock group that only a bulky carry's move query sees: the matchbox stops at the gap face at walk and sprint (feet z 6.968, face 7.0), normal squeezes, hides, camera and AI unaffected. Verifier on snapshot 1f81ae5: Rapier tests, bulky_squeeze, test_course_run, tight_spaces, M01, M02 OK.
 - 2026-10-09 23:09 phase added: P2B Look and life
 - 2026-10-09 23:09 mentor message mmv192tc7 handled: Added phase P2B Look and life right after P2, with the full scope saved for the planner and a decisions entry. It is planned when P2 closes; its results become the standard for later regions.
+- 2026-10-09 23:11 [P2-074] moved P2 -> P7, priority 4
+- 2026-10-09 23:11 [P2-077] moved P2 -> P7, priority 4
+- 2026-10-09 23:11 [P2-083] moved P2 -> P7, priority 4
+- 2026-10-09 23:11 [P7-084] added: Cinematic presentation and living world (moved from P2B by scope control)
+- 2026-10-09 23:11 mentor message mmv194w1i handled: Done: idles, expression driving and atmosphere effects moved to P7 at low priority, plus a P7 task for cinematic and living world; P2B now plans only lighting and sound. The face rig and controller prompts were already finished. No new features until the Chapter 1 gate.

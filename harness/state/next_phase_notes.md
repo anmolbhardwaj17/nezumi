@@ -26,14 +26,11 @@ Applies to P3, P4, P5, P6 and any later phase. Read GAME.md "Movement feel", "Ra
 - Chapter 3 dialogue drafted (M21 to M30, CH3, 2026-10-09): event triggers are invented names, rename to real events when building each mission; CH3 archetype barks need barkId to try CH3_; native check wanted for "Denki ga kieta?" (M29) and "Isoge, isoge!" (M25); the kitten mews are voice requests in SFX style.
 - Chapter 4 dialogue drafted (M31 to M40, CH4, 2026-10-09): many invented event triggers to wire (current_first, third_rail, timer_60, keypad_wrong, flood_memory, cutscene_gonzo_reveal and others); CH4 archetype barks need barkId to try CH4_; M35 keypad digits come from Mori page in M26 (builder owns the code).
 
-## P2B Look and life (Anmol, 2026-10-09): scope for PLAN_PHASE P2B
-Plan it when it becomes active, from Anmol's message in the inbox (id in decisions.md "2026-10-09 Look and life phase"). Scope:
+## P2B Look and life (Anmol, 2026-10-09; trimmed the same day by his scope control message): plan ONLY lighting and sound
+Plan it when it becomes active. Scope after the trim:
 1. Lighting: precomputed global illumination for static region geometry (lightmaps or irradiance probes generated at build time; pick the approach that fits Three.js and record why), ambient occlusion, reflections on wet surfaces (screen-space, plus planar for hero puddles), light probes for moving characters, PBR materials with roughness variation (generate roughness maps in ingest.mjs), filmic tone mapping and a colour grade per region.
-2. Atmosphere: volumetric light shafts through grates, windows and fog, height fog, dust motes, steam, drips, sun glare and lens flare on day missions, optional raindrops on the camera, weather that can change mid-mission. P2-083 (atmosphere polish, P2) covers part of this; fold it in or reuse it.
-3. Cinematic presentation: depth of field in dialogue and cutscenes, subtle motion blur with a settings toggle, letterbox in cutscenes, composed cutscene shots (P2-032 cutscene sequencer is the base).
-4. Living world: humans with idle routines (cook wiping counters, washing pots, smoking at the back door), small creatures (moths at lamps, cockroaches that scatter, pigeons on rooftops), physics-reactive small props (cans, bottle caps, paper) knocked by the rat and others, wind moving cloth and paper, flickering neon, TV glow, distant train and traffic light sweeps.
-5. Sound: layered 3D ambience per region, reverb per space, occlusion behind walls, music layers that react to stealth state, rat claw foley per surface (placeholders until Anmol's audio arrives).
-6. Performance: keep the TECH.md budgets on Medium, add an Ultra preset that may exceed them, scale everything down on Low, measure fps per preset on the real GPU.
-7. Proof: before and after screenshots from the same camera poses in den, ramen_kitchen, shotengai and back_alley, plus fps per preset.
-Write the results into STYLE_BIBLE and TECH as the standard for every later region (P3 onward plan their regions to it).
-Keep the existing rules: VERIFY.md rubric 11 (night bloom only on small emissives), the light check, the light gem fairness, the follow lights without specular (P2-047).
+2. Sound: layered 3D ambience per region, reverb per space, occlusion behind walls, music layers that react to stealth state, rat claw foley per surface (placeholders until Anmol's audio arrives).
+3. Performance for the lighting: keep the TECH.md budgets on Medium, an Ultra preset may exceed them, Low scales down; fps per preset on the real GPU.
+4. Proof: before and after screenshots from the same camera poses in den, ramen_kitchen, shotengai and back_alley, plus fps per preset.
+NOT in P2B (moved to P7 as low priority): atmosphere effects (glare, flare, dust, drips, camera raindrops, mid-mission weather: P2-083), cinematic presentation (DOF, motion blur, letterbox, composed shots), living world creatures, human idle routines and physics-reactive props, wind on cloth and paper, flicker, distant trains and traffic sweeps.
+Write the lighting and sound results into STYLE_BIBLE and TECH as the standard for later regions. Keep VERIFY.md rubric 11, the light check, light gem fairness and the P2-047 follow-light rules.

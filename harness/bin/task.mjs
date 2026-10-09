@@ -23,6 +23,7 @@ const HELP = `NEZUMI task CLI
   skip <id> --reason "..."        Mark skipped (counts as done for deps and gates)
   note <id> "text"                Append a note to a task
   deps <id> [--add a,b] [--remove c]  Add or remove dependencies of an existing task
+  move <id> --phase P7 [--priority 4]  Move an open task to another phase (id kept)
   add --phase P2 --title "..." --desc "..." [--accept "a|b|c"] [--deps P2-001,P2-002]
       [--agent builder|planner|content-writer|art-director] [--priority 1-5] [--kind feature|bug|polish|mentor|art|content]
   add-json <file>                 Add many tasks: [{phase,title,desc,accept[],deps[],agent,priority,kind}]
@@ -247,6 +248,18 @@ switch (cmd) {
     for (const d of add) { if (d === t.id) { console.error('a task cannot depend on itself'); process.exit(2); } taskById(b, d); }
     t.deps = [...new Set([...(t.deps || []), ...add])].filter((d) => !rem.has(d));
     saveBacklog(b); appendJournal(`[${t.id}] deps now: ${t.deps.join(', ') || '-'}`); print(`${t.id} deps: ${t.deps.join(', ') || '-'}`); break;
+  }
+
+  case 'move': {
+    // Move an open task to another phase and/or change its priority; the id stays so deps and notes keep pointing at it.
+    const b = loadBacklog(); const t = taskById(b, args._[1]);
+    if (t.status === 'done' || t.status === 'skipped') { console.error(`${t.id} is ${t.status}; only open tasks move`); process.exit(2); }
+    const ph = args.phase && args.phase !== true ? String(args.phase) : t.phase;
+    if (phaseIndex(b, ph) < 0) { console.error(`Unknown phase ${ph}`); process.exit(2); }
+    const from = t.phase; t.phase = ph;
+    if (args.priority) t.priority = parseInt(args.priority, 10);
+    if (t.status === 'doing') t.status = 'todo';
+    saveBacklog(b); appendJournal(`[${t.id}] moved ${from} -> ${ph}, priority ${t.priority}`); print(`${t.id} moved ${from} -> ${ph}, priority ${t.priority}`); break;
   }
 
   case 'add': {
