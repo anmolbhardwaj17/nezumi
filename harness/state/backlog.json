@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T19:42:37.091Z",
+  "updated": "2026-10-09T20:46:19.739Z",
   "phases": [
     {
       "id": "P0",
@@ -4134,13 +4134,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
       "created": "2026-10-09T17:52:13.640Z",
-      "started": "2026-10-09T19:36:54.571Z"
+      "started": "2026-10-09T19:36:54.571Z",
+      "done": "2026-10-09T20:46:19.548Z",
+      "summary": "Presets as data (movePresets.ts, Snappy frozen bit for bit), Movement feel row on Controls, F8 tuning panel with ?debug=1, region('movePreset') and move= URL, 252 move_feel rows with presets. Verifier on snapshot 28c1e72: FRESH quick reused by tree hash, 70 enforced rows unchanged, ui_menus, ui_gamepad, persist across reload, panel edits live.",
+      "commit": "28c1e72"
     },
     {
       "id": "P2-102",
@@ -4162,13 +4165,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
       "created": "2026-10-09T17:52:13.640Z",
-      "started": "2026-10-09T19:36:54.610Z"
+      "started": "2026-10-09T19:36:54.610Z",
+      "done": "2026-10-09T20:46:19.621Z",
+      "summary": "Weighty ground: walk 0.367 s and sprint 0.60 s to 90%, walk stop 0.094 m, sprint skid 0.353 m, turn 329/300/180 deg/s, sprint radius 0.82 m, skid-turn faces at 0.35 s, max yaw step 10 deg, in-place 180 in 6 steps. Verifier on snapshot 28c1e72: every Weighty and Balanced row in range, sequences and own play-camera reversal and stop Read, M01 and M02 OK.",
+      "commit": "28c1e72"
     },
     {
       "id": "P2-103",
@@ -4193,7 +4199,9 @@
       "attempts": 0,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
-        "Anmol 2026-10-10: the rat's movement 'feels too flat'. Besides lean, bank, gather and landing recovery, give the gait visible life on the spine chain: a body rise and fall with each stride (bigger at gallop, small at walk), the spine flexing and extending in the gallop, the head steadied against the bob, and shoulders and hips rolling a little with each step. Show it in side and play-camera sequences at walk, run and sprint, before and after."
+        "Anmol 2026-10-10: the rat's movement 'feels too flat'. Besides lean, bank, gather and landing recovery, give the gait visible life on the spine chain: a body rise and fall with each stride (bigger at gallop, small at walk), the spine flexing and extending in the gallop, the head steadied against the bob, and shoulders and hips rolling a little with each step. Show it in side and play-camera sequences at walk, run and sprint, before and after.",
+        "From the P2-102 builder: during the Weighty sprint skid-turn the body plays gallop frames while sliding sideways (seq_w_reverse_follow_2); give it a skid or lean pose here.",
+        "From the P2-101/102 verifier: (1) the first step after a start or stop shows no visible change (first walk step moves 1 mm); w_next_step_response must pass here with a lean or weight shift on step 1. (2) Mid skid-turn ratState is idle for about 0.1 s with a low tilted stretch pose (vrf_w_rev_4). (3) Push-off after a pivot or reversal sits very flat to the floor (seq_w_pivot_close_side_5-6). (4) Gallop frames while sliding in the skid."
       ],
       "created": "2026-10-09T17:52:13.640Z"
     },
@@ -4273,7 +4281,8 @@
       "attempts": 0,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
-        "Run the named scenarios explicitly (--only test_course_run,test_course_verbs,bulky_squeeze,den_verbs,stealth_lab_*,ramen_kitchen_route,camera_walkoff,tight_spaces,move_feel) twice, since the quick core set may not include them all. P2-093 (flake root fixes) may land first; build on its condition waits."
+        "Run the named scenarios explicitly (--only test_course_run,test_course_verbs,bulky_squeeze,den_verbs,stealth_lab_*,ramen_kitchen_route,camera_walkoff,tight_spaces,move_feel) twice, since the quick core set may not include them all. P2-093 (flake root fixes) may land first; build on its condition waits.",
+        "From the P2-101/102 verifier: (1) saving any setting writes movementFeel 'snappy' even if the player never touched it, so mark it as never chosen or migrate when the default flips to Weighty. (2) Controls page at 1280x720: the new row plus two help lines push BACK below the visible list with no scroll cue; make BACK visible on open (one-line help, or show help only for the focused row)."
       ],
       "created": "2026-10-09T17:52:13.640Z"
     },
@@ -4760,10 +4769,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-09T19:36:49.010Z"
+      "created": "2026-10-09T19:36:49.010Z",
+      "started": "2026-10-09T20:34:44.426Z"
     }
   ]
 }
