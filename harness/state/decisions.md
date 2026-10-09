@@ -590,3 +590,8 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Verifier severity rule: close-up cosmetics go to polish (Anmol)
 - Decision: a task fails only for unmet criteria or enforced numbers, flaws a player notices at normal play distance (1x, play or follow camera), or flaky checks. Cosmetic flaws seen only at 2x zoom or more, in lab or gallery close-ups, or from debug angles are listed as POLISH and filed into P7 polish tasks instead. Written into VERIFY.md, the verifier instructions and CLAUDE.md step 5.
 - Why: Anmol chose speed over a perfect first pass; many recent second and third tries were for close-up-only cosmetics.
+
+## 2026-10-09 P2-088: ramen kitchen night mood
+
+- Decision: the kitchen at night is darkened by three render side changes and one light change: `exposureBoost` 0.8 to 0.7, greyer night tile tints, and the two tubes 7.5 to 5.5 cd at night (day and the past keep 7.5). The fridge slot glow is additive haze and a tucked glow strip inside the pocket and behind the louvres, not a light; the fridge floor spot is a small 0.3 cd cone 30 cm in front of the slot. The hood lamps get a warm haze pool on the range top. The calm vision cone is a paler steel blue at a little less alpha. The alley light's reach is 1.35 m.
+- Why: P2-047's verifier measured the night kitchen at the top of the STYLE_BIBLE range (0.24 to 0.38) with the slot almost dark. Exposure and tint are render only, so stealth is unchanged by them; the tube cut lowers open floor light levels by about 0.02 to 0.04 (still Dim, under counters still darker). Point lights near the slot clamp or light the tile under a hiding rat's camera, haze cannot.

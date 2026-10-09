@@ -344,19 +344,61 @@ function fridge(b: PartBuilder, tint: number): void {
   compressor(b, 0, -d / 2 + 0.15);
   // The warm light in the pocket (P2-048 attempt 3: the old glowing bars read as solid orange planks): soft additive pools
   // on the floor, one along the foot of the back wall and one just inside the slot, spilling a little out under the lintel.
-  floorHaze(b, 0x9a5a20, 0, -d / 2 + 0.06, 0.5, 0.1, 0.4);
-  floorHaze(b, 0x8a4a18, 0, fz - plate - 0.02, FRIDGE.slotW + 0.08, 0.12, 0.35);
+  // P2-088: the source is a thin amber line at the foot of the back wall (behind the compressor, a tucked corner strip,
+  // under the bloom threshold); the pools are brighter so the slot reads as glowing from the room, and a short spill runs
+  // out onto the tile under the lintel. Additive haze, not a light: it never burns a disc or lights the tile under the
+  // camera of a rat in the slot (the old 0.4 cd floor spot did that).
+  b.box('glow', 0x9a5a28, [0.46, 0.004, 0.003], { at: [0, 0.0035, -d / 2 + 0.008] });
+  floorHaze(b, 0xb0682a, 0, -d / 2 + 0.07, 0.6, 0.16, 1.6);
+  floorHaze(b, 0xa86026, 0, -0.02, w - 0.1, d - 0.16, 1.7);
+  // Just inside the slot (seen from the room) but behind the lintel line, so the camera of a rat in the slot does not sit on it.
+  floorHaze(b, 0xa86026, 0, fz - plate - 0.06, FRIDGE.slotW + 0.14, 0.16, 1.0);
+  floorHaze(b, 0x8a4a18, 0, fz + 0.03, FRIDGE.slotW + 0.04, 0.06, 0.4);
+  // The same glow seen through the louvre gaps: a soft warm film just behind the slats, brightest low (P2-088).
+  for (const s of [-1, 1]) {
+    const pw = w / 2 - sl - 0.03;
+    ventHaze(b, 0xc08040, s * (sl + 0.015 + pw / 2), fz + 0.001, pw, 0.004, ph - 0.012, 1.5);
+  }
+  ventHaze(b, 0xc08040, 0, fz + 0.001, FRIDGE.slotW - 0.01, sh + 0.004, ph - sh - 0.008, 1.1);
+  // The back wall over the strip: the glow washes up it (seen past the compressor from the slot).
+  ventHaze(b, 0xa86026, 0, -d / 2 + 0.012, w - 0.12, 0.006, bb - 0.012, 1.4);
+  // And the fridge's belly over the pocket catches the warm floor: a faint film on the pocket ceiling, facing down.
+  const ceil = new THREE.PlaneGeometry(w - 0.08, d - 0.12, 8, 6);
+  ceil.rotateX(HALF_PI);
+  const cf = b.parts.length;
+  b.add('haze', 0x8a4a18, ceil, { at: [0, bb - 0.002, -0.01] });
+  b.shade(cf, (px, _y, pz) => {
+    const u = Math.min(1, Math.abs(px) / ((w - 0.08) / 2));
+    // Zero at the slot end (the lintel cuts it there, a bright edge read as a slab), strongest toward the back strip.
+    const v = Math.min(1, Math.max(0, (fz - 0.07 - pz) / (d - 0.14)));
+    return 0.55 * (1 - u * u) * (1 - u * u) * v * v * (1 - v * v * v * v);
+  });
   // A magnet and a paper tag on the door at human height; a dent low on the door where a trolley hits it.
   b.box('paint', 0xe8e0d0, [0.07, 0.09, 0.003], { at: [-0.12, 1.38, fz + 0.012], rot: [0, 0, 0.05] });
   b.sphere('paint', 0xc23a2c, 0.012, { at: [-0.12, 1.42, fz + 0.015] }, 8);
 }
 
+/** Warm light seen through a vent grille: an upright additive film facing +z (w by h from y0), brightest low (or at the top), gone at the sides. */
+function ventHaze(b: PartBuilder, color: number, x: number, z: number, w: number, y0: number, h: number, peak: number, fromTop = false): void {
+  const g = new THREE.PlaneGeometry(w, h, 8, 4);
+  const f = b.parts.length;
+  b.add('haze', color, g, { at: [x, y0 + h / 2, z] });
+  b.shade(f, (px, py) => {
+    const u = Math.min(1, Math.abs(px - x) / (w / 2));
+    const t = Math.min(1, Math.max(0, (py - y0) / h));
+    const v = fromTop ? 1 - t : t;
+    // A wash lit from above fades out at the bottom edge too, so no line where it meets the range.
+    const edge = fromTop ? Math.min(1, t * 4) : 1;
+    return peak * (1 - u * u * u * u) * (1 - 0.7 * v) * (1 - 0.7 * v) * edge;
+  });
+}
+
 /** A soft additive pool of light on the floor (w by d, centred), brightest in the middle and gone at every edge. */
-function floorHaze(b: PartBuilder, color: number, x: number, z: number, w: number, d: number, peak: number): void {
+function floorHaze(b: PartBuilder, color: number, x: number, z: number, w: number, d: number, peak: number, y = 0.0016): void {
   const g = new THREE.PlaneGeometry(w, d, 8, 4);
   g.rotateX(-HALF_PI);
   const f = b.parts.length;
-  b.add('haze', color, g, { at: [x, 0.0016, z] });
+  b.add('haze', color, g, { at: [x, y, z] });
   b.shade(f, (px, _y, pz) => {
     const u = Math.min(1, Math.abs(px - x) / (w / 2));
     const v = Math.min(1, Math.abs(pz - z) / (d / 2));
@@ -590,6 +632,10 @@ const HOOD = def({
     b.box('steel', STEEL, [0.5, 1.1, 0.4], { at: [0, 2.45, 0.2] });
     b.box('paint', 0x4a5058, [1.1, 0.01, 0.75], { at: [0, 1.584, 0.425] });
     for (const x of [-0.3, 0.3]) b.sphere('glow', 0xffd9a0, 0.03, { at: [x, 1.57, 0.5], scale: [1, 0.5, 1] }, 8);
+    // P2-088: the two warm hood lamps leave soft pools on the range top and a wash on the tile behind it (additive, render
+    // only: the stealth light there is the range pilot's). One of the warm pools of the night kitchen.
+    for (const x of [-0.3, 0.3]) floorHaze(b, 0x9a6430, x, 0.5, 0.5, 0.44, 0.55, RANGE_H + 0.004);
+    ventHaze(b, 0x7a5028, 0, 0.004, 1.0, RANGE_H + 0.02, 1.5 - RANGE_H, 0.3, true);
   },
 });
 

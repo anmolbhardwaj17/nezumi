@@ -19,7 +19,7 @@ export const CONE = {
   columns: 30,
   periphColumns: 22,
   /** Alpha at the apex, a third, two thirds and the end of the central cone. */
-  alpha: [0.58, 0.46, 0.3, 0.0],
+  alpha: [0.46, 0.35, 0.22, 0.0],
   periphAlpha: [0.16, 0.09, 0.0],
   /** The two side edges are this much brighter (they show where the cone ends). */
   edgeBoost: 2.0,
@@ -34,7 +34,8 @@ export const CONE = {
 } as const;
 
 type RGB = [number, number, number];
-const CALM: RGB = [0.1, 0.5, 1.0];
+// P2-088: was [0.1, 0.5, 1.0], a saturated electric blue on the tile; a paler steel blue still reads on pale tile at night.
+const CALM: RGB = [0.26, 0.5, 0.82];
 const WARY: RGB = [1.0, 0.7, 0.2];
 const ALERT: RGB = [1.0, 0.24, 0.18];
 

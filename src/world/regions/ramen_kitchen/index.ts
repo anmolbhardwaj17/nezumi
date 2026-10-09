@@ -121,8 +121,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const hasDom = typeof document !== 'undefined';
 
   // ---- Materials. Tile and steel come from the delivered textures (materials.json decides tile size, roughness, metalness).
-  const tile = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: 0xd8dcd8, wet: false });
-  const tileWall = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: 0xb8c0c0, wet: false });
+  // P2-088: the tile tints were 0xd8dcd8 (floor) and 0xb8c0c0 (walls); that pale tile under the tubes read like a lit room at
+  // night, and the close follow fill turned it near white under the camera. A greyer, grimier tint keeps the grout and the grime.
+  const tile = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: day ? 0xd8dcd8 : 0xbcc0bc, wet: false });
+  const tileWall = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: day ? 0xb8c0c0 : 0x98a0a0, wet: false });
   const plaster = kit.surface({ color: 0x363a40, roughness: 0.95, wet: false });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0xe0e4e8 });
   steel.metalness = 0.45;
@@ -390,7 +392,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   decals.addAll(split.decals.map((it) => d(it.id, it.pos[0], it.pos[2], it.yaw, it.id === 'decal_grime_smudge' ? it.scale * 0.5 : it.scale)));
   decals.addAll([
     d('decal_broth_spill', 0.1, -1.0, 0.4, 1.0),
-    d('decal_broth_spill', 1.7, -1.05, 2.0, 0.8),
+    // P2-088: was at (1.7, -1.05), running into the fridge slot: from a rat hiding there the glossy broth filled half the view.
+    d('decal_broth_spill', 1.48, -1.22, 2.0, 0.7),
+    // A greasy rub mark where rats squeeze in and out of the fridge slot (real rats leave these at every run). It also keeps
+    // the pale tile under the camera of a rat hiding in the pocket from reading near white under the low follow fill.
+    d('decal_grime_smudge', FRIDGE.x0 - 0.04, FRIDGE_CZ + 0.03, 1.6, 0.36),
     d('decal_mop_streaks', -1.4, 0.95, 0.5, 0.6),
     d('decal_mop_streaks', 0.9, -0.55, 1.9, 0.55),
     d('decal_clog_prints', 0.1, -0.2, 1.0, 1.0),
@@ -426,7 +432,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addPuddle(-1.25, 0.55, 0.16, 0.1, 5.2);
   if (!past) addPuddle(0.5, -0.95, 0.22, 0.13, 8.1);
 
-  const KITCHEN_NIGHT_EXPOSURE = 0.8;
+  // P2-088: 0.8 still read like a lit room (rk_rain_* 0.24 to 0.31).
+  const KITCHEN_NIGHT_EXPOSURE = 0.7;
+  // Tube candela at night (P2-088: 7.5 lit the pale tile like a day room; the day and the past keep 7.5).
+  const TUBE_CD = past || day ? 7.5 : 5.5;
   // ---- Light. Motivated practicals (STYLE_BIBLE): two cool tubes, the range pilot, the fridge glow, the exit sign, the window and the alley.
   const addLight = (pos: V3, color: number, intensity: number, distance: number, minOn = 0.9): THREE.PointLight => {
     const light = new THREE.PointLight(color, intensity, distance, 1.7);
@@ -441,10 +450,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     mesh(new THREE.BoxGeometry(1.25, 0.04, 0.14), housing, [x, H - 0.05, z]);
     mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.2, 8), tubeGlass, [x, H - 0.085, z], { rot: [0, 0, HALF_PI], receive: false });
     for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.09, 4), housing, [x + s * 0.5, H - 0.015, z]);
-    const light = new THREE.PointLight(past ? 0xffe2b0 : 0xd2e4ff, 7.5, 6.5, 1.6);
+    const light = new THREE.PointLight(past ? 0xffe2b0 : 0xd2e4ff, TUBE_CD, 6.5, 1.6);
     light.position.set(x, H - 0.3, z);
     root.add(light);
-    const practical: Practical = { light, lightBase: 7.5, material: tubeGlass, emissiveBase: 2.4, minOn: 0.9 };
+    const practical: Practical = { light, lightBase: TUBE_CD, material: tubeGlass, emissiveBase: 2.4, minOn: 0.9 };
     practicals.push(practical);
     tubes.push({ practical, flicker });
   };
@@ -460,10 +469,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // falloff at 1 / 0.01, a hundred times the light), lit the rat at the slot BRIGHT, and at 22 cm it put a hot spot on the
   // counter side next to the fridge. Now a soft dim cone 30 cm up pointing at the floor: a warm pool in front of the slot
   // that never reaches a wall or a cabinet (at 0.8 cd the pale tile under the camera of a rat in the slot read near white).
-  const FRIDGE_GLOW = 0.4;
-  const fridgeGlow = new THREE.SpotLight(0xff9a3c, FRIDGE_GLOW, 1.0, 0.7, 0.9, 1.7);
+  // P2-088: the slot itself now glows from additive haze and a tucked strip in the pocket (props.ts); this cone is a small
+  // warm pool on the tile in front of the slot, 15 cm wide, ending 15 cm short of the kickplate (the tile a hiding rat's camera sees).
+  const FRIDGE_GLOW = 0.3;
+  const fridgeGlow = new THREE.SpotLight(0xff9a3c, FRIDGE_GLOW, 0.9, 0.45, 0.9, 1.7);
   fridgeGlow.position.set(FRIDGE.x0 - 0.3, 0.3, FRIDGE_CZ);
-  fridgeGlow.target.position.set(FRIDGE.x0 - 0.36, 0, FRIDGE_CZ);
+  fridgeGlow.target.position.set(FRIDGE.x0 - 0.32, 0, FRIDGE_CZ);
   fridgeGlow.castShadow = false;
   root.add(fridgeGlow, fridgeGlow.target);
   practicals.push({ light: fridgeGlow, lightBase: FRIDGE_GLOW, minOn: 0.9 });
@@ -471,7 +482,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
   // The alley's sodium lamp is outside, behind the door: it lights the alley step seen under the door and leaks onto the
   // kitchen floor in front of it (point lights cast no shadow here), instead of burning a hot spot on the door.
-  addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], 0xff9e3d, 2.6, 1.9);
+  // P2-088: its 1.9 m reach got to the island's steel doors and put a warm glint on them (M02_05, m02_beat4_clang); 1.35 m
+  // still lights the step and the mat in front of the door.
+  addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], 0xff9e3d, 2.6, 1.35);
   addLight([VX + 0.25, 1.3, (NOREN.z0 + NOREN.z1) / 2], 0xffb061, 1.0, 2.6);
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
@@ -552,6 +565,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     env: 'interior',
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).
+    // P2-088: 0.7 with the dimmer tubes and greyer tile puts the views at 0.15 to 0.25.
     ...(past ? {} : { exposureBoost: KITCHEN_NIGHT_EXPOSURE }),
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
