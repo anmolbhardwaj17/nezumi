@@ -629,3 +629,7 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - Decision: the deadzone rises over obstacles the jump clears (a steady rise that arrives as the pivot reaches the face) and the pivot is never left inside geometry. Why: the low pivot went into the den stove box and the camera collapsed onto the rat (camera_walls).
 - Decision: move_course got 5 m of open tile at the south end (z -7 to -2) with two lamps, for the follow runs (walk forward then right, sprint back). The lamp cap in move_course.test.ts went from 8 to 10 (a debug hall).
 
+
+## 2026-10-09 Rats look cute and happy: dark glossy eyes, no red (Anmol)
+- Decision: rat eyes are big, round, very dark glossy brown-black with white catchlights; no red, orange or amber irises on any variant (Tetsu keeps a soft milky cloudy eye). The neutral face reads gently happy; angry and suspicious read cute-grumpy, not menacing. Body, tail and ears stay as built. STYLE_BIBLE rat line updated.
+- Why: Anmol saw the P2-073 orange-red irises and said they look scary; he wants a nice cute happy rat with expressions.
