@@ -548,3 +548,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 05:05 [P2-123] done: Full coyote at spawn and a settled first pose at any new place; teleport_pose on lockstep. Verifier: M02 restart pose at 0.1 s tail down and feet planted; flakecheck 10 of 10.
 - 2026-10-10 05:05 [P2-127] added: Tail points straight up like a pole while falling from a full jump
 - 2026-10-10 05:17 [P2-118] start (attempt 2): Frame time in ms (CPU and GPU) instead of capped fps in verify and the reports
+- 2026-10-10 05:17 [P2-104] start (attempt 1): Committed jumps: limited air control on Weighty, coyote time and jump buffer kept
+- 2026-10-10 05:17 [P2-127] start (attempt 1): Tail points straight up like a pole while falling from a full jump

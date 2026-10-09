@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:47:00.745Z",
+  "updated": "2026-10-09T23:47:34.067Z",
   "phases": [
     {
       "id": "P0",
@@ -4230,12 +4230,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-09T23:47:34.009Z"
     },
     {
       "id": "P2-105",
@@ -4901,10 +4902,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-09T23:35:59.104Z"
+      "created": "2026-10-09T23:35:59.104Z",
+      "started": "2026-10-09T23:47:34.067Z"
     }
   ]
 }
