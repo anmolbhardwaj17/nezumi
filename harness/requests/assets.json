@@ -2922,12 +2922,12 @@
         "note": "Your chosen style B (painted cover art). Use this exact prompt; this image sets the style for the other nine key art cards. Your old image stays until the new one arrives."
       },
       "review": {
-        "at": "2026-10-08T21:01:01.579Z",
+        "at": "2026-10-09T18:03:46.593Z",
         "verdict": "ok",
-        "note": "Strong cover: all of Haru's marks read, Shiro on the roof, signs blank, left third dark and calm.",
-        "ingestedAt": "2026-10-08T20:10:53.060Z",
+        "note": "Style B, rat on the right third with dark sunglasses, white cat on the roof, blank signs. Strong title image.",
+        "ingestedAt": "2026-10-08T21:40:40.779Z",
         "fit": "ok",
-        "fitNote": "Title screen shot: the logo and menu panel sit on the dark left side, the rat and cat stay visible on the right, text fully readable."
+        "fitNote": "Art bench: title panel sits on the empty left, rat and lantern stay clear on the right."
       },
       "promptAt": "2026-10-08T19:33:54.196Z"
     },
@@ -2958,12 +2958,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T21:01:01.629Z",
+        "at": "2026-10-09T18:03:46.632Z",
         "verdict": "ok",
-        "note": "Good. The warm kitchen light spreads wider than one accent, but it is the right mood. Left edge has dim shelves, still calm enough.",
-        "ingestedAt": "2026-10-08T20:10:58.321Z",
-        "fit": "pending",
-        "fitNote": "Art bench chapter card readable over the dark floor. Recheck in the real chapter card and loading screen once built."
+        "note": "Style B, warm kitchen light and steam, rat seen from behind so the sunglasses barely show. Fine for a chapter card.",
+        "ingestedAt": "2026-10-08T21:40:31.824Z",
+        "fit": "ok",
+        "fitNote": "Art bench: chapter card and title panel both read, rat stays clear of the panel."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.067Z",
@@ -2998,12 +2998,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T21:01:01.674Z",
+        "at": "2026-10-09T18:03:46.672Z",
         "verdict": "ok",
-        "note": "Good: train above, lantern stall, Haru on the crate with all his marks, left side is dark sky and distant city.",
-        "ingestedAt": "2026-10-08T20:11:04.891Z",
-        "fit": "pending",
-        "fitNote": "Art bench chapter card readable. Recheck in the real chapter card and loading screen once built."
+        "note": "Style B, railway arches, train windows, lantern stall, rat on a red crate. Good.",
+        "ingestedAt": "2026-10-08T21:40:33.533Z",
+        "fit": "ok",
+        "fitNote": "Art bench: card text sits on the calm dark left, rat on the right is clear."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.139Z",
@@ -3038,12 +3038,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T21:01:01.715Z",
+        "at": "2026-10-09T18:03:46.711Z",
         "verdict": "ok",
-        "note": "Good. A little smoother and brighter than the rest (dawn), with sunset and lantern as two warm spots, but it sits in the set. Shiro is correct: white, bobbed tail, red collar.",
-        "ingestedAt": "2026-10-08T20:11:17.337Z",
-        "fit": "pending",
-        "fitNote": "Art bench chapter card readable over the dark fog on the left. Recheck in the real chapter card once built."
+        "note": "Style B, Shiro with red collar and pale green eyes on the fox statue, red torii at dawn. The tail reads fluffy rather than bobbed, small detail.",
+        "ingestedAt": "2026-10-08T21:40:35.266Z",
+        "fit": "ok",
+        "fitNote": "Art bench: card and panel both read, cat and rat stay right of the panel."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.225Z",
@@ -3078,12 +3078,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T21:01:01.761Z",
+        "at": "2026-10-09T18:03:46.749Z",
         "verdict": "ok",
-        "note": "Good: Gonzo reads huge with gold tooth and pull-tab chain, one flame accent, tunnel on the left is calm.",
-        "ingestedAt": "2026-10-08T20:11:21.795Z",
-        "fit": "pending",
-        "fitNote": "Art bench chapter card readable. Recheck in the real chapter card once built."
+        "note": "Style B, Gonzo on the junk tower with gold tooth and pull tab chain, one flame accent. Good.",
+        "ingestedAt": "2026-10-08T21:40:36.612Z",
+        "fit": "ok",
+        "fitNote": "Art bench: card text on the dark tunnel, Gonzo and the rat stay clear on the right."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.302Z",
@@ -3118,12 +3118,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-08T21:01:01.807Z",
+        "at": "2026-10-09T18:03:46.788Z",
         "verdict": "ok",
-        "note": "Good: Haru and Shiro face off, blank red sign is the one accent, the thread trails from Haru, left side is calm skyline.",
-        "ingestedAt": "2026-10-08T20:11:26.460Z",
-        "fit": "pending",
-        "fitNote": "Art bench chapter card readable. Recheck in the real chapter card once built."
+        "note": "Style B, Shiro and the rat face off in the typhoon rain, blank red sign, thread trailing. Good.",
+        "ingestedAt": "2026-10-08T21:40:37.565Z",
+        "fit": "ok",
+        "fitNote": "Art bench: card and panel read, the face off sits right of the panel."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.366Z",
@@ -3163,12 +3163,12 @@
         "note": "The file here was the Kobu portrait. Claude moved it to portrait_kobu for you. Please make this card's night city backdrop with the prompt below."
       },
       "review": {
-        "at": "2026-10-06T21:41:31.988Z",
+        "at": "2026-10-09T18:03:46.901Z",
         "verdict": "ok",
-        "note": "",
-        "ingestedAt": "2026-10-06T17:14:47.987Z",
+        "note": "Painterly harbor skyline, cranes, neon, orange lit clouds, rain haze. Good.",
+        "ingestedAt": "2026-10-08T21:40:44.445Z",
         "fit": "ok",
-        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
+        "fitNote": "Art bench sky card at rat height and from above: reads as a distant city, no seam issues."
       }
     },
     {
@@ -3199,12 +3199,12 @@
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:32.027Z",
+        "at": "2026-10-09T18:03:46.941Z",
         "verdict": "ok",
-        "note": "",
-        "ingestedAt": "2026-10-06T17:14:52.301Z",
+        "note": "Cold blue mist, low warm sun, fishing boats and gulls. Good.",
+        "ingestedAt": "2026-10-08T21:40:42.022Z",
         "fit": "ok",
-        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
+        "fitNote": "Art bench sky card: sits well behind the parapet in both framings."
       }
     },
     {
@@ -3235,12 +3235,12 @@
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:32.062Z",
+        "at": "2026-10-09T18:03:46.981Z",
         "verdict": "ok",
-        "note": "",
-        "ingestedAt": "2026-10-06T17:14:56.793Z",
+        "note": "Overcast grey city with laundry and power lines. The near rooftops are closer than a pure backdrop, but they read fine behind the parapet.",
+        "ingestedAt": "2026-10-08T21:40:43.383Z",
         "fit": "ok",
-        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
+        "fitNote": "Art bench sky card: reads well from rat height and from above."
       }
     },
     {
@@ -3271,12 +3271,12 @@
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:41:32.101Z",
+        "at": "2026-10-09T18:03:47.021Z",
         "verdict": "ok",
-        "note": "",
-        "ingestedAt": "2026-10-06T17:15:01.904Z",
+        "note": "Typhoon night with far lightning and rough water. Good.",
+        "ingestedAt": "2026-10-08T21:40:45.620Z",
         "fit": "ok",
-        "fitNote": "Art bench: reads as a sky and harbor behind the parapet at rat height and from above, horizon at a good height, matches its lighting look."
+        "fitNote": "Art bench sky card: reads well, rain overlay sits fine on it."
       }
     },
     {
@@ -5761,12 +5761,12 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.778Z",
       "review": {
-        "at": "2026-10-08T21:01:01.850Z",
+        "at": "2026-10-09T18:03:46.825Z",
         "verdict": "ok",
-        "note": "Good. The humans wear dark robes instead of trousers, which is fine. The left side has lanterns and stalls, acceptable for a cutscene still.",
-        "ingestedAt": "2026-10-08T20:18:27.043Z",
-        "fit": "pending",
-        "fitNote": "Art bench card readable. Recheck in the M19 cutscene once it shows stills; any caption should sit at the bottom left over the dark ground."
+        "note": "Style B, rat peeks from behind the cart wheel under lanterns, human legs in geta. Good.",
+        "ingestedAt": "2026-10-08T21:40:38.542Z",
+        "fit": "ok",
+        "fitNote": "Art bench: card reads, rat stays clear on the right."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.422Z",
@@ -5801,12 +5801,12 @@
       "batch": "B20 key art: Chapter 2",
       "created": "2026-10-08T12:24:00.823Z",
       "review": {
-        "at": "2026-10-08T21:01:01.892Z",
+        "at": "2026-10-09T18:03:46.864Z",
         "verdict": "ok",
-        "note": "Great menace: gold tooth sneer, pull-tab chain, rats on the pipes, Haru on the left ledge as asked.",
-        "ingestedAt": "2026-10-08T20:18:33.011Z",
-        "fit": "pending",
-        "fitNote": "Art bench card readable, but Haru sits bottom left near caption text. Recheck in the M20 cutscene: keep any caption clear of the rat or put it at the bottom right."
+        "note": "Style B, Gonzo rising from black water under the grate, gold tooth, gang rats with pale eye glints in the dark. Menacing in the right way for the villain, the hero rat stays friendly.",
+        "ingestedAt": "2026-10-08T21:40:39.585Z",
+        "fit": "ok",
+        "fitNote": "Art bench: cutscene card reads; under the title panel the hero rat on the left is hidden, fine since it is not a title image."
       },
       "redo": {
         "at": "2026-10-08T19:34:42.490Z",
@@ -8567,7 +8567,7 @@
       "id": "decal_plaster_crumble_dust",
       "kind": "decal",
       "intent": "plaster dust, white crumbs and a few chips of red brick spread on a floor at the foot of a gnawed mouse hole, fading out at the edges",
-      "prompt": null,
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, top-down view of a small scatter of plaster dust on a floor: pale off-white powdery crumbs, a few small angular chips of red-orange brick and gray plaster, finer dust fading outward into soft transparent edges, denser at the center, slightly irregular oval shape, muted colors with deep blue-black grit specks. Looks like debris at the foot of a gnawed mouse hole. Transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 512,
@@ -8586,8 +8586,9 @@
         "ramen_kitchen"
       ],
       "priority": 2,
-      "batch": null,
-      "created": "2026-10-08T23:28:02.576Z"
+      "batch": "B-decals",
+      "created": "2026-10-08T23:28:02.576Z",
+      "promptAt": "2026-10-09T18:02:21.736Z"
     }
   ]
 }
