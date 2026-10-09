@@ -7,7 +7,23 @@ import { loadDialogue } from './dialogueData';
 export interface SubtitleSink {
   show(line: DialogueLine, index: number, total: number): void;
   hide(): void;
+  /** Fades the line on screen out over `ms` (it is then hidden or replaced by the next `show`). */
+  fadeOut?(ms: number): void;
 }
+
+/** Options of `DialogueSystem.play`. */
+export interface PlayOptions {
+  /** P2-116 talk objectives: when a dialogue is on screen, wait for the end of its current line and replace the rest. */
+  atLineEnd?: boolean;
+  /**
+   * Asked once the dialogue data has loaded, just before its first line shows (P2-116): false drops it. Loading is async,
+   * so the objective that asked for the dialogue may have ended in the same step.
+   */
+  stillOk?: () => boolean;
+}
+
+/** Seconds an ending instruction line takes to fade (P2-116). */
+export const LINE_END_FADE_SEC = 0.15;
 
 /**
  * Glue between the pure DialogueRunner, the AudioBus (voice by id) and the subtitle box. `play(id)` resolves when the
@@ -40,14 +56,30 @@ export class DialogueSystem {
     return this.runner.id;
   }
 
-  /** Plays a dialogue by id. Resolves true when it played, false when the id is unknown (it still resolves, never rejects). */
+  /** Id of the line on screen (null: none, or a line without an id). */
+  get currentLineId(): string | null {
+    return this.runner.current?.id ?? null;
+  }
+
   /**
-   * `atLineEnd` (P2-116, talk objectives): when a dialogue is on screen, this one waits for the end of the current line and
-   * then replaces the rest, so no sentence is cut.
+   * Ends the line on screen with a short fade (P2-116: its objective is over). The dialogue goes on with its next line
+   * (the line filter skips the next stale ones). False when no line is up.
    */
-  async play(id: string, filter?: LineFilter, opts: { atLineEnd?: boolean } = {}): Promise<boolean> {
+  endLine(fadeSec = LINE_END_FADE_SEC): boolean {
+    if (!this.runner.endCurrentSoon(fadeSec)) return false;
+    if (this.subtitles) this.sink.fadeOut?.(fadeSec * 1000);
+    return true;
+  }
+
+  /**
+   * Plays a dialogue by id. Resolves true when it played (or `stillOk` dropped it), false when the id is unknown (it still
+   * resolves, never rejects). `atLineEnd` (P2-116, talk objectives): when a dialogue is on screen, this one waits for the
+   * end of the current line and then replaces the rest, so no sentence is cut.
+   */
+  async play(id: string, filter?: LineFilter, opts: PlayOptions = {}): Promise<boolean> {
     const def = await loadDialogue(id);
     if (!def) return false;
+    if (opts.stillOk && !opts.stillOk()) return true;
     if (opts.atLineEnd && this.runner.active) {
       this.pending?.resolve(true);
       return new Promise<boolean>((resolve) => {

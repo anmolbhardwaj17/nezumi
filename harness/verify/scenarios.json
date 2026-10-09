@@ -3055,6 +3055,7 @@
   },
   {
    "name": "m01_pups",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500

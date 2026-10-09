@@ -95,6 +95,16 @@ export class DialogueRunner {
     if (this.left <= 0) this.next();
   }
 
+  /**
+   * Ends the line on screen within `sec` (P2-116: an instruction whose objective just ended goes with a short fade instead
+   * of staying its full time). The next line, if any, follows at once without the usual gap. False when nothing is up.
+   */
+  endCurrentSoon(sec: number): boolean {
+    if (!this.current) return false;
+    this.left = Math.min(this.left, Math.max(0, sec));
+    return true;
+  }
+
   /** Jumps to the next line (the player skipped, or a debug call). */
   skip(): void {
     if (this.def) this.next();

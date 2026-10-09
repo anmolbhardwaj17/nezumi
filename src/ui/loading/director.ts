@@ -13,6 +13,13 @@ export interface LoadRecord {
   estimateMs: number | null;
   /** The screen went up before the load (predicted long, or a story screen put it up first). */
   upfront: boolean;
+  /**
+   * The policy's prediction (P2-125): the load was predicted under SHOW_AFTER_MS, so no screen was put up for it. Verify
+   * asserts on this and `late` instead of on wall time, which a loaded machine stretches.
+   */
+  predictedQuick: boolean;
+  /** Predicted quick but still running past SHOW_AFTER_MS at a progress step: the screen cut in mid-load. */
+  late: boolean;
   /** The screen was on at any time during the load. */
   shown: boolean;
   /** The load itself, without the time spent repainting the screen. */
@@ -114,6 +121,7 @@ export class LoadingDirector {
     this.pendingFadeIn = 0;
     const upfront = view.visible || this.estimator.showsUpfront(req.region);
     let shown = view.visible;
+    let late = false;
     let plainFade = false;
     const info = (): { title: string; chapter: Chapter | null; tip: ReturnType<TipPicker['pick']> } => ({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) });
     this.busy = true;
@@ -136,6 +144,7 @@ export class LoadingDirector {
         // Predicted quick but still running: the screen comes up now (a cut; the load is already late).
         view.show(info(), 0);
         shown = true;
+        late = true;
       }
       if (!shown) return;
       view.progress(f, stage);
@@ -169,6 +178,8 @@ export class LoadingDirector {
       region: req.region,
       estimateMs: estimateMs === null ? null : Math.round(estimateMs),
       upfront,
+      predictedQuick: !this.estimator.showsUpfrontFor(estimateMs),
+      late,
       shown,
       loadMs: Math.round(loadMs),
       fadeInMs: Math.round(fadeInMs),

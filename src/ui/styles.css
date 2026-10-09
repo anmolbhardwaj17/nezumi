@@ -368,6 +368,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .subtitle-box::before { content: ''; position: absolute; left: -4px; top: -4px; width: 12px; height: 12px; border-left: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
 .subtitle-box::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-right: 2px solid var(--lantern-red); border-bottom: 2px solid var(--lantern-red); }
 .subtitle-box[hidden] { display: none; }
+/* P2-116: an instruction whose objective ended fades out quickly (the inline duration comes from the dialogue system). */
+.subtitle-box.sub-fading { opacity: 0; transition-property: opacity; transition-timing-function: linear; }
 .sub-portrait {
   flex: none; position: relative; width: 64px; height: 64px; border: 1px solid var(--sodium); background: var(--night) center top / cover no-repeat;
   display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: var(--sodium);

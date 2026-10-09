@@ -94,15 +94,16 @@ describe('DialogueQueue', () => {
 describe('DialogueQueue allowed rule (P2-116)', () => {
   const table = { a: ['obj1'], b: ['obj2'], both: ['obj1', 'obj2'] };
   const tracked = () => {
-    const p = Object.assign(fake(), { currentId: null as string | null, stopped: 0, filters: [] as unknown[], stop(): void {} });
+    const p = Object.assign(fake(), { currentId: null as string | null, stopped: 0, filters: [] as unknown[], opts: [] as Array<{ atLineEnd?: boolean; stillOk?: () => boolean } | undefined>, stop(): void {} });
     p.stop = () => {
       p.stopped++;
       p.active = false;
     };
     const play = p.play;
-    p.play = (id: string, filter?: unknown) => {
+    p.play = (id: string, filter?: unknown, opts?: { atLineEnd?: boolean; stillOk?: () => boolean }) => {
       p.currentId = id;
       p.filters.push(filter);
+      p.opts.push(opts);
       return play(id);
     };
     return p;
@@ -131,6 +132,37 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     cur = null;
     q.say('a', 1);
     expect(q.waiting).toEqual([]);
+  });
+  it('an urgent dialogue takes over a stale one at the end of the line on screen (attempt 3: M02_search)', () => {
+    let cur: string | null = 'obj1';
+    const p = tracked();
+    const q = new DialogueQueue(p, lineAllowed(table, () => cur), undefined, (id) => id === 'b');
+    q.say('a', 1);
+    q.step();
+    q.say('both', 1);
+    q.step();
+    expect(p.log).toEqual(['a']); // 'a' is still allowed: nothing jumps ahead
+    cur = 'obj2';
+    q.prune();
+    q.step();
+    expect(p.log).toEqual(['a']); // 'both' is not urgent: it waits for the stale 'a' to finish
+    q.say('b', 2);
+    q.dropBefore(2);
+    q.step();
+    expect(p.log).toEqual(['a', 'b']); // urgent: it takes over at the end of the line on screen, nothing is cut
+    expect(p.opts[1]?.atLineEnd).toBe(true);
+    expect(p.stopped).toBe(0);
+  });
+  it('drops a dialogue whose objective ended while it loaded (the start race, attempt 3)', () => {
+    let cur: string | null = 'obj1';
+    const p = tracked();
+    const q = new DialogueQueue(p, lineAllowed(table, () => cur));
+    q.say('a', 1);
+    q.step();
+    const ok = p.opts[0]?.stillOk;
+    expect(ok?.()).toBe(true);
+    cur = 'obj2'; // the runtime completes obj1 in the same step, before the dialogue data has loaded
+    expect(ok?.()).toBe(false);
   });
   it('passes the line filter to story dialogues, never to barks', () => {
     const p = tracked();

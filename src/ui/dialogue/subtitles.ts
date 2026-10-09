@@ -58,11 +58,20 @@ export function createSubtitleBox(root: HTMLElement, portraitUrl: (speaker: stri
       name.textContent = speakerName(line.speaker);
       drawText(line.text);
       box.dataset['speaker'] = line.speaker;
+      box.classList.remove('sub-fading');
+      box.style.transitionDuration = '';
       box.hidden = false;
     },
     hide(): void {
       box.hidden = true;
+      box.classList.remove('sub-fading');
+      box.style.transitionDuration = '';
       tokenLine = null;
+    },
+    fadeOut(ms: number): void {
+      if (box.hidden) return;
+      box.style.transitionDuration = `${Math.max(0, Math.round(ms))}ms`;
+      box.classList.add('sub-fading');
     },
     tick(): void {
       if (tokenLine !== null && glyphs && !box.hidden && drawnKey !== glyphs.promptKey) drawText(tokenLine);

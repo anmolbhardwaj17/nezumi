@@ -174,21 +174,21 @@
     "M02_search": {
       "lines": [
         {
-          "id": "M02_160",
-          "speaker": "ginko",
-          "text": "He heard something. He is searching now.",
-          "emotion": "tense",
-          "trigger": "beat:4",
-          "voice": "vo_M02_160",
-          "note": "low, urgent"
-        },
-        {
           "id": "M02_170",
           "speaker": "ginko",
           "text": "The fridge. Hide under it. Now.",
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M02_170",
+          "note": "low, urgent"
+        },
+        {
+          "id": "M02_160",
+          "speaker": "ginko",
+          "text": "He heard something. He is searching now.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M02_160",
           "note": "low, urgent"
         },
         {

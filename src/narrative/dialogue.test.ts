@@ -159,6 +159,35 @@ describe('DialogueSystem', () => {
     expect(await t).toBe(true);
   });
 
+  it('stillOk is asked after the data loads: false drops the dialogue before its first line (P2-116)', async () => {
+    const { sys, shown } = rig();
+    registerDialogue({ id: 'RACE_r', lines: [{ speaker: 'x', text: 'r1', duration: 1 }] });
+    let ok = true;
+    const p = sys.play('RACE_r', undefined, { stillOk: () => ok });
+    ok = false; // the objective ended in the same step
+    expect(await p).toBe(true);
+    expect(sys.active).toBe(false);
+    expect(shown).toEqual([]);
+  });
+
+  it('endLine ends the line on screen with a short fade; the dialogue goes on with its next line (P2-116)', async () => {
+    const shown: string[] = [];
+    const fades: number[] = [];
+    const sink: SubtitleSink = { show: (l) => shown.push(l.text), hide: () => shown.push('hide'), fadeOut: (ms) => fades.push(ms) };
+    const sys2 = new DialogueSystem(new EventBus<GameEvents>(), new AudioBus({ urlFor: () => null, createSound: vi.fn(), context: () => null }), sink);
+    const done = sys2.playDef({ id: 'I', lines: [{ id: 'I_1', speaker: 'g', text: 'go left', duration: 4 }, { id: 'I_2', speaker: 'h', text: 'ok', duration: 1 }] });
+    sys2.tick(0.5);
+    expect(sys2.currentLineId).toBe('I_1');
+    expect(sys2.endLine()).toBe(true);
+    expect(fades).toEqual([150]);
+    for (let i = 0; i < 10; i++) sys2.tick(1 / 60); // just over 0.15 s
+    expect(sys2.currentLineId).toBe('I_2');
+    expect(shown).toEqual(['go left', 'ok']);
+    for (let i = 0; i < 120; i++) sys2.tick(1 / 60);
+    expect(await done).toBe(true);
+    expect(sys2.endLine()).toBe(false);
+  });
+
   it('respects the subtitles switch', () => {
     const { sys, shown } = rig();
     sys.subtitles = false;

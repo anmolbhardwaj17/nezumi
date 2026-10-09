@@ -24,7 +24,7 @@ export const instructionAllowed =
 /** What the queue needs from the dialogue system. */
 export interface QueuePlayer {
   /** `filter` is asked at each line boundary; a refused line is skipped (the line on screen always finishes). */
-  play(id: string, filter?: (line: { id?: string }, index: number) => boolean): Promise<boolean>;
+  play(id: string, filter?: (line: { id?: string }, index: number) => boolean, opts?: { atLineEnd?: boolean; stillOk?: () => boolean }): Promise<boolean>;
   readonly active: boolean;
   /** The dialogue on screen (lets the queue cut only its own dialogue, never a talk objective's). */
   readonly currentId?: string | null;
@@ -65,6 +65,12 @@ export class DialogueQueue {
     private readonly player: QueuePlayer,
     private readonly allowed?: (id: string) => boolean,
     private readonly lineOk?: (line: { id?: string }) => boolean,
+    /**
+     * Dialogues that jump ahead of leftover flavour (P2-116 attempt 3: M02_search when the hide beat starts): when one waits
+     * and our dialogue on screen is stale, it takes over at the end of the line on screen. Others wait for the whole
+     * stale dialogue (a question keeps its answer).
+     */
+    private readonly urgent?: (id: string) => boolean,
   ) {}
 
   /** The dialogue on screen is not this queue's (another queue, a talk objective): never cut it. */
@@ -128,23 +134,42 @@ export class DialogueQueue {
     this.playingId = null;
   }
 
+  /**
+   * Our story dialogue on screen is stale (the `allowed` rule refuses it now) while an urgent story dialogue waits: the
+   * waiting one takes over at the end of the line on screen (P2-116: "the fridge, hide" never waits behind leftover
+   * scraps flavour). The line on screen still finishes.
+   */
+  private staleOnScreen(head: Item | undefined): boolean {
+    const ok = this.allowed;
+    if (!ok || !head || head.bark || !this.urgent?.(head.id) || !this.playing || this.playingBark || this.othersOnScreen || !this.player.active) return false;
+    return this.playingId !== null && !ok(this.playingId);
+  }
+
   /** Call every fixed step: starts the next dialogue when the stage is free. */
   step(): void {
     this.prune();
     const head = this.items[0];
+    if (this.staleOnScreen(head)) return this.start(this.items.shift() as Item, true);
     // A bark may cut this queue's own bark on screen (checked by id: another queue's line may have replaced it); everything
     // else waits for a free stage.
     const ownBarkUp = this.playing && this.playingBark && !this.othersOnScreen;
     if ((this.playing || this.player.active) && !(head?.bark && ownBarkUp)) return;
     const next = this.items.shift();
     if (!next) return;
+    this.start(next, false);
+  }
+
+  private start(next: Item, atLineEnd: boolean): void {
     this.playing = true;
     this.playingBark = next.bark === true;
     this.playingId = next.id;
     const token = ++this.token;
     this.played.push(next.id);
     const filter = !next.bark && this.lineOk ? this.lineOk : undefined;
-    void this.player.play(next.id, filter).then(() => {
+    // Loading the dialogue is async: if its objective ended in the same step, it is dropped before its first line (P2-116).
+    const allowed = this.allowed;
+    const stillOk = next.bark || !allowed ? undefined : (): boolean => allowed(next.id);
+    void this.player.play(next.id, filter, { ...(atLineEnd ? { atLineEnd } : {}), ...(stillOk ? { stillOk } : {}) }).then(() => {
       if (token === this.token) this.playing = false;
     });
   }

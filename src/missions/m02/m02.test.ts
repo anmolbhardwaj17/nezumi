@@ -9,7 +9,8 @@ import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
 import { COOK_SPAWN, deliveredCount, DRAIN_DROP, LID, M02, SCRAPS, scrapsLeft, SEARCH_SPOTS } from './data';
 import { createLid, LID_FALL, LID_HITS, LID_REST, lidPose } from './lid';
 import { createScrapKit } from './scraps';
-import { createM02Script } from './script';
+import m02Dialogue from '../../data/dialogue/M02.json';
+import { createM02Script, M02_INSTRUCTIONS, M02_URGENT } from './script';
 
 describe('scraps', () => {
   it('three scraps, the rind last; a checkpoint puts back only the ones not in the drain', () => {
@@ -346,5 +347,14 @@ describe('M02 director', () => {
     a.st.region = 'den';
     await a.run(0.1);
     expect(a.st.markers.at(-1)).toBeNull();
+  });
+});
+
+describe('M02 hide warning (P2-116 attempt 3)', () => {
+  it('the hide dialogue jumps ahead of leftover flavour and opens with the hide instruction', () => {
+    expect(M02_URGENT.has('M02_search')).toBe(true);
+    const first = (m02Dialogue as { dialogues: Record<string, { lines: Array<{ id?: string }> }> }).dialogues['M02_search']?.lines[0];
+    expect(first?.id).toBe('M02_170'); // "The fridge. Hide under it. Now."
+    expect(M02_INSTRUCTIONS['M02_170']).toContain(M02.hide);
   });
 });

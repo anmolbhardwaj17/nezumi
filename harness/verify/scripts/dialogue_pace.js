@@ -3,7 +3,9 @@
 // skipped it, and the lines Anmol's playtest lost must show in full: M01_wake lines 1 to 3 (M01_010 "Mmh... is that rain?",
 // M01_020 "Haru. Hatch. Now...", M01_030 "Coming! Just... stretching."), the M02 scraps line (M02_020) and the hide line
 // (M02_170 "The fridge. Hide under it. Now."). The objective gate still holds: no instruction under a later objective and
-// no dialogue started outside its objectives (debug.mission('lines') violations).
+// no dialogue started outside its objectives (debug.mission('lines') violations), and (P2-116 attempt 3) no instruction
+// line stays on screen more than 0.3 s after its objective ended (it is ended with a 0.15 s fade): checked from the events
+// here and by the runtime.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -44,12 +46,26 @@ try {
       if (!s) return fail(`${mid}: line ${id} never showed`);
       if (s.up !== null && s.need && s.up < s.need - 0.05) return fail(`${mid}: line ${id} "${s.text}" was up ${s.up.toFixed(2)} s, shorter than its read time ${s.need.toFixed(2)} s`);
     }
+    const gate = D.mission('lines');
+    // A stale instruction: an objective outside the line's own starts while it is up; it must leave within 0.3 s.
+    const instr = gate.instructions || {};
+    const endedStale = new Set();
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      if (e.type !== 'dialogue:line' || !instr[e.data.line]) continue;
+      const rest = ev.slice(i + 1);
+      const leave = rest.find((x) => x.type === 'dialogue:line' || x.type === 'dialogue:end');
+      const leaveT = leave ? leave.t : D.events().at(-1)?.t ?? e.t;
+      const ends = rest.find((x) => x.type === 'objective_start' && x.t < leaveT && !instr[e.data.line].includes(x.data.id));
+      if (ends && leaveT - ends.t > 0.3) return fail(`${mid}: instruction ${e.data.line} "${e.data.text}" stayed ${(leaveT - ends.t).toFixed(2)} s after ${ends.data.id} started (limit 0.3 s)`);
+      if (ends) endedStale.add(e.data.line);
+      if (ends) note(`  ${e.data.line} ended ${(leaveT - ends.t).toFixed(2)} s after ${ends.data.id} started`);
+    }
     // No story line is cut mid sentence (a bark may replace a bark; a line still on screen at the end is not judged).
     for (const [id, s] of shown) {
-      if (!s.dialogue || /_bark_/.test(s.dialogue) || s.up === null || !s.need) continue;
+      if (!s.dialogue || /_bark_/.test(s.dialogue) || s.up === null || !s.need || endedStale.has(id)) continue; // a stale instruction is ended on purpose
       if (s.up < s.need - 0.05) return fail(`${mid}: story line ${id} "${s.text}" cut after ${s.up.toFixed(2)} s (read ${s.need.toFixed(2)} s)${s.cutBy ? ` by ${s.cutBy}` : ''}`);
     }
-    const gate = D.mission('lines');
     note(`${mid} gate: ${gate.shown} checked lines, violations ${JSON.stringify(gate.violations)}`);
     if (gate.violations.length) return fail(`${mid}: lines outside their objectives: ${gate.violations.join(' | ')}`);
     D.mission('abandon');

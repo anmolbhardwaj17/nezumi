@@ -1,4 +1,4 @@
-import { face, goto, jump, optionally, retry, shot, sneak, waitUntil } from '../../debug/autopilot/steps';
+import { face, goto, jump, optionally, retry, shot, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id);
@@ -59,8 +59,10 @@ export const M01_SOLUTION: Solution = {
 
     // Beat 5: sneak past the sleeping pups (the third cheese lies between two nests) to the hatch.
     waitUntil('the pups objective', (w) => w.mission().objective?.id === 'm01_pups'),
-    shot('m01_beat5_pups'),
     sneak(true),
+    // The pipe instruction on screen ends with a 0.15 s fade when the pups objective starts (P2-116): shoot after it.
+    wait(0.3),
+    shot('m01_beat5_pups'),
     optionally([goto([2.2, 0.65], { via: [[1.6, -0.3], [1.9, 0.4]], tol: 0.1, timeout: 30 })]),
     goto('hatch', { via: [[1.9, 0.1], [2.1, -0.4]], tol: 0.15, timeout: 40 }),
     sneak(false),

@@ -45,6 +45,13 @@ export const M02_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M02_210: [M02.last, M02.drop],
 };
 
+/**
+ * P2-116 attempt 3: dialogues that jump ahead of leftover flavour of an earlier beat (they take over at the end of the line
+ * on screen). The clang means hide now, so Ginko's "The fridge. Hide under it. Now." (first line of M02_search) never waits
+ * behind the scraps chatter.
+ */
+export const M02_URGENT: ReadonlySet<string> = new Set(['M02_search']);
+
 /** Seconds a line about the end of the hide beat waits while the rat is still tucked in. */
 const HIDDEN_LINE_DELAY = 6.5;
 /** Seconds from the moment the lid is let go (the cook stands at the west end) until it is knocked off. */
@@ -67,7 +74,12 @@ export const INGREDIENT_HOOK = 'ingredient';
 export function createM02Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m02Dialogue);
   const known = new Set(defsFromFile(m02Dialogue).map((d) => d.id));
-  const queue = new DialogueQueue(host.dialogue, lineAllowed(M02_LINE_OBJECTIVES, () => host.current()), instructionAllowed(M02_INSTRUCTIONS, () => host.current()));
+  const queue = new DialogueQueue(
+    host.dialogue,
+    lineAllowed(M02_LINE_OBJECTIVES, () => host.current()),
+    instructionAllowed(M02_INSTRUCTIONS, () => host.current()),
+    (id) => M02_URGENT.has(id),
+  );
   let cur: string | null = null;
   let enteredAt = host.elapsed();
   const idleFired = new Set<string>();

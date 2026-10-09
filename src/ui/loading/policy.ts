@@ -33,8 +33,12 @@ export class LoadEstimator {
 
   /** True when the screen should be up before this load starts. */
   showsUpfront(region: string): boolean {
-    const e = this.estimate(region);
-    return e === null || e >= SHOW_AFTER_MS;
+    return this.showsUpfrontFor(this.estimate(region));
+  }
+
+  /** The same decision for an estimate already taken (null: never loaded). */
+  showsUpfrontFor(estimateMs: number | null): boolean {
+    return estimateMs === null || estimateMs >= SHOW_AFTER_MS;
   }
 
   record(region: string, ms: number): void {

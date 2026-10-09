@@ -57,7 +57,14 @@ export interface DialogueHost {
   skip(): void;
   readonly active: boolean;
   readonly currentId: string | null;
+  /** Id of the line on screen (P2-116: a stale instruction is ended with `endLine`). */
+  readonly currentLineId?: string | null;
+  /** Ends the line on screen with a short fade; the dialogue goes on with its next line. */
+  endLine?(): boolean;
 }
+
+/** Seconds an instruction may stay on screen after its objective ended (P2-116; it is ended with a 0.15 s fade). */
+export const STALE_INSTRUCTION_MAX_SEC = 0.3;
 
 export interface MissionDeps {
   host: MissionHost;
@@ -130,6 +137,10 @@ export class MissionRuntime {
   private readonly offs: Array<() => void> = [];
   /** Lines shown since the last `start`, and those shown outside their objectives (`MissionDef.lines`, P2-116). */
   private lineCheck: { shown: number; violations: string[] } = { shown: 0, violations: [] };
+  /** Lines shown so far (tells two showings of the same line apart). */
+  private lineSeq = 0;
+  /** The instruction on screen whose objective is over: when it went stale and whether it was logged (P2-116). */
+  private stale: { key: string; since: number; reported: boolean } | null = null;
 
   constructor(private readonly deps: MissionDeps) {
     const { host } = deps;
@@ -162,6 +173,7 @@ export class MissionRuntime {
     const run = this.newRun(def);
     this.run = run;
     this.lineCheck = { shown: 0, violations: [] };
+    this.stale = null;
     this.status = 'starting';
     this.results = null;
     const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
@@ -310,7 +322,7 @@ export class MissionRuntime {
         this.abandon();
         return true;
       case 'lines':
-        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations] };
+        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {} };
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
@@ -634,6 +646,7 @@ export class MissionRuntime {
     const run = this.run;
     const prev = this.lastLine;
     this.lastLine = { dialogue, index };
+    this.lineSeq++;
     if (!run || this.status !== 'running' || dialogue === null) return;
     const span = run.def.lines?.[dialogue];
     const instr = lineId ? run.def.instructions?.[lineId] : undefined;
@@ -647,6 +660,39 @@ export class MissionRuntime {
   }
 
   private step(dt: number): void {
+    this.stepRun(dt);
+    const run = this.run;
+    if (run && this.status === 'running' && !run.loading) this.endStaleInstruction(run);
+  }
+
+  /**
+   * An instruction line on screen whose objective is over (P2-116): it is ended at once with a short fade; it is logged as
+   * a violation (`debug.mission('lines')`) if it is still up STALE_INSTRUCTION_MAX_SEC after. Story and flavour lines are
+   * never ended here: they finish at their line end.
+   */
+  private endStaleInstruction(run: Run): void {
+    const d = this.deps.dialogue;
+    const lineId = d.active ? (d.currentLineId ?? null) : null;
+    const rule = lineId ? run.def.instructions?.[lineId] : undefined;
+    const cur = run.graph.current()?.id ?? null;
+    if (!lineId || !rule || (cur !== null && rule.includes(cur))) {
+      this.stale = null;
+      return;
+    }
+    const key = `${d.currentId ?? ''}:${lineId}:${this.lineSeq}`;
+    if (!this.stale || this.stale.key !== key) {
+      this.stale = { key, since: run.elapsed, reported: false };
+      d.endLine?.();
+      return;
+    }
+    const up = run.elapsed - this.stale.since;
+    if (!this.stale.reported && up > STALE_INSTRUCTION_MAX_SEC) {
+      this.stale.reported = true;
+      if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${d.currentId ?? ''} ${lineId} still up ${up.toFixed(2)} s after its objective ended (now ${cur ?? 'no objective'})`);
+    }
+  }
+
+  private stepRun(dt: number): void {
     const run = this.run;
     this.deps.dialogue.tick(dt);
     if (!run || this.status !== 'running' || run.loading) return;
