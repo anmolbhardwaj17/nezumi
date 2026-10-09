@@ -53,8 +53,9 @@ export const DRIFT_ROOM = 1.1;
 function place(size: number, container: number, focus: number, s0: number, s1: number): number {
   if (size <= container) return (container - size) / 2;
   // Covering on this axis: stay inside [container - size, 0] and keep [s0, s1] of the image on screen.
-  const lo = Math.max(container - size, container - size * s1);
-  const hi = Math.min(0, -size * s0);
+  // Keeping image position s0 on screen gives the lower bound, keeping s1 on screen gives the upper bound.
+  const lo = Math.max(container - size, -size * s0);
+  const hi = Math.min(0, container - size * s1);
   const ideal = (container - size) * focus;
   return lo <= hi ? Math.min(hi, Math.max(lo, ideal)) : (lo + hi) / 2;
 }

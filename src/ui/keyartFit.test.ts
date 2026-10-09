@@ -49,4 +49,18 @@ describe('fitKeyart', () => {
     const tight = fitKeyart(W, H, 1280, 720, { focus: [0.5, 0.5], safe: [0, 0.08, 1, 0.92] });
     expect(tight.drift).toBe(false);
   });
+
+  it('covers the whole screen whenever it uses no side bars (P2-085 verifier: 4:3 left a bare strip)', () => {
+    const sizes: [number, number][] = [[1280, 720], [1920, 1080], [1680, 1050], [1024, 768], [2560, 1080], [390, 844], [844, 390]];
+    for (const [id, frame] of Object.entries(KEYART_FRAMES)) {
+      for (const [bw, bh] of sizes) {
+        const f = fitKeyart(1536, 1024, bw, bh, frame);
+        if (f.bars) continue;
+        expect(f.left, `${id} ${bw}x${bh} left`).toBeLessThanOrEqual(0.5);
+        expect(f.left + f.width, `${id} ${bw}x${bh} right`).toBeGreaterThanOrEqual(bw - 0.5);
+        expect(f.top, `${id} ${bw}x${bh} top`).toBeLessThanOrEqual(0.5);
+        expect(f.top + f.height, `${id} ${bw}x${bh} bottom`).toBeGreaterThanOrEqual(bh - 0.5);
+      }
+    }
+  });
 });
