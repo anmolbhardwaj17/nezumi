@@ -23,7 +23,15 @@
     "CH1_den_wardrobe_3": "event:den_wardrobe_3",
     "CH1_den_tetsu_pup": "event:den_tetsu_pup",
     "CH1_den_tetsu_runner": "event:den_tetsu_runner",
-    "CH1_den_tetsu_courier": "event:den_tetsu_courier"
+    "CH1_den_tetsu_courier": "event:den_tetsu_courier",
+    "CH1_intro_s1": "event:intro_s1",
+    "CH1_intro_s2": "event:intro_s2",
+    "CH1_intro_s3": "event:intro_s3",
+    "CH1_intro_s4": "event:intro_s4",
+    "CH1_intro_s5": "event:intro_s5",
+    "CH1_intro_s6": "event:intro_s6",
+    "CH1_intro_s7": "event:intro_s7",
+    "CH1_intro_s8": "event:intro_s8"
   },
   "dialogues": {
     "CH1_tip_chop": {
@@ -322,6 +330,173 @@
           "trigger": "event:den_tetsu_courier",
           "voice": "vo_CH1_230",
           "note": "slow, low, a dry smile in it"
+        }
+      ]
+    },
+    "CH1_intro_s1": {
+      "lines": [
+        {
+          "id": "CH1_intro_010",
+          "speaker": "tetsu",
+          "text": "Kurohama. A port city where the rain never really stops.",
+          "emotion": "wistful",
+          "trigger": "event:intro_s1",
+          "voice": "vo_CH1_intro_010",
+          "note": "old, slow, gravelly, narrating"
+        }
+      ]
+    },
+    "CH1_intro_s2": {
+      "lines": [
+        {
+          "id": "CH1_intro_020",
+          "speaker": "tetsu",
+          "text": "The police listen to every phone in this town.",
+          "emotion": "grim",
+          "trigger": "event:intro_s2",
+          "voice": "vo_CH1_intro_020",
+          "note": "old, slow, a little dry"
+        },
+        {
+          "id": "CH1_intro_030",
+          "speaker": "tetsu",
+          "text": "So the bosses stopped calling. They started sending us.",
+          "emotion": "wry",
+          "trigger": "event:intro_s2",
+          "voice": "vo_CH1_intro_030",
+          "note": "slow, a faint smile in the voice"
+        }
+      ]
+    },
+    "CH1_intro_s3": {
+      "lines": [
+        {
+          "id": "CH1_intro_040",
+          "speaker": "tetsu",
+          "text": "A capsule in a rat's mouth is a message no one hears.",
+          "emotion": "warm",
+          "trigger": "event:intro_s3",
+          "voice": "vo_CH1_intro_040",
+          "note": "slow, proud, low"
+        }
+      ]
+    },
+    "CH1_intro_s4": {
+      "lines": [
+        {
+          "id": "CH1_intro_050",
+          "speaker": "tetsu",
+          "text": "Under Hotaru Ramen, behind the steam, lives the Nezumi-gumi.",
+          "emotion": "warm",
+          "trigger": "event:intro_s4",
+          "voice": "vo_CH1_intro_050",
+          "note": "slow, fond, low"
+        }
+      ]
+    },
+    "CH1_intro_s5": {
+      "lines": [
+        {
+          "id": "CH1_intro_060",
+          "speaker": "tetsu",
+          "text": "Obaa Miso feeds us, and scolds us for it.",
+          "emotion": "fond",
+          "trigger": "event:intro_s5",
+          "voice": "vo_CH1_intro_060",
+          "note": "slow, amused"
+        },
+        {
+          "id": "CH1_intro_070",
+          "speaker": "tetsu",
+          "text": "Ginko plans every run. Denki chews wires and calls it science.",
+          "emotion": "dry",
+          "trigger": "event:intro_s5",
+          "voice": "vo_CH1_intro_070",
+          "note": "slow, a little exasperated"
+        },
+        {
+          "id": "CH1_intro_080",
+          "speaker": "denki",
+          "text": "It IS science! Mostly! Ow!",
+          "emotion": "excited",
+          "trigger": "event:intro_s5",
+          "voice": "vo_CH1_intro_080",
+          "note": "very fast, high, zapped"
+        },
+        {
+          "id": "CH1_intro_090",
+          "speaker": "miso",
+          "text": "Denki! Not the stove wire!",
+          "emotion": "scolding",
+          "trigger": "event:intro_s5",
+          "voice": "vo_CH1_intro_090",
+          "note": "raspy, loud, motherly"
+        }
+      ]
+    },
+    "CH1_intro_s6": {
+      "lines": [
+        {
+          "id": "CH1_intro_100",
+          "speaker": "tetsu",
+          "text": "We carry what humans cannot. In return: food, shelter, and the right to exist.",
+          "emotion": "steady",
+          "trigger": "event:intro_s6",
+          "voice": "vo_CH1_intro_100",
+          "note": "slow, low, gravelly"
+        }
+      ]
+    },
+    "CH1_intro_s7": {
+      "lines": [
+        {
+          "id": "CH1_intro_110",
+          "speaker": "tetsu",
+          "text": "Every runner dreams of the cup. The sakazuki.",
+          "emotion": "reverent",
+          "trigger": "event:intro_s7",
+          "voice": "vo_CH1_intro_110",
+          "note": "slow, quiet"
+        },
+        {
+          "id": "CH1_intro_120",
+          "speaker": "kobu",
+          "text": "Is it real? Can I touch it?",
+          "emotion": "awed",
+          "trigger": "event:intro_s7",
+          "voice": "vo_CH1_intro_120",
+          "note": "child-like, squeaky"
+        }
+      ]
+    },
+    "CH1_intro_s8": {
+      "lines": [
+        {
+          "id": "CH1_intro_130",
+          "speaker": "tetsu",
+          "text": "And tonight, a young one sleeps who wants it more than any.",
+          "emotion": "warm",
+          "trigger": "event:intro_s8",
+          "voice": "vo_CH1_intro_130",
+          "note": "slow, fond, a smile in the voice"
+        },
+        {
+          "id": "CH1_intro_140",
+          "speaker": "haru",
+          "text": "Mmh... dumplings... mine...",
+          "emotion": "sleepy",
+          "trigger": "event:intro_s8",
+          "voice": "vo_CH1_intro_140",
+          "note": "half asleep, mumbling, young male"
+        },
+        {
+          "id": "CH1_intro_150",
+          "speaker": "tetsu",
+          "text": "His name is Haru. His story begins with a drip.",
+          "emotion": "warm",
+          "trigger": "event:intro_s8",
+          "voice": "vo_CH1_intro_150",
+          "note": "slow, low, gentle"
         }
       ]
     }

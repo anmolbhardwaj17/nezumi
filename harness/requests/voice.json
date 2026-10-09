@@ -11904,6 +11904,126 @@
       "direction": "tired, Japanese only; back_to_work",
       "mission": "CH4",
       "updated": "2026-10-08T20:41:16.867Z"
+    },
+    {
+      "id": "vo_CH1_intro_010",
+      "speaker": "tetsu",
+      "text": "Kurohama. A port city where the rain never really stops.",
+      "direction": "old, slow, gravelly, narrating",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.035Z"
+    },
+    {
+      "id": "vo_CH1_intro_020",
+      "speaker": "tetsu",
+      "text": "The police listen to every phone in this town.",
+      "direction": "old, slow, a little dry",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.082Z"
+    },
+    {
+      "id": "vo_CH1_intro_030",
+      "speaker": "tetsu",
+      "text": "So the bosses stopped calling. They started sending us.",
+      "direction": "slow, a faint smile in the voice",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.124Z"
+    },
+    {
+      "id": "vo_CH1_intro_040",
+      "speaker": "tetsu",
+      "text": "A capsule in a rat's mouth is a message no one hears.",
+      "direction": "slow, proud, low",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.165Z"
+    },
+    {
+      "id": "vo_CH1_intro_050",
+      "speaker": "tetsu",
+      "text": "Under Hotaru Ramen, behind the steam, lives the Nezumi-gumi.",
+      "direction": "slow, fond, low",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.207Z"
+    },
+    {
+      "id": "vo_CH1_intro_060",
+      "speaker": "tetsu",
+      "text": "Obaa Miso feeds us, and scolds us for it.",
+      "direction": "slow, amused",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.247Z"
+    },
+    {
+      "id": "vo_CH1_intro_070",
+      "speaker": "tetsu",
+      "text": "Ginko plans every run. Denki chews wires and calls it science.",
+      "direction": "slow, a little exasperated",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.288Z"
+    },
+    {
+      "id": "vo_CH1_intro_080",
+      "speaker": "denki",
+      "text": "It IS science! Mostly! Ow!",
+      "direction": "very fast, high, zapped",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.331Z"
+    },
+    {
+      "id": "vo_CH1_intro_090",
+      "speaker": "miso",
+      "text": "Denki! Not the stove wire!",
+      "direction": "raspy, loud, motherly",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.375Z"
+    },
+    {
+      "id": "vo_CH1_intro_100",
+      "speaker": "tetsu",
+      "text": "We carry what humans cannot. In return: food, shelter, and the right to exist.",
+      "direction": "slow, low, gravelly",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.416Z"
+    },
+    {
+      "id": "vo_CH1_intro_110",
+      "speaker": "tetsu",
+      "text": "Every runner dreams of the cup. The sakazuki.",
+      "direction": "slow, quiet",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.457Z"
+    },
+    {
+      "id": "vo_CH1_intro_120",
+      "speaker": "kobu",
+      "text": "Is it real? Can I touch it?",
+      "direction": "child-like, squeaky",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.500Z"
+    },
+    {
+      "id": "vo_CH1_intro_130",
+      "speaker": "tetsu",
+      "text": "And tonight, a young one sleeps who wants it more than any.",
+      "direction": "slow, fond, a smile in the voice",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.546Z"
+    },
+    {
+      "id": "vo_CH1_intro_140",
+      "speaker": "haru",
+      "text": "Mmh... dumplings... mine...",
+      "direction": "half asleep, mumbling, young male",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.587Z"
+    },
+    {
+      "id": "vo_CH1_intro_150",
+      "speaker": "tetsu",
+      "text": "His name is Haru. His story begins with a drip.",
+      "direction": "slow, low, gentle",
+      "mission": "CH1",
+      "updated": "2026-10-09T19:03:45.629Z"
     }
   ]
 }

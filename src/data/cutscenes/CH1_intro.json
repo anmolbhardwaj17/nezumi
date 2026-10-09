@@ -1,0 +1,174 @@
+{
+  "id": "CH1_intro",
+  "mission": "M01",
+  "note": "In engine intro cutscene before M01 (New Game: intro, then the Chapter 1 card, then M01). Letterbox on, subtitles on. Tetsu narrates; his voice-over runs over the shots. Painted stills (place.image) use a slow pan; region places use anchor based camera poses with the sequencer's safe fallback. Last shot ends on Haru asleep at den.spawn_nest, matching the M01 opening beat.",
+  "shots": [
+    {
+      "id": "CH1_intro_s1",
+      "place": {
+        "image": "keyart_chapter1"
+      },
+      "framing": "Slow pan across the painted chapter key art: Kurohama harbor town at night, neon in the rain. Rain sounds fade up, no music yet.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "tetsu",
+          "action": "narrates, unseen"
+        }
+      ],
+      "dialogue": "CH1_intro_s1",
+      "lines": [
+        "CH1_intro_010"
+      ]
+    },
+    {
+      "id": "CH1_intro_s2",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren"
+      },
+      "framing": "Wide, low angle down the wet arcade. Lanterns blur in puddles. Police lamps sweep far off. Slow push in.",
+      "duration": 10,
+      "actors": [],
+      "dialogue": "CH1_intro_s2",
+      "lines": [
+        "CH1_intro_020",
+        "CH1_intro_030"
+      ]
+    },
+    {
+      "id": "CH1_intro_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "drop_tobacco_machine"
+      },
+      "framing": "Rat height. A small rat darts from a drain grate to the tobacco machine, a sealed capsule in his mouth. Mori's shoes pass in the background.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "haru",
+          "action": "a rat silhouette scurries under the coin return, tail flicking"
+        }
+      ],
+      "dialogue": "CH1_intro_s3",
+      "lines": [
+        "CH1_intro_040"
+      ]
+    },
+    {
+      "id": "CH1_intro_s4",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren"
+      },
+      "framing": "Close on the Hotaru Ramen noren swaying, steam curling out. Tilt down to the gap under the door, where a tiny paw waves.",
+      "duration": 8,
+      "actors": [],
+      "dialogue": "CH1_intro_s4",
+      "lines": [
+        "CH1_intro_050"
+      ]
+    },
+    {
+      "id": "CH1_intro_s5",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Wide, warm, candle lit. The clan busy at work: Miso stirring, Ginko reading a map, Denki sparking at his bench, pups tumbling. Slow pan left to right.",
+      "duration": 13,
+      "actors": [
+        {
+          "who": "miso",
+          "action": "points a ladle at Denki"
+        },
+        {
+          "who": "denki",
+          "action": "jumps back as a spark pops, LED flickering"
+        },
+        {
+          "who": "ginko",
+          "action": "does not look up from the map"
+        }
+      ],
+      "dialogue": "CH1_intro_s5",
+      "lines": [
+        "CH1_intro_060",
+        "CH1_intro_070",
+        "CH1_intro_080",
+        "CH1_intro_090"
+      ]
+    },
+    {
+      "id": "CH1_intro_s6",
+      "place": {
+        "region": "ramen_kitchen",
+        "anchor": "counter_edge"
+      },
+      "framing": "Rat height in the dark kitchen. Pots hang, steam rises, the night cook's long shadow passes the noren. Capsule tins glint on the shelf.",
+      "duration": 10,
+      "actors": [],
+      "dialogue": "CH1_intro_s6",
+      "lines": [
+        "CH1_intro_100"
+      ]
+    },
+    {
+      "id": "CH1_intro_s7",
+      "place": {
+        "region": "den",
+        "anchor": "shrine"
+      },
+      "framing": "Medium shot at the little shrine. A cup made of a thimble sits on a tea tin lid, candle beside it. Kobu stares up at it, then at the camera.",
+      "duration": 8,
+      "actors": [
+        {
+          "who": "kobu",
+          "action": "tiptoes up to the shrine, whiskers twitching"
+        }
+      ],
+      "dialogue": "CH1_intro_s7",
+      "lines": [
+        "CH1_intro_110",
+        "CH1_intro_120"
+      ]
+    },
+    {
+      "id": "CH1_intro_s8",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Slow push in on the nest of shredded paper. Haru sleeps curled up, nicked ear twitching, a drip of water falling nearby. The painted look matches the M01 opening. Fade to the Chapter 1 card.",
+      "duration": 11,
+      "actors": [
+        {
+          "who": "haru",
+          "action": "asleep in the nest at den.spawn_nest, tail twitching"
+        }
+      ],
+      "dialogue": "CH1_intro_s8",
+      "lines": [
+        "CH1_intro_130",
+        "CH1_intro_140",
+        "CH1_intro_150"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "CH1_intro_card",
+      "after": "CH1_intro_s8",
+      "duration": 4,
+      "title": {
+        "ja": "溝生まれ",
+        "en": "Gutter Born"
+      },
+      "heading": "Chapter 1",
+      "text": "Chapter 1: 溝生まれ Gutter Born",
+      "image": "keyart_chapter1"
+    }
+  ],
+  "tetsu_line": "His name is Haru. His story begins with a drip.",
+  "total_duration": 78
+}
