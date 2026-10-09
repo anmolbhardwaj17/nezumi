@@ -451,3 +451,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 23:22 [P2-064] deps now: P2-057, P2-106, P2-107
 - 2026-10-09 23:22 [P2-065] deps now: P2-058, P2-060, P2-061, P2-062, P2-063, P2-064, P2-106
 - 2026-10-09 23:23 Planner REPLAN P2 (Anmol, weighty movement): presets Weighty (default), Balanced, Snappy with measurable targets in TECH.md 'Movement presets' and move_targets.json preset_rows; tasks P2-101 to P2-107 added before the traversal tasks P2-060 to P2-065; P2-094 to P2-100 skipped (ids shifted by a parallel add).
+- 2026-10-09 23:23 mentor message mmv191d6n handled: Planned: presets Weighty (default), Balanced and Snappy with measured targets in TECH.md, and tasks P2-101 to P2-107 (presets and tuning panel, ground momentum and turning, body weight, committed jumps, camera weight, Weighty default with autopilot retune and mission reruns, proof sequences). They run right after the spine work and before ledges, balance, poles, swing and slides.
+- 2026-10-09 23:24 mentor message mmv03513d handled: Answered in the terminal: http://localhost:4477
+- 2026-10-09 23:24 mentor message mmv197uft handled: Answered in the terminal with the last 10 task timings, verify durations, steps, models and the top 3 reasons; the speed-up was then approved and applied.
+- 2026-10-09 23:33 [P3-001] added: barkId() hardcodes CH1_: make bark ids chapter-aware

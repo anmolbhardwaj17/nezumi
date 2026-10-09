@@ -69,7 +69,7 @@ Subagents run in the background. After spawning one, do other independent work o
 TASK <id>
 <paste the full output of `task.mjs next` or `task.mjs show <id>`>
 
-Read first: harness/design/TECH.md, harness/state/knowledge.md, docs/ARCHITECTURE.md (if present), plus: <the specific docs or data entries this task needs, e.g. missions.json M07, regions.json ramen_kitchen, STYLE_BIBLE.md>.
+Read first: harness/state/knowledge.md, harness/state/decisions.md (both short), then docs/READ_MAP.md for <area>: only those sections, plus: <the specific docs or data entries this task needs, e.g. missions.json M07, regions.json ramen_kitchen>.
 Previous verifier report (if any): <paste>
 Return your summary in the format from your agent instructions.
 ```

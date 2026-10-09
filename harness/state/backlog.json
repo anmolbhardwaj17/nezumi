@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T17:53:05.845Z",
+  "updated": "2026-10-09T18:03:21.643Z",
   "phases": [
     {
       "id": "P0",
@@ -4205,6 +4205,25 @@
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
       "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P3-001",
+      "phase": "P3",
+      "title": "barkId() hardcodes CH1_: make bark ids chapter-aware",
+      "desc": "src/narrative/barks.ts barkId() always prefixes CH1_, so Chapter 2 and later barks will not load. Take the chapter from the active mission (missions.json) and fall back to CH1. Found during the 2026-10-09 knowledge consolidation.",
+      "accept": [
+        "unit test: a Chapter 2 mission resolves CH2_ bark ids",
+        "Chapter 1 barks unchanged (M01, M02 pass)",
+        "npm run typecheck && npm test pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T18:03:21.643Z"
     }
   ]
 }
