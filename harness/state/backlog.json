@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T14:15:43.015Z",
+  "updated": "2026-10-09T15:39:25.739Z",
   "phases": [
     {
       "id": "P0",
@@ -2765,13 +2765,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol, 2026-10-09 (decisions.md 'Camera follow'): auto follow now starts after 1.5 s without look input (TECH.md Auto follow row rewritten: Strong 150 deg/s running, 70 walking, Gentle half, Off), look input always wins and pauses it 1.5 s, lock the movement reference yaw while a direction is held (no zigzag or spin), back turns the rat round and the camera swings behind, still when idle, slow sneaking, dialogue, cutscenes, hiding, climbing, squeezing and tight spaces. Setting 'Camera follow': Off, Gentle, Strong (default Strong) instead of an on/off 'Auto camera'. Extra acceptance: a frame sequence holding forward then right for 3 s, and back for 3 s, with no mouse input: the camera ends behind the rat each time, yaw jitter under 0.5 degrees per frame once settled, and the rat path has no zigzag (heading change only at the input change). Read the frames."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-09T14:15:43.015Z"
+      "started": "2026-10-09T14:15:43.015Z",
+      "done": "2026-10-09T15:39:25.671Z",
+      "summary": "Platformer camera: auto follow after 1.5 s without look input (Strong 150/70 deg/s, Gentle half, Off), look input wins and pauses follow 1.5 s, locked move reference (no zigzag), back turns and the camera swings behind, still when idle, sneaking, hidden, squeezing, in dialogue or reared; lookahead 0.12/0.30 m, jump pivot rise 0, sprint arm 0.95 m and FOV 68, camera on the sim clock. Verifier on snapshot 791ce7f: 24 camera rows enforced, Anmol's forward-right and back sequences end behind with no zigzag, den run calm, missions OK.",
+      "commit": "791ce7f"
     },
     {
       "id": "P2-060",
@@ -3154,10 +3157,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T15:19:24.635Z"
+      "created": "2026-10-08T15:19:24.635Z",
+      "started": "2026-10-09T15:17:24.973Z"
     },
     {
       "id": "P2-074",
@@ -3732,6 +3736,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T13:55:05.058Z"
+    },
+    {
+      "id": "P2-092",
+      "phase": "P2",
+      "title": "Camera on a ledge walk-off: no top-face skim, no top-down look",
+      "desc": "From the P2-059 verifier (pre-existing, parent commit is worse): walking off the 1.0 m pillar at play distance, for about 0.1 s the bright pillar top fills most of the screen with the rat dithered behind it, then the camera looks straight down for about 0.3 s, and is back behind the rat at about 0.55 s (p59_walkoff_1..10). When the rat drops below the support it left, let the deadzone base and the camera follow down at once (or pick the lift search target with the drop in mind) so the camera holds behind and above. Also from the verifier: give the jump framing a little headroom at the apex so the tail tip stays in frame, reset follow state between the move_feel strong, gentle and off station runs so cam_follow_gentle repeats exactly, and the Controls footnote says follow happens 'when you run' but it also works walking.",
+      "accept": [
+        "Walk-off frames from the 1.0 m pillar and a counter edge at play distance: no top-face fill, no top-down view, rat in frame every frame (Read)",
+        "jump apex keeps the tail in frame",
+        "cam_follow_gentle identical over 3 runs",
+        "move_feel camera rows pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T15:39:25.738Z"
     }
   ]
 }
