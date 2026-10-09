@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T13:11:34.396Z",
+  "updated": "2026-10-09T13:55:05.058Z",
   "phases": [
     {
       "id": "P0",
@@ -3199,13 +3199,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also (Anmol, 2026-10-08, decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): add fullscreen on every device here, since it is input and menu polish: a Fullscreen setting, a button on the title screen and in the pause menu, F key on keyboard, a menu option on gamepad, Fullscreen API with the webkit prefix, the state kept in settings, the canvas and HUD resize correctly on enter and exit. Accept: a scenario enters and leaves fullscreen and the HUD fits (Read before and after); ui_menus row counts updated."
       ],
       "created": "2026-10-08T15:20:56.038Z",
-      "started": "2026-10-09T12:34:08.696Z"
+      "started": "2026-10-09T12:34:08.696Z",
+      "done": "2026-10-09T13:55:04.980Z",
+      "summary": "Device-aware prompts: pad family from Gamepad ids (29 real ids tested), code-drawn SVG glyphs for keyboard, Xbox, PlayStation and generic pads, same-poll switch, objective hints with tokens (M01 beats), rumble on landings, stomps, detection, hits with toggle and strength, fullscreen setting, title and pause rows, F in menus, webkit API. Verifier on snapshot 796e8bd: all 6 prompt shots and binding pages Read, one-frame switch logged, quick, ui_*, M01 OK.",
+      "commit": "796e8bd"
     },
     {
       "id": "P7-007",
@@ -3226,7 +3229,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test)."
+        "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test).",
+        "From P2-075: the web app manifest (fullscreen, landscape), the offer of fullscreen on first touch and the rotate screen are still to do here; Chrome and Safari do not treat a gamepad press as a user gesture, so pad-only fullscreen may do nothing."
       ],
       "created": "2026-10-08T15:20:56.038Z"
     },
@@ -3660,10 +3664,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-09T13:11:34.187Z"
+      "created": "2026-10-09T13:11:34.187Z",
+      "started": "2026-10-09T13:36:53.958Z"
     },
     {
       "id": "P2-091",
@@ -3702,6 +3707,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T13:11:34.276Z"
+    },
+    {
+      "id": "P7-013",
+      "phase": "P7",
+      "title": "UI polish: key-hint footer wraps at 720p, toggle sneak hint, small stick labels, HUD scale on big screens",
+      "desc": "POLISH from the P2-075 verifier: the keyboard key-hint footer now wraps to 2 lines and squeezes the Key Bindings list at 720p (Back half cut until you scroll; keep it one line); 'Hold {sneak} to sneak' reads wrong with Toggle sneak on (a hold-or-press token); stick glyph labels (RS, R3, LS) about 8 px at 1x; HUD tracker and glyphs do not scale up at 1920x1080; Key Bindings help says 'Esc cancels' on the pad pages; subtitles show under the pause panel during a bark; tips (src/data/tips.json) are not shown anywhere yet (loading screens).",
+      "accept": [
+        "Key Bindings at 720p shows whole rows with a one-line footer (Read)",
+        "toggle sneak shows 'Press'",
+        "HUD scales at 1080p and 1440p",
+        "tips appear on loading screens",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T13:55:05.058Z"
     }
   ]
 }

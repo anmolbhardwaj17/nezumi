@@ -409,3 +409,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 18:41 [P7-012] added: Roll and flip polish: head clipping in the curl, clips on high refresh displays
 - 2026-10-09 18:41 [P2-059] deps now: P2-057, P2-090
 - 2026-10-09 18:41 [P2-060] deps now: P2-057, P2-081, P2-090
+- 2026-10-09 19:06 [P2-090] start (attempt 1): Stabilize test_course_run and the TEST mission under the new momentum
+- 2026-10-09 19:25 [P2-075] done: Device-aware prompts: pad family from Gamepad ids (29 real ids tested), code-drawn SVG glyphs for keyboard, Xbox, PlayStation and generic pads, same-poll switch, objective hints with tokens (M01 beats), rumble on landings, stomps, detection, hits with toggle and strength, fullscreen setting, title and pause rows, F in menus, webkit API. Verifier on snapshot 796e8bd: all 6 prompt shots and binding pages Read, one-frame switch logged, quick, ui_*, M01 OK.
+- 2026-10-09 19:25 [P7-013] added: UI polish: key-hint footer wraps at 720p, toggle sneak hint, small stick labels, HUD scale on big screens
