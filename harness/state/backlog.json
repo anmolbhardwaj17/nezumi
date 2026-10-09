@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T21:51:44.329Z",
+  "updated": "2026-10-09T22:03:41.060Z",
   "phases": [
     {
       "id": "P0",
@@ -1889,7 +1889,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays."
+        "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays.",
+        "From P2-110: the results screen shows Quit to title in place of Next when no built next mission exists; switch it to Back to den when the hub exists."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 80
@@ -4195,15 +4196,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
         "Anmol 2026-10-10: the rat's movement 'feels too flat'. Besides lean, bank, gather and landing recovery, give the gait visible life on the spine chain: a body rise and fall with each stride (bigger at gallop, small at walk), the spine flexing and extending in the gallop, the head steadied against the bob, and shoulders and hips rolling a little with each step. Show it in side and play-camera sequences at walk, run and sprint, before and after.",
         "From the P2-102 builder: during the Weighty sprint skid-turn the body plays gallop frames while sliding sideways (seq_w_reverse_follow_2); give it a skid or lean pose here.",
         "From the P2-101/102 verifier: (1) the first step after a start or stop shows no visible change (first walk step moves 1 mm); w_next_step_response must pass here with a lean or weight shift on step 1. (2) Mid skid-turn ratState is idle for about 0.1 s with a low tilted stretch pose (vrf_w_rev_4). (3) Push-off after a pivot or reversal sits very flat to the floor (seq_w_pivot_close_side_5-6). (4) Gallop frames while sliding in the skid."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-09T21:51:48.742Z"
     },
     {
       "id": "P2-104",
@@ -4420,13 +4422,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 90
+      "order": 90,
+      "started": "2026-10-09T22:03:41.059Z"
     },
     {
       "id": "P2-112",
@@ -4443,14 +4446,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-10-10: going from M01 to M02 shows a plain black screen. The loading screen must cover every region and mission change (results Next, mission select, region travel, retry after a reload): fade out, then the loading screen with a tip and a key art or region still, then fade in. Never more than a few frames of plain black. Measure the longest plain black gap in an M01 to M02 scenario (target: 0.2 s or less) and show a frame sequence of the change.",
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 100
+      "order": 100,
+      "started": "2026-10-09T22:03:41.023Z"
     },
     {
       "id": "P2-113",
@@ -4794,10 +4798,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-09T21:51:44.329Z"
+      "created": "2026-10-09T21:51:44.329Z",
+      "started": "2026-10-09T21:51:48.697Z"
     }
   ]
 }

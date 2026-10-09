@@ -523,3 +523,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 03:08 [P2-116] start (attempt 1): Text and portrait fixes: objective and Ginko agree, night cook portrait, no stray period
 - 2026-10-10 03:21 [P2-122] done: 62 of 63 scripts on window.__sim (S.until, waitSim, holdAt, simPress, uiIdle), settle steps in scenarios.json, lockstep on 25 scenarios. Self-check: flakecheck 5 runs under load, 85 of 85 scenarios 5/5; typecheck; 1070 tests; quick --full passes except teleport_pose (a pre-existing flake that needs a game fix, filed as P2-123); M01 and M02 OK.
 - 2026-10-10 03:21 added 1 tasks: P2-123
+- 2026-10-10 03:21 [P2-123] start (attempt 1): Flake: teleport_pose, the rat pose after a teleport or checkpoint restart depends on frame timing
+- 2026-10-10 03:21 [P2-103] start (attempt 1): Weight in the body: lean and bank, run and jump gather, landing recovery, tail and ear follow-through on the spine chain
+- 2026-10-10 03:33 [P2-112] start (attempt 1): Loading screen with tips from src/data/tips.json
+- 2026-10-10 03:33 [P2-111] start (attempt 1): In-game chapter card
