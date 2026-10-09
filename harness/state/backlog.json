@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T05:43:08.599Z",
+  "updated": "2026-10-09T06:48:30.509Z",
   "phases": [
     {
       "id": "P0",
@@ -2410,12 +2410,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2-049: the LightingRig rim light sits 0.45 m beyond the rat; when the rat faces a wall closer than about 0.5 m it lands on the wall and makes a glowing spot (seen at the move_course towel), in every region. Clamp it with a ray as part of the glow fix."
       ],
-      "created": "2026-10-08T12:37:12.971Z"
+      "created": "2026-10-08T12:37:12.971Z",
+      "started": "2026-10-09T06:26:23.524Z"
     },
     {
       "id": "P2-048",
@@ -2667,11 +2668,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-09T05:25:16.450Z"
+      "started": "2026-10-09T05:25:16.450Z",
+      "done": "2026-10-09T06:48:19.801Z",
+      "summary": "Rear up on R and pad LS (hold or tap latch, move drops it the same step): eyes 0.15 m in 0.18 to 0.28 s, nose twitch 8 Hz, no noise, 1.3x visibility, camera rise, sees over a 0.12 m crate; climb_wall and climb_pole clips; curled crawl without squash; sprint pad moved to LT. Verifier: 66 sequence frames Read, rear_crate pair, rebinding works, den and test_course verbs, missions OK.",
+      "commit": "725268a"
     },
     {
       "id": "P2-057",
@@ -2824,7 +2828,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P2-056 verifier: the pole climb body hangs beside the pole rather than wrapping round it; wrap the body round thin poles here."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -3005,7 +3011,8 @@
       "notes": [
         "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found.",
         "From the P2-079 verifier: den_verbs failed once under heavy machine load ('sneaking should make small noise rings (got 0.28)', 1 step in 23 s), not reproduced in 4 reruns; if it recurs, log mode and grounded during the hatch goto in den_verbs.js.",
-        "From the P2-054 verifier: the downhill hind shin shows as a short fur knob under the haunch (acceptable, polish here); whiskers brush the slope when sneaking downhill (0.5 mm); the 175 degree tail hairpin in the lab climb-in-place predates P2-054."
+        "From the P2-054 verifier: the downhill hind shin shows as a short fur knob under the haunch (acceptable, polish here); whiskers brush the slope when sneaking downhill (0.5 mm); the 175 degree tail hairpin in the lab climb-in-place predates P2-054.",
+        "From the P2-056 verifier: the rear up head points steeply up (about 50 degrees) rather than level over the crate; level it a little."
       ],
       "created": "2026-10-08T12:46:14.451Z"
     },
@@ -3526,11 +3533,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T04:23:58.649Z",
-      "started": "2026-10-09T05:25:16.414Z"
+      "started": "2026-10-09T05:25:16.414Z",
+      "done": "2026-10-09T06:48:19.731Z",
+      "summary": "Home spots in the body frame with a snap reset, animator snap(), player place() snaps pose, IK, feet, tail and camera, solid ground rays (hollow rays from inside a slab no longer read its underside). Verifier on snapshot 725268a: 15 teleport frames at 0.1, 0.3, 1 s in fridge pocket, drawer slot, pipe, floor gap and M02 restart all posed right.",
+      "commit": "725268a"
     },
     {
       "id": "P7-010",
