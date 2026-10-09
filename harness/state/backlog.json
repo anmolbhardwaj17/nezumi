@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T19:01:04.955Z",
+  "updated": "2026-10-09T19:04:12.050Z",
   "phases": [
     {
       "id": "P0",
@@ -4616,10 +4616,14 @@
       "agent": "content-writer",
       "priority": 1,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-09T19:00:22.125Z"
+      "created": "2026-10-09T19:00:22.125Z",
+      "started": "2026-10-09T19:02:51.567Z",
+      "done": "2026-10-09T19:04:11.973Z",
+      "summary": "CH1_intro.json: 8 shots plus a 4 s card, 82 s total, 15 lines (Tetsu narrates, Haru sleep-talk only), all with voice requests; ends at den.spawn_nest. Checked: files parse, no em dashes, data and narrative tests pass.",
+      "commit": "7e4b727"
     },
     {
       "id": "P2-121",
@@ -4645,7 +4649,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P2-120 writer: shot 1 uses place.image = keyart_chapter1 (a painted still with a slow pan); CH1_end.json has no image field, so the sequencer must support it."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 300
     },

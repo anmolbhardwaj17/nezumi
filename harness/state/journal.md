@@ -500,3 +500,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 00:31 order set: P2-107, P2-110, P2-114, P2-115, P2-116, P2-117, P2-032, P2-026, P2-111, P2-112, P2-113, P2-118
 - 2026-10-10 00:31 order set: P2-089, P2-108, P2-119, P2-016, P2-017, P2-109, P2-061, P2-062, P2-065, P2-066, P2-076, P2-067, P2-018, P2-019, P2-020, P2-021, P2-022, P2-023, P2-025, P2-024, P2-027, P2-028, P2-029, P2-030, P2-031, P2-033, P2-034, P2-069, P2-035, P2-121
 - 2026-10-10 00:32 mentor message mmv1boprc handled: Done: decisions entry, backlog reordered (movement core, then wrapper and first impression bugs, then Chapter 1 with moves just in time), 17 tasks added P2-109 to P2-121, P3-002, P7-085 to P7-087, swing to P3, slides to P4, P2-053 skipped, bugs now sort first.
+- 2026-10-10 00:32 [P2-120] start (attempt 1): Chapter 1 intro cutscene script (60 to 90 s before M01)
+- 2026-10-10 00:34 [P2-120] done: CH1_intro.json: 8 shots plus a 4 s card, 82 s total, 15 lines (Tetsu narrates, Haru sleep-talk only), all with voice requests; ends at den.spawn_nest. Checked: files parse, no em dashes, data and narrative tests pass.
