@@ -3,7 +3,9 @@ import { prefabDef } from './library';
 import type { PrefabDef } from './library/types';
 import { PartBuilder, boundsOf, triangleCount } from './parts';
 import { SurfaceKit } from './geom';
-import { propMatDef, type PropMatId } from './propMats';
+import { castsShadow, propMatDef, type PropMatId } from './propMats';
+import { dustAlphaTexture } from './overlayTex';
+import { getTexture, releaseTexture } from '../../assets/registry';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
 export interface BuiltPrefab {
@@ -23,6 +25,8 @@ export class PropKit {
   private readonly built = new Map<string, BuiltPrefab>();
   /** Region local prefabs (the den's shrine, stove, bench) that are not in the shared library. */
   private readonly local = new Map<string, PrefabDef>();
+  private dustAlpha: THREE.DataTexture | null = null;
+  private readonly decalIds: Array<'decal_scratch_marks'> = [];
 
   /** Adds region local prefab definitions. Ids must not clash with the library. */
   register(defs: readonly PrefabDef[]): this {
@@ -40,13 +44,29 @@ export class PropKit {
     if (hit) return hit;
     const d = propMatDef(id);
     let mat: THREE.Material;
-    if (d.glow !== undefined) {
+    if (d.overlay === 'haze') {
+      // Additive light with no edge: black vertices add nothing, so a falloff to black at the rim cannot read as an object.
+      mat = this.surfaces.track(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    } else if (d.overlay === 'dust' || d.overlay === 'scratch') {
+      const std = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: d.roughness ?? 0.9, metalness: 0 });
+      if (d.overlay === 'dust') {
+        this.dustAlpha ??= dustAlphaTexture();
+        std.alphaMap = this.dustAlpha;
+      } else {
+        std.map = getTexture('decal_scratch_marks');
+        this.decalIds.push('decal_scratch_marks');
+      }
+      std.polygonOffset = true;
+      std.polygonOffsetFactor = -2;
+      std.polygonOffsetUnits = -2;
+      mat = this.surfaces.track(std);
+    } else if (d.glow !== undefined) {
       // Unlit: vertex colour times a gain above 1, so LEDs and flames bloom and nothing else does.
       mat = this.surfaces.track(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(d.glow) }));
     } else {
       const std = this.surfaces.surface(
         d.texture
-          ? { texture: d.texture }
+          ? { texture: d.texture, ...(d.metalness !== undefined ? { metalness: d.metalness } : {}), ...(d.roughness !== undefined ? { roughness: d.roughness } : {}), ...(d.normalScale !== undefined ? { normalScale: d.normalScale } : {}) }
           : { roughness: d.roughness ?? 0.7, metalness: d.metalness ?? 0, wet: d.wet ? { ...d.wet } : false },
       );
       std.vertexColors = true;
@@ -77,7 +97,7 @@ export class PropKit {
     const cast = p.def.shadow ?? p.def.size[1] >= 0.1;
     for (const [mat, geo] of p.geos) {
       const mesh = new THREE.Mesh(geo, this.material(mat));
-      mesh.castShadow = cast;
+      mesh.castShadow = cast && castsShadow(mat);
       mesh.receiveShadow = true;
       g.add(mesh);
     }
@@ -89,5 +109,9 @@ export class PropKit {
     this.built.clear();
     this.mats.clear();
     this.surfaces.dispose();
+    this.dustAlpha?.dispose();
+    this.dustAlpha = null;
+    for (const id of this.decalIds) releaseTexture(id);
+    this.decalIds.length = 0;
   }
 }

@@ -1,10 +1,10 @@
 import { def, type ColliderSpec, type PrefabDef } from '../library/types';
 import { PartBuilder } from '../parts';
-import { crackedBricks, culvert, gnawedHole, pipeGap, pit, roundTunnel, brokenVent, underGap, type OpeningShape } from './kit';
+import { crackedBricks, culvert, gnawedHole, pipeGap, pit, roundTunnel, brokenVent, underGap, wallFilm, type OpeningShape } from './kit';
 
 export * from './outline';
 export * from './cut';
-export { underGap, gnawedHole, pit, culvert, roundTunnel, pipeGap, brokenVent, crackedBricks, type OpeningShape } from './kit';
+export { underGap, gnawedHole, pit, culvert, roundTunnel, pipeGap, brokenVent, crackedBricks, dustPatch, wallFilm, wallSpill, SILL_SINK, FLOOR_LIFT, type OpeningShape } from './kit';
 
 /**
  * Opening prefabs (P2-048, VERIFY.md rubric 9). They live outside the prop library because they are not props: a wall
@@ -54,7 +54,9 @@ const HOLE_PLASTER = reg({
     innerMat: 'concrete',
     innerColor: 0xb0a494,
     glow: 0x9a5a28,
+    grooveColor: 0xd8c0a8,
     crumbs: PLASTER_CRUMBS,
+    dust: 0x9a948a,
     seed: 11,
   }),
 });
@@ -65,20 +67,24 @@ const HOLE_BRICK = reg({
   label: 'gnawed hole in a brick wall: chewed mortar, broken brick edge, rubble tunnel',
   family: 'masonry',
   mount: 'wall',
-  size: [0.186, 0.153, 0.329],
+  size: [0.174, 0.156, 0.329],
   usedBy: ['den'],
   shadow: false,
   make: (b) => gnawedHole(b, {
     hole: { w: 0.12, h: 0.135, chew: 0.008, bites: 4, biteR: 0.011, seed: 21, n: 56, lean: -0.06 },
     depth: 0.22,
     innerMat: 'brick',
-    innerColor: 0xd0b0a0,
-    freshColor: 0xb8ad9c,
+    innerColor: 0xf4d6c4,
+    freshColor: 0xc8a894,
     rim: false,
-    grooveMat: 'paint',
-    grooveColor: 0x4a3226,
+    grooveColor: 0xe0c8b4,
+    ao: 0.72,
     glow: 0x8a4c1c,
+    // The den corner is dark: a stronger warm spill makes the hole read from the follow camera (P2-048 attempt 2).
+    spill: 1.2,
+    spillWrap: 0.6,
     crumbs: BRICK_CRUMBS,
+    dust: 0xb4a898,
     seed: 21,
   }),
 });
@@ -89,7 +95,7 @@ const HOLE_BOARD = reg({
   label: 'hole gnawed through a wooden board, both sides',
   family: 'masonry',
   mount: 'wall',
-  size: [0.141, 0.133, 0.234],
+  size: [0.152, 0.137, 0.234],
   usedBy: ['ramen_kitchen'],
   shadow: false,
   make: (b) => gnawedHole(b, {
@@ -98,10 +104,10 @@ const HOLE_BOARD = reg({
     through: true,
     innerMat: 'wood',
     innerColor: 0xb89a72,
-    freshColor: 0xe2cfa6,
-    grooveMat: 'paint',
-    grooveColor: 0xd8c49a,
+    freshColor: 0xc4ac84,
+    grooveColor: 0xf0dcb4,
     crumbs: WOOD_CRUMBS,
+    dust: 0x9a8c72,
     seed: 31,
   }),
 });
@@ -112,7 +118,7 @@ const HOLE_PARTITION = reg({
   label: 'hole gnawed through a 20 cm chipboard partition (12 x 9 cm clear)',
   family: 'masonry',
   mount: 'wall',
-  size: [0.213, 0.135, 0.405],
+  size: [0.213, 0.142, 0.405],
   usedBy: ['den'],
   shadow: false,
   make: (b) => gnawedHole(b, {
@@ -122,23 +128,26 @@ const HOLE_PARTITION = reg({
     innerMat: 'wood',
     innerColor: 0x9c8664,
     freshColor: 0xcdb98e,
-    grooveMat: 'paint',
-    grooveColor: 0xd2bf94,
+    grooveColor: 0xe8d4aa,
     crumbs: WOOD_CRUMBS,
+    dust: 0x968a70,
     seed: 41,
   }),
 });
 
-/** The round tunnel behind a wall hatch: rusty concrete pipe bending away, wet floor line, a cold light far in. */
+/**
+ * A round steel hatch in a brick wall and the tunnel behind it: corroded frame, the door swung open on its hinge, the
+ * mortar round the frame chewed back, silt along the bottom, grit spilled under the lip, a cold haze far in.
+ */
 const HATCH_TUNNEL = reg({
   id: 'open_hatch_tunnel',
-  label: 'round tunnel behind a wall hatch, light far in',
+  label: 'round steel hatch, open, in a chewed brick wall: silted tunnel, cold light far in',
   family: 'masonry',
   mount: 'wall',
-  size: [0.242, 0.236, 0.42],
+  size: [0.381, 0.333, 0.652],
   usedBy: ['den'],
   shadow: false,
-  make: (b) => roundTunnel(b, 0.118, 0.14, 0.42, { glow: 0x2a8a7a, backGlow: 0x2a6a62, backBias: [0.2, 0.3], seed: 51 }),
+  make: (b) => roundTunnel(b, 0.118, 0.14, 0.42, { backGlow: 0x2a6a62, backBias: [0.2, 0.3], seed: 51, hatch: true, silt: true }),
 });
 
 /** A brick culvert: voussoir ring with missing and cracked bricks, bars (one bent, one snapped), water running in. */
@@ -147,7 +156,7 @@ const CULVERT = reg({
   label: 'brick culvert with broken bars, water running in',
   family: 'masonry',
   mount: 'wall',
-  size: [0.525, 0.379, 0.867],
+  size: [0.525, 0.379, 0.804],
   usedBy: ['den'],
   shadow: false,
   make: (b) => culvert(b, { w: 0.36, h: 0.3, depth: 0.75, water: 0.04, bars: 7, glow: 0x2a6a6a, backGlow: 0x3a6a64, seed: 61 }),
@@ -159,7 +168,7 @@ const PIPE_GAP = reg({
   label: 'pipe through a ragged hole in the wall',
   family: 'masonry',
   mount: 'wall',
-  size: [0.194, 0.4, 0.396],
+  size: [0.242, 0.393, 0.396],
   usedBy: ['ramen_kitchen'],
   shadow: false,
   make: (b) => pipeGap(b, { r: 0.04, gap: 0.022, cy: 0.3, out: 0.12, seed: 71 }),
@@ -171,7 +180,7 @@ const VENT_BROKEN = reg({
   label: 'broken wall vent: louvres missing and hanging, dusty duct',
   family: 'masonry',
   mount: 'wall',
-  size: [0.227, 0.212, 0.346],
+  size: [0.244, 0.256, 0.346],
   usedBy: ['ramen_kitchen'],
   shadow: false,
   make: (b) => brokenVent(b, { w: 0.2, h: 0.12, y0: 0.08, depth: 0.25, seed: 81 }),
@@ -183,7 +192,7 @@ const BRICKS_CRACKED = reg({
   label: 'cracked bricks, two fallen out at the foot of the wall',
   family: 'masonry',
   mount: 'wall',
-  size: [0.871, 0.294, 0.447],
+  size: [0.674, 0.196, 0.449],
   usedBy: ['den'],
   shadow: false,
   make: (b) => crackedBricks(b, { seed: 91 }),
@@ -213,20 +222,56 @@ const DRAIN_PIT = reg({
   make: (b) => pit(b, { w: 0.27, d: 0.27, depth: 0.3, theme: 'kitchen', bars: 7, glow: 0x9a5a20, seed: 111 }),
 });
 
-/** A low steel cabinet on levelling feet with the real detail under it (the under furniture kit on its own). */
+/**
+ * A low enamelled steel cabinet on levelling feet with the real detail under it (the under furniture kit on its own):
+ * two doors with pressed panels and pull handles, a stainless worktop with a rolled front edge, a vent strip, a label,
+ * scuffs and rust at the foot of the doors.
+ */
 const GAP_CABINET = reg({
   id: 'open_gap_cabinet',
   label: 'steel cabinet on feet: the gap under it with feet, coils, cord, dust bunnies, a lost coin',
   family: 'furniture',
   mount: 'free',
-  size: [0.625, 0.513, 0.52],
+  size: [0.62, 0.568, 0.532],
   usedBy: ['ramen_kitchen'],
   shadow: true,
   make: (b) => {
     const gapH = 0.09;
-    b.box('paint', 0x9aa0a6, [0.6, 0.41, 0.5], { at: [0, gapH + 0.205, 0] });
-    b.box('paint', 0xb4bac0, [0.62, 0.02, 0.52], { at: [0, 0.5 + 0.01 - 0.01, 0] });
-    b.box('paint', 0x14171b, [0.56, 0.012, 0.012], { at: [0, gapH - 0.006, 0.244] });
+    const top = 0.5;
+    const bodyH = top - gapH;
+    const ENAMEL = 0xc4d8dc;
+    const fz = 0.25;
+    // Carcass (its bottom is the only face on the gap's ceiling: nothing else may share that plane).
+    b.box('enamel', ENAMEL, [0.6, bodyH, 0.48], { at: [0, gapH + bodyH / 2, -0.01] });
+    // Stainless worktop with a rolled front edge and a little upstand at the back.
+    b.box('steel', 0xd8dce0, [0.62, 0.016, 0.52], { at: [0, top + 0.008, 0.002] });
+    b.cyl('steel', 0xc8ccd0, 0.009, 0.009, 0.62, { at: [0, top + 0.007, 0.262], rot: [0, 0, Math.PI / 2] }, 10);
+    b.box('steel', 0xc8ccd0, [0.62, 0.05, 0.012], { at: [0, top + 0.04, -0.252] });
+    // Two doors, each a pressed panel inside a flat border, a dark seam between them and round the edge.
+    for (const sx of [-1, 1]) {
+      const cx = sx * 0.1475;
+      const df = b.parts.length;
+      b.box('enamel', 0xd0e4e8, [0.287, bodyH - 0.03, 0.012], { at: [cx, gapH + 0.018 + (bodyH - 0.03) / 2, fz - 0.017] });
+      b.box('enamel', 0xc8dce0, [0.23, bodyH - 0.1, 0.006], { at: [cx, gapH + 0.05 + (bodyH - 0.1) / 2, fz - 0.009] });
+      // A little darker toward the floor where mops and boots hit it.
+      b.shade(df, (_x, y) => 0.8 + 0.2 * Math.min(1, (y - gapH) / 0.2));
+      // Pull handle on standoffs, near the middle seam.
+      const hx = cx - sx * 0.11;
+      b.box('steel', 0xc8ccd2, [0.012, 0.13, 0.012], { at: [hx, gapH + bodyH * 0.62, fz + 0.018] });
+      for (const dy of [-0.055, 0.055]) b.cyl('steel', 0xb0b4ba, 0.004, 0.004, 0.02, { at: [hx, gapH + bodyH * 0.62 + dy, fz + 0.004], rot: [Math.PI / 2, 0, 0] }, 8);
+      // Hinges on the outer edge.
+      for (const y of [gapH + 0.06, top - 0.05]) b.cyl('enamel', 0x6a7478, 0.005, 0.005, 0.04, { at: [sx * 0.296, y, fz - 0.008] }, 8);
+      // Rust blooming at the bottom corner and scuffs on the lower door.
+      wallFilm(b, cx + sx * 0.09, gapH + 0.05, fz - 0.011, 0.07, 0.06, 0x6a3a1e);
+      wallFilm(b, cx - sx * 0.02, gapH + 0.09, fz - 0.005, 0.16, 0.06, 0x3a3634);
+    }
+    b.box('rubber', 0x101214, [0.004, bodyH - 0.03, 0.006], { at: [0, gapH + 0.018 + (bodyH - 0.03) / 2, fz - 0.014] });
+    // Keyhole, a vent strip on the left door, the maker's label and a paper tag.
+    b.cyl('metal', 0x7c8088, 0.006, 0.006, 0.004, { at: [0.035, gapH + bodyH * 0.8, fz - 0.009], rot: [Math.PI / 2, 0, 0] }, 10);
+    for (let k = 0; k < 6; k++) b.box('rubber', 0x1c2022, [0.12, 0.003, 0.004], { at: [-0.15, gapH + 0.05 + k * 0.009, fz - 0.007] });
+    b.box('paint', 0xd8d2c0, [0.06, 0.022, 0.002], { at: [0.15, top - 0.04, fz - 0.005] });
+    b.box('paint', 0xb83a2c, [0.05, 0.004, 0.0025], { at: [0.15, top - 0.034, fz - 0.005] });
+    b.box('paper', 0xe8e0cc, [0.05, 0.065, 0.002], { at: [-0.19, gapH + bodyH * 0.72, fz - 0.004], rot: [0, 0, 0.08] });
     underGap(b, { w: 0.58, back: -0.24, front: 0.24, h: gapH, coils: true, cable: true, coin: true, bunnies: 5, seed: 121 });
   },
   colliders: (): ColliderSpec[] => [{ shape: 'box', pos: [0, 0.09 + 0.205, 0], half: [0.3, 0.205, 0.25] }],

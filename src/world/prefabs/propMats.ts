@@ -12,10 +12,19 @@ export interface PropMatDef {
   texture?: TextureId;
   roughness?: number;
   metalness?: number;
+  /** Textured entries only: meters per repeat and normal strength instead of the table's (a finer grain on small parts). */
+  tile?: number;
+  normalScale?: number;
   /** Rain behaviour for plain surfaces (textured ones use the table). */
   wet?: Pick<WetSpec, 'wetRoughness' | 'darken' | 'envBoost'> | null;
   /** LEDs and flames: unlit vertex colours pushed above 1 so only they bloom. */
   glow?: number;
+  /**
+   * Soft overlays (P2-048) that keep the UVs their part was built with (0..1 over the part, never box projected):
+   * `haze` adds light (vertex colour, black adds nothing, no edge can read as an object), `dust` is a soft edged film
+   * (procedural alpha falloff, vertex colour tint), `scratch` is the delivered scratch decal (carved grooves).
+   */
+  overlay?: 'haze' | 'dust' | 'scratch';
 }
 
 const GLOSS_WET = { wetRoughness: 0.18, darken: 0.85, envBoost: 1.6 } as const;
@@ -38,6 +47,11 @@ export const PROP_MATS = {
   glue: { roughness: 0.06, metalness: 0, wet: null },
   rust: { texture: 'tex_metal_rust' },
   steel: { texture: 'tex_steel_brushed' },
+  /**
+   * Painted or galvanised sheet metal (vent grilles, cabinet doors, kickplates, hatch doors, P2-048 attempt 2): the brushed
+   * steel grain, but mostly a dielectric so it shows its colour in a dim room instead of mirroring a black environment.
+   */
+  enamel: { texture: 'tex_steel_brushed', metalness: 0.15, roughness: 0.55, tile: 0.3, normalScale: 0.08 },
   wood: { texture: 'tex_wood_old' },
   cardboard: { texture: 'tex_cardboard' },
   brick: { texture: 'tex_sewer_brick_wet' },
@@ -48,6 +62,12 @@ export const PROP_MATS = {
   tatami: { texture: 'tex_tatami' },
   lacquer: { texture: 'tex_red_lacquer' },
   glow: { glow: 2.6 },
+  /** Light leaking round the far end of a tunnel: additive, under the bloom threshold. */
+  haze: { overlay: 'haze' },
+  /** Dust and grime films with soft edges (floors under furniture, tunnel floors, streaks under a vent). */
+  dust: { overlay: 'dust', roughness: 0.98 },
+  /** Gnaw grooves and scratches: the scratch decal, tinted by vertex colour. */
+  scratch: { overlay: 'scratch', roughness: 0.8 },
 } as const satisfies Record<string, PropMatDef>;
 
 export type PropMatId = keyof typeof PROP_MATS;
@@ -55,3 +75,6 @@ export type PropMatId = keyof typeof PROP_MATS;
 export const PROP_MAT_IDS = Object.keys(PROP_MATS) as PropMatId[];
 
 export const propMatDef = (id: PropMatId): PropMatDef => PROP_MATS[id];
+
+/** Overlays (haze, dust, scratch) are see-through films: they never cast shadows. */
+export const castsShadow = (id: PropMatId): boolean => !(PROP_MATS[id] as PropMatDef).overlay;

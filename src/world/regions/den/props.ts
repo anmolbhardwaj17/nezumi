@@ -479,24 +479,11 @@ const wardrobeDef = def({
   colliders: () => [{ shape: 'cylinder', pos: [-0.23, 0.26, -0.05], halfHeight: 0.26, radius: 0.012 }, { shape: 'cylinder', pos: [0.23, 0.26, -0.05], halfHeight: 0.26, radius: 0.012 }],
 });
 
-/** The hatch Ginko waits at: a round steel door in the east wall, ajar, with a rust ring, rivets, a pull ring and a red doormat. Wall at z = 0. */
+/**
+ * The doormat in front of the hatch Ginko waits at. The hatch itself (corroded frame, the door ajar on its hinge, the
+ * chewed mortar round it) is part of the `open_hatch_tunnel` opening prefab (P2-048 attempt 2). Wall at z = 0.
+ */
 function hatch(b: PartBuilder): void {
-  const cy = 0.14;
-  b.torus('rust', 0xe0d0b8, 0.125, 0.014, { at: [0, cy, 0.008] }, 8, 24);
-  // No black disc any more (P2-048): the wall is cut and the tunnel prefab `open_hatch_tunnel` shows behind the door.
-  // Door swung open about its left hinge.
-  b.group({ at: [-0.115, cy, 0.014], rot: [0, -0.95, 0] }, () => {
-    b.cyl('steel', 0xc4c8d0, 0.113, 0.113, 0.01, { at: [0.115, 0, 0], rot: [HALF_PI, 0, 0] }, 24);
-    b.torus('steel', 0x8c9098, 0.095, 0.0035, { at: [0.115, 0, 0.007] }, 5, 24);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      b.sphere('metal', 0x8c8f96, 0.0045, { at: [0.115 + Math.cos(a) * 0.095, Math.sin(a) * 0.095, 0.007] }, 6);
-    }
-    b.torus('metal', 0x2c2c32, 0.016, 0.0028, { at: [0.2, 0, 0.014] }, 5, 14);
-  });
-  b.cyl('steel', 0x8c9098, 0.01, 0.01, 0.03, { at: [-0.12, cy + 0.1, 0.016] }, 8);
-  b.cyl('steel', 0x8c9098, 0.01, 0.01, 0.03, { at: [-0.12, cy - 0.1, 0.016] }, 8);
-  // Doormat.
   b.box('cloth', 0x8f2a22, [0.3, 0.006, 0.2], { at: [0, 0.003, 0.17] });
   b.box('cloth', 0x2a2418, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.09] });
   b.box('cloth', 0x2a2418, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.25] });
@@ -504,9 +491,9 @@ function hatch(b: PartBuilder): void {
 
 const hatchDef = def({
   id: 'den_hatch',
-  label: 'round steel hatch in the wall, ajar',
+  label: 'red doormat in front of the round hatch',
   family: 'masonry',
-  size: [0.3, 0.279, 0.276],
+  size: [0.3, 0.0065, 0.2],
   usedBy: ['den', 'M01'],
   surface: 'cloth',
   shadow: false,

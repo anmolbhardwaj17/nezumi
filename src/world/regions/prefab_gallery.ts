@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RatAnimator, RatModel } from '../../actors/rat';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import type { Practical } from '../../render/materials';
-import { tileForMaterial, SurfaceKit } from '../prefabs/geom';
+import { tileForMaterial, tileOf, SurfaceKit } from '../prefabs/geom';
 import { wallSconce } from '../prefabs/lamp';
 import { PREFABS, prefabDef, type PrefabFamily } from '../prefabs/library';
 import { PartBuilder } from '../prefabs/parts';
@@ -33,6 +34,11 @@ import { floorSlab, holedSlab, OPENING_PREFABS, openingDef, openingShape, wallSl
 const TINTS: Record<string, number> = { bottle_cap: 0xe2382b, can_drink: 0x3a9aa0, coin: 0xdfe3ea, rubber_band: 0xe0c08c };
 const FAMILY_ORDER: PrefabFamily[] = ['utility', 'container', 'masonry', 'furniture', 'vehicle', 'trap', 'small'];
 const SCATTER_SEED = 'prefab_gallery_scatter';
+/** Free standing hosts for the holes gnawed right through something: an old board and a chipboard partition. */
+const PANEL_HOSTS: Record<string, { depth: number; h: number }> = {
+  open_hole_board: { depth: 0.03, h: 0.5 },
+  open_hole_partition: { depth: 0.2, h: 0.55 },
+};
 
 interface LabelRef {
   el: HTMLElement;
@@ -158,8 +164,11 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     const wallIdx = OPENING_PREFABS.filter((o) => o.mount === 'wall').indexOf(d);
     const floorIdx = OPENING_PREFABS.filter((o) => o.mount !== 'wall').indexOf(d);
     const x = d.mount === 'wall' ? 5.5 + wallIdx * 0.95 : 6.0 + floorIdx * 1.3;
-    const z = d.mount === 'wall' ? wallZ : wallZ + 0.95;
-    return { id: d.id, mount: d.mount, x, z, i };
+    // Holes gnawed right through a board or a partition stand in their own free standing panel (a fitting host), a
+    // few cm in front of the brick wall (P2-048 attempt 2).
+    const panel = PANEL_HOSTS[d.id];
+    const z = d.mount === 'wall' ? (panel ? wallZ + panel.depth + 0.04 : wallZ) : wallZ + 0.95;
+    return { id: d.id, mount: d.mount, x, z, i, panel };
   });
   const floorMat = baseKit.surface({ texture: 'tex_concrete_wet' });
   const floorGeo = holedSlab(floorSlab(-15, 15, -10, 10, -0.4, 0, bay.filter((o) => o.mount === 'floor').map((o) => ({ x: o.x, z: o.z, outline: openingShape(o.id).cut })), tileForMaterial(floorMat)));
@@ -168,7 +177,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   floor.receiveShadow = true;
   root.add(floor);
   const wallMat = baseKit.surface({ texture: 'tex_sewer_brick_wet' });
-  const wallGeo = holedSlab(wallSlab([-15, 0, wallZ - 0.3], [15, 4, wallZ], '+z', bay.filter((o) => o.mount === 'wall').map((o) => ({ x: o.x, z: wallZ, y: 0, outline: openingShape(o.id).cut })), tileForMaterial(wallMat)));
+  // The wall's visual starts 3 cm under the floor: the openings' sills sink 1.5 cm below it (no face on the floor plane).
+  const wallGeo = holedSlab(wallSlab([-15, -0.03, wallZ - 0.3], [15, 4, wallZ], '+z', bay.filter((o) => o.mount === 'wall' && !o.panel).map((o) => ({ x: o.x, z: wallZ, y: 0, outline: openingShape(o.id).cut })), tileForMaterial(wallMat)));
   stageGeos.push(wallGeo);
   const wall = new THREE.Mesh(wallGeo, wallMat);
   wall.receiveShadow = true; // no cast: the key light grazes it and acne shows as a dot grid
@@ -178,11 +188,24 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   if (plasterHole) {
     plasterHole.z = wallZ + 0.01;
     const plasterMat = baseKit.surface({ texture: 'tex_concrete_wet', tint: 0xe8e0d0, wet: false });
-    const skin = holedSlab({ facing: '+z', face: wallZ + 0.01, s0: plasterHole.x - 0.42, s1: plasterHole.x + 0.42, t0: 0, t1: 0.7, depth: 0.01, tile: tileForMaterial(plasterMat), holes: [{ s: plasterHole.x, t: 0, outline: openingShape('open_hole_plaster').cut }] });
+    const skin = holedSlab({ facing: '+z', face: wallZ + 0.01, s0: plasterHole.x - 0.42, s1: plasterHole.x + 0.42, t0: -0.03, t1: 0.7, depth: 0.01, tile: tileForMaterial(plasterMat), holes: [{ s: plasterHole.x, t: 0, outline: openingShape('open_hole_plaster').cut }] });
     stageGeos.push(skin);
     const skinMesh = new THREE.Mesh(skin, plasterMat);
     skinMesh.receiveShadow = true;
     root.add(skinMesh);
+  }
+  // Both panels are one mesh in one wood surface (old board, chipboard) and cast no shadow: the overview stays under its
+  // draw call budget.
+  const panelGeos = bay.filter((o) => o.panel).map((o) => holedSlab({ facing: '+z', face: o.z, s0: o.x - 0.38, s1: o.x + 0.38, t0: -0.03, t1: o.panel?.h ?? 0.5, depth: o.panel?.depth ?? 0.03, tile: tileOf('tex_wood_old'), holes: [{ s: o.x, t: 0, outline: openingShape(o.id).cut }] }));
+  if (panelGeos.length) {
+    const merged = panelGeos.length === 1 ? (panelGeos[0] as THREE.BufferGeometry) : mergeGeometries(panelGeos, false);
+    if (panelGeos.length > 1) panelGeos.forEach((g) => g.dispose());
+    if (merged) {
+      stageGeos.push(merged);
+      const m = new THREE.Mesh(merged, baseKit.surface({ texture: 'tex_wood_old', tint: 0xb8a890 }));
+      m.receiveShadow = true;
+      root.add(m);
+    }
   }
   // The next room behind the bay: what a hole gnawed right through the wall looks into (a dim brick wall).
   const backGeo = new THREE.PlaneGeometry(9, 1.2);
@@ -385,7 +408,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       pose = view === 'high'
         ? { pos: [o.x + 0.1, 0.55, o.z + 0.75], target: [o.x, 0.08, o.z] }
         : view === 'close'
-          ? { pos: [o.x + 0.05, 0.075 + sill * 0.8, o.z + 0.2], target: [o.x - 0.01, 0.055 + sill * 0.8, o.z - 0.1] }
+          ? wide
+            ? { pos: [o.x + 0.06, 0.14, o.z + 0.3], target: [o.x - 0.01, 0.07, o.z - 0.2] }
+            : { pos: [o.x + 0.05, 0.075 + sill * 0.8, o.z + 0.2], target: [o.x - 0.01, 0.055 + sill * 0.8, o.z - 0.1] }
           : { pos: [o.x + (wide ? 0.16 : 0.09), wide ? 0.15 : 0.085 + sill * 0.5, o.z + (wide ? 0.75 : 0.36)], target: [o.x - 0.02, wide ? 0.12 : 0.06 + sill * 0.5, o.z - 0.02] };
     } else if (o.mount === 'floor') {
       placeRat(o.x - 0.3, o.z + 0.2, 2.0);
@@ -479,6 +504,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     colliders,
     anchors: {},
     cameraPoses,
+    // P2-048 attempt 2: the gallery is a windowless brick room; the default street neon env put magenta streaks on the
+    // culvert water and the steel cabinet. It reflects a dim interior instead.
+    env: 'interior',
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, zMid), halfSize: 6 },
     groundY: 0,

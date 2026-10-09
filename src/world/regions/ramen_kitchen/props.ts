@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
-import { underGap } from '../../prefabs/openings/kit';
+import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
 import { COUNTER_H, FRIDGE, RANGE_H, SHELF, TOWEL } from './layout';
 
 /**
@@ -302,23 +302,32 @@ function fridge(b: PartBuilder, tint: number): void {
   const sl = FRIDGE.slotW / 2;
   const sh = FRIDGE.slotH;
   const plate = FRIDGE.plate;
-  b.box('paint', 0x14171b, [w / 2 - sl, ph, plate], { at: [-(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
-  b.box('paint', 0x14171b, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
-  b.box('paint', 0x14171b, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
-  for (const s of [-1, 1]) b.box('paint', 0x0e1013, [0.02, ph, d], { at: [s * (w / 2 - 0.01), ph / 2, 0] });
-  // The kickplate is a louvred vent grille (P2-048): slats across both panels; the slot is where a section of the grille
-  // broke out. Its edges are bent tabs, one slat hangs from the lintel (above the 9 cm crawl), another lies on the floor.
+  // Kickplate panels: dark enamelled steel (textured, P2-048 attempt 2), side plinths and a back.
+  b.box('enamel', 0x3a3e44, [w / 2 - sl, ph, plate], { at: [-(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
+  b.box('enamel', 0x3a3e44, [w / 2 - sl, ph, plate], { at: [(w / 2 + sl) / 2, ph / 2, fz - plate / 2] });
+  b.box('enamel', 0x3a3e44, [FRIDGE.slotW, ph - sh, plate], { at: [0, sh + (ph - sh) / 2, fz - plate / 2] });
+  for (const s of [-1, 1]) b.box('enamel', 0x2a2e32, [0.02, ph, d], { at: [s * (w / 2 - 0.01), ph / 2, 0] });
+  // The kickplate is a louvred vent grille (P2-048): pressed steel slats across both panels, grey with kitchen grease and
+  // dust settled on the lower ones; the slot is where a section of the grille broke out. Its edges are bent tabs, one slat
+  // hangs from the lintel (above the 9 cm crawl), another lies on the floor in a little dust.
   for (const s of [-1, 1]) {
     const pw = w / 2 - sl - 0.03;
     const px = s * (sl + 0.015 + pw / 2);
-    for (let k = 0; k < 7; k++) b.box('paint', k % 2 ? 0x3a3e44 : 0x4a4e54, [pw, 0.007, 0.004], { at: [px, 0.016 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
-    b.box('paint', 0x2a2e34, [0.006, ph - 0.01, 0.006], { at: [s * (sl + 0.004), ph / 2, fz + 0.001] });
+    for (let k = 0; k < 7; k++) {
+      const f = b.parts.length;
+      b.box('enamel', k % 2 ? 0x7a8088 : 0x8a9098, [pw, 0.007, 0.004], { at: [px, 0.016 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
+      b.shade(f, () => 0.65 + 0.05 * k);
+    }
+    b.box('enamel', 0x5a6068, [0.006, ph - 0.01, 0.006], { at: [s * (sl + 0.004), ph / 2, fz + 0.001] });
     // Torn tabs where the broken section was riveted on.
-    for (const y of [0.02, 0.05, 0.075]) b.box('paint', 0x5a5e64, [0.012, 0.005, 0.0015], { at: [s * (sl - 0.002), y, fz + 0.004], rot: [0, s * 0.6, s * 0.35] });
+    for (const y of [0.02, 0.05, 0.075]) b.box('enamel', 0x8a9098, [0.012, 0.005, 0.0015], { at: [s * (sl - 0.002), y, fz + 0.004], rot: [0, s * 0.6, s * 0.35] });
+    // Grease and dust film on the lower slats, soft edged.
+    wallFilm(b, px, 0.03, fz + 0.006, pw * 0.9, 0.05, 0x4a4238);
   }
-  for (let k = 0; k < 2; k++) b.box('paint', 0x4a4e54, [FRIDGE.slotW - 0.02, 0.007, 0.004], { at: [0, sh + 0.012 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
-  b.box('paint', 0x5a5e64, [0.07, 0.007, 0.004], { at: [-0.03, sh + 0.002, fz + 0.006], rot: [-0.9, 0.2, 0.18] });
-  b.box('paint', 0x4a4e54, [FRIDGE.slotW - 0.02, 0.0016, 0.012], { at: [sl + 0.1, 0.0008, fz + 0.07], rot: [0, 0.6, 0] });
+  for (let k = 0; k < 2; k++) b.box('enamel', 0x8a9098, [FRIDGE.slotW - 0.02, 0.007, 0.004], { at: [0, sh + 0.012 + k * 0.016, fz + 0.002], rot: [-0.55, 0, 0] });
+  b.box('enamel', 0x9aa0a8, [0.07, 0.007, 0.004], { at: [-0.03, sh + 0.002, fz + 0.006], rot: [-0.9, 0.2, 0.18] });
+  b.box('enamel', 0x8a9098, [FRIDGE.slotW - 0.02, 0.0016, 0.012], { at: [sl + 0.1, 0.0008, fz + 0.07], rot: [0, 0.6, 0] });
+  dustPatch(b, sl + 0.1, fz + 0.07, 0.07, 0.035, 7, 0x7a746a);
   // Under the fridge: levelling feet, the condenser coil and cord, dust bunnies, a lost coin, AO (the crawl path stays clear).
   underGap(b, { w: w - 0.04, back: -d / 2 + 0.005, front: fz - plate - 0.005, h: bb - 0.004, coils: true, cable: true, coin: true, bunnies: 6, keepClear: [[-sl - 0.02, sl + 0.02]], seed: 131 });
   // Inside the pocket: a compressor, a warm light leak along the foot of the back wall and under the slot lintel, a dropped
@@ -541,7 +550,7 @@ const BACK_DOOR = def({
   id: 'kit_back_door',
   label: 'steel back door with a gap under it',
   family: 'furniture',
-  size: [1.04, 2.065, 0.103],
+  size: [1.04, 2.065, 0.17],
   usedBy: ['ramen_kitchen'],
   surface: 'metal',
   shadow: false,
@@ -574,9 +583,40 @@ const BACK_DOOR = def({
     b.box('metal', 0xc8ccd2, [0.03, 0.14, 0.04], { at: [0.36, 1.0, 0.065] });
     b.box('metal', 0xc8ccd2, [0.05, 0.05, 0.02], { at: [0.36, 1.16, 0.052] });
     b.box('steel', STEEL_LIGHT, [0.86, 0.22, 0.008], { at: [0, 0.15, 0.047] });
-    // The alley's light under the door is real (the step outside is lit, region light outside); only a faint warm line
-    // where it spills over the threshold.
-    b.box('glow', 0x5a3412, [0.8, 0.0015, 0.03], { at: [0.04, 0.001, 0.03] });
+    // The gap itself (P2-048 attempt 2): a worn steel threshold saddle under the door, rusted at its ends and polished in
+    // the middle, grit and a ginkgo leaf blown in from the alley, a cigarette butt, a damp stain, dust on the kitchen side.
+    b.box('steel', 0xa8a69e, [0.9, 0.005, 0.09], { at: [0.05, 0.0025, -0.015] });
+    for (const x of [-0.39, 0.49]) b.box('rust', 0x7a5236, [0.035, 0.0052, 0.088], { at: [x, 0.0026, -0.015] });
+    for (let i = 0; i < 9; i++) b.box('steel', 0x8a8880, [0.86, 0.0006, 0.0012], { at: [0.05, 0.0053, -0.05 + i * 0.009] });
+    b.group({ rot: [-HALF_PI, 0, 0], at: [0, 0.0058, 0] }, () => {
+      wallFilm(b, 0.06, 0.015, 0, 0.5, 0.07, 0xd0ccc0);
+      wallFilm(b, -0.2, 0.02, 0, 0.22, 0.08, 0x2a2a2c);
+    });
+    dustPatch(b, 0.1, 0.07, 0.4, 0.04, 17, 0x8a857a);
+    for (let i = 0; i < 16; i++) {
+      const h = (k: number): number => {
+        const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      const x = -0.35 + 0.8 * h(1);
+      const z = -0.05 + 0.13 * h(2);
+      const r = 0.0015 + 0.002 * (i % 3) / 2;
+      b.add('concrete', i % 2 ? 0x6a6660 : 0x8a847a, new THREE.IcosahedronGeometry(r, 0), { at: [x, (z < 0.03 ? 0.005 : 0) + r * 0.5, z], scale: [1, 0.6, 1] });
+    }
+    // A ginkgo leaf (a fan) and the butt, both lying in the gap.
+    const leaf = new THREE.CircleGeometry(0.016, 8, 0, 1.8);
+    leaf.rotateX(-HALF_PI);
+    b.add('paper', 0xc8a83a, leaf, { at: [0.12, 0.0058, -0.03], rot: [0, 2.2, 0] });
+    b.box('paper', 0x8a7a2a, [0.0012, 0.0008, 0.02], { at: [0.11, 0.0059, -0.018], rot: [0, 0.7, 0] });
+    b.cyl('paper', 0xe8e2d4, 0.0038, 0.0038, 0.022, { at: [-0.08, 0.0088, -0.005], rot: [HALF_PI, 0, 1.1] }, 8);
+    b.cyl('paper', 0xc8803a, 0.0039, 0.0039, 0.008, { at: [-0.088, 0.0088, 0.0], rot: [HALF_PI, 0, 1.1] }, 8);
+    // The alley's light under the door is real (the step outside is lit, region light outside); only a faint warm haze
+    // where it spills over the threshold onto the kitchen floor (additive, fading out, never a strip).
+    const spill = new THREE.PlaneGeometry(0.8, 0.07);
+    spill.rotateX(-HALF_PI);
+    const sf = b.parts.length;
+    b.add('haze', 0x9a5a20, spill, { at: [0.04, 0.0062, 0.0] });
+    b.shade(sf, (x, _y, z) => 0.6 * Math.max(0, 1 - Math.abs(z) / 0.035) * Math.max(0, 1 - Math.pow(Math.abs(x - 0.04) / 0.4, 4)));
   },
   colliders: () => [box([0.45, 0.98, 0.02], [0, 0.98, 0.02]), box([0.025, 1.03, 0.035], [-0.485, 1.03, 0.035]), box([0.025, 1.03, 0.035], [0.485, 1.03, 0.035])],
 });

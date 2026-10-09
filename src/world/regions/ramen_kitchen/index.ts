@@ -11,7 +11,7 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { SurfaceKit, tileForMaterial, tiledBox, tiledPlane } from '../../prefabs/geom';
 import type { V3 } from '../../prefabs/parts';
-import { floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, wallSlab, type Pt } from '../../prefabs/openings';
+import { floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, SILL_SINK, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter } from '../../prefabs/scatter';
@@ -169,10 +169,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const holedWall = (min: V3, max: V3, facing: '+x' | '-x' | '+z' | '-z', holes: Array<{ x: number; z: number; y: number; outline: readonly Pt[] }>, mat: THREE.Material, tag: string): void => {
     colliders.push(boxFromBounds(min, max, { tag, surface: 'concrete' }));
     // The visual starts 2 cm under the floor so a hole whose sill is on the floor never touches the slab's edge.
-    mesh(holedSlab(wallSlab([min[0], min[1] - 0.02, min[2]], max, facing, holes, tileForMaterial(mat))), mat, [0, 0, 0]);
+    mesh(holedSlab(wallSlab([min[0], min[1] - 0.03, min[2]], max, facing, holes, tileForMaterial(mat))), mat, [0, 0, 0]);
   };
   solid([VX - T, 0, KITCHEN.z0 - T], [KITCHEN.x1 + T, H, KITCHEN.z0], tileWall, 'wall_north');
-  holedWall([VX - T, 0, KITCHEN.z1], [KITCHEN.x1 + T, H, KITCHEN.z1 + T], '-z', [{ x: DOOR.cx, z: KITCHEN.z1, y: 0, outline: rectOutline(DOOR.w + 0.02, DOOR.h - 0.02) }], tileWall, 'wall_south');
+  holedWall([VX - T, 0, KITCHEN.z1], [KITCHEN.x1 + T, H, KITCHEN.z1 + T], '-z', [{ x: DOOR.cx, z: KITCHEN.z1, y: 0, outline: rectOutline(DOOR.w + 0.02, DOOR.h - 0.02 + SILL_SINK, -SILL_SINK) }], tileWall, 'wall_south');
   holedWall([KITCHEN.x1, 0, KITCHEN.z0], [KITCHEN.x1 + T, H, KITCHEN.z1], '-x', [{ x: KITCHEN.x1, z: MOUSE_HOLE.z, y: 0, outline: openingShape('open_hole_plaster').cut }], tileWall, 'wall_east');
   // Behind the back door: the alley step the gap and the rusted corner look onto (wet asphalt, a sodium lit wall).
   {

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ColliderDesc } from '../../physics/colliders';
 import type { PropKit } from './propKit';
 import { placementColliders, placementMatrix, type Placement } from './placement';
-import type { PropMatId } from './propMats';
+import { castsShadow, type PropMatId } from './propMats';
 
 export interface BatchOptions {
   /** Square cell size (m) for culling: chunks never merge across cells, so far props still cull. Default 10. */
@@ -112,7 +112,7 @@ export class PropBatch {
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
           mesh.computeBoundingSphere();
-          mesh.castShadow = cast;
+          mesh.castShadow = cast && castsShadow(mat);
           mesh.receiveShadow = true;
           mesh.name = `${first.id}:${mat}:x${list.length}`;
           group.add(mesh);
@@ -142,7 +142,7 @@ export class PropBatch {
       if (slot.geos.length > 1) slot.geos.forEach((x) => x.dispose());
       geos.push(g);
       const mesh = new THREE.Mesh(g, this.kit.material(slot.mat));
-      mesh.castShadow = slot.cast;
+      mesh.castShadow = slot.cast && castsShadow(slot.mat);
       mesh.receiveShadow = true;
       mesh.name = `merged:${mk}`;
       group.add(mesh);

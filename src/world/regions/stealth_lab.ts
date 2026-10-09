@@ -129,7 +129,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   addBox([P.gapX + P.gapHalf, 0, zA], [H, P.h, P.z1], partitionMat, 'pocket_w2');
   addBox([P.gapX - P.gapHalf, P.gapH, zA], [P.gapX + P.gapHalf, P.h, P.z1], partitionMat, 'pocket_lintel');
   for (let i = firstPartition; i < visuals.length; i++) (visuals[i] as Visual).hidden = true;
-  const partitionGeo = holedSlab({ facing: '+z', face: P.z1, s0: P.x0, s1: H, t0: -0.02, t1: P.h, depth: P.wall, tile: tileForMaterial(partitionMat), holes: [{ s: P.gapX, t: 0, outline: openingShape('open_hole_partition').cut }] });
+  const partitionGeo = holedSlab({ facing: '+z', face: P.z1, s0: P.x0, s1: H, t0: -0.03, t1: P.h, depth: P.wall, tile: tileForMaterial(partitionMat), holes: [{ s: P.gapX, t: 0, outline: openingShape('open_hole_partition').cut }] });
   geos.push(partitionGeo);
   const partition = new THREE.Mesh(partitionGeo, partitionMat);
   partition.castShadow = true;

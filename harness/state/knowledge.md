@@ -307,3 +307,8 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Lab lanes wrap back to their start: anything world space (verlet tail, planted feet) must reset on a jump over 0.25 m (`RatLocomotion.plan` does both); frame sequences pick `at` so the shot window does not wrap.
 - `shoot.mjs --script` runs before `--eval`: put the config at the top of a scratch copy of the script (or use a verify scenario, whose steps run in order).
 
+- Openings (P2-048 att. 2): the far end cap of a tunnel faces the room and the walls cast no shadow, so room lights hit it at full strength (a lit disc reads as a ball); keep caps unlit (`glow` surface, black) and put far light on the walls as additive `haze`.
+- Overlay prop surfaces (`haze`, `dust`, `scratch`) skip box projected UVs in `PartBuilder.build`; give their quads 0..1 UVs. Additive haze must have `fog: false` (fog adds the fog colour to black vertices and draws the whole shape).
+- `npm run build` runs `tsc` first: when it fails, `shoot.mjs` still serves the old dist. Check for "built in" before trusting a reshoot.
+- Prop surface `enamel` (and any metal in a dim room): metalness 0.8 brushed steel mirrors a dark env and reads black; painted sheet metal wants low metalness.
+- The prefab gallery wall openings sit at x 5.5 + i * 0.95; the free standing cabinet is at wallZ + 0.95: anything placed half a metre in front of the wall there collides with the gallery close cameras.

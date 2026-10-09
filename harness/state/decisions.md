@@ -518,3 +518,10 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 - Decision: the lab step field has 14 cm tiles of 0, 2 and 4 cm. Why: with shorter tiles the rat straddles a raised tile with both girdles low, and its belly (1 cm up at a walk) cannot clear it.
 - Decision: the head looks at a fresh sound, else the nearest guard within 2.5 m, else an interactable within 1 m; objectives are not looked at yet (the verbs do not know them).
 
+
+## 2026-10-09 P2-048 attempt 2 (openings polish)
+- Decision: far light at the end of a tunnel is an additive haze on the tunnel walls (`wallSpill`), brightest at the far end on the side the light comes from; the end cap is unlit black (or a dim warm brown for a gnawed hole with a glow). Why: a lit disc on the cap, and even a centred radial additive blob, read as a solid ball (verifier attempt 1, re-tested in attempt 2).
+- Decision: new prop surfaces `haze`, `dust`, `scratch` (overlays that keep their own UVs, no shadows) and `enamel` (sheet metal, brushed steel grain, metalness 0.15). Why: dust films had hard polygon edges, gnaw grooves read as stickers, and fully metallic steel went black in dim rooms.
+- Decision: wall cuts sink their sill 1.5 cm under the floor (`sinkSill`) and holed wall slabs start 3 cm under the floor; tunnel floors sit 2 mm up; holes through a board or partition have no floor of their own (the room floor runs through). Why: z-fighting and jagged polygons inside the partition hole and the culvert.
+- Decision: the prefab gallery reflects the `interior` environment, not street neon. Why: magenta neon streaks on the culvert water and the cabinet in a windowless brick room. Board and partition holes stand in their own free standing panels (wood, laminate) a few cm in front of the brick wall.
+- Decision: the den hatch door and frame moved into `open_hatch_tunnel` (corroded frame, door hinged on the right, mortar chewed back round it); `den_hatch` is now only the doormat. Why: the gallery hatch was a clean circle with no hatch; one source for both.
