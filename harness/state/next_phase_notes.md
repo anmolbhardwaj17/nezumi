@@ -34,3 +34,11 @@ Plan it when it becomes active. Scope after the trim:
 4. Proof: before and after screenshots from the same camera poses in den, ramen_kitchen, shotengai and back_alley, plus fps per preset.
 NOT in P2B (moved to P7 as low priority): atmosphere effects (glare, flare, dust, drips, camera raindrops, mid-mission weather: P2-083), cinematic presentation (DOF, motion blur, letterbox, composed shots), living world creatures, human idle routines and physics-reactive props, wind on cloth and paper, flicker, distant trains and traffic sweeps.
 Write the lighting and sound results into STYLE_BIBLE and TECH as the standard for later regions. Keep VERIFY.md rubric 11, the light check, light gem fairness and the P2-047 follow-light rules.
+
+## Moves moved out of Chapter 1 (Anmol's just-in-time rule, 2026-10-10)
+Build each move just before the first mission that needs it, and tie it to that mission's task with a dep. Region routes and solutions in a phase use only moves built by then.
+- P3 (Chapter 2): P2-063 cord swing (first use M18 Denki's Toy: grapple to AC hook points, laundry line). P3-002 wall kick and chimney (no mission needs it yet; candidates are the M11 pachinko rows and ceiling duct; if no Chapter 2 route uses it, move it on). Both keep their move_feel rows, sfx ids and noise rows from TECH.md.
+- P4 (Chapter 3): P2-064 slides down pipes, gutters and rails, and spring launchers (first uses M21 wet market floors, M22 rooftop gutters, M26 wet tiles).
+- P7: P2-068 test_street routes at priority 5 (no mission uses test_street; its launch point needs P2-064 first).
+- When each move lands, wire its noise radius (wall kick, cord creak, slide pulses, launcher) into src/systems/noise.ts per the TECH.md stealth table and set its move_feel rows to enforced; P2-065 and P2-069 in Chapter 1 left them enforced false.
+- Planner warning: P3 already holds carry-over tasks (P3-001, P3-002, P2-063), so `task.mjs next` will not print PHASE_NEEDS_PLANNING P3 when P3 becomes active (it only checks for an empty phase). The orchestrator must spawn PLAN_PHASE P3 by hand at that point; the same holds for P4 (P2-064) and P7.

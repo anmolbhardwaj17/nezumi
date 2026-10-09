@@ -460,3 +460,43 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 00:18 [P2-053] skipped: Blocked after 3 attempts; its remaining defect (swing cord) was fixed in P2-084 and the pose clip system it needed was built and verified in P2-056, P2-057 and P2-081 (crest clip). Skipped so it does not hold the P2 gate (audit 2026-10-10).
 - 2026-10-10 00:23 [P2-081] done: Follow-the-leader spine and tail chain on a head path with surface sampling, crest clip over edges, ClimbSurfaceDriver feeding the animator; physics untouched. Verifier on snapshot fa0f080: 5 corner sequences and the in-game towel and ladder climbs Read, probe enforced (spine 18 to 28.6 deg, root 3.93 deg per step max, clearance -1.5 mm), 1043 tests, quick 31 of 31, M01 and M02 OK.
 - 2026-10-10 00:23 [P2-108] added: Den: follow camera loses the rat behind the bottle-cap shrine on the dais
+- 2026-10-10 00:30 added 17 tasks: P2-109, P2-110, P2-111, P2-112, P2-113, P2-114, P2-115, P2-116, P2-117, P2-118, P2-119, P2-120, P2-121, P3-002, P7-085, P7-086, P7-087
+- 2026-10-10 00:30 [P2-060] skipped: Split by Anmol's just-in-time rule (2026-10-10): the ledge part is P2-109 (Chapter 1 needs it), the wall kick and chimney part is P3-002 (no Chapter 1 mission needs it).
+- 2026-10-10 00:30 [P2-063] moved P2 -> P3, priority 2
+- 2026-10-10 00:30 [P2-063] deps now: P2-057, P2-084, P2-106
+- 2026-10-10 00:30 [P2-064] moved P2 -> P4, priority 2
+- 2026-10-10 00:30 [P2-064] deps now: P2-057, P2-106
+- 2026-10-10 00:30 [P2-068] moved P2 -> P7, priority 5
+- 2026-10-10 00:30 [P2-068] deps now: -
+- 2026-10-10 00:30 [P2-061] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-062] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-065] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-066] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-067] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-076] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-065] deps now: P2-058, P2-061, P2-062, P2-106, P2-109
+- 2026-10-10 00:30 [P2-066] deps now: P2-050, P2-059, P2-065, P2-109, P2-061
+- 2026-10-10 00:30 [P2-076] deps now: P2-062, P2-071, P2-109
+- 2026-10-10 00:30 [P2-069] moved P2 -> P2, priority 2
+- 2026-10-10 00:30 [P2-069] deps now: P2-066, P2-067, P2-109, P2-061, P2-062, P2-065, P2-034
+- 2026-10-10 00:31 [P2-018] deps now: P2-003, P2-014, P2-017, P2-067, P2-109
+- 2026-10-10 00:31 [P2-019] deps now: P2-009, P2-109, P2-061, P2-062, P2-065
+- 2026-10-10 00:31 [P2-022] deps now: P2-009, P2-109, P2-061, P2-062, P2-065
+- 2026-10-10 00:31 [P2-024] deps now: P2-019
+- 2026-10-10 00:31 [P2-021] deps now: P2-003, P2-013, P2-020, P2-065
+- 2026-10-10 00:31 [P2-025] deps now: P2-004, P2-019, P2-022, P2-023
+- 2026-10-10 00:31 [P2-028] deps now: P2-004, P2-024, P2-027, P2-012
+- 2026-10-10 00:31 [P2-029] deps now: P2-012, P2-066
+- 2026-10-10 00:31 [P2-030] deps now: P2-004, P2-014, P2-029, P2-067
+- 2026-10-10 00:31 [P2-031] deps now: P2-005, P2-019, P2-022, P2-012, P2-021
+- 2026-10-10 00:31 [P2-033] deps now: P2-005, P2-013, P2-020, P2-032, P2-021
+- 2026-10-10 00:31 [P2-034] deps now: P2-005, P2-014, P2-017, P2-012, P2-067
+- 2026-10-10 00:31 [P2-035] deps now: P2-005, P2-032, P2-034, P2-111
+- 2026-10-10 00:31 [P2-026] moved P2 -> P2, priority 1
+- 2026-10-10 00:31 [P2-026] deps now: P2-106, P2-110
+- 2026-10-10 00:31 [P2-017] deps now: P2-016, P2-026
+- 2026-10-10 00:31 [P2-032] moved P2 -> P2, priority 1
+- 2026-10-10 00:31 [P2-032] deps now: P2-010, P2-106
+- 2026-10-10 00:31 order set: P2-107, P2-110, P2-114, P2-115, P2-116, P2-117, P2-032, P2-026, P2-111, P2-112, P2-113, P2-118
+- 2026-10-10 00:31 order set: P2-089, P2-108, P2-119, P2-016, P2-017, P2-109, P2-061, P2-062, P2-065, P2-066, P2-076, P2-067, P2-018, P2-019, P2-020, P2-021, P2-022, P2-023, P2-025, P2-024, P2-027, P2-028, P2-029, P2-030, P2-031, P2-033, P2-034, P2-069, P2-035, P2-121
+- 2026-10-10 00:32 mentor message mmv1boprc handled: Done: decisions entry, backlog reordered (movement core, then wrapper and first impression bugs, then Chapter 1 with moves just in time), 17 tasks added P2-109 to P2-121, P3-002, P7-085 to P7-087, swing to P3, slides to P4, P2-053 skipped, bugs now sort first.

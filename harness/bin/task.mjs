@@ -24,6 +24,8 @@ const HELP = `NEZUMI task CLI
   note <id> "text"                Append a note to a task
   deps <id> [--add a,b] [--remove c]  Add or remove dependencies of an existing task
   move <id> --phase P7 [--priority 4]  Move an open task to another phase (id kept)
+  order <id,id,...>               Explicit order among tasks of the same phase and priority
+  planned <P>                     Mark a phase as planned (end of PLAN_PHASE); until then next prints PHASE_NEEDS_PLANNING
   add --phase P2 --title "..." --desc "..." [--accept "a|b|c"] [--deps P2-001,P2-002]
       [--agent builder|planner|content-writer|art-director] [--priority 1-5] [--kind feature|bug|polish|mentor|art|content]
   add-json <file>                 Add many tasks: [{phase,title,desc,accept[],deps[],agent,priority,kind}]
@@ -68,7 +70,11 @@ function computeNext(b) {
   if (!ap) return { sentinel: 'ALL_PHASES_DONE' };
   const apIdx = phaseIndex(b, ap.id);
   const eligible = b.tasks.filter((t) => t.status === 'todo' && phaseIndex(b, t.phase) <= apIdx && depsDone(b, t));
-  eligible.sort((x, y) => (phaseIndex(b, x.phase) - phaseIndex(b, y.phase)) || ((x.priority ?? 3) - (y.priority ?? 3)) || x.id.localeCompare(y.id));
+  // Bugs go before features of the same priority (Anmol, 2026-10-10); an explicit order field breaks ties before the id.
+  const bugFirst = (t) => (t.kind === 'bug' ? 0 : 1);
+  eligible.sort((x, y) => (phaseIndex(b, x.phase) - phaseIndex(b, y.phase)) || ((x.priority ?? 3) - (y.priority ?? 3)) || (bugFirst(x) - bugFirst(y)) || ((x.order ?? 1e9) - (y.order ?? 1e9)) || x.id.localeCompare(y.id));
+  // A phase is planned once the planner marks it (task.mjs planned <P>); carry-over tasks moved into a later phase do not count as its plan.
+  if (ap.planned === false) return { sentinel: 'PHASE_NEEDS_PLANNING', phase: ap };
   if (eligible.length) return { sentinel: null, task: eligible[0] };
   const phaseTasks = b.tasks.filter((t) => t.phase === ap.id && t.status !== 'skipped'); // skipped tasks (moved elsewhere) do not count as a plan
   if (phaseTasks.length === 0) return { sentinel: 'PHASE_NEEDS_PLANNING', phase: ap };
@@ -248,6 +254,20 @@ switch (cmd) {
     for (const d of add) { if (d === t.id) { console.error('a task cannot depend on itself'); process.exit(2); } taskById(b, d); }
     t.deps = [...new Set([...(t.deps || []), ...add])].filter((d) => !rem.has(d));
     saveBacklog(b); appendJournal(`[${t.id}] deps now: ${t.deps.join(', ') || '-'}`); print(`${t.id} deps: ${t.deps.join(', ') || '-'}`); break;
+  }
+
+  case 'planned': {
+    // The planner runs this at the end of PLAN_PHASE <P>.
+    const b = loadBacklog(); const ph = b.phases.find((p) => p.id === args._[1]);
+    if (!ph) { console.error(`Unknown phase ${args._[1]}`); process.exit(2); }
+    ph.planned = true; saveBacklog(b); appendJournal(`phase ${ph.id} planned`); print(`phase ${ph.id} planned`); break;
+  }
+
+  case 'order': {
+    // Set an explicit order among same-phase, same-priority tasks: task.mjs order P2-101,P2-102,... (lower comes first).
+    const b = loadBacklog(); const ids = splitList(args._[1], /,/);
+    ids.forEach((id, i) => { taskById(b, id).order = (i + 1) * 10; });
+    saveBacklog(b); appendJournal(`order set: ${ids.join(', ')}`); print(`order set for ${ids.length} tasks`); break;
   }
 
   case 'move': {

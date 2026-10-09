@@ -21,7 +21,7 @@ You are the technical producer and lead designer of NEZUMI. You turn the design 
 5. Every mission gets its own task (or region task + mission task) whose acceptance criteria include: matches its missions.json entry beat by beat, `verify.mjs --mission Mxx` passes with its solution script, screenshots pass the VERIFY.md rubric, `task.mjs mission Mxx playable` run.
 5b. Every region task includes traversal routes (shelf runs, wire lines, poles, launch points) that give alternative stealth paths, per GAME.md "Traversal routes in every region" and "Movement feel" (Anmol, 2026-10-08), with route acceptance criteria (an input-only route scenario per route and rat-height shots).
 6. Acceptance criteria must be checkable by a verifier with commands, tests or screenshots. No vague criteria like "feels good"; write "camera stays above 0.12 m in 6 poses near walls" instead.
-7. Run `node harness/bin/task.mjs add-json harness/state/plan_<P>.json`.
+7. Run `node harness/bin/task.mjs add-json harness/state/plan_<P>.json`. Fold in any tasks already sitting in the phase (moved there from earlier phases; see `harness/state/next_phase_notes.md`) with `deps --add` and `order`, and do not duplicate them. Then run `node harness/bin/task.mjs planned <P>` so `next` hands out the phase's tasks.
 
 ### REPLAN
 The brief contains stuck/blocked tasks or Anmol's direction change. Read the task notes (`task.mjs show <id>`). Propose a different approach: smaller scope, alternative technique, a missing prerequisite. Add new tasks with `add-json`; mark obsolete ones `task.mjs skip <id> --reason "..."`. If the design itself changes, edit the design docs and data files and add a `decisions.md` entry.

@@ -1,0 +1,261 @@
+[
+  {
+    "phase": "P2",
+    "title": "Ledge grab, pull up and shimmy on the Weighty default (ledge half of P2-060)",
+    "desc": "Anmol 2026-10-10, just-in-time moves: Chapter 1 needs ledges (M01 ladder ledge in the den retune, M03 spice shelf boards, M05 AC units, M10 stool to counter) but no Chapter 1 mission needs the wall kick, so P2-060 is split: this task is the ledge part, the wall kick and chimney go to P3. Read GAME.md 'Movement feel', TECH.md 'Movement feel' and 'Movement presets', VERIFY.md 'Movement feel and rat anatomy'. Retune the ledge sense to the TECH.md rows (automatic grab when the top is 0.04 to 0.14 m above the feet while rising or falling, moving toward the wall within 0.06 m), pull up 0.35 s with the pull_up clip, shimmy 0.3 m/s along the edge, sneak drops, jump from a hang kicks back off the wall. Build and tune on Weighty; report Balanced and Snappy values. Leave the wall kick and chimney rows in move_targets.json measured but not enforced.",
+    "accept": [
+      "`node harness/bin/verify.mjs --only move_feel` passes with the ledge and pull up rows enforced: ledges at +0.10 and +0.14 m grabbed, +0.18 m not; pull up 0.35 s (+-0.05); shimmy 0.3 m/s (+-0.05) (quote the measured values for Weighty, Balanced and Snappy)",
+      "Frame sequences `move_seq_ledge` and `move_seq_pull_up` side and three_quarter, 6 frames each (Read them): paws on the edge, no clipping into the ledge, the spine follows the pull up",
+      "test_course crate ledge scenario passes; `verify --mission M01` and `--mission M02` pass",
+      "move_targets.json wall kick and chimney rows have enforced false and a note pointing to the P3 wall kick task",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-057", "P2-081", "P2-090", "P2-106", "P2-107"],
+    "agent": "builder",
+    "priority": 2,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Results Next button goes to the real next mission (M02 results offer M01)",
+    "desc": "Audit 2026-10-10 (M02_end.png): on a fresh save the M02 results offer 'Next: Rain on Tin', going back to M01. Next must be the next mission in missions.json story order after the one just finished that has a built def. If there is none, hide Next and show 'Back to den' (or Quit to Title until the den hub exists). Replays of an old mission offer the next unfinished mission. One pure function picks it, with tests.",
+    "accept": [
+      "vitest for the next mission picker: after M01 it is M02; after M02 with M03 not built it is none; after replaying M01 on a save with M01 and M02 done it is the next unfinished built mission; it never returns the mission just played or an earlier one",
+      "Scenario results_next (input only after debug completing M02 on a fresh save): the results page has no 'Next: Rain on Tin'; shot results_next_m02.png Read: no Next button, Back to den or Quit to Title focused",
+      "Scenario results_next_m01: after M01 on a fresh save Next reads 'Next: Kitchen After Close' and pressing it starts M02 (mission:start event with M02)",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "bug"
+  },
+  {
+    "phase": "P2",
+    "title": "In-game chapter card",
+    "desc": "Anmol 2026-10-10, game wrapper. A full screen chapter card shown in game: the chapter number, Japanese title and English title (Chapter 1: 溝生まれ Gutter Born) over the chapter card art (keyart_chapter1_card and the other chapter cards from the asset manifest, a dark painted placeholder if missing), 3 to 4 s with a fade in and out, skippable with confirm, reduced motion gives a plain cut. API: showChapterCard(chapter, {kind: 'start' | 'complete'}) returns a promise, so the cutscene sequencer, New Game and the chapter finale (P2-035) can call it. Shown when a chapter's first mission is started for the first time on a save (New Game shows the Chapter 1 card before M01). The art bench framing from P2-085 is reused so the crop matches.",
+    "accept": [
+      "Scenario chapter_card: New Game on a fresh save shows the Chapter 1 card before M01 control starts; a second start of M01 does not show it; confirm skips it within 0.2 s (debug.ui state and mission:start timing)",
+      "Shots chapter_card_1_1280x720.png, chapter_card_1_1920x1080.png and chapter_card_1_390x800.png Read: art not stretched or cut badly, title readable, Japanese glyphs real (glyph test passes)",
+      "A complete card for Chapter 1 and a start card for Chapter 2 render (chapter_card_1_complete.png, chapter_card_2.png Read)",
+      "Reduced motion: no fade, a plain cut (shot or debug state)",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Loading screen with tips from src/data/tips.json",
+    "desc": "Anmol 2026-10-10, game wrapper. GAME.md Menus lists a loading screen with tips; src/data/tips.json is written but nothing reads it. Show a loading screen when a mission or region load takes longer than 250 ms (title to mission, retry from the title, den hub to a mission): dark ink panel, the mission title, one tip from tips.json for the current chapter (no tip twice in a row; seeded in verify), a small progress indicator fed by the region loader, and the device-aware glyphs for any {action} tokens in a tip. It never adds time: it hides as soon as the region is ready (it may hold up to 0.6 s so a tip is readable only if the load already took over 1 s). In-mission walk-throughs and connectors keep their fade and show no loading screen.",
+    "accept": [
+      "Scenario loading_screen: starting M02 from the title shows the screen with a tip whose text matches a tips.json entry for Chapter 1 (debug.ui state plus shot loading_screen_1280x720.png Read); two loads in a row show different tips",
+      "Loads under 250 ms show no loading screen (scenario with a warm cache, debug.ui state), and the screen adds no more than 0.6 s to any load (measured times in the report)",
+      "Shots loading_screen_390x800.png and one with a gamepad glyph tip Read: readable, no overflow, glyphs drawn",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Caught flow: quick fade, back at the checkpoint within 2 s, a Caught toast, no results screen",
+    "desc": "Anmol 2026-10-10 point 5 (GAME.md 'Being caught'). Today a catch opens the results screen and waits for Retry. New flow for every mission fail (caught, capsule seen, timer out, knocked out): the catch animation plays (stomp, grab or pounce), a quick fade to black (0.3 to 0.6 s), the mission reloads at the last checkpoint with progress kept, a short toast names the reason ('Caught', 'Seen with the capsule', 'Out of time') for about 1.5 s, and the player has control again within 2.0 s of the catch. The results screen shows only when the mission ends, with a 'Times caught' row (each catch counts as a detection for the grade). Pause keeps Restart Checkpoint and Quit. Reuse the knock out restart path. Update m02_caught and any scenario that expected the fail results page.",
+    "accept": [
+      "Scenario m02_caught_flow (input only: the bot walks into the cook's cone): from the caught event to the first frame that accepts move input at the checkpoint is 2.0 s or less of wall clock at timeScale 1 (quote the number); the fade lasts 0.3 to 0.6 s; no results page opens at any point (debug.ui menu stack checked every frame)",
+      "Shots caught_flow_fade.png and caught_flow_toast.png Read: the toast reads 'Caught', sits away from the rat and the objective panel, and the rat stands at the checkpoint",
+      "Scenario caught_flow_reasons: a capsule seen fail (debug mission or M04 when built) and a knock out both use the same flow with their own toast text (events and toast text in the report)",
+      "After a catch and a finished run, the M02 results show 'Times caught: 1' and the grade counts it as a detection (shot M02_end_caught.png Read)",
+      "`verify --mission M01` and `--mission M02` pass; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106", "#2"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "M01 opening shot and the den nest: match the painted title, never hide the rat",
+    "desc": "Audit 2026-10-10 (M01_start.png, den_night_spawn.png): the first thing a player sees is a faceted low-poly nest that fills the screen and half hides the rat, which clashes with the painted title key art. Rebuild the receipt nests (Haru's and the pups') as soft, smooth shapes: smooth normals, no visible facets, a shredded receipt strip texture or many thin curled strips, a rim lower than the rat's back so the rat sits on top, warm candle light on them in the title palette (STYLE_BIBLE). Reframe the M01 opening camera: slightly higher and further, three quarter view of Haru waking on the nest with the den and the hatch light behind, the rat fully visible at about 15 to 25% of the frame height, the subtitle box below the rat. Keep the den draw calls within 5 of today.",
+    "accept": [
+      "Shots M01_start.png, den_night_spawn.png and m01_beat1_wake.png Read next to title_keyart_1920x1080.png: the nest reads soft and hand made (no facets), the whole rat is visible (cameraInfo clear and the rat's projected box fully on screen and not covered by the nest), the rat is 15 to 25% of the frame height, the palette is warm like the title",
+      "A probe in the scenario: no nest triangle sits between the camera and the rat's head or back in the opening pose, and the nest rim top is below the rat's back height",
+      "Lightcheck passes for the opening shots; den perf scenarios show draw calls within +5 and triangles within +20k of the previous report (quote both)",
+      "`verify --mission M01` passes; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "bug"
+  },
+  {
+    "phase": "P2",
+    "title": "Move HUD elements off the rat",
+    "desc": "Audit 2026-10-10 (m01_beat5_pups.png, hud_eyes_alert.png): the stamina ring, a heart chip and other HUD bits sit on top of the rat. Rule: no HUD DOM element and no screen-space marker overlaps the rat's projected screen box. Put the stamina arc beside the rat (to the side away from the camera's screen centre line, clamped on screen), move any chip that floats over the rat to a fixed HUD corner or beside the rat, and keep the noise ring on the floor under the rat only (depth tested so it never draws over the body). Add a reusable overlap check to the HUD layer and to verify.",
+    "accept": [
+      "Scenario hud_off_rat: for 120 frames while trotting, sprinting with stamina draining, sneaking near the pups and standing by the cook in M02, no HUD element rect overlaps the rat's projected screen box (count of overlapping frames is 0; quote it)",
+      "Shots m01_beat5_pups.png, hud_eyes_alert.png and hud_stamina_sprint.png Read: the rat's body is clear of rings, chips and arcs; the noise ring is visible on the floor around the paws",
+      "The overlap check runs in verify for the mission beat shots and fails on an overlap (unit test for the check)",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "bug"
+  },
+  {
+    "phase": "P2",
+    "title": "Text and portrait fixes: objective and Ginko agree, night cook portrait, no stray period",
+    "desc": "Audit 2026-10-10. (1) In m01_beat5_pups.png the objective says sneak past the pups while Ginko says 'Sprint across before the drip floods it': a line from beat 4 plays during beat 5. Make every M01 and M02 line that tells the player what to do play only while its matching objective is active, and make the objective text and the line say the same thing (fix the trigger or the wording in M01.json or M02.json and the defs). (2) The night cook shows a plain 'N' letter as a portrait (hud_eyes_alert.png) but public/assets/portraits/portrait_human_night_cook.webp exists: fix the speaker to portrait mapping for every human speaker, and show no portrait box (not a letter) for any speaker with no art. (3) The results row reads 'NEVER FULLY DETECTED.' with a stray period (M02_end.png): optional goal labels show without a trailing period.",
+    "accept": [
+      "A vitest over M01 and M02: every dialogue line with an action word (sprint, sneak, climb, hide, squeeze, jump) is triggered at the beat whose objective text names the same action; a bot run log shows no line from beat N after beat N+1 starts",
+      "Shot m01_beat5_pups.png Read: the objective and the subtitle say the same thing",
+      "Shot hud_eyes_alert.png (or a new m02_cook_line.png) Read: the night cook's subtitle shows his painted portrait; a unit test maps every speaker in src/data/dialogue to an existing portrait file or to none, and no fallback letter is ever drawn",
+      "Shot M02_end.png Read: 'NEVER FULLY DETECTED' with no period; M02 tests updated",
+      "`verify --mission M01` and `--mission M02` pass; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "bug"
+  },
+  {
+    "phase": "P2",
+    "title": "Rat hangs upside down from the kitchen cord: fix the climb pose on hanging cords",
+    "desc": "Audit 2026-10-10 (ramen_kitchen_medium_dpr2.png): on the power strip cord (cord_counter) the rat hangs belly out and head down with the tail straight up, like a dead rat. A climbing rat on a thin cord must face the cord, head toward the climb direction (up when climbing up), paws closed round it, back away from it, tail hanging down. Fix the climb orientation for thin vertical climbables (cords and cables) in the climb pose and the surface-following spine, and make the perf scenario pose place the rat on the floor or in a proper climb. P2-062 later retunes pole and towel speeds; this task only fixes the pose.",
+    "accept": [
+      "Scenario kitchen_cord_climb (input only): climb the kitchen cord up and back down; frame sequences seq_cord_climb_up and seq_cord_climb_down, side and three_quarter, 6 frames each (Read them): head toward the climb direction when going up, never belly out and head down, paws on the cord, tail down",
+      "ramen_kitchen_medium_dpr2.png Read: no rat hanging from the cord",
+      "A probe in the scenario: while climbing up, the rat's head is above its hips on every frame (quote the min height difference)",
+      "The den chopstick ladder and the kitchen towel climb still pass (test_course_run, M01, M02); npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-106"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "bug"
+  },
+  {
+    "phase": "P2",
+    "title": "Frame time in ms (CPU and GPU) instead of capped fps in verify and the reports",
+    "desc": "Anmol 2026-10-10 point 7. Every perf scene reads 60.0 fps, the display cap, which says nothing about headroom. Measure CPU frame time (time spent in update plus render inside the frame, not the rAF interval) and GPU frame time with EXT_disjoint_timer_query_webgl2 where the browser exposes it (handle disjoint results and query latency), with a clear 'gpu timer unavailable' marker otherwise. Report p50, p95 and max per perf scenario in harness/reports/latest.json, the sweep reports, the verify summary and the dashboard; fps stays as a secondary column. Gate: p95 frame time over 16.6 ms warns and over 22 ms fails (the 45 fps floor in ms). Update TECH.md 'Performance budgets' in ms and add a decisions.md line.",
+    "accept": [
+      "Unit tests for the percentile math and the timer query wrapper (disjoint frames dropped, results read a few frames late, unavailable path)",
+      "`node harness/bin/verify.mjs --only den_night,ramen_kitchen_night,den_high_dpr2,street_high_dpr2` writes cpu_ms and gpu_ms (p50, p95, max) for each scene into latest.json; quote the table; gpu_ms is a number on this Mac or the report says why the timer is unavailable",
+      "The verify summary and the dashboard perf panel show ms values (shot of the dashboard panel Read)",
+      "A deliberate slow frame test (debug busy loop of 25 ms) makes the gate fail with a clear message",
+      "TECH.md budgets in ms and a decisions.md line; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+    ],
+    "deps": ["P2-106", "P2-093"],
+    "agent": "builder",
+    "priority": 1,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Den on High back near the budget: fewer draw calls and triangles, with frame times",
+    "desc": "Anmol 2026-10-10 point 7. den_high_dpr2 uses 447 draw calls and 880k triangles: inside the High limit (500 and 1.0 M) but far over medium (250 and 600k), with no headroom for the P2B lighting work. Bring it down: merge static props by material, instance repeated props (receipt strips, candles, bottle caps, bricks), cut the planar puddle pass to the hero puddles and a lower resolution reflection on High, LOD or cull small props outside the view. Measure before and after with the new ms reporting.",
+    "accept": [
+      "den_high_dpr2: 350 draw calls or fewer and 700k triangles or fewer (from 447 and 880k); den medium stays under 250 and 600k (quote before and after)",
+      "CPU and GPU p95 frame time for den_high_dpr2 before and after are in the report and after is not worse",
+      "Before and after shots from the same den poses (spawn, shrine, stove, hatch) on High Read side by side: the den looks the same at rat height",
+      "`verify --mission M01` passes; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+    ],
+    "deps": ["#6", "#10"],
+    "agent": "builder",
+    "priority": 2,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Chapter 1 intro cutscene script (60 to 90 s before M01)",
+    "desc": "Anmol 2026-10-10 point 8. Write src/data/cutscenes/CH1_intro.json in the CH1_end.json format, plus its lines (ids CH1_intro_<nnn>, in src/data/dialogue/CH1.json or a new CH1_intro dialogue file that the dialogue loader already reads) and their voice requests. Story (STORY.md premise, Chapter 1): Kurohama in the rain, the police tap every phone, so the yakuza use rats; the Nezumi-gumi under Hotaru Ramen; old Tetsu narrates (decisions: Tetsu narrates flashbacks); ends on Haru asleep in the nest as M01 begins with the drips. 6 to 10 shots, total duration 60 to 90 s. Use only places that exist by the end of Chapter 1: painted stills from the delivered key art and chapter card images (slow pan), the shotengai arcade, the ramen kitchen and the den, with anchors from regions.json. Plain English, short lines, no em dashes, Japanese words sprinkled as in the style rules.",
+    "accept": [
+      "src/data/cutscenes/CH1_intro.json parses; shot durations sum to 60 to 90 s (quote the sum); every place uses a regions.json anchor or names a delivered image id from the asset manifest",
+      "Every line id exists in the dialogue file and has a voice request (assets.mjs registered); no em dashes in any new text (grep)",
+      "The last shot ends on Haru in the nest at den.spawn_nest, matching the M01 opening beat"
+    ],
+    "deps": [],
+    "agent": "content-writer",
+    "priority": 1,
+    "kind": "content"
+  },
+  {
+    "phase": "P2",
+    "title": "Chapter 1 intro: play CH1_intro before M01 on New Game",
+    "desc": "Anmol 2026-10-10 point 8. Build the intro from src/data/cutscenes/CH1_intro.json with the cutscene sequencer (P2-032): painted still shots with a slow pan, in-engine shots in the shotengai, ramen kitchen and den, letterbox, subtitles and voice ids. New Game plays it, then the Chapter 1 card, then M01 starts at spawn_nest with the opening framing from the M01 opening shot task, with no camera pop between the last intro shot and the first M01 frame. Skip by holding confirm for 1 s or from pause. Plays once per save on New Game (not on Continue); a replay entry can come with Chapter Select later.",
+    "accept": [
+      "Scenario ch1_intro: New Game on a fresh save plays the intro for 60 to 90 s of clock (quote it), then the Chapter 1 card, then M01 control; a shot per intro shot (ch1_intro_s*.png) Read: rubric met, letterbox and subtitle visible, cameraInfo clear for in-engine shots",
+      "Holding confirm 1 s skips to the chapter card; Continue on a save never plays it (events)",
+      "Shots of the last intro frame and the first M01 frame Read: the same framing within a small move, no pop",
+      "`verify --mission M01` passes with the autopilot skipping the intro through input; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["P2-032", "#3", "#6", "#12", "P2-066", "P2-019"],
+    "agent": "builder",
+    "priority": 2,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P3",
+    "title": "Wall kick and chimney climb (wall half of P2-060)",
+    "desc": "Moved out of Chapter 1 by Anmol's just-in-time rule (2026-10-10): no Chapter 1 mission needs a wall kick. The P3 planner places this in a Chapter 2 region route (pachinko machine rows or the ceiling duct in M11 are candidates); if no Chapter 2 mission or route uses it, move it on to the first phase that does. Read GAME.md 'Movement feel', TECH.md 'Movement feel' and 'Movement presets'. Wall kick: in the air against a non climbable wall steeper than 70 degrees, jump within 0.15 s of contact (1.6 m/s away, 2.6 m/s up, same wall locked 0.35 s), with the wall_kick clip; chimney walls 0.3 to 0.6 m apart chain upward. Register the wall kick sfx id and its noise row from the TECH.md stealth table.",
+    "accept": [
+      "`verify --only move_feel` passes with the wall kick and chimney rows enforced: kick gains 0.15 to 0.30 m and lands 0.35 to 0.65 m out; chimney 1.2 m in 6 kicks or fewer (quote them, Weighty enforced, Balanced and Snappy reported)",
+      "A single wall cannot be climbed by repeated kicks (scenario: 5 kicks gain less than 0.35 m in total)",
+      "Frame sequences `move_seq_wall_kick` and `move_seq_chimney` side and three_quarter (Read them)",
+      "A Chapter 2 region route uses it, driven by a route scenario (or the task is moved on with a note)",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+    ],
+    "deps": ["#1"],
+    "agent": "builder",
+    "priority": 3,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P7",
+    "title": "Photo mode",
+    "desc": "Anmol 2026-10-10 point 9 (queued for P7). From the pause menu: freeze the game, free camera within 1.5 m of the rat with collision (never inside walls), roll and FOV, hide the HUD, pick one of the face rig expression presets for Haru, a few looks (none, noir, sepia, film grain), and save a PNG through a download. Keyboard, mouse and gamepad, one action per button.",
+    "accept": [
+      "Scenario photo_mode: open from pause, move the camera, change the expression and the look, save; the saved PNG has no HUD (Read it) and the camera stayed within 1.5 m of the rat and outside colliders (probe)",
+      "Shots photo_mode_ui.png at 1280x720 and 390x800 Read: readable, no overflow",
+      "Exiting photo mode returns to the same game state (player position and mission clock unchanged)",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+    ],
+    "deps": [],
+    "agent": "builder",
+    "priority": 4,
+    "kind": "feature"
+  },
+  {
+    "phase": "P7",
+    "title": "Pickup juice: sound and particles for cheese and item pickups",
+    "desc": "Anmol 2026-10-10 point 9 (queued for P7). Hidden cheese and mission item pickups get a sound (register sfx ids with assets.mjs; the synthesized placeholder plays until files arrive), a small sparkle burst (one draw call, at most 40 particles, fades in 0.6 s) and a pop on the cheese chip. Reduced motion keeps the sound and a plain chip change.",
+    "accept": [
+      "Scenario pickup_juice: picking up a cheese wedge fires the sfx event with the new id and shows the burst (frame shots pickup_juice_1 to 3 Read)",
+      "The burst adds at most 1 draw call (renderer info before and after); reduced motion shows no burst (debug state)",
+      "harness/requests/sfx.json has the new ids with prompts",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+    ],
+    "deps": [],
+    "agent": "builder",
+    "priority": 4,
+    "kind": "feature"
+  },
+  {
+    "phase": "P7",
+    "title": "Turn your phone sideways screen",
+    "desc": "Anmol 2026-10-10 point 9, and decisions.md 2026-10-08 (landscape only on phones and tablets). On a touch device held upright the game pauses and shows a 'Turn your phone sideways' screen with a simple rotate icon drawn in code; turning it back resumes where it was. Never shown on desktop or in landscape.",
+    "accept": [
+      "Scenario rotate_screen with a touch viewport: 390x844 shows the screen and the game is paused (debug state); 844x390 hides it and the game resumes; a desktop 1280x720 never shows it",
+      "Shots rotate_screen_390x844.png and rotate_screen_landscape_844x390.png Read: readable, centred, on palette",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+    ],
+    "deps": [],
+    "agent": "builder",
+    "priority": 4,
+    "kind": "feature"
+  }
+]

@@ -25,7 +25,11 @@ Read with: `STORY.md` (plot, cast), `STYLE_BIBLE.md` (look), `TECH.md` (how it i
 
 Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko) -> mission (sneak, carry, cook, escape, fight) -> results (time, detections, cheese earned, optional objectives) -> back to den. Mission select lets you replay any finished mission.
 
+**Game wrapper (Anmol, 2026-10-10).** The full flow a player sees: title -> New Game -> Chapter 1 intro cutscene (60 to 90 s, Tetsu narrates, skippable) -> Chapter 1 card -> M01 -> results -> den hub (Ginko briefing card with Start, mission select for replays, Miso, wardrobe, rank) -> next mission. Continue goes to the den hub. A chapter card shows the first time a chapter starts and when it ends. A loading screen with a tip from `src/data/tips.json` shows only when a load takes over 250 ms. The results Next button always points to the next unplayed built mission in story order, never back. The wrapper is built before the rest of Chapter 1 so every new mission lands inside it.
+
 ## Player verbs
+
+**Build schedule for moves (Anmol, 2026-10-10):** each traversal move is built just before the first mission that needs it. Chapter 1 (P2): ledge grab and pull up, balance lines, poles and towels, stealth noise. Chapter 2 (P3): cord swing, wall kick and chimney. Chapter 3 (P4): slides and launchers. Region routes and mission solutions use only the moves built by their phase.
 
 **Input rule (Anmol, 2026-10-08):** every action, new or old, works on keyboard, mouse and gamepad, and stays playable with touch later: one action per button, no combos that need several fingers or buttons at once, no long precise holds as the only way. A task that adds an action adds its binding for each device, its prompt glyphs, and keeps a single context button possible for touch.
 
@@ -61,6 +65,7 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 - **Noise**: every footstep and action emits a noise event with a radius by surface material (tile and tin are loud, cloth and cardboard quiet). Ambient noise (pachinko, trains, rain) masks noise: effective radius is reduced while a loud ambient source is active nearby.
 - **States**: idle, patrol (waypoints), suspicious (stop and look), investigate (walk to last known position), alert (chase or call others, humans try to stomp or trap, cats pounce), search (sweep nearby hide spots), return.
 - **Being caught**: humans grab or stomp, cats pounce, rival rats fight. Default result is mission fail with fast restart from last checkpoint. Some missions allow escape from alert instead of fail.
+- **Caught flow (Anmol, 2026-10-10)**: a fail never opens the results screen. The catch animation plays, a quick fade (0.3 to 0.6 s), the rat is back at the last checkpoint with progress kept and control within 2 s of the catch, and a short toast names the reason (Caught, Seen with the capsule, Out of time, Knocked out). The full results screen shows only at mission end, with a Times caught row; each catch counts as a detection for the grade.
 - **Readability**: HUD eye indicator per nearby AI (direction + fill), noise ring around player, light gem (how lit you are). Guards bark short lines when their state changes.
 
 ## AI archetypes
@@ -182,3 +187,5 @@ Music: ambient lo-fi/jazz-noir loops per chapter, a tension layer that rises wit
 ## Accessibility
 
 Subtitles on by default, scalable UI text, colorblind-safe detection indicator option, toggle vs hold for sneak, adjustable camera sensitivity, reduced camera shake, no flashing lightning option.
+
+No difficulty options and no rat sense ability such as Whisker Sense (Anmol, 2026-10-10): the guard vision cone on the floor, the HUD eyes, the noise ring and the light gem carry readability. Fairness comes from tuning, checkpoints and the fast caught flow.
