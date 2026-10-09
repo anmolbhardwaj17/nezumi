@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T18:04:05.563Z",
+  "updated": "2026-10-09T18:48:29.595Z",
   "phases": [
     {
       "id": "P0",
@@ -2591,13 +2591,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "blocked",
+      "status": "skipped",
       "attempts": 3,
       "notes": [
         "From the P2-051 verifier: the sleeping pup in m01_pups_asleep_close.png lost its small curled pink tail (the pose adapter hides it). Give the curled and sleeping poses a tail rest pose on the new bones.",
         "attempt 1 failed: Verifier: (1) head look-at during rear_up detaches the far ear above the skull and stretches head and neck into a tube (rat_clip_look_front/three_quarter, vrf53_rear_*); HeadLook.apply slerps neck and skull to an absolute yaw/pitch and throws away the clip head pitch; add the look on top of the current rotation and an ear-to-skull check; (2) ledge_hang and pull_up start: front paws not hooked over the ledge; (3) swing shows no swing, cord vertical, body barely pumps; (4) land_roll a rigid log with splayed legs; (5) global vitest testTimeout 20 s too broad, use per-test timeouts on heavy builds.",
         "attempt 2 failed: Verifier attempt 2: all fixed except land_roll is still a straight rigid log (belly-up frame reads as a dead rat; ROLL_TUCK keys library.ts:137-140 barely bend spine and neck); minor: in swing the body stays vertical while the cord tilts 30 degrees.",
-        "attempt 3 failed: Verifier attempt 3: everything met (land_roll curl fixed, look-at, ledge, flip, pull_up, rear_up) except the swing: at the forward peak (t 0.24 to 0.3) the cord passes through the snout (rat_seq_swing_side_1, three_quarter_1); rat_clip_seq does not check props against the head."
+        "attempt 3 failed: Verifier attempt 3: everything met (land_roll curl fixed, look-at, ledge, flip, pull_up, rear_up) except the swing: at the forward peak (t 0.24 to 0.3) the cord passes through the snout (rat_seq_swing_side_1, three_quarter_1); rat_clip_seq does not check props against the head.",
+        "skipped: Blocked after 3 attempts; its remaining defect (swing cord) was fixed in P2-084 and the pose clip system it needed was built and verified in P2-056, P2-057 and P2-081 (crest clip). Skipped so it does not hold the P2 gate (audit 2026-10-10)."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "started": "2026-10-08T21:13:03.118Z"
@@ -3841,10 +3842,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-09T17:49:02.841Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "New flake (P2-081 builder): camera_walkoff failed 'camera not clear at frame 2' under --quick --jobs 2, passed alone with no code change. Include it in the root fixes and the 10 of 10 flakecheck."
+      ],
+      "created": "2026-10-09T17:49:02.841Z",
+      "started": "2026-10-09T18:36:01.632Z"
     },
     {
       "id": "P2-094",

@@ -455,3 +455,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 23:24 mentor message mmv03513d handled: Answered in the terminal: http://localhost:4477
 - 2026-10-09 23:24 mentor message mmv197uft handled: Answered in the terminal with the last 10 task timings, verify durations, steps, models and the top 3 reasons; the speed-up was then approved and applied.
 - 2026-10-09 23:33 [P3-001] added: barkId() hardcodes CH1_: make bark ids chapter-aware
+- 2026-10-10 00:06 [P2-093] start (attempt 1): Fix flaky checks at the root: condition waits, fixed timestep, seeded randomness
+- 2026-10-10 00:17 mentor message mmv1b93qi handled: Audit written to docs/EXPERIENCE_AUDIT.md (213 lines) with a 10-line summary in the terminal. No code or tasks changed.
+- 2026-10-10 00:18 [P2-053] skipped: Blocked after 3 attempts; its remaining defect (swing cord) was fixed in P2-084 and the pose clip system it needed was built and verified in P2-056, P2-057 and P2-081 (crest clip). Skipped so it does not hold the P2 gate (audit 2026-10-10).
