@@ -17,7 +17,10 @@ describe('labels', () => {
     expect(sourceLabel('key:ShiftLeft')).toBe('Shift');
     expect(sourceLabel('key:Digit3')).toBe('3');
     expect(sourceLabel('pad:b0')).toBe('A');
-    expect(sourceLabel('pad:b9')).toBe('Start');
+    expect(sourceLabel('pad:b9')).toBe('Menu');
+    expect(sourceLabel('pad:b0', 'playstation')).toBe('Cross');
+    expect(sourceLabel('pad:b9', 'playstation')).toBe('Options');
+    expect(sourceLabel('pad:b2', 'generic')).toBe('3');
     expect(sourceLabel('mouse:2')).toBe('RMB');
   });
   it('prompt label follows the device with a fallback', () => {

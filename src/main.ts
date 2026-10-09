@@ -11,7 +11,7 @@ import { MissionRuntime } from './missions/runtime/mission';
 import { save } from './meta/save';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
-import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, serializeBindings } from './core/input';
+import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
 import { settings } from './core/settings';
 import { createHud } from './ui/hud/hud';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
@@ -27,6 +27,7 @@ import { initRapier } from './physics/rapier';
 import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
+import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
 import { buildTestScene, type TestScene } from './world/testScene';
 
@@ -38,7 +39,8 @@ async function boot(): Promise<void> {
   settings.load();
   const input = new InputManager(loadBindings());
   input.addDevice(new KeyboardMouseDevice());
-  input.addDevice(new GamepadDevice());
+  const pads = new GamepadDevice();
+  input.addDevice(pads);
   game.addLateSystem(() => input.endStep());
   attachPointerLock(gameRoot, () => game.scene === 'test');
 
@@ -71,13 +73,49 @@ async function boot(): Promise<void> {
     const p = regions.playerFeet();
     if (p) audio.setListener(p);
   });
-  const dialogue = new DialogueSystem(game.bus, audio, createSubtitleBox(uiRoot, (speaker) => assets.getImageUrl(`portrait_${speaker}`)));
+  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => assets.getImageUrl(`portrait_${speaker}`), input);
+  const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH1_bark_<archetype>_<state>, built in fallback), played only when no other dialogue is up.
   const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue));
   game.addSystem(() => barks.step());
-  window.addEventListener('resize', () => {
+  const onResize = (): void => {
     render.setSize(window.innerWidth, window.innerHeight);
     world.resize(window.innerWidth, window.innerHeight);
+  };
+  window.addEventListener('resize', onResize);
+
+  // Fullscreen (P2-075): the setting follows the real state (Escape out of fullscreen turns it off); a saved "on" comes
+  // back on the first click or key press, since a browser only enters fullscreen from a user gesture.
+  const fullscreen = browserFullscreen();
+  fullscreen.subscribe((on) => {
+    if (settings.display.fullscreen !== on) settings.setDisplay({ fullscreen: on });
+    onResize(); // the resize event follows too; this makes the canvas and the HUD match at once
+    requestAnimationFrame(onResize);
+    title?.shell.refresh();
+    pause.refresh();
+  });
+  if (settings.display.fullscreen && fullscreen.supported) {
+    const again = (): void => {
+      window.removeEventListener('pointerdown', again, true);
+      window.removeEventListener('keydown', again, true);
+      if (settings.display.fullscreen) void fullscreen.enter();
+    };
+    window.addEventListener('pointerdown', again, true);
+    window.addEventListener('keydown', again, true);
+  }
+
+  // Controller rumble (P2-075) on the pad used last: stomps, landings by fall height, detection, hits.
+  const rumble = new RumbleSystem(game.bus, {
+    pad: () => pads.activePad() as RumblePad | null,
+    padActive: () => input.lastDevice === 'gamepad',
+    enabled: () => settings.controls.rumble,
+    strength: () => settings.controls.rumbleStrength,
+    playerFeet: () => regions.playerFeet(),
+    landing: () => {
+      const l = regions.playerSnapshot()?.lastLanding;
+      return l ? { height: l.height, kind: l.kind } : null;
+    },
+    now: () => performance.now(),
   });
 
   game.addSystem(() => world.update(game.loop.simTime));
@@ -138,8 +176,8 @@ async function boot(): Promise<void> {
     ais: () => regions.aiInfo(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
-    bindings: () => input.getBindings(),
-    lastDevice: () => input.lastDevice,
+    glyphs: input,
+    inputSerial: () => input.pollSerial,
     imageUrl: (id) => assets.getImageUrl(id),
   });
   const imageUrl = (id: string): string | null => assets.getImageUrl(id);
@@ -182,7 +220,7 @@ async function boot(): Promise<void> {
   }
   const pause = createPauseMenu(uiRoot, {
     input,
-    settings: { settings, input, capture: shellCapture(() => pauseMenu) },
+    settings: { settings, input, capture: shellCapture(() => pauseMenu), fullscreen },
     facts: () => {
       const f = missions.facts();
       const running = f.status === 'running' || f.status === 'starting';
@@ -237,6 +275,10 @@ async function boot(): Promise<void> {
     if (pause.stack.cancel() === 'root') closePause();
   };
   input.onPress('pause', () => pauseOrBack(true));
+  // F (and the pad's View / Create button) switches fullscreen while a menu is open; in play F is Gnaw.
+  input.onPress('ui_fullscreen', () => {
+    if (title?.shell.visible || pause.visible || resultsScreen.shell.visible) void fullscreen.toggle();
+  });
   input.onPress('ui_cancel', () => pauseOrBack(false));
   // Losing the mouse (Escape while locked) opens the pause menu, like most games.
   let wasLocked = false;
@@ -254,12 +296,14 @@ async function boot(): Promise<void> {
   });
 
   let hudWasOn = false;
+  let renderFrame = 0;
   let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     const dtMs = now - last;
     last = now;
     frameStats.lastFrameMs = dtMs;
+    renderFrame++;
     frameStats.fps += (1000 / Math.max(1, dtMs) - frameStats.fps) * 0.1;
     input.poll(dtMs / 1000);
     overlay?.update();
@@ -271,8 +315,10 @@ async function boot(): Promise<void> {
       hudWasOn = hudOn;
     }
     hud.update(dtMs / 1000);
+    subtitleBox.tick();
     title?.tick();
     pause.tick();
+    resultsScreen.shell.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
   });
 
@@ -281,7 +327,8 @@ async function boot(): Promise<void> {
   title = createTitleScreen(uiRoot, {
     version: __BUILD_ID__,
     input,
-    settings: { settings, input, capture: shellCapture(() => title?.shell ?? null) },
+    settings: { settings, input, capture: shellCapture(() => title?.shell ?? null), fullscreen },
+    touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
     keyartUrl: imageUrl('keyart_title'),
     hasSave: hasProgress,
     onNewGame: () => {
@@ -338,6 +385,7 @@ async function boot(): Promise<void> {
                   focus: sh.stack.focused?.id ?? null,
                   capturing: sh.capturing,
                   footnote: sh.stack.page.footnote ?? null,
+                  keyHint: sh.keyHint,
                   items: sh.stack.page.items.map((it) => ({
                     id: it.id,
                     label: it.label,
@@ -362,6 +410,14 @@ async function boot(): Promise<void> {
                 settings: settings.get(),
                 bindings: JSON.parse(serializeBindings(input.getBindings())),
                 device: input.lastDevice,
+                // P2-075: what the prompts draw, the pad used last, and the frame clock for the one frame switch check.
+                promptDevice: input.promptDevice,
+                pad: { id: input.padId, family: input.padFamily },
+                frame: renderFrame,
+                inputSerial: input.pollSerial,
+                promptChangedAt: input.promptChangedAt,
+                rumble: rumble.describe(),
+                fullscreen: { active: fullscreen.active, supported: fullscreen.supported, refusal: fullscreen.lastRefusal, canvas: [renderer.domElement.clientWidth, renderer.domElement.clientHeight], hud: [hudRoot.clientWidth, hudRoot.clientHeight], window: [window.innerWidth, window.innerHeight] },
                 // What the settings did to the running game (not only what was stored).
                 applied: {
                   quality: render.quality.level,
@@ -384,6 +440,7 @@ async function boot(): Promise<void> {
                 total: Number(args['total'] ?? 1),
                 target: anchor ?? (Array.isArray(args['target']) ? (args['target'] as [number, number, number]) : null),
                 ...(args['progress'] ? { progress: args['progress'] as { have: number; need: number } } : {}),
+                ...(typeof args['hint'] === 'string' ? { hint: args['hint'] } : {}),
               });
               return true;
             }

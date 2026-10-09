@@ -38,6 +38,8 @@ export const ACTION_DEFS = {
   ui_right: { kind: 'button' },
   ui_confirm: { kind: 'button' },
   ui_cancel: { kind: 'button' },
+  /** Fullscreen on and off (P2-075). Only acted on while a menu is open: in play F is Gnaw. */
+  ui_fullscreen: { kind: 'button' },
 } as const satisfies Record<string, ActionDef>;
 
 export type ActionId = keyof typeof ACTION_DEFS;

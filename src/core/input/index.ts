@@ -9,3 +9,5 @@ export { attachPointerLock, type PointerLockHandle } from './pointerLock';
 export * from './labels';
 export { applyRebind, type RebindResult } from './rebind';
 export { BINDINGS_KEY, loadBindings, saveBindings } from './bindingStore';
+export { padFamily, parsePadId, PROMPT_DEVICES, type PadFamily, type PadIdInfo, type PromptDevice } from './padFamily';
+export * from './rumble';

@@ -40,6 +40,20 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 }
 .keycap.pad { border-radius: 50%; min-width: 30px; border-color: var(--neon-cyan); color: var(--neon-cyan); box-shadow: 0 0 8px rgba(46, 230, 214, 0.25); }
 
+/* ---------- Button glyphs (P2-075, src/ui/glyphs): drawn in code, sized by --glyph-size ---------- */
+.glyph { --glyph-size: 28px; display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle; line-height: 1; }
+.glyph svg { display: block; overflow: visible; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)); }
+.glyph .glyph-text { font-family: var(--font-ui); font-weight: 700; letter-spacing: 0.02em; }
+.glyph .keycap { height: var(--glyph-size); min-width: calc(var(--glyph-size) * 1.15); padding: 0 calc(var(--glyph-size) * 0.24); font-size: calc(var(--glyph-size) * 0.57); border-radius: calc(var(--glyph-size) * 0.18); }
+.glyph-keys4 { display: inline-grid; grid-template-columns: repeat(3, auto); grid-template-rows: repeat(2, auto); gap: 1px; }
+.glyph-keys4 .keycap.mini { height: calc(var(--glyph-size) * 0.6); min-width: calc(var(--glyph-size) * 0.6); padding: 0 2px; font-size: calc(var(--glyph-size) * 0.42); border-width: 1px; border-radius: 3px; box-shadow: 0 1px 0 rgba(232, 224, 208, 0.35); }
+.glyph-keys4 .k-up { grid-column: 2; grid-row: 1; }
+.glyph-keys4 .k-left { grid-column: 1; grid-row: 2; }
+.glyph-keys4 .k-down { grid-column: 2; grid-row: 2; }
+.glyph-keys4 .k-right { grid-column: 3; grid-row: 2; }
+.prompt-text { display: inline; }
+.prompt-text .glyph { margin: 0 0.18em; position: relative; top: -0.06em; }
+
 /* ---------- Menus (title, pause, results) ---------- */
 .menu-shell { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; z-index: 30; }
 .menu-shell[hidden] { display: none; }
@@ -180,7 +194,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-row.kind-rebind .label { flex: 1 1 auto; }
 
 .menu-note-line { margin: 2px 0 0; font-size: 16px; line-height: 1.35; letter-spacing: 0.03em; color: var(--muted); }
-.menu-keys { margin-top: 2px; font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.menu-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin-top: 2px; font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.menu-keys .hint { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.menu-keys .hint .glyph + .glyph { margin-left: -1px; }
+.menu-row .glyph + .glyph { margin-left: 8px; }
 .menu-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 224, 208, 0.6); }
 .menu-foot:empty { display: none; }
 .menu-capture {
@@ -272,6 +289,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); }
 .hud-objective { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: 0.03em; text-shadow: 0 1px 0 var(--ink); }
 .hud-sub { margin-top: 1px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; color: var(--neon-cyan); }
+/* Tutorial hint under the objective (P2-075): text with the device's button glyphs. */
+.hud-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 0; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
+.hud-hint[hidden] { display: none; }
+.hud-hint .glyph { margin: 0 6px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
 @keyframes hud-flash { 0% { box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 30px rgba(46, 230, 214, 0.8); } 100% { box-shadow: var(--glow); } }
 

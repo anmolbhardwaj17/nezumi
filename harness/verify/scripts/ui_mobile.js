@@ -21,11 +21,9 @@ await key('Enter'); // Settings
 await key('ArrowDown');
 await key('ArrowDown');
 await key('Enter'); // Controls
-await key('ArrowDown');
-await key('ArrowDown');
-await key('ArrowDown');
-await key('ArrowDown');
-await key('Enter'); // Key bindings (4 rows down from the first)
+// Key bindings: down to its row by id (P2-075 added the rumble rows above it).
+for (let i = 0; i < 10 && ui().pause.focus !== 'bindings'; i++) await key('ArrowDown');
+await key('Enter');
 await sleep(250);
 if (ui().pause.page !== 'settings_bindings') return fail(`expected bindings, got ${ui().pause.page}`);
 await window.__shot('ui_bindings_mobile');

@@ -89,6 +89,8 @@ export function defaultBindings(): BindingMap {
     ui_right: [key('ArrowRight'), pad(15)],
     ui_confirm: [key('Enter'), key('NumpadEnter'), key('Space'), pad(0)],
     ui_cancel: [key('Escape'), key('Backspace'), pad(1)],
+    // F (in play F is Gnaw, so menus only) and the pad's View / Create button (P2-075).
+    ui_fullscreen: [key('KeyF'), pad(8)],
   };
 }
 

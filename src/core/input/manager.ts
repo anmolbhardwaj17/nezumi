@@ -18,6 +18,7 @@ import {
 import type { InputDevice } from './device';
 import { isCapturable, isKeyboardSource, isPadSource, type DeviceKind } from './labels';
 import { InjectedDevice, type InjectValue } from './injected';
+import { padFamily, type PadFamily, type PromptDevice } from './padFamily';
 
 export interface ActionSnapshot {
   /** Names of buttons currently down plus axes currently non-zero, for the debug overlay. */
@@ -51,6 +52,13 @@ export class InputManager {
   private lastKind: DeviceKind = 'keyboard';
   private captureCb: ((source: string) => void) | null = null;
   private heldRaw = new Set<string>();
+  /** Family of the pad used last (default Xbox style until a pad says otherwise), and the id it came from. */
+  private padFam: PadFamily = 'xbox';
+  private padIdSeen: string | null = null;
+  private famCache = new Map<string, PadFamily>();
+  /** Poll serial at which `promptDevice` last changed, and a counter that moves on every change of device or bindings. */
+  private deviceChangedAt = 0;
+  private promptVersion = 0;
 
   constructor(bindings: BindingMap = defaultBindings()) {
     this.bindings = bindings;
@@ -68,6 +76,7 @@ export class InputManager {
 
   setBindings(b: BindingMap): void {
     this.bindings = b;
+    this.promptVersion++;
   }
 
   /** The single entry point for injected input (debug API, autopilot). Goes through poll like any device. */
@@ -85,6 +94,31 @@ export class InputManager {
   /** Keyboard or gamepad, whichever produced input last. */
   get lastDevice(): DeviceKind {
     return this.lastKind;
+  }
+
+  /** What the prompts draw (P2-075): `keyboard`, or the family of the pad used last (`xbox`, `playstation`, `generic`). */
+  get promptDevice(): PromptDevice {
+    return this.lastKind === 'keyboard' ? 'keyboard' : this.padFam;
+  }
+
+  /** Family of the pad used last, also while the keyboard is in use (the rebinding page shows that pad's glyphs). */
+  get padFamily(): PadFamily {
+    return this.padFam;
+  }
+
+  /** Id string of the pad used last, or null. */
+  get padId(): string | null {
+    return this.padIdSeen;
+  }
+
+  /** Changes whenever what a prompt should draw changes (device, pad family or bindings): live prompts redraw on a new value. */
+  get promptKey(): string {
+    return `${this.promptDevice}|${this.padFam}|${this.promptVersion}`;
+  }
+
+  /** Poll serial of the last prompt device change (the one frame switch check compares the HUD's draw serial with it). */
+  get promptChangedAt(): number {
+    return this.deviceChangedAt;
   }
 
   /**
@@ -123,12 +157,33 @@ export class InputManager {
     this.heldRaw = down;
   }
 
+  private trackPadFamily(): void {
+    for (const d of this.devices) {
+      const id = d.activePadIdString?.();
+      if (id === undefined || id === null) continue;
+      if (id !== this.padIdSeen) {
+        this.padIdSeen = id;
+        let fam = this.famCache.get(id);
+        if (!fam) this.famCache.set(id, (fam = padFamily(id)));
+        this.padFam = fam;
+      }
+      return;
+    }
+  }
+
   poll(dtSec: number): void {
     this.serial++;
     const frame: SourceFrame = new Map();
     for (const d of this.devices) d.poll(frame, dtSec);
     const capturing = this.captureCb !== null;
+    const before = this.promptDevice;
+    const famBefore = this.padFam;
+    this.trackPadFamily();
     this.trackDevice(frame);
+    if (this.promptDevice !== before || this.padFam !== famBefore) {
+      this.deviceChangedAt = this.serial;
+      this.promptVersion++;
+    }
 
     for (const a of BUTTON_ACTIONS) {
       const r = resolveButton([...this.bindings[a], injectedBinding(a)], frame);

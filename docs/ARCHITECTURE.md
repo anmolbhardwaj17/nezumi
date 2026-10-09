@@ -536,3 +536,28 @@ TECH.md "Movement feel" Run and momentum, Jump, Landings and falls; numbers meas
 | `src/ui/hud/hud.ts` | `.hud-toast` short message (knocked out), `describe().toast`. Settings: Accessibility "Camera shake". |
 | `src/world/regions/move_course/layout.ts` | `CLOSE_POSES` for the gallop and drop sequences; the jump wall poses pulled back to frame the 0.74 m double jump apex. |
 | Scenarios | `move_seq_jump`, `move_seq_double_jump`, `move_seq_sprint`, `move_seq_land_roll`, `move_seq_hard_land` (HUD hidden), `rat_seq_sniff`, `rat_seq_reach`; `move_feel` adds carry, ground vs air acceleration, flip time, double jump restore (landing, ledge grab), step box 0.9 m over 5 tries, gap 1.0 m, buffer with the double jump spent, squash time, knock out restart. |
+
+## Device aware prompts, rumble and fullscreen (P2-075)
+
+decisions.md 2026-10-09 "P2-075". Every prompt draws the button of the device used last, in code.
+
+| Module | Role |
+|---|---|
+| `src/core/input/padFamily.ts` | Pure: `parsePadId(id)` (Chrome `Vendor: xxxx Product: yyyy`, Firefox `xxxx-yyyy-name`, Safari name only) and `padFamily(id)`: `xbox`, `playstation` or `generic`. `PromptDevice` = `keyboard` or a family. Tested on real id strings. |
+| `src/core/input/gamepad.ts` | `GamepadDevice` merges every connected pad into the frame (strongest source wins) and tracks the active pad (last fresh press or stick push): `activePadIdString()`, `activePad()` (fresh Gamepad, for rumble). Takes an injectable pad list for tests. |
+| `src/core/input/manager.ts` | `promptDevice`, `padFamily` (last pad, Xbox until one is seen), `padId`, `promptKey` (changes with the device, the family or the bindings; live prompts redraw on it), `promptChangedAt` (poll serial of the last change). |
+| `src/core/input/labels.ts` | `padButtonLabel(n, family)`, `sourceLabel(source, family)` (A / Cross / 1), `actionLabel` takes a prompt device. |
+| `src/core/input/actions.ts`, `bindings.ts` | New menu action `ui_fullscreen` (F, pad 8 View / Create), acted on only while a menu is open. |
+| `src/core/input/rumble.ts` | Pure effects (`landingRumble(height, kind)`, `stompRumble(dist)`, `DETECTION_RUMBLE`, `HIT_RUMBLE`, `scaleRumble`), `playRumble(pad, e)` (`vibrationActuator.playEffect('dual-rumble')` or Firefox `hapticActuators[0].pulse`, never throws) and `RumbleSystem` on the bus (`player:mode` landings, `player:knockout`, `ai:attack` contact, `ai:caught`, `ai:state` to alert, `pup:state` woke); plays only with the setting on and the pad in use; `describe()` for `debug.ui('state').rumble`. |
+| `src/ui/glyphs/spec.ts` | Pure glyph data: `sourceGlyph(source, device, padFamily)`, `actionGlyph(bindings, action, device, padFamily)`: key caps (arrow keys draw arrows), WASD cluster, mouse, Xbox coloured A B X Y, PlayStation shapes, shoulders, triggers, sticks (pushed or pressed), d-pad, system buttons, numbered buttons for other pads. Test: a glyph for every action on every device. |
+| `src/ui/glyphs/draw.ts` | `glyphEl(glyph, sizePx)` (inline SVG or `.keycap`), `renderPromptText(parent, text, ...)` for `{action}` tokens. |
+| `src/ui/glyphs/promptText.ts`, `context.ts` | `parsePromptText`, `promptTextLabel` (pure); `GlyphSource` (what UI code needs from the InputManager) and `fixedGlyphs` for stubs. |
+| `src/ui/hud/hud.ts`, `parts.ts` | `HudSource.glyphs` (the InputManager) replaces `bindings`/`lastDevice`; `promptPill(glyph, verb)`; the tracker's `.hud-hint` row shows the objective `hint`; prompt and hint redraw on the frame `promptKey` changes. `describe()` adds `promptDevice`, `promptGlyph`, `promptSerial`, `hint`, `hintGlyphs`, `hintSerial`, `hintDevice`. |
+| `src/ui/menu/shell.ts` | Key hint line from glyphs per device (`keyHint` for the debug state), rebinding rows draw the key cap and the last pad's glyph (`RebindItem.keySource/padSource`), redrawn on a device change; `fullscreenHint` adds the F hint. |
+| `src/ui/dialogue/subtitles.ts` | Lines with `{action}` tokens draw glyphs; `tick()` redraws on a device change. |
+| `src/ui/fullscreen.ts` | `FullscreenController` (standard and webkit API, checks `navigator.userActivation` first, asks for a landscape lock, change events) and `browserFullscreen()`. Rows from `fullscreenRow` in `settingsPages.ts`: title screen, pause menu, Graphics page. |
+| `src/core/settings.ts` | `controls.rumble` (on), `controls.rumbleStrength` (0.8), `display.fullscreen` (off; follows the real state). |
+| `src/missions/runtime/graph.ts`, `mission.ts` | Objective `hint` (facts carry it); M01's beats have hints. |
+| `src/main.ts` | Wires the glyph source into the HUD, menus and subtitles, the rumble system, fullscreen (F in menus, setting sync, re-enter on the first gesture, resize on change) and `debug.ui('state')`: `promptDevice`, `pad`, `frame`, `inputSerial`, `promptChangedAt`, `rumble`, `fullscreen` (with canvas, HUD and window sizes), menus' `keyHint`. |
+
+Scenarios: `ui_prompts` (stubbed Xbox and DualSense pads in the ramen kitchen: Hide prompt plus a tutorial hint for keyboard, Xbox and PlayStation at 1920x1080 and 1280x720, the one frame switch, rumble on a real landing and on detection with the toggle on and off, pause key hints and the rebinding page per device), `ui_fullscreen` (title row, F in the pause menu with trusted key presses, setting sync, canvas and HUD fit before, during at 1920x1080 and after). `ui_menus` checks every page's row count, `ui_gamepad` uses an Xbox id.

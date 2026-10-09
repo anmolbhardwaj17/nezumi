@@ -2,7 +2,7 @@ import './styles.css';
 import { el } from './menu/dom';
 import { createMenuShell, type MenuInput, type MenuShell } from './menu/shell';
 import type { MenuItem, MenuPage, PageFactory } from './menu/model';
-import { settingsRoot, type SettingsServices } from './menu/settingsPages';
+import { fullscreenRow, settingsRoot, type SettingsServices } from './menu/settingsPages';
 
 export const TITLE_TAGLINE = 'Small rat. Big clan. Long night.';
 
@@ -29,6 +29,8 @@ export interface TitleOptions {
   /** Start a fresh game (the host erases the save when needed). */
   onNewGame(): void;
   onContinue?(): void;
+  /** A touch device (the home screen tip shows where fullscreen is not supported). */
+  touch?: boolean;
 }
 
 /** DOM title screen: full bleed key art (src/ui/keyart.ts, the rat on the right), ink menu panel on the quiet left side (STYLE_BIBLE UI). */
@@ -77,12 +79,23 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
         : { kind: 'button', id: 'continue', label: 'Continue', tag: 'No save', disabled: true, run: () => undefined },
       { kind: 'button', id: 'chapters', label: 'Chapter Select', tag: 'Soon', disabled: true, run: () => undefined },
       { kind: 'button', id: 'settings', label: 'Settings', run: () => shell.stack.push(settingsPage) },
+      ...(opts.settings.fullscreen ? [fullscreenRow(opts.settings.fullscreen, () => shell.refresh())] : []),
       { kind: 'button', id: 'credits', label: 'Credits', run: () => shell.stack.push(credits) },
     ];
-    return { id: 'title', title: 'NEZUMI', header, focusId: hasSave() ? 'continue' : 'new', items };
+    const page: MenuPage = { id: 'title', title: 'NEZUMI', header, focusId: hasSave() ? 'continue' : 'new', items };
+    // iPhone Safari has no page fullscreen: a home screen launch is the way (decisions.md 2026-10-08).
+    if (opts.settings.fullscreen && !opts.settings.fullscreen.supported && opts.touch) page.footnote = 'For full screen, tap Share, then Add to Home Screen.';
+    return page;
   };
 
-  shell = createMenuShell(parent, { variant: 'title', root, input: opts.input, keyartUrl: opts.keyartUrl ?? null, footRight: `Build ${opts.version}` });
+  shell = createMenuShell(parent, {
+    variant: 'title',
+    root,
+    input: opts.input,
+    keyartUrl: opts.keyartUrl ?? null,
+    footRight: `Build ${opts.version}`,
+    fullscreenHint: !!opts.settings.fullscreen?.supported,
+  });
   shell.root.setAttribute('aria-label', 'Title screen');
   shell.root.classList.add('title-screen');
 

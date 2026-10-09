@@ -41,6 +41,9 @@ export interface RebindItem extends MenuItemBase {
   kind: 'rebind';
   keyLabel(): string;
   padLabel(): string;
+  /** The bound key and pad button (the shell draws their glyphs; P2-075). */
+  keySource?(): string | null;
+  padSource?(): string | null;
   begin(): void;
 }
 export interface HeadingItem extends MenuItemBase {

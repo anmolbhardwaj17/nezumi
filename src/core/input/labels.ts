@@ -1,13 +1,27 @@
 import type { ActionId } from './actions';
 import { bindingSources, type BindingMap, type SourceId } from './bindings';
+import type { PadFamily, PromptDevice } from './padFamily';
 
 /** Which kind of device the player used last. Prompts show keys or pad glyphs accordingly. */
 export type DeviceKind = 'keyboard' | 'gamepad';
 
-const PAD_LABELS: Record<number, string> = {
-  0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Start', 10: 'LS', 11: 'RS',
-  12: 'Up', 13: 'Down', 14: 'Left', 15: 'Right', 16: 'Home',
+/** Standard mapping button names per pad family (P2-075). Generic pads are numbered 1 up (index + 1), d-pad words kept. */
+const PAD_LABELS: Record<PadFamily, Record<number, string>> = {
+  xbox: {
+    0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'View', 9: 'Menu', 10: 'LS', 11: 'RS',
+    12: 'Up', 13: 'Down', 14: 'Left', 15: 'Right', 16: 'Guide',
+  },
+  playstation: {
+    0: 'Cross', 1: 'Circle', 2: 'Square', 3: 'Triangle', 4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 8: 'Create', 9: 'Options', 10: 'L3', 11: 'R3',
+    12: 'Up', 13: 'Down', 14: 'Left', 15: 'Right', 16: 'PS', 17: 'Touchpad',
+  },
+  generic: { 12: 'Up', 13: 'Down', 14: 'Left', 15: 'Right' },
 };
+
+/** Label of standard mapping button `n` on a pad family ("A", "Cross", "7"). */
+export function padButtonLabel(n: number, family: PadFamily = 'xbox'): string {
+  return PAD_LABELS[family][n] ?? (family === 'generic' ? String(n + 1) : `Pad ${n}`);
+}
 
 const KEY_LABELS: Record<string, string> = {
   Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Esc', Backspace: 'Back', Tab: 'Tab',
@@ -16,8 +30,11 @@ const KEY_LABELS: Record<string, string> = {
   Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
 };
 
-/** Short human label for a source id: `key:KeyE` is "E", `pad:b0` is "A", `mouse:0` is "LMB". Unknown ids come back readable. */
-export function sourceLabel(source: SourceId): string {
+/**
+ * Short human label for a source id: `key:KeyE` is "E", `pad:b0` is "A" (Xbox style unless `family` says otherwise:
+ * "Cross" on a PlayStation pad, "1" on another pad), `mouse:0` is "LMB". Unknown ids come back readable.
+ */
+export function sourceLabel(source: SourceId, family: PadFamily = 'xbox'): string {
   const [kind, rest = ''] = source.split(/:(.*)/s);
   if (kind === 'key') {
     const known = KEY_LABELS[rest];
@@ -31,7 +48,9 @@ export function sourceLabel(source: SourceId): string {
   if (kind === 'mouse') return ['LMB', 'MMB', 'RMB'][Number(rest)] ?? `Mouse ${rest}`;
   if (kind === 'pad') {
     const m = /^b(\d+)$/.exec(rest);
-    if (m) return PAD_LABELS[Number(m[1])] ?? `Pad ${m[1]}`;
+    if (m) return padButtonLabel(Number(m[1]), family);
+    if (rest.startsWith('ls')) return 'L stick';
+    if (rest.startsWith('rs')) return 'R stick';
     return rest;
   }
   return source;
@@ -51,12 +70,20 @@ export function primarySource(bindings: BindingMap, action: ActionId, device: De
   return null;
 }
 
-/** "E" or "A" for the prompt of an action on the given device; falls back to the other device, then to the action name. */
-export function actionLabel(bindings: BindingMap, action: ActionId, device: DeviceKind): string {
-  const own = primarySource(bindings, action, device);
-  if (own) return sourceLabel(own);
-  const other = primarySource(bindings, action, device === 'gamepad' ? 'keyboard' : 'gamepad');
-  return other ? sourceLabel(other) : action;
+/** Keyboard or gamepad for a prompt device. */
+export const deviceKindOf = (d: PromptDevice | DeviceKind): DeviceKind => (d === 'keyboard' ? 'keyboard' : 'gamepad');
+const familyOf = (d: PromptDevice | DeviceKind): PadFamily => (d === 'keyboard' || d === 'gamepad' ? 'xbox' : d);
+
+/**
+ * "E" or "A" for the prompt of an action on the given device (`gamepad` means Xbox style; `playstation` gives "Square");
+ * falls back to the other device, then to the action name.
+ */
+export function actionLabel(bindings: BindingMap, action: ActionId, device: DeviceKind | PromptDevice): string {
+  const kind = deviceKindOf(device);
+  const own = primarySource(bindings, action, kind);
+  if (own) return sourceLabel(own, familyOf(device));
+  const other = primarySource(bindings, action, kind === 'gamepad' ? 'keyboard' : 'gamepad');
+  return other ? sourceLabel(other, familyOf(device)) : action;
 }
 
 /** Button actions the player can rebind in the settings (gameplay verbs; menus and pause stay fixed). */

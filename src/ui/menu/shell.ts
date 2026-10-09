@@ -1,4 +1,6 @@
-import type { InputManager } from '../../core/input';
+import { defaultBindings, type InputManager } from '../../core/input';
+import { glyphEl } from '../glyphs/draw';
+import { actionGlyph, sourceGlyph, type Glyph } from '../glyphs/spec';
 import { el } from './dom';
 import { createKeyartView, TITLE_KEYART_FOCUS } from '../keyart';
 import { MenuStack, type MenuItem, type MenuPage, type PageFactory, type SliderItem } from './model';
@@ -6,7 +8,14 @@ import { MenuStack, type MenuItem, type MenuPage, type PageFactory, type SliderI
 export type MenuVariant = 'title' | 'pause' | 'results';
 
 /** The part of InputManager a menu needs (the art bench passes a stub for the title panel). */
-export type MenuInput = Pick<InputManager, 'onPress' | 'lastDevice' | 'captureNext'> & { readonly pollSerial?: number };
+export type MenuInput = Pick<InputManager, 'onPress' | 'lastDevice' | 'captureNext'> & {
+  readonly pollSerial?: number;
+  /** P2-075 glyphs: what the hints and rebinding rows draw (the art bench stub leaves them out: keyboard, Xbox). */
+  readonly promptDevice?: InputManager['promptDevice'];
+  readonly padFamily?: InputManager['padFamily'];
+  readonly promptKey?: string;
+  getBindings?: InputManager['getBindings'];
+};
 
 export interface MenuShellOptions {
   variant: MenuVariant;
@@ -25,6 +34,8 @@ export interface MenuShellOptions {
   footRight?: string;
   /** Start hidden (pause and results are created once and shown on demand). */
   hidden?: boolean;
+  /** Add "F: fullscreen" to the key hints (title and pause). */
+  fullscreenHint?: boolean;
 }
 
 export interface MenuShell {
@@ -39,15 +50,16 @@ export interface MenuShell {
   refresh(): void;
   /** Waits for the next key or pad button. Escape cancels. `onSource(null)` means cancelled. */
   capture(text: string, onSource: (source: string | null) => void): void;
-  /** Per frame: swaps the key hints when the player switches between keyboard and gamepad. */
+  /** Per frame: swaps the key hints and the rebinding glyphs the frame the player switches device. */
   tick(): void;
+  /** The key hint line as text ("Enter Select · Esc Back", "A Select · B Back"), for the debug state. */
+  readonly keyHint: string;
   destroy(): void;
 }
 
-const HINTS = {
-  keyboard: 'Up Down: move · Left Right: change · Enter: select · Esc: back',
-  gamepad: 'D-pad: move · A: select · B: back',
-} as const;
+/** Glyph size in the key hint line and on the rebinding rows (CSS px). */
+const HINT_GLYPH_PX = 20;
+const ROW_GLYPH_PX = 26;
 
 /**
  * The DOM half of the menus: one MenuStack drawn as an ink panel with thin neon borders (STYLE_BIBLE UI). Used for the
@@ -80,8 +92,13 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
   let capturing = false;
   let cancelCapture: (() => void) | null = null;
   let renderedPage: MenuPage | null = null;
-  let device: 'keyboard' | 'gamepad' | null = null;
+  let hintKey: string | null = null;
+  let keyHint = '';
   root.hidden = !visible;
+  const promptDevice = () => opts.input.promptDevice ?? (opts.input.lastDevice === 'gamepad' ? 'xbox' : 'keyboard');
+  const padFamily = () => opts.input.padFamily ?? 'xbox';
+  const bindings = () => opts.input.getBindings?.() ?? defaultBindings();
+  const promptKey = () => opts.input.promptKey ?? `${opts.input.lastDevice}`;
 
   const rowFor = (it: MenuItem, index: number): HTMLElement => {
     const li = el('li', `menu-row kind-${it.kind}`);
@@ -136,9 +153,16 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
         li.append(c);
         break;
       }
-      case 'rebind':
-        li.append(el('span', 'keycap', it.keyLabel()), el('span', 'keycap pad', it.padLabel()));
+      case 'rebind': {
+        // The bound key as a key cap and the bound pad button as the glyph of the pad used last (Xbox until one is seen).
+        const ks = it.keySource?.() ?? null;
+        const ps = it.padSource?.() ?? null;
+        const key: Glyph = ks ? sourceGlyph(ks, 'keyboard') : { shape: { kind: 'key', text: it.keyLabel() }, label: it.keyLabel(), device: 'keyboard' };
+        li.append(glyphEl(key, ROW_GLYPH_PX));
+        if (ps) li.append(glyphEl(sourceGlyph(ps, padFamily(), padFamily()), ROW_GLYPH_PX));
+        else li.append(el('span', 'keycap pad', it.padLabel()));
         break;
+      }
     }
     return li;
   };
@@ -178,10 +202,41 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
   };
 
   const setKeys = (): void => {
-    const d = opts.input.lastDevice;
-    if (d === device) return;
-    device = d;
-    keys.textContent = HINTS[d];
+    const k = promptKey();
+    if (k === hintKey) return;
+    const first = hintKey === null;
+    hintKey = k;
+    const dev = promptDevice();
+    const fam = padFamily();
+    const b = bindings();
+    const g = (a: Parameters<typeof actionGlyph>[1]): Glyph => actionGlyph(b, a, dev, fam);
+    const parts: Array<{ glyphs: Glyph[]; text: string }> =
+      dev === 'keyboard'
+        ? [
+            { glyphs: [g('ui_up'), g('ui_down')], text: 'Move' },
+            { glyphs: [g('ui_left'), g('ui_right')], text: 'Change' },
+            { glyphs: [g('ui_confirm')], text: 'Select' },
+            { glyphs: [g('ui_cancel')], text: 'Back' },
+          ]
+        : [
+            { glyphs: [{ shape: { kind: 'dpad', dir: 'all' }, label: 'D-pad', device: dev }], text: 'Move' },
+            { glyphs: [g('ui_confirm')], text: 'Select' },
+            { glyphs: [g('ui_cancel')], text: 'Back' },
+          ];
+    if (opts.fullscreenHint) parts.push({ glyphs: [g('ui_fullscreen')], text: 'Fullscreen' });
+    keys.replaceChildren(
+      ...parts.map((p) => {
+        const h = el('span', 'hint');
+        h.append(...p.glyphs.map((x) => glyphEl(x, HINT_GLYPH_PX)), el('span', '', p.text));
+        return h;
+      }),
+    );
+    keyHint = parts.map((p) => `${p.glyphs.map((x) => x.label).join(' ')} ${p.text}`).join(' · ');
+    // The rebinding rows draw the pad family's glyphs: redraw the page when it changes.
+    if (!first && stack.page.items.some((it) => it.kind === 'rebind')) {
+      renderedPage = null;
+      render();
+    }
   };
 
   list.addEventListener('pointermove', (e) => {
@@ -284,6 +339,9 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
       };
     },
     tick: setKeys,
+    get keyHint() {
+      return keyHint;
+    },
     destroy() {
       cancelCapture?.();
       offStack();

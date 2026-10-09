@@ -1,13 +1,29 @@
-import { actionLabel, actionName, applyRebind, defaultBindings, REBINDABLE_ACTIONS, saveBindings, type InputManager, type RebindableAction } from '../../core/input';
+import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, type InputManager, type RebindableAction } from '../../core/input';
+import type { FullscreenController } from '../fullscreen';
 import { QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
 
 /** What the settings pages need from the host. */
 export interface SettingsServices {
   settings: SettingsStore;
-  input: Pick<InputManager, 'getBindings' | 'setBindings'>;
+  input: Pick<InputManager, 'getBindings' | 'setBindings'> & { readonly padFamily?: InputManager['padFamily'] };
   /** Waits for the next key or pad button (the menu shell shows the banner). `null` means cancelled. */
   capture(text: string, done: (source: string | null) => void): void;
+  /** Fullscreen on and off (P2-075). Without it the row is not shown (art bench). */
+  fullscreen?: Pick<FullscreenController, 'active' | 'set' | 'supported'>;
+}
+
+/** The Fullscreen toggle row (Graphics page, pause menu, title screen). */
+export function fullscreenRow(fs: Pick<FullscreenController, 'active' | 'set' | 'supported'>, refresh: () => void): MenuItem {
+  if (!fs.supported) return { kind: 'button', id: 'fullscreen', label: 'Fullscreen', tag: 'Not here', disabled: true, run: () => undefined };
+  return {
+    kind: 'toggle',
+    id: 'fullscreen',
+    label: 'Fullscreen',
+    get: () => fs.active,
+    // The row flips when the browser has changed state (the change event refreshes the page).
+    set: (v) => void fs.set(v).then(refresh),
+  };
 }
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
@@ -58,9 +74,10 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         get: () => s.graphics.quality,
         set: (v) => void s.setQuality(v as (typeof QUALITY_NAMES)[number]),
       },
+      ...(svc.fullscreen ? [fullscreenRow(svc.fullscreen, () => stack().refresh())] : []),
       back,
     ],
-    footnote: 'Low skips the post effects. Puddle reflections are High only and apply from the next area.',
+    footnote: 'Low skips the post effects. Puddle reflections are High only and apply from the next area. F switches fullscreen in any menu.',
   });
 
   const bindings: PageFactory = () => {
@@ -70,7 +87,9 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         id: `bind_${a}`,
         label: actionName(a),
         keyLabel: () => actionLabel(svc.input.getBindings(), a, 'keyboard'),
-        padLabel: () => actionLabel(svc.input.getBindings(), a, 'gamepad'),
+        padLabel: () => actionLabel(svc.input.getBindings(), a, svc.input.padFamily ?? 'xbox'),
+        keySource: () => primarySource(svc.input.getBindings(), a, 'keyboard'),
+        padSource: () => primarySource(svc.input.getBindings(), a, 'gamepad'),
         begin: () => beginRebind(a),
       }),
     );
@@ -132,6 +151,18 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       { kind: 'toggle', id: 'invert_y', label: 'Invert Y', get: () => s.camera.invertY, set: (v) => void s.setCamera({ invertY: v }) },
       { kind: 'toggle', id: 'invert_x', label: 'Invert X', get: () => s.camera.invertX, set: (v) => void s.setCamera({ invertX: v }) },
       { kind: 'toggle', id: 'toggle_sneak', label: 'Toggle sneak', get: () => s.controls.toggleSneak, set: (v) => void s.setControls({ toggleSneak: v }) },
+      { kind: 'toggle', id: 'rumble', label: 'Controller rumble', get: () => s.controls.rumble, set: (v) => void s.setControls({ rumble: v }) },
+      {
+        kind: 'slider',
+        id: 'rumble_strength',
+        label: 'Rumble strength',
+        min: 0,
+        max: 1,
+        step: 0.1,
+        get: () => s.controls.rumbleStrength,
+        set: (v) => void s.setControls({ rumbleStrength: v }),
+        format: pct,
+      },
       open('bindings', 'Key bindings', bindings),
       back,
     ],

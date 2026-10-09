@@ -76,7 +76,7 @@ export interface MissionFacts {
   /** Mission title (HUD tracker, pause menu). */
   title: string | null;
   status: MissionStatus;
-  objective: { id: string; text: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
+  objective: { id: string; text: string; hint?: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
   active: string[];
   done: string[];
   counts: { done: number; total: number };
@@ -239,6 +239,7 @@ export class MissionRuntime {
         ? {
             id: cur.id,
             text: cur.text,
+            ...(cur.hint ? { hint: cur.hint } : {}),
             type: cur.type,
             region: cur.region ?? null,
             ...(cur.type === 'collect' || (cur.type === 'deliver' && (cur.count ?? 1) > 1) ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),

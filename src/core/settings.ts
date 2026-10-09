@@ -39,6 +39,15 @@ export interface AccessSettings {
 export interface ControlSettings {
   /** Sneak toggles on each press instead of being held. */
   toggleSneak: boolean;
+  /** Controller rumble for stomps, landings, detection and hits (P2-075). */
+  rumble: boolean;
+  /** Rumble strength 0 to 1 (scales every effect). */
+  rumbleStrength: number;
+}
+
+export interface DisplaySettings {
+  /** Play fullscreen (P2-075). Kept in sync with the real state: leaving fullscreen with Escape turns it off. */
+  fullscreen: boolean;
 }
 
 export interface Settings {
@@ -48,6 +57,7 @@ export interface Settings {
   graphics: { quality: QualityName };
   access: AccessSettings;
   controls: ControlSettings;
+  display: DisplaySettings;
 }
 
 export const SENSITIVITY_RANGE = { min: 0.2, max: 3 } as const;
@@ -62,7 +72,8 @@ export const defaultSettings = (): Settings => ({
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
-  controls: { toggleSneak: false },
+  controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8 },
+  display: { fullscreen: false },
 });
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -99,6 +110,10 @@ export function normalizeSettings(raw: unknown): Settings {
   }
   const ctl = rec((raw as { controls?: unknown }).controls);
   if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];
+  if (ctl && typeof ctl['rumble'] === 'boolean') d.controls.rumble = ctl['rumble'];
+  if (ctl) d.controls.rumbleStrength = vol(ctl['rumbleStrength'], d.controls.rumbleStrength);
+  const disp = rec((raw as { display?: unknown }).display);
+  if (disp && typeof disp['fullscreen'] === 'boolean') d.display.fullscreen = disp['fullscreen'];
   return d;
 }
 
@@ -157,6 +172,10 @@ export class SettingsStore {
     return this.value.graphics;
   }
 
+  get display(): Readonly<DisplaySettings> {
+    return this.value.display;
+  }
+
   /** Applies a change to a copy, normalizes it, stores it and tells subscribers. */
   update(change: (draft: Settings) => void): Settings {
     const draft = this.get();
@@ -185,6 +204,10 @@ export class SettingsStore {
 
   setControls(patch: Partial<ControlSettings>): Settings {
     return this.update((d) => Object.assign(d.controls, patch));
+  }
+
+  setDisplay(patch: Partial<DisplaySettings>): Settings {
+    return this.update((d) => Object.assign(d.display, patch));
   }
 
   setQuality(quality: QualityName): Settings {

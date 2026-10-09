@@ -14,6 +14,15 @@ const ui = () => D.ui('state');
 const focusId = () => (ui().pause || ui().title || {}).focus;
 const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
+// Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls).
+const ROWS = { pause: 5, settings: 6, settings_audio: 5, settings_graphics: 3, settings_controls: 8, settings_access: 7, settings_bindings: 11 };
+const rowsOk = (want) => {
+  const p = ui().pause;
+  const n = p ? p.items.length : -1;
+  log.push(`${p && p.page}: ${n} rows (${p ? p.items.map((i) => i.id).join(' ') : ''})`);
+  if (n !== ROWS[p.page]) throw new Error(`${p.page} has ${n} rows, expected ${ROWS[p.page]}`);
+  for (const id of want || []) if (!p.items.some((i) => i.id === id)) throw new Error(`${p.page} has no ${id} row`);
+};
 const moveTo = async (id) => {
   for (let i = 0; i < 12 && focusId() !== id; i++) await key('ArrowDown');
   return focusId() === id;
@@ -31,6 +40,8 @@ try {
   if (page() !== 'pause') return fail(`pause page is ${page()}`);
   if (focusId() !== 'resume') return fail(`pause should focus Resume, got ${focusId()}`);
   if (!item('restart').disabled) log.push('note: restart enabled in free roam');
+  rowsOk(['fullscreen']);
+  if (item('fullscreen').kind !== 'toggle' || item('fullscreen').value !== false) return fail(`pause fullscreen row ${JSON.stringify(item('fullscreen'))}`);
   await sleep(200);
   await window.__shot('ui_pause');
 
@@ -38,9 +49,11 @@ try {
   if (!(await moveTo('settings'))) return fail('could not focus Settings');
   await key('Enter');
   if (page() !== 'settings') return fail(`expected settings page, got ${page()}`);
+  rowsOk();
   await window.__shot('ui_settings');
   await key('Enter'); // Audio
   if (page() !== 'settings_audio') return fail(`expected audio page, got ${page()}`);
+  rowsOk();
   const before = item('vol_master').value;
   await key('ArrowLeft');
   await key('ArrowLeft');
@@ -59,6 +72,7 @@ try {
   await key('ArrowDown');
   await key('Enter');
   if (page() !== 'settings_graphics') return fail(`expected graphics, got ${page()}`);
+  rowsOk(['quality', 'fullscreen']);
   const q0 = item('quality').value;
   await key('ArrowRight');
   const q1 = item('quality').value;
@@ -73,6 +87,7 @@ try {
   await key('ArrowDown');
   await key('Enter');
   if (page() !== 'settings_controls') return fail(`expected controls, got ${page()}`);
+  rowsOk(['rumble', 'rumble_strength']);
   await key('ArrowDown');
   await key('Enter'); // Invert Y
   if (item('invert_y').value !== true) return fail('Invert Y did not toggle');
@@ -80,10 +95,20 @@ try {
   await key('ArrowDown');
   await key('Enter'); // Toggle sneak
   if (item('toggle_sneak').value !== true) return fail('Toggle sneak did not toggle');
+  // Controller rumble (P2-075): on by default, Enter turns it off; the strength slider moves with Left.
+  await key('ArrowDown');
+  if (item('rumble').value !== true) return fail('rumble should start on');
+  await key('Enter');
+  if (item('rumble').value !== false) return fail('Controller rumble did not toggle off');
+  await key('ArrowDown');
+  const r0 = item('rumble_strength').value;
+  await key('ArrowLeft');
+  if (!(item('rumble_strength').value < r0 - 0.05)) return fail(`rumble strength did not drop: ${r0} -> ${item('rumble_strength').value}`);
   await window.__shot('ui_settings_controls');
   if (!(await moveTo('bindings'))) return fail('could not focus Key bindings');
   await key('Enter');
   if (page() !== 'settings_bindings') return fail(`expected bindings, got ${page()}`);
+  rowsOk(['bind_rear', 'bind_reset']);
   if (!(await moveTo('bind_interact'))) return fail('could not focus the interact row');
   await key('Enter');
   if (!ui().pause.capturing) return fail('rebind did not start capturing');
@@ -128,6 +153,7 @@ try {
   if (!(await moveTo('access'))) return fail('could not focus Accessibility');
   await key('Enter');
   if (page() !== 'settings_access') return fail(`expected accessibility, got ${page()}`);
+  rowsOk();
   await key('ArrowDown');
   await key('ArrowRight'); // subtitle size medium -> large
   if (item('subtitle_size').value !== 'large') return fail(`subtitle size ${item('subtitle_size').value}`);
@@ -147,6 +173,7 @@ try {
   if (ui().screen !== 'play' || ui().paused) return fail(`Escape at the root should resume: ${ui().screen} ${ui().paused}`);
   const s = ui().settings;
   log.push(`settings ${JSON.stringify(s)}`);
+  if (s.controls.rumble !== false || !(s.controls.rumbleStrength < 0.75)) return fail(`rumble settings not stored: ${JSON.stringify(s.controls)}`);
   if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.colorblind !== true || s.access.subtitleSize !== 'large') return fail('settings not stored');
   // The rebound key works in play: T held rears the rat up, R does nothing now.
   const press = async (code, ms) => {

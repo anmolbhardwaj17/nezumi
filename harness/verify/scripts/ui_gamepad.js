@@ -5,7 +5,8 @@ const D = window.__nezumi.debug;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
-const pad = { connected: true, id: 'fake pad', index: 0, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+// An Xbox id (P2-075): the prompts draw Xbox glyphs for it (another pad would get numbered buttons).
+const pad = { connected: true, id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
 navigator.getGamepads = () => [pad];
 const tap = async (b) => {
   pad.buttons[b] = { pressed: true, value: 1 };

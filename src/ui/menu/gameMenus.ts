@@ -1,7 +1,7 @@
 import type { MissionResults } from '../../missions/runtime/results';
 import { el, iconImg } from './dom';
 import type { MenuItem, MenuPage } from './model';
-import { settingsRoot, type SettingsServices } from './settingsPages';
+import { fullscreenRow, settingsRoot, type SettingsServices } from './settingsPages';
 import { createMenuShell, type MenuInput, type MenuShell } from './shell';
 
 export interface PauseFacts {
@@ -21,7 +21,7 @@ export interface PauseOptions {
   onQuit(): void;
 }
 
-/** Pause menu: Resume, Restart from checkpoint, Settings, Quit to title. Created hidden; `show()` opens it on the first page. */
+/** Pause menu: Resume, Restart from checkpoint, Settings, Fullscreen, Quit to title. Created hidden; `show()` opens it on the first page. */
 export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuShell {
   let shell: MenuShell;
   const settingsPage = settingsRoot(opts.settings, () => shell.stack, 'Paused');
@@ -30,6 +30,7 @@ export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuSh
     input: opts.input,
     hidden: true,
     handleCancel: false,
+    fullscreenHint: !!opts.settings.fullscreen?.supported,
     root: (): MenuPage => {
       const f = opts.facts();
       const items: MenuItem[] = [
@@ -38,6 +39,7 @@ export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuSh
           ? { kind: 'button', id: 'restart', label: 'Restart checkpoint', run: opts.onRestart }
           : { kind: 'button', id: 'restart', label: 'Restart checkpoint', tag: 'No mission', disabled: true, run: () => undefined },
         { kind: 'button', id: 'settings', label: 'Settings', run: () => shell.stack.push(settingsPage) },
+        ...(opts.settings.fullscreen ? [fullscreenRow(opts.settings.fullscreen, () => shell.refresh())] : []),
         { kind: 'button', id: 'quit', label: 'Quit to title', danger: true, run: opts.onQuit },
       ];
       const page: MenuPage = { id: 'pause', title: f.mission ?? 'Paused', kicker: f.mission ? 'Paused' : undefined, items };

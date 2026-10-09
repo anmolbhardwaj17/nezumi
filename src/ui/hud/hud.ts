@@ -1,6 +1,10 @@
 import type * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
-import { actionLabel, type BindingMap, type DeviceKind } from '../../core/input';
+import type { PromptDevice } from '../../core/input';
+import { renderPromptText } from '../glyphs/draw';
+import type { GlyphSource } from '../glyphs/context';
+import { promptTextLabel } from '../glyphs/promptText';
+import { actionGlyph, type Glyph } from '../glyphs/spec';
 import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { SaveStore } from '../../meta/save';
@@ -22,8 +26,10 @@ export interface HudSource {
   facts(): MissionFacts;
   /** Marker target in world space (mission objective), or null. */
   objectiveTarget(): Vec3Tuple | null;
-  bindings(): BindingMap;
-  lastDevice(): DeviceKind;
+  /** Device, pad family and bindings for the button glyphs (the InputManager). */
+  glyphs: GlyphSource;
+  /** InputManager.pollSerial: the HUD records the poll a prompt was drawn on (the one frame switch check). */
+  inputSerial?(): number;
   imageUrl(id: string): string | null;
   /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
   lightLevel?(): number | null;
@@ -49,6 +55,8 @@ export interface DemoObjective {
   /** World position of the marker. */
   target?: Vec3Tuple | null;
   progress?: { have: number; need: number };
+  /** Tutorial hint with `{action}` glyph tokens ("Hold {sneak} to sneak"). */
+  hint?: string;
 }
 
 export interface Hud {
@@ -93,7 +101,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const trackerKick = el('div', 'hud-kicker');
   const trackerText = el('div', 'hud-objective');
   const trackerSub = el('div', 'hud-sub');
-  trackerBody.append(trackerKick, trackerText, trackerSub);
+  // Tutorial hint (P2-075): the objective's `hint`, its `{action}` tokens drawn as the device's button glyphs.
+  const trackerHint = el('div', 'hud-hint');
+  trackerHint.hidden = true;
+  trackerBody.append(trackerKick, trackerText, trackerSub, trackerHint);
   if (trackerIcon) tracker.append(trackerIcon);
   tracker.append(trackerBody);
 
@@ -189,10 +200,41 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     return out;
   };
   let facts: MissionFacts | null = null;
+  let wantedHint = '';
   let lastObjectiveText = '';
   let stamina = 1;
   let exhaustedFlash = 0;
-  let lastDevice: DeviceKind | null = null;
+  /** What the prompt and the hint were last drawn for (redrawn the same frame the device or the text changes). */
+  let promptKeyDrawn = '';
+  let promptLabel = '';
+  let promptDevice: PromptDevice | null = null;
+  let promptSerial = -1;
+  let promptGlyph: Glyph | null = null;
+  let hintText = '';
+  let hintKeyDrawn = '';
+  let hintLabel = '';
+  let hintGlyphs: Glyph[] = [];
+  let hintSerial = -1;
+
+  const glyphs = src.glyphs;
+  /** Draws the hint when its text or the device changed. Runs every frame, so a device switch shows on the frame it happens. */
+  function drawHint(text: string): void {
+    trackerHint.hidden = text === '';
+    if (text === '') {
+      hintKeyDrawn = glyphs.promptKey;
+      hintText = '';
+      hintLabel = '';
+      hintGlyphs = [];
+      return;
+    }
+    if (text === hintText && hintKeyDrawn === glyphs.promptKey) return;
+    hintText = text;
+    hintKeyDrawn = glyphs.promptKey;
+    const b = glyphs.getBindings();
+    hintGlyphs = renderPromptText(trackerHint, text, b, glyphs.promptDevice, glyphs.padFamily, 28);
+    hintLabel = promptTextLabel(text, b, glyphs.promptDevice, glyphs.padFamily);
+    hintSerial = src.inputSerial?.() ?? -1;
+  }
 
   const offs = [
     src.bus.on('interact:focus', (e) => {
@@ -234,18 +276,23 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     let kicker = '';
     let text = '';
     let sub = '';
+    let hint = '';
     if (d) {
       kicker = `${d.title}  ·  Step ${d.step} of ${d.total}`;
       text = d.text;
+      hint = d.hint ?? '';
       if (d.progress) sub = `${d.progress.have} / ${d.progress.need}`;
     } else if (f.objective && (f.status === 'running' || f.status === 'starting')) {
       const step = Math.min(f.counts.total, f.counts.done + 1);
       kicker = `${f.title ?? f.id ?? ''}  ·  Step ${step} of ${f.counts.total}`;
       text = f.objective.text;
+      hint = f.objective.hint ?? '';
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
       if (f.objective.timerLeft !== undefined) sub = formatClock(f.objective.timerLeft);
     }
     tracker.hidden = text === '';
+    wantedHint = text === '' ? '' : hint;
+    drawHint(wantedHint);
     if (text === '') return;
     trackerKick.textContent = kicker;
     trackerText.textContent = text;
@@ -306,12 +353,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const p = src.player();
     const w = root.clientWidth || window.innerWidth;
     const h = root.clientHeight || window.innerHeight;
-    const dev = src.lastDevice();
+    const key = glyphs.promptKey;
     if (frame % 6 === 0 || facts === null) {
       facts = src.facts();
       renderTracker(facts);
       renderStatus(p);
-    }
+    } else if (key !== hintKeyDrawn) drawHint(wantedHint);
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
     gem.hidden = !visible;
@@ -401,13 +448,17 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     prompt.hidden = !promptAt;
     if (promptAt) {
-      if (verb !== prompt.dataset['verb'] || dev !== lastDevice) {
+      if (verb !== prompt.dataset['verb'] || key !== promptKeyDrawn) {
         prompt.dataset['verb'] = verb;
-        prompt.replaceChildren(promptPill(actionLabel(src.bindings(), 'interact', dev), verb));
+        promptKeyDrawn = key;
+        promptDevice = glyphs.promptDevice;
+        promptGlyph = actionGlyph(glyphs.getBindings(), 'interact', promptDevice, glyphs.padFamily);
+        promptLabel = `${promptGlyph.label} ${verb}`;
+        promptSerial = src.inputSerial?.() ?? -1;
+        prompt.replaceChildren(promptPill(promptGlyph, verb));
       }
       place(prompt, promptAt.x, promptAt.y);
     }
-    lastDevice = dev;
 
     // Objective marker (can be turned off in the settings).
     const tgt = demo?.target ?? src.objectiveTarget();
@@ -486,7 +537,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         markerAt: marker.hidden ? null : marker.style.transform,
         eyes: eyeState.map((e) => ({ ...e })),
         eyesColorblind: src.settings.access.colorblind,
-        prompt: prompt.hidden ? null : prompt.textContent,
+        // "E Hide", "X Hide" (Xbox), "Square Hide" (PlayStation), "3 Hide" (another pad).
+        prompt: prompt.hidden ? null : promptLabel,
+        promptDevice: prompt.hidden ? null : promptDevice,
+        promptGlyph: prompt.hidden || !promptGlyph ? null : { label: promptGlyph.label, kind: promptGlyph.shape.kind, device: promptGlyph.device },
+        promptSerial,
+        hint: trackerHint.hidden ? null : hintLabel,
+        hintGlyphs: trackerHint.hidden ? [] : hintGlyphs.map((g) => ({ label: g.label, kind: g.shape.kind, device: g.device })),
+        hintSerial,
+        hintDevice: trackerHint.hidden ? null : (trackerHint.querySelector<HTMLElement>('.glyph')?.dataset['device'] ?? null),
         stamina: Number(stamina.toFixed(3)),
         staminaArc: staminaGroup.style.display !== 'none',
         noise: Number(noiseLevel.toFixed(2)),

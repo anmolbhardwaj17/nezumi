@@ -15,11 +15,11 @@ export const M01_MISSION: MissionDef = {
   start: { region: 'den', anchor: 'spawn_nest' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
-    { id: M01.move, type: 'reach', text: 'Look around, then walk to the chopstick ladder', anchor: 'a_ladder', region: 'den' },
-    { id: M01.climb, type: 'reach', text: 'Climb the chopsticks up to the shrine (walk into them, or jump and hold on)', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
-    { id: M01.squeeze, type: 'reach', text: 'Squeeze through the matchbox drawer (push into the slot)', anchor: 'a_chest_east', region: 'den', after: [M01.climb] },
-    { id: M01.pipe, type: 'reach', text: 'Hop on the wet pipe and sprint across before the drip floods it', anchor: 'a_bridge_east', region: 'den', after: [M01.squeeze] },
-    { id: M01.pups, type: 'reach', text: 'Sneak past the sleeping pups to Ginko at the hatch (hold sneak)', anchor: 'hatch', region: 'den', after: [M01.pipe] },
+    { id: M01.move, type: 'reach', text: 'Look around, then walk to the chopstick ladder', hint: '{look} Look around  ·  {move} Walk', anchor: 'a_ladder', region: 'den' },
+    { id: M01.climb, type: 'reach', text: 'Climb the chopsticks up to the shrine (walk into them, or jump and hold on)', hint: 'Walk into them, or {jump} jump on', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
+    { id: M01.squeeze, type: 'reach', text: 'Squeeze through the matchbox drawer (push into the slot)', hint: '{move} Push into the slot', anchor: 'a_chest_east', region: 'den', after: [M01.climb] },
+    { id: M01.pipe, type: 'reach', text: 'Hop on the wet pipe and sprint across before the drip floods it', hint: 'Hold {sprint} to sprint', anchor: 'a_bridge_east', region: 'den', after: [M01.squeeze] },
+    { id: M01.pups, type: 'reach', text: 'Sneak past the sleeping pups to Ginko at the hatch (hold sneak)', hint: 'Hold {sneak} to sneak', anchor: 'hatch', region: 'den', after: [M01.pipe] },
     { id: M01.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M01.pups] },
   ],
   checkpoints: [

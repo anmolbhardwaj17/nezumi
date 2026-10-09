@@ -2794,6 +2794,114 @@
    ]
   },
   {
+   "name": "ui_prompts",
+   "_note": "P2-075: device aware prompts. Stubbed navigator.getGamepads with an Xbox id and a DualSense id. The Hide prompt and a tutorial hint in the ramen kitchen for keyboard, Xbox and PlayStation at 1920x1080 and 1280x720 (prompts_<device>_<w>x<h>); one frame switch (prompt and hint redrawn on the poll the device changed); rumble on a real landing and on detection with the toggle on, none with it off (stubbed actuators, to the pad in use); pause menu key hints and the rebinding page per device (prompts_bindings_<device>).",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ]
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 700
+    },
+    {
+     "script": "harness/verify/scripts/ui_prompts.js",
+     "timeout": 90000
+    },
+    {
+     "viewport": [
+      1280,
+      720
+     ],
+     "wait": 700
+    },
+    {
+     "script": "harness/verify/scripts/ui_prompts.js",
+     "timeout": 150000
+    }
+   ]
+  },
+  {
+   "name": "ui_fullscreen",
+   "_note": "P2-075: fullscreen from the title row and the pause menu (F key, a trusted key press), the setting follows the real state, and the canvas and HUD match the window before, during (viewport grown to 1920x1080 as a fullscreen screen would) and after. Shots fullscreen_before, fullscreen_on_1920x1080, fullscreen_after.",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "eval": "window.__fsPhase = 'title'"
+    },
+    {
+     "script": "harness/verify/scripts/ui_fullscreen.js",
+     "timeout": 40000
+    },
+    {
+     "key": "Escape",
+     "wait": 400
+    },
+    {
+     "key": "KeyF",
+     "wait": 700
+    },
+    {
+     "eval": "window.__fsPhase = 'on'"
+    },
+    {
+     "script": "harness/verify/scripts/ui_fullscreen.js",
+     "timeout": 40000
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 800
+    },
+    {
+     "eval": "window.__fsPhase = 'big'"
+    },
+    {
+     "script": "harness/verify/scripts/ui_fullscreen.js",
+     "timeout": 40000
+    },
+    {
+     "key": "KeyP",
+     "wait": 400
+    },
+    {
+     "key": "KeyF",
+     "wait": 700
+    },
+    {
+     "viewport": [
+      1280,
+      720
+     ],
+     "wait": 800
+    },
+    {
+     "eval": "window.__fsPhase = 'after'"
+    },
+    {
+     "script": "harness/verify/scripts/ui_fullscreen.js",
+     "timeout": 40000
+    }
+   ]
+  },
+  {
    "name": "debug_input_overlay",
    "showInput": true,
    "_note": "P2-045: the one scenario that opts in to the debug input box; every other shot hides it.",

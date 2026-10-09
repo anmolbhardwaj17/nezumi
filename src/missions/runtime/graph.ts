@@ -10,6 +10,8 @@ interface NodeBase {
   id: string;
   /** Text for the objective tracker. */
   text: string;
+  /** Tutorial hint under the objective, with `{action}` tokens drawn as the device's button glyphs ("Hold {sneak} to sneak", P2-075). */
+  hint?: string;
   /** Ids that must be done before this node starts. Empty or missing: starts with the mission. */
   after?: string[];
   /** Optional nodes never block completion. */

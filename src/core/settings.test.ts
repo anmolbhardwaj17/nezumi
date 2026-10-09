@@ -101,4 +101,19 @@ describe('full settings', () => {
     s.get().audio.master = 0;
     expect(s.audio.master).toBe(0.8);
   });
+  it('P2-075: rumble on at 80% and fullscreen off by default; bad values fall back, strength clamps', () => {
+    const d = defaultSettings();
+    expect(d.controls.rumble).toBe(true);
+    expect(d.controls.rumbleStrength).toBe(0.8);
+    expect(d.display.fullscreen).toBe(false);
+    const n = normalizeSettings({ controls: { rumble: false, rumbleStrength: 4 }, display: { fullscreen: true } });
+    expect(n.controls.rumble).toBe(false);
+    expect(n.controls.rumbleStrength).toBe(1);
+    expect(n.display.fullscreen).toBe(true);
+    const bad = normalizeSettings({ controls: { rumble: 'yes', rumbleStrength: 'x' }, display: { fullscreen: 1 } });
+    expect(bad.controls).toEqual(d.controls);
+    expect(bad.display).toEqual(d.display);
+    // An old save without the new fields keeps working.
+    expect(normalizeSettings({ version: 2, controls: { toggleSneak: true } }).controls).toEqual({ toggleSneak: true, rumble: true, rumbleStrength: 0.8 });
+  });
 });

@@ -9,6 +9,8 @@ export interface InputDevice {
   readonly id: string;
   poll(frame: SourceFrame, dtSec: number): void;
   dispose(): void;
+  /** Gamepads only: id string of the pad used last (picks the prompt glyph family, P2-075). */
+  activePadIdString?(): string | null;
 }
 
 /**

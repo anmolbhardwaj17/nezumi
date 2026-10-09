@@ -1,4 +1,6 @@
 import { el, iconImg } from '../menu/dom';
+import { glyphEl } from '../glyphs/draw';
+import type { Glyph } from '../glyphs/spec';
 
 /**
  * Small HUD building blocks. The art bench's HUD view draws these same functions, so reviewing an icon there checks
@@ -15,9 +17,14 @@ export function hudChip(iconUrl: string | null, text: string, opts: { cls?: stri
   return chip;
 }
 
-/** The interact prompt: a keycap and a verb ("E Gnaw"). */
-export function promptPill(keyLabel: string, verb: string): HTMLElement {
+/** Height of the button glyph in the interact prompt (CSS px). */
+export const PROMPT_GLYPH_PX = 32;
+
+/** The interact prompt: the button glyph of the device in use (a key cap, Xbox X, PlayStation square ...) and a verb ("E Gnaw"). */
+export function promptPill(key: string | Glyph, verb: string): HTMLElement {
   const p = el('div', 'hud-prompt');
-  p.append(el('span', 'keycap', keyLabel), el('span', 'hud-prompt-verb', verb));
+  const g: Glyph = typeof key === 'string' ? { shape: { kind: 'key', text: key }, label: key, device: 'keyboard' } : key;
+  p.dataset['device'] = g.device;
+  p.append(glyphEl(g, PROMPT_GLYPH_PX), el('span', 'hud-prompt-verb', verb));
   return p;
 }
