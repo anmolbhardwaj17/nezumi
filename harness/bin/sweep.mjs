@@ -8,6 +8,7 @@
 // Prints SWEEP OK or SWEEP FAIL with the failing scenarios and missions.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { execSync, spawnSync } from 'node:child_process';
 import { ROOT, R, readJSON } from './lib.mjs';
 import { perfSummary, perfTable } from './perfgate.mjs';
@@ -64,7 +65,7 @@ try {
   // Frame time per perf scenario (P2-118): CPU and GPU ms p50, p95, max, with fps second.
   const perfRows = rep ? Object.entries(rep.scenarios || {}).filter(([, s]) => s && s.perf).map(([name, s]) => ({ name, perf: s.perf })) : [];
   const perf = Object.fromEntries(perfRows.map(({ name, perf: p }) => [name, perfSummary(p)]));
-  const summary = { sha, at: new Date().toISOString(), minutes: Math.round((Date.now() - started) / 6000) / 10, ok, exit: r.status, failReason: rep?.failReason || null, failing, missionsFailing, doneCount, perf };
+  const summary = { sha, at: new Date().toISOString(), minutes: Math.round((Date.now() - started) / 6000) / 10, ok, exit: r.status, failReason: rep?.failReason || null, failing, missionsFailing, doneCount, perf, load: { avg1: Math.round(os.loadavg()[0] * 100) / 100, cores: os.cpus().length } };
   fs.writeFileSync(path.join(OUT, `${sha}.json`), JSON.stringify(summary, null, 2));
   state.lastDoneCount = doneCount;
   state.runs = [...(state.runs || []).slice(-19), { sha, at: summary.at, ok, minutes: summary.minutes }];
