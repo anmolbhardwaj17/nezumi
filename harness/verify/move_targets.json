@@ -2464,7 +2464,7 @@
     14,
     22
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2512,7 +2512,7 @@
     6,
     12
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2560,7 +2560,7 @@
     0,
     2
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2608,7 +2608,7 @@
     0.04,
     0.1
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2656,7 +2656,7 @@
     5,
     10
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2704,7 +2704,7 @@
     6,
     12
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2752,7 +2752,7 @@
     2,
     5
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2800,7 +2800,7 @@
     0.045,
     0.055
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2848,7 +2848,7 @@
     2,
     6
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2892,7 +2892,7 @@
    "station": "drop_tower",
    "measure": "jump_gather_edge",
    "expect": true,
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2932,7 +2932,7 @@
     0,
     0.01
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -2980,7 +2980,7 @@
     0.06,
     0.1
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -3020,15 +3020,15 @@
    "preset": "weighty",
    "section": "Presets: body weight",
    "line": "Landing recovery (normal landings)",
-   "target": "squash depth at a 0.5 m drop at least 1.8x that at 0.2 m",
-   "station": "drop_tower",
+   "target": "squash depth at a 0.5 m drop at least 1.8x that at 0.2 m (the full jump landing, a 0.5 m fall, over the tap jump landing, 0.2 m: a walk off the 0.2 m pillar lands inside the coyote time and makes no landing)",
+   "station": "jump_wall",
    "measure": "land_squash_ratio",
    "unit": "x",
    "range": [
     1.8,
     4
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -3037,7 +3037,7 @@
    "section": "Presets: body weight",
    "line": "Landing recovery (normal landings)",
    "target": "1.4x",
-   "station": "drop_tower",
+   "station": "jump_wall",
    "measure": "land_squash_ratio",
    "unit": "x",
    "range": [
@@ -3053,7 +3053,7 @@
    "section": "Presets: body weight",
    "line": "Landing recovery (normal landings)",
    "target": "measured",
-   "station": "drop_tower",
+   "station": "jump_wall",
    "measure": "land_squash_ratio",
    "unit": "x",
    "range": [
@@ -3076,7 +3076,7 @@
     10,
     30
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -3124,7 +3124,7 @@
     0,
     0.5
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -3172,7 +3172,7 @@
     10,
     25
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -3220,7 +3220,7 @@
     0,
     0.4
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {
@@ -3268,7 +3268,7 @@
     1,
     1
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "body"
   },
   {

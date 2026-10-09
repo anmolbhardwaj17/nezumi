@@ -8,7 +8,7 @@
   ],
   "areas": [
     { "path": "src/actors/player/movePresets.ts", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_seq_w_*", "ui_menus", "ui_settings_persist", "ui_gamepad"] },
-    { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups"] },
+    { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups", "move_seq_w_*"] },
     { "path": "src/actors/player/", "scenarios": ["move_*", "camera_*", "rat_seq_climb", "rear_crate", "teleport_pose", "bulky_squeeze", "test_course_*", "tight_spaces", "stealth_lab_hide", "m01_subtitles"] },
     { "path": "src/physics/", "scenarios": ["test_course_*", "bulky_squeeze", "move_feel", "tight_spaces", "region_travel", "rat_gait", "teleport_pose"] },
     { "path": "src/systems/", "scenarios": ["test_course_*", "bulky_squeeze", "tight_spaces", "stealth_lab_*", "den_verbs", "region_openings"] },

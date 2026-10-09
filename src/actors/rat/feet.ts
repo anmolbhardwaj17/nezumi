@@ -188,6 +188,12 @@ export class FootPlanner {
   lifts = 0;
   /** Sim clock (s), for events. */
   t = 0;
+  /**
+   * Seconds left of an eager re-step (P2-103): set when the rat pushes off out of a pivot or skid-turn, whose feet were
+   * left planted while the body swung round. Meanwhile a planted foot out of reach lifts at once (not only late in its
+   * stance), so the girdle does not sit 1 cm down into it and the push off is not a flat stretch.
+   */
+  eager = 0;
   private ready = false;
   private gait: FootGait | null = null;
   private readonly prevMargin = [1, 1, 1, 1];
@@ -423,6 +429,8 @@ export class FootPlanner {
     const rate = Math.max(1e-3, inp.rate);
     // Standing still: one diagonal pair may step at a time.
     let stepping = this.feet.some((f) => !f.stance);
+    const eager = this.eager > 0;
+    this.eager = Math.max(0, this.eager - inp.dt);
     for (let i = 0; i < 4; i++) {
       const f = this.feet[i] as FootState;
       const want = this.phaseOf(inp, i);
@@ -431,7 +439,7 @@ export class FootPlanner {
         if (want && !want.stance) {
           // Lift off: the swing takes the rest of this foot's cycle.
           this.liftOff(inp, i, f, want.u, (1 - want.duty) / rate);
-        } else if (want && ((strain > 1.0 && want.u > 0.5) || (this.runningOut(inp, i) && this.trailing(inp, i, f)) || this.behind(inp, i, f) > (isFront(i) ? TRAIL_MAX.front : TRAIL_MAX.hind) * sc || this.swungBack(inp, i))) {
+        } else if (want && ((strain > 1.0 && (want.u > 0.5 || eager)) || (this.runningOut(inp, i) && this.trailing(inp, i, f)) || this.behind(inp, i, f) > (isFront(i) ? TRAIL_MAX.front : TRAIL_MAX.hind) * sc || this.swungBack(inp, i))) {
           // Out of reach late in stance, or trailing behind its girdle at the end of its reach (a step changed the body's
           // height): lift now rather than slide. The swing lasts until the foot's own touch down in the cycle, so the
           // diagonal pair still lands together.

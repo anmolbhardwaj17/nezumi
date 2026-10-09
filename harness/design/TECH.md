@@ -299,6 +299,8 @@ Build order (P2-101 to P2-107): the preset data, setting and panel first, with S
 | Tail and ear follow-through | sprint stop: tail tip swings 10 to 30 degrees past rest and settles under 3 degrees within 0.5 s, swings outward in turns; ears 10 to 25 degrees back at a sprint, settle within 0.4 s of stopping | 6 to 20 degrees, 0.45 s; ears 6 to 18 | measured | run lane |
 | Next-frame response | 12 of 12 input changes show a visible change on the first sim step (rule above) | same | same | follow tile |
 
+Body weight is built in `src/actors/player/bodyWeight.ts` (P2-103), stepped on the sim step and drawn by the animator. Measuring notes: the squash ratio compares the full jump landing (0.5 m fall) with the tap jump landing (0.2 m), because a walk off the 0.2 m pillar lands inside the coyote time and makes no landing; the tail swing and settle compare the tail's line (root to tip, body frame) with where it rests 0.85 s after the stop (the idle tail sway waits 0.8 s after a stop); the ear angle is the drawn ear bone's sweep back. The gait itself also has more life for the player (P2-103, Anmol "feels too flat"): a stride bob and diagonal roll at a walk, the body rising in the gallop's flight, the head steadied against both (`GAIT_LIFE` in `animator.ts`).
+
 ### Air
 
 | Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |

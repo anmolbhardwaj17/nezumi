@@ -19,8 +19,8 @@ const IK_STATES: ReadonlySet<RatState> = new Set(['idle', 'walk', 'sneak', 'run'
 const IK_FADE = 0.1;
 /** Body adapt: how fast the hips and shoulders follow the feet (1/s), and the largest pitch the feet may set (rad). */
 const ADAPT = { rate: 22, maxPitch: 0.6, maxLift: 0.06 } as const;
-/** A girdle sits down into planted feet it cannot reach by up to `max` (m at scale 1); the dip eases out over `ease` s. */
-const SIT = { max: 0.02, ease: 0.08 } as const;
+/** A girdle sits down into planted feet it cannot reach by up to `max` (m at scale 1, `eager` through a pivot or skid-turn, P2-103); the dip eases out over `ease` s. */
+const SIT = { max: 0.02, ease: 0.08, eager: 0.004 } as const;
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 /** Share of the body's ground pitch the head takes back (it stays nearer level than the body). */
 const HEAD_LEVEL = 0.6;
@@ -184,6 +184,8 @@ export class RatLocomotion {
   gaitH = 0;
   gaitF = 0;
   surge = 0;
+  /** The gallop's girdle lift times this (P2-103 gait life sets it; 1 is the plain gait). */
+  liftMul = 1;
   private homes: Vec3[] | null = null;
   /** Girdle joints (upper arm, thigh heads) in the body frame: standing, and as posed last frame (a bent spine moves them). */
   private girdleRest: Vec3[] = [];
@@ -533,8 +535,8 @@ export class RatLocomotion {
         return Math.max(1 - q.s / 0.3, (q.s - 0.7) / 0.3, 0);
       };
       const ease = (x: number): number => x * x * (3 - 2 * x);
-      this.gaitH = GALLOP_BODY.lift * sc * (1 - ease(Math.max(down(2), down(3))));
-      this.gaitF = GALLOP_BODY.lift * sc * (1 - ease(Math.max(down(0), down(1))));
+      this.gaitH = GALLOP_BODY.lift * this.liftMul * sc * (1 - ease(Math.max(down(2), down(3))));
+      this.gaitF = GALLOP_BODY.lift * this.liftMul * sc * (1 - ease(Math.max(down(0), down(1))));
       this.surge = GALLOP_BODY.surge * sc * Math.sin(Math.PI * 4 * (cycle - GALLOP_BODY.at));
     }
   }
@@ -736,8 +738,10 @@ export class RatLocomotion {
     // The legs were solved on the pose as written (no dip yet): the need is the whole dip this frame.
     this.dropH = Math.max(needH, this.dropH * decay);
     this.dropF = Math.max(needF, this.dropF * decay);
-    this.dropH = Math.min(this.dropH, SIT.max * m.params.scale);
-    this.dropF = Math.min(this.dropF, SIT.max * m.params.scale);
+    // Through a pivot or skid-turn and its push off (`planner.eager`) the feet step out instead: only a small dip.
+    const sitMax = (this.planner.eager > 0 ? SIT.eager : SIT.max) * m.params.scale;
+    this.dropH = Math.min(this.dropH, sitMax);
+    this.dropF = Math.min(this.dropF, sitMax);
     if (this.dropH > 1e-6 || this.dropF > 1e-6) {
       const homes = this.homeSpots();
       const s = m.rig.getWorldScale(this.tmpV).x;

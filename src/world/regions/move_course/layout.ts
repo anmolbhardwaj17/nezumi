@@ -76,6 +76,8 @@ export const DROP_TOWER = { x0: 5.4, x1: 5.8, half: 0.2, pillars: [
   { id: 'drop_250', h: 2.5, z: 3.6 },
   { id: 'drop_300', h: 3.0, z: 4.6 },
   { id: 'drop_650', h: 6.5, z: 5.6 },
+  // P2-103: a 0.4 m drop for the Weighty landing recovery (0.25 to 0.6 m normal landings), south of the 0.2 m pillar.
+  { id: 'drop_040', h: 0.4, z: -0.4 },
 ] } as const;
 
 /** Ledges 0.10, 0.14 and 0.18 m above the 0.50 m full jump apex (grab, grab, no grab). */
@@ -215,6 +217,14 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // 1.1 to 1.4 m east of the anchor), and a low three quarter view of the rat turning in place on the anchor.
   follow_right_close_side: pose([FOLLOW.right.pos[0] + 1.15, 0.17, FOLLOW.right.pos[2] - 0.85], [FOLLOW.right.pos[0] + 1.15, 0.05, FOLLOW.right.pos[2]]),
   follow_right_close_three_quarter: pose([FOLLOW.right.pos[0] - 0.36, 0.2, FOLLOW.right.pos[2] - 0.42], [FOLLOW.right.pos[0], 0.04, FOLLOW.right.pos[2]]),
+  // P2-103 body weight sequences: the gait side on where a Weighty walk (z 1.3, `run_lane_close_side`), a sprint start at
+  // about 1.8 m/s (z 0.3) and a steady sprint (z 3.6) pass; a low three quarter view of the sprint S turn on the follow
+  // floor (from ahead of it, so the roll reads); the 0.4 m drop's landing strip side on.
+  jump_wall_close_side: pose([(JUMP_WALL.x0 + JUMP_WALL.x1) / 2, 0.1, JUMP_WALL.ratZ - 0.5], [(JUMP_WALL.x0 + JUMP_WALL.x1) / 2, 0.06, JUMP_WALL.ratZ]),
+  run_lane_gait_start_side: pose([RUN_LANE.x + 0.5, 0.11, 0.3], [RUN_LANE.x, 0.05, 0.3]),
+  run_lane_gait_sprint_side: pose([RUN_LANE.x + 0.62, 0.12, 3.6], [RUN_LANE.x, 0.05, 3.6]),
+  follow_right_bank_three_quarter: pose([FOLLOW.right.pos[0] + 3.45, 0.13, FOLLOW.right.pos[2] + 0.12], [FOLLOW.right.pos[0] + 2.1, 0.04, FOLLOW.right.pos[2] + 0.2]),
+  ...dropLand(DROP_TOWER.pillars[6] as (typeof DROP_TOWER.pillars)[number], 6.0),
 };
 
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */

@@ -402,8 +402,18 @@ export class RegionRuntime {
       lifts: p.animator.loco.planner.lifts,
       slide: p.animator.loco.meter?.openDrift ?? 0,
       preset: movePresetName(),
+      ...this.bodySample(p),
     };
     this.moveRec.push(sample);
+  }
+
+  /** P2-103: the body weight of this step and the drawn tail and ears (`MoveSample` body fields). */
+  private bodySample(p: PlayerSystem): Pick<MoveSample, 'bank' | 'bankH' | 'lean' | 'drop' | 'recover' | 'squash' | 'gather' | 'tailYaw' | 'tailPitch' | 'ear'> {
+    const b = p.bodyProbe();
+    const t = p.model.tailTipAngles();
+    const ear = p.model.rigInfo.index['earL'];
+    const earBack = ear === undefined ? 0 : (-(p.animator.out.e[ear * 3] as number) * 180) / Math.PI;
+    return { ...b, tailYaw: t.yaw, tailPitch: t.pitch, ear: earBack };
   }
 
   /** The rat as the guards' eyes see it: speed class, size and whether it sits in a hide spot. */

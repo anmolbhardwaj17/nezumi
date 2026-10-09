@@ -25,10 +25,11 @@ import { senseLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
-import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatState, type RatVariantId } from '../rat';
+import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
 import { activeMove, LANDING, MOVE, type LandingKind } from './moveTuning';
 import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, type JumpKind, type TurnKind, type V2 } from './motion';
 import { DustPuffs } from './dust';
+import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
 export const PLAYER_SPEED = MOVE.speed;
@@ -47,6 +48,8 @@ const HANG_AUTO_PULL = 0.18;
 const SQUEAK_COOLDOWN = 1.6;
 /** Climb pose: hind feet to front paws along the wall (m at scale 1): at the top the front paws are at the top edge. */
 const CLIMB_REACH = 0.08;
+/** 60 Hz pose frames run at once on the first pose at a new place (P2-123): the verlet tail is at rest after about 0.2 s. */
+const SETTLE_FRAMES = 12;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -156,7 +159,11 @@ export class PlayerSystem {
   readonly tuning: PlayerTuning = defaultTuning();
   readonly stamina: StaminaState = newStamina();
   mode: PlayerMode = 'ground';
-  private coyote = 0;
+  /**
+   * Starts full, as after `place` (P2-123): a rat spawned a few mm over its floor (an M02 restart lands it on the drain
+   * grate 1.4 mm down) keeps the ground mode over that drop instead of showing the air pose (tail up) for a step or two.
+   */
+  private coyote: number = COYOTE;
   private fallSpeed = 0;
   private airSprint = false;
   /** Horizontal momentum (m/s, world x and z): eased toward the stick, skids to a stop (P2-057, `stepVelocity`). */
@@ -164,12 +171,16 @@ export class PlayerSystem {
   /** Facing driven presets (P2-102): the S curve speed up state, the turn under way (reversal, in place) and its side. */
   private groundAcc = 0;
   private turnKindNow: TurnKind = 'none';
+  private turnPrev: TurnKind = 'none';
   private turnSide = 1;
   /** The jump in progress: what kind (for its gravity), whether the release cut it, how long it was held, where it started. */
   private jumpKind: JumpKind = 'none';
   private jumpCut = false;
   private jumpReleased = false;
   private jumpHeld = 0;
+  /** P2-103: how long the button was held from the press when it was let go (-1: still held), and the gather's length (s). */
+  private relHeld = -1;
+  private gatherDur = 0;
   private takeoffY = 0;
   private takeoffSpeed = 0;
   /** Seconds since the rat last had support, and the double jumps left in this air time. */
@@ -195,6 +206,22 @@ export class PlayerSystem {
   /** Dust puffs behind the hind feet at a gallop (world space, added to the scene next to `object`). */
   readonly dust = new DustPuffs();
   private strideCycle = -1;
+  /**
+   * Body weight (P2-103, `bodyWeight.ts`): bank, lean, gathers and follow-through, stepped on the sim clock in `postStep`
+   * and drawn by the animator (`RatMotion.body`). The movement probe reads it.
+   */
+  readonly body = newBodyWeight();
+  /** Jump gather (P2-103): steps of the gather under way (0: none), the step it is on (1-based), and the press time carried into the jump. */
+  private gatherN = 0;
+  private gatherK = 0;
+  private heldAtTakeoff = 0;
+  private relPending = -1;
+  /** Landing recovery left (s): speed capped at `BODY.recover.cap` (P2-103). */
+  private recoverT = 0;
+  /** The squash depth of the last normal landing (mm, the land_squash clip's hips drop times its gain) for the probe. */
+  private squashMm = 0;
+  /** The move stick tilt read this step (the body weight's run gather). */
+  private stickNow = 0;
   /** Horizontal speed added by a wall kick, fading out (m/s along x, z). */
   private kick: [number, number] = [0, 0];
   private climbLock = 0;
@@ -347,6 +374,7 @@ export class PlayerSystem {
     const len = Math.hypot(dx, dz);
     const mag = Math.min(1, len);
     const moveDir: [number, number] = len > 0.3 ? [dx / len, dz / len] : [0, 0];
+    this.stickNow = mag;
     // A press is used once (a frame with several fixed steps keeps `pressed` true), then kept for the jump buffer.
     if (!this.input.pressed('jump')) this.jumpFresh = true;
     const jumpPressed = this.input.pressed('jump') && this.jumpFresh;
@@ -444,7 +472,9 @@ export class PlayerSystem {
       // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it).
       sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = false;
     }
-    const r = nextMode(this.mode, sense);
+    if (this.gatherN > 0) sense.jumpPressed = false;
+    let r = nextMode(this.mode, sense);
+    r = this.gather(r, jumpPressed, stunned, dt);
     if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
     // Jump buffer: a press kept from the air jumps on the landing frame itself.
     if (r.reason === 'land' && this.mode === 'ground' && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
@@ -454,13 +484,19 @@ export class PlayerSystem {
       if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
     }
     // Variable jump: letting go while still rising cuts the jump (a tap is a 0.2 m hop).
-    if (this.mode === 'air' && this.jumpKind === 'ground' && !this.jumpReleased && !this.input.down('jump')) {
-      this.jumpReleased = true;
-      if (releaseCuts(this.jumpHeld)) {
-        this.jumpCut = true;
-        const vy = this.controller.verticalSpeed;
-        const cut = releaseCut(vy, this.jumpHeld, feet[1] - this.takeoffY);
-        if (cut !== vy) this.controller.setVerticalSpeed(cut);
+    // The height counts from the press (P2-103): a gathered jump plays the button as it was held from the press, shifted by
+    // the gather, so a release is acted on once the jump has been in the air as long as the button was held (`relHeld`
+    // s after the press). Without a gather that is the step the release is seen, as before.
+    if (this.mode === 'air' && this.jumpKind === 'ground' && !this.jumpReleased) {
+      if (this.relHeld < 0 && !this.input.down('jump')) this.relHeld = this.jumpHeld + this.gatherDur;
+      if (this.relHeld >= 0 && this.jumpHeld >= this.relHeld - 1e-9) {
+        this.jumpReleased = true;
+        if (releaseCuts(this.relHeld)) {
+          this.jumpCut = true;
+          const vy = this.controller.verticalSpeed;
+          const cut = releaseCut(vy, this.relHeld, feet[1] - this.takeoffY);
+          if (cut !== vy) this.controller.setVerticalSpeed(cut);
+        }
       }
     }
 
@@ -508,6 +544,47 @@ export class PlayerSystem {
   }
 
   private blockedTimer = 0;
+
+  /**
+   * Jump gather (P2-103, TECH.md "Movement presets", Gather): a fresh jump press standing on the ground holds the take off
+   * `body.gatherSteps` steps (Weighty 3, Balanced 2, Snappy 0) while the hips sink (`gatherStep`); the press step is the
+   * first gather step. The jump height still counts from the press (the held time is carried into the jump). A coyote
+   * press (not on the ground any more), a buffered landing jump and a double jump never gather; leaving the support
+   * during the gather takes off on that step as a ground jump. Returns the mode change to make this step.
+   */
+  private gather(r: ModeResult, fresh: boolean, stunned: boolean, dt: number): ModeResult {
+    const P = activeMove();
+    if (this.gatherN > 0) {
+      if (stunned || (r.mode !== 'ground' && r.reason !== 'fall')) {
+        this.cancelGather();
+        return r;
+      }
+      this.gatherK++;
+      // A release during the gather is kept for the jump (the time from the press).
+      if (this.relPending < 0 && !this.input.down('jump')) this.relPending = (this.gatherK - 1) * dt;
+      if (this.gatherK > this.gatherN || r.reason === 'fall' || !this.controller.grounded) {
+        this.heldAtTakeoff = (this.gatherK - 1) * dt;
+        this.gatherN = this.gatherK = 0;
+        return { mode: 'air', reason: 'jump' };
+      }
+      gatherStep(this.body, this.gatherK, this.gatherN, P);
+      return r;
+    }
+    if (r.reason === 'jump' && this.mode === 'ground' && fresh && this.controller.grounded && P.body.gatherSteps > 0) {
+      this.gatherN = Math.round(P.body.gatherSteps);
+      this.gatherK = 1;
+      this.relPending = -1;
+      this.bufferT = 0;
+      gatherStep(this.body, 1, this.gatherN, P);
+      return { mode: 'ground', reason: 'stay' };
+    }
+    return r;
+  }
+
+  private cancelGather(): void {
+    this.gatherN = this.gatherK = 0;
+    gatherTakeoff(this.body);
+  }
 
   /**
    * Walking, sprinting, sneaking, jumping and falling: the normal controller move with momentum (P2-057). The stick sets a
@@ -571,6 +648,17 @@ export class PlayerSystem {
       this.groundAcc = 0;
       this.turnKindNow = 'none';
     }
+    // Landing recovery (P2-103): for a moment after a 0.25 to 0.6 m landing the speed is capped (a jump is still allowed).
+    if (this.recoverT > 0 && !air) {
+      const cap = BODY.recover.cap * speed;
+      const v = Math.hypot(this.vel[0], this.vel[1]);
+      if (v > cap) this.vel = [(this.vel[0] * cap) / v, (this.vel[1] * cap) / v];
+    }
+    // Push off (P2-103): a skid-turn or pivot that ends with the stick held plants and pushes (an additive pose).
+    if (!air && (this.turnPrev === 'skid' || this.turnPrev === 'pivot') && this.turnKindNow === 'none' && stick) {
+      this.animator.clips.play('push_off');
+    }
+    this.turnPrev = this.turnKindNow;
     this.kick[0] *= Math.exp(-3 * dt);
     this.kick[1] *= Math.exp(-3 * dt);
     if (air) this.fallSpeed = Math.max(this.fallSpeed, -this.controller.verticalSpeed);
@@ -587,6 +675,7 @@ export class PlayerSystem {
     this.crouchT = Math.max(0, this.crouchT - dt);
     this.stunT = Math.max(0, this.stunT - dt);
     this.flipT = Math.max(0, this.flipT - dt);
+    this.recoverT = Math.max(0, this.recoverT - dt);
   }
 
   /** A kill volume (a drop into the void, a deep drain) knocks the rat out at once (P2-058). */
@@ -644,7 +733,14 @@ export class PlayerSystem {
         this.jumpKind = 'ground';
         this.jumpCut = false;
         this.jumpReleased = false;
+        // The height counts from the press (P2-103): the jump knows how long the gather took and whether the button was
+        // already let go in it (see the variable jump in `preStep`).
         this.jumpHeld = 0;
+        this.gatherDur = this.heldAtTakeoff;
+        this.relHeld = this.relPending;
+        this.heldAtTakeoff = 0;
+        this.relPending = -1;
+        gatherTakeoff(this.body);
         this.takeoffY = s.feet[1];
         this.takeoffSpeed = Math.hypot(this.vel[0], this.vel[1]);
         this.rollT = 0;
@@ -790,10 +886,18 @@ export class PlayerSystem {
       this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
     }
     switch (kind) {
-      case 'normal':
-        // The squash: the hips drop and the legs fold for a moment, an additive pose (rubric 15: never a mesh scale).
-        if (v > 1.0) this.animator.clips.play('land_squash');
+      case 'normal': {
+        // The squash: the hips drop and the legs fold for a moment, an additive pose (rubric 15: never a mesh scale), deeper
+        // from higher (P2-103); 0.25 to 0.6 m falls slow the rat for a moment (the landing recovery, jumps still allowed).
+        const P = activeMove();
+        const gain = squashGain(height, P);
+        if (v > 1.0) {
+          this.animator.clips.play('land_squash', { gain });
+          this.squashMm = Math.round(BODY.squash.depthMm * gain * this.model.params.scale * 1000) / 1000;
+        }
+        this.recoverT = recoverFor(height, P);
         return 'land';
+      }
       case 'roll':
         this.rollT = LANDING.rollTime;
         this.rollVel = [this.vel[0] * LANDING.rollKeep, this.vel[1] * LANDING.rollKeep];
@@ -1065,6 +1169,13 @@ export class PlayerSystem {
     } else if (this.mode !== 'ground') {
       this.steps.reset();
     }
+    // Body weight (P2-103) on the sim clock: what the probe reads is what the next frames draw.
+    const onGround = this.mode === 'ground' && this.controller.grounded;
+    const turning = this.turnKindNow === 'skid' || this.turnKindNow === 'pivot';
+    // The body swings round over its feet in a pivot or skid-turn: a foot it leaves out of reach steps at once, through the
+    // turn and its push off, instead of pulling the body down into it (FootPlanner.eager).
+    if (turning) this.animator.loco.planner.eager = 0.3;
+    stepBodyWeight(this.body, { vel: free ? this.vel : [0, 0], facing: this.facing, yawRate: this.turnRate, ground: onGround, stick: this.stickNow, turning, sprint: this.sprinting }, dt, activeMove());
     // The follow camera steps here, on the sim clock (P2-059): render frames only interpolate it (`updateCamera`).
     this.rig.update(dt, this.cameraInput(this.cur, dt));
   }
@@ -1137,7 +1248,7 @@ export class PlayerSystem {
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
-      this.animator.update(animDt, {
+      const motion = (h: number): RatMotion => ({
         speed: driven ? this.speed3 : this.velocity,
         sneak: this.sneaking,
         sprint: this.sprinting,
@@ -1147,9 +1258,21 @@ export class PlayerSystem {
         crawl: Math.max(this.flatten, this.tuck),
         rear: this.rear.up,
         climb: this.climbSurface(),
-        surface: this.surfaceDrive(animDt),
+        surface: this.surfaceDrive(h),
         crest: this.surfaceDriver.crest,
+        // P2-103: the body weight drawn on the pose, the gait's life (not in a crawl or on a wall) and the skid pose.
+        body: this.mode === 'ground' || this.mode === 'air' ? this.body : null,
+        life: this.mode === 'ground' || this.mode === 'air' ? 1 - Math.max(this.flatten, this.tuck) : 0,
+        skid: this.mode === 'ground' && this.turnKindNow === 'skid' ? 1 : 0,
       });
+      // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
+      // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no
+      // longer depends on how the next sim steps fall into render frames.
+      if (this.settleNext) {
+        this.settleNext = false;
+        for (let i = 0; i < SETTLE_FRAMES; i++) this.animator.update(1 / 60, motion(1 / 60));
+      }
+      this.animator.update(animDt, motion(animDt));
       this.strideDust();
       this.dust.update(animDt);
     }
@@ -1220,6 +1343,8 @@ export class PlayerSystem {
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */
   private alpha = 1;
+  /** The next posed frame is the first at a new place: settle it first (P2-123, `SETTLE_FRAMES`). */
+  private settleNext = true;
 
   private readonly occCenter = new THREE.Vector3();
   private readonly occDir = new THREE.Vector3();
@@ -1268,6 +1393,14 @@ export class PlayerSystem {
     this.peakY = feet[1];
     this.supportHist.length = 0;
     this.rollT = this.crouchT = this.stunT = this.flipT = 0;
+    this.recoverT = 0;
+    this.gatherN = this.gatherK = 0;
+    this.heldAtTakeoff = 0;
+    this.relPending = -1;
+    this.relHeld = -1;
+    this.gatherDur = 0;
+    this.turnPrev = 'none';
+    resetBodyWeight(this.body);
     this.knockedOut = false;
     this.speedFx = 0;
     this.dust.clear();
@@ -1275,12 +1408,23 @@ export class PlayerSystem {
     this.tilt = 0;
     this.tuck = 0;
     this.animator.snap();
+    this.settleNext = true;
     this.looks.clear();
     this.model.setFade(1);
     // Pose now, so even a frame drawn before the next step (a paused game, a shot) shows the rat at the new place.
     this.object.rotation.y = this.facing;
     const at = this.sync(1, 1 / 60);
     this.rig.settle(this.cameraInput(at), 40);
+  }
+
+  /**
+   * Body weight for the movement probe (P2-103), this sim step: shoulder and hips bank and lean (deg), hips drop (mm), the
+   * landing recovery left (s), the last landing's squash depth (mm) and whether a jump gather is under way.
+   */
+  bodyProbe(): { bank: number; bankH: number; lean: number; drop: number; recover: number; squash: number; gather: boolean } {
+    const d = 180 / Math.PI;
+    const b = this.body;
+    return { bank: b.bankS * d, bankH: b.bankH * d, lean: b.lean * d, drop: b.drop * 1000, recover: this.recoverT, squash: this.squashMm, gather: this.gatherN > 0 };
   }
 
   /** The ground turn under way (P2-102): none, a skid-turn, a pivot or a turn in place (probe and tests). */

@@ -763,6 +763,19 @@ export class RatModel {
     return Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z);
   }
 
+  /**
+   * The tail's line from root to tip in the body frame (P2-103 follow-through probe): yaw (deg, + toward the rat's left)
+   * and pitch (deg, + up) of the tip as seen from the root, the tail pointing straight back being 0, 0.
+   */
+  tailTipAngles(): { yaw: number; pitch: number } {
+    const a = this.tail.point(0);
+    const b = this.tail.point(TAIL_SEGS);
+    const q = this.object.getWorldQuaternion(this.tmpQ).invert();
+    const v = this.tmpV.set(b.x - a.x, b.y - a.y, b.z - a.z).applyQuaternion(q);
+    const d = 180 / Math.PI;
+    return { yaw: Math.atan2(v.x, -v.z) * d, pitch: Math.atan2(v.y, Math.hypot(v.x, v.z)) * d };
+  }
+
   private writeTailBones(): void {
     const rigQ = this.rig.getWorldQuaternion(this.tmpQ).clone();
     const rigInv = rigQ.clone().invert();

@@ -78,15 +78,17 @@ export interface MovePreset {
     /** Air acceleration and braking as a share of the ground ones (`stepVelocity`). */
     control: number;
   };
-  /** Body weight (P2-103 reads these). */
+  /** Body weight (P2-103, `bodyWeight.ts`; the rules in TECH.md "Movement presets", "Body weight"). */
   body: {
-    /** Ground jump gather (sim steps from the press to take off). */
+    /** Ground jump gather (sim steps from the press to take off) and the hips drop it reaches (mm). */
     gatherSteps: number;
+    jumpGatherMm: number;
     /** Hips drop in the first 0.1 s of a walk start (mm). */
     runGatherMm: number;
-    /** Bank into a full stick turn at sprint and at walk (deg). */
+    /** Bank into a full stick turn at sprint and at walk (deg), and the hips' lag behind the shoulders (time constant, s). */
     bankSprint: number;
     bankWalk: number;
+    bankLag: number;
     /** Lean forward in a sprint start, back in a sprint skid (deg). */
     leanAccel: number;
     leanBrake: number;
@@ -94,6 +96,9 @@ export interface MovePreset {
     landRecover: number;
     /** Squash depth at a 0.5 m drop over that at 0.2 m. */
     squashRatio: number;
+    /** Follow-through on a hard slow down: the tail flicks up and the ears tip forward by about this much at a sprint stop (deg). */
+    tailFlick: number;
+    earFlick: number;
   };
   cam: {
     /** Fast run pull back (arm and FOV) ease in and out time constants (s). */
@@ -134,7 +139,7 @@ const SNAPPY: MovePreset = {
     inPlaceGo: 45,
   },
   air: { control: 0.65 },
-  body: { gatherSteps: 0, runGatherMm: 0, bankSprint: 0, bankWalk: 0, leanAccel: 0, leanBrake: 0, landRecover: 0, squashRatio: 1 },
+  body: { gatherSteps: 0, jumpGatherMm: 0, runGatherMm: 0, bankSprint: 0, bankWalk: 0, bankLag: 0.02, leanAccel: 0, leanBrake: 0, landRecover: 0, squashRatio: 1, tailFlick: 0, earFlick: 0 },
   cam: { pullTauIn: 0.4 / LN10, pullTauOut: 0.6 / LN10, lag: 0, shakeHard: 0.5, shakeRoll: 0, shakeImpact: 0 },
 };
 
@@ -161,7 +166,7 @@ const WEIGHTY: MovePreset = {
     inPlaceGo: 45,
   },
   air: { control: 0.3 },
-  body: { gatherSteps: 3, runGatherMm: 3.5, bankSprint: 18, bankWalk: 9, leanAccel: 7.5, leanBrake: 9, landRecover: 0.08, squashRatio: 1.8 },
+  body: { gatherSteps: 3, jumpGatherMm: 5.5, runGatherMm: 3.5, bankSprint: 18, bankWalk: 9, bankLag: 0.06, leanAccel: 7.5, leanBrake: 9, landRecover: 0.076, squashRatio: 1.8, tailFlick: 13, earFlick: 8 },
   cam: { pullTauIn: 0.7 / LN10, pullTauOut: 0.8 / LN10, lag: 0.1, shakeHard: 0.95, shakeRoll: 0.37, shakeImpact: 0.45 },
 };
 
@@ -188,7 +193,7 @@ const BALANCED: MovePreset = {
     inPlaceGo: 45,
   },
   air: { control: 0.45 },
-  body: { gatherSteps: 2, runGatherMm: 2, bankSprint: 11, bankWalk: 5.5, leanAccel: 4.5, leanBrake: 5, landRecover: 0.045, squashRatio: 1.4 },
+  body: { gatherSteps: 2, jumpGatherMm: 2.5, runGatherMm: 2, bankSprint: 11, bankWalk: 5.5, bankLag: 0.035, leanAccel: 4.5, leanBrake: 5, landRecover: 0.045, squashRatio: 1.4, tailFlick: 9.5, earFlick: 5 },
   cam: { pullTauIn: 0.55 / LN10, pullTauOut: 0.7 / LN10, lag: 0.06, shakeHard: 0.75, shakeRoll: 0.25, shakeImpact: 0.33 },
 };
 

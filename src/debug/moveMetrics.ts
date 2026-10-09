@@ -60,6 +60,22 @@ export interface MoveSample {
   /** Largest drift of a planted foot so far in its step (m, world). */
   slide?: number;
   preset?: string;
+  /**
+   * P2-103 body weight (optional): shoulder and hips bank and lean (deg, bank + left side down, lean + nose down), the
+   * hips drop of the gathers (mm), the landing recovery left (s), the last normal landing's squash depth (mm), a jump
+   * gather under way; the drawn tail line from root to tip in the body frame (deg, yaw + left, pitch + up, from the last
+   * rendered pose) and the ears' sweep back (deg, + back).
+   */
+  bank?: number;
+  bankH?: number;
+  lean?: number;
+  drop?: number;
+  recover?: number;
+  squash?: number;
+  gather?: boolean;
+  tailYaw?: number;
+  tailPitch?: number;
+  ear?: number;
 }
 
 export interface MoveNoise {
