@@ -239,6 +239,11 @@ export class CameraRig {
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
   private shotW = 0;
+  /**
+   * Opening framing (P2-114): a longer arm set at a spawn (an anchor's `arm`) and kept until the player first looks or the
+   * rat moves, then the arm eases back to the normal follow distance. 0 when off.
+   */
+  private openingArm = 0;
   /** 1 while a subtitle box is on screen (target) and its smoothed value. */
   private subtitleOn = 0;
   private subtitleS = 0;
@@ -325,7 +330,10 @@ export class CameraRig {
     this.lookIn.y += look.y;
     const d = lookDelta(look, cam);
     // Any look input wins over auto follow at once, and turns a held move direction with the camera.
-    if (Math.abs(look.x) > 1e-7 || Math.abs(look.y) > 1e-7) this.follow.look();
+    if (Math.abs(look.x) > 1e-7 || Math.abs(look.y) > 1e-7) {
+      this.follow.look();
+      this.openingArm = 0;
+    }
     this.moveRef.look(d.dyaw);
     this.yaw = wrapAngle(this.yaw + d.dyaw);
     this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + d.dpitch));
@@ -360,6 +368,7 @@ export class CameraRig {
     this.sPitch = this.pitch;
     this.lift = 0;
     this.length = CAMERA.distance.walk;
+    this.openingArm = 0;
     this.tunnelS = 0;
     this.tightS = 0;
     this.rearS = 0;
@@ -384,6 +393,23 @@ export class CameraRig {
     const was = this.subtitleOn;
     this.subtitleOn = on ? 1 : 0;
     return was !== this.subtitleOn;
+  }
+
+  /**
+   * Opening framing after a `snap` (P2-114): starts the arm at `arm` m and keeps it there until the player looks or the
+   * rat moves; then the normal arm takes over (eased like any arm change).
+   */
+  setOpening(arm: number): void {
+    this.openingArm = Math.max(0, arm);
+    if (this.openingArm > 0) {
+      this.desiredS = this.openingArm;
+      this.length = this.openingArm;
+    }
+  }
+
+  /** The opening arm still held (0 when none). */
+  get opening(): number {
+    return this.openingArm;
   }
 
   /** Cutscene framing; pass null to return to the follow camera. */
@@ -524,7 +550,10 @@ export class CameraRig {
     const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
     const normal = normal0 + (CAMERA.rear.arm - normal0) * rear;
     const hideArm = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
-    const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide;
+    // The opening arm ends the moment the rat moves, hides or squeezes (a spawn's first steps may still be settling onto
+    // the floor, so support is not part of the test).
+    if (this.openingArm > 0 && ((m && Math.hypot(m.vx, m.vz) > 0.05) || hide > 0.02 || sq > 0.05)) this.openingArm = 0;
+    const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide);
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
     // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).

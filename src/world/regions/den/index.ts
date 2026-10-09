@@ -48,6 +48,7 @@ import {
   ceilingAt,
   vaultShape,
 } from './layout';
+import { HARU_NEST_SCALE, NEST } from './nest';
 
 /**
  * The Nezumi-gumi den (regions.json "den"): a 6 x 4 m brick sewer chamber under Hotaru Ramen. Layout and numbers live in
@@ -390,7 +391,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('den_led_garland', 1.9, 1.85, -0.95);
   at('den_led_garland', 1.9, 1.95, 0.6);
   // Receipt nests: Haru's bed, two spare ones in the west room, three pups' nests by the hatch.
-  at('den_nest', NESTS.haru.x, 0, NESTS.haru.z, 0.3, { scale: 0.85 });
+  at('den_nest', NESTS.haru.x, 0, NESTS.haru.z, 0.3, { scale: HARU_NEST_SCALE });
   for (const [i, n] of NESTS.extra.entries()) at('den_nest', n.x, 0, n.z, i * 1.9, { scale: 0.8 });
   for (const [i, n] of NESTS.pups.entries()) at('den_nest', n.x, 0, n.z, i * 2.3, { scale: 0.62, tint: i === 1 ? 0xe8dccc : 0xffffff });
   // Sleeping pups in the nests by the hatch: real actors with a wake meter (M01 sneaks past them). The noise bus is
@@ -406,7 +407,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // A sleeping pup is a small solid lump: the rat goes around it, never through it.
   for (const n of NESTS.pups) colliders.push(boxFromBounds([n.x - 0.06, PUP_BELLY_Y, n.z - 0.06], [n.x + 0.06, PUP_BELLY_Y + 0.045, n.z + 0.06], { tag: 'pup', surface: 'cloth' }));
   // Candles: nest, shrine pair, and the little one on Tetsu's mat; stove side caps and cans as hiding cover.
-  at('candle_stub', -2.82, 0, 0.3);
+  // The nest candle (P2-114): beside Haru's nest, so the opening shot has its warm flame in frame.
+  at('candle_stub', NESTS.haru.x - 0.36, 0, NESTS.haru.z - 0.42);
   at('candle_stub', SHRINE.cx - 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', TETSU.cx + 0.35, TETSU.top, TETSU.cz + 0.22, 0, { scale: 0.8 });
@@ -646,7 +648,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Anchors, camera poses, verbs.
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries(DEN_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries(DEN_ANCHORS)) {
+    anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}), ...(a.camYaw !== undefined ? { camYaw: a.camYaw } : {}), ...(a.arm !== undefined ? { arm: a.arm } : {}) };
+  }
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: BuiltRegion['cameraPoses'] = {
     overview: pose([0.1, 2.45, 1.7], [0.1, 0, -0.3]),
@@ -741,7 +745,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       if (cmd === 'hideSpots') return DEN_HIDE_SPOTS;
       if (cmd !== 'denInfo') return undefined;
       // What this build contains, for verify scripts: era, the bench that exists, and how many modern props were kept.
-      return { era: variant.era, time: variant.time, weather: variant.weather, bench: past ? 'den_bench_past' : 'den_bench', garlands: place.filter((p) => p.id === 'den_led_garland').length, ledBeads: built.stats.placements, hideSpots: DEN_HIDE_SPOTS.length };
+      return { haruNest: { x: NESTS.haru.x, z: NESTS.haru.z, radius: +(NEST.radius * HARU_NEST_SCALE).toFixed(3) }, era: variant.era, time: variant.time, weather: variant.weather, bench: past ? 'den_bench_past' : 'den_bench', garlands: place.filter((p) => p.id === 'den_led_garland').length, ledBeads: built.stats.placements, hideSpots: DEN_HIDE_SPOTS.length };
     },
     update,
     dispose: () => {

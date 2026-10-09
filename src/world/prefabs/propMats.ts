@@ -26,10 +26,10 @@ export interface PropMatDef {
    */
   overlay?: 'haze' | 'dust' | 'scratch';
   /**
-   * A surface made in code, not from an asset: `paintedMetal` or `clayBrick` (overlayTex.ts), tinted by vertex colour,
+   * A surface made in code, not from an asset: `paintedMetal`, `clayBrick` or `shreddedPaper` (overlayTex.ts), tinted by vertex colour,
    * `tile` meters per repeat.
    */
-  procedural?: 'paintedMetal' | 'clayBrick';
+  procedural?: 'paintedMetal' | 'clayBrick' | 'shreddedPaper';
 }
 
 const GLOSS_WET = { wetRoughness: 0.18, darken: 0.85, envBoost: 1.6 } as const;
@@ -60,6 +60,8 @@ export const PROP_MATS = {
   enamel: { procedural: 'paintedMetal', metalness: 0.2, roughness: 0.45, tile: 0.18, normalScale: 0.04 },
   /** Fired clay of a single loose or broken brick (P2-086): grain, specks, pits, no mortar lines; the vertex colour is the brick's red. */
   clay: { procedural: 'clayBrick', metalness: 0, roughness: 0.88, tile: 0.14, normalScale: 0.5 },
+  /** A pile of shredded receipts (P2-114, the den nests): thin curled strips with shadowed gaps, tinted by vertex colour. */
+  shreds: { procedural: 'shreddedPaper', metalness: 0, roughness: 0.9, tile: 0.16, normalScale: 0.45 },
   wood: { texture: 'tex_wood_old' },
   cardboard: { texture: 'tex_cardboard' },
   brick: { texture: 'tex_sewer_brick_wet' },

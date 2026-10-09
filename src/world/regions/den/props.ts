@@ -1,7 +1,7 @@
-import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
-import { flat, hashNoise, type PartBuilder, type V3 } from '../../prefabs/parts';
+import { hashNoise, type PartBuilder, type V3 } from '../../prefabs/parts';
 import { CHEST, LADDER, SHRINE, TETSU } from './layout';
+import { buildNest } from './nest';
 
 /**
  * Den only props: the shrine dais, Miso's stove, pantry and stall, Denki's bench, Tetsu's tatami and the rest. Same
@@ -501,39 +501,16 @@ const hatchDef = def({
   build: hatch,
 });
 
-/** A nest of shredded receipts: a ring of crumpled strips round a dip for the sleeper. No collider (soft, the rat walks into it). */
-function nest(b: PartBuilder): void {
-  const prof: Array<[number, number]> = [[0.34, 0], [0.31, 0.018], [0.27, 0.042], [0.22, 0.058], [0.17, 0.05], [0.12, 0.03], [0.06, 0.018], [0, 0.016]];
-  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 16);
-  const pos = g.getAttribute('position') as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) {
-    if (pos.getY(i) > 0.001) pos.setY(i, pos.getY(i) + hashNoise(pos.getX(i) * 40, pos.getZ(i) * 40, 3) * 0.007);
-  }
-  b.add('paper', 0x74644f, flat(g));
-  const tints = [0xd6c8ae, 0xb09c80, 0xc9b79c, 0x948a7a, 0xdccfb6, 0xb8a58c];
-  // Shredded strips: standing and leaning on the rim, a few lying in the dip.
-  for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * Math.PI * 2 + hashNoise(i, 1, 7) * 0.2;
-    const r = i < 30 ? 0.2 + hashNoise(i, 2, 7) * 0.07 : 0.05 + (i - 30) * 0.012;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    const y = i < 30 ? 0.056 : 0.02;
-    const lean = i < 30 ? 0.5 + hashNoise(i, 3, 7) * 0.4 : 0.05;
-    b.box('paper', pick(tints, i), [0.014 + (i % 3) * 0.004, 0.0022, 0.07 + (i % 4) * 0.014], { at: [x, y, z], rot: [lean * Math.cos(a), a + hashNoise(i, 4, 7), lean * Math.sin(a)] });
-  }
-  // A few whole receipts with printed lines.
-  for (let i = 0; i < 4; i++) b.box('paper', 0xe9e4d6, [0.03, 0.0016, 0.1], { at: [Math.cos(i * 1.6) * 0.1, 0.03, Math.sin(i * 1.6) * 0.1], rot: [0.1, i * 1.1, 0.08] });
-}
-
 const nestDef = def({
   id: 'den_nest',
   label: 'receipt nest',
   family: 'small',
-  size: [0.68, 0.085, 0.68],
+  size: [0.62, 0.06, 0.62],
   usedBy: ['den'],
   surface: 'cloth',
   shadow: false,
-  build: nest,
+  // P2-114: a soft smooth mound of shredded receipts with a low rim (nest.ts). No collider (soft, the rat walks into it).
+  build: buildNest,
 });
 
 /** A red paper lantern (clan colour), hung over the shop. Built y up from the bottom of the lantern; the region adds the cord. */

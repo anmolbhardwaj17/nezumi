@@ -17,6 +17,29 @@ const views = [
   { name: 'hatch', feet: [1.6, 0, -0.3], yaw: P / 2, pitch: 0.22 },
   { name: 'bench', feet: [1.85, 0, -0.85], yaw: P, pitch: 0.34 },
 ];
+// P2-114 opening probe: the rat's screen box height as a share of the frame, no drawn mesh between the camera and the
+// rat's head or back, and the highest drawn point of Haru's nest (rings from the bed to the edge) under the rat's back.
+function openingProbe(D) {
+  const r = D.region('ratScreen');
+  const pts = D.region('ratPoints');
+  const head = D.region('cameraSees', { point: pts.head });
+  const back = D.region('cameraSees', { point: pts.back });
+  const nest = (D.region('denInfo') || {}).haruNest;
+  let rim = { top: -Infinity };
+  for (let k = 0; nest && k <= 10; k++) {
+    const t = D.region('drawnTop', { x: nest.x, z: nest.z, r: 0.04 + (nest.radius - 0.02) * (k / 10), n: 48 });
+    if (t.top > rim.top) rim = t;
+  }
+  const frac = r ? (r.y1 - r.y0) / r.h : 0;
+  const problems = [];
+  if (!r || !r.visible || r.x0 < 0 || r.y0 < 0 || r.x1 > r.w || r.y1 > r.h) problems.push(`the rat is not fully on screen (${JSON.stringify(r)})`);
+  if (head.blocked) problems.push(`a mesh (${head.by}) sits between the camera and the rat's head`);
+  if (back.blocked) problems.push(`a mesh (${back.by}) sits between the camera and the rat's back`);
+  if (!nest) problems.push('no haruNest in denInfo');
+  else if (!(rim.top < pts.back[1] - 0.01)) problems.push(`the nest top ${rim.top} m (${rim.by} at ${rim.at}) is not 1 cm under the rat's back ${pts.back[1]} m`);
+  const line = `opening: rat ${(frac * 100).toFixed(1)}% of the frame height, head ${head.blocked ? 'blocked' : 'clear'}, back ${back.blocked ? 'blocked' : 'clear'}, nest top ${rim.top} m vs back ${pts.back[1]} m`;
+  return { frac, problems, line };
+}
 const log = [];
 try {
   await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10).catch(() => null);
@@ -34,6 +57,10 @@ try {
       log.push(`spawn: ratScreen ${r ? [r.x0, r.y0, r.x1, r.y1].map(Math.round).join(',') : 'none'} ray ${JSON.stringify(ray)}`);
       if (!onScreen) throw new Error(`spawn: the rat is not fully on screen (${JSON.stringify(r)})`);
       if (!ray || ray.blocked) throw new Error(`spawn: the camera ray to the rat is blocked by ${ray && ray.by} at ${ray && ray.hitDist} m of ${ray && ray.dist} m`);
+      const o = openingProbe(D);
+      log.push(o.line);
+      if (o.frac < 0.15 || o.frac > 0.25) o.problems.push(`the rat is ${(o.frac * 100).toFixed(1)}% of the frame height (want 15 to 25%)`);
+      if (o.problems.length > 0) throw new Error(`spawn: ${o.problems.join('; ')}`);
     }
     await S.shot(`${cfg.prefix}_${v.name}`);
   }

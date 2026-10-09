@@ -1840,6 +1840,7 @@
   },
   {
    "name": "player_rat_gait",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -1860,89 +1861,14 @@
      "timeout": 10000
     },
     {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'idle'",
-     "timeout": 3000
+     "settle": 0.5
     },
     {
-     "input": "move",
-     "value": [
-      0,
-      1
-     ]
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'walk'",
-     "timeout": 3000
-    },
-    {
-     "wait": 150
-    },
-    {
-     "shot": "player_rat_walk"
-    },
-    {
-     "input": "sprint",
-     "value": true
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'run'",
-     "timeout": 3000
-    },
-    {
-     "wait": 150
-    },
-    {
-     "shot": "player_rat_run"
-    },
-    {
-     "input": "sprint",
-     "value": false
-    },
-    {
-     "input": "sneak",
-     "value": true
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'sneak'",
-     "timeout": 3000
-    },
-    {
-     "wait": 150
-    },
-    {
-     "shot": "player_rat_sneak"
-    },
-    {
-     "input": "sneak",
-     "value": false
-    },
-    {
-     "input": "move",
-     "value": [
-      0,
-      0
-     ]
-    },
-    {
-     "call": "region",
-     "args": [
-      "playerState",
-      {
-       "state": "gnaw"
-      }
-     ]
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'gnaw'",
-     "timeout": 3000
-    },
-    {
-     "wait": 400
-    },
-    {
-     "shot": "player_rat_gnaw"
+     "script": "harness/verify/scripts/player_rat_gait.js",
+     "timeout": 60000
     }
-   ]
+   ],
+   "_note": "P2-126: sim timed script in lockstep; each gait starts from the start anchor (the old wall clock run reached the east wall under load and read idle instead of sneak)."
   },
   {
    "name": "camera_poses",
