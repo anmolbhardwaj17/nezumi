@@ -399,3 +399,13 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 16:57 [P7-011] added: Ramen kitchen polish: fridge rub mark, cone pool colour, louvre glow, door smudge
 - 2026-10-09 17:32 mentor message mmv0x0h52 handled: Added Live now strips on the Overview: the builder's and the verifier's most recently written shots, refreshing on their own. It only reads files, so no extra time for the builders.
 - 2026-10-09 17:33 mentor message mmv0x32sv handled: Removed the Newest screenshots strip from the Overview; only the two live strips stay.
+- 2026-10-09 18:04 [P2-075] start (attempt 1): Device-aware button prompts with code-drawn glyphs, and controller rumble
+- 2026-10-09 18:22 mentor message mmv0ytjzu handled: Verifier checking the jump-feel fixes on a snapshot; builder on device prompts and fullscreen.
+- 2026-10-09 18:25 mentor message mmv0yxhi2 handled: Continuing.
+- 2026-10-09 18:41 [P2-057] done: Run and jump feel: 48 move_feel rows enforced (sneak 0.45, trot 1.10, gallop 2.60, tap 0.20, full 0.50, double +0.24 with flip, coyote, buffer, air control, long jump 1.26 single, 1.69 double), spine bunch, sniff, reach, sim-stepped clip clock, respawn collider fix. Verifier on 8411ea1: all numbers and sequences met; remaining script flakes split to a separate task (decisions.md).
+- 2026-10-09 18:41 [P2-058] done: Landings: squash under 0.6 m, roll to 2.5 m keeping 0.90 of speed, crouch when slow, hard landing 0.72 s stun from 2.5 m, knock out above 6 m with checkpoint restart, exact fall height (band edges within 4 mm), camera shake setting. Verifier on 8411ea1: all rows and sequences met; script flakes split out (decisions.md).
+- 2026-10-09 18:41 [P2-090] added: Stabilize test_course_run and the TEST mission under the new momentum
+- 2026-10-09 18:41 [P2-091] added: Bulky carry can enter squeeze gaps: make the refusal physical
+- 2026-10-09 18:41 [P7-012] added: Roll and flip polish: head clipping in the curl, clips on high refresh displays
+- 2026-10-09 18:41 [P2-059] deps now: P2-057, P2-090
+- 2026-10-09 18:41 [P2-060] deps now: P2-057, P2-081, P2-090

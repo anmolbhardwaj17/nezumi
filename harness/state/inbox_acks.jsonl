@@ -110,3 +110,5 @@
 {"id":"mmv0va90v","ts":"2026-10-09T11:14:25.093Z","reply":"Added: the sidebar now shows a whole-game estimate (about 193 tasks left, 7 to 11 days of nonstop running at the recent pace), updated live.","tasks":[]}
 {"id":"mmv0x0h52","ts":"2026-10-09T12:02:43.732Z","reply":"Added Live now strips on the Overview: the builder's and the verifier's most recently written shots, refreshing on their own. It only reads files, so no extra time for the builders.","tasks":[]}
 {"id":"mmv0x32sv","ts":"2026-10-09T12:03:53.662Z","reply":"Removed the Newest screenshots strip from the Overview; only the two live strips stay.","tasks":[]}
+{"id":"mmv0ytjzu","ts":"2026-10-09T12:52:28.561Z","reply":"Verifier checking the jump-feel fixes on a snapshot; builder on device prompts and fullscreen.","tasks":[]}
+{"id":"mmv0yxhi2","ts":"2026-10-09T12:55:31.850Z","reply":"Continuing.","tasks":[]}
