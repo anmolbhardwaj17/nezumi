@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:55:24.128Z",
+  "updated": "2026-10-09T23:57:08.183Z",
   "phases": [
     {
       "id": "P0",
@@ -2066,14 +2066,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): the sequencer is needed by the Chapter 1 intro (P2-120 script, P2-121 build), M09 and the finale. Support painted still shots (an image id with a slow pan) besides in-engine shots, and a call to the in-game chapter card (P2-111).",
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 70
+      "order": 70,
+      "started": "2026-10-09T23:57:08.183Z"
     },
     {
       "id": "P2-033",
@@ -4535,13 +4536,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-10-09T23:57:08.140Z"
     },
     {
       "id": "P2-116",
@@ -4611,7 +4613,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
@@ -4619,7 +4621,10 @@
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 120,
-      "started": "2026-10-09T23:47:00.745Z"
+      "started": "2026-10-09T23:47:00.745Z",
+      "done": "2026-10-09T23:57:08.071Z",
+      "summary": "CPU and GPU frame time (EXT_disjoint_timer_query) p50/p95/max in reports, sweep and dashboard; gate: CPU p95 over 22 ms fails, GPU timer alone warns unless frames drop or strict mode, loaded machines not judged. Attempt 1 verifier passed everything but false GPU fails; attempt 2 self-check: 17 perfgate tests, den_high_dpr2 3 runs at load 17 to 20 all warn (gpu overlap) with rAF p95 17.6 ms, slow frame control still fails, phone dashboard Read, quick OK.",
+      "commit": "0a7a700"
     },
     {
       "id": "P2-119",
