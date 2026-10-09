@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:04:13.286Z",
+  "updated": "2026-10-09T23:05:38.606Z",
   "phases": [
     {
       "id": "P0",
@@ -3146,7 +3146,8 @@
         "From the P2-056 verifier: the rear up head points steeply up (about 50 degrees) rather than level over the crate; level it a little.",
         "POLISH from the P2-092 verifier: slow or sneaking walk-off from the 1.0 m pillar holds a high camera (about 58 degrees down, no horizon) for 0.4 to 0.5 s around the landing; the ramen counter diagonal walk-off shows the counter board over half the screen for one frame; the jump apex tail has only about 35 px headroom.",
         "Weighty movement (2026-10-09): the audit covers all three presets (Weighty enforced, Balanced and Snappy reported) and the P2-107 proof sheets.",
-        "Scope after Anmol's just-in-time rule (2026-10-10): audit only what is built in P2 (ground movement presets, jumps, landings, ledge grab and pull up, balance lines, poles and towels, stealth noise, rear up, squeeze). Swing, slides, launchers, wall kick and chimney rows stay enforced false until P3-002, P2-063 and P2-064; their sequences are not required here. Runs near the end of Chapter 1, after M10, and confirms every built Chapter 1 mission (M01 to M10) still passes, not only M01 and M02."
+        "Scope after Anmol's just-in-time rule (2026-10-10): audit only what is built in P2 (ground movement presets, jumps, landings, ledge grab and pull up, balance lines, poles and towels, stealth noise, rear up, squeeze). Swing, slides, launchers, wall kick and chimney rows stay enforced false until P3-002, P2-063 and P2-064; their sequences are not required here. Runs near the end of Chapter 1, after M10, and confirms every built Chapter 1 mission (M01 to M10) still passes, not only M01 and M02.",
+        "From P2-103: a walk-off under about 0.25 m lands inside coyote time, so no land(), squash or landing noise (land_noise_020 unmeasurable); pivot push-off reads long and low (steady Weighty walk eye height 0.052 m); Balanced ear and tail rows slightly over; tail stands straight up in mid-air in the 0.4 m drop; stop tail flick arcs well above the back for 0.1 s."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 280
@@ -4495,17 +4496,16 @@
         "Lightcheck passes for the opening shots; den perf scenarios show draw calls within +5 and triangles within +20k of the previous report (quote both)",
         "`verify --mission M01` passes; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-10-09T23:05:38.605Z"
     },
     {
       "id": "P2-115",
@@ -4850,6 +4850,26 @@
       "notes": [],
       "created": "2026-10-09T23:04:01.504Z",
       "started": "2026-10-09T23:04:13.285Z"
+    },
+    {
+      "id": "P2-126",
+      "phase": "P2",
+      "title": "Flake: player_rat_gait 'waitFor ratState === sneak timed out' under load",
+      "desc": "Seen by the P2-103 builder in verify --quick under heavy load; passed alone with no code change. It is a wall clock scenario in test_room, not lockstep. Move its script to window.__sim with lockstep and find the root cause.",
+      "accept": [
+        "root cause named",
+        "flakecheck --runs 10 --jobs 2 --load 2 player_rat_gait: 10 of 10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T23:05:16.964Z",
+      "started": "2026-10-09T23:05:38.565Z"
     }
   ]
 }

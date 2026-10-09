@@ -535,3 +535,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 04:34 [P2-119] moved P2 -> P2, priority 1
 - 2026-10-10 04:34 [P2-124] start (attempt 1): Flake: m01_pups 'timeout waiting for pup1 to wake' under load
 - 2026-10-10 04:34 [P2-125] start (attempt 1): Flake: loading_fast 'a 196 ms load showed the loading screen' under load
+- 2026-10-10 04:35 added 1 tasks: P2-126
+- 2026-10-10 04:35 [P2-114] deps now: -
+- 2026-10-10 04:35 [P2-126] start (attempt 1): Flake: player_rat_gait 'waitFor ratState === sneak timed out' under load
+- 2026-10-10 04:35 [P2-114] start (attempt 1): M01 opening shot and the den nest: match the painted title, never hide the rat
