@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T06:48:30.509Z",
+  "updated": "2026-10-09T07:42:36.364Z",
   "phases": [
     {
       "id": "P0",
@@ -2410,13 +2410,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-049: the LightingRig rim light sits 0.45 m beyond the rat; when the rat faces a wall closer than about 0.5 m it lands on the wall and makes a glowing spot (seen at the move_course towel), in every region. Clamp it with a ray as part of the glow fix."
       ],
       "created": "2026-10-08T12:37:12.971Z",
-      "started": "2026-10-09T06:26:23.524Z"
+      "started": "2026-10-09T06:26:23.524Z",
+      "done": "2026-10-09T07:42:36.264Z",
+      "summary": "Bloom tightened (5 mips, radius 0.55, threshold 1.05 night), follow fill and rim lights without specular, rim slides toward the rat near walls, kitchen and den lights moved off surfaces, render-only night exposure. Causes: follow fill mirror highlight, rim on facing walls, falloff clamp of a light 4 cm over the floor. Verifier on snapshot a6ff7e2: before/after pairs show the blow-outs gone, rim spot gone at 0.3 to 0.5 m from walls, light gem unchanged, quick and missions OK.",
+      "commit": "a6ff7e2"
     },
     {
       "id": "P2-048",
@@ -2699,12 +2702,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P2-055 verifier: one gallop phase (cycle 0.494 at 1.8 m/s) has a paw 2.4 mm under the ground (limit 2 mm), sample the probe finer and clamp; not built yet and owned here: spine bunch before a jump and on landing (with a probe number), sniff arch, reach stretch, head looking at objectives (lookTargets covers sounds, guards, interactables)."
       ],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "started": "2026-10-09T07:22:15.379Z"
     },
     {
       "id": "P2-058",
@@ -2725,10 +2729,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "started": "2026-10-09T07:22:15.419Z"
     },
     {
       "id": "P2-059",
@@ -2959,7 +2964,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P2-015 verifier: after leaving the fridge pocket the camera yaw can be up to 90 degrees from where the player left it; check feel during the M02 retune and the playtest."
+        "From the P2-015 verifier: after leaving the fridge pocket the camera yaw can be up to 90 degrees from where the player left it; check feel during the M02 retune and the playtest.",
+        "From the P2-047 verifier: in m02_beat4_hide.png the camera sits right against the rat in the fridge pocket and the tail end looks blunt (rubric 10 and 13); check during the M02 retune."
       ],
       "created": "2026-10-08T12:46:14.451Z"
     },
@@ -3561,6 +3567,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T05:43:08.599Z"
+    },
+    {
+      "id": "P2-088",
+      "phase": "P2",
+      "title": "Ramen kitchen night mood: fridge slot amber glow back, more warm pools, darker overall",
+      "desc": "From the P2-047 verifier: STYLE_BIBLE wants 'a warm amber glow leaking from under the fridge' and the fridge slot is now almost dark (0.4 cd spot, ramen_kitchen/index.ts:463-469; open_ramen_kitchen_fridge_pocket_close 0.20 to 0.082); the kitchen at night sits at the top of the STYLE_BIBLE night range (rk_rain_* 0.235 to 0.304, m02 beats 0.22 to 0.38): pale tile under cool tubes reads like a lit room. Bring back a small amber glow at the slot (an emissive strip or a small low point light inside the slot, not a floor light that clamps), add one or two small warm pools (pilot, exit sign spill), and lower the night exposure or tube intensity so beats sit at 0.15 to 0.25. Also the faint warm env-map patch on the cabinet face (M02_05, m02_beat4_clang) and the saturated blue cone decal (m02_beat2_cone).",
+      "accept": [
+        "fridge slot visibly glows amber in rk_rain_under_fridge and the pocket close-up (mean 0.09 or more), no floor hot spot",
+        "rk_rain_* and m02 beat means 0.15 to 0.25 with warm pools visible (Read them)",
+        "lightcheck no FAIL; M02 passes",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T07:42:36.326Z"
     }
   ]
 }

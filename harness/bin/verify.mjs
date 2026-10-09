@@ -14,6 +14,12 @@ import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 
+// --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 9).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
+  console.log(head);
+  process.exit(0);
+}
 const args = parseArgs(process.argv.slice(2));
 const mode = args.all ? 'all' : args.mission ? 'mission' : args.only ? 'only' : 'quick';
 // --only: scenario names, a trailing * matches a prefix (for example "test_street*,mission_test").
