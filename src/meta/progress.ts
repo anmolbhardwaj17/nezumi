@@ -24,7 +24,20 @@ export function nextMission(saveData: Pick<SaveData, 'missions'>): string | null
   return MISSION_ORDER.find((id) => saveData.missions[id]?.completed !== true) ?? null;
 }
 
-export const bestGrade = (a: Grade | null, b: Grade | null): Grade | null => {
+/**
+ * The mission the results screen's "Next" button starts after `justPlayed` (P2-110): the first mission AFTER it in story
+ * order that is not completed yet, but only when that mission has a built def (`isBuilt`). The story never skips a mission,
+ * so an unbuilt one there means there is no Next (null). Never the mission just played, never an earlier one, null for ids
+ * that are not story missions (TEST, LAB). A replay of an old mission therefore offers the next unfinished one.
+ */
+export function pickNextMission(justPlayed: string, saveData: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): string | null {
+  const i = MISSION_ORDER.indexOf(justPlayed);
+  if (i < 0) return null;
+  const id = MISSION_ORDER.slice(i + 1).find((m) => saveData.missions[m]?.completed !== true);
+  return id !== undefined && isBuilt(id) ? id : null;
+}
+
+export const bestGrade =(a: Grade | null, b: Grade | null): Grade | null => {
   if (!a) return b;
   if (!b) return a;
   return GRADES.indexOf(a) <= GRADES.indexOf(b) ? a : b;

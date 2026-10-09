@@ -9,6 +9,7 @@ import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { save } from './meta/save';
+import { portraitUrlFor } from './ui/dialogue/portraits';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
@@ -17,7 +18,7 @@ import { createHud } from './ui/hud/hud';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
-import { MISSION_ORDER, nextMission } from './meta/progress';
+import { MISSION_ORDER, nextMission, pickNextMission } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
 import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
@@ -76,7 +77,7 @@ async function boot(): Promise<void> {
     const p = regions.playerFeet();
     if (p) audio.setListener(p);
   });
-  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => assets.getImageUrl(`portrait_${speaker}`), input);
+  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)), input);
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH1_bark_<archetype>_<state>, built in fallback), played only when no other dialogue is up.
   const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue));
@@ -205,8 +206,8 @@ async function boot(): Promise<void> {
       void (r && r.outcome === 'failed' ? missions.restart() : missions.start(r?.missionId ?? 'TEST'));
     },
     onQuit: () => quitToTitle(),
-    nextMission: () => {
-      const id = nextMission(save.get());
+    nextMission: (played) => {
+      const id = pickNextMission(played, save.get(), (m) => getMissionDef(m) !== undefined);
       const def = id ? getMissionDef(id) : undefined;
       return id && def ? { id, title: missionDesign(id)?.title ?? def.title } : null;
     },

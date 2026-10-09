@@ -336,6 +336,15 @@ async function runMission(browser, base, id) {
     const v = ap.value || {};
     res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null; res.steps = v.steps;
     {
+      // P2-116: no line that tells the player what to do may show outside its objective (MissionDef.lines).
+      const lc = await debugCall(page, 'mission', ['lines'], 5000);
+      if (lc.ok && lc.value) {
+        res.linesChecked = lc.value.shown ?? 0;
+        const bad = lc.value.violations ?? [];
+        if (bad.length) { res.lineViolations = bad; if (res.ok) { res.ok = false; res.reason = `line outside its objective: ${bad[0]}`; } }
+      }
+    }
+    {
       // When each objective and checkpoint was reached (mission clock), for the pacing of a run.
       const ev = await debugCall(page, 'events', [], 5000);
       if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
@@ -362,7 +371,7 @@ async function runMission(browser, base, id) {
   res.ms = Date.now() - t0;
   report.missions[id] = res;
   if (!res.ok) fail(`mission ${id}: ${res.reason}`);
-  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'})`);
+  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'}, objective lines ${res.linesChecked ?? '-'})`);
   await page.close();
 }
 

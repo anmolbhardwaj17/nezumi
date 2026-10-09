@@ -1,0 +1,40 @@
+import { Image_IDS, type ImageId } from '../../assets/ids.generated';
+
+const IMAGE_IDS: ReadonlySet<string> = new Set(Image_IDS);
+
+/**
+ * Dialogue speakers whose portrait id is not `portrait_<speaker>` or `portrait_human_<speaker>` (P2-116). Only speakers
+ * that are clearly the same person or archetype as the painted portrait: a generic speaker ("staff", "crowd") gets none.
+ */
+export const PORTRAIT_ALIASES: Readonly<Record<string, ImageId>> = {
+  drunk: 'portrait_human_drunk_salaryman',
+  maintenance_worker: 'portrait_human_maintenance',
+  officer_bike: 'portrait_human_officer',
+  officer_foot: 'portrait_human_officer',
+  officer_shift: 'portrait_human_officer',
+  officer_sleepy: 'portrait_human_officer',
+};
+
+/**
+ * The portrait image id a dialogue speaker shows in the subtitle box, or null when there is none registered. Rats and the
+ * cast use `portrait_<speaker>`, humans `portrait_human_<speaker>` (the night cook is `portrait_human_night_cook`). The id
+ * may still have no delivered file: the subtitle box then shows no portrait box at all (never a letter).
+ */
+export function portraitIdFor(speaker: string): ImageId | null {
+  const alias = PORTRAIT_ALIASES[speaker];
+  if (alias) return alias;
+  for (const id of [`portrait_${speaker}`, `portrait_human_${speaker}`]) if (IMAGE_IDS.has(id)) return id as ImageId;
+  return null;
+}
+
+/** The portrait URL for a speaker through an asset lookup (`assets.getImageUrl`), or null for no portrait. */
+export const portraitUrlFor = (speaker: string, imageUrl: (id: string) => string | null): string | null => {
+  const id = portraitIdFor(speaker);
+  return id ? imageUrl(id) : null;
+};
+
+/**
+ * Human portraits are painted full body, head at the top middle (1024 x 1536): the 64 px subtitle box crops them to head and
+ * shoulders (`.sub-portrait.head-crop`), or the face is a few pixels tall. Rat and cast portraits are already busts.
+ */
+export const isFullBodyPortrait = (url: string): boolean => /(^|\/)portrait_human_[^/]*$/.test(url);

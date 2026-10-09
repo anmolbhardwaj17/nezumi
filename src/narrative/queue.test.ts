@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DialogueQueue, type QueuePlayer } from './queue';
+import { DialogueQueue, lineAllowed, type QueuePlayer } from './queue';
 
 function fake(): QueuePlayer & { ends: Array<() => void>; log: string[]; active: boolean } {
   const f = {
@@ -88,5 +88,51 @@ describe('DialogueQueue', () => {
     q.say('a');
     q.say('a');
     expect(q.waiting).toEqual(['a']);
+  });
+});
+
+describe('DialogueQueue allowed rule (P2-116)', () => {
+  const table = { a: ['obj1'], b: ['obj2'], both: ['obj1', 'obj2'] };
+  it('refuses, drops and cuts dialogues outside their objectives; barks and unlisted ids always pass', () => {
+    let cur: string | null = 'obj1';
+    const allowed = lineAllowed(table, () => cur);
+    expect(['a', 'both', 'other'].map(allowed)).toEqual([true, true, true]);
+    expect(allowed('b')).toBe(false);
+    const p = Object.assign(fake(), { currentId: null as string | null, stopped: 0, stop(): void {} });
+    p.stop = () => {
+      p.stopped++;
+      p.active = false;
+    };
+    const play = p.play;
+    p.play = (id: string) => {
+      p.currentId = id;
+      return play(id);
+    };
+    const q = new DialogueQueue(p, allowed);
+    q.say('b', 1); // refused: obj2 is not current
+    q.say('a', 1);
+    q.say('both', 1);
+    q.step();
+    expect(p.log).toEqual(['a']);
+    cur = 'obj2';
+    q.prune();
+    expect(p.stopped).toBe(1);
+    expect(q.cut).toEqual(['a']);
+    q.step();
+    expect(p.log).toEqual(['a', 'both']);
+    // A talk objective replaced the dialogue on screen: the queue never stops it.
+    p.currentId = 'talk_final';
+    cur = null;
+    q.prune();
+    expect(p.stopped).toBe(1);
+    p.active = false; // the talk ended
+    q.bark('x');
+    expect(q.waiting).toEqual(['x']);
+    q.prune();
+    expect(q.waiting).toEqual(['x']);
+  });
+  it('lineAllowed refuses listed dialogues when no objective is current', () => {
+    expect(lineAllowed(table, () => null)('a')).toBe(false);
+    expect(lineAllowed(table, () => null)('free')).toBe(true);
   });
 });

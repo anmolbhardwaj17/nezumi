@@ -4,6 +4,7 @@ import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import { DEN_ANCHORS } from '../../world/regions/den/layout';
 import { KITCHEN, KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
 import { validateObjectives } from '../runtime/graph';
+import { buildResults, goalLabel } from '../runtime/results';
 import { M02, SCRAPS, SEARCH_SPOTS } from '../m02/data';
 import { SOLUTIONS } from '../solutions';
 import { M02_MISSION } from './M02';
@@ -75,7 +76,17 @@ describe('M02 def', () => {
       expect(at[2]).toBeGreaterThan(KITCHEN.z0);
       expect(at[2]).toBeLessThan(KITCHEN.z1);
     }
-    expect(m.optional).toMatchObject({ kind: 'never_detected', text: 'Never fully detected.' });
+    expect(m.optional).toMatchObject({ kind: 'never_detected', text: 'Never fully detected' });
+  });
+
+  it('shows its optional goal on the results row with no trailing period (P2-116)', () => {
+    const r = buildResults({
+      missionId: 'M02', title: m.title, outcome: 'complete', stats: { timeSec: 300, detections: 0, customDone: [] },
+      cheeseFound: [], cheeseTotal: 3, pickupValue: 2, optional: { ...m.optional!, text: 'Never fully detected.' }, objectives: { done: 8, total: 8 },
+    });
+    expect(r.optional?.text).toBe('Never fully detected');
+    expect(goalLabel('Under 6:00. ')).toBe('Under 6:00');
+    expect(goalLabel('Do not wake any pups')).toBe('Do not wake any pups');
   });
 
   it('holds the drain shut until the last scrap is in and closes the pipe after it', () => {

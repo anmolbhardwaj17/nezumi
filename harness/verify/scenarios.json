@@ -5781,6 +5781,34 @@
     }
    ],
    "_note": "P2-081 (VERIFY.md rubric 17): over a 3 cm radius pipe lying across the floor: up, over the top, down the far side. 12 side view frames rat_seq_corner_pipe_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics pipe_*)."
+  },
+  {
+   "name": "results_next",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/results_next.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-110 input only after debug completing M02 on a fresh save: the results offer no Next (M03 is not built; the old bug offered 'Next: Rain on Tin'), Quit to title is focused, the optional row reads 'Never fully detected' with no period (P2-116), Enter goes to the title. Shot results_next_m02."
+  },
+  {
+   "name": "results_next_m01",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/results_next_m01.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-110 input only after debug completing M01 on a fresh save: Next reads 'Next: Kitchen After Close' and is focused; Enter starts M02 (a start event with id M02). Shot results_next_m01."
   }
  ]
 }

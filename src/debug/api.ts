@@ -43,7 +43,7 @@ export interface DebugHost {
   clock(): SimClock;
   /** Starts a mission by id (loads its region, places the rat, starts the objective graph). Rejects for an unknown id. */
   startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
-  /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`). */
+  /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`, `lines`). */
   missionCommand(cmd: string, args?: Record<string, unknown>): unknown;
   /** UI commands: `state`, `demoObjective`, `light` (see main.ts). */
   uiCommand(cmd: string, args?: Record<string, unknown>): unknown;
@@ -193,7 +193,7 @@ export interface NezumiApi {
     screenshotPoses(): string[];
     /** `checkpoint` is 1-based: start as if that checkpoint of the mission was reached. */
     startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
-    /** Mission control: `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`. Returns the command's result. */
+    /** Mission control: `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`, `lines` (lines shown outside their objectives, P2-116). Returns the command's result. */
     mission(cmd: string, args?: Record<string, unknown>): unknown;
     /**
      * UI state and helpers. `ui('state')`: screen (title, play, pause, results), the open menu page with its rows and values,

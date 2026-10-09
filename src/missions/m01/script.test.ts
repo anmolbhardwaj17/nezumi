@@ -74,6 +74,33 @@ describe('M01 director', () => {
     expect(a.played).toEqual(['M01_wake', 'M01_pipe']);
   });
 
+  it('cuts a line that tells the player what to do as soon as its objective ends (P2-116)', async () => {
+    const a = setup({ current: M01.pipe });
+    const d = a.dialogue as typeof a.dialogue & { currentId: string | null; stop(): void; stops: number };
+    d.currentId = null;
+    d.stops = 0;
+    d.stop = () => {
+      d.stops++;
+      d.active = false;
+      d.currentId = null;
+    };
+    const play = d.play;
+    d.play = (id) => {
+      d.active = true; // "Sprint across before the drip floods it" stays on screen
+      d.currentId = id;
+      void play(id);
+      return new Promise<boolean>(() => undefined);
+    };
+    await a.run(0.2);
+    expect(a.played).toEqual(['M01_pipe']);
+    // The rat is across: the pups objective starts while the pipe line still shows.
+    a.st.current = M01.pups;
+    a.bus.emit('mission:event', { type: 'objective_start', data: { id: M01.pups, source: 'mission' } });
+    expect(d.stops).toBe(1); // cut at once, before the dialogue system could show another pipe line
+    await a.run(0.2);
+    expect(a.played).toEqual(['M01_pipe', 'M01_pups']);
+  });
+
   it('says the shrine line then the squeeze line when the player is on time', async () => {
     const a = setup();
     await a.run(0.1);

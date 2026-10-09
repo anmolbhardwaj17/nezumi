@@ -127,6 +127,8 @@ export class MissionRuntime {
   private tokenSeq = 0;
   private travelling = false;
   private readonly offs: Array<() => void> = [];
+  /** Lines shown since the last `start`, and those shown outside their objectives (`MissionDef.lines`, P2-116). */
+  private lineCheck: { shown: number; violations: string[] } = { shown: 0, violations: [] };
 
   constructor(private readonly deps: MissionDeps) {
     const { host } = deps;
@@ -136,6 +138,7 @@ export class MissionRuntime {
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
+      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text)),
     );
   }
 
@@ -157,6 +160,7 @@ export class MissionRuntime {
     this.abandon();
     const run = this.newRun(def);
     this.run = run;
+    this.lineCheck = { shown: 0, violations: [] };
     this.status = 'starting';
     this.results = null;
     const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
@@ -304,6 +308,8 @@ export class MissionRuntime {
       case 'abandon':
         this.abandon();
         return true;
+      case 'lines':
+        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations] };
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
@@ -612,6 +618,18 @@ export class MissionRuntime {
       playDialogue: (id) => void this.deps.dialogue.play(id),
     };
     run.def.onEvent?.(e, api);
+  }
+
+  /** A dialogue line showed: log it when its dialogue may only show during some objectives and the current one is not among them. */
+  private onLine(dialogue: string | null, text: string): void {
+    const run = this.run;
+    if (!run || this.status !== 'running' || dialogue === null) return;
+    const ok = run.def.lines?.[dialogue];
+    if (!ok) return;
+    this.lineCheck.shown++;
+    const cur = run.graph.current()?.id ?? null;
+    if (cur !== null && ok.includes(cur)) return;
+    if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${dialogue} "${text}" during ${cur ?? 'no objective'}`);
   }
 
   private step(dt: number): void {

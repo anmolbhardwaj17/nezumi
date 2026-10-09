@@ -336,10 +336,14 @@
     {
       "id": "vo_M01_016",
       "speaker": "ginko",
-      "text": "Pups ahead. Asleep. Keep it that way.",
+      "text": "Pups ahead. Asleep. Sneak past and keep it that way.",
       "direction": "whispering, serious",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.659Z"
+      "updated": "2026-10-09T21:47:34.780Z",
+      "redo": {
+        "at": "2026-10-09T21:47:34.781Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_017",
@@ -560,10 +564,14 @@
     {
       "id": "vo_M02_110",
       "speaker": "ginko",
-      "text": "Scraps are heavy. One at a time, and you cannot jump with a full mouth.",
+      "text": "Scraps are heavy. Carry one at a time, and keep your paws on the floor.",
       "direction": "deadpan, almost amused",
       "mission": "M02",
-      "updated": "2026-10-07T12:46:21.051Z"
+      "updated": "2026-10-09T21:47:34.866Z",
+      "redo": {
+        "at": "2026-10-09T21:47:34.867Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M02_120",
@@ -608,10 +616,14 @@
     {
       "id": "vo_M02_170",
       "speaker": "ginko",
-      "text": "The fridge. Get under it. Now.",
+      "text": "The fridge. Hide under it. Now.",
       "direction": "low, urgent",
       "mission": "M02",
-      "updated": "2026-10-07T12:46:21.247Z"
+      "updated": "2026-10-09T21:48:43.992Z",
+      "redo": {
+        "at": "2026-10-09T21:48:43.992Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M02_180",
@@ -5716,10 +5728,14 @@
     {
       "id": "vo_M01_032",
       "speaker": "ginko",
-      "text": "Wet pipe. Walk it slow. Fast feet slip.",
-      "direction": "calm, low, careful",
+      "text": "Wet pipe. Do not stop halfway. Sprint, and keep your line straight.",
+      "direction": "calm, low, urgent",
       "mission": "M01",
-      "updated": "2026-10-08T12:48:57.657Z"
+      "updated": "2026-10-09T21:47:34.823Z",
+      "redo": {
+        "at": "2026-10-09T21:47:34.823Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_033",

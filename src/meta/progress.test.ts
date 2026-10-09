@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyRun, bestGrade, isUnlocked, MISSION_ORDER, nextMission, unlockedMissions, type RunSummary } from './progress';
-import { defaultSave } from './save';
+import { applyRun, bestGrade, isUnlocked, MISSION_ORDER, nextMission, pickNextMission, unlockedMissions, type RunSummary } from './progress';
+import { defaultSave, emptyMissionRecord, type SaveData } from './save';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({ missionId: 'M01', timeSec: 90, detections: 1, grade: 'B', cheeseFound: ['c1', 'c2'], optionalDone: [], reward: 10, pickupValue: 2, ...over });
 
@@ -49,5 +49,53 @@ describe('applyRun', () => {
     expect(bestGrade('C', 'S')).toBe('S');
     expect(bestGrade(null, 'B')).toBe('B');
     expect(bestGrade('A', null)).toBe('A');
+  });
+});
+
+describe('pickNextMission (results Next, P2-110)', () => {
+  /** M01 and M02 are built today; the tests also try a world where M03 is built. */
+  const builtNow = (id: string): boolean => id === 'M01' || id === 'M02';
+  const builtTo3 = (id: string): boolean => ['M01', 'M02', 'M03'].includes(id);
+  const done = (...ids: string[]): SaveData => {
+    const s = defaultSave();
+    for (const id of ids) s.missions[id] = { ...emptyMissionRecord(), completed: true, plays: 1 };
+    return s;
+  };
+  it('after M01 it is M02', () => {
+    expect(pickNextMission('M01', done('M01'), builtNow)).toBe('M02');
+    // The results may be built before the save is: M01 not yet marked done still gives M02.
+    expect(pickNextMission('M01', defaultSave(), builtNow)).toBe('M02');
+  });
+  it('after M02 with M03 not built there is none, even on a fresh save where M01 is not done', () => {
+    expect(pickNextMission('M02', done('M02'), builtNow)).toBeNull();
+    expect(pickNextMission('M02', defaultSave(), builtNow)).toBeNull();
+    expect(pickNextMission('M02', done('M01', 'M02'), builtNow)).toBeNull();
+  });
+  it('a replay of M01 on a save with M01 and M02 done offers the next unfinished built mission', () => {
+    expect(pickNextMission('M01', done('M01', 'M02'), builtTo3)).toBe('M03');
+    expect(pickNextMission('M01', done('M01', 'M02'), builtNow)).toBeNull();
+  });
+  it('an unbuilt mission in the way means none (the story never skips one)', () => {
+    expect(pickNextMission('M01', done('M01'), (id) => id === 'M01' || id === 'M03')).toBeNull();
+  });
+  it('is never the mission just played or an earlier one, whatever the save and the built set', () => {
+    const all = (): boolean => true;
+    const saves = [defaultSave(), done('M01'), done('M02'), done('M01', 'M02', 'M03'), done('M05', 'M06')];
+    for (const s of saves) {
+      for (const played of MISSION_ORDER) {
+        for (const built of [all, builtNow, builtTo3]) {
+          const got = pickNextMission(played, s, built);
+          if (got === null) continue;
+          expect(MISSION_ORDER.indexOf(got)).toBeGreaterThan(MISSION_ORDER.indexOf(played));
+          expect(s.missions[got]?.completed).not.toBe(true);
+          expect(built(got)).toBe(true);
+        }
+      }
+    }
+    expect(pickNextMission('M50', defaultSave(), all)).toBeNull();
+  });
+  it('is null for ids that are not story missions', () => {
+    expect(pickNextMission('TEST', defaultSave(), () => true)).toBeNull();
+    expect(pickNextMission('LAB', defaultSave(), () => true)).toBeNull();
   });
 });

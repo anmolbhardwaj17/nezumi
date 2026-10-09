@@ -3,6 +3,7 @@ import type { SubtitleSink } from '../../narrative/dialogueSystem';
 import type { GlyphSource } from '../glyphs/context';
 import { renderPromptText } from '../glyphs/draw';
 import { hasActionTokens } from '../glyphs/promptText';
+import { isFullBodyPortrait } from './portraits';
 
 const NAMES: Record<string, string> = {
   haru: 'Haru', ginko: 'Ginko', tetsu: 'Tetsu', miso: 'Obaa Miso', denki: 'Denki', kobu: 'Kobu', gonzo: 'Gonzo', karasu: 'Karasu', shiro: 'Shiro',
@@ -12,7 +13,8 @@ const NAMES: Record<string, string> = {
 export const speakerName = (speaker: string): string => NAMES[speaker] ?? speaker.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /**
- * Minimal bottom subtitle box: speaker name, portrait (when the file exists, else an initial) and the line.
+ * Minimal bottom subtitle box: speaker name, portrait and the line. The portrait box shows only when the speaker has a
+ * painted portrait (`portraitUrl`, see `portraits.ts`); a speaker with no art gets no box at all, never a letter (P2-116).
  * P1-008 restyles it; the structure (`.subtitle-box`, `.sub-portrait`, `.sub-name`, `.sub-text`) is what it builds on.
  */
 export function createSubtitleBox(root: HTMLElement, portraitUrl: (speaker: string) => string | null, glyphs?: GlyphSource): SubtitleSink & { tick(): void } {
@@ -49,8 +51,10 @@ export function createSubtitleBox(root: HTMLElement, portraitUrl: (speaker: stri
   return {
     show(line: DialogueLine): void {
       const url = portraitUrl(line.speaker);
-      portrait.textContent = url ? '' : speakerName(line.speaker).charAt(0);
+      portrait.hidden = !url;
+      portrait.classList.toggle('head-crop', !!url && isFullBodyPortrait(url));
       portrait.style.backgroundImage = url ? `url("${url}")` : '';
+      box.classList.toggle('no-portrait', !url);
       name.textContent = speakerName(line.speaker);
       drawText(line.text);
       box.dataset['speaker'] = line.speaker;
