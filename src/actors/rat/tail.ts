@@ -29,6 +29,8 @@ export interface TailStepOpts {
    * point must be moved to stay out of walls and ceilings (`radius` is the tail radius there), or null if it is free.
    */
   collide?: (from: V3, to: V3, radius: number) => V3 | null;
+  /** Ground height under each point (world y, index = point), in place of the flat `groundY` (ramps, steps; P2-054). */
+  floors?: ArrayLike<number>;
   /**
    * Bending stiffness 0..1 (P2-051): each step moves every inner point this share of the way toward the middle of its two
    * neighbours (position and previous position together, so it shapes the curve without adding speed). Irons out S kinks
@@ -156,7 +158,7 @@ export class VerletChain {
       }
       for (let i = 1; i < n; i++) {
         const r = o.radiusBase + (o.radiusTip - o.radiusBase) * (i / (n - 1));
-        const minY = o.groundY + r;
+        const minY = (o.floors ? (o.floors[i] ?? o.groundY) : o.groundY) + r;
         if ((p[i * 3 + 1] ?? 0) < minY) p[i * 3 + 1] = minY;
       }
     }
@@ -174,14 +176,15 @@ export class VerletChain {
       }
       for (let i = 1; i < n; i++) {
         const r = o.radiusBase + (o.radiusTip - o.radiusBase) * (i / (n - 1));
-        if ((p[i * 3 + 1] ?? 0) < o.groundY + r) p[i * 3 + 1] = o.groundY + r;
+        const gy = o.floors ? (o.floors[i] ?? o.groundY) : o.groundY;
+        if ((p[i * 3 + 1] ?? 0) < gy + r) p[i * 3 + 1] = gy + r;
       }
     }
     // Points resting on the floor are rubbed: a tail dragged along the ground trails straight instead of buzzing.
     for (let i = 1; i < n; i++) {
       const r = o.radiusBase + (o.radiusTip - o.radiusBase) * (i / (n - 1));
       const k = i * 3;
-      if ((p[k + 1] ?? 0) <= o.groundY + r + 1e-4) {
+      if ((p[k + 1] ?? 0) <= (o.floors ? (o.floors[i] ?? o.groundY) : o.groundY) + r + 1e-4) {
         const keep = 1 - o.groundFriction;
         q[k] = (p[k] ?? 0) - ((p[k] ?? 0) - (q[k] ?? 0)) * keep;
         q[k + 2] = (p[k + 2] ?? 0) - ((p[k + 2] ?? 0) - (q[k + 2] ?? 0)) * keep;
@@ -204,7 +207,8 @@ export class VerletChain {
         // Walls and ceilings: the tail may end up shorter than its length (it bunches up against the wall) but never inside it.
         const r = o.radiusBase + (o.radiusTip - o.radiusBase) * ((i + 1) / (n - 1));
         // The length fix can sink a point a few mm into the floor, under the foot of a wall: keep it on the floor first.
-        if ((p[b + 1] ?? 0) < o.groundY + r) p[b + 1] = o.groundY + r;
+        const gb = o.floors ? (o.floors[i + 1] ?? o.groundY) : o.groundY;
+        if ((p[b + 1] ?? 0) < gb + r) p[b + 1] = gb + r;
         const hit = o.collide({ x: p[a] ?? 0, y: p[a + 1] ?? 0, z: p[a + 2] ?? 0 }, { x: p[b] ?? 0, y: p[b + 1] ?? 0, z: p[b + 2] ?? 0 }, r);
         if (hit) {
           p[b] = hit.x;

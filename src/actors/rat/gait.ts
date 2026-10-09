@@ -14,6 +14,9 @@ export const POSE_KEYS = [
   'hipsYaw',
   'chestPitch',
   'chestYaw',
+  /** P2-055: the whole back's bend, spread evenly over every spine bone: flex (+ arched, - extended) and yaw (+ to the left). */
+  'spineFlex',
+  'spineYaw',
   'headPitch',
   'headYaw',
   'headRoll',
@@ -47,9 +50,9 @@ export const LEG_REST = { frontUp: 0.3, frontLow: -0.55, hindUp: 0.5, hindLow: -
 /** Meters of travel per full gait cycle. Used to turn ground speed into phase speed. */
 export const STRIDE: Record<RatState, number> = {
   idle: 1,
-  walk: 0.14,
+  walk: 0.115,
   run: 0.3,
-  sneak: 0.085,
+  sneak: 0.1,
   climb: 0.07,
   carry: 0.12,
   gnaw: 1,
@@ -108,6 +111,13 @@ export function pickLocomotion(i: LocomotionInput): RatState {
   return 'walk';
 }
 
+/**
+ * Gallop back flex (P2-055, GAME.md "Rat anatomy": summed spine pitch 35 degrees or more arched to 10 or more extended):
+ * spine flex = mid + amp cos(2 PI (cycle - at)), so +0.64 rad (37 deg) arched at cycle 0.45 (hind feet about to land)
+ * and -0.22 rad (12.6 deg) extended half a cycle later (front paws about to land).
+ */
+export const GALLOP_FLEX = { mid: 0.21, amp: 0.43, at: 0.45 } as const;
+
 interface GaitCfg {
   /** Leg phase offsets in radians: fl, fr, hl, hr. */
   offs: [number, number, number, number];
@@ -134,9 +144,9 @@ interface GaitCfg {
 }
 
 const GAITS: Partial<Record<RatState, GaitCfg>> = {
-  walk: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.55, ampH: 0.5, lift: 0.85, bob: 0.0025, bobFreq: 2, crouch: 0.002, spineYaw: 0.1, flex: 0.02, flexPhase: 1.2, lean: 0, headDown: 0.1, tailLift: 0.05, whisker: 0.12, earBack: 0.05 },
-  run: { offs: [0, 0.3, 3.0, 3.35], ampF: 1.25, ampH: 1.15, lift: 1.5, bob: 0.02, bobFreq: 1, crouch: 0.008, spineYaw: 0.07, flex: 0.5, flexPhase: Math.PI / 2, lean: 0.1, kick: 0.75, headDown: 0.0, tailLift: 0.3, whisker: 0.3, earBack: 0.5 },
-  sneak: { offs: [Math.PI / 2, (3 * Math.PI) / 2, 0, Math.PI], ampF: 0.36, ampH: 0.36, lift: 0.6, bob: 0.001, bobFreq: 4, crouch: 0.013, spineYaw: 0.05, flex: 0, flexPhase: 1.2, lean: 0, headDown: 0.32, tailLift: -0.02, whisker: 0.1, earBack: 0.3 },
+  walk: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.55, ampH: 0.5, lift: 0.85, bob: 0.0025, bobFreq: 2, crouch: 0.004, spineYaw: 0.1, flex: 0.02, flexPhase: 1.2, lean: 0, headDown: 0.1, tailLift: 0.05, whisker: 0.12, earBack: 0.05 },
+  run: { offs: [0.38, 0, 3.52, 3.14], ampF: 1.25, ampH: 1.15, lift: 1.5, bob: 0, bobFreq: 1, crouch: 0.008, spineYaw: 0.04, flex: 0, flexPhase: 0, lean: 0.04, kick: 0.75, headDown: 0.0, tailLift: 0.2, whisker: 0.3, earBack: 0.5 },
+  sneak: { offs: [Math.PI / 2, (3 * Math.PI) / 2, 0, Math.PI], ampF: 0.36, ampH: 0.36, lift: 0.6, bob: 0.001, bobFreq: 4, crouch: 0.009, spineYaw: 0.05, flex: 0, flexPhase: 1.2, lean: 0, headDown: 0.32, tailLift: -0.02, whisker: 0.1, earBack: 0.3 },
   carry: { offs: [0, Math.PI, Math.PI, 0], ampF: 0.5, ampH: 0.5, lift: 0.8, bob: 0.003, bobFreq: 2, crouch: 0.003, spineYaw: 0.04, flex: 0.02, flexPhase: 1.2, lean: 0, headDown: -0.25, tailLift: 0.12, whisker: 0.05, earBack: 0.15 },
 };
 
@@ -177,8 +187,21 @@ export function solveGait(state: RatState, phase: number, t: number, out: RatPos
     p.whisker = g.whisker * (0.5 + 0.5 * Math.sin(t * 30));
     p.earBack = g.earBack;
     p.tailLift = g.tailLift;
-    p.tailYaw = (state === 'run' ? 0.3 : 0.12) * Math.sin(phase * 0.5);
+    p.tailYaw = (state === 'run' ? 0.15 : 0.12) * Math.sin(phase * 0.5);
     if (state === 'carry') p.headPitch -= 0.1 * Math.sin(phase * 2);
+    if (state === 'run') {
+      // The bounding gallop (P2-055): the whole back flexes and extends every stride, arched when the hind feet come
+      // forward to land (gathered), extended when the front paws reach and the hind feet push off. The pelvis tips up by
+      // half the arch so the bend is a bow (the middle of the back rises), and the head stays level. The body's rise
+      // and fall with the feet and its surge come from the foot IK (`locomotion.ts`).
+      const c = phase / (Math.PI * 2);
+      const flex = GALLOP_FLEX.mid + GALLOP_FLEX.amp * Math.cos(Math.PI * 2 * (c - GALLOP_FLEX.at));
+      p.spineFlex = flex;
+      p.chestPitch = 0;
+      p.hipsPitch = g.lean - flex * 0.35;
+      p.headPitch = g.headDown - (p.hipsPitch + flex) * 0.85;
+      p.bob = -g.crouch;
+    }
     return p;
   }
 

@@ -511,3 +511,10 @@ Decision: the bot never beats the kitchen by teleporting or edits: it waits for 
 ## 2026-10-09 Key art framing per painting (P2-085)
 - Decision: chapter card key art uses a per image safe box (`KEYART_FRAMES`); when cover would crop it, the image shrinks just enough and a blurred dim copy fills the bars (edges faded). The drift stops when it would push the safe box off screen. The title screen keeps its CSS focus.
 - Why: a 3:2 painting loses 16 percent of its height at 16:9 and a third at 21:9; chapter 3 needs the cat's ears at the top and the rat's tail at the bottom, which no focus point alone can keep.
+
+## 2026-10-09 Foot IK, trot and bounding gallop (P2-054, P2-055)
+- Decision: legs are posed by IK onto world planted points after the clips (weighted out for climb, gnaw, air and clips that own the body); STANCE_DROP and the FK foot counter rotation stay only as the posed fallback under the IK. The walk is a trot with a 11.5 cm stride (8 Hz at 0.9 m/s), the sneak a low trot (10 cm), the run a bound (30 cm, duty 0.24 front and 0.3 hind) with a 7 mm surge and a 12 mm see-saw so the short legs can keep their feet planted. Why: the rig's legs are short; longer strides cannot be reached without sliding.
+- Decision: the rat anatomy targets live in their own file `harness/verify/anatomy_targets.json` (scenario rat_gait), not in move_targets.json. Why: move_targets.json is the TECH.md Movement feel contract and its test allows only those lines. No move_targets row could be switched on by this task (they are controller numbers for P2-057 onward).
+- Decision: the lab step field has 14 cm tiles of 0, 2 and 4 cm. Why: with shorter tiles the rat straddles a raised tile with both girdles low, and its belly (1 cm up at a walk) cannot clear it.
+- Decision: the head looks at a fresh sound, else the nearest guard within 2.5 m, else an interactable within 1 m; objectives are not looked at yet (the verbs do not know them).
+

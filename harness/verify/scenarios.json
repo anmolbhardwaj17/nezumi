@@ -4042,6 +4042,174 @@
     }
    ],
    "_note": "P2-072 (VERIFY.md rubric 16): floor shots at rat height and from 1.5 m in the den (night rain, day), test_street and ramen_kitchen. Shots floor_<region>_<time>_rat|high: read them for colour blobs, detail size, palette and normal strength."
+  },
+  {
+   "name": "rat_gait",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait.js",
+     "data": "harness/verify/anatomy_targets.json",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-054 and P2-055 (GAME.md Rat anatomy): foot slide per planted step for walk and sneak on flat, the 20 degree ramp and the 2 cm step field, the gallop at 1.8 and 2.6 m/s, trot pair timing, belly height, paws under the ground, limbs in the torso, gallop back flex, spine yaw and tail in 3 rad/s running and 2 rad/s walking turns, tail at a jump apex and against a lean, head look at range and speed. Numbers in scenarios.rat_gait.metrics; fails enforced rows of section harness/verify/anatomy_targets.json."
+  },
+  {
+   "name": "rat_seq_walk",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_flat\", \"hero\": {\"state\": \"walk\", \"surface\": \"flat\", \"at\": 0.5}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"walk_steps\", \"hero\": {\"state\": \"walk\", \"surface\": \"steps\", \"at\": 0.2}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.05}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-054: trot walk frame sequences on flat (one gait cycle) and across the 2 cm step field, side and three_quarter (rat_seq_walk_flat_<view>_<n>, rat_seq_walk_steps_<view>_<n>); fails a limb 3 mm into the torso or a paw 2 mm under the ground"
+  },
+  {
+   "name": "rat_seq_sneak",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"sneak_flat\", \"hero\": {\"state\": \"sneak\", \"surface\": \"flat\", \"at\": 1.0}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.042}, {\"name\": \"sneak_steps\", \"hero\": {\"state\": \"sneak\", \"surface\": \"steps\", \"at\": 0.9}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.08}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-054: sneak (low crouched trot) frame sequences on flat (one cycle) and across the step field, side and three_quarter"
+  },
+  {
+   "name": "rat_seq_run",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"run\", \"hero\": {\"state\": \"run\", \"surface\": \"flat\", \"at\": 0.1}, \"views\": [\"side\", \"three_quarter\", \"top\"], \"frames\": 6, \"every\": 0.0278}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-055: bounding gallop at 1.8 m/s, one stride in 6 frames from the side, three_quarter and top: the back arches (hind feet coming forward) and extends (front paws reaching), feet planted"
+  },
+  {
+   "name": "rat_seq_run_turn",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"run_turn\", \"hero\": {\"state\": \"run\", \"radius\": 0.6}, \"views\": [\"side\", \"three_quarter\", \"top_wide\"], \"frames\": 6, \"every\": 0.0278}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-055: gallop in a 3 rad/s turn (1.8 m/s on a 0.6 m circle), side, three_quarter and top_wide: the spine curves into the turn, the tail swings out"
   }
  ]
 }

@@ -11,8 +11,8 @@ import { HEAD_SHARES } from './rig';
 export const LOOK = {
   maxYaw: (75 * Math.PI) / 180,
   maxPitch: (40 * Math.PI) / 180,
-  /** 90% of the way in 0.3 s: tau = 0.3 / ln 10. */
-  tau: 0.3 / Math.LN10,
+  /** 90% of the way in 0.27 s (inside the 0.3 s target with a frame to spare): tau = 0.27 / ln 10. */
+  tau: 0.27 / Math.LN10,
   /** Targets farther than this (m, world, at scale 1) are ignored. */
   range: 2.5,
   /** Yaw shares over the last two spine bones, neck0, neck1 and the skull (sum 1). */
@@ -72,6 +72,12 @@ export class HeadLook {
       }
     }
     const k = 1 - Math.exp(-Math.max(0, dt) / LOOK.tau);
+    // A fresh look (the head not turned yet) aims straight at the target and only the strength eases in, so the head is
+    // 90% there in 0.3 s; while already looking, a moved target is followed with the same ease.
+    if (want > 0 && this.strength < 0.05) {
+      this.yaw = wy;
+      this.pitch = wp;
+    }
     this.strength += (want - this.strength) * k;
     if (want > 0) {
       this.yaw += (wy - this.yaw) * k;

@@ -24,6 +24,8 @@ export function poseDefFromGait(p: RatPose): PoseDef {
     bones: {
       hips: [p.hipsPitch, p.hipsYaw, p.hipsRoll],
       gaitChest: [p.chestPitch, p.chestYaw, 0],
+      // The whole back's bend (P2-055): the `spine` shorthand spreads it evenly, like the gait adapter.
+      spine: [p.spineFlex, p.spineYaw, 0],
       head: [p.headPitch, p.headYaw, p.headRoll],
       earL: [-eb * 0.7, 0, eb * 0.5],
       earR: [-eb * 0.7, 0, -eb * 0.5],
@@ -110,6 +112,25 @@ const landSquash: ClipDef = {
   keys: [
     key(0, { bones: {} }),
     key(0.08, plantedDelta({ bones: merge({ lumbar: [0.05, 0, 0], head: [0.22, 0, 0] }, EARS_BACK(0.35)), offset: [0, -0.005, 0], tail: { lift: -0.12 } }), 'linear'),
+    key(0.2, { bones: {} }, 'inOut'),
+  ],
+};
+
+/**
+ * Take off bunch (P2-055, GAME.md "Spine in moves": the back bunches 20 degrees or more for a jump without delaying it):
+ * additive, played as the rat leaves the ground, so the push off reads while the jump is already under way.
+ */
+const bunch: ClipDef = {
+  name: 'bunch',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: false,
+  note: 'additive take off bunch: back flexed 0.4 rad then straight again in 0.2 s',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.05, { bones: { spine: [0.42, 0, 0], hips: [-0.12, 0, 0], head: [-0.12, 0, 0] } }, 'out'),
     key(0.2, { bones: {} }, 'inOut'),
   ],
 };
@@ -341,6 +362,7 @@ const crawl: ClipDef = {
 export const CLIPS = {
   flip,
   land_squash: landSquash,
+  bunch,
   land_roll: landRoll,
   crouch_land: crouchLand,
   hard_land: hardLand,

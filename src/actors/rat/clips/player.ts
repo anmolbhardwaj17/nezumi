@@ -312,6 +312,17 @@ export class ClipPlayer {
     return out;
   }
 
+  /**
+   * How much of the body the override and driven clips own right now (0 none, 1 all): the foot IK (P2-054) gives way to
+   * a clip that poses the legs. Additive clips (a landing squash) leave the IK in charge.
+   */
+  bodyWeight(): number {
+    let free = 1;
+    for (const d of this.driven.values()) if (!d.clip.additive) free *= 1 - d.w * (d.clip.def.mask?.body ?? 1);
+    for (const l of this.layers) free *= 1 - l.w * (l.clip.def.mask?.body ?? 1);
+    return 1 - free;
+  }
+
   info(): LayerInfo[] {
     return [
       ...[...this.driven.values()].map((d) => ({ name: d.clip.def.name, t: +clipTime(d.clip, d.t).toFixed(3), w: +d.w.toFixed(3), kind: 'driven' as const })),

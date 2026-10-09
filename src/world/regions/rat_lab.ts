@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
+import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
+import { buildGaitCourse, LAB_SURFACES, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 
@@ -67,6 +69,14 @@ interface HeroOpts {
   hold?: boolean;
   /** Pins the gait phase (radians) so a still shows one exact moment: 0 gathered, PI fully extended (run). */
   phase?: number;
+  /** P2-054: walk straight along the ramp, step field or flat lane of the gait course (feet on the analytic ground). */
+  surface?: LabSurface;
+  /** Lane meters walked before the first frame (default: just before the counted part of the lane). */
+  at?: number;
+  /** Extra seconds simulated after `steps`, in sub steps (frame sequences spaced finer than a 60 Hz step). */
+  extra?: number;
+  /** Sideways lean (deg, + left), P2-055 tail counterbalance. */
+  lean?: number;
 }
 
 const DEFAULT_SPEED: Partial<Record<RatState, number>> = { walk: 0.9, run: 1.8, sneak: 0.4, carry: 0.8, climb: 0.25 };
@@ -124,6 +134,12 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     root.add(m);
   }
 
+  // Gait course (P2-054): a 20 degree ramp and a field of 2 cm steps beside the floor, on the analytic lab ground.
+  const ground = labGround();
+  const course = buildGaitCourse(kit.surface({ texture: 'tex_concrete_wet', tint: 0x9ea3aa, wet: false }), kit.surface({ texture: 'tex_concrete_wet', tint: 0xe6d3b0, wet: false }));
+  geos.push(...course.geos);
+  root.add(course.group);
+
   // Lighting: warm key from the front-left with shadows, cyan and magenta rims from behind, soft fill from the right.
   const key = new THREE.SpotLight(0xffe2bd, 5, 6, 0.75, 0.9, 1.4);
   key.position.set(-0.55, 1.15, 1.05);
@@ -154,6 +170,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   let forced: RatState | null = null;
   let held = false;
   let phaseLock: number | null = null;
+  let lane: LabSurface | null = null;
+  let laneD = 0;
+  let lean = 0;
   /** Clip stills (P2-053): the clip pinned at time t at full weight, the feet on the clip's lab path, a fixed camera. */
   let clip: { name: ClipName; t: number; base: THREE.Vector3; anchor: THREE.Vector3 } | null = null;
   const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number }> = [];
@@ -166,6 +185,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const spawn = (variant: RatVariantId, offset: number): { model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number } => {
     const model = new RatModel(variant);
     const anim = new RatAnimator(model, offset);
+    anim.setGround(ground);
     root.add(model.object);
     const r = { model, anim, baseX: 0, baseZ: 0, yaw: 0 };
     rats.push(r);
@@ -207,6 +227,12 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     heroYaw = o.yaw ?? 0;
     angle = 0;
     phaseLock = typeof o.phase === 'number' ? o.phase : null;
+    lane = o.surface && (LAB_SURFACES as readonly string[]).includes(o.surface) ? o.surface : null;
+    lean = ((o.lean ?? 0) * Math.PI) / 180;
+    if (lane) {
+      radius = 0;
+      laneD = o.at ?? laneLead(lane) - 1.4;
+    }
     const r = spawn(variant, 0.3);
     applyCosmetics(r.model, o.cosmetics);
     if (state === 'carry' && !(o.cosmetics && o.cosmetics !== 'none')) r.model.setCosmetic('mouth', COSMETIC_MAKERS.capsule());
@@ -214,12 +240,20 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     // Let blend, tail and phase settle so the first screenshot is a real mid-gait frame.
     held = false;
     for (let i = 0; i < (o.steps ?? 90); i++) stepAll(1 / 60, false);
+    let extra = Math.max(0, o.extra ?? 0);
+    while (extra > 1e-6) {
+      const h = Math.min(1 / 120, extra);
+      stepAll(h, false);
+      extra -= h;
+    }
     held = o.hold === true;
-    return { variant, state, view, speed, radius };
+    return { variant, state, view, speed, radius, surface: lane, at: +laneD.toFixed(3) };
   };
 
   const setLineup = (o: { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean }): unknown => {
     clearRats();
+    lane = null;
+    lean = 0;
     hideProps();
     clip = null;
     mode = 'lineup';
@@ -258,6 +292,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     const name = (CLIP_NAMES as readonly string[]).includes(o.name ?? '') ? (o.name as ClipName) : null;
     if (!name) return { error: `unknown clip ${o.name}`, clips: CLIP_NAMES };
     clearRats();
+    lane = null;
+    lean = 0;
     hideProps();
     mode = 'clip';
     const variant: RatVariantId = o.variant && isRatVariantId(o.variant) ? o.variant : 'haru';
@@ -401,8 +437,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     if (mode === 'hero') {
       const r = rats[0];
       if (!r) return;
-      const moving = radius > 0 && speed > 0;
-      if (moving) {
+      const moving = (radius > 0 || lane !== null) && speed > 0;
+      if (lane && moving) {
+        // A straight lane of the gait course, wrapping back to its start.
+        laneD += speed * dt;
+        lanePose(lane, laneD, ground, r.model.object.position);
+        r.model.object.rotation.y = 0;
+      } else if (moving) {
         angle += (speed / radius) * dt;
         r.model.object.position.set(Math.sin(angle) * radius, 0, Math.cos(angle) * radius - radius);
         // Heading is the tangent of the circle (forward = (sin yaw, cos yaw)).
@@ -412,7 +453,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         r.model.object.rotation.y = heroYaw;
       }
       if (phaseLock !== null) r.anim.phase = phaseLock;
-      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving ? speed / radius : 0 });
+      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean });
       r.model.object.updateMatrixWorld(true);
       r.model.object.getWorldPosition(heroPos);
       r.model.object.getWorldQuaternion(heroQuat);
@@ -502,6 +543,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setClip(a as Parameters<typeof setClip>[0]);
       case 'clipInfo':
         return clipInfo();
+      case 'heroProbe': {
+        // P2-054: the hero still on screen: state, gait cycle, planted feet, limbs in the torso, lowest paw over the lab ground.
+        const r = rats[0];
+        return r ? heroProbe(r.model, r.anim, ground) : null;
+      }
       case 'lights': {
         // Debug: multiply the light levels (the placeLights scale still applies on top for key, fill and rims).
         if (typeof a.hemi === 'number') hemi.intensity = a.hemi;
@@ -511,6 +557,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return { ...lightMul, hemi: hemi.intensity };
       }
       case 'anatomy': {
+        // P2-054 / P2-055 probes: {measure: 'footSlide' | 'turn' | 'gallop' | 'look' | 'tail', ...} on a headless rat.
+        if (typeof a.measure === 'string') return runAnatomyMeasure(a);
         // The rig of a variant (default: the hero's): bones, parents, lengths, triangle and draw call budget, the tail tube.
         const want = typeof a.variant === 'string' && isRatVariantId(a.variant) ? a.variant : null;
         const hero = rats[0]?.model;

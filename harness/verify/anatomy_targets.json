@@ -1,0 +1,396 @@
+{
+ "_doc": "Rat anatomy targets (GAME.md 'Rat anatomy', P2-054 foot IK and trot, P2-055 gallop, spine, tail, head). Scenario rat_gait (harness/verify/scripts/rat_gait.js) measures every row in rat_lab through the read only probe debug.region('anatomy', {measure, ...}) and writes the value to scenarios.rat_gait.metrics; a row with enforced true FAILS the scenario when its value is outside `range`. Change a number in GAME.md and here in the same commit, with a decisions.md line.",
+ "rows": [
+  {
+   "id": "foot_slide_walk_flat",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "walk: a planted foot slides 0.5 cm or less per step, flat, 20 steps",
+   "measure": "foot_slide_walk_flat",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_walk_ramp",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "walk: 0.5 cm or less per step on the 20 degree ramp, 20 steps",
+   "measure": "foot_slide_walk_ramp",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_walk_steps",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "walk: 0.5 cm or less per step on the field of 2 cm steps, 20 steps",
+   "measure": "foot_slide_walk_steps",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_sneak_flat",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "sneak: 0.5 cm or less per step, flat, 20 steps",
+   "measure": "foot_slide_sneak_flat",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_sneak_ramp",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "sneak: 0.5 cm or less per step on the 20 degree ramp, 20 steps",
+   "measure": "foot_slide_sneak_ramp",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_sneak_steps",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "sneak: 0.5 cm or less per step on the field of 2 cm steps, 20 steps",
+   "measure": "foot_slide_sneak_steps",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_gallop",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "gallop: 1.0 cm or less per step, flat (1.8 m/s today)",
+   "measure": "foot_slide_gallop",
+   "unit": "m",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": true
+  },
+  {
+   "id": "foot_slide_gallop_fast",
+   "section": "Rat anatomy",
+   "line": "Feet",
+   "target": "gallop at the 2.6 m/s target speed: 1.0 cm or less per step, flat",
+   "measure": "foot_slide_gallop_fast",
+   "unit": "m",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": true
+  },
+  {
+   "id": "trot_pair_lag",
+   "section": "Rat anatomy",
+   "line": "Trot walk",
+   "target": "left front with right hind (and right front with left hind) land within 10% of the cycle",
+   "measure": "trot_pair_lag",
+   "unit": "cycle",
+   "range": [
+    0,
+    0.1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "belly_walk",
+   "section": "Rat anatomy",
+   "line": "Shape",
+   "target": "belly 0.02 m or less off the ground at a walk",
+   "measure": "belly_walk",
+   "unit": "m",
+   "range": [
+    0,
+    0.02
+   ],
+   "enforced": true
+  },
+  {
+   "id": "belly_sneak",
+   "section": "Rat anatomy",
+   "line": "Shape",
+   "target": "belly 0.015 m or less off the ground at a sneak",
+   "measure": "belly_sneak",
+   "unit": "m",
+   "range": [
+    0,
+    0.015
+   ],
+   "enforced": true
+  },
+  {
+   "id": "paw_under_ground",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "no paw more than 2 mm under the ground on the ramp and the steps (walk and sneak)",
+   "measure": "paw_under_ground",
+   "unit": "m",
+   "range": [
+    -0.002,
+    1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "torso_walk_sneak_flat",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "limbs no deeper than 3 mm in the torso, walk and sneak on flat ground",
+   "measure": "torso_walk_sneak_flat",
+   "unit": "m",
+   "range": [
+    0,
+    0.003
+   ],
+   "enforced": true
+  },
+  {
+   "id": "torso_ramp_steps",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "limbs no deeper than 3 mm in the torso, walk and sneak on the ramp and the steps",
+   "measure": "torso_ramp_steps",
+   "unit": "m",
+   "range": [
+    0,
+    0.003
+   ],
+   "enforced": false,
+   "note": "reported: a leg folded under a 2 cm step comes close to the chest"
+  },
+  {
+   "id": "gallop_arch",
+   "section": "Rat anatomy",
+   "line": "Gallop",
+   "target": "summed spine pitch arched 35 degrees or more",
+   "measure": "gallop_arch",
+   "unit": "deg",
+   "range": [
+    35,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "gallop_extend",
+   "section": "Rat anatomy",
+   "line": "Gallop",
+   "target": "summed spine pitch extended 10 degrees or more",
+   "measure": "gallop_extend",
+   "unit": "deg",
+   "range": [
+    10,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "gallop_flex_range",
+   "section": "Rat anatomy",
+   "line": "Gallop",
+   "target": "back flex range 45 degrees or more",
+   "measure": "gallop_flex_range",
+   "unit": "deg",
+   "range": [
+    45,
+    180
+   ],
+   "enforced": true
+  },
+  {
+   "id": "gallop_torso",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "every gallop phase: limbs no deeper than 3 mm in the torso",
+   "measure": "gallop_torso",
+   "unit": "m",
+   "range": [
+    0,
+    0.003
+   ],
+   "enforced": true
+  },
+  {
+   "id": "gallop_paw",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "every gallop phase: paws no deeper than 2 mm under the floor",
+   "measure": "gallop_paw",
+   "unit": "m",
+   "range": [
+    -0.002,
+    1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_yaw_run_turn",
+   "section": "Rat anatomy",
+   "line": "Spine in turns",
+   "target": "3 rad/s turn while running: spine yaws 25 degrees or more toward the inside",
+   "measure": "spine_yaw_run_turn",
+   "unit": "deg",
+   "range": [
+    25,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_mid_run_turn",
+   "section": "Rat anatomy",
+   "line": "Spine in turns",
+   "target": "3 rad/s running turn: each of the middle 4 spine bones 3 degrees or more",
+   "measure": "spine_mid_run_turn",
+   "unit": "deg",
+   "range": [
+    3,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_yaw_walk_turn",
+   "section": "Rat anatomy",
+   "line": "Spine in turns",
+   "target": "walking at 2 rad/s: spine yaws 12 degrees or more",
+   "measure": "spine_yaw_walk_turn",
+   "unit": "deg",
+   "range": [
+    12,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "tail_out_run_turn",
+   "section": "Rat anatomy",
+   "line": "Tail balance",
+   "target": "swings to the outside of a 3 rad/s turn by 15 degrees or more",
+   "measure": "tail_out_run_turn",
+   "unit": "deg",
+   "range": [
+    15,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "tail_jump_rise",
+   "section": "Rat anatomy",
+   "line": "Tail balance",
+   "target": "lifts 15 degrees or more at a jump apex",
+   "measure": "tail_jump_rise",
+   "unit": "deg",
+   "range": [
+    15,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "tail_lean_counter",
+   "section": "Rat anatomy",
+   "line": "Tail balance",
+   "target": "counters a 5 degree lean: opposite side, 10 degrees or more",
+   "measure": "tail_lean_counter",
+   "unit": "deg",
+   "range": [
+    10,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "look_yaw_max",
+   "section": "Rat anatomy",
+   "line": "Head",
+   "target": "turns up to 75 degrees of yaw (a sound at 90 degrees)",
+   "measure": "look_yaw_max",
+   "unit": "deg",
+   "range": [
+    72,
+    76
+   ],
+   "enforced": true
+  },
+  {
+   "id": "look_pitch_max",
+   "section": "Rat anatomy",
+   "line": "Head",
+   "target": "up to 40 degrees of pitch (a sound 60 degrees below)",
+   "measure": "look_pitch_max",
+   "unit": "deg",
+   "range": [
+    37,
+    41
+   ],
+   "enforced": true
+  },
+  {
+   "id": "look_t90",
+   "section": "Rat anatomy",
+   "line": "Head",
+   "target": "90% of the way within 0.3 s, body keeps its course",
+   "measure": "look_t90",
+   "unit": "s",
+   "range": [
+    0,
+    0.3
+   ],
+   "enforced": true
+  },
+  {
+   "id": "look_body_turn",
+   "section": "Rat anatomy",
+   "line": "Head",
+   "target": "the body keeps its course while the head turns",
+   "measure": "look_body_turn",
+   "unit": "deg",
+   "range": [
+    0,
+    0.5
+   ],
+   "enforced": true
+  },
+  {
+   "id": "turn_torso",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "running at 3 rad/s and walking at 2 rad/s turns: limbs no deeper than 3 mm in the torso",
+   "measure": "turn_torso",
+   "unit": "m",
+   "range": [
+    0,
+    0.003
+   ],
+   "enforced": true
+  }
+ ]
+}

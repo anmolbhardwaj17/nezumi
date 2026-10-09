@@ -36,6 +36,8 @@ const TAIL_SEGS = TAIL_BONES;
 const WHISKER_SEGS = 3;
 // The gait adapter's tables live with the clip rig (P2-053) and are re-exported here for older imports.
 export { STANCE_DROP, CHEST_SHARES, chestShares, HEAD_SHARES } from './clips/rig';
+/** Share of the tail's swing (its rest yaw) taken at the root joint, the rest bends along the tail (P2-055). */
+const TAIL_ROOT_BEND = 0.45;
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
@@ -131,6 +133,12 @@ export class RatModel {
   private readonly disposables: Array<{ dispose(): void }> = [];
   /** World collision for the tail (walls, ceilings); the player sets it once it has a physics world. */
   tailCollide: TailStepOpts['collide'] | null = null;
+  /**
+   * Ground under the tail (P2-054: ramps and steps): world height at (x, z) for a ray from `yRef` down, or null. Without
+   * it the tail lies on the plane of the feet.
+   */
+  tailGround: ((x: number, z: number, yRef: number) => { y: number } | null) | null = null;
+  private readonly tailFloors: number[] = [];
   private tailReady = false;
   private fade = 1;
   private tailLift = 0;
@@ -464,8 +472,9 @@ export class RatModel {
     let y = tb[1] - hipsRest[1];
     let z = tb[2] - hipsRest[2];
     let pitch = 0;
-    let heading = 0;
-    const yawIn = Math.max(-0.8, Math.min(0.8, this.tailYaw));
+    const yawIn = Math.max(-1.2, Math.min(1.2, this.tailYaw));
+    // The root bends too (P2-055): a swing out of a turn starts at the rump, not only further down the tail.
+    let heading = yawIn * TAIL_ROOT_BEND;
     this.tailRest[0]?.set(x, y, z);
     for (let i = 0; i < TAIL_SEGS; i++) {
       // Position of this segment on the old 8 segment curve.
@@ -488,14 +497,25 @@ export class RatModel {
     this.computeTailRest();
     const hips = this.bone('hips');
     // Off the floor (a hang or a swing) the tail may hang below the feet; the world collision still keeps it out of walls.
-    const groundY = this.object.getWorldPosition(this.tmpV).y - (this.tailFloor < 0.5 ? 1 : 0);
-    const floor = groundY + 0.004 * this.params.scale;
+    const feetY = this.object.getWorldPosition(this.tmpV).y;
+    const groundY = feetY - (this.tailFloor < 0.5 ? 1 : 0);
+    const lift = 0.004 * this.params.scale;
+    // Uneven ground: the floor under each tail point (a ray from just above the feet, so a step the tail lies on counts).
+    const g = this.tailGround && this.tailFloor >= 0.5 ? this.tailGround : null;
+    const floors = this.tailFloors;
     for (let i = 0; i <= TAIL_SEGS; i++) {
       const t = this.tailTargets[i] as THREE.Vector3;
       t.copy(this.tailRest[i] as THREE.Vector3);
       hips.localToWorld(t);
+      let gy = groundY;
+      if (g) {
+        const p = this.tailReady ? this.tail.point(i) : t;
+        const hit = g(p.x, p.z, feetY + 0.06 * this.params.scale);
+        if (hit) gy = hit.y;
+      }
+      floors[i] = gy;
       // A tail cannot rest below the floor, so the rest shape lies on it.
-      if (i > 0 && t.y < floor) t.y = floor;
+      if (i > 0 && t.y < gy + lift) t.y = gy + lift;
     }
     const root = this.tailTargets[0] as THREE.Vector3;
     const sc = this.params.scale;
@@ -519,6 +539,7 @@ export class RatModel {
       damping: 0.955,
       // Twelve points pick up S kinks on the floor that eight did not: a little bending stiffness keeps one smooth curve.
       smooth: 0.6,
+      ...(g ? { floors } : {}),
       ...(this.tailCollide ? { collide: this.tailCollide } : {}),
       ...opts,
     });

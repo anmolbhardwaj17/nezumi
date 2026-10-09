@@ -267,9 +267,11 @@ export function gaitToBones(p: RatPose, out: BonePose): BonePose {
   out.reset();
   out.offset[1] = p.bob - STANCE_DROP;
   out.setEuler(r.hips, p.hipsPitch, p.hipsYaw, p.hipsRoll);
-  for (let i = 0; i < r.spine.length; i++) {
+  // The whole back's bend (P2-055) spreads evenly over the spine; the gait's chest pitch and yaw stay on the front bones.
+  const nS = r.spine.length;
+  for (let i = 0; i < nS; i++) {
     const k = r.chest[i] ?? 0;
-    out.setEuler(r.spine[i] as number, p.chestPitch * k, p.chestYaw * k, 0);
+    out.setEuler(r.spine[i] as number, p.chestPitch * k + p.spineFlex / nS, p.chestYaw * k + p.spineYaw / nS, 0);
   }
   for (let i = 0; i < r.head.length; i++) {
     const k = HEAD_SHARES[i] ?? 0;

@@ -17,6 +17,8 @@ import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import { findSqueeze, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CameraRig, ratFade, type CameraFrameState } from './cameraRig';
 import { makeTailCollide } from './tailCollide';
+import { makeRatGround } from './ratGround';
+import { LookChooser } from '../rat/lookTargets';
 import { senseLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeResult, type PlayerMode } from './playerMode';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
@@ -170,6 +172,9 @@ export class PlayerSystem {
     this.model = new RatModel(variant);
     this.animator = new RatAnimator(this.model);
     this.model.tailCollide = makeTailCollide(physics);
+    // P2-054: feet plant on (and the tail lies on) the real colliders, found by short rays down.
+    this.animator.setGround(makeRatGround(physics));
+    this.listen(ctx);
     this.object.add(this.model.object);
     this.object.rotation.order = 'YXZ';
     this.object.position.copy(this.cur);
@@ -179,7 +184,46 @@ export class PlayerSystem {
   /** Swaps the world the verbs act on (region reload keeps the player object). */
   setContext(ctx: VerbContext | null): void {
     this.ctx = ctx;
+    this.listen(ctx);
   }
+
+  /** P2-055: the head turns toward noises the rat hears (not its own). */
+  private listen(ctx: VerbContext | null): void {
+    this.unlisten?.();
+    this.unlisten = ctx
+      ? ctx.bus.on('noise:emit', (e) => {
+          if (e.source === 'player') return;
+          this.looks.hear({ x: e.pos[0], y: e.pos[1], z: e.pos[2] }, this.lookClock);
+        })
+      : null;
+  }
+
+  /** Picks what the head looks at this frame: a fresh sound, a guard, an interactable close by (P2-055). */
+  private chooseLook(dt: number): void {
+    this.lookClock += dt;
+    const look = this.animator.look;
+    if (this.mode !== 'ground' && this.mode !== 'air') {
+      look.target = null;
+      return;
+    }
+    const head = this.model.socketWorld('eyes', this.lookTmp);
+    const guards = (this.ctx?.humans?.() ?? []).map((h) => ({ x: h[0], y: h[1], z: h[2] }));
+    const items = this.interactables()
+      .filter((i) => i.enabled?.() !== false)
+      .map((i) => ({ x: i.pos[0], y: i.pos[1], z: i.pos[2] }));
+    const pick = this.looks.pick(this.lookClock, { pos: { x: head.x, y: head.y, z: head.z }, yaw: this.facing }, guards, items, this.model.params.scale);
+    if (!pick) {
+      look.target = null;
+      return;
+    }
+    look.target = (look.target ?? this.lookTarget).set(pick.pos.x, pick.pos.y, pick.pos.z);
+  }
+
+  private unlisten: (() => void) | null = null;
+  readonly looks = new LookChooser();
+  private lookClock = 0;
+  private readonly lookTmp = new THREE.Vector3();
+  private readonly lookTarget = new THREE.Vector3();
 
   // ---------------------------------------------------------------------------------------------------------------
   // Events
@@ -735,6 +779,7 @@ export class PlayerSystem {
     this.object.rotation.x = 0;
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
+      this.chooseLook(animDt);
       this.animator.update(animDt, {
         speed: driven ? this.speed3 : this.velocity,
         sneak: this.sneaking,
@@ -790,6 +835,9 @@ export class PlayerSystem {
     this.facing = yaw;
     this.velocity = 0;
     this.animator.clips.clear();
+    this.animator.resetFeet();
+    this.animator.look.reset();
+    this.looks.clear();
     this.model.resetTail();
     this.model.setFade(1);
   }
@@ -825,6 +873,8 @@ export class PlayerSystem {
   }
 
   dispose(): void {
+    this.unlisten?.();
+    this.unlisten = null;
     this.physics.removeRat(this.controller);
     this.model.dispose();
     this.object.removeFromParent();

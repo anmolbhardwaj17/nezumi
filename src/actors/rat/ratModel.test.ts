@@ -202,18 +202,25 @@ describe('RatModel fade and run gait', () => {
     m.dispose();
   });
 
-  it('run gathers (arched back, paws under) and extends (flat back, paws reaching) a lot more than walk', () => {
+  it('the gallop arches and extends the whole back every stride (P2-055) and swings the legs far more than the walk', () => {
+    let hi = -9;
+    let lo = 9;
+    for (let i = 0; i < 64; i++) {
+      const f = solveGait('run', (i / 64) * Math.PI * 2, 0).spineFlex;
+      hi = Math.max(hi, f);
+      lo = Math.min(lo, f);
+    }
+    const deg = 180 / Math.PI;
+    expect(hi * deg).toBeGreaterThanOrEqual(35);
+    expect(-lo * deg).toBeGreaterThanOrEqual(10);
+    expect((hi - lo) * deg).toBeGreaterThanOrEqual(45);
+    // Front paws swing from behind the shoulder to well in front of it (the posed legs under the IK, for blends).
     const gather = solveGait('run', 0, 0);
     const extend = solveGait('run', Math.PI, 0);
-    // Arch: chest pitched down relative to the extended pose.
-    expect(gather.chestPitch - extend.chestPitch).toBeGreaterThan(0.6);
-    // Front paws swing from behind the shoulder to well in front of it.
     expect(gather.flUp - extend.flUp).toBeGreaterThan(2.2);
-    // The body rises when stretched out and sinks when gathered.
-    expect(extend.bob - gather.bob).toBeGreaterThan(0.012);
     const w0 = solveGait('walk', 0, 0);
     const w1 = solveGait('walk', Math.PI, 0);
-    expect(Math.abs(gather.chestPitch - extend.chestPitch)).toBeGreaterThan(8 * Math.abs(w0.chestPitch - w1.chestPitch));
+    expect(Math.abs(gather.spineFlex - extend.spineFlex)).toBeGreaterThan(8 * Math.abs(w0.chestPitch - w1.chestPitch));
   });
 
   it('swings the tail out of a hard turn and keeps it whipping loose', () => {

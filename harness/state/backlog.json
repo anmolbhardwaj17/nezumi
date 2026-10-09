@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-08T22:49:25.534Z",
+  "updated": "2026-10-09T00:12:27.791Z",
   "phases": [
     {
       "id": "P0",
@@ -2433,9 +2433,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Verifier: four gnawed holes meet the brief and the den culvert is much better, but: z-fighting and jagged floor polygons inside the partition hole and culvert (open_stealth_lab_pocket_slot_close, gallery partition and culvert close); vent_broken, fridge grille louvres and gap floor are flat untextured 'paint'; tunnel-end backGlow discs read as solid balls (den kitchen pipe orange ball, hatch teal ball); hatch_tunnel a clean circle above the floor and pipe_gap a clean disc with a floating lip ring; cracked bricks unreadable dark boxes with teal seams; gallery cabinet flat two-tone box; den mouse hole too dark from the follow camera with a blue line; back_door_gap close-up does not show the gap; board and partition on a brick host, gnaw marks look like stickers."
+      ],
       "created": "2026-10-08T12:37:12.971Z",
       "started": "2026-10-08T22:32:27.050Z"
     },
@@ -2602,10 +2604,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "started": "2026-10-08T23:50:24.337Z"
     },
     {
       "id": "P2-055",
@@ -2626,10 +2629,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "started": "2026-10-08T23:50:24.376Z"
     },
     {
       "id": "P2-056",
@@ -3438,7 +3442,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Verifier on 9b2fa98: items 1, 2, 4 met; item 3 regressed at 4:3 (keyartFit place() had swapped bounds, bare strip on the right). Orchestrator fixed the bounds per the verifier and added a full-cover test over all frames and sizes incl. 1024x768 and 390x844 (commit after 9b2fa98). Needs a visual recheck of chapter 1 and 3 cards at 1024x768 and 390x844 in the next verifier pass."
+      ],
       "created": "2026-10-08T22:21:49.752Z",
       "started": "2026-10-08T22:32:27.010Z"
     },

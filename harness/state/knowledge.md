@@ -300,4 +300,10 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Prop `glow` surface colours are sRGB hex: 0x3a2410 is near black after the linear conversion and x2.6 gain; a visible warm leak under the bloom threshold is about 0x9a5a28 (teal 0x2a8a7a).
 - Water inside openings uses `plastic` (roughness 0.38), not `glue`: a point light near glossy water burns a blown highlight; the den culvert light sits 0.5 m inside the tunnel at 0.65.
 - The den pantry was 50 cm wide and its post ran through the kitchen pipe's mouth; it is 34 cm now. Check new props for overlaps with a close setCamera look into any opening.
+- Foot IK (P2-054): a `GroundFn` may hand back one shared hit object (the lab's did); copy y and the normal before the next call or every edge check passes. `labGround` now returns a new object per call.
+- Foot IK: the rat's legs are short (front 4.8 cm, hind 5.2 cm to the heel); a walk stance longer than about 6 cm cannot be reached. Planted feet stay put only because a trailing foot lifts a frame before its reach runs out (`margin` falls about 0.25 per frame at a walk), a girdle sits down into an unreachable planted foot, and landings stay inside the leg's forward reach.
+- Foot IK: a 2 cm step under the belly is 2x the walk belly height; step field tiles shorter than the spread of the feet (13 cm) make the body straddle a raised tile it cannot clear; the lab field uses 14 cm tiles.
+- Gait pose: lerping the gait pose every frame (rate 16) flattened the 6 to 9 Hz gallop flex to half; the animator now follows the solver exactly and crossfades only for 0.3 s after a state change.
+- Lab lanes wrap back to their start: anything world space (verlet tail, planted feet) must reset on a jump over 0.25 m (`RatLocomotion.plan` does both); frame sequences pick `at` so the shot window does not wrap.
+- `shoot.mjs --script` runs before `--eval`: put the config at the top of a scratch copy of the script (or use a verify scenario, whose steps run in order).
 
