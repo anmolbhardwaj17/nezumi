@@ -53,7 +53,29 @@ function progressInfo(tasks, phases) {
     const curLeft = doing.length ? Math.max(5, median - Math.max(...doing.map((d) => d.elapsedMin || 0))) : 0;
     phaseEta = { phase: active.id, tasksLeft: left.length, lowMin: Math.round(curLeft + todo * median), highMin: Math.round(curLeft + todo * (p75 || median)) };
   }
-  return { overallPct: Math.round((100 * wDone) / Math.max(1, wSum)), phases: per, taskMinutes: { median: median && Math.round(median), p75: p75 && Math.round(p75), samples: mins.length }, doing, phaseEta };
+  // Whole game (rough): open tasks in planned phases, plus a guess for phases not planned yet
+  // (3.5 tasks per mission, at least 25 per chapter; P7 at least 20 if unplanned), timed at the real recent pace
+  // (wall hours per task done over the last 48 h, which includes retries, checks and idle gaps).
+  let gameEta = null;
+  {
+    let left = 0, guessed = 0;
+    for (const ph of phases) {
+      if (ph.status === 'done') continue;
+      const list = tasks.filter((t) => t.phase === ph.id);
+      const open = list.filter((t) => !doneLike(t)).length;
+      const planned = list.filter((t) => t.kind !== 'mentor' || ph.id === 'P2').length >= 8;
+      if (planned || ph.status === 'active') { left += open; continue; }
+      const m = ph.missions || []; const n = m.length === 2 ? Number(String(m[1]).slice(1)) - Number(String(m[0]).slice(1)) + 1 : m.length;
+      const est = ph.id === 'P7' ? Math.max(20, open) : Math.max(25, Math.round(n * 3.5), open);
+      left += est; guessed += est - open;
+    }
+    const since = Date.now() - 48 * 3600e3;
+    const recent = tasks.filter((t) => t.status === 'done' && t.done && Date.parse(t.done) > since).length;
+    const hPerTask = recent >= 4 ? 48 / recent : (median ? median / 60 : 1);
+    const hours = left * hPerTask;
+    gameEta = { tasksLeft: left, guessedTasks: guessed, hoursPerTask: Math.round(hPerTask * 100) / 100, lowDays: Math.round((hours * 0.8) / 24 * 10) / 10, highDays: Math.round((hours * 1.3) / 24 * 10) / 10 };
+  }
+  return { overallPct: Math.round((100 * wDone) / Math.max(1, wSum)), phases: per, taskMinutes: { median: median && Math.round(median), p75: p75 && Math.round(p75), samples: mins.length }, doing, phaseEta, gameEta };
 }
 
 function buildState() {
