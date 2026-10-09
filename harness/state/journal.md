@@ -392,3 +392,8 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 16:01 [P2-089] added: Rat snags head-on on thin posts and legs: slide along them
 - 2026-10-09 16:20 mentor message mmv0ugiqx handled: Explained what is running now and why the last few tasks took long.
 - 2026-10-09 16:24 mentor message mmv0ulxkn handled: Done: verifiers now fail only what a player would notice at play distance, unmet criteria or flaky checks; close-up-only cosmetics are logged into P7 polish tasks.
+- 2026-10-09 16:36 [P2-057] start (attempt 2): Core run and jump feel: variable jump, double jump flip, coyote, buffer, air control, momentum
+- 2026-10-09 16:36 [P2-058] start (attempt 2): Landings and forgiving falls: squash, roll, crouch, hard landing, knock out
+- 2026-10-09 16:44 mentor message mmv0va90v handled: Added: the sidebar now shows a whole-game estimate (about 193 tasks left, 7 to 11 days of nonstop running at the recent pace), updated live.
+- 2026-10-09 16:57 [P2-088] done: Night tubes 5.5 cd, exposure 0.7, greyer tile, amber fridge slot haze (floor pools, louvre film, wall wash), hood lamp pools, alley light shortened (its glint was the cabinet patch), calmer cone. Verifier on snapshot a50c091: rk_rain 0.157 to 0.240 and M02 beats 0.175 to 0.235 with warm pools, slot glows amber, light gem matches, M02 OK; first pass under the new severity rule.
+- 2026-10-09 16:57 [P7-011] added: Ramen kitchen polish: fridge rub mark, cone pool colour, louvre glow, door smudge

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T10:31:11.223Z",
+  "updated": "2026-10-09T11:27:45.679Z",
   "phases": [
     {
       "id": "P0",
@@ -2702,14 +2702,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "From the P2-055 verifier: one gallop phase (cycle 0.494 at 1.8 m/s) has a paw 2.4 mm under the ground (limit 2 mm), sample the probe finer and clamp; not built yet and owned here: spine bunch before a jump and on landing (with a probe number), sniff arch, reach stretch, head looking at objectives (lookTargets covers sounds, guards, interactables).",
         "attempt 1 failed: Verifier: all 48 movement rows met and stable, flip and sequences good, 0.6 rad decision accepted; fails because test_course_run is flaky in verify --quick since this change (3 of 6 main quick runs and the verifier's: 'timeout waiting for hang'): test_course.js:119-126 crate hop uses sleep(150) + press(jump, 60) wall clock at timeScale 2, so the new variable jump clears or lands on the 22 cm crate without a grab. Also: long jump 1.2999 m sits 0.1 mm under its 1.3 cap (give margin, about 1.25 m, update TECH.md, moveTuning, decisions together); lastLanding.height reads about 1.9 cm under the real drop (classes shift 2 cm); seq_land_roll_close_three_quarter frames miss the curl that side frames show (clips advance on rendered frames during the sim hold)."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-09T07:22:15.379Z"
+      "started": "2026-10-09T11:06:55.648Z"
     },
     {
       "id": "P2-058",
@@ -2730,13 +2730,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: everything P2-058 built is met (rows, roll keeps 0.90, band edges, uniform scale, camera shake setting); fails only on the shared verify --quick failure (test_course_run flake from P2-057). Re-verify with P2-057."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "started": "2026-10-09T07:22:15.419Z"
+      "started": "2026-10-09T11:06:55.722Z"
     },
     {
       "id": "P2-059",
@@ -3586,11 +3586,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T07:42:36.326Z",
-      "started": "2026-10-09T09:55:54.984Z"
+      "started": "2026-10-09T09:55:54.984Z",
+      "done": "2026-10-09T11:27:45.609Z",
+      "summary": "Night tubes 5.5 cd, exposure 0.7, greyer tile, amber fridge slot haze (floor pools, louvre film, wall wash), hood lamp pools, alley light shortened (its glint was the cabinet patch), calmer cone. Verifier on snapshot a50c091: rk_rain 0.157 to 0.240 and M02 beats 0.175 to 0.235 with warm pools, slot glows amber, light gem matches, M02 OK; first pass under the new severity rule.",
+      "commit": "ed43d2a"
     },
     {
       "id": "P2-089",
@@ -3611,6 +3614,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T10:31:11.222Z"
+    },
+    {
+      "id": "P7-011",
+      "phase": "P7",
+      "title": "Ramen kitchen polish: fridge rub mark, cone pool colour, louvre glow, door smudge",
+      "desc": "POLISH from the P2-088 verifier: the slot-mouth rub mark (decal_grime_smudge, scale 0.36) reads as a tar-black splatter and fills the lower third of the m02_beat4_hide view (borderline, from the play camera): browner, smaller, softer; the fridge floor cone pool looks salmon pink from the high view (rk_rain_high x 780 to 1020, y 230 to 365); the glow behind the louvres is a flat orange band per gap close up; a large dark grime smudge mid-height on the fridge door.",
+      "accept": [
+        "m02_beat4_hide and the slot close-up show a soft brown rub mark",
+        "the floor pool reads amber from the high view",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T11:27:45.678Z"
     }
   ]
 }
