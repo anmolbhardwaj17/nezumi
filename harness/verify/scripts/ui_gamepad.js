@@ -54,8 +54,15 @@ try {
   log.push(`sensitivity ${s0} -> ${s1}`);
   if (!(s1 > s0 + 0.15)) return fail('D-pad right did not raise sensitivity');
   await tap(LEFT);
+  // Camera follow (P2-059) steps with the D-pad like any choice row: Strong -> Gentle -> Strong.
+  for (let i = 0; i < 5 && ui().pause.focus !== 'camera_follow'; i++) await tap(DOWN);
+  if (ui().pause.focus !== 'camera_follow') return fail('could not focus Camera follow with the pad');
+  await tap(LEFT);
+  if (ui().settings.camera.follow !== 'gentle') return fail(`D-pad left should set Camera follow Gentle, got ${ui().settings.camera.follow}`);
+  await tap(RIGHT);
+  if (ui().settings.camera.follow !== 'strong') return fail(`D-pad right should set Camera follow Strong, got ${ui().settings.camera.follow}`);
   // Rebind gnaw's pad button to LT.
-  for (let i = 0; i < 6 && ui().pause.focus !== 'bindings'; i++) await tap(DOWN);
+  for (let i = 0; i < 9 && ui().pause.focus !== 'bindings'; i++) await tap(DOWN);
   await tap(A);
   for (let i = 0; i < 8 && ui().pause.focus !== 'bind_gnaw'; i++) await tap(DOWN);
   if (ui().pause.focus !== 'bind_gnaw') return fail('could not focus the gnaw row');

@@ -1,6 +1,6 @@
 import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
-import { QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type SettingsStore } from '../../core/settings';
+import { CAMERA_FOLLOW_MODES, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
 
 /** What the settings pages need from the host. */
@@ -150,6 +150,15 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       },
       { kind: 'toggle', id: 'invert_y', label: 'Invert Y', get: () => s.camera.invertY, set: (v) => void s.setCamera({ invertY: v }) },
       { kind: 'toggle', id: 'invert_x', label: 'Invert X', get: () => s.camera.invertX, set: (v) => void s.setCamera({ invertX: v }) },
+      {
+        // P2-059 (Anmol 2026-10-09): the camera swings behind the moving rat after 1.5 s without mouse or right stick look.
+        kind: 'choice',
+        id: 'camera_follow',
+        label: 'Camera follow',
+        options: CAMERA_FOLLOW_MODES.map((v) => ({ value: v, label: cap(v) })),
+        get: () => s.camera.follow,
+        set: (v) => void s.setCamera({ follow: v as CameraFollowMode }),
+      },
       { kind: 'toggle', id: 'toggle_sneak', label: 'Toggle sneak', get: () => s.controls.toggleSneak, set: (v) => void s.setControls({ toggleSneak: v }) },
       { kind: 'toggle', id: 'rumble', label: 'Controller rumble', get: () => s.controls.rumble, set: (v) => void s.setControls({ rumble: v }) },
       {
@@ -166,6 +175,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       open('bindings', 'Key bindings', bindings),
       back,
     ],
+    footnote: 'Camera follow turns the view behind the rat when you run and leave the mouse or right stick alone for a moment.',
   });
 
   const access: PageFactory = () => ({

@@ -92,3 +92,37 @@ export const LANDING = {
 } as const;
 
 export type LandingKind = 'normal' | 'roll' | 'crouch' | 'hard' | 'knockout';
+
+/**
+ * Platformer follow camera (TECH.md "Camera (platformer follow)", P2-059; Anmol 2026-10-09 "Camera follow"; lens from the
+ * 2026-10-08 "Tight spaces" decision). Read by `cameraFollow.ts` and `CameraRig`; the target ranges are the `cam_*` rows
+ * of `harness/verify/move_targets.json`. The camera steps on the fixed sim step, so every number is the same at any
+ * frame rate or time scale.
+ */
+export const CAM_FEEL = {
+  /** Speeds (m/s) the walk and sprint camera numbers are pinned to (the MOVE top speeds). */
+  walkSpeed: MOVE.speed.walk,
+  sprintSpeed: MOVE.speed.sprint,
+  /** Lookahead: the pivot leads the feet along the velocity, linear in speed (0.12 m at walk, 0.30 m at sprint), eased in with `tauIn` and out with `tauOut` (0.30 m to under 1 cm in 0.8 s). */
+  lookahead: { walk: 0.12, sprint: 0.3, tauIn: 0.35, tauOut: 0.23, wallGap: 0.04 },
+  /**
+   * Vertical deadzone: the pivot base sits on the last support. In the air it moves only when the feet are more than
+   * `above` m over it (tau `tauAbove`) or `below` m under it (tau `tauBelow`), and then it holds the band edge with the
+   * vertical speed fed forward (no lag at a 9 m/s fall). On a new support it eases there with `tauLand` (90% in 0.5 s).
+   * While supported, a change of the feet height of `slopeStep` m or less per step (a ramp, 0.7 m/s vertical) is followed
+   * at once, so walking a ramp never leaves the pivot behind.
+   */
+  deadzone: { above: 0.6, below: 0.25, tauAbove: 0.15, tauBelow: 0.08, tauLand: 0.5 / Math.log(10), slopeStep: 0.012 },
+  /** Fast run pull back: arm 0.7 m at walk to 0.95 m at sprint, FOV 62 to 68, eased in over 0.4 s and out over 0.6 s (90%). */
+  pullBack: { tauIn: 0.4 / Math.log(10), tauOut: 0.6 / Math.log(10) },
+  /**
+   * Auto follow (Strong): after `idle` s without look input, moving faster than `minSpeed`, the yaw swings toward behind
+   * the movement at up to `walkRate` deg/s at walk speed and `runRate` at sprint speed (from 0 at `minSpeed`, linear in
+   * speed); the rate eases in and out with `rateTau` (never a snap) and closes the last part of the offset with `tau`.
+   * Gentle uses `gentle` of the rates. Offsets past `flipHold` rad keep the side the swing started on (a rat that turns
+   * round never makes the camera hunt between left and right).
+   */
+  follow: { idle: 1.5, minSpeed: 0.3, walkRate: 70, runRate: 150, gentle: 0.5, tau: 0.25, rateTau: 0.1, flipHold: 2.6 },
+  /** Movement reference: a stick turned more than this (rad) from where it was when the direction started takes the current camera yaw again. */
+  moveRelock: 0.6,
+} as const;

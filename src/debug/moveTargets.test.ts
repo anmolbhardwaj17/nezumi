@@ -63,7 +63,7 @@ describe('move_targets.json', () => {
     const lines = new Set(targets.rows.map((r) => r.line));
     for (const l of TECH_LINES) expect(lines.has(l), l).toBe(true);
     for (const r of targets.rows) expect(TECH_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
-    expect(targets.rows).toHaveLength(87); // P2-057 gap_100_cleared, P2-058 knockout_restart
+    expect(targets.rows).toHaveLength(101); // P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows
   });
 
   it('matches the target tables in TECH.md', () => {

@@ -3,7 +3,8 @@
 // Rules: every move is driven through window.__nezumi.debug.input only; numbers come from the read only probe
 // region('moveMetrics'). Between measurements the rat is put back on a station anchor with debug.respawn (setup, not a
 // move), and region('simHold') pauses the loop on the exact step an input changes, so every number is the same at any
-// frame rate or time scale (camera numbers run at timeScale 1, because the camera eases in wall time).
+// frame rate or time scale. The follow camera steps on the sim clock too (P2-059), so the camera rows are as exact as the
+// movement rows; the rat's screen height is projected per sample with the camera of that step.
 // Returns { ok, reason?, metrics: {rowId: {value, ok, ...}}, pending: [rowId], summary, log }. FAILS only on rows with
 // `enforced: true` that are out of range (or could not be measured).
 const D = window.__nezumi.debug;
@@ -78,7 +79,8 @@ async function run(anchor, events, end, o = {}) {
   const r = D.region('moveMetrics', { stop: true });
   clearInput();
   release();
-  if (o.camera) camSamples.push(...r.samples);
+  // Framing over every station run (the knock out restart teleports the rat: those samples are left out).
+  if (o.camera !== false) for (const x of r.samples) if (!(x.stun > 0 && x.speed > 3)) camSamples.push({ ...x, anchor });
   return r;
 }
 
@@ -193,6 +195,12 @@ await measure('full jump', async () => {
   V.full_jump_apex = r.summary.apexAbove;
   V.full_jump_time_to_apex = r.summary.timeToApex;
   V.cam_jump_pivot_rise = r.summary.pivotRangeInAir;
+  // No horizon bob (move_seq_camera_jump): the view pitch and the camera height over the whole run, jump and landing.
+  const pitches = r.samples.map((x) => x.camPitch * 57.29578);
+  V.cam_jump_horizon = pitches.length > 0 ? Math.max(...pitches) - Math.min(...pitches) : null;
+  const camYs = r.samples.map((x) => x.cam[1]);
+  V.cam_jump_height = camYs.length > 0 ? Math.max(...camYs) - Math.min(...camYs) : null;
+  detail.fullJumpApexScreenY = r4(Math.min(...r.samples.map((x) => x.screenY)));
   // The back bunches as the rat pushes off and again as it lands (summed spine pitch of the drawn pose, degrees).
   const ia = firstAir(r);
   const il = ia > 0 ? firstLandAfter(r, ia) : -1;
@@ -483,11 +491,123 @@ await measure('towel', async () => {
   detail.towel = { climbed: !!start, onTop: !!top };
 });
 
-// ---- Camera: framing over the timeScale 1 runs, collision after every run.
+// ---- Camera follow (P2-059, TECH.md "Camera (platformer follow)", Anmol 2026-10-09). No look input anywhere here but
+// the look nudge: the 90 degree offset is set with the debug aim (`cameraAim keep` moves only the target yaw, never the
+// move reference).
+const DEG = 180 / Math.PI;
+const wrap = (a) => {
+  let x = (a + Math.PI) % (Math.PI * 2);
+  if (x < 0) x += Math.PI * 2;
+  return x - Math.PI;
+};
+const camYawNow = () => D.region('cameraInfo').camYaw;
+const aimBy = (d) => () => D.region('cameraAim', { yaw: D.region('cameraInfo').yaw + d, keep: true });
+const setFollow = (m) => D.region('cameraSettings', { follow: m });
+/** Offset (deg) of the visible camera yaw from behind the rat's movement at sample s. */
+const offsetDeg = (s) => (s && typeof s.heading === 'number' ? Math.abs(wrap(s.camYaw - s.heading)) * DEG : null);
+/** The same for the target yaw (what the follow swings; the 90 degree aim sets it exactly). */
+const targetOffsetDeg = (s) => (s && typeof s.heading === 'number' ? Math.abs(wrap(s.camTarget - s.heading)) * DEG : null);
+/** Range (deg) of the rat's heading over the samples in [t0, t1] (sim seconds after the run start). */
+const headingRange = (r, t0, t1) => {
+  const hs = r.samples.filter((s) => s.t >= r.t0 + t0 - 1e-6 && s.t <= r.t0 + t1 + 1e-6 && typeof s.heading === 'number').map((s) => s.heading);
+  if (hs.length < 2) return null;
+  const d = hs.map((h) => wrap(h - hs[0]) * DEG);
+  return Math.max(...d) - Math.min(...d);
+};
+/** Largest change of the visible camera yaw (deg) between two steps, from the first step after `from` s where the offset is under 5 degrees, up to `to` s. */
+const settledJitter = (r, from, to) => {
+  const xs = r.samples.filter((s) => s.t > r.t0 + from + 1e-6 && s.t <= r.t0 + to + 1e-6);
+  const i0 = xs.findIndex((s) => offsetDeg(s) !== null && offsetDeg(s) < 5);
+  if (i0 < 0) return null;
+  let worst = 0;
+  for (let i = i0 + 1; i < xs.length; i++) worst = Math.max(worst, Math.abs(wrap(xs[i].camYaw - xs[i - 1].camYaw)) * DEG);
+  return worst;
+};
+const trace = (r) => r.samples.filter((s, i) => i % 15 === 0).map((s) => [r4(s.t - r.t0), s.heading === null || s.heading === undefined ? null : r4(s.heading * DEG), r4(s.camYaw * DEG)]);
+await measure('auto follow', async () => {
+  // Sprint east on the open south floor; 1.6 s in, the camera target is put 90 degrees off; time until 90% of it is closed.
+  try {
+    for (const mode of ['strong', 'gentle', 'off']) {
+      setFollow(mode);
+      const r = await run('s_follow_right', [ev(0, sprintFwd()), ev(1.6, aimBy(-Math.PI / 2))], 4.2, { rest: true, camera: false });
+      const tAim = r.t0 + 1.6;
+      const after = r.samples.filter((s) => s.t > tAim + 1e-6);
+      // The aim lands on the step at tAim; the next steps are the follow's. Closed 90% when both the target and the visible yaw are within 9 degrees.
+      const hit = after.find((s) => targetOffsetDeg(s) !== null && targetOffsetDeg(s) <= 9 && offsetDeg(s) <= 9);
+      const t = hit ? hit.t - tAim : null;
+      detail[`follow_${mode}`] = { firstOffset: r4(targetOffsetDeg(after[0])), close90: t === null ? null : r4(t), endOffset: r4(offsetDeg(after[after.length - 1])) };
+      if (mode === 'strong') V.cam_auto_follow = t;
+      if (mode === 'gentle') V.cam_follow_gentle = typeof t === 'number' && typeof V.cam_auto_follow === 'number' && V.cam_auto_follow > 0 ? t / V.cam_auto_follow : null;
+      if (mode === 'off') {
+        // Off: the camera eases onto the aim and stays there, it never swings back behind the rat.
+        const ys = after.filter((s) => s.t > tAim + 0.3).map((s) => s.camYaw);
+        V.cam_follow_off = ys.length > 10 ? Math.max(...ys.map((y) => Math.abs(wrap(y - ys[0])) * DEG)) : null;
+      }
+    }
+  } finally {
+    setFollow('strong');
+  }
+});
+await measure('follow waits for look input', async () => {
+  // Same run with a short look nudge 0.4 s after the aim: the swing stops at once and starts again 1.5 s after the last look.
+  const r = await run('s_follow_right', [ev(0, sprintFwd()), ev(1.6, aimBy(-Math.PI / 2)), ev(2.0, () => D.input('look', [0.02, 0])), ev(2.1, () => D.input('look', [0, 0]))], 4.4, { rest: true, camera: false });
+  const looked = r.samples.filter((s) => typeof s.lookIdle === 'number' && s.lookIdle < 0.02);
+  if (looked.length === 0) throw new Error('the look nudge never reached the rig');
+  const last = looked[looked.length - 1];
+  V.cam_follow_look_wins = looked.every((s) => Math.abs(s.followRate) < 1e-9);
+  const resume = r.samples.find((s) => s.t > last.t + 1e-6 && Math.abs(s.followRate) > 1e-4);
+  V.cam_follow_look_wait = resume ? resume.t - last.t + DT : null;
+  detail.followLook = { lookSteps: looked.length, lastLook: r4(last.t - r.t0), resume: resume ? r4(resume.t - r.t0) : null };
+});
+await measure('follow idle', async () => {
+  // Standing still with the camera 90 degrees off: it does not move.
+  const r = await run('s_follow_right', [ev(0.2, aimBy(-Math.PI / 2))], 2.6, { camera: false });
+  const ys = r.samples.filter((s) => s.t > r.t0 + 0.8).map((s) => s.camYaw);
+  V.cam_follow_idle_still = ys.length > 10 ? Math.max(...ys.map((y) => Math.abs(wrap(y - ys[0])) * DEG)) : null;
+});
+await measure('follow forward then right', async () => {
+  // Anmol's proof (also shot as move_seq_camera_follow): walk forward 2 s, hold right 3 s, no mouse.
+  const r = await run('s_follow_right', [ev(0, fwd()), ev(2.0, () => D.input('move', [1, 0])), ev(5.0, stop())], 5.2);
+  const end = r.samples.filter((s) => s.t <= r.t0 + 5.0 + 1e-6).pop();
+  V.cam_follow_right_end = offsetDeg(end);
+  V.cam_follow_right_jitter = settledJitter(r, 2.0, 5.0);
+  const legs = [headingRange(r, 0.3, 2.0), headingRange(r, 2.5, 5.0)];
+  V.cam_follow_right_path = legs.every((x) => typeof x === 'number') ? Math.max(...legs) : null;
+  detail.followRight = { legs: legs.map(r4), trace: trace(r) };
+});
+await measure('follow back', async () => {
+  // Sprint holding back for 3 s (move_seq_camera_back): the rat turns round, the camera swings behind it one way.
+  const r = await run('s_follow_back', [ev(0, both(() => D.input('sprint', true), back())), ev(3.0, both(stop(), () => D.input('sprint', false)))], 3.2, { rest: true });
+  const end = r.samples.filter((s) => s.t <= r.t0 + 3.0 + 1e-6).pop();
+  V.cam_follow_back_end = offsetDeg(end);
+  V.cam_follow_back_jitter = settledJitter(r, 0.0, 3.0);
+  V.cam_follow_back_path = headingRange(r, 0.6, 3.0);
+  // One way: the visible yaw never turns back by more than half a degree while it swings round.
+  let total = 0;
+  let rev = 0;
+  for (let i = 1; i < r.samples.length; i++) {
+    const d = wrap(r.samples[i].camYaw - r.samples[i - 1].camYaw);
+    if (Math.abs(total) > 1e-6 && Math.sign(d) !== Math.sign(total)) rev += Math.abs(d);
+    total += d;
+  }
+  V.cam_follow_back_oneway = rev * DEG <= 0.5 && Math.abs(total * DEG) > 150;
+  detail.followBack = { swing: r4(total * DEG), reversed: r4(rev * DEG), trace: trace(r) };
+});
+
+// ---- Camera: framing over every station run (projected per step with that step's camera), collision after every run.
 if (camSamples.length > 0) {
-  const ys = camSamples.map((s) => s.screenY).filter((y) => typeof y === 'number');
-  V.cam_framing = ys.length > 0 ? ys.filter((y) => y >= 0.15 && y <= 0.85).length / ys.length : null;
-  detail.screenY = ys.length > 0 ? [r4(Math.min(...ys)), r4(Math.max(...ys))] : null;
+  const ys = camSamples.filter((s) => typeof s.screenY === 'number');
+  V.cam_framing = ys.length > 0 ? ys.filter((s) => s.screenY >= 0.15 && s.screenY <= 0.85).length / ys.length : null;
+  detail.screenY = ys.length > 0 ? [r4(Math.min(...ys.map((s) => s.screenY))), r4(Math.max(...ys.map((s) => s.screenY)))] : null;
+  const per = {};
+  for (const s of ys) {
+    const p = (per[s.anchor] = per[s.anchor] || { n: 0, out: 0, min: 1, max: 0 });
+    p.n++;
+    if (s.screenY < 0.15 || s.screenY > 0.85) p.out++;
+    p.min = Math.min(p.min, r4(s.screenY));
+    p.max = Math.max(p.max, r4(s.screenY));
+  }
+  detail.framingByStation = per;
 }
 V.cam_collision_clear = camClear.length > 0 ? camClear.every(Boolean) : null;
 

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
+import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
+import { CAM_FEEL, MOVE } from './moveTuning';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -17,6 +19,13 @@ import { HIDE } from '../../systems/hide';
  * dithers whatever sits between it and the rat (src/render/occluderDither.ts). In tunnels, squeeze gaps and under low
  * furniture the framing blends (tau `tunnel.tau`) to a slightly raised, behind the shoulder view. The lens is 62 degrees,
  * 58 when the arm is short, 68 at a sprint.
+ *
+ * Platformer follow (P2-059, TECH.md "Camera (platformer follow)"): with `motion` in the input the pivot leads the rat along
+ * its velocity (lookahead), sits on the last support height instead of the feet (vertical deadzone), the arm and lens pull
+ * back with speed, and auto follow swings the yaw behind the movement after 1.5 s without look input. Move input is
+ * relative to `moveYaw` (locked while a direction is held), so the swing never bends the rat's path. `update` runs on the
+ * fixed sim step (PlayerSystem.postStep) and `applyTo(camera, alpha)` interpolates between the last two steps, so every
+ * camera number is the same at any frame rate or time scale.
  */
 export interface CameraProbe {
   /** Distance to the first world hit when sweeping a sphere from origin along unit `dir`, or null when clear for `maxDist`. */
@@ -30,7 +39,7 @@ export const CAMERA = {
   pivotHeight: 0.08,
   /** Hard landing shake (P2-058): peak jitter (rad), length (s), frequency (Hz). */
   shake: { amp: 0.021, time: 0.35, hz: 19 },
-  distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.36, hide: 0.5 },
+  distance: { walk: 0.7, sneak: 0.6, sprint: 0.95, squeeze: 0.36, hide: 0.5 },
   /** The camera is never closer to the pivot than this unless no free spot exists at all (VERIFY.md rubric 13). */
   minArm: 0.3,
   /**
@@ -44,6 +53,11 @@ export const CAMERA = {
    * the view's right so the rat sits left of centre (behind the shoulder), blended in and out with `tau`.
    */
   tunnel: { pitch: 0.14, shoulder: 0.025, tau: 0.25 },
+  /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
+  pivotFree: 0.02,
+  /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
+  riseLook: 0.25,
+  riseGravity: MOVE.jump.rise,
   /** Sphere radius swept along the arm. Must exceed the near-plane corner distance (about 0.035 at near 0.02). */
   probeRadius: 0.04,
   /** Inside a squeeze gap: the pivot drops by this much (to the middle of the crawling body). */
@@ -89,8 +103,22 @@ export const CAMERA = {
    * Eased with `tau` (s); gone again when the rat drops onto all fours.
    */
   rear: { rise: 0.09, pitch: 0.14, arm: 0.6, tilt: 0.12, tau: 0.12 },
+  /**
+   * Framing guard (P2-059, TECH.md "Framing"): the middle of the rat's screen box (its 9 x 12 x 23 cm box, as
+   * `region('ratScreen')` projects it) is kept within `band` of the half height from the centre (0.69: inside the middle
+   * 70% with a margin). Outside it the view tips by exactly the missing angle that step (a double jump, a drop past a deck
+   * edge where the arm is cut short), then eases back with `tauOut`. A full jump on flat ground stays inside the band, so
+   * the guard never moves its horizon. Not in hide spots, squeeze gaps, tunnels or cutscenes (their own framing).
+   */
+  guard: { band: 0.69, tauOut: 0.2, maxTilt: 1.2 },
   /** Seconds the subtitle framing outlasts the box. */
   subtitleHold: 0.6,
+  /**
+   * A subtitle that comes up this soon (s of sim) after a teleport, a respawn or a restart gets its framing at once: the cut
+   * hides the jump, and easing it in would leave the rat under the box for the first frames (P2-059: the camera steps on
+   * the sim clock, so a held sim no longer lets it settle).
+   */
+  subtitleCut: 0.5,
   /** Lens (P2-071, decisions.md 2026-10-08): 62 degrees, narrowing to 58 as the arm shortens from `closeFrom` to `closeAt`, 68 at a sprint. */
   fov: { base: 62, close: 58, sprint: 68, closeFrom: 0.55, closeAt: 0.34 },
   /** Smoothing time constants in seconds. */
@@ -123,6 +151,16 @@ export interface CameraFrameInput {
   avoid?: { x: number; z: number };
   /** 0 or 1: the rat is reared up (P2-056). The pivot rises to its eyes and the arm lifts and closes a little, so the view sees over a 0.12 m obstacle. */
   rear?: number;
+  /**
+   * The rat's motion this step (P2-059): velocity (m/s), whether something holds it up (ground, a climb, a hide spot) and
+   * whether it moves freely (ground or air mode). Without it the pivot stays on the feet, there is no lookahead and no
+   * follow, and the `sprint` flag picks the sprint arm.
+   */
+  motion?: { vx: number; vy: number; vz: number; supported: boolean; free: boolean };
+  /** Auto follow strength (the Camera follow setting); off when missing. */
+  follow?: FollowMode;
+  /** The rat's facing (rad, as `rotation.y`): with it the framing guard keeps the rat's box inside the middle of the frame. */
+  facing?: number;
 }
 
 export interface CameraFrameState {
@@ -141,6 +179,8 @@ export interface CameraFrameState {
   through: boolean;
   /** 0 to 1: tunnel framing weight (squeeze, low ceiling). */
   tunnel: number;
+  /** Framing guard tilt this step (rad, + looks up; 0 while the rat sits inside the band). */
+  guard: number;
 }
 
 /**
@@ -218,9 +258,31 @@ export class CameraRig {
     near: CAMERA.near,
     through: false,
     tunnel: 0,
+    guard: 0,
   };
   private readonly aimQ = new THREE.Quaternion();
   private readonly aimM = new THREE.Matrix4();
+  /** The frame of the step before the last (render interpolation, see `applyTo`), and whether it must be copied from the next one. */
+  private readonly prev: { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number } = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: CAMERA.fov.base };
+  private fresh = true;
+  /** Platformer follow parts (P2-059, cameraFollow.ts). */
+  readonly follow = new AutoFollow();
+  readonly ahead = new Lookahead();
+  readonly deadzone = new Deadzone();
+  readonly moveRef = new MoveRef();
+  /** Smoothed 0..1 fast run pull back (arm and lens). */
+  private pullK = 0;
+  /** Lens before the speed widening, smoothed. */
+  private lensS: number = CAMERA.fov.base;
+  /** A story dialogue line is up: the follow keeps still. */
+  private dialogue = false;
+  /** Seconds of sim since the last `snap` (teleport, respawn), see `CAMERA.subtitleCut`. */
+  private sinceSnap = 0;
+  /** Framing guard tilt (rad, + looks up), see `CAMERA.guard`. */
+  private guardS = 0;
+  private readonly guardV = new THREE.Vector3();
+  /** Lookahead actually used this step after the wall check (world x, z). */
+  readonly lead = { x: 0, z: 0 };
 
   constructor(
     private readonly probe: CameraProbe,
@@ -239,8 +301,32 @@ export class CameraRig {
     this.lookIn.x += look.x;
     this.lookIn.y += look.y;
     const d = lookDelta(look, cam);
+    // Any look input wins over auto follow at once, and turns a held move direction with the camera.
+    if (Math.abs(look.x) > 1e-7 || Math.abs(look.y) > 1e-7) this.follow.look();
+    this.moveRef.look(d.dyaw);
     this.yaw = wrapAngle(this.yaw + d.dyaw);
     this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + d.dpitch));
+  }
+
+  /** The yaw move input (stick x right, y forward) is relative to this step: the camera yaw, locked while a direction is held. */
+  moveYaw(stickX: number, stickY: number): number {
+    return this.moveRef.yawFor(stickX, stickY, this.yaw);
+  }
+
+  /** The visible camera yaw (smoothed), as opposed to the target `yaw`. */
+  get camYaw(): number {
+    return this.sYaw;
+  }
+
+  /** A story dialogue line is (true) or is not on screen: auto follow holds still while it is. */
+  setDialogue(on: boolean): void {
+    this.dialogue = on;
+  }
+
+  /** Sets the target yaw and pitch without snapping the smoothed state (debug: a camera offset the follow then closes). */
+  aim(yaw?: number, pitch?: number): void {
+    if (yaw !== undefined) this.yaw = wrapAngle(yaw);
+    if (pitch !== undefined) this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, pitch));
   }
 
   /** Jumps the smoothed state to the targets (respawn, tests); the next frame starts from there. */
@@ -257,11 +343,21 @@ export class CameraRig {
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
+    this.ahead.reset();
+    this.deadzone.reset();
+    this.follow.reset();
+    this.moveRef.reset();
+    this.pullK = 0;
+    this.guardS = 0;
+    this.sinceSnap = 0;
+    this.fresh = true;
   }
 
-  /** A subtitle box is (true) or is not (false) covering the bottom of the screen: the view eases down so the rat stays clear of it. */
-  setSubtitleFraming(on: boolean): void {
+  /** A subtitle box is (true) or is not (false) covering the bottom of the screen: the view eases down so the rat stays clear of it. Returns whether it changed. */
+  setSubtitleFraming(on: boolean): boolean {
+    const was = this.subtitleOn;
     this.subtitleOn = on ? 1 : 0;
+    return was !== this.subtitleOn;
   }
 
   /** Cutscene framing; pass null to return to the follow camera. */
@@ -279,8 +375,14 @@ export class CameraRig {
   /** Per render frame. Returns a reused state object (position, orientation, fov, arm length). */
   update(dt: number, input: CameraFrameInput): CameraFrameState {
     const step = Math.min(0.1, Math.max(0, dt));
+    if (!this.fresh) {
+      this.prev.position.copy(this.state.position);
+      this.prev.quaternion.copy(this.state.quaternion);
+      this.prev.fov = this.state.fov;
+    }
     this.shakeAge += step;
-    this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
+    this.sinceSnap += step;
+    const m = input.motion;
     const hide = Math.min(1, Math.max(0, input.hide ?? 0));
     // A low ceiling over a tucked rat (the pocket under a fridge): frame it like a squeeze gap.
     // (Also while standing in it after coming out of hiding: the same arm would collapse against the underside.)
@@ -296,6 +398,10 @@ export class CameraRig {
     }
     this.tunnelS = approach(this.tunnelS, Math.min(1, Math.max(0, input.squeeze ?? 0, tight, camCeil)), step, CAMERA.tunnel.tau);
     const sq = this.tunnelS;
+    // Auto follow (P2-059): only while moving freely in the open, never hidden, squeezed, in a tunnel, a dialogue or a cutscene.
+    const followOk = !!m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && !this.dialogue && (input.rear ?? 0) < 0.5;
+    this.yaw = wrapAngle(this.yaw + this.follow.step(step, { yaw: this.yaw, vx: m?.vx ?? 0, vz: m?.vz ?? 0, allowed: followOk, mode: input.follow ?? 'off' }));
+    this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
     if (input.avoid && hide > 0.3 && tight < 0.5) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
       const ax = input.feet.x - input.avoid.x;
@@ -314,10 +420,46 @@ export class CameraRig {
     const off = this.shot?.pivotOffset;
     // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.
     const sh = this.shot ? 0 : CAMERA.tunnel.shoulder * sq;
+    // Vertical deadzone: the pivot sits on the last support height, not on the jumping rat.
+    const yOff = CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + CAMERA.rear.rise * rear;
+    const ratY = input.feet.y + yOff;
+    let baseY = m ? this.deadzone.step(step, input.feet.y, m.vy, m.supported) : input.feet.y;
+    if (m && !m.supported) baseY = this.riseOver(step, input.feet, m, baseY, yOff);
+    // The low pivot must be in free space: the rat over a box it jumped onto has the box under it. Then the pivot takes
+    // the lowest free point on the way up to the rat's own pivot (only when the rise above did not get there in time).
+    let py = baseY + yOff;
+    if (py < ratY - 1e-3 && this.probe.sphereTouchesWorld) {
+      this.pivot.set(input.feet.x, py, input.feet.z);
+      if (this.probe.sphereTouchesWorld(this.pivot, CAMERA.pivotFree)) {
+        let lo = py;
+        let hi = ratY;
+        for (let k = 0; k < 10; k++) {
+          const mid = (lo + hi) / 2;
+          this.pivot.y = mid;
+          if (this.probe.sphereTouchesWorld(this.pivot, CAMERA.pivotFree)) lo = mid;
+          else hi = mid;
+        }
+        py = hi;
+      }
+    }
+    // Lookahead along the velocity, cut short by a wall in front (the pivot never goes into geometry).
+    this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5);
+    this.lead.x = this.ahead.x;
+    this.lead.z = this.ahead.z;
+    const leadLen = Math.hypot(this.lead.x, this.lead.z);
+    if (leadLen > 1e-3) {
+      this.pivot.set(input.feet.x, py, input.feet.z);
+      const hit = this.probe.castSphere(this.pivot, { x: this.lead.x / leadLen, y: 0, z: this.lead.z / leadLen }, leadLen, CAMERA.probeRadius);
+      if (hit !== null) {
+        const k = Math.max(0, hit - 0.005) / leadLen;
+        this.lead.x *= k;
+        this.lead.z *= k;
+      }
+    }
     this.pivot.set(
-      input.feet.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh,
-      input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + CAMERA.rear.rise * rear + (off?.[1] ?? 0),
-      input.feet.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh,
+      input.feet.x + this.lead.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh,
+      py + (off?.[1] ?? 0),
+      input.feet.z + this.lead.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh,
     );
 
     if (tight > 0.5 && hide > 0.3 && !this.shot) {
@@ -340,12 +482,16 @@ export class CameraRig {
         this.yaw = bestYaw;
       }
     }
-    const normal0 = input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk;
+    // Fast run pull back: 0 at walk speed, 1 at sprint top speed (eased in over 0.4 s, out over 0.6 s).
+    const kWant = m ? (m.free ? speedK(Math.hypot(m.vx, m.vz)) : 0) : input.sprint ? 1 : 0;
+    this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? CAM_FEEL.pullBack.tauIn : CAM_FEEL.pullBack.tauOut);
+    const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
     const normal = normal0 + (CAMERA.rear.arm - normal0) * rear;
     const hideArm = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide;
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
-    const desired = this.desiredS;
+    const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
+    const desired = this.desiredS + pull;
 
     // Tight space: if the arm is cut short, find the smallest change of pitch that gives (nearly) full length. In a tunnel
     // the level arm is tried before lifting (a top down view is wrong in a pipe); in the open, lifting comes first.
@@ -427,13 +573,17 @@ export class CameraRig {
     }
     if (!through) this.length = clear < this.length ? clear : Math.min(clear, approach(this.length, desired, step, CAMERA.tau.distOut));
 
+    // Lens: 62, narrowing as the arm closes in, widening to 68 with the fast run pull back.
+    this.lensS = approach(this.lensS, lensFor(this.length), step, CAMERA.tau.fov);
+    this.fov = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * this.pullK);
+
     const s = this.state;
     armDirection(this.sYaw, elevation, this.dir);
     s.position.copy(this.pivot).addScaledVector(this.dir, this.length);
 
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
-    this.subtitleS = approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
+    this.subtitleS = this.subtitleOn && this.sinceSnap < CAMERA.subtitleCut ? 1 : approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
     this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
@@ -452,12 +602,41 @@ export class CameraRig {
       }
       const target = Math.atan(limit * th);
       const want = below > target ? Math.min(a.maxTilt, below - target) : 0;
-      this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
+      // In the air the tilt only grows (a fall past an edge), it never eases out: a jump on flat ground leaves the horizon still.
+      if (!(m && !m.supported && want < this.anchorS)) this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
       if (this.anchorS > 1e-4) {
         this.euler.x -= this.anchorS;
         s.quaternion.setFromEuler(this.euler);
       }
     }
+    // Framing guard (see CAMERA.guard): two passes, the box centre is not exactly linear in the tilt.
+    if (!this.shot && input.facing !== undefined && hide < 0.02 && sq < 0.05) {
+      const g = CAMERA.guard;
+      this.guardS = approach(this.guardS, 0, step, g.tauOut);
+      const th = Math.tan((this.fov * Math.PI) / 360);
+      const lim = Math.atan(g.band * th);
+      const baseX = this.euler.x;
+      for (let pass = 0; pass < 2; pass++) {
+        this.euler.x = baseX + this.guardS;
+        s.quaternion.setFromEuler(this.euler);
+        const c = this.ratCentreNdc(s.position, s.quaternion, input.feet, input.facing, th);
+        if (c === null) break;
+        const ang = Math.atan(c * th);
+        if (ang > lim) this.guardS += ang - lim;
+        else if (ang < -lim) this.guardS += ang + lim;
+        else break;
+        this.guardS = Math.min(g.maxTilt, Math.max(-g.maxTilt, this.guardS));
+      }
+      this.euler.x = baseX + this.guardS;
+      s.quaternion.setFromEuler(this.euler);
+    } else {
+      this.guardS = approach(this.guardS, 0, step, CAMERA.guard.tauOut);
+      if (Math.abs(this.guardS) > 1e-4 && !this.shot) {
+        this.euler.x += this.guardS;
+        s.quaternion.setFromEuler(this.euler);
+      }
+    }
+    s.guard = this.guardS;
     const la = this.shot?.lookAt;
     this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);
     if (la && this.shotW > 1e-3) {
@@ -466,7 +645,6 @@ export class CameraRig {
       s.quaternion.slerp(this.aimQ, this.shotW);
     }
 
-    this.fov = approach(this.fov, input.sprint ? CAMERA.fov.sprint : lensFor(this.length), step, CAMERA.tau.fov);
     s.fov = this.fov;
     s.length = this.length;
     s.desired = desired;
@@ -474,7 +652,63 @@ export class CameraRig {
     s.near = radius === CAMERA.tight.radius ? CAMERA.tight.near : CAMERA.near;
     s.through = through;
     s.tunnel = sq;
+    if (this.fresh) {
+      this.prev.position.copy(s.position);
+      this.prev.quaternion.copy(s.quaternion);
+      this.prev.fov = s.fov;
+      this.fresh = false;
+    }
     return s;
+  }
+
+  /**
+   * Deadzone anticipation (P2-059): in the air, moving, when the low pivot would run into something ahead that the rat is
+   * above (the box or counter it is jumping onto), the base rises in time to pass over its top, so the pivot neither goes
+   * into it nor pops up as the rat crosses the edge. Returns the base for this step.
+   */
+  private riseOver(step: number, feet: { x: number; y: number; z: number }, m: NonNullable<CameraFrameInput['motion']>, baseY: number, yOff: number): number {
+    const sp = Math.hypot(m.vx, m.vz);
+    const py = baseY + yOff;
+    // How high the rat's pivot gets on this jump (rising gravity of a held jump: an upper bound).
+    const topY = feet.y + yOff + (m.vy > 0 ? (m.vy * m.vy) / (2 * CAMERA.riseGravity) : 0);
+    if (sp < 0.3 || topY <= py + 1e-3) return baseY;
+    const r = CAMERA.probeRadius;
+    const dir = { x: m.vx / sp, y: 0, z: m.vz / sp };
+    this.pivot.set(feet.x, py, feet.z);
+    const hit = this.probe.castSphere(this.pivot, dir, sp * CAMERA.riseLook + 0.05, r);
+    if (hit === null) return baseY;
+    // The top of what is ahead: a sphere dropped from the top of the jump just past the face.
+    this.pivot.set(feet.x + dir.x * (hit + r + 0.02), topY, feet.z + dir.z * (hit + r + 0.02));
+    // A wall taller than the jump (nothing free over it) is not risen over.
+    if (!this.probe.sphereTouchesWorld || this.probe.sphereTouchesWorld(this.pivot, r)) return baseY;
+    const down = this.probe.castSphere(this.pivot, { x: 0, y: -1, z: 0 }, topY - py, r);
+    if (down === null) return baseY;
+    const need = topY - down - yOff;
+    if (need <= baseY) return baseY;
+    // A steady rise that arrives as the pivot reaches the face (no pop as the rat crosses the edge).
+    const left = Math.max(step, hit / sp);
+    this.deadzone.base = Math.max(this.deadzone.base, baseY + (need - baseY) * Math.min(1, step / left));
+    return this.deadzone.base;
+  }
+
+  /**
+   * Vertical NDC (-1 bottom, 1 top) of the middle of the rat's screen box for a camera at `pos` turned `q` (the same 8
+   * corners `RegionRuntime.ratScreen` projects), or null when a corner is behind the camera.
+   */
+  private ratCentreNdc(pos: THREE.Vector3, q: THREE.Quaternion, feet: { x: number; y: number; z: number }, facing: number, th: number): number | null {
+    this.anchorQ.copy(q).invert();
+    const sin = Math.sin(facing);
+    const cos = Math.cos(facing);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const lx of [-0.045, 0.045]) for (const ly of [0, 0.12]) for (const lz of [-0.13, 0.1]) {
+      const v = this.guardV.set(feet.x + lx * cos + lz * sin - pos.x, feet.y + ly - pos.y, feet.z - lx * sin + lz * cos - pos.z).applyQuaternion(this.anchorQ);
+      if (-v.z < 0.01) return null;
+      const y = v.y / -v.z / th;
+      lo = Math.min(lo, y);
+      hi = Math.max(hi, y);
+    }
+    return (lo + hi) / 2;
   }
 
   /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */
@@ -488,6 +722,9 @@ export class CameraRig {
   settle(input: CameraFrameInput, frames = 40): CameraFrameState {
     let s = this.state;
     for (let i = 0; i < frames; i++) s = this.update(0.1, input);
+    this.prev.position.copy(s.position);
+    this.prev.quaternion.copy(s.quaternion);
+    this.prev.fov = s.fov;
     return s;
   }
 
@@ -507,18 +744,23 @@ export class CameraRig {
     return this.shakeK * CAMERA.shake.amp * (1 - a / CAMERA.shake.time) ** 2;
   }
 
-  /** Writes the last computed frame onto a three camera. */
-  applyTo(camera: THREE.PerspectiveCamera): void {
-    camera.position.copy(this.state.position);
-    camera.quaternion.copy(this.state.quaternion);
+  /**
+   * Writes the camera onto a three camera: `alpha` 1 (default) is the last computed step, smaller values interpolate from
+   * the step before (render frames between fixed steps, like the rat's own interpolation).
+   */
+  applyTo(camera: THREE.PerspectiveCamera, alpha = 1): void {
+    const a = Math.min(1, Math.max(0, alpha));
+    camera.position.lerpVectors(this.prev.position, this.state.position, a);
+    camera.quaternion.slerpQuaternions(this.prev.quaternion, this.state.quaternion, a);
+    const fov = this.prev.fov + (this.state.fov - this.prev.fov) * a;
     const amp = this.shakeAngle;
     if (amp > 0) {
       const w = Math.PI * 2 * CAMERA.shake.hz * this.shakeAge;
       this.shakeE.set(amp * Math.sin(w), amp * 0.6 * Math.sin(w * 1.37 + 1.1), amp * 0.4 * Math.sin(w * 0.73 + 2.3));
       camera.quaternion.multiply(this.shakeQ.setFromEuler(this.shakeE));
     }
-    if (Math.abs(camera.fov - this.state.fov) > 0.01 || camera.near !== this.state.near) {
-      camera.fov = this.state.fov;
+    if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== this.state.near) {
+      camera.fov = fov;
       camera.near = this.state.near;
       camera.updateProjectionMatrix();
     }

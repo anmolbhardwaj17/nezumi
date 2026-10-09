@@ -1,6 +1,6 @@
 // Teleport pose (P2-087). Page side: the body of an async function.
 // The rat walks in the open, then is put into a low space (cameraPlace, the shot scripts' teleport) and shot 0.1 s, 0.3 s
-// and 1.0 s of sim time later (simHold pauses the loop on the exact step, the follow camera keeps settling while paused).
+// and 1.0 s of sim time later (simHold pauses the loop on the exact step; the follow camera steps on the sim clock too).
 // A checkpoint restart (M02) is shot the same way right after the region arrives. Every frame is measured on the drawn
 // mesh (`region('ratPose')`): the fur top must stay under the ceiling, nothing under the floor, the tail tip near the body
 // (not dragged from the old spot), the mode right (a squeeze gap is a crawl at once) and the pose the same as at 1.0 s.
@@ -74,7 +74,8 @@ const shootSeries = async (name, t0, spot) => {
   const frames = [];
   for (const dt of TIMES) {
     await holdAt(t0 + dt);
-    // The follow camera eases in wall time (it keeps updating while the sim is held).
+    // A few rendered frames of the held step. The follow camera steps on the sim clock (P2-059), so the shot shows the
+    // camera exactly as it is this long after the teleport.
     await sleep(350);
     const m = measure();
     const ms = Math.round(dt * 1000);

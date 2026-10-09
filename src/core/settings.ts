@@ -10,7 +10,12 @@ export interface CameraSettings {
   invertX: boolean;
   /** Flip vertical look (default false: mouse down looks down). */
   invertY: boolean;
+  /** Auto follow (P2-059, Anmol 2026-10-09): the camera swings behind the moving rat after 1.5 s without look input. */
+  follow: CameraFollowMode;
 }
+
+export type CameraFollowMode = 'off' | 'gentle' | 'strong';
+export const CAMERA_FOLLOW_MODES: readonly CameraFollowMode[] = ['off', 'gentle', 'strong'];
 
 export type QualityName = 'low' | 'medium' | 'high';
 export type SubtitleSize = 'small' | 'medium' | 'large';
@@ -68,7 +73,7 @@ export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
 export const defaultSettings = (): Settings => ({
   version: 2,
-  camera: { sensitivity: 1, invertX: false, invertY: false },
+  camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
@@ -90,6 +95,7 @@ export function normalizeSettings(raw: unknown): Settings {
     }
     if (typeof c['invertX'] === 'boolean') d.camera.invertX = c['invertX'];
     if (typeof c['invertY'] === 'boolean') d.camera.invertY = c['invertY'];
+    if ((CAMERA_FOLLOW_MODES as readonly unknown[]).includes(c['follow'])) d.camera.follow = c['follow'] as CameraFollowMode;
   }
   const rec = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null);
   const vol = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);
@@ -118,7 +124,7 @@ export function normalizeSettings(raw: unknown): Settings {
 }
 
 /** Converts a look-axis sample (radians: +x looks right, +y looks down) into camera yaw and pitch deltas. */
-export function lookDelta(look: { x: number; y: number }, cam: CameraSettings): { dyaw: number; dpitch: number } {
+export function lookDelta(look: { x: number; y: number }, cam: Pick<CameraSettings, 'sensitivity' | 'invertX' | 'invertY'>): { dyaw: number; dpitch: number } {
   const s = cam.sensitivity;
   return {
     // Yaw grows toward the rat's left (yaw 0 faces +z), so looking right lowers it.

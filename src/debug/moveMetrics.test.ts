@@ -77,7 +77,8 @@ function sim(opts: { steps: number; speed: (i: number) => number; jumpAt?: numbe
 
 describe('moveMetrics summary', () => {
   it('measures top speed, time to 90% and the stop of an instant start and stop', () => {
-    const { samples, modes, noises } = sim({ steps: 120, speed: (i) => (i >= 10 && i < 70 ? 1.1 : 0) });
+    // 2 s at top speed: the camera numbers average the part held after CAMERA_SETTLE (1.6 s).
+    const { samples, modes, noises } = sim({ steps: 160, speed: (i) => (i >= 10 && i < 130 ? 1.1 : 0) });
     const s = summarize(samples, noises, modes, 0);
     expect(s.topSpeed).toBeCloseTo(1.1, 3);
     expect(s.timeTo90).toBeCloseTo(DT, 4);
@@ -87,6 +88,15 @@ describe('moveMetrics summary', () => {
     expect(s.fovAtTop).toBeCloseTo(70, 4);
     expect(s.lookaheadAtTop).toBeCloseTo(0.11, 3);
     expect(s.takeoff).toBeNull();
+  });
+
+  it('camera numbers at top speed skip the first CAMERA_SETTLE seconds (the pull back easing in) and need that long a hold', () => {
+    const { samples, modes, noises } = sim({ steps: 160, speed: (i) => (i >= 10 && i < 130 ? 1.1 : 0) });
+    // The arm eases from 0.5 to 0.7 over the first second at speed, then holds 0.7.
+    for (const x of samples) x.arm = x.t < 10 * DT + 1 ? 0.5 + 0.2 * Math.max(0, x.t - 10 * DT) : 0.7;
+    expect(summarize(samples, noises, modes, 0).armAtTop).toBeCloseTo(0.7, 4);
+    const short = sim({ steps: 120, speed: (i) => (i >= 10 && i < 70 ? 1.1 : 0) });
+    expect(summarize(short.samples, short.noises, short.modes, 0).armAtTop).toBeNull();
   });
 
   it('measures a ramped start (90% of top speed) and a skid', () => {

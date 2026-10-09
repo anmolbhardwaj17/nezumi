@@ -34,6 +34,8 @@ try {
   await open('controls', 'settings_controls');
   await key('ArrowDown');
   await key('Enter'); // invert Y on
+  if (!(await moveTo('camera_follow'))) throw new Error('cannot focus camera_follow');
+  await key('ArrowLeft'); // camera follow Strong -> Gentle (P2-059)
   await moveTo('toggle_sneak');
   await key('Enter');
   await open('bindings', 'settings_bindings');
@@ -49,7 +51,7 @@ try {
   await key('Escape');
   const st = ui();
   log.push(`before reload: ${JSON.stringify(st.settings)} applied ${JSON.stringify(st.applied)}`);
-  if (st.settings.audio.music > 0.4 || st.settings.graphics.quality !== 'low' || !st.settings.camera.invertY || !st.settings.controls.toggleSneak || st.settings.access.subtitleSize !== 'large') {
+  if (st.settings.audio.music > 0.4 || st.settings.graphics.quality !== 'low' || !st.settings.camera.invertY || !st.settings.controls.toggleSneak || st.settings.access.subtitleSize !== 'large' || st.settings.camera.follow !== 'gentle') {
     return fail('settings not changed as expected before the reload');
   }
   if (st.applied.quality !== 'low') return fail(`quality was not applied at runtime: ${st.applied.quality}`);

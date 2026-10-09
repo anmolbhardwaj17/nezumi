@@ -4045,6 +4045,217 @@
    "_note": "P2-057 full jump (held 0.3 s, apex 0.50 m at 0.30 s) at the jump wall: 6 frames every 80 ms of sim from 40 ms, side and three quarter (seq_jump_<pose>_<n>.png): the back bunches at the push off, the camera does not bob (HUD hidden)."
   },
   {
+   "name": "move_seq_camera_jump",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "camera_jump",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 80,
+     "start": 40,
+     "poses": [
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-059 vertical deadzone: the full jump (apex 0.50 m) from the game follow camera, 6 frames every 80 ms of sim from 40 ms (seq_camera_jump_follow_<n>.png): the pivot stays on the floor height, so the horizon and the jump wall marks do not bob while the rat rises (HUD hidden)."
+  },
+  {
+   "name": "move_seq_camera_follow",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "camera_follow",
+     "station": "follow_right",
+     "frames": 6,
+     "every": 1000,
+     "start": 400,
+     "poses": [
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 2000,
+       "input": "move",
+       "value": [
+        1,
+        0
+       ]
+      },
+      {
+       "at": 5000,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-059 auto follow (Anmol 2026-10-09), no mouse input: walk forward 2 s then hold right 3 s on the open south floor, 6 frames every 1 s of sim from 0.4 s (seq_camera_follow_follow_<n>.png). The rat turns right once at 2 s and runs straight on; the camera swings round behind it and is behind it at the end. move_feel measures the same run (cam_follow_right_*)."
+  },
+  {
+   "name": "move_seq_camera_back",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "camera_back",
+     "station": "follow_back",
+     "frames": 6,
+     "every": 500,
+     "start": 400,
+     "poses": [
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        -1
+       ]
+      },
+      {
+       "at": 3000,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 3000,
+       "input": "sprint",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-059 auto follow, no mouse input: sprint holding back for 3 s from standing (seq_camera_back_follow_<n>.png, every 0.5 s from 0.4 s). The rat turns round fast and gallops toward where the camera was; the camera swings round one way behind it and ends behind it. move_feel measures the same run (cam_follow_back_*)."
+  },
+  {
+   "name": "camera_walls",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_walls.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-059: the platformer follow camera stays clear of geometry (cameraInfo.clear every 2 steps) while the rat sprints and jumps next to walls: move_course west wall, south west corner, along the jump wall, inside the chimney; den toward the south wall by the stove and the east wall by the hatch. camwall_<n>.png at the top of each jump."
+  },
+  {
    "name": "move_seq_double_jump",
    "steps": [
     {

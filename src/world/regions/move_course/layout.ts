@@ -2,6 +2,7 @@
  * move_course layout (TECH.md "Movement feel", "How it is measured"): every measuring station in real meters, as plain
  * data so tests can check it without building meshes. x east, z north, y up, floor at y = 0. The rat is about 0.2 m long.
  *
+ *   south end (z -7 to -2): open tile for the follow camera runs (FOLLOW)
  *   south row (z 0 to 2):  run lane (west wall), jump wall, step boxes, gap set, drop tower
  *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
  *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
@@ -35,7 +36,17 @@ export interface Station {
 const E = Math.PI / 2; // yaw facing +x
 const N = 0; // yaw facing +z
 
-export const ROOM = { x0: -8.5, x1: 9.0, z0: -2.0, z1: 14.2, wallHeight: 7.5 } as const;
+/** z0 was -2.0; P2-059 opened 5 m of plain tile at the south end for the follow camera runs (`FOLLOW`). */
+export const ROOM = { x0: -8.5, x1: 9.0, z0: -7.0, z1: 14.2, wallHeight: 7.5 } as const;
+
+/**
+ * Follow camera floor (P2-059, scenario move_feel and the move_seq_camera_* sequences): open tile south of the stations.
+ * `right`: walk forward (east) then hold right (north), 2 + 3 s; `back`: sprint back (west) for 3 s. Both face east.
+ */
+export const FOLLOW = {
+  right: { pos: [-4.5, 0, -5.5] as Vec3, yaw: Math.PI / 2 },
+  back: { pos: [5.5, 0, -4.5] as Vec3, yaw: Math.PI / 2 },
+} as const;
 
 export const RUN_LANE = { x: -7.6, z0: -1.5, z1: 13.8, halfWidth: 0.35, marked: [0, 8] as [number, number] } as const;
 
@@ -301,10 +312,25 @@ export const STATIONS: Station[] = [
     side: pose([5.8, 1.1, 11.2], [7.2, 1.3, 12.6]),
     three_quarter: pose([6.3, 0.35, 11.3], [7.2, 0.9, 12.5]),
   },
+  {
+    id: 'follow_right',
+    what: 'follow camera floor: walk forward, then hold right',
+    anchor: { pos: FOLLOW.right.pos, yaw: FOLLOW.right.yaw },
+    side: pose([FOLLOW.right.pos[0] + 1.2, 0.35, FOLLOW.right.pos[2] - 1.0], [FOLLOW.right.pos[0] + 1.2, 0.1, FOLLOW.right.pos[2] + 1.0]),
+    three_quarter: pose([FOLLOW.right.pos[0] - 0.6, 0.4, FOLLOW.right.pos[2] - 0.7], [FOLLOW.right.pos[0] + 0.6, 0.1, FOLLOW.right.pos[2] + 0.4]),
+  },
+  {
+    id: 'follow_back',
+    what: 'follow camera floor: sprint holding back',
+    anchor: { pos: FOLLOW.back.pos, yaw: FOLLOW.back.yaw },
+    side: pose([FOLLOW.back.pos[0] - 1.5, 0.35, FOLLOW.back.pos[2] - 1.2], [FOLLOW.back.pos[0] - 1.5, 0.1, FOLLOW.back.pos[2]]),
+    three_quarter: pose([FOLLOW.back.pos[0] + 0.7, 0.4, FOLLOW.back.pos[2] - 0.7], [FOLLOW.back.pos[0] - 0.4, 0.1, FOLLOW.back.pos[2]]),
+  },
 ];
 
 /** Station groups for TECH.md wording (a station a row of move_targets.json names must be one of these or a group). */
 export const STATION_GROUPS: Record<string, string[]> = {
+  follow: ['follow_right', 'follow_back'],
   step_boxes: STEP_BOXES.map((b) => b.id),
   gap_set: GAP_SET.lanes.map((l) => l.id),
   drop_tower: DROP_TOWER.pillars.map((p) => p.id),

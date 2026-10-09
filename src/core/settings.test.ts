@@ -23,9 +23,17 @@ describe('camera settings', () => {
     expect(d.dpitch).toBeGreaterThan(0);
   });
 
+  it('camera follow: Strong by default, Off and Gentle kept, anything else falls back to Strong (P2-059)', () => {
+    expect(defaultSettings().camera.follow).toBe('strong');
+    expect(normalizeSettings({ camera: { follow: 'off' } }).camera.follow).toBe('off');
+    expect(normalizeSettings({ camera: { follow: 'gentle' } }).camera.follow).toBe('gentle');
+    expect(normalizeSettings({ camera: { follow: 'fast' } }).camera.follow).toBe('strong');
+    expect(normalizeSettings({ camera: { sensitivity: 1 } }).camera.follow).toBe('strong');
+  });
+
   it('normalizes bad data and clamps sensitivity', () => {
     expect(normalizeSettings(null)).toEqual(defaultSettings());
-    expect(normalizeSettings({ camera: { sensitivity: 99, invertY: 'yes' } }).camera).toEqual({ sensitivity: 3, invertX: false, invertY: false });
+    expect(normalizeSettings({ camera: { sensitivity: 99, invertY: 'yes' } }).camera).toEqual({ sensitivity: 3, invertX: false, invertY: false, follow: 'strong' });
     expect(normalizeSettings({ camera: { sensitivity: -5 } }).camera.sensitivity).toBe(0.2);
     expect(normalizeSettings({ camera: { sensitivity: Number.NaN } }).camera.sensitivity).toBe(1);
   });
@@ -39,7 +47,7 @@ describe('camera settings', () => {
     expect(seen).toBe(1);
     expect(storage.data.has(SETTINGS_KEY)).toBe(true);
     const b = new SettingsStore(storage);
-    expect(b.load().camera).toEqual({ sensitivity: 1.5, invertX: false, invertY: true });
+    expect(b.load().camera).toEqual({ sensitivity: 1.5, invertX: false, invertY: true, follow: 'strong' });
   });
 
   it('survives storage that throws', () => {
@@ -73,7 +81,7 @@ describe('full settings', () => {
 
   it('an old version 1 file (camera only) loads with defaults for the new blocks', () => {
     const s = normalizeSettings({ version: 1, camera: { sensitivity: 2, invertX: true, invertY: false } });
-    expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false });
+    expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false, follow: 'strong' });
     expect(s.audio).toEqual(defaultSettings().audio);
     expect(s.version).toBe(2);
   });

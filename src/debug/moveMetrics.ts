@@ -21,7 +21,7 @@ export interface MoveSample {
   grounded: boolean;
   /** Height of the last support the rat stood on (feet y while grounded, held while in the air). */
   support: number;
-  /** Camera pivot, camera position, vertical FOV (deg) and arm length (m): the last rendered frame. */
+  /** Camera pivot, camera position, vertical FOV (deg) and arm length (m) of this step (the camera steps on the sim clock, P2-059). */
   pivot: V3;
   cam: V3;
   fov: number;
@@ -42,6 +42,17 @@ export interface MoveSample {
   speedFx?: number;
   /** The landing clip playing (land_squash, land_roll, crouch_land, hard_land) or null. */
   clip?: string | null;
+  /** P2-059 (optional): the visible camera yaw (rad) and the rat's movement heading atan2(vx, vz) (null under 0.05 m/s). */
+  camYaw?: number;
+  /** The camera's target yaw (rad): what look input and auto follow move; `camYaw` eases after it. */
+  camTarget?: number;
+  /** View pitch of the camera (rad, + looks up) and the framing guard tilt in it (rad). */
+  camPitch?: number;
+  camGuard?: number;
+  heading?: number | null;
+  /** Auto follow swing rate (rad/s) this step and seconds since the last look input (null: none since the spawn). */
+  followRate?: number;
+  lookIdle?: number | null;
 }
 
 export interface MoveNoise {
@@ -99,7 +110,10 @@ export interface MoveSummary {
   landings: MoveLanding[];
   /** Fastest downward speed seen (m/s). */
   maxFallSpeed: number;
-  /** Mean camera arm and FOV over the samples at 95% of top speed or more. */
+  /**
+   * Mean camera arm and FOV over the samples held at top speed: grounded, at 95% of top speed or more, and at least
+   * `CAMERA_SETTLE` s after the first such sample (the pull back and the lookahead ease in, P2-059).
+   */
   armAtTop: number | null;
   fovAtTop: number | null;
   /** Mean lookahead at top speed: how far the camera pivot leads the feet along the velocity (m). */
@@ -121,6 +135,8 @@ export interface MoveReport {
 }
 
 const STOPPED = 0.02;
+/** Seconds at top speed before the camera numbers count (pull back 90% in 0.4 s, lookahead tau 0.35 s: 99% in 1.6 s). */
+export const CAMERA_SETTLE = 1.6;
 const MOVING_INPUT = 0.1;
 /** Steps looked back for the support height when the rat leaves it: the round capsule dips about 12 mm over an edge while still grounded. */
 const SUPPORT_LOOKBACK = 6;
@@ -267,7 +283,9 @@ export function summarize(samples: readonly MoveSample[], noises: readonly MoveN
   let fovAtTop: number | null = null;
   let lookaheadAtTop: number | null = null;
   if (topIdx >= 0 && topSpeed > STOPPED) {
-    const fast = samples.filter((s) => s.grounded && s.speed >= 0.95 * topSpeed);
+    const fast0 = samples.filter((s) => s.grounded && s.speed >= 0.95 * topSpeed);
+    const tFast = fast0.length > 0 ? (fast0[0] as MoveSample).t : 0;
+    const fast = fast0.filter((s) => s.t >= tFast + CAMERA_SETTLE - 1e-6);
     if (fast.length > 0) {
       armAtTop = fast.reduce((a, s) => a + s.arm, 0) / fast.length;
       fovAtTop = fast.reduce((a, s) => a + s.fov, 0) / fast.length;

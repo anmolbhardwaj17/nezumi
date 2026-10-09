@@ -501,7 +501,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
 
   details(b, kit);
 
-  // ---- Lights: eight warm pendant lamps hanging from the ceiling, one per station cluster.
+  // ---- Lights: ten warm pendant lamps hanging from the ceiling, one per station cluster.
   const bulbMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffb061, emissiveIntensity: 3 }));
   // Each lamp hangs on the camera side of the faces it lights (the measuring faces of the south row face south, the drop
   // tower faces east, the pads face north), so the marks read in the side and three quarter poses.
@@ -514,6 +514,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     { pos: [-1.6, 2.4, 3.2] },
     { pos: [-0.4, 2.4, 10.6] },
     { pos: [4.4, 2.4, 10.6] },
+    // The open follow floor at the south end (P2-059).
+    { pos: [-3.2, 2.4, -4.6] },
+    { pos: [3.4, 2.4, -4.6] },
   ];
   for (const lp of lamps) {
     const [x, y, z] = lp.pos;

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T13:55:05.058Z",
+  "updated": "2026-10-09T14:15:43.015Z",
   "phases": [
     {
       "id": "P0",
@@ -2765,12 +2765,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol, 2026-10-09 (decisions.md 'Camera follow'): auto follow now starts after 1.5 s without look input (TECH.md Auto follow row rewritten: Strong 150 deg/s running, 70 walking, Gentle half, Off), look input always wins and pauses it 1.5 s, lock the movement reference yaw while a direction is held (no zigzag or spin), back turns the rat round and the camera swings behind, still when idle, slow sneaking, dialogue, cutscenes, hiding, climbing, squeezing and tight spaces. Setting 'Camera follow': Off, Gentle, Strong (default Strong) instead of an on/off 'Auto camera'. Extra acceptance: a frame sequence holding forward then right for 3 s, and back for 3 s, with no mouse input: the camera ends behind the rat each time, yaw jitter under 0.5 degrees per frame once settled, and the rat path has no zigzag (heading change only at the input change). Read the frames."
       ],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "started": "2026-10-09T14:15:43.015Z"
     },
     {
       "id": "P2-060",
@@ -3664,11 +3665,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T13:11:34.187Z",
-      "started": "2026-10-09T13:36:53.958Z"
+      "started": "2026-10-09T13:36:53.958Z",
+      "done": "2026-10-09T14:15:42.941Z",
+      "summary": "test_course takes the event baseline before the goto; autopilot tap() holds on the mission clock and interact creeps back to the last goto spot when the prompt is missing (input only); ramen_kitchen_route simPress; anchors test 30 s. Builder: quick twice OK, missions TEST, M01, M02 twice OK, test_course_run 10 of 10 at jobs 4 and 6, move rows identical. Orchestrator self-check: typecheck, 998 tests, test_course_run, ramen_kitchen_route, den_verbs and TEST OK.",
+      "commit": "bd470f0"
     },
     {
       "id": "P2-091",

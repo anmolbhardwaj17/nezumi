@@ -324,8 +324,10 @@ export class PlayerSystem {
     if (!this.input.pressed('interact')) this.interactFresh = true;
     this.interactSpent = false;
     const mv = this.input.axis('move');
-    const [fx, fz] = forwardOf(this.rig.yaw);
-    const [rx, rz] = rightOf(this.rig.yaw);
+    // Move input is relative to the camera yaw locked when the direction started (P2-059): auto follow never bends the path.
+    const refYaw = this.rig.moveYaw(mv.x, mv.y);
+    const [fx, fz] = forwardOf(refYaw);
+    const [rx, rz] = rightOf(refYaw);
     const dx = fx * mv.y + rx * mv.x;
     const dz = fz * mv.y + rz * mv.x;
     const len = Math.hypot(dx, dz);
@@ -1017,6 +1019,8 @@ export class PlayerSystem {
     } else if (this.mode !== 'ground') {
       this.steps.reset();
     }
+    // The follow camera steps here, on the sim clock (P2-059): render frames only interpolate it (`updateCamera`).
+    this.rig.update(dt, this.cameraInput(this.cur, dt));
   }
 
   /**
@@ -1055,7 +1059,8 @@ export class PlayerSystem {
 
   /** Per render frame. `alpha` is the fraction of the next step already elapsed. Returns the interpolated feet position. */
   sync(alpha: number, animDt = 0): THREE.Vector3 {
-    this.tmp.lerpVectors(this.prev, this.cur, Math.min(1, Math.max(0, alpha)));
+    this.alpha = Math.min(1, Math.max(0, alpha));
+    this.tmp.lerpVectors(this.prev, this.cur, this.alpha);
     this.object.position.copy(this.tmp);
     this.object.rotation.y = this.facing;
     const driven = this.mode === 'climb' || this.mode === 'squeeze' || this.mode === 'hang' || this.mode === 'mantle';
@@ -1101,15 +1106,17 @@ export class PlayerSystem {
     }
   }
 
-  /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
+  /**
+   * Per render frame: puts the spring arm camera (stepped in `postStep`, collision checked there) on the three camera,
+   * interpolated between the last two steps like the rat, then fades the rat and dithers occluders for that view.
+   */
   updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, dt: number): CameraFrameState {
-    // Inside a squeeze gap the rig drops its pivot to the flattened body and levels the arm.
-    const st = this.rig.update(dt, this.cameraInput(feet));
-    this.rig.applyTo(camera);
+    const st = this.rig.last;
+    this.rig.applyTo(camera, this.alpha);
     this.model.setFade(ratFade(st.length));
     // See-through occluders (P2-071): dither whatever sits between the camera and the rat's body instead of pulling in.
     this.occCenter.set(feet.x, feet.y + 0.04, feet.z);
-    this.occDir.copy(st.position).sub(this.occCenter);
+    this.occDir.copy(camera.position).sub(this.occCenter);
     const dist = this.occDir.length();
     let blocked = st.through;
     if (!blocked && dist > 0.12) {
@@ -1118,15 +1125,36 @@ export class PlayerSystem {
     }
     // In a tunnel a thin cone is always on, for things on the line that have no collider (glow strips, slot cheeks).
     const tunnel = !blocked && st.tunnel > 0.5;
-    updateOccluder(st.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius);
+    updateOccluder(camera.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius);
     return st;
   }
 
-  /** What the follow camera frames this frame (the squeeze and hide framing, a guard to keep the hide view away from). */
-  private cameraInput(feet: THREE.Vector3): CameraFrameInput {
-    const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
-    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(avoid ? { avoid } : {}) };
+  /**
+   * Re-frames the camera without advancing time (a zero length step): used while the sim is paused when something the
+   * framing reads changed (a subtitle that came up right after a restart gets its framing at once, CAMERA.subtitleCut).
+   */
+  reframe(): void {
+    this.rig.update(0, this.cameraInput(this.cur, 0));
   }
+
+  /** What the follow camera frames this frame (the squeeze and hide framing, a guard to keep the hide view away from). */
+  private cameraInput(feet: THREE.Vector3, dt = 0): CameraFrameInput {
+    const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
+    // The rat's motion over the last step (zero when settling after a teleport).
+    const k = dt > 0 ? 1 / dt : 0;
+    const free = this.mode === 'ground' || this.mode === 'air';
+    const motion = {
+      vx: (this.cur.x - this.prev.x) * k,
+      vy: (this.cur.y - this.prev.y) * k,
+      vz: (this.cur.z - this.prev.z) * k,
+      supported: this.controller.grounded || !free,
+      free,
+    };
+    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, ...(avoid ? { avoid } : {}) };
+  }
+
+  /** Render interpolation fraction of the last `sync` (the camera uses the same one). */
+  private alpha = 1;
 
   private readonly occCenter = new THREE.Vector3();
   private readonly occDir = new THREE.Vector3();

@@ -52,7 +52,8 @@ describe('move_course', () => {
       expect(built.anchors['start']).toBeDefined();
       expect(built.cameraPoses['default']).toBeUndefined(); // a default pose would take the camera from the follow rig
       expect(built.climbables?.map((c) => c.id)).toEqual(['towel']);
-      expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(8);
+      // Ten pendant lamps since P2-059 (two over the open follow floor at the south end); a debug hall, not a story region.
+      expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(10);
       const info = built.debugCommand?.('courseInfo', {}) as { stations: unknown[] };
       expect(info.stations.length).toBe(STATIONS.length);
     } finally {

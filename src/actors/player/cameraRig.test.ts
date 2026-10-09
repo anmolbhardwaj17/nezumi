@@ -400,3 +400,147 @@ describe('tight spaces (P2-071, VERIFY.md rubric 13 and 14)', () => {
     expect(maxStep).toBeLessThan(0.03);
   });
 });
+
+describe('platformer follow in the rig (P2-059)', () => {
+  /** A 20 m floor and one wall across +z at z = 3. */
+  const hall = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10]), boxFromBounds([-10, 0, 3], [10, 2, 3.2])]);
+    w.step();
+    return w;
+  };
+  const DT = 1 / 60;
+  const run = (rig: CameraRig, from: { x: number; y: number; z: number }, v: { x: number; y: number; z: number }, steps: number, o: { supported?: (i: number) => boolean; follow?: 'off' | 'gentle' | 'strong'; vy?: (i: number) => number } = {}) => {
+    const feet = { ...from };
+    const out: Array<{ pivot: THREE.Vector3; s: ReturnType<CameraRig['update']>; feet: { x: number; y: number; z: number }; camYaw: number }> = [];
+    for (let i = 0; i < steps; i++) {
+      const vy = o.vy ? o.vy(i) : 0;
+      feet.x += v.x * DT;
+      feet.y = Math.max(0, feet.y + vy * DT);
+      feet.z += v.z * DT;
+      const s = rig.update(DT, { feet: { ...feet }, motion: { vx: v.x, vy, vz: v.z, supported: o.supported ? o.supported(i) : true, free: true }, follow: o.follow ?? 'strong' });
+      out.push({ pivot: rig.pivotPoint.clone(), s, feet: { ...feet }, camYaw: rig.camYaw });
+    }
+    return out;
+  };
+
+  it('a full jump on flat ground moves the pivot 3 cm or less while the rat rises 0.5 m', () => {
+    const rig = new CameraRig(hall(), 0);
+    rig.settle({ feet: feetAt(0, -5) });
+    let vy = 0;
+    let y = 0;
+    const ys: number[] = [];
+    const feet = { x: 0, y: 0, z: -5 };
+    for (let i = 0; i < 80; i++) {
+      if (i === 5) vy = 3.36;
+      if (i >= 5) vy -= 10.8 * DT;
+      y = Math.max(0, y + vy * DT);
+      if (y === 0 && i > 6) vy = 0;
+      feet.y = y;
+      rig.update(DT, { feet: { ...feet }, motion: { vx: 0, vy, vz: 0, supported: y === 0, free: true } });
+      ys.push(rig.pivotPoint.y);
+    }
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(0.03);
+  });
+
+  it('sprinting: the pivot leads the feet by about 0.30 m, arm 0.95 m, lens 68; walking 0.12 m, 0.7 m, 62', () => {
+    const rig = new CameraRig(hall(), 0);
+    rig.settle({ feet: feetAt(0, -9) });
+    const fast = run(rig, { x: 0, y: 0, z: -9 }, { x: 0, y: 0, z: 2.6 }, 150).pop()!;
+    expect(fast.pivot.z - fast.feet.z).toBeGreaterThan(0.29);
+    expect(fast.pivot.z - fast.feet.z).toBeLessThan(0.31);
+    expect(fast.s.length).toBeCloseTo(0.95, 2);
+    expect(fast.s.fov).toBeCloseTo(68, 1);
+    const rig2 = new CameraRig(hall(), 0);
+    rig2.settle({ feet: feetAt(0, -9) });
+    const walk = run(rig2, { x: 0, y: 0, z: -9 }, { x: 0, y: 0, z: 1.1 }, 150).pop()!;
+    expect(walk.pivot.z - walk.feet.z).toBeCloseTo(0.12, 2);
+    expect(walk.s.length).toBeCloseTo(0.7, 2);
+    expect(walk.s.fov).toBeCloseTo(62, 1);
+  });
+
+  it('the lookahead stops short of a wall: running into it never puts the pivot inside', () => {
+    const w = hall();
+    const rig = new CameraRig(w, 0);
+    rig.settle({ feet: feetAt(0, 1.5) });
+    const r = run(rig, { x: 0, y: 0, z: 1.5 }, { x: 0, y: 0, z: 2.6 }, 30);
+    for (const f of r) {
+      expect(f.pivot.z).toBeLessThan(3 - 0.03);
+      expect(w.sphereTouchesWorld(f.s.position, 0.02)).toBe(false);
+    }
+  });
+
+  it('auto follow swings the camera behind a rat running off to the side, and Off leaves it', () => {
+    const rig = new CameraRig(hall(), 0);
+    rig.settle({ feet: feetAt(-6, -6) });
+    // Running along +x (heading PI/2) with the camera at yaw 0: a 90 degree offset.
+    const r = run(rig, { x: -6, y: 0, z: -6 }, { x: 2.6, y: 0, z: 0 }, 75);
+    expect(Math.abs(r[r.length - 1]!.camYaw - Math.PI / 2)).toBeLessThan((9 * Math.PI) / 180);
+    const off = new CameraRig(hall(), 0);
+    off.settle({ feet: feetAt(-6, -6) });
+    const r2 = run(off, { x: -6, y: 0, z: -6 }, { x: 2.6, y: 0, z: 0 }, 75, { follow: 'off' });
+    expect(Math.abs(r2[r2.length - 1]!.camYaw)).toBeLessThan(1e-6);
+  });
+
+  it('render frames interpolate between the last two steps', () => {
+    const rig = new CameraRig(hall(), 0);
+    rig.settle({ feet: feetAt(0, -5) });
+    run(rig, { x: 0, y: 0, z: -5 }, { x: 0, y: 0, z: 2 }, 10);
+    const a = rig.last.position.clone();
+    run(rig, { x: 0, y: 0, z: -5 + (2 * 10) / 60 }, { x: 0, y: 0, z: 2 }, 1);
+    const b = rig.last.position.clone();
+    const cam = new THREE.PerspectiveCamera();
+    rig.applyTo(cam, 0.5);
+    expect(cam.position.distanceTo(a.clone().lerp(b, 0.5))).toBeLessThan(1e-9);
+    rig.applyTo(cam);
+    expect(cam.position.distanceTo(b)).toBeLessThan(1e-9);
+  });
+});
+
+describe('deadzone over boxes (P2-059)', () => {
+  /** A 20 m floor and a 0.3 m box from z = 0 to z = 1. */
+  const boxHall = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10]), boxFromBounds([-1, 0, 0], [1, 0.3, 1])]);
+    w.step();
+    return w;
+  };
+
+  it('a sprint jump onto a 0.3 m box: the pivot never goes into the box and never pops (4 cm a step at most)', () => {
+    const w = boxHall();
+    const rig = new CameraRig(w, 0);
+    const DT = 1 / 60;
+    const feet = { x: 0, y: 0, z: -0.9 };
+    rig.settle({ feet: { ...feet } });
+    let vy = 0;
+    let air = false;
+    let prevY = rig.pivotPoint.y;
+    let worstStep = 0;
+    for (let i = 0; i < 90; i++) {
+      if (i === 10) {
+        vy = 3.36;
+        air = true;
+      }
+      const vz = 2.6;
+      feet.z += vz * DT;
+      if (air) {
+        vy -= (vy > 0 ? 10.8 : 40) * DT;
+        feet.y += vy * DT;
+        const floor = feet.z > 0 && feet.z < 1 ? 0.3 : 0;
+        if (feet.y <= floor) {
+          feet.y = floor;
+          vy = 0;
+          air = false;
+        }
+      } else if (!(feet.z > 0 && feet.z < 1)) feet.y = 0;
+      if (feet.z > 0.9) break;
+      rig.update(DT, { feet: { ...feet }, motion: { vx: 0, vy, vz, supported: !air, free: true } });
+      const p = rig.pivotPoint;
+      expect(w.sphereTouchesWorld(p, 0.02), `pivot inside at step ${i}: ${p.toArray().map((v) => v.toFixed(3))}`).toBe(false);
+      expect(w.sphereTouchesWorld(rig.last.position, 0.02)).toBe(false);
+      worstStep = Math.max(worstStep, Math.abs(p.y - prevY));
+      prevY = p.y;
+    }
+    expect(worstStep).toBeLessThan(0.04);
+  });
+});

@@ -72,7 +72,7 @@ Physics wiring: `RegionRuntime.load` builds a `PhysicsWorld` from `built.collide
 
 | Path | What (P1-003 camera) |
 |---|---|
-| `src/actors/player/cameraRig.ts` | `CameraRig`: low third-person spring arm (0.6 to 0.85 m, pivot 8 cm above the feet, view tilted up 0.3 rad so the world towers). `applyLook(look, settings)`, `update(dt, {feet, sneak, sprint})`, `applyTo(camera)`, `snap`, `settle`, `setShot` (cutscene pivot offset, aim point, distance). Collision through a `CameraProbe` (`PhysicsWorld.castSphere`); tight spaces lift the arm, then use a smaller sphere and near plane 0.01. |
+| `src/actors/player/cameraRig.ts` | `CameraRig`: low third-person spring arm (0.6 to 0.95 m since P2-059, pivot 8 cm above the feet, view tilted up 0.3 rad so the world towers). `applyLook(look, settings)`, `update(dt, {feet, sneak, sprint})`, `applyTo(camera)`, `snap`, `settle`, `setShot` (cutscene pivot offset, aim point, distance). Collision through a `CameraProbe` (`PhysicsWorld.castSphere`); tight spaces lift the arm, then use a smaller sphere and near plane 0.01. |
 | `src/core/settings.ts` | `Settings` (camera: sensitivity, invertX, invertY), `normalizeSettings`, pure `lookDelta`, `SettingsStore` (localStorage `nezumi.settings`, subscribe), shared `settings`. P1-008 builds the UI on it. |
 | `src/physics/world.ts`, `groups.ts` | `castSphere` and `sphereTouchesWorld` queries; `cameraQueryGroups()` filters to world colliders only. |
 | `src/world/regions/test_room.ts` | Adds human scale furniture (`TEST_ROOM_FURNITURE`: table with legs, chair, 1.8 m fridge, crates) and poses `under_table`, `towering`. |
@@ -567,3 +567,15 @@ Scenarios: `ui_prompts` (stubbed Xbox and DualSense pads in the ramen kitchen: H
 | Module | Change |
 |---|---|
 | `src/debug/autopilot/runner.ts` (P2-090) | `tap(action, ms)` replaces the wall clock press: release, hold `ms` x the run's time scale on the mission clock, release, each at least one fixed step (wall fallback 1.5 s when the clock stands still). `interact({focus, at?})`: when the prompt is not up after 0.5 s, sneaks back toward `at` or the last goto's arrival spot (from at most 0.4 m) until it shows; logs `creep back` in the step list. |
+
+### P2-059 (platformer follow camera)
+
+| Path | What |
+|---|---|
+| `src/actors/player/cameraFollow.ts` | Pure parts of the follow camera, numbers in `CAM_FEEL` (`moveTuning.ts`): `Lookahead` (pivot leads along the velocity, 0.12 m walk to 0.30 m sprint), `Deadzone` (pivot base on the last support, band 0.6 above and 0.25 below, ramps followed per step), `AutoFollow` (after 1.5 s without look input swings the yaw behind the movement, 70 deg/s walk to 150 sprint, Gentle half, Off), `MoveRef` (move input relative to the yaw locked when a direction started), `speedK` (fast run pull back 0 to 1). Tests in `cameraFollow.test.ts`. |
+| `src/actors/player/cameraRig.ts` | Takes `motion` (velocity, supported, free), `follow` (setting) and `facing` in the input. Steps on the fixed sim step: `PlayerSystem.postStep` calls `update`, render frames call `applyTo(camera, alpha)` (interpolates the last two steps). `moveYaw(stick)`, `camYaw`, `aim` (target only), `setDialogue`, `riseOver` (deadzone anticipation over boxes), free pivot search (`CAMERA.pivotFree`), lookahead wall cut, arm 0.7 to 0.95 and lens 62 to 68 by speed, framing guard (`CAMERA.guard`, keeps the rat's box centre in the middle 69%), `subtitleCut` (a subtitle right after a teleport is framed at once). |
+| `src/actors/player/player.ts` | Move input uses `rig.moveYaw`; `postStep` steps the camera; `updateCamera` only interpolates, fades the rat and dithers; `reframe()` (zero length step while the sim is held). |
+| `src/core/settings.ts`, `src/ui/menu/settingsPages.ts` | `camera.follow` (`off`, `gentle`, `strong`, default strong), Controls row "Camera follow". |
+| `src/world/regionRuntime.ts` | `cameraYaw` returns the move reference, `cameraSettings {follow}`, `cameraAim {keep}`, `cameraInfo` adds `camYaw`, `moveYaw`, `follow`, `lead`. Probe samples add `camYaw`, `camTarget`, `camPitch`, `camGuard`, `heading`, `followRate`, `lookIdle`, the rig's camera and a `screenY` projected with the step's camera. |
+| `src/world/regions/move_course/layout.ts` | Room extended south to z -7 (open follow floor), stations `follow_right` and `follow_back` (group `follow`), two more lamps. |
+| `harness/verify/scripts/move_feel.js`, `camera_walls.js` | Camera follow measurements (90 degree close, Gentle, Off, look wins and waits, idle, forward then right, back) and framing over every station run; six wall poses with `cameraInfo.clear` every 2 steps. `harness/bin/browser.mjs` sequence pose `follow`. |

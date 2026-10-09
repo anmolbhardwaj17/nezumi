@@ -790,7 +790,7 @@
    "id": "cam_lookahead_walk",
    "section": "Camera",
    "line": "Lookahead",
-   "target": "0.12 m at walk",
+   "target": "0.12 m at walk (held at top speed 1.6 s)",
    "station": "run_lane",
    "measure": "cam_lookahead_walk",
    "unit": "m",
@@ -798,36 +798,196 @@
     0.1,
     0.14
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_lookahead_sprint",
    "section": "Camera",
    "line": "Lookahead",
-   "target": "0.30 m at sprint top speed",
+   "target": "0.30 m (+-0.05) at sprint top speed (held 1.6 s)",
    "station": "run_lane",
    "measure": "cam_lookahead_sprint",
    "unit": "m",
    "range": [
-    0.27,
-    0.33
+    0.25,
+    0.35
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_auto_follow",
    "section": "Camera",
    "line": "Auto follow",
-   "target": "no look input for 1.5 s, then a 90 degree offset is 90% closed within 1.2 s running (Strong)",
-   "station": "run_lane",
-   "measure": null,
+   "target": "no look input for 1.5 s, then a 90 degree offset is 90% closed within 1.2 s running (Strong, sprint on the follow floor)",
+   "station": "follow_right",
+   "measure": "cam_auto_follow",
    "unit": "s",
    "range": [
     0,
     1.2
    ],
    "note": "Anmol 2026-10-09: starts after 1.5 s idle look, Strong default",
-   "enforced": false
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_gentle",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "Gentle swings at half the Strong rates: the same 90 degree offset takes 1.3 to 2.2 times as long to close 90% (ratio Gentle over Strong)",
+   "station": "follow_right",
+   "measure": "cam_follow_gentle",
+   "unit": "ratio",
+   "range": [
+    1.3,
+    2.2
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_off",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "Off disables it: the camera stays where it was aimed (largest drift, deg)",
+   "station": "follow_right",
+   "measure": "cam_follow_off",
+   "unit": "deg",
+   "range": [
+    0,
+    0.5
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_look_wins",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "any look input wins at once (no follow swing on a step with look input)",
+   "station": "follow_right",
+   "measure": "cam_follow_look_wins",
+   "expect": true,
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_look_wait",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "follow waits 1.5 s after the last look input",
+   "station": "follow_right",
+   "measure": "cam_follow_look_wait",
+   "unit": "s",
+   "range": [
+    1.45,
+    1.6
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_idle_still",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "camera stays still when the rat is idle (largest drift over 1.8 s, deg)",
+   "station": "follow_right",
+   "measure": "cam_follow_idle_still",
+   "unit": "deg",
+   "range": [
+    0,
+    0.1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_right_end",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "walk forward 2 s then hold right 3 s, no mouse: the camera ends behind the rat (offset at the end, deg)",
+   "station": "follow_right",
+   "measure": "cam_follow_right_end",
+   "unit": "deg",
+   "range": [
+    0,
+    10
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_right_jitter",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "forward then right: yaw jitter once settled (largest change per step, deg)",
+   "station": "follow_right",
+   "measure": "cam_follow_right_jitter",
+   "unit": "deg",
+   "range": [
+    0,
+    0.5
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_right_path",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "forward then right: no zigzag, the heading changes only at the input change (heading range within each leg after the turn, deg)",
+   "station": "follow_right",
+   "measure": "cam_follow_right_path",
+   "unit": "deg",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_back_end",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "sprint holding back 3 s, no mouse: the camera ends behind the rat (offset at the end, deg)",
+   "station": "follow_back",
+   "measure": "cam_follow_back_end",
+   "unit": "deg",
+   "range": [
+    0,
+    10
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_back_jitter",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "back: yaw jitter once settled (largest change per step, deg)",
+   "station": "follow_back",
+   "measure": "cam_follow_back_jitter",
+   "unit": "deg",
+   "range": [
+    0,
+    0.5
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_back_path",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "back: the rat turns round once and runs straight (heading range from 0.6 s, deg)",
+   "station": "follow_back",
+   "measure": "cam_follow_back_path",
+   "unit": "deg",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_follow_back_oneway",
+   "section": "Camera",
+   "line": "Auto follow",
+   "target": "back: the camera swings round one way (never back by more than 0.5 degrees) and more than 150 degrees in all",
+   "station": "follow_back",
+   "measure": "cam_follow_back_oneway",
+   "expect": true,
+   "enforced": true
   },
   {
    "id": "cam_jump_pivot_rise",
@@ -841,13 +1001,41 @@
     0,
     0.03
    ],
-   "enforced": false
+   "enforced": true
+  },
+  {
+   "id": "cam_jump_horizon",
+   "section": "Camera",
+   "line": "Vertical deadzone",
+   "target": "no horizon bob in a full jump on flat ground: view pitch range over the jump and landing (deg)",
+   "station": "jump_wall",
+   "measure": "cam_jump_horizon",
+   "unit": "deg",
+   "range": [
+    0,
+    0.1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "cam_jump_height",
+   "section": "Camera",
+   "line": "Vertical deadzone",
+   "target": "no horizon bob in a full jump on flat ground: camera height range over the jump and landing (m)",
+   "station": "jump_wall",
+   "measure": "cam_jump_height",
+   "unit": "m",
+   "range": [
+    0,
+    0.005
+   ],
+   "enforced": true
   },
   {
    "id": "cam_framing",
    "section": "Camera",
    "line": "Framing",
-   "target": "the rat stays inside the middle 70% of the screen height (fraction of samples)",
+   "target": "the rat stays inside the middle 70% of the screen height (fraction of samples over every station run, projected per step)",
    "station": "run_lane",
    "measure": "cam_framing",
    "unit": "fraction",
@@ -855,7 +1043,7 @@
     1,
     1
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_arm_walk",
@@ -869,7 +1057,7 @@
     0.67,
     0.73
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_arm_sprint",
@@ -883,7 +1071,7 @@
     0.92,
     0.98
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "cam_fov_walk",
@@ -921,7 +1109,7 @@
    "station": "run_lane",
    "measure": "cam_collision_clear",
    "expect": true,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_noise_020",

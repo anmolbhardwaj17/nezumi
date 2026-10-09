@@ -9,6 +9,7 @@ if (!(s.audio.music > 0.3 && s.audio.music < 0.4)) return fail(`music volume los
 if (s.graphics.quality !== 'low') return fail(`quality lost: ${s.graphics.quality}`);
 if (s.camera.invertY !== true) return fail('invert Y lost');
 if (s.controls.toggleSneak !== true) return fail('toggle sneak lost');
+if (s.camera.follow !== 'gentle') return fail(`camera follow lost: ${s.camera.follow}`);
 if (s.access.subtitleSize !== 'large') return fail('subtitle size lost');
 if (Math.abs(st.applied.volumes.music - s.audio.music) > 1e-6) return fail(`volume not applied at boot: ${JSON.stringify(st.applied.volumes)}`);
 if (st.applied.quality !== 'low') return fail(`quality not applied at boot: ${st.applied.quality}`);

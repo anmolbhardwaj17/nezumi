@@ -111,7 +111,7 @@ export class RegionRuntime {
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
       if (!e.visible) this.storyLineUp = false;
-      this.player?.rig.setSubtitleFraming(e.visible);
+      if (this.player?.rig.setSubtitleFraming(e.visible) && this.game.loop.paused) this.player.reframe();
     });
   }
 
@@ -357,10 +357,9 @@ export class RegionRuntime {
     const prev = this.movePrevFeet ?? f;
     this.movePrevFeet = [f[0], f[1], f[2]];
     if (!this.moveRec.recording) return;
-    const cam = this.world?.camera;
     const pv = p.rig.pivotPoint;
     const mv = this.input.axis('move');
-    const scr = this.ratScreen();
+    const scr = this.ratScreenAt(p.rig.last.position, p.rig.last.quaternion, p.rig.last.fov, f, snap.yaw);
     const vel: Vec3Tuple = [(f[0] - prev[0]) / dt, (f[1] - prev[1]) / dt, (f[2] - prev[2]) / dt];
     const sample: MoveSample = {
       t: this.game.loop.simTime,
@@ -371,8 +370,8 @@ export class RegionRuntime {
       grounded: snap.grounded,
       support: this.moveSupport,
       pivot: [pv.x, pv.y, pv.z],
-      cam: cam ? [cam.position.x, cam.position.y, cam.position.z] : [0, 0, 0],
-      fov: cam?.fov ?? 0,
+      cam: [p.rig.last.position.x, p.rig.last.position.y, p.rig.last.position.z],
+      fov: p.rig.last.fov,
       arm: p.rig.last.length,
       move: Math.min(1, Math.hypot(mv.x, mv.y)),
       jump: this.input.down('jump'),
@@ -385,6 +384,13 @@ export class RegionRuntime {
       spine: p.spineFlexDeg(),
       speedFx: snap.speedFx,
       clip: snap.landClip,
+      camYaw: p.rig.camYaw,
+      camTarget: p.rig.yaw,
+      camPitch: Math.asin(Math.max(-1, Math.min(1, this.probeFwd.set(0, 0, -1).applyQuaternion(p.rig.last.quaternion).y))),
+      camGuard: p.rig.last.guard,
+      heading: Math.hypot(vel[0], vel[2]) > 0.05 ? Math.atan2(vel[0], vel[2]) : null,
+      followRate: p.rig.follow.rate,
+      lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? p.rig.follow.lookIdle : null,
     };
     this.moveRec.push(sample);
   }
@@ -605,7 +611,9 @@ export class RegionRuntime {
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
       if (!world.manualCamera) {
-        p.rig.setSubtitleFraming(this.subtitleUp);
+        // The camera steps on the sim clock; a subtitle that comes up while the sim is held is framed at once (zero length step).
+        if (p.rig.setSubtitleFraming(this.subtitleUp) && this.game.loop.paused) p.reframe();
+        p.rig.setDialogue(this.storyLineUp);
         p.updateCamera(world.camera, feet, frameDt);
       } else clearOccluder();
       if (--this.occluderSweep <= 0) {
@@ -812,7 +820,8 @@ export class RegionRuntime {
     }
     // Read only, for the autopilot: an anchor position of the current region, and the camera yaw that move input is relative to.
     if (cmd === 'anchorPos') return this.anchorPos(String(a['name'] ?? ''));
-    if (cmd === 'cameraYaw') return this.player?.rig.yaw ?? null;
+    // The yaw move input is relative to: the camera yaw, or the reference locked while a direction is held (P2-059).
+    if (cmd === 'cameraYaw') return this.player ? (this.player.rig.moveRef.locked ?? this.player.rig.yaw) : null;
     if (cmd === 'anchorYaw') {
       const an = this.manager.anchor(String(a['name'] ?? ''));
       return an && 'yaw' in an ? (an as { yaw: number }).yaw : null;
@@ -873,6 +882,7 @@ export class RegionRuntime {
       if (typeof a['sensitivity'] === 'number') patch.sensitivity = a['sensitivity'];
       if (typeof a['invertX'] === 'boolean') patch.invertX = a['invertX'];
       if (typeof a['invertY'] === 'boolean') patch.invertY = a['invertY'];
+      if (a['follow'] === 'off' || a['follow'] === 'gentle' || a['follow'] === 'strong') patch.follow = a['follow'];
       return Object.keys(patch).length > 0 ? settings.setCamera(patch).camera : { ...settings.camera };
     }
     if (cmd === 'cameraPlace' && this.player && this.world) {
@@ -889,7 +899,12 @@ export class RegionRuntime {
       return this.cameraInfo();
     }
     if (cmd === 'cameraAim' && this.player) {
-      // Debug: sets the target yaw and pitch directly (no smoothing jump); returns camera info.
+      // Debug: sets the target yaw and pitch directly (no smoothing jump); returns camera info. `keep: true` only moves the
+      // targets (the camera eases there and the follow keeps running: the auto follow measurement's 90 degree offset).
+      if (a['keep'] === true) {
+        this.player.rig.aim(typeof a['yaw'] === 'number' ? a['yaw'] : undefined, typeof a['pitch'] === 'number' ? a['pitch'] : undefined);
+        return this.cameraInfo();
+      }
       this.player.rig.snap(typeof a['yaw'] === 'number' ? a['yaw'] : this.player.rig.yaw, typeof a['pitch'] === 'number' ? a['pitch'] : this.player.rig.pitch);
       return this.cameraInfo();
     }
@@ -921,15 +936,37 @@ export class RegionRuntime {
     const p = this.player;
     const w = this.world;
     if (!p || !w) return undefined;
-    const fx = p.object.position.x;
-    const fy = p.object.position.y;
-    const fz = p.object.position.z;
-    const cam = w.camera;
+    return this.projectRat(w.camera, [p.object.position.x, p.object.position.y, p.object.position.z], p.object.rotation.y);
+  }
+
+  /**
+   * The rat's screen rectangle for the camera of the last fixed step and the rat where that step left it (the movement
+   * probe's framing, P2-059): the same at any frame rate, unlike the live camera between render frames.
+   */
+  private ratScreenAt(pos: THREE.Vector3, q: THREE.Quaternion, fov: number, feet: Vec3Tuple, yaw: number): ReturnType<RegionRuntime['ratScreen']> {
+    const w = this.world;
+    if (!w) return undefined;
+    const cam = this.probeCam;
+    cam.aspect = w.camera.aspect;
+    cam.near = w.camera.near;
+    cam.far = w.camera.far;
+    cam.fov = fov;
+    cam.position.copy(pos);
+    cam.quaternion.copy(q);
+    cam.updateProjectionMatrix();
+    return this.projectRat(cam, feet, yaw);
+  }
+
+  private readonly probeCam = new THREE.PerspectiveCamera();
+  private readonly probeFwd = new THREE.Vector3();
+
+  private projectRat(cam: THREE.PerspectiveCamera, feet: Vec3Tuple, yaw: number): { x0: number; y0: number; x1: number; y1: number; w: number; h: number; visible: boolean } {
+    const [fx, fy, fz] = feet;
     cam.updateMatrixWorld();
     const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
     const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
-    const sin = Math.sin(p.object.rotation.y);
-    const cos = Math.cos(p.object.rotation.y);
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
@@ -1017,6 +1054,11 @@ export class RegionRuntime {
       dir: [dir.x, dir.y, dir.z],
       yaw: p.rig.yaw,
       pitch: p.rig.pitch,
+      /** Visible (smoothed) camera yaw, the move reference locked while a direction is held, and the auto follow state (P2-059). */
+      camYaw: p.rig.camYaw,
+      moveYaw: p.rig.moveRef.locked,
+      follow: { mode: settings.camera.follow, lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? Number(p.rig.follow.lookIdle.toFixed(3)) : null, rate: Number(p.rig.follow.rate.toFixed(4)) },
+      lead: [p.rig.lead.x, p.rig.lead.z],
       /** Raw look input the rig has applied so far (sum over fixed steps, before sensitivity and invert). */
       lookIn: { x: p.rig.lookIn.x, y: p.rig.lookIn.y },
       length: len,

@@ -14,8 +14,9 @@ const ui = () => D.ui('state');
 const focusId = () => (ui().pause || ui().title || {}).focus;
 const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
-// Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls).
-const ROWS = { pause: 5, settings: 6, settings_audio: 5, settings_graphics: 3, settings_controls: 8, settings_access: 7, settings_bindings: 11 };
+// Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
+// P2-059 added Camera follow to Controls).
+const ROWS = { pause: 5, settings: 6, settings_audio: 5, settings_graphics: 3, settings_controls: 9, settings_access: 7, settings_bindings: 11 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -87,12 +88,23 @@ try {
   await key('ArrowDown');
   await key('Enter');
   if (page() !== 'settings_controls') return fail(`expected controls, got ${page()}`);
-  rowsOk(['rumble', 'rumble_strength']);
+  rowsOk(['rumble', 'rumble_strength', 'camera_follow']);
   await key('ArrowDown');
   await key('Enter'); // Invert Y
   if (item('invert_y').value !== true) return fail('Invert Y did not toggle');
-  await key('ArrowDown');
-  await key('ArrowDown');
+  // Camera follow (P2-059): Strong by default; Left steps to Gentle and Off, Right back up.
+  if (!(await moveTo('camera_follow'))) return fail('could not focus Camera follow');
+  if (item('camera_follow').value !== 'strong') return fail(`Camera follow should start Strong, got ${item('camera_follow').value}`);
+  await key('ArrowLeft');
+  if (item('camera_follow').value !== 'gentle' || ui().settings.camera.follow !== 'gentle') return fail(`Left should give Gentle, got ${item('camera_follow').value}`);
+  await key('ArrowLeft');
+  if (item('camera_follow').value !== 'off' || ui().settings.camera.follow !== 'off') return fail(`Left again should give Off, got ${item('camera_follow').value}`);
+  await key('ArrowRight');
+  await key('ArrowRight');
+  if (item('camera_follow').value !== 'strong') return fail(`Right twice should give Strong again, got ${item('camera_follow').value}`);
+  await key('ArrowLeft');
+  await key('ArrowLeft'); // left Off for the in play check after resume
+  if (!(await moveTo('toggle_sneak'))) return fail('could not focus Toggle sneak');
   await key('Enter'); // Toggle sneak
   if (item('toggle_sneak').value !== true) return fail('Toggle sneak did not toggle');
   // Controller rumble (P2-075): on by default, Enter turns it off; the strength slider moves with Left.
@@ -174,6 +186,12 @@ try {
   const s = ui().settings;
   log.push(`settings ${JSON.stringify(s)}`);
   if (s.controls.rumble !== false || !(s.controls.rumbleStrength < 0.75)) return fail(`rumble settings not stored: ${JSON.stringify(s.controls)}`);
+  // The rig follows the menu: Off reaches the camera (move_feel proves Off stops the swing, cam_follow_off), then Strong again.
+  const camFollow = (D.region('cameraInfo') || {}).follow;
+  log.push(`camera follow in play: ${JSON.stringify(camFollow)}`);
+  if (s.camera.follow !== 'off' || !camFollow || camFollow.mode !== 'off') return fail(`Camera follow Off did not reach the camera: ${JSON.stringify([s.camera.follow, camFollow])}`);
+  D.region('cameraSettings', { follow: 'strong' });
+  if (D.region('cameraInfo').follow.mode !== 'strong') return fail('Camera follow did not go back to Strong');
   if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.colorblind !== true || s.access.subtitleSize !== 'large') return fail('settings not stored');
   // The rebound key works in play: T held rears the rat up, R does nothing now.
   const press = async (code, ms) => {

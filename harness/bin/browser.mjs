@@ -282,7 +282,7 @@ export function shotSizeProblem(name, file) {
 
 // Frame sequence (TECH.md "How it is measured"): `{sequence: '<move>', station, frames: 6, every: <sim ms>, start?: <sim ms>,
 // poses: ['side', 'three_quarter'], actions: [{at: <sim ms>, input, value}], timeScale?: 0.25}` puts the rat on the station
-// anchor `s_<station>`, sets the fixed pose `<station>_<pose>`, plays the actions at timeScale 0.25 and shoots
+// anchor `s_<station>`, sets the fixed pose `<station>_<pose>` (pose `follow`: the game's follow camera), plays the actions at timeScale 0.25 and shoots
 // `seq_<move>_<pose>_<n>.png` (n = 1..frames) at sim times start, start + every, ... after the first action. The debug sim
 // hold (`region('simHold')`) pauses the loop on the exact step of every action and frame, so the frames do not depend on
 // the frame rate of a busy page. Inputs used by the actions are released at the end of each pose.
@@ -312,8 +312,11 @@ async function runSequence(ctx, step) {
       await release();
       const placed = await call((a) => window.__nezumi.debug.respawn(a), `s_${station}`);
       if (!placed) return { ok: false, error: `sequence ${move}: no anchor s_${station}` };
-      try { await call((p) => window.__nezumi.debug.setCamera(p), `${station}_${pose}`); }
-      catch (e) { return { ok: false, error: `sequence ${move}: ${String(e.message || e).split('\n')[0]}` }; }
+      // Pose `follow` (P2-059) keeps the game's own follow camera (respawn hands the camera back to it): the third person view.
+      if (pose !== 'follow') {
+        try { await call((p) => window.__nezumi.debug.setCamera(p), `${station}_${pose}`); }
+        catch (e) { return { ok: false, error: `sequence ${move}: ${String(e.message || e).split('\n')[0]}` }; }
+      }
       // Let the rat settle (half a second of sim) and the frame render, then play the move slowed down.
       const t = (await hold()).t;
       await holdAt(t + 0.5);
