@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync, spawnSync } from 'node:child_process';
 import { ROOT, R, readJSON } from './lib.mjs';
+import { perfSummary, perfTable } from './perfgate.mjs';
 
 const args = process.argv.slice(2);
 const STATE = R('harness', 'state', 'sweep.json');
@@ -60,11 +61,14 @@ try {
   const failing = rep ? Object.entries(rep.scenarios || {}).filter(([, s]) => s && s.ok === false).map(([n, s]) => `${n}: ${why(s)}`) : ['no report written'];
   const missionsFailing = rep ? Object.entries(rep.missions || {}).filter(([, m]) => m && m.ok === false).map(([id, m]) => `${id}: ${why(m)}`) : [];
   const ok = !!rep?.ok && r.status === 0;
-  const summary = { sha, at: new Date().toISOString(), minutes: Math.round((Date.now() - started) / 6000) / 10, ok, exit: r.status, failReason: rep?.failReason || null, failing, missionsFailing, doneCount };
+  // Frame time per perf scenario (P2-118): CPU and GPU ms p50, p95, max, with fps second.
+  const perfRows = rep ? Object.entries(rep.scenarios || {}).filter(([, s]) => s && s.perf).map(([name, s]) => ({ name, perf: s.perf })) : [];
+  const perf = Object.fromEntries(perfRows.map(({ name, perf: p }) => [name, perfSummary(p)]));
+  const summary = { sha, at: new Date().toISOString(), minutes: Math.round((Date.now() - started) / 6000) / 10, ok, exit: r.status, failReason: rep?.failReason || null, failing, missionsFailing, doneCount, perf };
   fs.writeFileSync(path.join(OUT, `${sha}.json`), JSON.stringify(summary, null, 2));
   state.lastDoneCount = doneCount;
   state.runs = [...(state.runs || []).slice(-19), { sha, at: summary.at, ok, minutes: summary.minutes }];
   fs.writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
   const lines = ok ? [] : [rep?.failReason, ...failing, ...missionsFailing].filter(Boolean);
-  console.log(`${ok ? 'SWEEP OK' : 'SWEEP FAIL'} ${sha} in ${summary.minutes} min${lines.length ? `\n  ${lines.join('\n  ')}` : ''}\n  report: harness/reports/sweep/${sha}.json  log: harness/reports/sweep/${sha}.log`);
+  console.log(`${ok ? 'SWEEP OK' : 'SWEEP FAIL'} ${sha} in ${summary.minutes} min${lines.length ? `\n  ${lines.join('\n  ')}` : ''}\n  report: harness/reports/sweep/${sha}.json  log: harness/reports/sweep/${sha}.log${perfRows.length ? `\n  frame time (ms):\n${perfTable(perfRows).join('\n')}` : ''}`);
 } finally { fs.rmSync(lock, { force: true }); }

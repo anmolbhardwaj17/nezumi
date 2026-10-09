@@ -1,6 +1,8 @@
 import type * as THREE from 'three';
 import { movePresetName } from '../actors/player/moveTuning';
 import { textureMemory } from './textureMemory';
+import type { FrameStats } from './frameTiming';
+import { probeResult, setSlowFrame, slowFrameMs, startRecording, stillDraining, stopRecording } from './frameProbe';
 
 /**
  * Debug API contract from harness/design/VERIFY.md. Exposed only when the URL has ?debug=1.
@@ -138,8 +140,21 @@ export interface SimClock {
 }
 
 export interface PerfResult {
+  /** Mean rate of the rAF interval, capped by the display (60 Hz): a secondary column since P2-118. */
   avgFps: number;
+  /** p95 of the rAF interval (ms), not the work in the frame; see cpuMs and gpuMs. */
   p95FrameMs: number;
+  /** CPU time inside the frame (update plus render submit), p50, p95, max in ms (P2-118). */
+  cpuMs: FrameStats | null;
+  /** GPU time of the frame's GL work (EXT_disjoint_timer_query_webgl2), or null with gpuNote saying why. */
+  gpuMs: FrameStats | null;
+  gpuNote: string | null;
+  frames: number;
+  gpuDropped: number;
+  gpuSkipped: number;
+  gpuLatencyFrames: number;
+  /** The debug busy loop per frame (ms) that was on during the window, 0 normally. */
+  slowFrameMs: number;
   drawCalls: number;
   triangles: number;
   textures: number;
@@ -175,7 +190,13 @@ export interface NezumiApi {
      * With lockstep on, a script that waits on frames and sets input in between steers the same steps on every run.
      */
     frames(n?: number): Promise<SimClock>;
+    /**
+     * Measures `ms` of frames: rAF rate (fps, secondary) plus CPU and GPU frame time in ms (p50, p95, max, P2-118), draw
+     * calls, triangles and texture memory.
+     */
     perf(ms: number): Promise<PerfResult>;
+    /** Negative control (P2-118): a busy loop of `ms` inside every frame's update (0 turns it off, max 200). URL `slowframe=25`. */
+    slowFrame(ms: number): number;
     events(): Array<{ t: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
     /** Rapier collider debug draw. Pass true/false to set it, nothing to read it. Returns the current state. */
@@ -315,15 +336,27 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       perf: (ms) =>
         new Promise((resolve) => {
           samples.length = 0;
+          startRecording();
           const start = performance.now();
           const tick = (): void => {
             samples.push(frameStats.lastFrameMs);
             if (performance.now() - start < ms) return void requestAnimationFrame(tick);
+            stopRecording();
+            let drainLeft = 30;
+            const drain = (): void => {
+              if (stillDraining() && drainLeft-- > 0) return void requestAnimationFrame(drain);
+              finish();
+            };
+            requestAnimationFrame(drain);
+          };
+          const finish = (): void => {
             const sorted = [...samples].sort((a, b) => a - b);
             const avg = samples.reduce((a, b) => a + b, 0) / Math.max(1, samples.length);
             const info = host.renderer.info;
             const mem = textureMemory();
             resolve({
+              ...probeResult(),
+              slowFrameMs: slowFrameMs(),
               avgFps: 1000 / Math.max(0.001, avg),
               p95FrameMs: sorted[Math.floor(sorted.length * 0.95)] ?? avg,
               drawCalls: info.render.calls,
@@ -337,6 +370,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
           };
           requestAnimationFrame(tick);
         }),
+      slowFrame: (ms) => setSlowFrame(ms),
       events: () => log.map((e) => ({ ...e })),
       hud: (v) => host.setHudVisible(v),
       colliders: (v) => (v === undefined ? host.colliderDebug() : host.setColliderDebug(v)),

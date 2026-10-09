@@ -20,6 +20,7 @@ import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
 import { MISSION_ORDER, nextMission, pickNextMission } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
+import { attachFrameProbe, frameBegin, frameEnd, setSlowFrame, slowFrameWork } from './debug/frameProbe';
 import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
 import { createTuningPanel } from './debug/tuningPanel';
@@ -373,8 +374,10 @@ async function boot(): Promise<void> {
   let hudWasOn = false;
   let renderFrame = 0;
   let last = performance.now();
+  attachFrameProbe(renderer.getContext());
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    frameBegin();
     const dtMs = now - last;
     last = now;
     frameStats.lastFrameMs = dtMs;
@@ -384,6 +387,7 @@ async function boot(): Promise<void> {
     input.poll(game.loop.lockstep ? game.loop.lockFrameSec() : dtMs / 1000);
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
+    slowFrameWork();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
     const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible;
     if (hudOn !== hudWasOn) {
@@ -398,6 +402,7 @@ async function boot(): Promise<void> {
     pause.tick();
     resultsScreen.shell.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
+    frameEnd(performance.now() - now);
     debugFrameDone();
   });
 
@@ -601,6 +606,9 @@ async function boot(): Promise<void> {
     );
     // Scenario option `lockstep: true` (P2-093): fixed sim per render frame from the first step of the scenario.
     if (new URLSearchParams(location.search).get('lockstep') === '1') game.loop.setLockstep(true);
+    // Slow frame negative control (P2-118): `slowframe=25` burns 25 ms inside every frame's update, so the frame time gate must fail.
+    const slow = Number(new URLSearchParams(location.search).get('slowframe'));
+    if (slow > 0) setSlowFrame(slow);
     api.ready = true;
   }
 }
