@@ -533,3 +533,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 04:14 [P2-118] start (attempt 1): Frame time in ms (CPU and GPU) instead of capped fps in verify and the reports
 - 2026-10-10 04:34 added 2 tasks: P2-124, P2-125
 - 2026-10-10 04:34 [P2-119] moved P2 -> P2, priority 1
+- 2026-10-10 04:34 [P2-124] start (attempt 1): Flake: m01_pups 'timeout waiting for pup1 to wake' under load
+- 2026-10-10 04:34 [P2-125] start (attempt 1): Flake: loading_fast 'a 196 ms load showed the loading screen' under load
