@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:05:38.606Z",
+  "updated": "2026-10-09T23:08:13.491Z",
   "phases": [
     {
       "id": "P0",
@@ -4426,14 +4426,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 90,
-      "started": "2026-10-09T22:03:41.059Z"
+      "started": "2026-10-09T22:03:41.059Z",
+      "done": "2026-10-09T23:08:13.418Z",
+      "summary": "Chapter card over key art with real Japanese titles, once per save (save v2 cardsSeen with migration), skip in 160 ms, reduced motion plain cut, complete and Chapter 2 cards. Verifier on snapshot 40c3582: shots at three sizes Read, v1 save migration probed.",
+      "commit": "29adad0"
     },
     {
       "id": "P2-112",
@@ -4450,7 +4453,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-10-10: going from M01 to M02 shows a plain black screen. The loading screen must cover every region and mission change (results Next, mission select, region travel, retry after a reload): fade out, then the loading screen with a tip and a key art or region still, then fade in. Never more than a few frames of plain black. Measure the longest plain black gap in an M01 to M02 scenario (target: 0.2 s or less) and show a frame sequence of the change.",
@@ -4458,7 +4461,10 @@
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 100,
-      "started": "2026-10-09T22:03:41.023Z"
+      "started": "2026-10-09T22:03:41.023Z",
+      "done": "2026-10-09T23:08:13.345Z",
+      "summary": "Loading screen before predicted slow loads, tip from tips.json, progress bar over key art, crossfades; M01 to M02 plain black 0 ms (was 568 ms on the pipe walk); warm loads show nothing. Verifier on snapshot 40c3582 (lane 2): FRESH quick by tree, 12 scenarios, shots and sequences Read.",
+      "commit": "29adad0"
     },
     {
       "id": "P2-113",
@@ -4546,11 +4552,12 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 2,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
-        "attempt 1 failed: Verifier: the per-dialogue objective gate overshoots. (1) M02_brief is cut 0.4 to 0.9 s in, so the scraps line that says what the mission is gets lost. (2) The reworded hide line M02_170 never shows: BarkSystem's own DialogueQueue (src/main.ts) cuts a mission story line it thinks is its own bark. (3) At human pace M01_wake, M01_ladder and M01_pipe lines are cut mid-sentence; the first impression of Haru and Ginko is lost. Fix: gate instruction lines, not whole dialogues (tag lines or split flavour and instruction); let flavour finish at a line boundary and never cut mid-sentence; let briefs span the next objective; bark queue stops only its own id; add a human-pace check (4 s start pause) asserting M01_wake lines 1 to 2, the M02 scraps line and M02_170 each show for their read time. Probes in scratchpad/v116/. Portraits, the period fix and the action-word test passed."
+        "attempt 1 failed: Verifier: the per-dialogue objective gate overshoots. (1) M02_brief is cut 0.4 to 0.9 s in, so the scraps line that says what the mission is gets lost. (2) The reworded hide line M02_170 never shows: BarkSystem's own DialogueQueue (src/main.ts) cuts a mission story line it thinks is its own bark. (3) At human pace M01_wake, M01_ladder and M01_pipe lines are cut mid-sentence; the first impression of Haru and Ginko is lost. Fix: gate instruction lines, not whole dialogues (tag lines or split flavour and instruction); let flavour finish at a line boundary and never cut mid-sentence; let briefs span the next objective; bark queue stops only its own id; add a human-pace check (4 s start pause) asserting M01_wake lines 1 to 2, the M02 scraps line and M02_170 each show for their read time. Probes in scratchpad/v116/. Portraits, the period fix and the action-word test passed.",
+        "attempt 2 failed: Attempt 2, verifier: (1) a stale instruction outlives its objective: M01_120 'Sprint across before the drip floods it' stays about 1 s into m01_pups (m01_beat5_pups.png shows it), because lines are filtered only at their start and the check only looks at line starts; (2) start race: a dialogue starts in the same step its objective completes and the first line shows after the objective changed (await loadDialogue), making --mission M01 flaky 1 in 3 ('M01_060 during m01_squeeze'); (3) M02_170 arrives 4 to 8 s late behind leftover flavour. Fix: end an instruction line for a completed objective with a short fade, story lines still finish; fail the check when an instruction stays over 0.3 s past its objective; recheck allowed(id) after loadDialogue or run queue.step after objective handling; let M02_170 jump ahead. Human-pace lines all pass now; keep that."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 50,
