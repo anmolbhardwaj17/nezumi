@@ -3,8 +3,9 @@
 // many steps, rebuilt from the same start, so the sequence is repeatable). Shots `rat_seq_tail_<move>_<view>_<n>.png`.
 // FAILS unless the 13 verlet points keep their segment lengths, the tail lags the body while running and turning (the sim
 // drives it, not a fixed pose), and its shape changes from frame to frame.
+// Timing (P2-122): the lab holds the pose (hold: true); a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const problems = [];
 const moves = [
@@ -19,7 +20,7 @@ try {
     const shapes = [];
     for (let n = 0; n < 6; n++) {
       D.region('hero', { variant: 'haru', view: m.view, steps: 90 + n * 6, hold: true, ...m.hero });
-      await sleep(200);
+      await S.frames(3);
       const info = D.region('info');
       const pts = info.tailPoints;
       if (!Array.isArray(pts) || pts.length < 13) problems.push(`${m.name}: ${pts && pts.length} tail points`);

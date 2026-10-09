@@ -2,14 +2,15 @@
 // Budget (at most 3 draw calls and 25000 triangles per human, measured from the scene graph), bounds, foot plants with
 // their sound ids and noise, the stomp timing, the bicycle, six humans at 60 fps, and the review shots.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Timing (P2-122): a shot first lets `wait` ms worth of sim pass, then holds the sim for the shot (window.__sim). No sleeps.
+const S = window.__sim;
 const R = (cmd, args) => D.region(cmd, args);
 const log = [];
 const problems = [];
 const need = (cond, msg) => { if (!cond) problems.push(msg); };
 // P2-042: scenario human_lab_glb runs this same script with a scratch rigged model in the manifest (window.__humanLab = {glb: ['officer'], prefix: 'glb_'}).
 const cfg = Object.assign({ glb: [], prefix: null }, window.__humanLab || {});
-const shot = async (name, wait = 400) => { await sleep(wait); await window.__shot(cfg.prefix ? name.replace(/^human_/, cfg.prefix) : name); };
+const shot = async (name, wait = 400) => { await S.waitSim(wait / 1000); await S.shot(cfg.prefix ? name.replace(/^human_/, cfg.prefix) : name); };
 const frames = (n) => new Promise((resolve) => { let i = 0; const f = () => (++i >= n ? resolve() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 
 try {

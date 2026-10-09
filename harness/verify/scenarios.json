@@ -1263,7 +1263,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_anatomy_shots.js",
@@ -1294,7 +1294,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_tail_seq.js",
@@ -1325,7 +1325,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"flip\"}"
@@ -1359,7 +1359,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"land_squash\"}"
@@ -1393,7 +1393,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"sniff\"}"
@@ -1427,7 +1427,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"reach\"}"
@@ -1461,7 +1461,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"land_roll\"}"
@@ -1495,7 +1495,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"crouch_land\"}"
@@ -1529,7 +1529,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"hard_land\"}"
@@ -1563,7 +1563,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"pull_up\"}"
@@ -1597,7 +1597,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"ledge_hang\"}"
@@ -1631,7 +1631,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"wall_kick\"}"
@@ -1665,7 +1665,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"swing\"}"
@@ -1699,7 +1699,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"rear_up\",\"hold\":{\"frames\":6,\"every\":2},\"minEye\":0.15}"
@@ -1733,7 +1733,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"crawl\",\"views\":[\"side\",\"three_quarter\",\"top\"]}"
@@ -1767,7 +1767,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_clip_look.js",
@@ -1798,7 +1798,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_ear_seat.js",
@@ -1829,7 +1829,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_face.js",
@@ -2290,7 +2290,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2310,6 +2310,7 @@
   },
   {
    "name": "bulky_squeeze",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2330,7 +2331,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2345,6 +2346,7 @@
   },
   {
    "name": "test_course_verbs",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2365,7 +2367,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2400,7 +2402,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: null, high: true }; return true; })()"
@@ -2434,7 +2436,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__kitchenShots = { only: null, high: true }; return true; })()"
@@ -2447,6 +2449,7 @@
   },
   {
    "name": "ramen_kitchen_route",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2467,7 +2470,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2501,7 +2504,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "script": "harness/verify/scripts/ramen_kitchen_nav.js",
@@ -2531,7 +2534,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: [\"spawn\", \"tetsu\", \"bridge\"], high: false }; return true; })()"
@@ -2564,7 +2567,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: [\"spawn\", \"stove\", \"hatch\"], high: true }; return true; })()"
@@ -2598,7 +2601,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: null, high: true }; return true; })()"
@@ -2611,6 +2614,7 @@
   },
   {
    "name": "den_verbs",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2631,7 +2635,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2690,6 +2694,7 @@
   },
   {
    "name": "region_travel",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2760,7 +2765,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/prefab_gallery.js",
@@ -2783,6 +2788,7 @@
   },
   {
    "name": "ui_hud_den",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2798,7 +2804,7 @@
      ]
     },
     {
-     "wait": 600
+     "settle": 0.6
     },
     {
      "shot": "hud_den_mobile"
@@ -2831,6 +2837,7 @@
   },
   {
    "name": "ui_prompts",
+   "lockstep": true,
    "_note": "P2-075: device aware prompts. Stubbed navigator.getGamepads with an Xbox id and a DualSense id. The Hide prompt and a tutorial hint in the ramen kitchen for keyboard, Xbox and PlayStation at 1920x1080 and 1280x720 (prompts_<device>_<w>x<h>); one frame switch (prompt and hint redrawn on the poll the device changed); rumble on a real landing and on detection with the toggle on, none with it off (stubbed actuators, to the pad in use); pause menu key hints and the rebinding page per device (prompts_bindings_<device>).",
    "steps": [
     {
@@ -3013,6 +3020,7 @@
   },
   {
    "name": "ui_hud_mission",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3055,6 +3063,7 @@
   },
   {
    "name": "m01_pups",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3067,6 +3076,7 @@
   },
   {
    "name": "m01_flood",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3171,7 +3181,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__kitchenShots = { only: ['drain', 'counter_edge', 'stove_top', 'back_door_gap'], high: true }; return true; })()"
@@ -3401,7 +3411,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/den_light.js",
@@ -3431,7 +3441,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/nav_test_room.js",
@@ -3476,7 +3486,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/human_lab.js",
@@ -3510,7 +3520,7 @@
      "eval": "(window.__humanLab = {glb: ['officer'], prefix: 'glb_'}, true)"
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/human_lab.js",
@@ -3523,6 +3533,7 @@
   },
   {
    "name": "stealth_lab_sight",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3543,7 +3554,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3558,6 +3569,7 @@
   },
   {
    "name": "stealth_lab_lure",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3578,7 +3590,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3593,6 +3605,7 @@
   },
   {
    "name": "stealth_lab_hide",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3613,7 +3626,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3628,6 +3641,7 @@
   },
   {
    "name": "stealth_lab_found",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3648,7 +3662,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3680,7 +3694,7 @@
      "timeout": 15000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3695,6 +3709,7 @@
   },
   {
    "name": "stealth_lab_escape",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3711,7 +3726,7 @@
      "timeout": 15000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3726,6 +3741,7 @@
   },
   {
    "name": "stealth_lab_dark_stomp",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3742,7 +3758,7 @@
      "timeout": 15000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3757,6 +3773,7 @@
   },
   {
    "name": "stealth_lab_shots",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3777,7 +3794,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3812,7 +3829,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3889,7 +3906,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/human_lab_perf.js",
@@ -3914,6 +3931,7 @@
   },
   {
    "name": "m02_lid",
+   "lockstep": true,
    "steps": [
     {
      "wait": 300
@@ -3958,7 +3976,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3996,7 +4014,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4032,7 +4050,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4631,6 +4649,7 @@
   },
   {
    "name": "camera_walls",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -4665,7 +4684,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4943,7 +4962,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4958,6 +4977,7 @@
   },
   {
    "name": "tight_spaces",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -4978,7 +4998,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5007,7 +5027,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5062,7 +5082,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5088,7 +5108,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5114,7 +5134,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5140,7 +5160,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5175,7 +5195,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_gait.js",
@@ -5207,7 +5227,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_flat\", \"hero\": {\"state\": \"walk\", \"surface\": \"flat\", \"at\": 0.5}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"walk_steps\", \"hero\": {\"state\": \"walk\", \"surface\": \"steps\", \"at\": 0.2}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.05}]}"
@@ -5241,7 +5261,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"sneak_flat\", \"hero\": {\"state\": \"sneak\", \"surface\": \"flat\", \"at\": 1.0}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.042}, {\"name\": \"sneak_steps\", \"hero\": {\"state\": \"sneak\", \"surface\": \"steps\", \"at\": 0.9}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.08}]}"
@@ -5275,7 +5295,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_ramp_up\", \"hero\": {\"state\": \"walk\", \"surface\": \"ramp\", \"at\": 0.3}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"walk_ramp_down\", \"hero\": {\"state\": \"walk\", \"surface\": \"ramp\", \"at\": 2.2}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\", \"top\", \"rear_three_quarter\"], \"frames\": 6, \"every\": 0.0213}]}"
@@ -5309,7 +5329,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"sneak_ramp_up\", \"hero\": {\"state\": \"sneak\", \"surface\": \"ramp\", \"at\": 0.6}, \"steps\": 90, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.035}, {\"name\": \"sneak_ramp_down\", \"hero\": {\"state\": \"sneak\", \"surface\": \"ramp\", \"at\": 2.5}, \"steps\": 90, \"views\": [\"side\", \"three_quarter\", \"top\", \"rear_three_quarter\"], \"frames\": 6, \"every\": 0.035}]}"
@@ -5343,7 +5363,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_step_up\", \"hero\": {\"state\": \"walk\", \"surface\": \"steps\", \"at\": 0.2}, \"steps\": 80, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0167}, {\"name\": \"sneak_step_up\", \"hero\": {\"state\": \"sneak\", \"surface\": \"steps\", \"at\": 0.9}, \"steps\": 82, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0167}]}"
@@ -5377,7 +5397,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"run\", \"hero\": {\"state\": \"run\", \"surface\": \"flat\", \"at\": 0.1}, \"views\": [\"side\", \"three_quarter\", \"top\"], \"frames\": 6, \"every\": 0.0278}]}"
@@ -5411,7 +5431,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"run_turn\", \"hero\": {\"state\": \"run\", \"radius\": 0.6}, \"views\": [\"side\", \"three_quarter\", \"top_wide\"], \"frames\": 6, \"every\": 0.0278}]}"
@@ -5425,7 +5445,7 @@
   },
   {
    "name": "teleport_pose",
-   "_note": "P2-087: the rat walks in the open, is teleported into the kitchen fridge pocket, the den drawer slot (a squeeze), the move_course pipe and floor gap, and an M02 checkpoint restart; shots 0.1, 0.3 and 1.0 s after (tp_<spot>_<ms>). Fails a fur top through the ceiling, fur under the floor, a dragged tail, a wrong mode or a pose that is not the settled one.",
+   "_note": "P2-087: the rat walks in the open, is teleported into the kitchen fridge pocket, the den drawer slot (a squeeze), the move_course pipe and floor gap, and an M02 checkpoint restart; shots 0.1, 0.3 and 1.0 s after (tp_<spot>_<ms>). Fails a fur top through the ceiling, fur under the floor, a dragged tail, a wrong mode or a pose that is not the settled one. P2-122: NOT converted (still wall clock waits) and a known flake (3 of 5 under load): the rat's tail and body pose integrate per render frame over that frame's sim time, so how steps are grouped into frames changes the 0.1 s pose. In lockstep the runs repeat, but the M02 restart frame at 0.1 s shows the tail still up (the burst of steps on the long load frame hides it). Needs a game fix in src/actors first, then the sim script and lockstep: true.",
    "steps": [
     {
      "wait": 500
@@ -5461,7 +5481,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"climb_wall\", \"hero\": {\"state\": \"climb\", \"climb\": \"wall\"}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.047}, {\"name\": \"climb_pole\", \"hero\": {\"state\": \"climb\", \"climb\": \"pole\"}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.047}]}"
@@ -5475,6 +5495,7 @@
   },
   {
    "name": "rear_crate",
+   "lockstep": true,
    "_note": "P2-056: rear up over a 0.12 m crate on move_course (station rear_crate). Standing, the follow camera does not see the painted floor mark behind the crate; reared it does (shots rear_crate_stand, rear_crate_up). Fails eyes under 0.15 m after 0.35 s, state().player.reared false while held, any player noise, or move input not dropping it within 0.2 s.",
    "steps": [
     {
@@ -5496,7 +5517,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rear_crate.js",
@@ -5634,7 +5655,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"floor_wall\"], \"frames\": 12}"
@@ -5668,7 +5689,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"wall_top\"], \"frames\": 12}"
@@ -5702,7 +5723,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"top_wall\"], \"frames\": 12}"
@@ -5736,7 +5757,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"outside\"], \"frames\": 12}"
@@ -5770,7 +5791,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"pipe\"], \"frames\": 12}"

@@ -2,8 +2,9 @@
 // head. Test sounds 1 m away at 30 and 75 degrees to the rat's left: the head turns toward each (30 degrees or more for
 // the 75 degree sound) while the body holds the rear up pose, the ears stay seated on the head (earGap 2 mm or less), and
 // with no sound the head stays near straight ahead. Shots rat_clip_look_<deg>_<view>.png.
+// Timing (P2-122): the lab holds the pose (hold: true); a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const problems = [];
 try {
@@ -19,7 +20,7 @@ try {
     const look = [Math.sin(a), 0.15, Math.cos(a)];
     for (const view of ['front', 'three_quarter', 'face']) {
       D.region('clip', { name: 'rear_up', t: 0.35, view, steps: 50, hold: true, look });
-      await sleep(150);
+      await S.frames(3);
       if (typeof window.__shot === 'function') await window.__shot(`rat_clip_look_${deg}_${view}`);
     }
     const on = D.region('clipInfo');

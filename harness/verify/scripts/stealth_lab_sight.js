@@ -3,10 +3,12 @@
 // no camera placement, no teleports, no AI edits.
 //   A  sneak along the dark west wall from the start corner to the far corner: the cook never leaves patrol, meter stays low
 //   B  walk into the lamp A pool in front of the cook and keep moving: he turns suspicious, then investigates (then alert)
+// Timing (P2-122): the scenario runs in lockstep, the script steers once per render frame and every wait is a game
+// condition or sim time with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js). Shots hold the sim.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
-const note = (s) => log.push(`${(performance.now() / 1000).toFixed(1)}s ${s}`);
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const SCALE = 2;
 const player = () => D.state().player;
 const pos = () => player().pos;
@@ -19,6 +21,10 @@ const guard = () => {
 const mark = () => D.events().at(-1)?.t ?? 0;
 const since = (t) => D.events().filter((e) => e.t > t);
 const aiEvents = (t = 0) => since(t).filter((e) => e.type === 'ai:state').map((e) => `${e.data.from}>${e.data.to}:${e.data.reason}`);
+const ui = () => D.ui('state');
+const hud = () => ui().hud;
+const missionState = () => D.mission('state');
+const now = () => S.clock().t;
 
 const camYaw = () => D.region('cameraYaw');
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -32,62 +38,55 @@ const move = (dx, dz) => {
   const wz = dz / len;
   D.input('move', [wx * right[0] + wz * right[1], wx * fwd[0] + wz * fwd[1]]);
 };
+// Turns the camera (look input only) to a world yaw; the first call measures which way a positive look turns it.
 let lookSign = 0;
 const turnTo = async (target) => {
   if (lookSign === 0) {
     const y0 = camYaw();
     D.input('look', [1, 0]);
-    await sleep(150);
+    await S.frames(8);
     D.input('look', [0, 0]);
-    await sleep(100);
+    await S.frames(6);
     lookSign = Math.sign(wrap(camYaw() - y0)) || 1;
   }
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 400; i++) {
     const diff = wrap(target - camYaw());
     if (Math.abs(diff) < 0.06) break;
     D.input('look', [lookSign * Math.max(-2.5, Math.min(2.5, diff * 3)), 0]);
-    await sleep(30);
+    await S.frames(1);
   }
   D.input('look', [0, 0]);
-  await sleep(150);
+  await S.frames(8);
 };
 const stop = () => D.input('move', [0, 0]);
-const until = async (what, fn, timeoutMs = 20000, every = 25) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < timeoutMs) {
-    const v = fn();
-    if (v) return v;
-    await sleep(every);
-  }
+// A timeout says where the rat and the cook are and whether the game is paused (a paused game freezes sim time).
+const why = () => {
   const g = guard();
-  throw new Error(`timeout waiting for ${what} (rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}, cook ${g ? `${g.state} meter ${g.meter} at ${JSON.stringify(g.pos)}` : 'none'})`);
+  return `rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))} hidden ${player().hidden} focus ${player().focus}, cook ${g ? `${g.state} meter ${g.meter} age ${g.age.toFixed(1)} at ${JSON.stringify(g.pos)}` : 'none'}, paused ${ui().paused}`;
 };
+/** Waits on a condition polled per frame; `simSec` of sim (o.paused: the sim stands still, only the wall cap counts). */
+const until = (what, fn, simSec = 40, o = {}) => S.until(what, fn, simSec, { ctx: why, ...o });
+/** Steers once per render frame; `timeout` and `settle` are sim seconds. */
 const goto = async (x, z, o = {}) => {
   const tol = o.tol ?? 0.1;
-  const t0 = performance.now();
+  const t0 = now();
   for (;;) {
     const p = pos();
     const d = Math.hypot(x - p[0], z - p[2]);
     if (d <= tol) break;
-    if (performance.now() - t0 > (o.timeout ?? 25000)) throw new Error(`goto (${x}, ${z}) timed out at ${JSON.stringify(p.map((n) => +n.toFixed(2)))}`);
+    if (now() - t0 > (o.timeout ?? 50)) throw new Error(`goto (${x}, ${z}) timed out after ${o.timeout ?? 50} s of sim (${why()})`);
     if (o.watch) o.watch();
     D.input('sneak', !!o.sneak);
     D.input('sprint', !!o.sprint && d > 0.15);
     move(x - p[0], z - p[2]);
-    await sleep(20);
+    await S.frames(1);
   }
   stop();
   D.input('sneak', false);
   D.input('sprint', false);
-  await sleep(o.settle ?? 100);
+  await S.waitSim(o.settle ?? 0.2);
 };
-const shot = async (name) => {
-  if (typeof window.__shot !== 'function') return;
-  D.timeScale(0.25);
-  await sleep(150);
-  await window.__shot(name);
-  D.timeScale(SCALE);
-};
+const shot = S.shot;
 // Turn the camera toward the cook (the follow camera then shows him in the frame).
 const lookAtCook = async () => {
   stop();
@@ -95,10 +94,17 @@ const lookAtCook = async () => {
   const p = pos();
   await turnTo(Math.atan2(g.pos[0] - p[0], g.pos[2] - p[2]));
 };
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** A press held for whole render frames (each frame is polled once). */
+const press = (action, frameCount = 5) => S.press(action, frameCount);
+const anchor = (name) => D.region('anchorPos', { name });
+// Sim exact holds (P2-057): the jump height depends on how long jump is held.
+const simPress = S.simPress;
+const simRelease = S.release;
 
 try {
   D.timeScale(SCALE);
-  await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 8000);
+  await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 16);
   if (D.state().region !== 'stealth_lab') return fail('region is not stealth_lab');
   if (!guard()) return fail('the lab has no guard named cook');
   const e0 = mark();
@@ -128,7 +134,7 @@ try {
   // ---- B. The lamp pool: walk in and move about until he notices.
   const pool = D.region('anchorPos', { name: 'pool_a' });
   const e1 = mark();
-  await goto(pool[0] - 0.9, pool[2] + 0.2, { tol: 0.15, timeout: 15000 });
+  await goto(pool[0] - 0.9, pool[2] + 0.2, { tol: 0.15, timeout: 30 });
   note(`in the pool, light ${player().light.toFixed(3)}, cook ${guard().state} at ${JSON.stringify(guard().pos)}`);
   await lookAtCook();
   // Pace in a small square beside the lamp pole (the pole would hide the rat in the shots).
@@ -138,8 +144,8 @@ try {
   let shotSusp = false;
   let shotInv = false;
   let shotAlert = false;
-  const t0 = performance.now();
-  while (performance.now() - t0 < 60000) {
+  const t0 = now();
+  while (now() - t0 < 120) {
     const g = guard();
     sawStates.add(g.state);
     if (g.state === 'suspicious' && !shotSusp) {
@@ -167,7 +173,7 @@ try {
     const p = pos();
     if (Math.hypot(target[0] - p[0], target[1] - p[2]) < 0.1) pi++;
     move(target[0] - p[0], target[1] - p[2]);
-    await sleep(25);
+    await S.frames(1);
   }
   stop();
   const seq = aiEvents(e1);

@@ -4,8 +4,9 @@
 // Shots `rat_seq_<clip>_<view>_<n>.png`. FAILS when a frame pushes a limb into the torso (3 mm) or, on a grounded
 // frame, a paw under the floor (2 mm). P2-084: with a cord or ledge prop it also FAILS when the prop comes within 5 mm of
 // the head (snout, skull, jaw; `PROP.head`) or passes into the trunk (`PROP.body`), and logs the closest distances.
+// Timing (P2-122): the lab holds the pose (hold: true); a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const cfg = window.__clipSeq || {};
 const log = [];
 const problems = [];
@@ -23,7 +24,7 @@ try {
     for (let n = 0; n < frames; n++) {
       const t = (dur * n) / (frames - 1);
       D.region('clip', { name: cfg.name, t, view, steps: 60, hold: true });
-      await sleep(150);
+      await S.frames(3);
       const info = D.region('clipInfo');
       const grounded = first.grounded === true || (Array.isArray(first.grounded) && t >= first.grounded[0] - 1e-6 && t <= first.grounded[1] + 1e-6);
       log.push(`${view} ${n} t ${t.toFixed(3)}: eye ${info.eyeY} ground ${info.groundMin} torso ${info.torsoDepth}`);
@@ -46,7 +47,7 @@ try {
     for (const view of views) {
       for (let n = 0; n < (cfg.hold.frames || 6); n++) {
         D.region('clip', { name: cfg.name, t: dur, view, steps: 60 + n * (cfg.hold.every || 2), hold: true });
-        await sleep(150);
+        await S.frames(3);
         const info = D.region('clipInfo');
         log.push(`hold ${view} ${n}: eye ${info.eyeY} twitch ${info.twitch} ground ${info.groundMin} torso ${info.torsoDepth}`);
         if (info.torsoDepth > 0.003) problems.push(`hold ${view} ${n}: a limb ${(info.torsoDepth * 1000).toFixed(1)} mm into the torso`);

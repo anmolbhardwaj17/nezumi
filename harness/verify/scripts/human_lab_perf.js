@@ -1,7 +1,6 @@
 // human_lab_perf (P2-036): six smooth humans walking at devicePixelRatio 2, medium quality. Budget per human (draw calls,
 // triangles) from region('humanInfo'), and a 60 fps check on the real GPU (not judged under software GL).
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const R = (cmd, args) => D.region(cmd, args);
 const frames = (n) => new Promise((resolve) => { let i = 0; const f = () => (++i >= n ? resolve() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 const problems = [];

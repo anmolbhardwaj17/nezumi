@@ -1,15 +1,11 @@
 // Settings persistence, part 1 (P1-008): changes one setting in every group through the real menu (keyboard events),
 // including a rebound key. Part 2 (ui_settings_check.js) runs after a page reload.
+// Timing (P2-122): keys are held for whole render frames (S.key: the menus read input on polled frames). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
-const key = async (code) => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-  await sleep(70);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-  await sleep(90);
-};
+const key = S.key;
 const ui = () => D.ui('state');
 const cur = () => ui().title || ui().pause;
 const moveTo = async (id) => {

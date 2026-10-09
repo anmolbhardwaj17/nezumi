@@ -30,7 +30,7 @@
     { "path": "src/ui/", "scenarios": ["ui_*", "title*", "debug_input_overlay", "hud_eyes", "move_presets"] },
     { "path": "src/core/input", "scenarios": ["ui_*", "camera_settings"] },
     { "path": "src/core/loop", "scenarios": ["move_seq_*", "move_feel", "camera_walkoff", "camera_settings", "test_course_run", "stealth_lab_alert", "m02_caught", "rat_seq_*"] },
-    { "path": "harness/verify/scripts/lib/", "scenarios": ["test_course_run", "camera_settings", "stealth_lab_alert", "move_feel", "m02_caught", "camera_walkoff"] },
+    { "path": "harness/verify/scripts/lib/", "scenarios": ["test_course_run", "camera_settings", "stealth_lab_alert", "move_feel", "m02_caught", "camera_walkoff", "ui_menus", "ui_hud_mission", "hud_eyes", "m01_pups", "ui_prompts"] },
     { "path": "src/core/", "scenarios": ["test_room_*", "ui_settings_persist", "move_presets"] },
     { "path": "src/render/", "scenarios": ["test_street_night_rain", "test_street_day", "den_night_views", "ramen_kitchen_night_views", "den_light_gem", "rat_front_night_den", "region_openings", "ui_quality_switch"] },
     { "path": "src/missions/", "scenarios": ["m01_*", "m02_*", "mission_test"] },

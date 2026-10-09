@@ -18,7 +18,7 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists. U
 | `harness/bin/dashboard.mjs`, `harness/dashboard/index.html` | Zero dependency monitor on http://localhost:4477. `/api/state` (tasks, phases, missions, latest report, shots, requests, inbox, journal), `/shots/*`, `/assets/*`, `/play/` (serves `dist/`, falls back to `public/`), `POST /api/inbox`, `PUT /api/upload`. Start with `nohup node harness/bin/dashboard.mjs > harness/reports/dashboard.log 2>&1 &`. Restart it after editing `dashboard.mjs`. |
 | `harness/bin/task.mjs`, `assets.mjs`, `sync-ids.mjs`, `ingest.mjs` | Backlog, asset requests, generated id types, delivered file ingest. |
 | `harness/bin/flakecheck.mjs`, `verify.mjs --repeat N` | P2-093 flake check: builds once, runs scenarios N times each (`--jobs`, `--load N` starts a second verify as load), pass count table; report `harness/reports/flakecheck/last.json`, shots `harness/reports/flakecheck/shots` (never `latest.json`). `--no-checks` skips typecheck and tests, `--report`, `--shots` redirect output. |
-| `harness/verify/scripts/lib/sim.js` | Sim timed helpers every script step gets as `window.__sim` (browser.mjs evaluates it first): `until` (per frame, sim second timeout), `waitSim`, `frames`, `holdAt`, `simPress`, `press`, `key`, `shot` (holds one step). |
+| `harness/verify/scripts/lib/sim.js` | Sim timed helpers every script step gets as `window.__sim` (browser.mjs evaluates it first): `until` (per frame, sim second timeout), `waitSim`, `frames`, `holdAt`, `simPress`, `press`, `key`, `shot` (holds one step), `uiIdle` (no finite CSS animation running: menu and results shots). Scenario step `{settle: s}` (browser.mjs, P2-122) is the sim second settle between steps. |
 
 ## Source map
 

@@ -11,14 +11,17 @@ const frames = (n) =>
   });
 const fail = (reason) => ({ ok: false, reason, log });
 const M = () => D.mission('state');
-const until = async (what, test, ms = 6000) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < ms) {
-    if (test()) return true;
-    await frames(2);
+// Timing (P2-122): waits are game conditions with sim second timeouts, render frames (window.__sim) or, for the fade
+// overlay, the CSS animation itself (S.uiIdle). No wall clock waits.
+const S = window.__sim;
+const until = async (what, test, simSec = 6) => {
+  try {
+    await S.until(what, test, simSec);
+    return true;
+  } catch (e) {
+    log.push(`${e && e.message ? e.message : e}: ${JSON.stringify(M())}`);
+    return false;
   }
-  log.push(`timeout waiting for ${what}: ${JSON.stringify(M())}`);
-  return false;
 };
 
 D.mission('resetSave');
@@ -28,7 +31,7 @@ let st = D.state();
 if (st.mission !== 'TEST' || st.region !== 'test_room' || st.missionStatus !== 'running') return fail(`start state wrong: ${JSON.stringify(st)}`);
 if (M().objective?.id !== 'reach_lane') return fail(`first objective should be reach_lane: ${JSON.stringify(M().objective)}`);
 log.push(`started: ${st.objective}`);
-await new Promise((r) => setTimeout(r, 700)); // the title overlay fades out
+await S.uiIdle('the fade overlay to clear'); // the title overlay fades out
 await window.__shot('mission_start');
 
 // Wardrobe: equipping through the save shows on the rat model.
@@ -42,30 +45,30 @@ if (D.region('playerInfo').cosmetics.eyes !== null) return fail('unequip should 
 
 // Hidden cheese: touch cheese_1 (placed at -0.9, 0, 0.9) by standing on it.
 D.region('cameraPlace', { feet: [-0.9, 0, 0.9], yaw: 0 });
-if (!(await until('cheese_1', () => M().cheese.found.includes('cheese_1'), 3000))) return fail('hidden cheese was not collected');
+if (!(await until('cheese_1', () => M().cheese.found.includes('cheese_1'), 3))) return fail('hidden cheese was not collected');
 await frames(5);
 
 // Reach: put the rat on the anchor; the runtime sees the real position.
 D.respawn('lane_step');
-if (!(await until('objective talk', () => M().objective?.id === 'talk', 3000))) return fail('reach objective did not complete on arrival');
+if (!(await until('objective talk', () => M().objective?.id === 'talk', 3))) return fail('reach objective did not complete on arrival');
 if (M().checkpoint !== 'cp1') return fail(`checkpoint cp1 expected, got ${M().checkpoint}`);
 log.push('reach done, cp1');
 
 // Talk: interact at the spot starts the dialogue (subtitles, voice ids with no files).
 D.respawn('talk_spot');
-if (!(await until('talk prompt', () => D.state().player?.focus === 'talk_talk', 3000))) return fail(`talk interactable not in focus: ${D.state().player?.focus}`);
+if (!(await until('talk prompt', () => D.state().player?.focus === 'talk_talk', 3))) return fail(`talk interactable not in focus: ${D.state().player?.focus}`);
 D.timeScale(4);
 D.input('interact', true);
 await frames(2);
 D.input('interact', false);
-if (!(await until('dialogue to start', () => M().dialogue === 'TEST_chat', 3000))) return fail('dialogue did not start');
+if (!(await until('dialogue to start', () => M().dialogue === 'TEST_chat', 12))) return fail('dialogue did not start');
 await frames(8);
 await window.__shot('mission_dialogue');
 const box = document.querySelector('.subtitle-box');
 if (!box || box.hidden) return fail('subtitle box should be visible during the dialogue');
 if (!document.querySelector('.sub-text')?.textContent) return fail('subtitle text is empty');
 log.push(`subtitle: ${document.querySelector('.sub-name')?.textContent}: ${document.querySelector('.sub-text')?.textContent}`);
-if (!(await until('dialogue to end', () => M().dialogue === null && M().objective?.id === 'reach_course', 20000))) return fail('dialogue did not finish and complete the talk objective');
+if (!(await until('dialogue to end', () => M().dialogue === null && M().objective?.id === 'reach_course', 80))) return fail('dialogue did not finish and complete the talk objective');
 D.timeScale(1);
 if (M().checkpoint !== 'cp2') return fail(`checkpoint cp2 expected, got ${M().checkpoint}`);
 const lines = D.events().filter((e) => e.type === 'dialogue:line').length;
@@ -77,14 +80,14 @@ const resident = D.region('memory').regions.slice().sort().join();
 log.push(`resident before travel: ${resident}`);
 if (resident !== 'test_course,test_room') return fail(`test_course should be preloaded: ${resident}`);
 D.respawn('door_course');
-if (!(await until('travel to test_course', () => D.state().region === 'test_course', 8000))) return fail('walking onto the door link did not travel');
+if (!(await until('travel to test_course', () => D.state().region === 'test_course', 8))) return fail('walking onto the door link did not travel');
 await frames(20);
 await window.__shot('mission_course');
 if (D.state().region !== 'test_course') return fail('bounced back through the arrival link');
 
 // Reach the last objective in the second region.
 D.respawn('a_hop');
-if (!(await until('complete', () => M().status === 'complete', 3000))) return fail('mission did not complete');
+if (!(await until('complete', () => M().status === 'complete', 3))) return fail('mission did not complete');
 const r = M().results;
 log.push(`results ${JSON.stringify(r)}`);
 if (!r || r.outcome !== 'complete' || r.grade !== 'S' || r.objectives.done !== 3) return fail(`unexpected results ${JSON.stringify(r)}`);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T21:38:16.976Z",
+  "updated": "2026-10-09T21:38:23.092Z",
   "phases": [
     {
       "id": "P0",
@@ -4395,13 +4395,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-09T21:38:23.045Z"
     },
     {
       "id": "P2-111",
@@ -4538,13 +4539,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-10-09T21:38:23.091Z"
     },
     {
       "id": "P2-117",

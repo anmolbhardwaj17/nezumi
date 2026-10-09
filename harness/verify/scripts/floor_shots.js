@@ -1,9 +1,10 @@
 // Floor surface stills (P2-072, VERIFY.md rubric 16). Page-side: the body of an async function. For the loaded region it takes
 // a rat height shot (the follow camera with the rat in frame, `cameraPlace`) and a 1.5 m standing height shot looking down at the
 // same patch of floor. Shots: floor_<region>_<time>_rat, floor_<region>_<time>_high. Config: window.__floorShots = { prefix }.
+// Timing (P2-122): waits are sim time, render frames or game conditions (window.__sim); shots hold the sim. No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-for (let i = 0; i < 200 && !D.state().region; i++) await sleep(50);
+const S = window.__sim;
+await S.until('a region', () => D.state().region, 10).catch(() => null);
 const region = D.state().region;
 const den = region === 'den' ? D.region('denInfo') || {} : {};
 const time = (D.state().time || den.time || 'night');
@@ -16,11 +17,11 @@ const SPOTS = {
 };
 const spot = SPOTS[region];
 if (!spot) return { ok: false, reason: `no floor spot for ${region}` };
-for (let i = 0; i < 80 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10).catch(() => null);
 D.region('cameraPlace', { feet: spot.feet, yaw: spot.yaw, pitch: 0.16 });
-await sleep(700);
-await window.__shot(`${cfg.prefix}_rat`);
+await S.waitSim(0.7);
+await S.shot(`${cfg.prefix}_rat`);
 D.setCamera({ pos: spot.high, target: spot.look });
-await sleep(700);
-await window.__shot(`${cfg.prefix}_high`);
+await S.waitSim(0.7);
+await S.shot(`${cfg.prefix}_high`);
 return { ok: true, log: [`${region} ${time}`] };

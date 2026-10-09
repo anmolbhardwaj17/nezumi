@@ -4,18 +4,17 @@
 //   on     after F in the pause menu: fullscreen is on, the setting and the pause row say so; resume
 //   big    the window grew to 1920x1080 (what a fullscreen screen does): canvas, drawing buffer and HUD fill it; shot
 //   after  after P, F (exit) and the window back to 1280x720: fullscreen off, setting off, everything fits again; shot
+// Timing (P2-122): keys are held for whole render frames (S.key); play waits are sim time or game conditions; after a
+// resize the script waits render frames (the canvas resizes on the next frame) and for the menu animations (S.uiIdle).
+// The scenario's own key and viewport steps keep wall clock waits: they wait on the browser (fullscreen, window size),
+// and the pause menu they open stops the sim, so a sim settle could never end.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
 const ui = () => D.ui('state');
 const phase = window.__fsPhase;
-const key = async (code) => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-  await sleep(70);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-  await sleep(120);
-};
+const key = S.key;
 // The canvas (CSS and drawing buffer), the HUD root and every HUD panel fit the window.
 const fits = () => {
   const s = ui().fullscreen;
@@ -44,12 +43,12 @@ try {
     if (!String(t.keyHint).includes('F Fullscreen')) return fail(`title key hint: ${t.keyHint}`);
     log.push(`title rows ${t.items.map((i) => i.id).join(' ')}; hint "${t.keyHint}"`);
     await D.loadRegion('den', { time: 'night', weather: 'rain' });
-    for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+    await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
     D.ui('demoObjective', { title: 'Nest to hatch', text: 'Reach the hatch before the pups wake', step: 2, total: 4, anchor: 'hatch', hint: 'Hold {sneak} to sneak' });
-    await sleep(500);
+    await S.waitSim(0.5);
     const bad = fits();
     if (bad.length) return fail(bad.join('; '));
-    await window.__shot('fullscreen_before');
+    await S.shot('fullscreen_before');
     return { ok: true, log };
   }
   if (phase === 'on') {
@@ -64,11 +63,12 @@ try {
     return { ok: true, log };
   }
   if (phase === 'big') {
-    await sleep(300);
+    await S.frames(3);
+    await S.waitSim(0.3);
     const bad = fits();
     if (bad.length) return fail(bad.join('; '));
     if (!ui().fullscreen.active) return fail('fullscreen dropped');
-    await window.__shot('fullscreen_on_1920x1080');
+    await S.shot('fullscreen_on_1920x1080');
     return { ok: true, log };
   }
   if (phase === 'after') {
@@ -76,10 +76,12 @@ try {
     if (s.fullscreen.active) return fail('F in the pause menu did not leave fullscreen');
     if (s.settings.display.fullscreen !== false) return fail('the setting did not follow fullscreen off');
     if (s.screen === 'pause') await key('Enter');
-    await sleep(300);
+    await S.uiIdle('the pause menu to close');
+    await S.frames(3);
+    await S.waitSim(0.3);
     const bad = fits();
     if (bad.length) return fail(bad.join('; '));
-    await window.__shot('fullscreen_after');
+    await S.shot('fullscreen_after');
     return { ok: true, log };
   }
   return fail(`unknown phase ${phase}`);

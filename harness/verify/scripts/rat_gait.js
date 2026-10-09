@@ -10,7 +10,7 @@ const T = window.__scriptData;
 if (!T || !Array.isArray(T.rows)) return { ok: false, reason: 'no targets: the scenario step needs data: harness/verify/anatomy_targets.json' };
 const log = [];
 const note = (s) => log.push(s);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const r4 = (n) => (typeof n === 'number' ? Math.round(n * 10000) / 10000 : n);
 const A = (o) => D.region('anatomy', o);
 const V = {};
@@ -24,7 +24,7 @@ try {
       V[`foot_slide_${state}_${surface}`] = r.maxSlide;
       note(`${state} ${surface}: slide max ${(r.maxSlide * 1000).toFixed(2)} mm (mean ${(r.meanSlide * 1000).toFixed(2)}) over ${r.steps.join('/')} steps (${r.downs.join('/')} touch downs); belly ${r.belly.min} to ${r.belly.max} m; paw min ${(r.pawMin * 1000).toFixed(1)} mm; torso ${(r.torsoDepth * 1000).toFixed(1)} mm; snout ${(r.snoutMin * 1000).toFixed(1)} mm, whiskers ${(r.whiskerMin * 1000).toFixed(1)} mm; tail ${(r.tailMin * 1000).toFixed(1)} mm${surface === 'ramp' ? ` (${(r.tailMinDown * 1000).toFixed(1)} mm walking down)` : ''}; pair lag ${r.pairLag.join('/')}`);
       if (r.worst) detail[`${state}_${surface}`] = r.worst;
-      await sleep(0);
+      await S.frames(1); // let a frame draw between the heavy measures
     }
   }
   // Pair timing both ways on every surface (P2-054 attempt 2: the ramp broke the trot while flat was fine).

@@ -1,7 +1,8 @@
 // Quality preset switching at runtime (P1-008). Page-side script. Cycles low, high, medium through the settings store and
 // checks that the preset is applied, the scene still draws, and nothing leaks (live geometries and programs stay put).
+// Timing (P2-122): waits are sim time and game conditions (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
 const mem = () => {
@@ -9,10 +10,11 @@ const mem = () => {
   return { geo: m.liveGeometries, prog: m.programs };
 };
 await D.loadRegion('den', { time: 'night', weather: 'rain' });
-await sleep(1200);
+await S.waitSim(1.2);
 const set = async (q) => {
   D.ui('setting', { path: 'graphics.quality', value: q });
-  await sleep(500);
+  await S.until(`quality ${q} applied`, () => D.ui('state').applied.quality === q, 2).catch(() => null);
+  await S.waitSim(0.5); // frames drawn on the rebuilt post stack and rig (new programs compile on their first draw)
   return D.ui('state').applied.quality;
 };
 let base = null;
@@ -24,6 +26,6 @@ for (const q of ['low', 'high', 'medium', 'low', 'high', 'medium', 'low', 'high'
   if (base === null) base = m;
   if (m.geo !== base.geo) return fail(`geometry count drifted: ${m.geo} vs ${base.geo}`);
   if (m.prog > 100) return fail(`program count grew: ${m.prog}`);
-  if (q === 'low') await window.__shot('ui_quality_low');
+  if (q === 'low') await S.shot('ui_quality_low');
 }
 return { ok: true, log };

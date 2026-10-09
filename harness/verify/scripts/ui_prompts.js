@@ -5,8 +5,11 @@
 //   every run: the Hide prompt and a tutorial hint, shot for keyboard, Xbox and PlayStation (prompts_<device>_<w>x<h>)
 //   720p run:  one frame switch (the HUD prompt and hint redraw on the very poll the device changed), rumble on a landing and on
 //              detection with the toggle on and none with it off (stubbed actuators), menu key hints and the rebinding page per device
+// Timing (P2-122): pad buttons and keys are held for whole render frames (the input is polled once per frame), the jump
+// for sim time; play waits are game conditions with sim second timeouts, menu waits (the sim is paused) count wall time
+// and menu shots wait for the CSS animations to finish (S.uiIdle). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
@@ -35,27 +38,19 @@ const rig = (window.__promptRig ||= (() => {
 })());
 const { pads, calls } = rig;
 
-const press = async (pad, b, ms = 90) => {
+/** A pad button held for `frameCount` render frames (or `o.sec` of sim), then released for two frames. */
+const press = async (pad, b, frameCount = 5, o = {}) => {
   pad.buttons[b] = { pressed: true, value: 1 };
-  await sleep(ms);
+  if (o.sec) await S.waitSim(o.sec);
+  else await S.frames(frameCount);
   pad.buttons[b] = { pressed: false, value: 0 };
-  await sleep(90);
+  await S.frames(2);
 };
-const key = async (code, ms = 70) => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-  await sleep(ms);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-  await sleep(90);
-};
-const until = async (what, fn, ms = 6000) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < ms) {
-    const v = fn();
-    if (v) return v;
-    await sleep(30);
-  }
-  throw new Error(`timeout: ${what} (hud ${JSON.stringify({ prompt: hud().prompt, dev: hud().promptDevice, hint: hud().hint, hintDev: hud().hintDevice })}, device ${ui().promptDevice})`);
-};
+const key = S.key;
+const ctx = () => `hud ${JSON.stringify({ prompt: hud().prompt, dev: hud().promptDevice, hint: hud().hint, hintDev: hud().hintDevice })}, device ${ui().promptDevice}`;
+/** In play: `simSec` of sim. In a menu (the sim is paused) pass `o.paused`. */
+const until = (what, fn, simSec = 6, o = {}) => S.until(what, fn, simSec, { ctx, ...o });
+const menu = { paused: true, wallMs: 10000 };
 // A harmless input on each device: an unbound key, the Guide / PS button (bound to nothing in play).
 const use = {
   keyboard: () => key('KeyL'),
@@ -69,13 +64,13 @@ const want = {
 };
 const place = async () => {
   D.region('cameraPlace', { feet: [-1.5, 0, 1.48], yaw: 0.25, pitch: 0.22 });
-  await sleep(400);
+  await S.waitSim(0.4);
 };
 
 try {
   if (D.state().region !== 'ramen_kitchen') return fail(`expected ramen_kitchen, got ${D.state().region}`);
   if (!rig.placed) {
-    await until('player on the ground', () => D.state().player && D.state().player.grounded, 10000);
+    await until('player on the ground', () => D.state().player && D.state().player.grounded, 10);
     // The Hide prompt needs an AI human in the region (P2-043): a cook standing by the fridge, far from the dish rack.
     if (!D.region('aiSpawn', { spec: { id: 'cook', archetype: 'night_cook', at: 'under_fridge', route: [] } })) return fail('could not spawn the cook');
     D.ui('demoObjective', { title: 'Kitchen After Close', text: 'Get under the dish rack cloth before the cook turns', step: 2, total: 5, hint: 'Hold {sneak} to sneak, then {interact} to hide' });
@@ -96,8 +91,8 @@ try {
     const glyphs = document.querySelectorAll('.hud-prompt .glyph svg, .hud-prompt .glyph .keycap, .hud-hint .glyph');
     if (glyphs.length < 3) return fail(`${dev}: only ${glyphs.length} glyph elements drawn`);
     if (document.querySelector('.hud-prompt img, .hud-hint img')) return fail('a prompt uses an image file');
-    await sleep(150);
-    await window.__shot(`prompts_${dev}_${size}`);
+    await S.waitSim(0.15);
+    await S.shot(`prompts_${dev}_${size}`);
   }
   if (window.innerWidth !== 1280) return { ok: true, log };
 
@@ -119,16 +114,16 @@ try {
     if (frames > 2) return fail(`switch took ${frames} frames`);
     pads.xbox.buttons[16] = pads.ds.buttons[16] = { pressed: false, value: 0 };
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyL' }));
-    await sleep(150);
+    await S.waitSim(0.15);
   }
 
   // ---- Rumble: a real full jump on the Xbox pad (A held 0.3 s, a 0.5 m fall) and the cook spotting the rat.
   const jump = async () => {
     const before = calls.length;
-    await until('grounded', () => D.state().player.grounded && D.state().player.mode === 'ground', 4000);
-    await press(pads.xbox, 0, 320);
-    await until('landed', () => D.state().player.grounded && D.state().player.mode === 'ground', 4000);
-    await sleep(200);
+    await until('grounded', () => D.state().player.grounded && D.state().player.mode === 'ground', 4);
+    await press(pads.xbox, 0, 0, { sec: 0.32 });
+    await until('landed', () => D.state().player.grounded && D.state().player.mode === 'ground', 4);
+    await S.waitSim(0.2);
     return calls.slice(before);
   };
   D.ui('setting', { path: 'controls.rumble', value: true });
@@ -143,7 +138,7 @@ try {
   D.ui('setting', { path: 'controls.rumble', value: true });
   // ---- Menus: key hints and the rebinding page per device (Start on the DualSense opens the pause menu).
   await press(pads.ds, 9);
-  await until('pause', () => ui().screen === 'pause');
+  await until('pause', () => ui().screen === 'pause', 6, menu);
   const go = async (id) => {
     for (let i = 0; i < 12 && ui().pause.focus !== id; i++) await press(pads.ds, 13);
     if (ui().pause.focus !== id) throw new Error(`could not focus ${id}`);
@@ -158,8 +153,8 @@ try {
   const hints = {};
   for (const dev of ['playstation', 'xbox', 'keyboard']) {
     if (dev !== 'playstation') await use[dev]();
-    await until(`${dev} key hints`, () => ui().promptDevice === dev && (dev === 'keyboard' ? ui().pause.keyHint.includes('Enter') : true));
-    await sleep(120);
+    await until(`${dev} key hints`, () => ui().promptDevice === dev && (dev === 'keyboard' ? ui().pause.keyHint.includes('Enter') : true), 6, menu);
+    await S.uiIdle(`the ${dev} hints to draw`);
     hints[dev] = ui().pause.keyHint;
     const padGlyphs = [...document.querySelectorAll('.menu-shell[data-menu="pause"] .menu-row .glyph')].map((g) => g.dataset.device);
     log.push(`${dev}: hints "${hints[dev]}", row glyph devices ${[...new Set(padGlyphs)].join(',')}`);
@@ -175,7 +170,7 @@ try {
   await press(pads.ds, 16); // the DualSense is now the pad in use: rumble goes there
   const b4 = calls.length;
   D.region('aiAlert', { id: 'cook' });
-  await until('detection rumble', () => calls.length > b4, 3000);
+  await until('detection rumble', () => calls.length > b4, 3);
   const det = calls.slice(b4);
   log.push(`detection on the DualSense: ${JSON.stringify(det)}`);
   if (det[0].pad !== 1) return fail('the detection rumble did not go to the pad in use (DualSense)');

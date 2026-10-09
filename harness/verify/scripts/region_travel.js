@@ -44,7 +44,7 @@ if (D.state().region !== 'test_room' || !p || !near(p.pos, 0.9, -1.4)) return fa
 // The player is controllable after arrival: held move input moves the rat.
 const y0 = p.pos[0];
 D.input('move', [0, 1]);
-await new Promise((r) => setTimeout(r, 500));
+await window.__sim.waitSim(0.5); // P2-122: half a second of sim with move held, not wall time
 D.input('move', [0, 0]);
 const p2 = D.state().player;
 if (Math.hypot(p2.pos[0] - p.pos[0], p2.pos[2] - p.pos[2]) < 0.05) return fail(`player did not move after arriving (x ${y0})`);

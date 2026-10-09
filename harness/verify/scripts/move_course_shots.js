@@ -2,7 +2,8 @@
 // normal follow camera behind it (debug.region('cameraPlace'), review shots, not a proof). Page side. The rat stands at
 // least 0.8 m from the wall it faces: the rig's rim light sits 0.45 m beyond the rat and makes a hot spot on a closer wall.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Timing (P2-122): waits are sim time; shots hold the sim (window.__sim). No sleeps.
+const S = window.__sim;
 const log = [];
 const shots = [
   // name, feet, yaw (0 faces +z), pitch (optional)
@@ -20,13 +21,13 @@ const shots = [
 D.timeScale(1);
 for (const [name, feet, yaw, pitch] of shots) {
   const info = D.region('cameraPlace', pitch === undefined ? { feet, yaw } : { feet, yaw, pitch });
-  await sleep(700);
+  await S.waitSim(0.7);
   const cam = D.region('cameraInfo');
   log.push(`${name}: camera clear ${cam && cam.clear}, arm ${cam && cam.length.toFixed(2)}`);
   if (!info) return { ok: false, reason: `cameraPlace failed at ${name}`, log };
-  await window.__shot(`move_course_${name}`);
+  await S.shot(`move_course_${name}`);
 }
 D.setCamera('overview');
-await sleep(400);
-await window.__shot('move_course_overview');
+await S.waitSim(0.4);
+await S.shot('move_course_overview');
 return { ok: true, log };

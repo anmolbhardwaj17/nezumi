@@ -1,14 +1,15 @@
 // Pause menu and settings pages (P1-008). Page-side script. Drives the menus with real keyboard events (Escape, arrows,
 // Enter) and debug.input, reads the open page back with debug.ui('state'), takes the review shots.
+// Timing (P2-122): keys are held for whole render frames (S.key, the menus read input on polled frames), the pause menu
+// stops the sim, so a shot waits for the menu's CSS animations to finish (S.uiIdle); play waits are sim time. No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
-const key = async (code, ms = 70) => {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-  await sleep(ms);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-  await sleep(90);
+const key = S.key;
+const uiShot = async (name) => {
+  await S.uiIdle(`the menu to settle before ${name}`);
+  await window.__shot(name);
 };
 const ui = () => D.ui('state');
 const focusId = () => (ui().pause || ui().title || {}).focus;
@@ -30,9 +31,9 @@ const moveTo = async (id) => {
 };
 try {
   await D.loadRegion('den', { time: 'night', weather: 'rain' });
-  for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+  await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
   D.ui('demoObjective', { title: 'Nest to hatch', text: 'Reach the hatch before the pups wake', step: 2, total: 4, anchor: 'hatch' });
-  await sleep(300);
+  await S.waitSim(0.3);
   if (ui().screen !== 'play') return fail(`expected play, got ${ui().screen}`);
 
   // Escape opens the pause menu and pauses the sim (one press, even though Escape is also ui_cancel).
@@ -43,15 +44,14 @@ try {
   if (!item('restart').disabled) log.push('note: restart enabled in free roam');
   rowsOk(['fullscreen']);
   if (item('fullscreen').kind !== 'toggle' || item('fullscreen').value !== false) return fail(`pause fullscreen row ${JSON.stringify(item('fullscreen'))}`);
-  await sleep(200);
-  await window.__shot('ui_pause');
+  await uiShot('ui_pause');
 
   // Settings, Audio: sliders move with Left and Right.
   if (!(await moveTo('settings'))) return fail('could not focus Settings');
   await key('Enter');
   if (page() !== 'settings') return fail(`expected settings page, got ${page()}`);
   rowsOk();
-  await window.__shot('ui_settings');
+  await uiShot('ui_settings');
   await key('Enter'); // Audio
   if (page() !== 'settings_audio') return fail(`expected audio page, got ${page()}`);
   rowsOk();
@@ -64,7 +64,7 @@ try {
   await key('ArrowDown');
   for (let i = 0; i < 4; i++) await key('ArrowLeft');
   if (!(item('vol_music').value < 0.45)) return fail(`music slider did not move: ${item('vol_music').value}`);
-  await window.__shot('ui_settings_audio');
+  await uiShot('ui_settings_audio');
   // Escape goes back one page, not out of the menu.
   await key('Escape');
   if (ui().screen !== 'pause' || page() !== 'settings') return fail(`Escape in a sub page should go back: ${ui().screen} ${page()}`);
@@ -81,7 +81,7 @@ try {
   if (q0 === q1) return fail('quality did not change');
   await key('ArrowLeft');
   await key('ArrowLeft');
-  await sleep(600); // rebuilt post stack and rig
+  await S.frames(10); // a few frames on the rebuilt post stack and rig
   await key('Escape');
 
   // Controls: toggles and the bindings page.
@@ -121,7 +121,7 @@ try {
   if (arrows.length !== 2) return fail(`Movement feel row has ${arrows.length} arrows`);
   const back = kb === 'ArrowLeft' ? arrows[1] : arrows[0];
   back.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  await sleep(120);
+  await S.frames(2);
   if (item('movement_feel').value !== feel0 || preset() !== feel0) return fail(`a click on the Movement feel arrow should give ${feel0}, got row ${item('movement_feel').value}, game ${preset()}`);
   log.push(`movement feel click ${feel1} -> ${feel0}`);
   if (!(await moveTo('toggle_sneak'))) return fail('could not focus Toggle sneak');
@@ -136,7 +136,7 @@ try {
   const r0 = item('rumble_strength').value;
   await key('ArrowLeft');
   if (!(item('rumble_strength').value < r0 - 0.05)) return fail(`rumble strength did not drop: ${r0} -> ${item('rumble_strength').value}`);
-  await window.__shot('ui_settings_controls');
+  await uiShot('ui_settings_controls');
   if (!(await moveTo('bindings'))) return fail('could not focus Key bindings');
   await key('Enter');
   if (page() !== 'settings_bindings') return fail(`expected bindings, got ${page()}`);
@@ -144,14 +144,13 @@ try {
   if (!(await moveTo('bind_interact'))) return fail('could not focus the interact row');
   await key('Enter');
   if (!ui().pause.capturing) return fail('rebind did not start capturing');
-  await sleep(150);
-  await window.__shot('ui_rebind_capture');
+  await uiShot('ui_rebind_capture');
   await key('KeyH');
-  await sleep(150);
+  await S.frames(2);
   if (ui().pause.capturing) return fail('capture did not end after a key');
   if (item('bind_interact').key !== 'H') return fail(`interact key is ${item('bind_interact').key}, expected H`);
   log.push('interact rebound to H');
-  await window.__shot('ui_bindings');
+  await uiShot('ui_bindings');
   // A movement key is refused and the binding stays.
   await key('Enter');
   await key('KeyW');
@@ -171,10 +170,10 @@ try {
   await key('Enter');
   if (!ui().pause.capturing) return fail('rear rebind did not start capturing');
   await key('KeyT');
-  await sleep(150);
+  await S.frames(2);
   if (item('bind_rear').key !== 'T') return fail(`rear key is ${item('bind_rear').key}, expected T`);
   log.push('rear rebound to T');
-  await window.__shot('ui_bindings_rear');
+  await uiShot('ui_bindings_rear');
   // Escape while capturing cancels it without leaving the page.
   await key('Enter');
   await key('Escape');
@@ -196,7 +195,7 @@ try {
   await key('ArrowDown');
   await key('Enter'); // colorblind detection icons on (P2-012)
   if (item('colorblind').value !== true) return fail('colorblind detection icons did not turn on');
-  await window.__shot('ui_settings_access');
+  await uiShot('ui_settings_access');
   await key('Escape');
   await key('Escape');
   if (page() !== 'pause') return fail(`expected pause root, got ${page()}`);
@@ -214,16 +213,16 @@ try {
   if (D.region('cameraInfo').follow.mode !== 'strong') return fail('Camera follow did not go back to Strong');
   if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.colorblind !== true || s.access.subtitleSize !== 'large') return fail('settings not stored');
   // The rebound key works in play: T held rears the rat up, R does nothing now.
-  const press = async (code, ms) => {
+  const press = async (code, sec) => {
     window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
-    await sleep(ms);
+    await S.waitSim(sec);
     const up = D.state().player.reared === true;
     window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
-    await sleep(300);
+    await S.waitSim(0.3);
     return up;
   };
-  if (await press('KeyR', 500)) return fail('R still rears up after rebinding Rear up to T');
-  if (!(await press('KeyT', 500))) return fail('T (rebound Rear up) did not rear the rat up');
+  if (await press('KeyR', 0.5)) return fail('R still rears up after rebinding Rear up to T');
+  if (!(await press('KeyT', 0.5))) return fail('T (rebound Rear up) did not rear the rat up');
   log.push('T rears up in play, R does not');
   return { ok: true, log };
 } catch (e) {
