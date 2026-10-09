@@ -113,7 +113,7 @@ Every rat is a skinned mesh on a real bone rig generated in code, with the smoot
 | Head | head and neck turn on their own toward sounds and points of interest within 2.5 m: up to 75 degrees yaw and 40 degrees pitch, 90% of the way within 0.3 s, while the body keeps its course |
 | Tail balance | swings to the outside of turns (15 degrees or more at 3 rad/s), lifts 15 degrees or more at a jump apex, counters a lean on a balance line (opposite sign, 10 degrees or more for a 5 degree lean) |
 | Rear up (new verb) | hold `rear`: on the hind legs, eye height from about 0.055 m to 0.15 m or more within 0.35 s, nose twitch 6 to 10 Hz, the camera rises to see over a 0.12 m obstacle; no noise; a guard sees a reared rat 1.3x as easily; any move input drops out of it within 0.2 s |
-| No interpenetration | in every gait phase and clip frame, limb points stay outside the torso field (no deeper than 3 mm) and paws stay above the ground (no deeper than 2 mm) |
+| No interpenetration | in every gait phase and clip frame, limb points stay outside the torso field (no deeper than 3 mm) and paws stay above the ground (no deeper than 2 mm); the tail lies on the ground and never sinks into it (no deeper than 1 mm), on flat floor, ramps and steps |
 
 Verification: frame sequence shots (6 frames, side and three quarter) of walk, run, jump, land, climb, wire balance, squeeze and rear up; foot slide and spine angles measured by script in `rat_lab` and `move_course`.
 

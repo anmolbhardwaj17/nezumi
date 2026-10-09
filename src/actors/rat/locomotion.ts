@@ -59,6 +59,14 @@ const LIMB_POINTS: { front: ReadonlyArray<readonly [number, number, number, numb
 const LIMB_ROD = { front: 0.0036, hind: 0.0042 } as const;
 const LIMB_CLEAR = 0.0012;
 /**
+ * A swinging hind foot's ankle stays this far (m at scale 1) outside the torso at a walk or a sneak (P2-054 attempt 3):
+ * walking down a slope the swing tucked the heel up under the haunch, the shin vanished into it and the foot hung from
+ * a dark fold at the heel. The foot is lowered toward the ground (it swings 8 to 10 mm over it) until the ankle clears.
+ */
+const ANKLE_CLEAR = 0.0035;
+/** Least height (m at scale 1) a swinging foot keeps over the ground when the ankle rule lowers it. */
+const ANKLE_FLOOR = 0.003;
+/**
  * Largest swing back of the upper arm and the thigh from straight down in their parent's frame (rad, P2-054 attempt 2):
  * past it the skin of the armpit or the hip folds over (a fin, a teal or black crease). A swinging foot moves forward to
  * stay inside it; a planted foot (its leg straighter, pushing off) lifts at `stance` more (`FootPlanner`, `PlanInput.back`).
@@ -175,6 +183,8 @@ export class RatLocomotion {
   private readonly girdle: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
   private girdleValid = false;
   private surgeLast = 0;
+  /** The gait state of the last `plan` (the ankle rule of `clearSwing` is for the trot only). */
+  private stateNow: RatState = 'idle';
   private readonly homeNow: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
   private readonly girdleW: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
   private readonly homeW: Vec3[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
@@ -331,6 +341,7 @@ export class RatLocomotion {
    * `want` is the IK weight the caller wants (state and clips decide); the planner only runs while the IK has weight.
    */
   plan(dt: number, state: RatState, cycle: number, speed: number, want: number): void {
+    this.stateNow = state;
     const m = this.model;
     const obj = m.object;
     obj.updateMatrixWorld(true);
@@ -646,6 +657,7 @@ export class RatLocomotion {
         back = this.swingBack(i);
       }
       this.field.update();
+      if (!isFront(i) && this.stateNow !== 'run') this.clearAnkle(i, push);
       let depth = this.limbDepth(i);
       if (depth <= LIMB_CLEAR * sc) continue;
       const side = ((this.homeSpots()[i] as Vec3).x >= 0 ? 1 : -1) as number;
@@ -662,6 +674,26 @@ export class RatLocomotion {
         this.field.update();
         depth = this.limbDepth(i);
       }
+    }
+  }
+
+  /** Lowers swinging hind foot i (adding to `push`) until its ankle is `ANKLE_CLEAR` outside the torso (see there). */
+  private clearAnkle(i: number, push: THREE.Vector3): void {
+    const field = this.field as TorsoField;
+    const f = this.planner.feet[i] as FootPlanner['feet'][number];
+    const b = this.bones[i] as LegBones;
+    const sc = this.model.params.scale;
+    const gf = this.groundFn();
+    let depth = field.depth(b.end.getWorldPosition(this.tmpA)) + ANKLE_CLEAR * sc;
+    for (let it = 0; it < 4 && depth > 0; it++) {
+      const under = gf(f.pos.x + push.x, f.pos.z + push.z, f.pos.y + push.y + 0.05 * sc);
+      const room = under ? f.pos.y + push.y - (under.y + ANKLE_FLOOR * sc) : 0;
+      if (room <= 1e-5) return;
+      push.y -= Math.min(room, depth * 1.5 + 0.0003 * sc);
+      this.solveLeg(i, push);
+      this.model.rig.updateMatrixWorld(true);
+      this.field?.update();
+      depth = field.depth(b.end.getWorldPosition(this.tmpA)) + ANKLE_CLEAR * sc;
     }
   }
 

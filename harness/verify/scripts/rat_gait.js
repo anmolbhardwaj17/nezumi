@@ -22,7 +22,7 @@ try {
       const r = A({ measure: 'footSlide', state, surface, steps: 20 });
       slides[`${state}_${surface}`] = r;
       V[`foot_slide_${state}_${surface}`] = r.maxSlide;
-      note(`${state} ${surface}: slide max ${(r.maxSlide * 1000).toFixed(2)} mm (mean ${(r.meanSlide * 1000).toFixed(2)}) over ${r.steps.join('/')} steps (${r.downs.join('/')} touch downs); belly ${r.belly.min} to ${r.belly.max} m; paw min ${(r.pawMin * 1000).toFixed(1)} mm; torso ${(r.torsoDepth * 1000).toFixed(1)} mm; snout ${(r.snoutMin * 1000).toFixed(1)} mm, whiskers ${(r.whiskerMin * 1000).toFixed(1)} mm; pair lag ${r.pairLag.join('/')}`);
+      note(`${state} ${surface}: slide max ${(r.maxSlide * 1000).toFixed(2)} mm (mean ${(r.meanSlide * 1000).toFixed(2)}) over ${r.steps.join('/')} steps (${r.downs.join('/')} touch downs); belly ${r.belly.min} to ${r.belly.max} m; paw min ${(r.pawMin * 1000).toFixed(1)} mm; torso ${(r.torsoDepth * 1000).toFixed(1)} mm; snout ${(r.snoutMin * 1000).toFixed(1)} mm, whiskers ${(r.whiskerMin * 1000).toFixed(1)} mm; tail ${(r.tailMin * 1000).toFixed(1)} mm${surface === 'ramp' ? ` (${(r.tailMinDown * 1000).toFixed(1)} mm walking down)` : ''}; pair lag ${r.pairLag.join('/')}`);
       if (r.worst) detail[`${state}_${surface}`] = r.worst;
       await sleep(0);
     }
@@ -34,6 +34,9 @@ try {
   V.belly_uneven = Math.min(...['walk_ramp', 'walk_steps', 'sneak_ramp', 'sneak_steps'].map((k) => slides[k].belly.min));
   V.snout_clear = Math.min(...all.map((r) => r.snoutMin));
   V.whisker_clear = Math.min(...all.map((r) => r.whiskerMin));
+  // Lowest tail skin over the ground on every surface, and walking down the ramp alone (P2-054 attempt 3).
+  V.tail_clear = Math.min(...all.map((r) => r.tailMin));
+  V.tail_clear_ramp_down = Math.min(slides.walk_ramp.tailMinDown, slides.sneak_ramp.tailMinDown);
   V.belly_walk = slides.walk_flat.belly.max;
   V.belly_sneak = slides.sneak_flat.belly.max;
   V.paw_under_ground = Math.min(...['walk_ramp', 'walk_steps', 'sneak_ramp', 'sneak_steps'].map((k) => slides[k].pawMin));

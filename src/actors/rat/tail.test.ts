@@ -84,4 +84,34 @@ describe('VerletChain (rat tail)', () => {
       for (let k = 1; k < c.n; k++) expect(c.point(k).z).toBeGreaterThanOrEqual(wallZ + 0.0019 - 1e-9);
     }
   });
+  it('lies on a slope and rides over a step edge with floorAt, never through either (P2-054 attempt 3)', () => {
+    // The ground under every point and along every segment: a 20 degree slope rising behind the root (walking down a
+    // ramp), then a 2 cm step edge across the chain.
+    const t = Math.tan((20 * Math.PI) / 180);
+    const grounds: Array<(x: number, z: number) => number> = [(_x, z) => Math.max(0, -z * t), (_x, z) => (z < -0.07 ? 0.02 : 0)];
+    for (const g of grounds) {
+      const root = { x: 0, y: 0.03, z: 0 };
+      const c = new VerletChain(new Array<number>(N).fill(SEG), root, { x: 0, y: 0, z: -1 });
+      // Rest targets drooping to well below the ground: gravity and the pull both press the chain into it.
+      const targets = Array.from({ length: N + 1 }, (_, i) => ({ x: 0, y: 0.03 - i * 0.02, z: -i * SEG }));
+      const r = 0.004;
+      for (let f = 0; f < 120; f++) c.step(1 / 60, root, targets, { groundY: 0, radiusBase: r, radiusTip: r, floorAt: (x, z) => g(x, z) });
+      let lowest = Infinity;
+      for (let i = 0; i < N; i++) {
+        const a = c.point(i);
+        const b = c.point(i + 1);
+        for (let k = 0; k <= 20; k++) {
+          const s = k / 20;
+          const x = a.x + (b.x - a.x) * s;
+          const y = a.y + (b.y - a.y) * s;
+          const z = a.z + (b.z - a.z) * s;
+          lowest = Math.min(lowest, y - r - g(x, z));
+        }
+      }
+      expect(lowest).toBeGreaterThanOrEqual(-0.0005);
+      // ... and it lies on it rather than floating: the tip rests within 3 mm of the ground.
+      const tip = c.point(N);
+      expect(tip.y - r - g(tip.x, tip.z)).toBeLessThan(0.003);
+    }
+  });
 });

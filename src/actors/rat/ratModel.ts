@@ -140,7 +140,6 @@ export class RatModel {
    * it the tail lies on the plane of the feet.
    */
   tailGround: ((x: number, z: number, yRef: number) => { y: number } | null) | null = null;
-  private readonly tailFloors: number[] = [];
   private tailReady = false;
   private fade = 1;
   private tailLift = 0;
@@ -569,20 +568,25 @@ export class RatModel {
     const feetY = this.object.getWorldPosition(this.tmpV).y;
     const groundY = feetY - (this.tailFloor < 0.5 ? 1 : 0);
     const lift = 0.004 * this.params.scale;
-    // Uneven ground: the floor under each tail point (a ray from just above the feet, so a step the tail lies on counts).
+    // Uneven ground: the floor under the tail, a short ray down from above the tail (P2-054 attempt 3: from above the
+    // feet missed it walking down a ramp, where the tail lies uphill of the feet, more than 6 cm above them at 20 degrees).
     const g = this.tailGround && this.tailFloor >= 0.5 ? this.tailGround : null;
-    const floors = this.tailFloors;
+    const above = 0.06 * this.params.scale;
+    const floorAt = g
+      ? (x: number, z: number, y: number): number => {
+          const hit = g(x, z, Math.max(feetY, y) + above);
+          return hit ? hit.y : groundY;
+        }
+      : null;
     for (let i = 0; i <= TAIL_SEGS; i++) {
       const t = this.tailTargets[i] as THREE.Vector3;
       t.copy(this.tailRest[i] as THREE.Vector3);
       hips.localToWorld(t);
       let gy = groundY;
-      if (g) {
+      if (floorAt) {
         const p = this.tailReady ? this.tail.point(i) : t;
-        const hit = g(p.x, p.z, feetY + 0.06 * this.params.scale);
-        if (hit) gy = hit.y;
+        gy = floorAt(p.x, p.z, Math.max(p.y, t.y));
       }
-      floors[i] = gy;
       // A tail cannot rest below the floor, so the rest shape lies on it.
       if (i > 0 && t.y < gy + lift) t.y = gy + lift;
     }
@@ -601,14 +605,15 @@ export class RatModel {
     }
     this.tail.step(dt, root, this.tailTargets, {
       groundY,
-      radiusBase: 0.0065 * sc,
-      radiusTip: Math.max(0.0012, tailRadius(1)) * sc,
+      // The mesh tube's own radius (it tapers linearly), so the skin and not only the bones stays on the floor.
+      radiusBase: tailRadius(0) * sc,
+      radiusTip: tailRadius(1) * sc,
       // Loose and floppy: the tip lags several centimeters on a turn or a sprint, so the tail whips.
       stiffness: 6.5 * this.tailStiff,
       damping: 0.955,
       // Twelve points pick up S kinks on the floor that eight did not: a little bending stiffness keeps one smooth curve.
       smooth: 0.6,
-      ...(g ? { floors } : {}),
+      ...(floorAt ? { floorAt } : {}),
       ...(this.tailCollide ? { collide: this.tailCollide } : {}),
       ...opts,
     });

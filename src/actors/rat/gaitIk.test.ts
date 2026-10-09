@@ -107,6 +107,9 @@ describe('foot IK on the rat (P2-054, GAME.md Rat anatomy)', () => {
         expect(r.belly.min).toBeGreaterThanOrEqual(0);
         expect(r.snoutMin).toBeGreaterThanOrEqual(0.002);
         expect(r.whiskerMin).toBeGreaterThanOrEqual(-0.001);
+        // The tail lies on the ground, never in it (P2-054 attempt 3: walking down the ramp it sank into the slope).
+        expect(r.tailMin).toBeGreaterThanOrEqual(-0.001);
+        if (surface === 'ramp') expect(r.tailMinDown).toBeGreaterThanOrEqual(-0.001);
         expect(Math.max(...r.pairLag)).toBeLessThanOrEqual(0.1);
         expect(Math.max(...r.downs) / Math.min(...r.downs)).toBeLessThanOrEqual(1.1);
         if (surface === 'flat') expect(r.belly.max).toBeLessThanOrEqual(state === 'walk' ? 0.02 : 0.015);

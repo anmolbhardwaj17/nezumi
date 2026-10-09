@@ -46,10 +46,11 @@ function motionFor(state: RatState, speed: number, extra: Partial<RatMotion> = {
   return { speed, sneak: state === 'sneak', sprint: state === 'run', forced: state === 'idle' ? null : state, ...extra };
 }
 
-const setCache = new WeakMap<RatModel, { belly: number[]; paws: number[]; head: number[] }>();
+type MeshSets = { belly: number[]; paws: number[]; head: number[]; tail: number[] };
+const setCache = new WeakMap<RatModel, MeshSets>();
 
-/** Vertex index lists of the belly midline and the four paws (rest geometry), sampled every other vertex. */
-function meshSets(m: RatModel): { belly: number[]; paws: number[]; head: number[] } {
+/** Vertex index lists of the belly midline, the four paws, the snout and the tail (rest geometry), sampled every other vertex. */
+function meshSets(m: RatModel): MeshSets {
   const hit = setCache.get(m);
   if (hit) return hit;
   const sets = buildSets(m);
@@ -57,7 +58,7 @@ function meshSets(m: RatModel): { belly: number[]; paws: number[]; head: number[
   return sets;
 }
 
-function buildSets(m: RatModel): { belly: number[]; paws: number[]; head: number[] } {
+function buildSets(m: RatModel): MeshSets {
   const pos = m.mesh.geometry.getAttribute('position');
   const rest = (n: string): number => m.skeletonDef.bones.find((b) => b.name === n)?.head[2] ?? 0;
   const zT = rest('thighL');
@@ -80,7 +81,11 @@ function buildSets(m: RatModel): { belly: number[]; paws: number[]; head: number
   for (let i = body[0]; i < body[1]; i += 2) if (pos.getZ(i) > SNOUT_FROM_Z) head.push(i);
   const nose = m.ranges['nose'];
   if (nose) for (let i = nose[0]; i < nose[1]; i += 2) head.push(i);
-  return { belly, paws, head };
+  // The tail tube, every 2nd vertex (P2-054 attempt 3: walking down the ramp it sank into the slope).
+  const tail: number[] = [];
+  const tr = m.ranges['tail'];
+  if (tr) for (let i = tr[0]; i < tr[1]; i += 2) tail.push(i);
+  return { belly, paws, head, tail };
 }
 
 /** Rest z (rig space, m) from which body fur counts as the snout for the head clearance. */
@@ -153,10 +158,13 @@ export interface FootSlideReport {
   /** Lowest snout or nose point and lowest whisker point over the ground (m, along its normal). */
   snoutMin: number;
   whiskerMin: number;
+  /** Lowest tail tube point over the ground (m, along its normal; negative is into it): over the run, and walking down the ramp. */
+  tailMin: number;
+  tailMinDown: number;
   /** Seconds simulated. */
   seconds: number;
   /** Where the lowest paw, the deepest limb and the lowest belly were (for a failure message). */
-  worst: { paw: string; torso: string; belly: string; slide: string };
+  worst: { paw: string; torso: string; belly: string; slide: string; tail: string };
 }
 
 /**
@@ -189,6 +197,9 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
   let bellyMinSeen = Infinity;
   let snoutMin = Infinity;
   let whiskerMin = Infinity;
+  let tailMin = Infinity;
+  let tailMinDown = Infinity;
+  let tailWorst = '';
   const p = new THREE.Vector3();
   const tooLong = 120;
   const steps = (): number[] => [0, 1, 2, 3].map((f) => meter.steps.filter((s) => s.foot === f && counted(s.at.x, s.at.z)).length);
@@ -226,6 +237,15 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
       }
       snoutMin = Math.min(snoutMin, clearance(m, sets.head, ground, v));
       whiskerMin = Math.min(whiskerMin, whiskerClearance(m, ground, v));
+      const tc = clearance(m, sets.tail, ground, v);
+      if (tc < tailMin) {
+        const rest = m.mesh.geometry.getAttribute('position');
+        m.mesh.getVertexPosition(lowestVertex, v);
+        v.applyMatrix4(m.rig.matrixWorld);
+        tailWorst = `rest z ${rest.getZ(lowestVertex).toFixed(3)} at (${v.x.toFixed(3)}, ${v.y.toFixed(3)}, ${v.z.toFixed(3)}), rat at z ${p.z.toFixed(3)}`;
+      }
+      tailMin = Math.min(tailMin, tc);
+      if (surface === 'ramp' && p.z > GAIT_COURSE.ramp.z[2]) tailMinDown = Math.min(tailMinDown, tc);
       if (b < bellyMinSeen) {
         bellyMinSeen = b;
         bellyWorst = `at z ${p.z.toFixed(3)}`;
@@ -261,8 +281,10 @@ export function measureFootSlide(o: { variant?: RatVariantId; state?: RatState; 
     torsoDepth: r4(torso),
     snoutMin: r4(snoutMin),
     whiskerMin: r4(whiskerMin),
+    tailMin: r4(tailMin),
+    tailMinDown: r4(tailMinDown),
     seconds: r4(t),
-    worst: { paw: pawWorst, torso: torsoWorst, belly: bellyWorst, slide: (() => {
+    worst: { paw: pawWorst, torso: torsoWorst, belly: bellyWorst, tail: tailWorst, slide: (() => {
       const w = all.reduce((a, s) => (s.drift > (a?.drift ?? -1) ? s : a), all[0]);
       return w ? `${['FL', 'FR', 'HL', 'HR'][w.foot]} ${(w.drift * 1000).toFixed(1)} mm at z ${w.at.z.toFixed(3)} y ${w.at.y.toFixed(3)}` : '';
     })() },
@@ -593,17 +615,19 @@ export function measureTail(o: { variant?: RatVariantId; lean?: number } = {}): 
 }
 
 /** One still of a lab rat (the hero): state, gait cycle, which feet are down, limbs in the torso and the lowest paw over the ground. */
-export function heroProbe(m: RatModel, anim: RatAnimator, ground: GroundFn): { state: RatState; cycle: number; feet: string; torsoDepth: number; pawMin: number; worst: string } {
+export function heroProbe(m: RatModel, anim: RatAnimator, ground: GroundFn): { state: RatState; cycle: number; feet: string; torsoDepth: number; pawMin: number; tailMin: number; worst: string } {
   m.object.updateMatrixWorld(true);
   const sets = meshSets(m);
   const pr = probePose(m);
   const pawMin = clearance(m, sets.paws, ground, new THREE.Vector3());
+  const tailMin = clearance(m, sets.tail, ground, new THREE.Vector3());
   return {
     state: anim.state,
     cycle: r4((anim.phase / (Math.PI * 2)) % 1),
     feet: anim.loco.planner.feet.map((f) => (anim.loco.weight > 0 ? (f.stance ? 'S' : 's') : '-')).join(''),
     torsoDepth: r4(pr.torsoDepth),
     pawMin: r4(pawMin),
+    tailMin: r4(tailMin),
     worst: pr.worst,
   };
 }

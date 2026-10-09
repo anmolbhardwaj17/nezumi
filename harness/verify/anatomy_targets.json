@@ -223,6 +223,32 @@
    "enforced": true
   },
   {
+   "id": "tail_clear",
+   "section": "Rat anatomy",
+   "line": "Tail",
+   "target": "the tail skin never sinks into the ground: lowest tail point 1 mm or less under it, walk and sneak on flat, ramp and steps",
+   "measure": "tail_clear",
+   "unit": "m",
+   "range": [
+    -0.001,
+    1
+   ],
+   "enforced": true
+  },
+  {
+   "id": "tail_clear_ramp_down",
+   "section": "Rat anatomy",
+   "line": "Tail",
+   "target": "walking and sneaking down the 20 degree ramp the tail lies on the slope, not in it (1 mm or less under it)",
+   "measure": "tail_clear_ramp_down",
+   "unit": "m",
+   "range": [
+    -0.001,
+    1
+   ],
+   "enforced": true
+  },
+  {
    "id": "trot_steps_balance",
    "section": "Rat anatomy",
    "line": "Trot walk",
