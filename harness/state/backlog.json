@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:35:59.150Z",
+  "updated": "2026-10-09T23:47:00.745Z",
   "phases": [
     {
       "id": "P0",
@@ -4608,15 +4608,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
         "attempt 1 failed: Verifier: the frame time gate gives false fails under load. den_high_dpr2 failed at gpu p95 26.5 and 40.2 while rAF p95 held 17.4 to 17.7 ms (60 fps), and only warned at 18.0 in a calmer run. The ANGLE Metal GPU timer measures GPU timeline time, which Apple tile overlap and other GPU users inflate. Fix: GPU timer alone only warns ('gpu timer over budget but 60 fps held'); fail on the GPU side only when frames really drop (rAF p95 over 22 ms or average fps under 45); CPU p95 stays a hard fail; store os.loadavg and core count in each perf block, table and sweep summary, and downgrade frame time fails to 'not judged: machine loaded' above about 1 load per core; a strict GPU limit only with NEZUMI_PERF_STRICT or a calm sweep; perfgate unit tests for the downgrade paths; rerun den_high_dpr2 under load several times without a fail. Dashboard phone layout cuts the table after the GPU column (put Gate right after the scene name). Everything else passed (tests, timer, slow frame control, TECH.md ms budgets). teleport_pose fails in the lane snapshot only because lane 2 lacks main's P2-123 fix."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 120,
-      "started": "2026-10-09T22:44:35.921Z"
+      "started": "2026-10-09T23:47:00.745Z"
     },
     {
       "id": "P2-119",
