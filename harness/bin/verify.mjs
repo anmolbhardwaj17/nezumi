@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest } from './lib.mjs';
+import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
@@ -27,8 +27,34 @@ const onlyPats = args.only ? String(args.only).split(',').map((x) => x.trim()).f
 const picked = (name) => !onlyPats || onlyPats.some((p) => p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : name === p);
 const timeScale = Number(args.timescale || 4);
 const report = { mode, ok: false, startedAt: nowISO(), finishedAt: null, commit: git('rev-parse --short HEAD') || null, gl: null, checks: {}, boot: null, consoleErrors: [], warnings: [], failedRequests: [], scenarios: {}, missions: {}, failReason: null };
+// The tree hash at the start lets a verifier on the snapshot of this exact tree reuse this run (freshreport.mjs --tree).
+if (mode === 'quick' || mode === 'all') report.tree = treeHash();
 const fail = (why) => { if (!report.failReason) report.failReason = why; };
 const shotsDir = PATHS.shots;
+
+/** --quick: the core set plus the scenarios mapped to the changed files (harness/verify/quick.json); --quick --full runs them all. */
+function quickPick(all, list) {
+  const q = readJSON(path.join(ROOT, 'harness', 'verify', 'quick.json'), { core: [], areas: [] });
+  const glob = (p) => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+  const pats = [...q.core];
+  let changed = [];
+  try { changed = execSync('git status --porcelain --untracked-files=all', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()); } catch { /* not a git tree */ }
+  for (const f of changed) {
+    for (const a of q.areas) if (f.startsWith(a.path)) pats.push(...a.scenarios);
+    const m = f.match(/^harness\/verify\/scripts\/([^/]+)\.js$/);
+    if (m) for (const s of all) if (JSON.stringify(s.steps || []).includes(m[1] + '.js')) pats.push(s.name);
+  }
+  const res = pats.map(glob);
+  const picked = list.filter((s) => res.some((r) => r.test(s.name)));
+  report.quickSet = { core: q.core.length, changedFiles: changed.length, picked: picked.length, of: list.length };
+  console.log(`quick set: ${picked.length} of ${list.length} scenarios (core ${q.core.length} plus areas of ${changed.length} changed files; --full runs all)`);
+  return picked;
+}
+if (args.dry && mode === 'quick') {
+  const all = readJSON(path.join(ROOT, 'harness', 'verify', 'scenarios.json'), { scenarios: [] }).scenarios || [];
+  console.log(quickPick(all, all.filter((s) => !s.allOnly)).map((s) => s.name).join(' '));
+  process.exit(0);
+}
 
 function missionList() {
   if (mode === 'mission') return String(args.mission).split(',').map((s) => s.trim()).filter(Boolean);
@@ -196,7 +222,10 @@ async function runScenario(browser, base, sc, solo) {
 
 async function runScenarios(browser, base) {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
-  const list = (readJSON(file, { scenarios: [] }).scenarios || []).filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
+  const all = (readJSON(file, { scenarios: [] }).scenarios || []);
+  let list = all.filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
+  if (mode === 'quick' && !args.full) list = quickPick(all, list);
+
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
   const hints = readJSON(TIMINGS_FILE, {});
   const pool = list.filter((s) => !runsAlone(s));

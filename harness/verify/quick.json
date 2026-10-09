@@ -1,0 +1,40 @@
+{
+  "_doc": "verify --quick = these core scenarios plus the scenarios mapped to the changed files (git diff vs HEAD plus untracked files). --quick --full runs every non-allOnly scenario like the old quick. The full set runs in the background sweep (sweep.mjs, --all) and at phase gates (Anmol, 2026-10-09 speed-up). A changed harness/verify/scripts/<name>.js adds every scenario that uses that script.",
+  "core": [
+    "title", "test_scene", "test_street_night_rain", "test_room_walk", "rat_lineup", "rat_anatomy", "rat_gait", "player_rat_gait",
+    "camera_settings", "camera_walls", "test_course_run", "test_course_verbs", "den_night_views", "den_verbs", "ramen_kitchen_night_views",
+    "ramen_kitchen_route", "region_leak", "region_travel", "region_anchors", "mission_test", "ui_menus", "ui_hud_mission", "m01_pups",
+    "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "move_feel", "tight_spaces", "teleport_pose"
+  ],
+  "areas": [
+    { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups"] },
+    { "path": "src/actors/player/", "scenarios": ["move_*", "camera_*", "rat_seq_climb", "rear_crate", "teleport_pose", "bulky_squeeze", "test_course_*", "tight_spaces", "stealth_lab_hide", "m01_subtitles"] },
+    { "path": "src/physics/", "scenarios": ["test_course_*", "bulky_squeeze", "move_feel", "tight_spaces", "region_travel", "rat_gait", "teleport_pose"] },
+    { "path": "src/systems/", "scenarios": ["test_course_*", "bulky_squeeze", "tight_spaces", "stealth_lab_*", "den_verbs", "region_openings"] },
+    { "path": "src/actors/ai/", "scenarios": ["stealth_lab_*", "hud_eyes", "m02_*"] },
+    { "path": "src/actors/human/", "scenarios": ["human_lab*", "region_leak_lab*", "stealth_lab_sight"] },
+    { "path": "src/actors/pup/", "scenarios": ["m01_*"] },
+    { "path": "src/world/regions/den", "scenarios": ["den_*", "m01_*", "rat_front_night_den", "region_openings", "region_travel"] },
+    { "path": "src/world/regions/ramen_kitchen", "scenarios": ["ramen_kitchen*", "region_leak_kitchen", "m02_*", "region_openings", "region_travel"] },
+    { "path": "src/world/regions/test_street", "scenarios": ["test_street_*", "region_leak*"] },
+    { "path": "src/world/regions/move_course", "scenarios": ["move_*", "camera_walls", "camera_walkoff", "rear_crate", "tight_spaces"] },
+    { "path": "src/world/regions/rat_lab", "scenarios": ["rat_*"] },
+    { "path": "src/world/regions/stealth_lab", "scenarios": ["stealth_lab_*", "region_leak_lab*"] },
+    { "path": "src/world/regions/human_lab", "scenarios": ["human_lab*"] },
+    { "path": "src/world/regions/prefab_gallery", "scenarios": ["prefab_gallery*"] },
+    { "path": "src/world/regions/test_room", "scenarios": ["test_room_*", "nav_test_room", "region_leak_nav", "camera_poses"] },
+    { "path": "src/world/regions/test_course", "scenarios": ["test_course_*", "bulky_squeeze"] },
+    { "path": "src/world/prefabs/", "scenarios": ["prefab_gallery*", "region_openings", "den_night_views", "ramen_kitchen_night_views"] },
+    { "path": "src/world/", "scenarios": ["region_*", "nav_test_room"] },
+    { "path": "src/ui/", "scenarios": ["ui_*", "title*", "debug_input_overlay", "hud_eyes"] },
+    { "path": "src/core/input", "scenarios": ["ui_*", "camera_settings"] },
+    { "path": "src/core/", "scenarios": ["test_room_*", "ui_settings_persist"] },
+    { "path": "src/render/", "scenarios": ["test_street_night_rain", "test_street_day", "den_night_views", "ramen_kitchen_night_views", "den_light_gem", "rat_front_night_den", "region_openings", "ui_quality_switch"] },
+    { "path": "src/missions/", "scenarios": ["m01_*", "m02_*", "mission_test"] },
+    { "path": "src/debug/", "scenarios": ["mission_test", "m02_*", "test_course_run", "move_feel", "debug_input_overlay"] },
+    { "path": "src/narrative/", "scenarios": ["m01_subtitles", "ui_hud_mission"] },
+    { "path": "src/data/", "scenarios": ["den_night_views", "ramen_kitchen_night_views", "m01_subtitles", "prefab_gallery"] },
+    { "path": "src/assets/", "scenarios": ["prefab_gallery", "title_keyart"] },
+    { "path": "public/assets/", "scenarios": ["prefab_gallery", "title_keyart", "den_night_views", "ramen_kitchen_night_views"] }
+  ]
+}

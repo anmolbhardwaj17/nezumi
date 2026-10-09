@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import os from 'node:os';
+import { execSync, execFileSync } from 'node:child_process';
 
 // NEZUMI_ROOT points the whole harness at a scratch copy (tests of ingest run in one); it is never set in normal use.
 export const ROOT = process.env.NEZUMI_ROOT ? path.resolve(process.env.NEZUMI_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -126,4 +127,21 @@ export function withLock(fn) {
     }
   }
   try { return fn(); } finally { try { fs.rmdirSync(LOCK); } catch { /* ok */ } }
+}
+
+/**
+ * Content hash of the working tree as git would commit it (tracked plus untracked, ignored files left out), without
+ * harness/reports, harness/state and assets_inbox. A builder's uncommitted tree and the verify snapshot of the commit
+ * made from it give the same hash, so the verifier can reuse the builder's quick run (Anmol, 2026-10-09 speed-up).
+ */
+export function treeHash(root = ROOT) {
+  const idx = path.join(os.tmpdir(), `nezumi-tree-${process.pid}-${Date.now()}.idx`);
+  try {
+    const env = { ...process.env, GIT_INDEX_FILE: idx };
+    execFileSync('git', ['read-tree', 'HEAD'], { cwd: root, env, stdio: 'ignore' });
+    execFileSync('git', ['add', '-A', '--', '.', ':!harness/reports', ':!harness/state', ':!assets_inbox'], { cwd: root, env, stdio: 'ignore' });
+    // The verify snapshot's node_modules is a symlink git does not ignore. Excluded paths that are tracked stay at their HEAD version in the temp index; drop them so state commits do not change the hash.
+    execFileSync('git', ['rm', '-r', '--cached', '-q', '--ignore-unmatch', 'harness/state', 'node_modules'], { cwd: root, env, stdio: 'ignore' });
+    return execFileSync('git', ['write-tree'], { cwd: root, env, encoding: 'utf8' }).trim();
+  } catch { return null; } finally { try { fs.unlinkSync(idx); } catch { /* none */ } }
 }

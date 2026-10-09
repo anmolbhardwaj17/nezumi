@@ -433,3 +433,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 23:11 [P2-083] moved P2 -> P7, priority 4
 - 2026-10-09 23:11 [P7-084] added: Cinematic presentation and living world (moved from P2B by scope control)
 - 2026-10-09 23:11 mentor message mmv194w1i handled: Done: idles, expression driving and atmosphere effects moved to P7 at low priority, plus a P7 task for cinematic and living world; P2B now plans only lighting and sound. The face rig and controller prompts were already finished. No new features until the Chapter 1 gate.
+- 2026-10-09 23:19 added 1 tasks: P2-093

@@ -7,6 +7,26 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { PATHS, ROOT, readJSON } from './lib.mjs';
 
+// --tree <checkout>: does <checkout> (the builder's main folder) have a passing quick or all run whose tree hash equals
+// this tree? Used by the verifier on the snapshot (Anmol, 2026-10-09 speed-up). Prints FRESH or STALE like below.
+if (process.argv.includes('--tree')) {
+  const { treeHash } = await import('./lib.mjs');
+  const from = path.resolve(process.argv[process.argv.indexOf('--tree') + 1] || ROOT);
+  const mine = treeHash(ROOT);
+  if (!mine) { console.log('STALE: no tree hash here'); process.exit(1); }
+  const hist = path.join(from, 'harness', 'reports', 'history');
+  const files = fs.existsSync(hist) ? fs.readdirSync(hist).filter((f) => /-(quick|all)\.json$/.test(f)).sort().reverse() : [];
+  for (const f of files) {
+    const r = readJSON(path.join(hist, f), null);
+    if (r && r.tree === mine) {
+      if (!r.ok) { console.log(`STALE: the run of this tree (${f}) failed: ${r.failReason || 'see report'}`); process.exit(1); }
+      const set = r.quickSet ? `, ${r.quickSet.picked} of ${r.quickSet.of} scenarios` : '';
+      console.log(`FRESH: --${r.mode} OK at ${r.finishedAt}${set}, same tree ${mine.slice(0, 10)} (${path.join(hist, f)})`);
+      process.exit(0);
+    }
+  }
+  console.log(`STALE: no quick or all run in ${hist} has tree ${mine.slice(0, 10)}`); process.exit(1);
+}
 const want = process.argv.includes('--mode') ? process.argv[process.argv.indexOf('--mode') + 1] : 'all';
 // For quick mode, the builder's last quick run is often followed by --mission or --only runs, which overwrite
 // latest.json, so take the newest quick (or all) report from the history folder instead.

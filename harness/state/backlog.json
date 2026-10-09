@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T17:41:57.053Z",
+  "updated": "2026-10-09T17:49:02.842Z",
   "phases": [
     {
       "id": "P0",
@@ -3800,6 +3800,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T17:41:57.052Z"
+    },
+    {
+      "id": "P2-093",
+      "phase": "P2",
+      "title": "Fix flaky checks at the root: condition waits, fixed timestep, seeded randomness",
+      "desc": "Anmol, 2026-10-09 speed-up (e). Known flakes: test_course_run (crate hop, carry), camera_settings, stealth_lab_alert, the move_feel landing check, m02_caught slide-in, and vitest timeouts under machine load (placeholders.test.ts, ratModel variant test). Root fixes, not retries: (1) every scenario script waits on a game condition (debugCall state, sim step count) instead of fixed sleeps or wall-clock waits; grep harness/verify/scripts for sleep, wait( and setTimeout with fixed ms and replace them with condition waits that have a timeout and a clear failure message; (2) the game in verify runs on a fixed sim timestep (check the timescale and sim clock path; inputs land on sim steps, P2-090 simPress); (3) all randomness in the game and tests that scenarios or unit tests depend on is seeded (Math.random uses in src/ that affect gameplay, AI, blinks and idles go through a seeded RNG in test and verify mode); (4) slow unit tests: make them fast (smaller fixtures, shared setup) or give them a measured timeout, and set a vitest default that tolerates load. Proof: a new harness/bin/flakecheck.mjs (or a verify flag) that runs a given scenario list N times and prints pass counts; run test_course_run, camera_settings, stealth_lab_alert, move_feel, m02_caught 10 times each with --jobs 2 while a second verify runs, all 10 of 10; npm test 3 times in a row green.",
+      "accept": [
+        "grep shows no fixed sleeps left in the listed scenario scripts (or each remaining one is justified in a comment)",
+        "flakecheck: test_course_run, camera_settings, stealth_lab_alert, move_feel, m02_caught each pass 10 of 10 under load (output shown)",
+        "npm test passes 3 times in a row",
+        "gameplay randomness seeded in verify and test mode (unit test)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T17:49:02.841Z"
     }
   ]
 }
