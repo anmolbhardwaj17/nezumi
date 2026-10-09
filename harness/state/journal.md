@@ -420,3 +420,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 21:09 [P2-092] added: Camera on a ledge walk-off: no top-face skim, no top-down look
 - 2026-10-09 21:11 mentor message mmv14uf1z handled: Sent to the face builder now: big round dark glossy eyes with white catchlights, no red or orange anywhere, a gently happy neutral face, cute-grumpy instead of menacing. Style bible updated.
 - 2026-10-09 21:13 mentor message mmv14xpe3 handled: Estimate given: about 8 to 12 tasks by 9 am if the laptop stays awake.
+- 2026-10-09 21:37 [P2-092] start (attempt 1): Camera on a ledge walk-off: no top-face skim, no top-down look
+- 2026-10-09 21:37 [P2-091] start (attempt 1): Bulky carry can enter squeeze gaps: make the refusal physical
+- 2026-10-09 22:03 [P2-073] done: Face rig in the eye and fur shaders and bone pose (no new meshes): lids that shut fully, dark glossy eyes with catchlights (no red or amber, Anmol), aiming pupils, brows, ears, whiskers, nose, smile; ten blended presets, blinks 2 to 6 s (more when nervous), glances with head follow past 30 degrees; Tetsu cloudy eye and slow blink, Kobu big eyes, Gonzo heavy brows. Verifier on snapshot 0959cd6: five sheets, blinks, glances, den play shots Read: cute and friendly, ears seated, 3 calls, missions OK.

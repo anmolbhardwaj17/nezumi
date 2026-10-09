@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Builds placeholder pixels for every texture id; about 5 s alone, slower when the machine is busy (P2-073 verifier).
+vi.setConfig({ testTimeout: 30_000 });
 import { makePlaceholderPixels, parseHex, PLACEHOLDER_PATTERNS, type PlaceholderHint } from './placeholders';
 import { AssetRegistry } from './registry';
 import { PLACEHOLDER_HINTS, Texture_IDS, type TextureId } from './ids.generated';
