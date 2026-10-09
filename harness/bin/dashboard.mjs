@@ -24,6 +24,16 @@ function shotsList() {
     .sort((a, b) => b.first - a.first).slice(0, 80);
 }
 
+// Live strips (Anmol, 2026-10-09): the shots most recently WRITTEN (mtime), so a builder that re-saves known names still shows,
+// for the main checkout (builder) and the verify snapshot worktree (verifier). Read only; costs the builders nothing.
+const VERIFY_SHOTS = path.join(PATHS.shots, '..', '..', '..', '.worktrees', 'verify', 'harness', 'reports', 'shots');
+function liveShots(dir, n = 10) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.png') && !f.startsWith('art_'))
+    .map((f) => { const st = fs.statSync(path.join(dir, f)); return { name: f, t: st.mtimeMs }; })
+    .sort((a, b) => b.t - a.t).slice(0, n);
+}
+
 // Progress and time estimates, all derived from the backlog (no guessing beyond what is recorded).
 // Task time = started to done (build plus independent verification). Runs over 6 h are usage-limit pauses and are left out.
 // Overall percent weights each phase: P0 setup 3, P1 core 4, chapter phases by mission count, P7 polish 5. Rough by design.
@@ -106,6 +116,7 @@ function buildState() {
     chapters: missions.chapters,
     report: report && { mode: report.mode, ok: report.ok, finishedAt: report.finishedAt, durationMs: report.durationMs, gl: report.gl, failReason: report.failReason, consoleErrors: (report.consoleErrors || []).slice(0, 5), checks: Object.fromEntries(Object.entries(report.checks || {}).map(([k, v]) => [k, { ran: v.ran, ok: v.ok }])), scenarios: Object.fromEntries(Object.entries(report.scenarios || {}).map(([k, v]) => [k, { ok: v.ok, perf: v.perf || null }])), missionsRun: Object.keys(report.missions || {}).length, missionsOk: Object.values(report.missions || {}).filter((m) => m.ok).length },
     shots: shotsList(),
+    live: { builder: liveShots(PATHS.shots), verifier: liveShots(VERIFY_SHOTS) },
     requests: { images: req(PATHS.reqAssets, 'requests'), sfx: req(PATHS.reqSfx, 'requests'), music: req(PATHS.reqMusic, 'requests'), voices: voice.voices || [], lines: (voice.lines || []).map((l) => ({ ...l, status: statusOf(l.id, l, man), file: man.audio?.[l.id]?.path || null })) },
     inbox,
     journal: tail(PATHS.journal, 80),
@@ -157,6 +168,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) return serveFile(res, [H('dashboard')], 'index.html') || send(res, 404, 'missing dashboard', 'text/plain');
     if (req.method === 'GET' && p === '/api/ping') return send(res, 200, { ok: true });
     if (req.method === 'GET' && p === '/api/state') return send(res, 200, buildState());
+    if (req.method === 'GET' && p.startsWith('/vshots/')) return serveFile(res, [VERIFY_SHOTS], p.slice(8)) || send(res, 404, 'no shot', 'text/plain');
     if (req.method === 'GET' && p.startsWith('/shots/')) return serveFile(res, [PATHS.shots], p.slice(7)) || send(res, 404, 'no shot', 'text/plain');
     if (req.method === 'GET' && p.startsWith('/assets/')) return serveFile(res, [PATHS.publicAssets], p.slice(8)) || send(res, 404, 'no asset', 'text/plain');
     if (req.method === 'GET' && (p === '/play' || p.startsWith('/play/'))) {

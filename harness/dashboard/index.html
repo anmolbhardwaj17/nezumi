@@ -251,6 +251,12 @@ async function sendPlaytest(pid) {
 }
 
 function chip(s) { return `<span class="chip ${esc(s)}">${esc(String(s).replace(/_/g, ' '))}</span>`; }
+function liveStrip() {
+  const L = S.live || {}; const fig = (base, x) => `<figure data-src="${base}${encodeURIComponent(x.name)}?t=${x.t}" data-name="${esc(x.name)}"><img loading="lazy" src="${base}${encodeURIComponent(x.name)}?t=${x.t}" alt="${esc(x.name)}"><figcaption>${esc(x.name.replace(/\.png$/, ''))} <span class="muted">${ago(x.t)}</span></figcaption></figure>`;
+  const part = (title, base, list, note) => list && list.length ? `<h2>${title}</h2><div class="muted small" style="margin:-4px 0 8px">${note}</div><div class="shots">${list.map((x) => fig(base, x)).join('')}</div>` : '';
+  return part('Live now: builder', '/shots/', L.builder, 'The shots the builder wrote most recently, newest first.')
+    + part('Live now: verifier', '/vshots/', L.verifier, 'The shots the verifier took on its snapshot copy, newest first.');
+}
 function shotUrl(name) { return `/shots/${encodeURIComponent(name)}?t=${(S.shots.find((x) => x.name === name) || {}).t || 0}`; }
 function hasShot(name) { return S.shots.some((x) => x.name === name); }
 
@@ -303,6 +309,7 @@ function renderOverview() {
   const pt = S.phases.filter((p) => p.status === 'done' && p.playtest && p.playtest.length).slice(-1)[0];
   return `${pt ? `<div class="playtest"><strong>${esc(pt.id)} is ready for you to play.</strong> <span class="muted">Open "Play latest build", then check the list in Needs you.</span></div>` : ''}
     <h2>Verification</h2>${v}
+    ${liveStrip()}
     <h2>Newest screenshots</h2>${shots ? `<div class="shots">${shots}</div>` : '<div class="empty">Screenshots appear here once the game builds.</div>'}
     <div class="cols"><div><h2>Recent work</h2><ul class="journal">${S.journal.slice(-10).reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Nothing yet</li>'}</ul></div>
     <div><h2>Commits</h2><ul class="journal">${S.commits.map((c) => `<li>${esc(c)}</li>`).join('') || '<li class="muted">No commits yet</li>'}</ul></div></div>`;
@@ -406,7 +413,7 @@ function renderMessages() {
 function renderJournal() { return `<h2>Journal</h2><ul class="journal">${S.journal.slice().reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Empty</li>'}</ul>`; }
 
 const panels = {
-  overview: [() => ({ r: S.report, s: S.shots.slice(0, 12), j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
+  overview: [() => ({ r: S.report, s: S.shots.slice(0, 12), lv: S.live, j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
   needs: [() => ({ r: S.requests, f: needsFilter, p: S.phases.map((p) => p.playtest) }), renderNeeds, '#p-needs'],
   missions: [() => ({ m: S.missions, s: S.shots.filter((x) => /^M\d\d_(start|end)/.test(x.name)) }), renderMissions, '#p-missions'],
   tasks: [() => ({ t: S.tasks, p: S.phases }), renderTasks, '#p-tasks'],
