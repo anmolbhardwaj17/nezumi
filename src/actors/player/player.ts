@@ -26,15 +26,16 @@ import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } 
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
 import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatState, type RatVariantId } from '../rat';
-import { LANDING, MOVE, type LandingKind } from './moveTuning';
-import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepVelocity, type JumpKind, type V2 } from './motion';
+import { activeMove, LANDING, MOVE, type LandingKind } from './moveTuning';
+import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, type JumpKind, type TurnKind, type V2 } from './motion';
 import { DustPuffs } from './dust';
 
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
 export const PLAYER_SPEED = MOVE.speed;
 /** Speed factor while a bulky or any item is held in the mouth. */
 export const CARRY_SPEED_MUL = MOVE.carryMul;
-const TURN_RATE = MOVE.turnRate; // rad/s the body turns toward its movement direction
+/** rad/s the body turns on its own in a verb (a landing roll along its run, gnaw toward the bite point). */
+const VERB_TURN_RATE = MOVE.verbTurnRate;
 /** Seconds after leaving the ground in which a jump still works and the ground mode holds. */
 const COYOTE = MOVE.coyote;
 /** Steps of grounded history a fall height is measured from (the movement probe's `SUPPORT_LOOKBACK`). */
@@ -160,6 +161,10 @@ export class PlayerSystem {
   private airSprint = false;
   /** Horizontal momentum (m/s, world x and z): eased toward the stick, skids to a stop (P2-057, `stepVelocity`). */
   private vel: V2 = [0, 0];
+  /** Facing driven presets (P2-102): the S curve speed up state, the turn under way (reversal, in place) and its side. */
+  private groundAcc = 0;
+  private turnKindNow: TurnKind = 'none';
+  private turnSide = 1;
   /** The jump in progress: what kind (for its gravity), whether the release cut it, how long it was held, where it started. */
   private jumpKind: JumpKind = 'none';
   private jumpCut = false;
@@ -519,26 +524,52 @@ export class PlayerSystem {
     if (this.crouchT > 0) speed *= LANDING.crouchMul;
     this.style = sprint ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
     const stick = len > 1e-4;
+    const P = activeMove();
     if (this.rollT > 0) {
       // Rolling: the body barrels along the run, the speed carried, the stick does not steer it.
       this.vel = [this.rollVel[0], this.rollVel[1]];
       const want = Math.atan2(this.vel[0], this.vel[1]);
       const d = angleDelta(this.facing, want);
-      const turn = Math.sign(d) * Math.min(Math.abs(d), TURN_RATE * dt);
+      const turn = Math.sign(d) * Math.min(Math.abs(d), VERB_TURN_RATE * dt);
       this.facing += turn;
       this.turnRate = turn / dt;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
+    } else if (!air && P.ground.facing >= 0.5) {
+      // Weighty and Balanced (P2-102): the rat runs where it faces, with momentum, skids, arcs, pivots and turns in place.
+      const g = stepGround(
+        { vel: this.vel, facing: this.facing, acc: this.groundAcc, turn: this.turnKindNow, side: this.turnSide },
+        { dir: stick ? [dx / len, dz / len] : null, speed: stick ? speed * mag : 0, sneak: this.style === 'sneak', speedMul: mul },
+        dt,
+        P,
+      );
+      this.turnRate = (g.facing - this.facing) / dt;
+      this.facing = g.facing;
+      this.vel = g.vel;
+      this.groundAcc = g.acc;
+      this.turnKindNow = g.turn;
+      this.turnSide = g.side;
     } else {
       if (stick) {
         const target = Math.atan2(dx, dz);
-        const d = angleDelta(this.facing, target);
-        const turn = Math.sign(d) * Math.min(Math.abs(d), TURN_RATE * dt);
-        this.facing += turn;
-        this.turnRate = turn / dt;
+        if (P.ground.facing >= 0.5) {
+          // In the air the facing driven presets turn the body at their rate for the speed (the velocity is the air rule's).
+          const next = turnToward(this.facing, target, Math.hypot(this.vel[0], this.vel[1]), dt, mul, P);
+          this.turnRate = (next - this.facing) / dt;
+          this.facing = next;
+        } else {
+          const d = angleDelta(this.facing, target);
+          const turn = Math.sign(d) * Math.min(Math.abs(d), P.turn.rate * dt);
+          this.facing += turn;
+          this.turnRate = turn / dt;
+        }
       } else {
         this.turnRate = 0;
       }
       const k = stick ? (speed * mag) / len : 0;
-      this.vel = stepVelocity(this.vel, [dx * k, dz * k], dt, { air, stick, speedMul: mul });
+      this.vel = stepVelocity(this.vel, [dx * k, dz * k], dt, { air, stick, speedMul: mul }, P);
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
     }
     this.kick[0] *= Math.exp(-3 * dt);
     this.kick[1] *= Math.exp(-3 * dt);
@@ -776,7 +807,7 @@ export class PlayerSystem {
         this.stunT = LANDING.stun;
         this.vel = [0, 0];
         this.animator.clips.play('hard_land');
-        if (settings.access.cameraShake !== false) this.rig.shake(LANDING.shake);
+        if (settings.access.cameraShake !== false) this.rig.shake(activeMove().cam.shakeHard);
         return 'land_hard';
       case 'knockout':
         this.knockOut(height, 'fall');
@@ -829,7 +860,7 @@ export class PlayerSystem {
     // Face the bite point.
     const f = this.controller.feetPosition();
     const want = Math.atan2(g.pos[0] - f[0], g.pos[2] - f[2]);
-    this.facing += Math.sign(angleDelta(this.facing, want)) * Math.min(Math.abs(angleDelta(this.facing, want)), TURN_RATE * dt);
+    this.facing += Math.sign(angleDelta(this.facing, want)) * Math.min(Math.abs(angleDelta(this.facing, want)), VERB_TURN_RATE * dt);
     let p = this.gnawProgress.get(g.id);
     if (!p) {
       p = newGnaw();
@@ -1014,6 +1045,8 @@ export class PlayerSystem {
       while (this.supportHist.length > 0 && (this.supportHist[0] as [number, number])[0] <= this.stepN - SUPPORT_STEPS) this.supportHist.shift();
     } else {
       this.vel = [0, 0];
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
       this.peakY = f[1];
       this.supportHist.length = 0;
     }
@@ -1225,6 +1258,8 @@ export class PlayerSystem {
     this.coyote = COYOTE;
     this.fallSpeed = 0;
     this.vel = [0, 0];
+    this.groundAcc = 0;
+    this.turnKindNow = 'none';
     this.jumpKind = 'none';
     this.jumpCut = false;
     this.airT = 0;
@@ -1246,6 +1281,11 @@ export class PlayerSystem {
     this.object.rotation.y = this.facing;
     const at = this.sync(1, 1 / 60);
     this.rig.settle(this.cameraInput(at), 40);
+  }
+
+  /** The ground turn under way (P2-102): none, a skid-turn, a pivot or a turn in place (probe and tests). */
+  get turnKind(): TurnKind {
+    return this.turnKindNow;
   }
 
   snapshot(): PlayerSnapshot {

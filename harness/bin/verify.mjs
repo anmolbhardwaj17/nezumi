@@ -78,8 +78,10 @@ function missionTimeout(id) {
 // `verify=1` hides the debug input box (VERIFY.md rubric 12); a scenario with `showInput: true` gets `input=1` and shows it.
 // `lockstep: true` (P2-093) gives `lockstep=1`: every render frame runs a fixed slice of sim, so a loaded page runs slower
 // instead of catching up in bursts of steps (debug.lockstep in src/debug/api.ts).
-async function freshPage(browser, base, quality, dpr = 1, { showInput = false, lockstep = false } = {}) {
-  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}${lockstep ? '&lockstep=1' : ''}`, { dpr });
+// `query` (P2-101): extra URL params for the page, for example "move=balanced" (a movement preset from the first frame).
+async function freshPage(browser, base, quality, dpr = 1, { showInput = false, lockstep = false, query = '' } = {}) {
+  const extra = query ? `&${String(query).replace(/^[?&]+/, '')}` : '';
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}${lockstep ? '&lockstep=1' : ''}${extra}`, { dpr });
   const ready = await waitReady(page);
   return { page, log, ready };
 }
@@ -155,7 +157,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
-  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true });
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: typeof sc.query === 'string' ? sc.query : '' });
   const ctx = { page, shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done

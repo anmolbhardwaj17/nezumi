@@ -15,8 +15,8 @@ const focusId = () => (ui().pause || ui().title || {}).focus;
 const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
-// P2-059 added Camera follow to Controls).
-const ROWS = { pause: 5, settings: 6, settings_audio: 5, settings_graphics: 3, settings_controls: 9, settings_access: 7, settings_bindings: 11 };
+// P2-059 added Camera follow to Controls, P2-101 Movement feel).
+const ROWS = { pause: 5, settings: 6, settings_audio: 5, settings_graphics: 3, settings_controls: 10, settings_access: 7, settings_bindings: 11 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -88,7 +88,7 @@ try {
   await key('ArrowDown');
   await key('Enter');
   if (page() !== 'settings_controls') return fail(`expected controls, got ${page()}`);
-  rowsOk(['rumble', 'rumble_strength', 'camera_follow']);
+  rowsOk(['rumble', 'rumble_strength', 'camera_follow', 'movement_feel']);
   await key('ArrowDown');
   await key('Enter'); // Invert Y
   if (item('invert_y').value !== true) return fail('Invert Y did not toggle');
@@ -104,6 +104,26 @@ try {
   if (item('camera_follow').value !== 'strong') return fail(`Right twice should give Strong again, got ${item('camera_follow').value}`);
   await key('ArrowLeft');
   await key('ArrowLeft'); // left Off for the in play check after resume
+  // Movement feel (P2-101): right after Camera follow; keyboard Left and Right step the preset and the running game takes
+  // it at once (state().player.movePreset); a mouse click on the row's arrows does the same.
+  const ids = ui().pause.items.map((i) => i.id);
+  if (ids.indexOf('movement_feel') !== ids.indexOf('camera_follow') + 1) return fail(`Movement feel should follow Camera follow: ${ids.join(' ')}`);
+  if (!(await moveTo('movement_feel'))) return fail('could not focus Movement feel');
+  const preset = () => D.state().player && D.state().player.movePreset;
+  const feel0 = item('movement_feel').value;
+  if (preset() !== feel0) return fail(`Movement feel shows ${feel0}, the game runs ${preset()}`);
+  const kb = feel0 === 'snappy' ? 'ArrowLeft' : 'ArrowRight';
+  await key(kb);
+  const feel1 = item('movement_feel').value;
+  if (feel1 === feel0 || ui().settings.controls.movementFeel !== feel1 || preset() !== feel1) return fail(`${kb} on Movement feel: row ${feel1}, stored ${ui().settings.controls.movementFeel}, game ${preset()}`);
+  log.push(`movement feel keyboard ${feel0} -> ${feel1}`);
+  const arrows = document.querySelectorAll('.menu-row[data-id="movement_feel"] .arrow');
+  if (arrows.length !== 2) return fail(`Movement feel row has ${arrows.length} arrows`);
+  const back = kb === 'ArrowLeft' ? arrows[1] : arrows[0];
+  back.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await sleep(120);
+  if (item('movement_feel').value !== feel0 || preset() !== feel0) return fail(`a click on the Movement feel arrow should give ${feel0}, got row ${item('movement_feel').value}, game ${preset()}`);
+  log.push(`movement feel click ${feel1} -> ${feel0}`);
   if (!(await moveTo('toggle_sneak'))) return fail('could not focus Toggle sneak');
   await key('Enter'); // Toggle sneak
   if (item('toggle_sneak').value !== true) return fail('Toggle sneak did not toggle');

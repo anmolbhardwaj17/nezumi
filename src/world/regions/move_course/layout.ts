@@ -211,6 +211,10 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // the spine curve through the corner.
   towel_close_side: pose([COUNTER.towel.x + 0.62, 0.15, COUNTER.z0 - 0.17], [COUNTER.towel.x, 0.13, COUNTER.z0 - 0.15]),
   towel_top_side: pose([COUNTER.towel.x + 0.62, COUNTER.h + 0.02, COUNTER.z0 - 0.06], [COUNTER.towel.x, COUNTER.h - 0.01, COUNTER.z0 - 0.04]),
+  // P2-102 Weighty frame sequences on the follow floor: side on where a 0.8 s sprint east (or a 1.0 s walk) reverses (about
+  // 1.1 to 1.4 m east of the anchor), and a low three quarter view of the rat turning in place on the anchor.
+  follow_right_close_side: pose([FOLLOW.right.pos[0] + 1.15, 0.17, FOLLOW.right.pos[2] - 0.85], [FOLLOW.right.pos[0] + 1.15, 0.05, FOLLOW.right.pos[2]]),
+  follow_right_close_three_quarter: pose([FOLLOW.right.pos[0] - 0.36, 0.2, FOLLOW.right.pos[2] - 0.42], [FOLLOW.right.pos[0], 0.04, FOLLOW.right.pos[2]]),
 };
 
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */

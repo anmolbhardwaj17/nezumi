@@ -1,8 +1,13 @@
+import { clonePreset, DEFAULT_MOVE_PRESET, flattenPreset, isMovePresetName, MOVE_PRESETS, setPresetValue, type MovePreset, type MovePresetName } from './movePresets';
+
 /**
  * The one movement tuning table (TECH.md "Movement feel", P2-057 and P2-058). Plain data: the player controller, the
  * landing rules, the tests and the docs read these numbers; `harness/verify/move_targets.json` holds the target ranges
  * the `move_feel` scenario measures them against. Change a number here, in TECH.md and in the targets file together,
  * with a decisions.md line.
+ *
+ * Numbers that differ by movement preset (Weighty, Balanced, Snappy: ground ease and brake, turn rates, air control,
+ * camera ease and shake, body weight) live in `movePresets.ts`; read the active one with `activeMove()`.
  *
  * Units: meters, seconds, Haru at scale 1 (one body length is 0.2 m).
  */
@@ -11,21 +16,12 @@ export const MOVE = {
   speed: { sneak: 0.45, walk: 1.1, sprint: 2.6 },
   /** All speeds while something is held in the mouth. */
   carryMul: 0.8,
-  /** How fast the body turns toward the stick direction (rad/s). */
-  turnRate: 14,
-  ground: {
-    /**
-     * Speeding up: the velocity eases toward the stick velocity with this time constant (s). 90% of a walk in about
-     * 0.12 s and of a gallop in about 0.30 s (the time constant follows the target speed between the two).
-     */
-    tauWalk: 0.05,
-    tauSprint: 0.125,
-    /** Slowing down, stopping and turning more than 90 degrees: a straight line deceleration (m/s2): a 0.15 m skid from a gallop. */
-    brake: 22,
-  },
+  /**
+   * The body turn of the verbs that face something on their own (a landing roll along its run, gnaw toward the bite
+   * point), rad/s. The stick turn is per preset (`activeMove().turn`, movePresets.ts).
+   */
+  verbTurnRate: 14,
   air: {
-    /** Air acceleration and braking as a share of the ground ones (TECH.md: at least 60%). */
-    control: 0.65,
     /** With the stick let go in the air the rat keeps its momentum, slowed only by this (m/s2). */
     drag: 1.2,
   },
@@ -81,9 +77,8 @@ export const LANDING = {
   /** Crouch landing: movement at `crouchMul` for `crouchTime` s. */
   crouchTime: 0.15,
   crouchMul: 0.3,
-  /** Hard landing: no move, no jump for this long (s); the camera shakes (off with the camera shake setting). */
+  /** Hard landing: no move, no jump for this long (s); the camera shakes (`activeMove().cam.shakeHard`, off with the camera shake setting). */
   stun: 0.7,
-  shake: 0.5,
   /** Knocked out: the rat lies still this long (s, sim) before the restart. */
   knockoutHold: 1.2,
   /** Landing noise multipliers by kind; sneak held on landing is a soft landing (x0.6, stacks with the roll). */
@@ -116,8 +111,6 @@ export const CAM_FEEL = {
    * instead of holding the `below` band, so the camera never stays up on the ledge looking across its top.
    */
   deadzone: { above: 0.6, below: 0.25, tauAbove: 0.15, tauBelow: 0.08, tauLand: 0.5 / Math.log(10), slopeStep: 0.012, dropBelow: 0.03, tauDrop: 0.04 },
-  /** Fast run pull back: arm 0.7 m at walk to 0.95 m at sprint, FOV 62 to 68, eased in over 0.4 s and out over 0.6 s (90%). */
-  pullBack: { tauIn: 0.4 / Math.log(10), tauOut: 0.6 / Math.log(10) },
   /**
    * Auto follow (Strong): after `idle` s without look input, moving faster than `minSpeed`, the yaw swings toward behind
    * the movement at up to `walkRate` deg/s at walk speed and `runRate` at sprint speed (from 0 at `minSpeed`, linear in
@@ -129,3 +122,47 @@ export const CAM_FEEL = {
   /** Movement reference: a stick turned more than this (rad) from where it was when the direction started takes the current camera yaw again. */
   moveRelock: 0.6,
 } as const;
+
+// ---- The active movement preset (P2-101). Module state on purpose: the controller, the camera and the noise model read
+// `activeMove()` on every step, so a change from the Controls page, the debug tuning panel or `region('movePreset')` is
+// live on the next sim step without wiring an object through every system.
+
+let activeName: MovePresetName = DEFAULT_MOVE_PRESET;
+let active: MovePreset = clonePreset(MOVE_PRESETS[activeName]);
+let edited = false;
+const listeners = new Set<(name: MovePresetName) => void>();
+
+/** The numbers of the active preset (with any live edits from the tuning panel). Read it every step, never keep it. */
+export const activeMove = (): Readonly<MovePreset> => active;
+export const movePresetName = (): MovePresetName => activeName;
+/** True when the tuning panel or a script changed a value since the preset was picked. */
+export const movePresetEdited = (): boolean => edited;
+
+/** Picks a preset (its plain numbers, edits dropped). False for an unknown name. */
+export function setMovePreset(name: unknown): boolean {
+  if (!isMovePresetName(name)) return false;
+  activeName = name;
+  active = clonePreset(MOVE_PRESETS[name]);
+  edited = false;
+  for (const l of listeners) l(name);
+  return true;
+}
+
+/** Changes one value of the active preset (`group.key`, for example `ground.t90Walk`); live on the next step. */
+export function setMoveValue(path: string, value: number): boolean {
+  const ok = setPresetValue(active, path, value);
+  if (ok) {
+    edited = true;
+    for (const l of listeners) l(activeName);
+  }
+  return ok;
+}
+
+/** Every value of the active preset as `group.key` pairs. */
+export const activeMoveValues = (): Array<[string, number]> => flattenPreset(active);
+
+/** Called after a preset change or an edit (the tuning panel redraws). Returns the unsubscribe. */
+export function onMovePreset(fn: (name: MovePresetName) => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}

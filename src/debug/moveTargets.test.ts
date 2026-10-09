@@ -25,8 +25,33 @@ const TECH_LINES = [
   'Landing noise radius on tile (loud 1.0)', 'Footsteps scale with speed', 'Other move noises (times surface where it touches one)', 'Human gaze band', 'Guards look up', 'Look up check',
 ];
 
+/**
+ * The target lines of TECH.md "Movement presets" (P2-101): the first cells of its tables (Momentum and stopping, Turning,
+ * Body weight, Air, Camera weight). Every one has preset rows (w_ Weighty, b_ Balanced, s_ Snappy) in move_targets.json.
+ */
+const PRESET_LINES = [
+  // Momentum and stopping
+  'Time to 90% of walk speed from standstill', 'Time to 90% of sprint speed from standstill', 'Time to 90% of sprint speed from a walk',
+  'Speed 0.10 s after a walk start', 'Stop from walk on release', 'Stop from sprint on release (skid)', 'Stop from sneak on release',
+  // Turning
+  'Turn rate standing (in place)', 'Steps in a standing 180 degree turn', 'Turn rate at walk', 'Turn rate at sprint', 'Sprint turn radius',
+  '180 degree reversal at sprint (skid-turn)', '180 degree reversal at walk (pivot)', 'No instant flip',
+  // Body weight
+  'Bank into turns', 'Bank lag through the spine', 'Lean on speed changes', 'Run gather', 'Jump gather', 'Landing recovery (normal landings)',
+  'Tail and ear follow-through', 'Next-frame response',
+  // Air
+  'Air control by preset',
+  // Camera weight
+  'Camera lag', 'FOV at speed', 'Camera shake',
+];
+const PRESETS = ['all', 'weighty', 'balanced', 'snappy'] as const;
+const PREFIX: Record<string, string> = { w_: 'weighty', b_: 'balanced', s_: 'snappy' };
+
 interface Row {
   id: string;
+  preset: (typeof PRESETS)[number];
+  replaced_by?: string[];
+  enforce_by?: string | null;
   section: string;
   line: string;
   target: string;
@@ -42,9 +67,10 @@ const ROOT = join(__dirname, '..', '..');
 const targets = JSON.parse(readFileSync(join(ROOT, 'harness', 'verify', 'move_targets.json'), 'utf8')) as { rows: Row[] };
 const tech = readFileSync(join(ROOT, 'harness', 'design', 'TECH.md'), 'utf8');
 
-/** First cells of the tables under TECH.md "## Movement feel" (up to the next level 2 heading), headers skipped. */
-function techTableLines(): string[] {
-  const start = tech.indexOf('## Movement feel');
+/** First cells of the tables under a TECH.md level 2 heading (up to the next level 2 heading), headers skipped. */
+function techTableLines(heading = '## Movement feel'): string[] {
+  const start = tech.indexOf(heading);
+  expect(start, heading).toBeGreaterThanOrEqual(0);
   const end = tech.indexOf('\n## ', start + 5);
   const out: string[] = [];
   for (const raw of tech.slice(start, end).split('\n')) {
@@ -60,10 +86,41 @@ function techTableLines(): string[] {
 describe('move_targets.json', () => {
   it('has one or more rows for every TECH.md target line, and nothing else', () => {
     expect(TECH_LINES).toHaveLength(49);
-    const lines = new Set(targets.rows.map((r) => r.line));
+    const feel = targets.rows.filter((r) => !/^[wbs]_/.test(r.id));
+    const lines = new Set(feel.map((r) => r.line));
     for (const l of TECH_LINES) expect(lines.has(l), l).toBe(true);
-    for (const r of targets.rows) expect(TECH_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
-    expect(targets.rows).toHaveLength(101); // P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows
+    for (const r of feel) expect(TECH_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
+    expect(feel).toHaveLength(101); // P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows
+    // P2-101 merged the 151 preset rows (TECH.md "Movement presets") into rows.
+    expect(targets.rows).toHaveLength(252);
+  });
+
+  it('has preset rows for every TECH.md "Movement presets" line, for every preset, and nothing else', () => {
+    expect(PRESET_LINES).toHaveLength(27);
+    const fromDoc = techTableLines('## Movement presets');
+    expect(fromDoc).toEqual(PRESET_LINES);
+    const preset = targets.rows.filter((r) => /^[wbs]_/.test(r.id));
+    for (const r of preset) expect(PRESET_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
+    for (const l of PRESET_LINES) {
+      const at = preset.filter((r) => r.line === l);
+      for (const p of ['weighty', 'balanced']) expect(at.some((r) => r.preset === p), `${l}: no ${p} row`).toBe(true);
+      // Snappy keeps the old 2026-10-08 row where one exists (replaced_by names its preset rows), else it has an s_ row.
+      const old = targets.rows.some((r) => !/^[wbs]_/.test(r.id) && r.preset === 'snappy' && (r.replaced_by ?? []).some((id) => at.some((x) => x.id === id)));
+      expect(old || at.some((r) => r.preset === 'snappy'), `${l}: no snappy row`).toBe(true);
+    }
+  });
+
+  it('every row has a preset field that matches its id', () => {
+    for (const r of targets.rows) {
+      expect(PRESETS, `${r.id} preset ${String(r.preset)}`).toContain(r.preset);
+      const want = PREFIX[r.id.slice(0, 2)];
+      if (want) expect(r.preset, r.id).toBe(want);
+      // A row of one preset that is not a w_, b_ or s_ row is an old snappy row kept under its replacement.
+      else if (r.preset !== 'all') expect(r.preset === 'snappy' && Array.isArray(r.replaced_by), `${r.id} preset ${r.preset}`).toBe(true);
+      // Balanced and Snappy rows are reported, never enforced (TECH.md "Movement presets").
+      if (r.preset === 'balanced' || r.id.startsWith('s_')) expect(r.enforced, r.id).toBe(false);
+    }
+    for (const r of targets.rows) for (const id of r.replaced_by ?? []) expect(targets.rows.some((x) => x.id === id), `${r.id} replaced_by ${id}`).toBe(true);
   });
 
   it('matches the target tables in TECH.md', () => {

@@ -146,6 +146,11 @@ export class SlideMeter {
     this.steps.length = 0;
     this.open.fill(null);
   }
+
+  /** The largest drift of the feet planted now (m, world): a probe reads it every sim step (P2-102 turn in place). */
+  get openDrift(): number {
+    return this.open.reduce((m, o) => (o ? Math.max(m, o.drift) : m), 0);
+  }
 }
 
 export class RatLocomotion {
@@ -161,6 +166,8 @@ export class RatLocomotion {
   /** World velocity and yaw rate of the body, from its own motion (smoothed). */
   readonly vel = new THREE.Vector3();
   yawRate = 0;
+  /** This frame's body yaw rate, unsmoothed (rad/s): an in place turn shortens its steps from the first frame (P2-102). */
+  private yawRateNow = 0;
   /** Smoothed girdle heights over the body's floor (m, world) from the feet: hind, front. */
   liftH = 0;
   liftF = 0;
@@ -367,11 +374,12 @@ export class RatLocomotion {
         let dy = yaw - this.lastYaw;
         dy -= Math.PI * 2 * Math.round(dy / (Math.PI * 2));
         this.yawRate += (dy / h - this.yawRate) * k;
+        this.yawRateNow = dy / h;
       }
     }
     if (jumped || !this.haveLast) {
       this.vel.set(0, 0, 0);
-      this.yawRate = 0;
+      this.yawRate = this.yawRateNow = 0;
       this.planner.invalidate();
       // A teleport (respawn, a lab lane wrapping round): the world space tail must not be dragged across the gap.
       if (jumped) m.resetTail();
@@ -405,6 +413,7 @@ export class RatLocomotion {
       yaw,
       vel: { x: this.vel.x, y: this.vel.y, z: this.vel.z },
       yawRate: this.yawRate,
+      yawRateNow: this.yawRateNow,
       homes: this.homesNow(),
       scale: sc,
       ground: this.groundFn(),
@@ -920,7 +929,7 @@ export class RatLocomotion {
     this.strideScale = 1;
     this.girdleValid = false;
     this.vel.set(0, 0, 0);
-    this.yawRate = 0;
+    this.yawRate = this.yawRateNow = 0;
   }
 
   /** Is foot i planted this frame? */

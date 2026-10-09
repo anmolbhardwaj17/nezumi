@@ -1,3 +1,5 @@
+import { DEFAULT_MOVE_PRESET, isMovePresetName, type MovePresetName } from '../actors/player/movePresets';
+
 /**
  * Player settings model. Pure data plus a small store that persists to localStorage (always inside try/catch, it can
  * throw in private windows). The settings UI (src/ui/menu) edits this; gameplay, audio and render read it through
@@ -48,6 +50,8 @@ export interface ControlSettings {
   rumble: boolean;
   /** Rumble strength 0 to 1 (scales every effect). */
   rumbleStrength: number;
+  /** Movement feel (P2-101, TECH.md "Movement presets"): Weighty, Balanced or Snappy, live on the next sim step. */
+  movementFeel: MovePresetName;
 }
 
 export interface DisplaySettings {
@@ -77,7 +81,7 @@ export const defaultSettings = (): Settings => ({
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
-  controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8 },
+  controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET },
   display: { fullscreen: false },
 });
 
@@ -118,6 +122,7 @@ export function normalizeSettings(raw: unknown): Settings {
   if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];
   if (ctl && typeof ctl['rumble'] === 'boolean') d.controls.rumble = ctl['rumble'];
   if (ctl) d.controls.rumbleStrength = vol(ctl['rumbleStrength'], d.controls.rumbleStrength);
+  if (ctl && isMovePresetName(ctl['movementFeel'])) d.controls.movementFeel = ctl['movementFeel'];
   const disp = rec((raw as { display?: unknown }).display);
   if (disp && typeof disp['fullscreen'] === 'boolean') d.display.fullscreen = disp['fullscreen'];
   return d;

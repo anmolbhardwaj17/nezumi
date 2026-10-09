@@ -77,9 +77,12 @@ async function run(anchor, events, end, o = {}) {
 const V = {};
 const detail = {};
 const errors = [];
+const timing = {};
 async function measure(name, fn) {
+  const w0 = performance.now();
   try {
     await fn();
+    timing[name] = Math.round(performance.now() - w0);
   } catch (e) {
     errors.push(`${name}: ${String(e && e.message ? e.message : e)}`);
     note(`ERROR ${name}: ${String(e && e.message ? e.message : e)}`);
@@ -92,6 +95,10 @@ const mainLanding = (r) => r.summary.landings.reduce((m, l) => (!m || l.fall > m
 const groundJumpAfter = (r, t) => r.modes.some((m) => m.reason === 'jump' && m.from !== 'air' && m.t >= t - 1e-6);
 
 D.timeScale(4);
+// Movement presets (P2-101): the preset independent rows (preset 'all') and the old snappy rows run once on the default
+// preset; every preset's own rows (w_, b_, s_) run below with region('movePreset') switched first (setup, like a respawn).
+const DEFAULT_PRESET = D.region('movePreset').default;
+D.region('movePreset', { name: DEFAULT_PRESET });
 
 // ---- Run lane: sneak, walk, sprint, stop, reverse, stamina, step noise, camera at speed.
 await measure('sneak', async () => {
@@ -584,6 +591,185 @@ await measure('follow back', async () => {
   detail.followBack = { swing: r4(total * DEG), reversed: r4(rev * DEG), trace: trace(r) };
 });
 
+// ---- Movement presets (P2-101, P2-102; TECH.md "Movement presets": Momentum and stopping, Turning, Air). Each preset's
+// rows: momentum and stops on the run lane, turns and reversals on the open follow floor (a turn rate is the body yaw rate
+// averaged over 0.2 s with the stick 90 degrees off the heading at steady top speed, or until the body faces the stick if
+// that is sooner; the radius is speed over that rate). Body (P2-103) and camera weight (P2-105) rows stay pending.
+const VP = {};
+const yawOf = (s) => (typeof s.yaw === 'number' ? s.yaw : 0);
+const sampleAt = (r, t) => r.samples.find((s) => s.t >= t - 1e-6);
+/** Body yaw rate (deg/s) after the input at tIn: over 0.2 s, or until the body is within 3 degrees of where it ends up. */
+const turnRate = (r, tIn, yaw0) => {
+  const a = r.samples.filter((s) => s.t <= tIn + 1e-6).pop() || (typeof yaw0 === 'number' ? { t: tIn, yaw: yaw0 } : null);
+  const end = r.samples[r.samples.length - 1];
+  if (!a || !end) return null;
+  const after = r.samples.filter((s) => s.t > tIn + 1e-6 && s.t <= tIn + 0.2 + 1e-6);
+  if (after.length === 0) return null;
+  const done = after.find((s) => Math.abs(wrap(yawOf(s) - yawOf(end))) < 3 / DEG);
+  const b = done || after[after.length - 1];
+  return (Math.abs(wrap(yawOf(b) - yawOf(a))) * DEG) / (b.t - a.t);
+};
+async function measurePreset(name) {
+  const P = (VP[name] = {});
+  const pd = (detail.presets = detail.presets || {});
+  const det = (pd[name] = {});
+  if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+  await measure(`${name} walk`, async () => {
+    const r = await run('s_run_lane', [ev(0, fwd()), ev(1.6, stop())], 2.4, { camera: false });
+    P.walk_time_to_90 = r.summary.timeTo90;
+    P.walk_stop_time = r.summary.stopTime;
+    P.walk_stop_dist = r.summary.stopDistance;
+    const s100 = sampleAt(r, r.t0 + 0.1);
+    P.walk_speed_at_100ms = s100 ? s100.speed : null;
+    det.walkTop = r4(r.summary.topSpeed);
+  });
+  await measure(`${name} sprint`, async () => {
+    const r = await run('s_run_lane', [ev(0, sprintFwd()), ev(1.6, both(stop(), () => D.input('sprint', false)))], 2.4, { rest: true, camera: false });
+    P.sprint_time_to_90 = r.summary.timeTo90;
+    P.sprint_stop_time = r.summary.stopTime;
+    P.sprint_skid = r.summary.stopDistance;
+    det.sprintTop = r4(r.summary.topSpeed);
+  });
+  await measure(`${name} walk to sprint`, async () => {
+    const tS = 1.2;
+    const r = await run('s_run_lane', [ev(0, fwd()), ev(tS, () => D.input('sprint', true)), ev(2.6, both(stop(), () => D.input('sprint', false)))], 2.7, { rest: true, camera: false });
+    const top = r.summary.topSpeed;
+    const hit = r.samples.find((s) => s.t > r.t0 + tS + 1e-6 && s.speed >= 0.9 * top);
+    P.walk_to_sprint_time_to_90 = hit ? hit.t - (r.t0 + tS) : null;
+  });
+  await measure(`${name} sneak stop`, async () => {
+    const r = await run('s_run_lane', [ev(0, both(() => D.input('sneak', true), fwd())), ev(1.4, stop())], 2.0, { camera: false });
+    P.sneak_stop_dist = r.summary.stopDistance;
+  });
+  await measure(`${name} turn standing`, async () => {
+    // Stick 90 degrees off from standing: the rate. Then a 180 degree standing turn: foot lifts and planted foot drift until
+    // the body is within 45 degrees of the new way (where it starts to walk). Time scale 1 there: the feet step on render
+    // frames (one frame is one sim step, as in play); the yaw is sim exact at any scale.
+    let y0 = null;
+    const a = await run('s_follow_right', [ev(0, () => {
+      y0 = player().yaw;
+      D.input('move', [1, 0]);
+    })], 0.9, { camera: false });
+    P.turn_rate_stand = turnRate(a, a.t0, y0);
+    const r = await run('s_follow_right', [ev(0, back())], 0.8, { scale: 1, camera: false });
+    const end = r.samples[r.samples.length - 1];
+    const i45 = r.samples.findIndex((s) => Math.abs(wrap(yawOf(s) - yawOf(end))) <= Math.PI / 4);
+    const win = i45 >= 0 ? r.samples.slice(0, i45 + 1) : r.samples;
+    const l0 = r.samples[0] && typeof r.samples[0].lifts === 'number' ? r.samples[0].lifts : null;
+    const lw = win[win.length - 1];
+    P.turn_stand_steps = l0 !== null && lw && typeof lw.lifts === 'number' ? lw.lifts - l0 : null;
+    P.turn_stand_slide = win.length > 0 ? Math.max(...win.map((s) => (typeof s.slide === 'number' ? s.slide : 0))) : null;
+    det.turnStand = { turned: r4(Math.abs(wrap(yawOf(end) - yawOf(r.samples[0]))) * DEG), at45: i45 >= 0 ? r4(r.samples[i45].t - r.t0) : null, kinds: [...new Set(r.samples.map((s) => s.turn))] };
+  });
+  const runTurn = async (sprint) => {
+    const tT = sprint ? 1.3 : 1.2;
+    const r = await run('s_follow_right', [ev(0, sprint ? sprintFwd() : fwd()), ev(tT, () => D.input('move', [1, 0]))], tT + 0.9, { rest: sprint, camera: false });
+    const a = r.samples.filter((s) => s.t <= r.t0 + tT + 1e-6).pop();
+    return { rate: turnRate(r, r.t0 + tT), speed: a ? a.speed : null };
+  };
+  await measure(`${name} turn walk`, async () => {
+    const t = await runTurn(false);
+    P.turn_rate_walk = t.rate;
+  });
+  await measure(`${name} turn sprint`, async () => {
+    const t = await runTurn(true);
+    P.turn_rate_sprint = t.rate;
+    P.sprint_turn_radius = t.rate && t.speed ? t.speed / (t.rate / DEG) : null;
+    det.sprintTurn = { speed: r4(t.speed), rate: r4(t.rate) };
+  });
+  // Reversals on the open floor: sprint (skid-turn) and walk (pivot), stick straight back at steady speed.
+  const reversal = async (sprint) => {
+    const tR = sprint ? 1.2 : 1.0;
+    const r = await run('s_follow_right', [ev(0, sprint ? sprintFwd() : fwd()), ev(tR, back())], tR + 1.2, { rest: sprint, camera: false });
+    const tRev = r.t0 + tR;
+    const a = r.samples.filter((s) => s.t <= tRev + 1e-6).pop();
+    const v0 = Math.hypot(a.vel[0], a.vel[2]);
+    const dir = [a.vel[0] / v0, a.vel[2] / v0];
+    const after = r.samples.filter((s) => s.t > tRev + 1e-6 && s.t <= tRev + 1.0 + 1e-6);
+    const newYaw = Math.atan2(-dir[0], -dir[1]);
+    const face = after.find((s) => Math.abs(wrap(yawOf(s) - newYaw)) <= 20 / DEG);
+    const half = after.find((s) => -(s.vel[0] * dir[0] + s.vel[2] * dir[1]) >= 0.5 * v0);
+    const rel = (s) => [s.feet[0] - a.feet[0], s.feet[2] - a.feet[2]];
+    const along = (s) => rel(s)[0] * dir[0] + rel(s)[1] * dir[1];
+    const side = (s) => rel(s)[0] * dir[1] - rel(s)[1] * dir[0];
+    const upToFace = face ? after.filter((s) => s.t <= face.t + 1e-6) : after;
+    let maxStep = 0;
+    let prev = a;
+    for (const s of after.filter((x) => x.t <= tRev + 0.8 + 1e-6)) {
+      maxStep = Math.max(maxStep, Math.abs(wrap(yawOf(s) - yawOf(prev))) * DEG);
+      prev = s;
+    }
+    return {
+      v0,
+      face: face ? face.t - tRev : null,
+      half: half ? half.t - tRev : null,
+      overshoot: after.length ? Math.max(0, ...after.map(along)) : null,
+      offset: after.length ? Math.max(...after.filter((s) => s.t <= tRev + 0.8 + 1e-6).map((s) => Math.abs(side(s)))) : null,
+      travel: upToFace.length ? Math.max(...upToFace.map((s) => Math.hypot(...rel(s)))) : null,
+      maxStep,
+      kinds: [...new Set(after.map((s) => s.turn))],
+    };
+  };
+  await measure(`${name} sprint reversal`, async () => {
+    const x = await reversal(true);
+    P.sprint_reverse_face = x.face;
+    P.sprint_reverse_time = x.half;
+    P.sprint_reverse_overshoot = x.overshoot;
+    P.sprint_reverse_offset = x.offset;
+    P.reverse_max_yaw_step = Math.max(P.reverse_max_yaw_step ?? 0, x.maxStep);
+    det.sprintReverse = { speedBefore: r4(x.v0), kinds: x.kinds };
+  });
+  await measure(`${name} walk pivot`, async () => {
+    const x = await reversal(false);
+    P.walk_pivot_face = x.face;
+    P.walk_pivot_travel = x.travel;
+    P.reverse_max_yaw_step = Math.max(P.reverse_max_yaw_step ?? 0, x.maxStep);
+    det.walkPivot = { speedBefore: r4(x.v0), kinds: x.kinds };
+  });
+  await measure(`${name} air`, async () => {
+    const walk = typeof P.walk_stop_time === 'number' && det.walkTop > 0.2 ? det.walkTop : 1.1;
+    const g = await run('s_run_lane', [ev(0, fwd()), ev(0.9, stop())], 1.2, { camera: false });
+    const g0 = g.samples.find((s) => s.move > 0.1);
+    const g1 = g.samples.find((s) => s.speed >= 0.5 * walk);
+    const a = await run('s_run_lane', [ev(0, jump(true)), ev(0.1, fwd()), ev(0.3, jump(false)), ev(0.6, stop())], 1.0, { camera: false });
+    const a1 = a.samples.find((s) => s.t > a.t0 + 0.1 + 1e-6 && !s.grounded && s.speed >= 0.5 * walk);
+    if (g0 && g1 && a1) P.air_accel_ratio = (g1.t - (g0.t - DT)) / (a1.t - (a.t0 + 0.1));
+    const fw = await airReverse(false);
+    P.air_reverse_walk_time = fw ? fw.t : null;
+    const fs = await airReverse(true);
+    P.air_reverse_sprint_time = fs ? fs.t : null;
+  });
+}
+for (const name of ['weighty', 'balanced', 'snappy']) await measurePreset(name);
+D.region('movePreset', { name: 'weighty' });
+// The camera follow rows hold on Weighty too (P2-102): the same two runs, checked against the cam_follow rows' ranges.
+await measure('weighty follow', async () => {
+  const W = (VP.weighty_follow = {});
+  const rr = await run('s_follow_right', [ev(0, fwd()), ev(2.0, () => D.input('move', [1, 0])), ev(5.0, stop())], 5.2, { camera: false });
+  const endR = rr.samples.filter((s) => s.t <= rr.t0 + 5.0 + 1e-6).pop();
+  W.cam_follow_right_end = offsetDeg(endR);
+  // From 2.5 s: the Weighty rat arcs round the right turn for about 0.3 s (300 deg/s), and its heading leads the camera
+  // by under 5 degrees at the start of that arc, so the settled window starts once the arc is done.
+  W.cam_follow_right_jitter = settledJitter(rr, 2.5, 5.0);
+  const legs = [headingRange(rr, 0.6, 2.0), headingRange(rr, 2.5, 5.0)];
+  W.cam_follow_right_path = legs.every((x) => typeof x === 'number') ? Math.max(...legs) : null;
+  const rb = await run('s_follow_back', [ev(0, both(() => D.input('sprint', true), back())), ev(3.0, both(stop(), () => D.input('sprint', false)))], 3.2, { rest: true, camera: false });
+  const endB = rb.samples.filter((s) => s.t <= rb.t0 + 3.0 + 1e-6).pop();
+  W.cam_follow_back_end = offsetDeg(endB);
+  W.cam_follow_back_jitter = settledJitter(rb, 0.0, 3.0);
+  W.cam_follow_back_path = headingRange(rb, 1.0, 3.0);
+  let total = 0;
+  let rev = 0;
+  for (let i = 1; i < rb.samples.length; i++) {
+    const d = wrap(rb.samples[i].camYaw - rb.samples[i - 1].camYaw);
+    if (Math.abs(total) > 1e-6 && Math.sign(d) !== Math.sign(total)) rev += Math.abs(d);
+    total += d;
+  }
+  W.cam_follow_back_oneway = rev * DEG <= 0.5 && Math.abs(total * DEG) > 150;
+  detail.weightyFollow = { legs: legs.map(r4), swing: r4(total * DEG), reversed: r4(rev * DEG), traceRight: trace(rr), traceBack: trace(rb) };
+});
+D.region('movePreset', { name: DEFAULT_PRESET });
+
 // ---- Camera: framing over every station run (projected per step with that step's camera), collision after every run.
 if (camSamples.length > 0) {
   const ys = camSamples.filter((s) => typeof s.screenY === 'number');
@@ -610,21 +796,37 @@ const metrics = {};
 const pending = [];
 const failures = [];
 const outOfRange = [];
+/** Where a row's value comes from: the default preset run for 'all' rows (and the old snappy rows while Snappy is the default), else that preset's own runs. */
+const valuesFor = (row) => {
+  const pre = row.preset || 'all';
+  if (pre === 'all') return V;
+  if (!/^[wbs]_/.test(row.id) && pre === DEFAULT_PRESET) return V;
+  return VP[pre] || {};
+};
 for (const row of T.rows) {
-  const v = row.measure ? V[row.measure] : undefined;
+  const src = valuesFor(row);
+  const v = row.measure ? src[row.measure] : undefined;
   const want = row.range ? { range: row.range } : 'expect' in row ? { expect: row.expect } : {};
   if (v === undefined || v === null) {
     pending.push(row.id);
-    metrics[row.id] = { value: null, pending: true, enforced: row.enforced, ...want, ...(row.unit ? { unit: row.unit } : {}) };
+    metrics[row.id] = { value: null, pending: true, preset: row.preset || 'all', enforced: row.enforced, ...want, ...(row.unit ? { unit: row.unit } : {}) };
     if (row.enforced) failures.push(`${row.id} is enforced but was not measured`);
     continue;
   }
   const ok = row.range ? typeof v === 'number' && v >= row.range[0] - 1e-9 && v <= row.range[1] + 1e-9 : v === row.expect;
-  metrics[row.id] = { value: r4(v), ok, enforced: row.enforced, ...want, ...(row.unit ? { unit: row.unit } : {}) };
+  metrics[row.id] = { value: r4(v), ok, preset: row.preset || 'all', enforced: row.enforced, ...want, ...(row.unit ? { unit: row.unit } : {}) };
   if (!ok) outOfRange.push(row.id);
   if (row.enforced && !ok) failures.push(`${row.id} = ${JSON.stringify(r4(v))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
+  // The camera follow rows hold on Weighty too (P2-102).
+  const wf = VP.weighty_follow;
+  if (row.enforced && wf && row.measure in wf && DEFAULT_PRESET !== 'weighty') {
+    const wv = wf[row.measure];
+    const wok = row.range ? typeof wv === 'number' && wv >= row.range[0] - 1e-9 && wv <= row.range[1] + 1e-9 : wv === row.expect;
+    metrics[row.id].weighty = r4(wv);
+    if (!wok) failures.push(`${row.id} on Weighty = ${JSON.stringify(r4(wv))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
+  }
 }
-const summary = { rows: T.rows.length, measured: T.rows.length - pending.length, pending: pending.length, outOfRange, enforced: T.rows.filter((r) => r.enforced).map((r) => r.id), errors, detail };
+const summary = { rows: T.rows.length, measured: T.rows.length - pending.length, pending: pending.length, outOfRange, enforced: T.rows.filter((r) => r.enforced).map((r) => r.id), defaultPreset: DEFAULT_PRESET, errors, timing, detail };
 note(`measured ${summary.measured} of ${summary.rows} rows, ${pending.length} pending, ${outOfRange.length} out of range (not enforced unless listed in enforced)`);
 if (failures.length > 0) return { ok: false, reason: `enforced move targets out of range: ${failures.join('; ')}`, metrics, pending, summary, log };
 return { ok: true, metrics, pending, summary, log };

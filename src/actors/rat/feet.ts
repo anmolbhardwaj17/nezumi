@@ -71,6 +71,12 @@ export const FOOT_GAITS: Partial<Record<RatState, FootGait>> = {
 const TRAIL_MARGIN = 0.01;
 /** How long a step takes when the rat steps its feet back under itself standing still (s). */
 export const IDLE_STEP = 0.13;
+/**
+ * Turning in place faster than this (rad/s, 330 deg/s: Weighty's standing turn; P2-102), a step back under the body is
+ * quicker by the ratio (Balanced at 540 deg/s steps in 0.08 s) and starts at a smaller twist (by the
+ * ratio), so the pair still planted while the other steps is never twisted out of reach (its foot would slide).
+ */
+export const IDLE_TURN_RATE = 5.8;
 /** A planted foot this far (m at scale 1) from its home spot, or this far turned away (rad), steps when standing still. */
 export const IDLE_STRAY = { dist: 0.014, yaw: 0.45 } as const;
 /** Ground differences under a foot larger than this (m at scale 1) mean an edge: the foot looks for a flat patch. */
@@ -138,6 +144,8 @@ export interface PlanInput {
   yaw: number;
   vel: Vec3;
   yawRate: number;
+  /** This frame's yaw rate, unsmoothed (rad/s; optional): in place turns size their steps on it from the first frame. */
+  yawRateNow?: number;
   /** Home contact spots in the body's frame (x left, y up, z forward; m, already scaled). */
   homes: readonly Vec3[];
   /** Rat scale (lengths in the gait tables are at scale 1). */
@@ -176,6 +184,8 @@ const wrapAngle = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.
 export class FootPlanner {
   readonly feet: FootState[];
   readonly events: FootEvent[] = [];
+  /** Every lift off since the planner was made (a counter for probes: `events` keeps only the last 64). */
+  lifts = 0;
   /** Sim clock (s), for events. */
   t = 0;
   private ready = false;
@@ -391,6 +401,7 @@ export class FootPlanner {
     f.s = Math.max(0, Math.min(0.95, s0));
     f.s0 = 0;
     f.dur = Math.max(0.03, dur);
+    this.lifts++;
     this.events.push({ kind: 'up', foot: i, t: this.t, cycle: inp.cycle, pos: { ...f.plant } });
   }
 
@@ -431,13 +442,17 @@ export class FootPlanner {
           const d = Math.hypot(home.x - f.plant.x, home.z - f.plant.z);
           const yawOff = Math.abs(wrapAngle(inp.yaw - f.yaw));
           const pair = i === 0 || i === 3 ? [0, 3] : [1, 2];
-          if ((d > IDLE_STRAY.dist * sc || yawOff > IDLE_STRAY.yaw || strain > 1.0) && !stepping) {
+          // A fast turn in place also steps sooner (the first planted pair waits a whole step twisted).
+          const turn = Math.max(Math.abs(inp.yawRate), Math.abs(inp.yawRateNow ?? 0));
+          const fast = Math.min(1, IDLE_TURN_RATE / Math.max(1e-6, turn));
+          if ((d > IDLE_STRAY.dist * sc || yawOff > IDLE_STRAY.yaw * fast || strain > 1.0) && !stepping) {
             // Step back under the body; the diagonal partner joins on the same frame.
-            this.liftOff(inp, i, f, 0, IDLE_STEP);
+            const dur = IDLE_STEP * fast;
+            this.liftOff(inp, i, f, 0, dur);
             stepping = true;
             for (const k of pair) {
               const pf = this.feet[k] as FootState;
-              if (k !== i && pf.stance) this.liftOff(inp, k, pf, 0, IDLE_STEP);
+              if (k !== i && pf.stance) this.liftOff(inp, k, pf, 0, dur);
             }
           }
         }

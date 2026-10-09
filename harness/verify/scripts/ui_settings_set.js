@@ -36,6 +36,14 @@ try {
   await key('Enter'); // invert Y on
   if (!(await moveTo('camera_follow'))) throw new Error('cannot focus camera_follow');
   await key('ArrowLeft'); // camera follow Strong -> Gentle (P2-059)
+  // Movement feel (P2-101): Right from the default steps to the next preset; whatever it is must come back after the reload.
+  if (!(await moveTo('movement_feel'))) throw new Error('cannot focus movement_feel');
+  const feel0 = ui().settings.controls.movementFeel;
+  await key(feel0 === 'snappy' ? 'ArrowLeft' : 'ArrowRight');
+  const feel1 = ui().settings.controls.movementFeel;
+  if (feel1 === feel0) throw new Error(`Movement feel did not change from ${feel0}`);
+  if (ui().applied.movePreset !== feel1) throw new Error(`Movement feel ${feel1} was not applied (active ${ui().applied.movePreset})`);
+  window.localStorage.setItem('nezumi.test.movementFeel', feel1);
   await moveTo('toggle_sneak');
   await key('Enter');
   await open('bindings', 'settings_bindings');

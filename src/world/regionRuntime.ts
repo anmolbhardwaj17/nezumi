@@ -1,4 +1,7 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
+import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
+import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePresets';
+import { SlideMeter } from '../actors/rat/locomotion';
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
@@ -394,6 +397,11 @@ export class RegionRuntime {
       heading: Math.hypot(vel[0], vel[2]) > 0.05 ? Math.atan2(vel[0], vel[2]) : null,
       followRate: p.rig.follow.rate,
       lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? p.rig.follow.lookIdle : null,
+      yaw: snap.yaw,
+      turn: p.turnKind,
+      lifts: p.animator.loco.planner.lifts,
+      slide: p.animator.loco.meter?.openDrift ?? 0,
+      preset: movePresetName(),
     };
     this.moveRec.push(sample);
   }
@@ -806,9 +814,12 @@ export class RegionRuntime {
       const t = this.game.loop.simTime;
       if (a['start'] === true) {
         this.moveRec.start(t);
+        // Planted foot drift while recording (P2-102 turn in place): the IK's slide meter on the player's legs.
+        if (this.player) this.player.animator.loco.meter = new SlideMeter();
         return { recording: true, t };
       }
       if (a['stop'] === true) {
+        if (this.player) this.player.animator.loco.meter = null;
         const r = this.moveRec.stop();
         return a['samples'] === false ? { t0: r.t0, t, summary: r.summary, noises: r.noises, modes: r.modes } : { ...r, t };
       }
@@ -825,6 +836,16 @@ export class RegionRuntime {
     }
     // Read only, for the autopilot: an anchor position of the current region, and the camera yaw that move input is relative to.
     if (cmd === 'anchorPos') return this.anchorPos(String(a['name'] ?? ''));
+    // Movement preset (P2-101, TECH.md "Movement presets"): `{name}` picks a preset (its plain numbers), `{set: {'ground.t90Walk':
+    // 0.3}}` changes values of the active one, `{get: true}` lists every value; live on the next sim step. Setup for scripts
+    // (like a respawn); not saved (the Controls setting is the player's choice).
+    if (cmd === 'movePreset') {
+      if (a['name'] !== undefined && !setMovePreset(a['name'])) return { error: `unknown preset ${String(a['name'])}`, presets: [...MOVE_PRESET_NAMES] };
+      const bad: string[] = [];
+      const set = a['set'];
+      if (set && typeof set === 'object') for (const [k, v] of Object.entries(set as Record<string, unknown>)) if (typeof v !== 'number' || !setMoveValue(k, v)) bad.push(k);
+      return { name: movePresetName(), default: DEFAULT_MOVE_PRESET, edited: movePresetEdited(), ...(bad.length > 0 ? { rejected: bad } : {}), ...(a['get'] === true ? { values: Object.fromEntries(activeMoveValues()) } : {}) };
+    }
     // The yaw move input is relative to: the camera yaw, or the reference locked while a direction is held (P2-059).
     if (cmd === 'cameraYaw') return this.player ? (this.player.rig.moveRef.locked ?? this.player.rig.yaw) : null;
     if (cmd === 'anchorYaw') {

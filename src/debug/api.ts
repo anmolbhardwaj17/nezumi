@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { movePresetName } from '../actors/player/moveTuning';
 import { textureMemory } from './textureMemory';
 
 /**
@@ -272,6 +273,8 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   detected: false,
                   grounded: p.grounded,
                   yaw: p.yaw,
+                  // P2-101: the active movement preset (Controls "Movement feel", region('movePreset'), URL move=).
+                  movePreset: movePresetName(),
                   ...(p.ratState ? { ratState: p.ratState } : {}),
                   ...(p.mode ? { mode: p.mode } : {}),
                   ...(p.stamina !== undefined ? { stamina: p.stamina, exhausted: p.exhausted ?? false } : {}),

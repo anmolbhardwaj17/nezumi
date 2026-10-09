@@ -61,6 +61,17 @@ try {
   if (ui().settings.camera.follow !== 'gentle') return fail(`D-pad left should set Camera follow Gentle, got ${ui().settings.camera.follow}`);
   await tap(RIGHT);
   if (ui().settings.camera.follow !== 'strong') return fail(`D-pad right should set Camera follow Strong, got ${ui().settings.camera.follow}`);
+  // Movement feel (P2-101) with the D-pad: the running game's preset follows, and back again.
+  await tap(DOWN);
+  if (ui().pause.focus !== 'movement_feel') return fail(`Movement feel should be under Camera follow, got ${ui().pause.focus}`);
+  const feel0 = D.state().player.movePreset;
+  const dir = feel0 === 'snappy' ? LEFT : RIGHT;
+  await tap(dir);
+  const feel1 = D.state().player.movePreset;
+  if (feel1 === feel0 || ui().settings.controls.movementFeel !== feel1) return fail(`D-pad on Movement feel: game ${feel1}, stored ${ui().settings.controls.movementFeel} (was ${feel0})`);
+  await tap(dir === LEFT ? RIGHT : LEFT);
+  if (D.state().player.movePreset !== feel0) return fail(`D-pad back should give ${feel0}, got ${D.state().player.movePreset}`);
+  log.push(`movement feel pad ${feel0} -> ${feel1} -> ${feel0}`);
   // Rebind gnaw's pad button to LT.
   for (let i = 0; i < 9 && ui().pause.focus !== 'bindings'; i++) await tap(DOWN);
   await tap(A);

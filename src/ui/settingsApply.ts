@@ -9,6 +9,8 @@ export interface SettingsTargets {
   render: { lightningEnabled: boolean };
   /** Switches the quality preset at runtime (render system plus the active region's rig and rain). */
   setQuality(level: QualityLevel): void;
+  /** Switches the movement preset (P2-101; moveTuning `setMovePreset`), only when the setting changed. */
+  setMovePreset?(name: Settings['controls']['movementFeel']): void;
   /** Where the subtitle size goes (`data-sub-size` on the root element). */
   doc?: { documentElement: { dataset: DOMStringMap | Record<string, string | undefined> } };
 }
@@ -23,6 +25,8 @@ export function applySettings(s: Settings, t: SettingsTargets, prev?: Settings):
   t.render.lightningEnabled = s.access.lightning;
   if (t.doc) t.doc.documentElement.dataset['subSize'] = s.access.subtitleSize;
   if (prev && prev.graphics.quality !== s.graphics.quality) t.setQuality(s.graphics.quality);
+  // Only on a change (or the first apply), so a script's region('movePreset') survives other settings changes.
+  if (t.setMovePreset && (!prev || prev.controls.movementFeel !== s.controls.movementFeel)) t.setMovePreset(s.controls.movementFeel);
 }
 
 /** Applies the stored settings now and again on every change. Returns the unsubscribe. */

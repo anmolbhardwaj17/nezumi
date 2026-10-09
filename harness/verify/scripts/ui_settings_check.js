@@ -11,6 +11,10 @@ if (s.camera.invertY !== true) return fail('invert Y lost');
 if (s.controls.toggleSneak !== true) return fail('toggle sneak lost');
 if (s.camera.follow !== 'gentle') return fail(`camera follow lost: ${s.camera.follow}`);
 if (s.access.subtitleSize !== 'large') return fail('subtitle size lost');
+// Movement feel (P2-101): the stored choice and the active preset after the reload.
+const feel = window.localStorage.getItem('nezumi.test.movementFeel');
+if (!feel || s.controls.movementFeel !== feel) return fail(`movement feel lost: stored ${s.controls.movementFeel}, set ${feel}`);
+if (st.applied.movePreset !== feel) return fail(`movement feel not applied at boot: active ${st.applied.movePreset}, want ${feel}`);
 if (Math.abs(st.applied.volumes.music - s.audio.music) > 1e-6) return fail(`volume not applied at boot: ${JSON.stringify(st.applied.volumes)}`);
 if (st.applied.quality !== 'low') return fail(`quality not applied at boot: ${st.applied.quality}`);
 if (st.applied.subtitleSize !== 'large') return fail('subtitle size not applied at boot');

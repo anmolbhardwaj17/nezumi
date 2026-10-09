@@ -21,6 +21,8 @@ import { MISSION_ORDER, nextMission } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
 import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
+import { createTuningPanel } from './debug/tuningPanel';
+import { movePresetName, setMovePreset } from './actors/player/moveTuning';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
 import { isQualityLevel } from './render/quality';
@@ -120,7 +122,7 @@ async function boot(): Promise<void> {
   });
 
   game.addSystem(() => world.update(game.loop.simTime));
-  bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), doc: document });
+  bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), setMovePreset: (n) => void setMovePreset(n), doc: document });
   let overlay: InputOverlay | null = null;
   let title: TitleScreen | null = null;
   /** The title screen is dismissed and the loop runs (also after a quit to title and back). */
@@ -347,6 +349,10 @@ async function boot(): Promise<void> {
   if (!new URLSearchParams(location.search).has('debug') && navigator.webdriver !== true) seedGameRandom(Date.now() >>> 0);
   if (new URLSearchParams(location.search).has('debug')) {
     overlay = createInputOverlay(input, inputOverlayWanted(location.search, navigator.webdriver === true));
+    // P2-101: `move=<preset>` starts the page on a movement preset (debug only, not saved); the tuning panel opens with F8.
+    const urlMove = new URLSearchParams(location.search).get('move');
+    if (urlMove !== null) setMovePreset(urlMove);
+    createTuningPanel();
     const api = installDebugApi(
       {
         renderer,
@@ -433,6 +439,7 @@ async function boot(): Promise<void> {
                   subtitles: dialogue.subtitles,
                   subtitleSize: document.documentElement.dataset['subSize'] ?? null,
                   lightning: render.lightningEnabled,
+                  movePreset: movePresetName(),
                 },
               };
             case 'demoObjective': {

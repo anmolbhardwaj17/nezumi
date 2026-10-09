@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
-import { CAM_FEEL, MOVE } from './moveTuning';
+import { activeMove, MOVE } from './moveTuning';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -520,7 +520,7 @@ export class CameraRig {
     }
     // Fast run pull back: 0 at walk speed, 1 at sprint top speed (eased in over 0.4 s, out over 0.6 s).
     const kWant = m ? (m.free ? speedK(Math.hypot(m.vx, m.vz)) : 0) : input.sprint ? 1 : 0;
-    this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? CAM_FEEL.pullBack.tauIn : CAM_FEEL.pullBack.tauOut);
+    this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? activeMove().cam.pullTauIn : activeMove().cam.pullTauOut);
     const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
     const normal = normal0 + (CAMERA.rear.arm - normal0) * rear;
     const hideArm = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;

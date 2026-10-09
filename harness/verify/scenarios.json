@@ -3973,6 +3973,354 @@
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
   },
   {
+   "name": "move_presets",
+   "lockstep": true,
+   "query": "move=balanced",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/move_presets.js",
+     "timeout": 30000
+    }
+   ],
+   "_note": "P2-101 movement presets: the page opens with move=balanced (scenario option query) and starts on Balanced; region('movePreset') switches to Weighty and Snappy, sets and reads values, refuses unknown names and keys; state().player.movePreset follows every switch."
+  },
+  {
+   "name": "move_tuning_panel",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "key": "F8",
+     "wait": 200
+    },
+    {
+     "script": "harness/verify/scripts/tuning_panel.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-101 ?debug=1 movement tuning panel: closed until F8 (a real key press), then shot tuning_panel.png (preset name and every value with a number field and a slider, 1280x720); Weighty picked in the panel, the walk time to 90% measured, ground.t90Walk typed into the panel, measured again without a reload (faster), Reset to preset, F8 closes it."
+  },
+  {
+   "name": "move_seq_w_reverse",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_reverse",
+     "station": "follow_right",
+     "frames": 6,
+     "every": 90,
+     "start": 830,
+     "poses": [
+      "close_side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 800,
+       "input": "move",
+       "value": [
+        0,
+        -1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-102 Weighty sprint reversal (skid-turn): sprint east 0.8 s on the follow floor, then the stick straight back: 6 frames every 90 ms of sim from 30 ms after the reversal (seq_w_reverse_<pose>_<n>.png), close side and the game's follow camera. The rat slides on along the old line while the body swings round to one side through the middle angles, then pushes off (a U, never an instant flip)."
+  },
+  {
+   "name": "move_seq_w_stop",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_stop",
+     "station": "run_lane",
+     "frames": 6,
+     "every": 70,
+     "start": 730,
+     "poses": [
+      "close_side",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 700,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 700,
+       "input": "sprint",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-102 Weighty run to stop: a sprint start on the run lane let go after 0.7 s, 6 frames every 70 ms of sim from 30 ms after the release (seq_w_stop_side_<n>.png): the rat skids 0.3 to 0.5 m to a stop over about 0.35 s, feet on the floor."
+  },
+  {
+   "name": "move_seq_w_turn_in_place",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_turn_in_place",
+     "station": "follow_right",
+     "frames": 6,
+     "every": 80,
+     "start": 20,
+     "poses": [
+      "close_three_quarter",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        -1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-102 Weighty turn in place: standing, the stick straight back; 6 frames every 80 ms of sim from 20 ms (seq_w_turn_in_place_three_quarter_<n>.png): the body turns at about 330 deg/s with small steps (feet plant between steps), and walks off once it faces within 45 degrees."
+  },
+  {
+   "name": "move_seq_w_pivot",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_pivot",
+     "station": "follow_right",
+     "frames": 6,
+     "every": 60,
+     "start": 1030,
+     "poses": [
+      "close_side",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 1000,
+       "input": "move",
+       "value": [
+        0,
+        -1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-102 Weighty walk pivot: walk east 1.0 s on the follow floor, then the stick straight back; 6 frames every 60 ms of sim from 30 ms after the reversal (seq_w_pivot_side_<n>.png): the root stops within 0.1 m while the body swings round (faces the new way in about 0.27 s)."
+  },
+  {
    "name": "move_seq_baseline_jump",
    "steps": [
     {

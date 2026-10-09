@@ -1,9 +1,10 @@
 {
  "_doc": "Movement feel targets: one row per target line in harness/design/TECH.md 'Movement feel' (copied ranges). Scenario move_feel (harness/verify/scripts/move_feel.js) measures every row whose `measure` key it knows and writes the value to scenarios.move_feel.metrics; a row with enforced true FAILS the scenario when its value is outside `range` (or differs from `expect`). Rows with measure null, or whose move does not exist yet, are listed as pending. Change a number in TECH.md, moveTuning.ts and here in the same commit, with a decisions.md line. Movement tasks set enforced true on the rows they deliver.",
- "_presets_doc": "Movement presets (TECH.md \"Movement presets\", decisions.md 2026-10-09 \"Weighty movement presets\"). preset_rows hold one row per preset target (ids w_ Weighty, b_ Balanced, s_ Snappy; same line names as the TECH.md presets tables). They sit outside rows until P2-101 makes move_feel preset aware (region movePreset) and extends src/debug/moveTargets.test.ts; P2-101 then merges them into rows and gives every row a preset field (all, weighty, balanced or snappy). Weighty rows are enforced by the task in enforce_by (ground P2-102, body P2-103, air P2-104, camera P2-105; all of them by P2-106); Balanced and Snappy rows are measured and reported, never enforced. Rows in rows with preset snappy and replaced_by are the old 2026-10-08 snappy targets: kept, not deleted, measured under Snappy after P2-106.",
+ "_presets_doc": "Movement presets (TECH.md \"Movement presets\", decisions.md 2026-10-09 \"Weighty movement presets\"). Every row has a preset field: all (the same number in every preset, measured once on the default preset), weighty, balanced or snappy. Preset rows have ids w_ Weighty, b_ Balanced, s_ Snappy and the same line names as the TECH.md presets tables; move_feel switches preset with region('movePreset') before each preset's rows (P2-101). Weighty rows are enforced by the task in enforce_by (ground P2-102, body P2-103, air P2-104, camera P2-105; all of them by P2-106); Balanced and Snappy rows are measured and reported, never enforced. Rows with preset snappy and replaced_by are the old 2026-10-08 snappy targets: kept, measured under Snappy.",
  "rows": [
   {
    "id": "sneak_speed",
+   "preset": "all",
    "section": "Run and momentum",
    "line": "Sneak speed",
    "target": "0.45 m/s (+-0.05)",
@@ -18,6 +19,7 @@
   },
   {
    "id": "walk_top_speed",
+   "preset": "all",
    "section": "Run and momentum",
    "line": "Walk (trot) top speed",
    "target": "1.1 m/s (+-0.08)",
@@ -32,6 +34,7 @@
   },
   {
    "id": "sprint_top_speed",
+   "preset": "all",
    "section": "Run and momentum",
    "line": "Sprint (gallop) top speed",
    "target": "2.6 m/s (+-0.15)",
@@ -146,6 +149,7 @@
   },
   {
    "id": "carry_speed_mul",
+   "preset": "all",
    "section": "Run and momentum",
    "line": "Carry",
    "target": "all speeds x0.8 (unchanged)",
@@ -161,6 +165,7 @@
   },
   {
    "id": "speed_fx",
+   "preset": "all",
    "section": "Run and momentum",
    "line": "Speed effect",
    "target": "state().player.speedFx reaches 1 at sprint top speed (2.2 m/s or more), dust puff every gallop stride",
@@ -175,6 +180,7 @@
   },
   {
    "id": "stamina_drain",
+   "preset": "all",
    "section": "Run and momentum",
    "line": "Stamina",
    "target": "sprint drain unchanged from today (0.22 per s)",
@@ -189,6 +195,7 @@
   },
   {
    "id": "tap_jump_apex",
+   "preset": "all",
    "section": "Jump",
    "line": "Tap jump (button held 0.08 s or less) apex",
    "target": "0.20 m (+-0.03)",
@@ -203,6 +210,7 @@
   },
   {
    "id": "full_jump_apex",
+   "preset": "all",
    "section": "Jump",
    "line": "Full jump (held 0.25 s or more) apex",
    "target": "0.50 m (+-0.04)",
@@ -217,6 +225,7 @@
   },
   {
    "id": "full_jump_time_to_apex",
+   "preset": "all",
    "section": "Jump",
    "line": "Full jump (held 0.25 s or more) apex",
    "target": "time to apex 0.26 to 0.34 s",
@@ -231,6 +240,7 @@
   },
   {
    "id": "partial_hold_monotonic",
+   "preset": "all",
    "section": "Jump",
    "line": "Partial hold",
    "target": "apex grows monotonically with hold time between tap and full (5 hold times)",
@@ -241,6 +251,7 @@
   },
   {
    "id": "double_jump_gain",
+   "preset": "all",
    "section": "Jump",
    "line": "Double jump",
    "target": "adds 0.25 m (+-0.04) above the height where pressed",
@@ -255,6 +266,7 @@
   },
   {
    "id": "double_jump_flip",
+   "preset": "all",
    "section": "Jump",
    "line": "Double jump",
    "target": "once per air time, after 0.10 s of air; forward flip clip 0.35 s",
@@ -270,6 +282,7 @@
   },
   {
    "id": "reach_double_apex",
+   "preset": "all",
    "section": "Jump",
    "line": "Highest reach from flat floor",
    "target": "double jump apex 0.72 m (+-0.05)",
@@ -284,6 +297,7 @@
   },
   {
    "id": "reach_box_086",
+   "preset": "all",
    "section": "Jump",
    "line": "Highest reach from flat floor",
    "target": "with a ledge grab tops up to 0.86 m (reached)",
@@ -294,6 +308,7 @@
   },
   {
    "id": "reach_box_090",
+   "preset": "all",
    "section": "Jump",
    "line": "Highest reach from flat floor",
    "target": "a 0.9 m top is NOT reachable",
@@ -304,6 +319,7 @@
   },
   {
    "id": "gap_100_cleared",
+   "preset": "all",
    "section": "Jump",
    "line": "Long jump",
    "target": "sprint plus a full jump clears the 1.0 m gap",
@@ -314,6 +330,7 @@
   },
   {
    "id": "double_jump_restore",
+   "preset": "all",
    "section": "Jump",
    "line": "Double jump restored by",
    "target": "landing, ledge grab, climb, balance line, cord grab; not by a wall kick",
@@ -325,6 +342,7 @@
   },
   {
    "id": "coyote_100ms",
+   "preset": "all",
    "section": "Jump",
    "line": "Coyote time",
    "target": "a jump 100 ms after walking off an edge is a ground jump",
@@ -335,6 +353,7 @@
   },
   {
    "id": "coyote_160ms",
+   "preset": "all",
    "section": "Jump",
    "line": "Coyote time",
    "target": "a jump 160 ms after walking off an edge is not a ground jump (double jump only)",
@@ -345,6 +364,7 @@
   },
   {
    "id": "jump_buffer_120ms",
+   "preset": "all",
    "section": "Jump",
    "line": "Jump buffer",
    "target": "a press 120 ms before landing jumps on the landing frame",
@@ -355,6 +375,7 @@
   },
   {
    "id": "jump_buffer_200ms",
+   "preset": "all",
    "section": "Jump",
    "line": "Jump buffer",
    "target": "a press 200 ms before landing does not jump",
@@ -426,6 +447,7 @@
   },
   {
    "id": "air_top_speed_ratio",
+   "preset": "all",
    "section": "Jump",
    "line": "Air top speed",
    "target": "max(walk speed, take off speed): air top speed over that",
@@ -440,6 +462,7 @@
   },
   {
    "id": "long_jump_sprint",
+   "preset": "all",
    "section": "Jump",
    "line": "Long jump",
    "target": "sprint plus full jump on flat clears 1.0 to 1.3 m",
@@ -454,6 +477,7 @@
   },
   {
    "id": "long_jump_double",
+   "preset": "all",
    "section": "Jump",
    "line": "Long jump",
    "target": "with a double jump at apex 1.5 to 1.9 m",
@@ -468,6 +492,7 @@
   },
   {
    "id": "gap_220_cleared",
+   "preset": "all",
    "section": "Jump",
    "line": "Long jump",
    "target": "2.2 m gap is never cleared",
@@ -478,6 +503,7 @@
   },
   {
    "id": "terminal_fall_speed",
+   "preset": "all",
    "section": "Jump",
    "line": "Terminal fall speed",
    "target": "9 m/s",
@@ -492,6 +518,7 @@
   },
   {
    "id": "land_050_kind",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "under 0.6 m",
    "target": "normal landing (squash clip), no loss of control",
@@ -502,6 +529,7 @@
   },
   {
    "id": "land_squash",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "under 0.6 m",
    "target": "squash: body to 0.75 height for 0.06 s, back in 0.12 s",
@@ -517,6 +545,7 @@
   },
   {
    "id": "land_100_fall_height",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
    "target": "fall height of the 1.0 m drop (probe check)",
@@ -531,6 +560,7 @@
   },
   {
    "id": "land_100_kind",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
    "target": "landing roll",
@@ -541,6 +571,7 @@
   },
   {
    "id": "land_roll_speed_keep",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
    "target": "roll 0.3 s (+-0.05), keeps at least 80% of horizontal speed",
@@ -555,6 +586,7 @@
   },
   {
    "id": "land_250_kind",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "0.6 to 2.5 m, horizontal speed 0.6 m/s or more",
    "target": "2.5 m is still a roll",
@@ -565,6 +597,7 @@
   },
   {
    "id": "land_100_slow_kind",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "0.6 to 2.5 m, slower",
    "target": "crouch landing, movement at 30% for 0.15 s",
@@ -575,6 +608,7 @@
   },
   {
    "id": "land_300_kind",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "2.5 to 6.0 m",
    "target": "hard landing",
@@ -585,6 +619,7 @@
   },
   {
    "id": "land_hard_stun",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "2.5 to 6.0 m",
    "target": "0.7 s stun (no move, no jump)",
@@ -599,6 +634,7 @@
   },
   {
    "id": "land_650_kind",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "over 6.0 m, or a kill volume",
    "target": "knocked out: restart at the last checkpoint",
@@ -609,6 +645,7 @@
   },
   {
    "id": "knockout_restart",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "over 6.0 m, or a kill volume",
    "target": "knocked out: restart at the last checkpoint (no mission on the course: back on the arrival anchor), with a short message",
@@ -619,6 +656,7 @@
   },
   {
    "id": "land_soft_noise_mul",
+   "preset": "all",
    "section": "Landings and falls",
    "line": "Sneak held on landing",
    "target": "soft landing: noise x0.6 of the same landing without sneak",
@@ -633,6 +671,7 @@
   },
   {
    "id": "ledge_grab_010",
+   "preset": "all",
    "section": "Traversal",
    "line": "Ledge grab",
    "target": "a ledge 0.10 m above the jump apex is grabbed",
@@ -643,6 +682,7 @@
   },
   {
    "id": "ledge_grab_014",
+   "preset": "all",
    "section": "Traversal",
    "line": "Ledge grab",
    "target": "a ledge 0.14 m above the jump apex is grabbed",
@@ -653,6 +693,7 @@
   },
   {
    "id": "ledge_grab_018",
+   "preset": "all",
    "section": "Traversal",
    "line": "Ledge grab",
    "target": "a ledge 0.18 m above the jump apex is not grabbed",
@@ -663,6 +704,7 @@
   },
   {
    "id": "pull_up_time",
+   "preset": "all",
    "section": "Traversal",
    "line": "Pull up",
    "target": "0.35 s (+-0.05) on jump, or forward held 0.18 s",
@@ -677,6 +719,7 @@
   },
   {
    "id": "wall_kick_gain",
+   "preset": "all",
    "section": "Traversal",
    "line": "Wall kick",
    "target": "gains 0.15 to 0.30 m above the kick point",
@@ -692,6 +735,7 @@
   },
   {
    "id": "wall_kick_land",
+   "preset": "all",
    "section": "Traversal",
    "line": "Wall kick",
    "target": "lands 0.35 to 0.65 m from the wall",
@@ -707,6 +751,7 @@
   },
   {
    "id": "chimney_kicks",
+   "preset": "all",
    "section": "Traversal",
    "line": "Chimney",
    "target": "up 1.2 m in 6 kicks or fewer",
@@ -722,6 +767,7 @@
   },
   {
    "id": "balance_walk_speed",
+   "preset": "all",
    "section": "Traversal",
    "line": "Balance line",
    "target": "walk 0.8 m/s on the wire",
@@ -737,6 +783,7 @@
   },
   {
    "id": "balance_no_fall",
+   "preset": "all",
    "section": "Traversal",
    "line": "Balance line",
    "target": "4 m end to end with the stick held 45 degrees off the line, no fall",
@@ -748,6 +795,7 @@
   },
   {
    "id": "pole_climb_time",
+   "preset": "all",
    "section": "Traversal",
    "line": "Pole climb",
    "target": "pole 1.2 m in 2.2 s or less",
@@ -763,6 +811,7 @@
   },
   {
    "id": "towel_climb_time",
+   "preset": "all",
    "section": "Traversal",
    "line": "Towel and wall climb",
    "target": "floor to the top of the 0.9 m counter by towel in 2.0 s or less",
@@ -777,6 +826,7 @@
   },
   {
    "id": "cord_arc",
+   "preset": "all",
    "section": "Traversal",
    "line": "Cord swing",
    "target": "from hanging still to a 65 degree (+-5) arc within 3.0 s",
@@ -792,6 +842,7 @@
   },
   {
    "id": "cord_release_land",
+   "preset": "all",
    "section": "Traversal",
    "line": "Cord swing",
    "target": "released at the forward peak lands 1.2 to 2.0 m from the pivot",
@@ -807,6 +858,7 @@
   },
   {
    "id": "slide_speed",
+   "preset": "all",
    "section": "Traversal",
    "line": "Slide",
    "target": "reaches 2.5 m/s within 1.2 s on 25 degrees",
@@ -822,6 +874,7 @@
   },
   {
    "id": "launcher_apex",
+   "preset": "all",
    "section": "Traversal",
    "line": "Spring launcher",
    "target": "apex 1.1 m (+-0.08) above the pad, the rat ends on the counter",
@@ -837,6 +890,7 @@
   },
   {
    "id": "cam_lookahead_walk",
+   "preset": "all",
    "section": "Camera",
    "line": "Lookahead",
    "target": "0.12 m at walk (held at top speed 1.6 s)",
@@ -851,6 +905,7 @@
   },
   {
    "id": "cam_lookahead_sprint",
+   "preset": "all",
    "section": "Camera",
    "line": "Lookahead",
    "target": "0.30 m (+-0.05) at sprint top speed (held 1.6 s)",
@@ -865,6 +920,7 @@
   },
   {
    "id": "cam_auto_follow",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "no look input for 1.5 s, then a 90 degree offset is 90% closed within 1.2 s running (Strong, sprint on the follow floor)",
@@ -880,6 +936,7 @@
   },
   {
    "id": "cam_follow_gentle",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "Gentle swings at half the Strong rates: the same 90 degree offset takes 1.3 to 2.2 times as long to close 90% (ratio Gentle over Strong)",
@@ -894,6 +951,7 @@
   },
   {
    "id": "cam_follow_off",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "Off disables it: the camera stays where it was aimed (largest drift, deg)",
@@ -908,6 +966,7 @@
   },
   {
    "id": "cam_follow_look_wins",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "any look input wins at once (no follow swing on a step with look input)",
@@ -918,6 +977,7 @@
   },
   {
    "id": "cam_follow_look_wait",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "follow waits 1.5 s after the last look input",
@@ -932,6 +992,7 @@
   },
   {
    "id": "cam_follow_idle_still",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "camera stays still when the rat is idle (largest drift over 1.8 s, deg)",
@@ -946,6 +1007,7 @@
   },
   {
    "id": "cam_follow_right_end",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "walk forward 2 s then hold right 3 s, no mouse: the camera ends behind the rat (offset at the end, deg)",
@@ -960,6 +1022,7 @@
   },
   {
    "id": "cam_follow_right_jitter",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "forward then right: yaw jitter once settled (largest change per step, deg)",
@@ -974,6 +1037,7 @@
   },
   {
    "id": "cam_follow_right_path",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "forward then right: no zigzag, the heading changes only at the input change (heading range within each leg after the turn, deg)",
@@ -988,6 +1052,7 @@
   },
   {
    "id": "cam_follow_back_end",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "sprint holding back 3 s, no mouse: the camera ends behind the rat (offset at the end, deg)",
@@ -1002,6 +1067,7 @@
   },
   {
    "id": "cam_follow_back_jitter",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "back: yaw jitter once settled (largest change per step, deg)",
@@ -1016,6 +1082,7 @@
   },
   {
    "id": "cam_follow_back_path",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "back: the rat turns round once and runs straight (heading range from 0.6 s, deg)",
@@ -1030,6 +1097,7 @@
   },
   {
    "id": "cam_follow_back_oneway",
+   "preset": "all",
    "section": "Camera",
    "line": "Auto follow",
    "target": "back: the camera swings round one way (never back by more than 0.5 degrees) and more than 150 degrees in all",
@@ -1040,6 +1108,7 @@
   },
   {
    "id": "cam_jump_pivot_rise",
+   "preset": "all",
    "section": "Camera",
    "line": "Vertical deadzone",
    "target": "during a full jump on flat ground the pivot moves 0.03 m or less",
@@ -1054,6 +1123,7 @@
   },
   {
    "id": "cam_jump_horizon",
+   "preset": "all",
    "section": "Camera",
    "line": "Vertical deadzone",
    "target": "no horizon bob in a full jump on flat ground: view pitch range over the jump and landing (deg)",
@@ -1068,6 +1138,7 @@
   },
   {
    "id": "cam_jump_height",
+   "preset": "all",
    "section": "Camera",
    "line": "Vertical deadzone",
    "target": "no horizon bob in a full jump on flat ground: camera height range over the jump and landing (m)",
@@ -1082,6 +1153,7 @@
   },
   {
    "id": "cam_framing",
+   "preset": "all",
    "section": "Camera",
    "line": "Framing",
    "target": "the rat stays inside the middle 70% of the screen height (fraction of samples over every station run, projected per step)",
@@ -1096,6 +1168,7 @@
   },
   {
    "id": "cam_arm_walk",
+   "preset": "all",
    "section": "Camera",
    "line": "Fast run pull back",
    "target": "arm 0.7 m at walk",
@@ -1110,6 +1183,7 @@
   },
   {
    "id": "cam_arm_sprint",
+   "preset": "all",
    "section": "Camera",
    "line": "Fast run pull back",
    "target": "arm 0.95 m at sprint top speed",
@@ -1124,6 +1198,7 @@
   },
   {
    "id": "cam_fov_walk",
+   "preset": "all",
    "section": "Camera",
    "line": "Fast run pull back",
    "target": "FOV 62 degrees at walk (60 to 65; P2-071 lens, decisions.md 2026-10-08 Tight spaces)",
@@ -1138,6 +1213,7 @@
   },
   {
    "id": "cam_fov_sprint",
+   "preset": "all",
    "section": "Camera",
    "line": "Fast run pull back",
    "target": "FOV 68 degrees at sprint top speed, never above 68 (P2-071 lens)",
@@ -1152,6 +1228,7 @@
   },
   {
    "id": "cam_collision_clear",
+   "preset": "all",
    "section": "Camera",
    "line": "Collision",
    "target": "the camera never ends inside geometry (cameraInfo.clear after every run)",
@@ -1162,6 +1239,7 @@
   },
   {
    "id": "land_noise_020",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "0.2 m drop: 1.0 m (+-10%)",
@@ -1176,6 +1254,7 @@
   },
   {
    "id": "land_noise_050",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "0.5 m drop: 1.5 m (+-10%)",
@@ -1190,6 +1269,7 @@
   },
   {
    "id": "land_noise_100",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "1.0 m drop: 2.1 m (+-10%)",
@@ -1204,6 +1284,7 @@
   },
   {
    "id": "land_noise_250",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "2.5 m drop: 3.3 m (+-10%)",
@@ -1218,6 +1299,7 @@
   },
   {
    "id": "land_noise_metal",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "0.5 m drop on metal (x1.4): 2.12 m (+-10%)",
@@ -1232,6 +1314,7 @@
   },
   {
    "id": "land_noise_wood",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "0.5 m drop on wood (x0.7): 1.06 m (+-10%)",
@@ -1246,6 +1329,7 @@
   },
   {
    "id": "land_noise_cloth",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "0.5 m drop on cloth (x0.25): 0.38 m (+-10%)",
@@ -1260,6 +1344,7 @@
   },
   {
    "id": "land_noise_cardboard",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Landing noise radius on tile (loud 1.0)",
    "target": "0.5 m drop on cardboard (x0.35): 0.53 m (+-10%)",
@@ -1274,6 +1359,7 @@
   },
   {
    "id": "step_noise_sneak",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Footsteps scale with speed",
    "target": "sneak 0.35 m on tile",
@@ -1288,6 +1374,7 @@
   },
   {
    "id": "step_noise_walk",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Footsteps scale with speed",
    "target": "walk 1.4 m at 1.1 m/s on tile",
@@ -1302,6 +1389,7 @@
   },
   {
    "id": "step_noise_sprint",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Footsteps scale with speed",
    "target": "gallop 3.0 m at 2.6 m/s on tile",
@@ -1316,6 +1404,7 @@
   },
   {
    "id": "noise_double_jump",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Other move noises (times surface where it touches one)",
    "target": "double jump whoosh 0.4 m (no surface)",
@@ -1330,6 +1419,7 @@
   },
   {
    "id": "noise_other_moves",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Other move noises (times surface where it touches one)",
    "target": "wall kick 1.0 m, launcher 2.0 m (2.8 on steel), slide 1.2 m per 0.25 s, cord creak 0.5 m, balance x0.5, climb 0.5 m per s",
@@ -1341,6 +1431,7 @@
   },
   {
    "id": "gaze_band",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Human gaze band",
    "target": "a rat outside 60 below to 20 above horizontal at eye height is not seen",
@@ -1352,6 +1443,7 @@
   },
   {
    "id": "guards_look_up",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Guards look up",
    "target": "a noise 1.0 m or more above his feet opens his band to 30 below and 70 above for 4 s, head pitches up 20 degrees",
@@ -1363,6 +1455,7 @@
   },
   {
    "id": "look_up_check",
+   "preset": "all",
    "section": "Stealth balance",
    "line": "Look up check",
    "target": "a rat on the 2.1 m shelf 1.0 m from the cook keeps his meter at 0 for 5 s; a full jump landing on the shelf makes him look up within 0.6 s",
@@ -1371,9 +1464,7 @@
    "expect": true,
    "note": "needs the look up rule and a cook at the station",
    "enforced": false
-  }
- ],
- "preset_rows": [
+  },
   {
    "id": "w_walk_time_to_90",
    "preset": "weighty",
@@ -1387,7 +1478,7 @@
     0.3,
     0.4
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground",
    "replaces": "walk_time_to_90"
   },
@@ -1421,7 +1512,7 @@
     0.55,
     0.7
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground",
    "replaces": "sprint_time_to_90"
   },
@@ -1455,7 +1546,7 @@
     0.4,
     0.55
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1503,7 +1594,7 @@
     0.25,
     0.6
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1551,7 +1642,7 @@
     0.18,
     0.26
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1599,7 +1690,7 @@
     0.08,
     0.16
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1647,7 +1738,7 @@
     0.3,
     0.4
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground",
    "replaces": "sprint_stop_time"
   },
@@ -1681,7 +1772,7 @@
     0.3,
     0.5
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground",
    "replaces": "sprint_skid"
   },
@@ -1715,7 +1806,7 @@
     0,
     0.03
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1763,7 +1854,7 @@
     280,
     380
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1811,7 +1902,7 @@
     4,
     8
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1859,7 +1950,7 @@
     0,
     0.01
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1907,7 +1998,7 @@
     255,
     345
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -1955,7 +2046,7 @@
     155,
     205
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2003,7 +2094,7 @@
     0.7,
     1
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2051,7 +2142,7 @@
     0.5,
     0.65
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground",
    "replaces": "sprint_reverse_time"
   },
@@ -2085,7 +2176,7 @@
     0.3,
     0.45
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2133,7 +2224,7 @@
     0.2,
     0.4
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2181,7 +2272,7 @@
     0.04,
     0.25
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2229,7 +2320,7 @@
     0.22,
     0.32
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2277,7 +2368,7 @@
     0,
     0.1
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {
@@ -2325,7 +2416,7 @@
     0,
     12
    ],
-   "enforced": false,
+   "enforced": true,
    "enforce_by": "ground"
   },
   {

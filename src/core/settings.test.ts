@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_MOVE_PRESET } from '../actors/player/movePresets';
 import { SETTINGS_KEY, SettingsStore, defaultSettings, lookDelta, normalizeSettings } from './settings';
 
 const mem = (): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, string> } => {
@@ -122,6 +123,11 @@ describe('full settings', () => {
     expect(bad.controls).toEqual(d.controls);
     expect(bad.display).toEqual(d.display);
     // An old save without the new fields keeps working.
-    expect(normalizeSettings({ version: 2, controls: { toggleSneak: true } }).controls).toEqual({ toggleSneak: true, rumble: true, rumbleStrength: 0.8 });
+    expect(normalizeSettings({ version: 2, controls: { toggleSneak: true } }).controls).toEqual({ toggleSneak: true, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET });
+  });
+  it('P2-101: movement feel defaults to the code default, keeps a known preset and drops an unknown one', () => {
+    expect(defaultSettings().controls.movementFeel).toBe(DEFAULT_MOVE_PRESET);
+    for (const n of ['weighty', 'balanced', 'snappy'] as const) expect(normalizeSettings({ controls: { movementFeel: n } }).controls.movementFeel).toBe(n);
+    expect(normalizeSettings({ controls: { movementFeel: 'floaty' } }).controls.movementFeel).toBe(DEFAULT_MOVE_PRESET);
   });
 });

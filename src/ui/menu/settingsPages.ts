@@ -2,6 +2,7 @@ import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, R
 import type { FullscreenController } from '../fullscreen';
 import { CAMERA_FOLLOW_MODES, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
+import { MOVE_PRESET_NAMES, type MovePresetName } from '../../actors/player/movePresets';
 
 /** What the settings pages need from the host. */
 export interface SettingsServices {
@@ -159,6 +160,15 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         get: () => s.camera.follow,
         set: (v) => void s.setCamera({ follow: v as CameraFollowMode }),
       },
+      {
+        // P2-101 (Anmol 2026-10-09): how heavy the rat feels: momentum, stops, turns, air control and camera weight.
+        kind: 'choice',
+        id: 'movement_feel',
+        label: 'Movement feel',
+        options: MOVE_PRESET_NAMES.map((v) => ({ value: v, label: cap(v) })),
+        get: () => s.controls.movementFeel,
+        set: (v) => void s.setControls({ movementFeel: v as MovePresetName }),
+      },
       { kind: 'toggle', id: 'toggle_sneak', label: 'Toggle sneak', get: () => s.controls.toggleSneak, set: (v) => void s.setControls({ toggleSneak: v }) },
       { kind: 'toggle', id: 'rumble', label: 'Controller rumble', get: () => s.controls.rumble, set: (v) => void s.setControls({ rumble: v }) },
       {
@@ -175,7 +185,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       open('bindings', 'Key bindings', bindings),
       back,
     ],
-    footnote: 'Camera follow turns the view behind the rat while it walks or runs, once you leave the mouse or right stick alone for a moment.',
+    footnote: 'Camera follow turns the view behind the rat while it walks or runs, once you leave the mouse or right stick alone for a moment. Movement feel: Weighty has momentum and wide turns, Snappy stops and turns at once.',
   });
 
   const access: PageFactory = () => ({

@@ -57,4 +57,19 @@ describe('applySettings', () => {
     store.setAudio({ voice: 0.9 });
     expect(f.vol['voice']).toBe(0.5);
   });
+
+  it('P2-101: sets the movement preset on the first apply and only when the setting changed', () => {
+    const f = fakes();
+    const moves: string[] = [];
+    const t = { ...f.targets, setMovePreset: (n: string) => void moves.push(n) };
+    const store = new SettingsStore(null);
+    const off = bindSettings(store, t as never);
+    expect(moves).toEqual([store.controls.movementFeel]);
+    store.setAudio({ sfx: 0.2 });
+    expect(moves).toHaveLength(1);
+    store.setControls({ movementFeel: 'weighty' });
+    store.setControls({ rumble: false });
+    expect(moves).toEqual([moves[0], 'weighty']);
+    off();
+  });
 });

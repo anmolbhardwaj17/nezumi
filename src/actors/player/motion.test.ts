@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accelTau, classifyLanding, landingNoiseMul, releaseCut, simulateJump, stepVelocity, type V2 } from './motion';
 import { LANDING, MOVE } from './moveTuning';
+import { MOVE_PRESETS } from './movePresets';
 
 const DT = 1 / 60;
 const len = (v: V2): number => Math.hypot(v[0], v[1]);
@@ -21,7 +22,7 @@ describe('ground momentum (P2-057, TECH.md Run and momentum)', () => {
     expect(timeTo(0.9, [0, MOVE.speed.walk])).toBeLessThanOrEqual(0.16);
     expect(timeTo(0.9, [0, MOVE.speed.sprint])).toBeGreaterThanOrEqual(0.24);
     expect(timeTo(0.9, [0, MOVE.speed.sprint])).toBeLessThanOrEqual(0.36);
-    expect(accelTau(MOVE.speed.sneak)).toBe(MOVE.ground.tauWalk);
+    expect(accelTau(MOVE.speed.sneak)).toBe(MOVE_PRESETS.snappy.ground.tauWalk);
   });
 
   it('stops from a gallop within 0.2 s with a 0.08 to 0.20 m skid', () => {

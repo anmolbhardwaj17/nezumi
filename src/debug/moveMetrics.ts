@@ -53,6 +53,13 @@ export interface MoveSample {
   /** Auto follow swing rate (rad/s) this step and seconds since the last look input (null: none since the spawn). */
   followRate?: number;
   lookIdle?: number | null;
+  /** P2-101 (optional): body yaw (rad, 0 faces +z), the turn under way (none, skid, pivot, place), foot lift offs so far (a counter) and the active movement preset. */
+  yaw?: number;
+  turn?: string;
+  lifts?: number;
+  /** Largest drift of a planted foot so far in its step (m, world). */
+  slide?: number;
+  preset?: string;
 }
 
 export interface MoveNoise {
