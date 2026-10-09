@@ -81,6 +81,12 @@ export const CAMERA = {
    * default pitch drive the camera into the ceiling and the rat is faded out with a floor tile filling the screen.
    */
   tightHide: { ceiling: 0.25, arm: 0.36, minArm: 0.3, goodArm: 0.34, tau: 0.08 },
+  /**
+   * Rear up (P2-056, GAME.md "Rat anatomy"): the pivot rises to the reared rat's eyes (about 0.17 m), the orbit lifts and the
+   * arm closes in a little, and the view tips down, so the camera sees the floor behind a 0.12 m obstacle the rat faces.
+   * Eased with `tau` (s); gone again when the rat drops onto all fours.
+   */
+  rear: { rise: 0.09, pitch: 0.14, arm: 0.6, tilt: 0.12, tau: 0.12 },
   /** Seconds the subtitle framing outlasts the box. */
   subtitleHold: 0.6,
   /** Lens (P2-071, decisions.md 2026-10-08): 62 degrees, narrowing to 58 as the arm shortens from `closeFrom` to `closeAt`, 68 at a sprint. */
@@ -113,6 +119,8 @@ export interface CameraFrameInput {
   hide?: number;
   /** Horizontal position of the nearest human while hiding: the arm swings to the side away from him so the camera never sits against his leg. */
   avoid?: { x: number; z: number };
+  /** 0 or 1: the rat is reared up (P2-056). The pivot rises to its eyes and the arm lifts and closes a little, so the view sees over a 0.12 m obstacle. */
+  rear?: number;
 }
 
 export interface CameraFrameState {
@@ -186,6 +194,8 @@ export class CameraRig {
   private tunnelS = 0;
   /** Extra downward tilt (rad) the feet anchoring adds, smoothed. */
   private anchorS = 0;
+  /** 0 to 1: rear up framing, smoothed. */
+  private rearS = 0;
   private readonly anchorV = new THREE.Vector3();
   private readonly anchorQ = new THREE.Quaternion();
   private readonly dir = new THREE.Vector3();
@@ -236,6 +246,7 @@ export class CameraRig {
     this.length = CAMERA.distance.walk;
     this.tunnelS = 0;
     this.tightS = 0;
+    this.rearS = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
@@ -288,14 +299,16 @@ export class CameraRig {
         if (Math.abs(diff) > lim) this.yaw = wrapAngle(away + Math.sign(diff) * lim);
       }
     }
-    this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.tunnel.pitch * sq, step, CAMERA.tau.orbit);
+    this.rearS = approach(this.rearS, Math.min(1, Math.max(0, input.rear ?? 0)) * (1 - sq), step, CAMERA.rear.tau);
+    const rear = this.rearS;
+    this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear, step, CAMERA.tau.orbit);
 
     const off = this.shot?.pivotOffset;
     // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.
     const sh = this.shot ? 0 : CAMERA.tunnel.shoulder * sq;
     this.pivot.set(
       input.feet.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh,
-      input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + (off?.[1] ?? 0),
+      input.feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + CAMERA.rear.rise * rear + (off?.[1] ?? 0),
       input.feet.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh,
     );
 
@@ -319,7 +332,8 @@ export class CameraRig {
         this.yaw = bestYaw;
       }
     }
-    const normal = input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk;
+    const normal0 = input.sprint ? CAMERA.distance.sprint : input.sneak ? CAMERA.distance.sneak : CAMERA.distance.walk;
+    const normal = normal0 + (CAMERA.rear.arm - normal0) * rear;
     const hideArm = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     const want = this.shot?.distance ?? (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide;
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
@@ -412,7 +426,7 @@ export class CameraRig {
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
     this.subtitleS = approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
     // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.

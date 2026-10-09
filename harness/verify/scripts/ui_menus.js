@@ -100,6 +100,24 @@ try {
   await key('KeyW');
   if (item('bind_interact').key !== 'H') return fail('W (move) should be refused');
   if (!String(ui().pause.footnote).includes('Move')) return fail(`refusal not explained: ${ui().pause.footnote}`);
+  // P2-056: the page lists Rear up (R, the left stick press) and it rebinds like the others.
+  const rows = (ui().pause.items || []).filter((i) => String(i.id).startsWith('bind_') && i.id !== 'bind_reset').map((i) => i.id);
+  log.push(`binding rows ${rows.join(' ')}`);
+  if (rows.length !== 9) return fail(`expected 9 binding rows, got ${rows.length}: ${rows.join(' ')}`);
+  const rear = item('bind_rear');
+  if (!rear || rear.label !== 'Rear up' || rear.key !== 'R' || rear.pad !== 'LS') return fail(`Rear up row wrong: ${JSON.stringify(rear)}`);
+  if (!(await moveTo('bind_rear'))) {
+    // The rows above it: move up from interact.
+    for (let i = 0; i < 4 && focusId() !== 'bind_rear'; i++) await key('ArrowUp');
+  }
+  if (focusId() !== 'bind_rear') return fail('could not focus the Rear up row');
+  await key('Enter');
+  if (!ui().pause.capturing) return fail('rear rebind did not start capturing');
+  await key('KeyT');
+  await sleep(150);
+  if (item('bind_rear').key !== 'T') return fail(`rear key is ${item('bind_rear').key}, expected T`);
+  log.push('rear rebound to T');
+  await window.__shot('ui_bindings_rear');
   // Escape while capturing cancels it without leaving the page.
   await key('Enter');
   await key('Escape');
@@ -130,6 +148,18 @@ try {
   const s = ui().settings;
   log.push(`settings ${JSON.stringify(s)}`);
   if (s.camera.invertY !== true || s.controls.toggleSneak !== true || s.access.lightning !== false || s.access.colorblind !== true || s.access.subtitleSize !== 'large') return fail('settings not stored');
+  // The rebound key works in play: T held rears the rat up, R does nothing now.
+  const press = async (code, ms) => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    await sleep(ms);
+    const up = D.state().player.reared === true;
+    window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+    await sleep(300);
+    return up;
+  };
+  if (await press('KeyR', 500)) return fail('R still rears up after rebinding Rear up to T');
+  if (!(await press('KeyT', 500))) return fail('T (rebound Rear up) did not rear the rat up');
+  log.push('T rears up in play, R does not');
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));

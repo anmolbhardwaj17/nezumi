@@ -71,9 +71,11 @@ export function defaultBindings(): BindingMap {
       { type: 'axes', x: 'mouse:dx', y: 'mouse:dy', scale: MOUSE_LOOK_SCALE },
       { type: 'axes', x: 'pad:rs:x', y: 'pad:rs:y', deadzone: 0.2, scale: STICK_LOOK_RATE, perSecond: true },
     ],
-    sprint: [key('ShiftLeft'), key('ShiftRight'), pad(10)],
+    // Pad: sprint on the left trigger, the left stick press is rear up (TECH.md Input, P2-056).
+    sprint: [key('ShiftLeft'), key('ShiftRight'), pad(6, 0.4)],
     sneak: [key('KeyC'), key('ControlLeft'), pad(11)],
     jump: [key('Space'), pad(0)],
+    rear: [key('KeyR'), pad(10)],
     interact: [key('KeyE'), pad(2)],
     gnaw: [key('KeyF'), pad(3)],
     squeak: [key('KeyQ'), pad(1)],

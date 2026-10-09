@@ -67,6 +67,8 @@ export const escalationSpeed = (value: number): number => ESCALATION.find((e) =>
 /** Visibility multiplier per way of moving: still < sneak < walk < sprint. */
 export const MOVE_MULT = { still: 0.12, sneak: 0.3, walk: 1, sprint: 1.8 } as const;
 export type Movement = keyof typeof MOVE_MULT;
+/** A rat reared up on its hind legs (P2-056, GAME.md "Rat anatomy") is a taller shape: seen this much more easily, on top of its movement. */
+export const REARED_MULT = 1.3;
 
 /** In central vision the rate is full inside this fraction of the cone and eases to `CONE_EDGE_MULT` at the edge. */
 export const CONE_CORE_FRACTION = 0.7;

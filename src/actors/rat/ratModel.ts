@@ -926,6 +926,44 @@ export class RatModel {
     this.tailReady = false;
   }
 
+  /**
+   * Debug (P2-087): the posed skinned mesh in the world as it is drawn now: the highest and lowest fur vertex (every 4th),
+   * the tail tip, how far the tail tip and the farthest fur vertex are from the feet, and the eye height. Read only.
+   */
+  poseBounds(): { feet: [number, number, number]; top: number; bottom: number; bodyTop: number; tailTip: [number, number, number]; tailReach: number; furReach: number; eyeY: number } {
+    this.object.updateMatrixWorld(true);
+    const feet = this.object.getWorldPosition(new THREE.Vector3());
+    const v = new THREE.Vector3();
+    const mw = this.mesh.matrixWorld;
+    let top = -Infinity;
+    let bottom = Infinity;
+    let bodyTop = -Infinity;
+    let furReach = 0;
+    const [b0, b1] = this.ranges['body'] ?? [0, 0];
+    const n = this.mesh.geometry.getAttribute('position').count;
+    for (let i = 0; i < n; i += 4) {
+      this.mesh.getVertexPosition(i, v);
+      v.applyMatrix4(mw);
+      top = Math.max(top, v.y);
+      bottom = Math.min(bottom, v.y);
+      if (i >= b0 && i < b1) bodyTop = Math.max(bodyTop, v.y);
+      furReach = Math.max(furReach, Math.hypot(v.x - feet.x, v.z - feet.z));
+    }
+    const tip = this.tail.point(TAIL_SEGS);
+    const eye = this.socketWorld('eyes', new THREE.Vector3());
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    return {
+      feet: [r(feet.x), r(feet.y), r(feet.z)],
+      top: r(top - feet.y),
+      bottom: r(bottom - feet.y),
+      bodyTop: r(bodyTop - feet.y),
+      tailTip: [r(tip.x), r(tip.y), r(tip.z)],
+      tailReach: r(Math.hypot(tip.x - feet.x, tip.y - feet.y, tip.z - feet.z)),
+      furReach: r(furReach),
+      eyeY: r(eye.y - feet.y),
+    };
+  }
+
   dispose(): void {
     for (const slot of [...this.cosmetics.keys()]) this.setCosmetic(slot, null);
     for (const d of this.disposables) d.dispose();

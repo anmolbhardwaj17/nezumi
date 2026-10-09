@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
 import { buildGaitCourse, LAB_SURFACES, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
@@ -77,7 +77,12 @@ interface HeroOpts {
   extra?: number;
   /** Sideways lean (deg, + left), P2-055 tail counterbalance. */
   lean?: number;
+  /** P2-056: climb up a wall board or a pole in front of the rat (state climb), rising at `speed` m/s from the floor. */
+  climb?: 'wall' | 'pole';
 }
+
+/** P2-056 lab pole: a broom handle (radius 15 mm). */
+const LAB_POLE = { radius: 0.015 } as const;
 
 const DEFAULT_SPEED: Partial<Record<RatState, number>> = { walk: 0.9, run: 1.8, sneak: 0.4, carry: 0.8, climb: 0.25 };
 const ALL_COSMETICS: Record<SocketName, CosmeticId> = {
@@ -127,7 +132,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const ledge = new THREE.Mesh(ledgeGeo, propMat);
   const wall = new THREE.Mesh(wallGeo, propMat);
   const cord = new THREE.Mesh(cordGeo, kit.surface({ color: 0xb59a72, roughness: 0.9 }));
-  for (const m of [ledge, wall, cord]) {
+  // Climb props (P2-056): a rough board to climb up and a broom handle pole, in front of a climbing hero.
+  const climbBoardGeo = new THREE.BoxGeometry(0.5, 1.4, 0.04);
+  const poleGeo = new THREE.CylinderGeometry(LAB_POLE.radius, LAB_POLE.radius, 1.4, 20);
+  geos.push(climbBoardGeo, poleGeo);
+  const climbBoard = new THREE.Mesh(climbBoardGeo, kit.surface({ color: 0x5a4636, roughness: 0.95 }));
+  const pole = new THREE.Mesh(poleGeo, kit.surface({ color: 0xa48a62, roughness: 0.7 }));
+  for (const m of [ledge, wall, cord, climbBoard, pole]) {
     m.castShadow = true;
     m.receiveShadow = true;
     m.visible = false;
@@ -183,6 +194,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   let lane: LabSurface | null = null;
   let laneD = 0;
   let lean = 0;
+  /** P2-056: the hero climbs a board or a pole; its feet point rises from the floor. */
+  let climbKind: 'wall' | 'pole' | null = null;
+  let climbY = 0;
   /** Clip stills (P2-053): the clip pinned at time t at full weight, the feet on the clip's lab path, a fixed camera. */
   let clip: { name: ClipName; t: number; base: THREE.Vector3; anchor: THREE.Vector3 } | null = null;
   const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number }> = [];
@@ -217,6 +231,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     ledge.visible = false;
     wall.visible = false;
     cord.visible = false;
+    climbBoard.visible = false;
+    pole.visible = false;
+    climbKind = null;
     cordProp = null;
   };
 
@@ -245,6 +262,38 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
     const r = spawn(variant, 0.3);
     applyCosmetics(r.model, o.cosmetics);
+    if (o.climb === 'wall' || o.climb === 'pole') {
+      // The rat faces the board or the pole (+z) with its feet point CLIMB_POSE.surface in front of the surface.
+      climbKind = o.climb;
+      climbY = 0;
+      forced = 'climb';
+      radius = 0;
+      heroYaw = 0;
+      speed = o.speed ?? DEFAULT_SPEED.climb ?? 0.25;
+      if (view === 'three_quarter') view = 'rear_three_quarter';
+      const sc = r.model.params.scale;
+      const face = CLIMB_POSE.surface * sc;
+      if (climbKind === 'wall') {
+        climbBoard.visible = true;
+        climbBoard.position.set(0, 0.7, face + 0.02);
+        r.model.tailCollide = (_from, to, rad) => (to.z > face - rad ? { x: to.x, y: to.y, z: face - rad } : null);
+      } else {
+        pole.visible = true;
+        const cz = face + LAB_POLE.radius;
+        pole.position.set(0, 0.7, cz);
+        r.model.tailCollide = (_from, to, rad) => {
+          const dx = to.x;
+          const dz = to.z - cz;
+          const d = Math.hypot(dx, dz);
+          const min = LAB_POLE.radius + rad;
+          if (d >= min) return null;
+          const k = d > 1e-6 ? min / d : 1;
+          return { x: d > 1e-6 ? dx * k : 0, y: to.y, z: d > 1e-6 ? cz + dz * k : cz - min };
+        };
+      }
+      matchbox.visible = false;
+      cap.visible = false;
+    }
     if (state === 'carry' && !(o.cosmetics && o.cosmetics !== 'none')) r.model.setCosmetic('mouth', COSMETIC_MAKERS.capsule());
     stepAll(0, true);
     // Let blend, tail and phase settle so the first screenshot is a real mid-gait frame.
@@ -257,7 +306,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       extra -= h;
     }
     held = o.hold === true;
-    return { variant, state, view, speed, radius, surface: lane, at: +laneD.toFixed(3) };
+    return { variant, state, view, speed, radius, surface: lane, at: +laneD.toFixed(3), climb: climbKind, climbY: +climbY.toFixed(3) };
   };
 
   const setLineup = (o: { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean }): unknown => {
@@ -374,6 +423,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       targetYawDeg: targetYaw === null ? null : deg(rel(targetYaw)),
       lookStrength: +r.anim.look.strength.toFixed(3),
       eyeY: +probe.eyeY.toFixed(4),
+      // P2-056: the rear up nose twitch on the skull this frame (rad) and the rear weight.
+      twitch: +r.anim.twitch.toFixed(4),
+      rearWeight: +r.anim.rearWeight.toFixed(3),
       groundMin: +probe.groundMin.toFixed(4),
       torsoDepth: +probe.torsoDepth.toFixed(4),
       // P2-084: how close the head and the trunk come to the clip's cord or ledge (m, negative inside it), or null.
@@ -459,11 +511,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         // Heading is the tangent of the circle (forward = (sin yaw, cos yaw)).
         r.model.object.rotation.y = angle + Math.PI / 2;
       } else {
-        r.model.object.position.set(0, 0, 0);
+        if (climbKind) climbY += speed * dt;
+        r.model.object.position.set(0, climbKind ? climbY : 0, 0);
         r.model.object.rotation.y = heroYaw;
       }
       if (phaseLock !== null) r.anim.phase = phaseLock;
-      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean });
+      const climb = climbKind ? { kind: climbKind, surface: CLIMB_POSE.surface * r.model.params.scale, lift: CLIMB_POSE.lift * r.model.params.scale } : null;
+      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean, climb });
       r.model.object.updateMatrixWorld(true);
       r.model.object.getWorldPosition(heroPos);
       r.model.object.getWorldQuaternion(heroQuat);
@@ -528,10 +582,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     const v = VIEWS[view];
     const scale = rats[0]?.model.params.scale ?? 1;
     // Clip sequences pull back so a flip, a kick or a pull up stays in frame (P2-053).
-    const k = Math.pow(scale, 0.85) * (mode === 'clip' && clip ? (CLIPS[clip.name].lab?.zoom ?? 1.25) : 1);
+    const k = Math.pow(scale, 0.85) * (mode === 'clip' && clip ? (CLIPS[clip.name].lab?.zoom ?? 1.25) : climbKind ? 1.7 : 1);
     // Offsets are in the rat's heading frame; scale with rat size so Gonzo and Kobu fill the same frame.
     // Climbing and gnawing rats stand tall: raise the frame.
-    const tall = mode === 'clip' ? 0 : forced === 'climb' ? 0.075 : forced === 'gnaw' ? 0.04 : 0;
+    const tall = mode === 'clip' ? 0 : climbKind ? 0.06 : forced === 'climb' ? 0.075 : forced === 'gnaw' ? 0.04 : 0;
     camPos.set(v.offset[0] * k, v.offset[1] * k + tall, v.offset[2] * k).applyQuaternion(heroQuat).add(heroPos);
     camLook.set(v.look[0] * k, v.look[1] * k + tall, v.look[2] * k).applyQuaternion(heroQuat).add(heroPos);
     camera.position.copy(camPos);
@@ -553,6 +607,29 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setClip(a as Parameters<typeof setClip>[0]);
       case 'clipInfo':
         return clipInfo();
+      case 'climbProbe': {
+        // P2-056: how the climbing hero sits on its board or pole: the gap from the surface to the nearest torso fur (m,
+        // negative inside), the deepest fur inside it, and each paw's and foot's gap to the surface.
+        const r = rats[0];
+        if (!r || !climbKind) return null;
+        const m = r.model;
+        m.object.updateMatrixWorld(true);
+        const face = CLIMB_POSE.surface * m.params.scale;
+        const cz = face + LAB_POLE.radius;
+        const gapOf = (v: THREE.Vector3): number => (climbKind === 'wall' ? face - v.z : Math.hypot(v.x, v.z - cz) - LAB_POLE.radius);
+        const v = new THREE.Vector3();
+        const part = (tag: string): number => {
+          const [a, b] = m.ranges[tag] ?? [0, 0];
+          let g = Infinity;
+          for (let i = a; i < b; i += 2) {
+            m.mesh.getVertexPosition(i, v);
+            v.applyMatrix4(m.mesh.matrixWorld);
+            g = Math.min(g, gapOf(v));
+          }
+          return +g.toFixed(4);
+        };
+        return { kind: climbKind, body: part('body'), tail: part('tail'), pawFL: part('pawFL'), pawFR: part('pawFR'), footHL: part('footHL'), footHR: part('footHR'), climbWeight: +r.anim.climbWeight.toFixed(3) };
+      }
       case 'heroProbe': {
         // P2-054: the hero still on screen: state, gait cycle, planted feet, limbs in the torso, lowest paw over the lab ground.
         const r = rats[0];

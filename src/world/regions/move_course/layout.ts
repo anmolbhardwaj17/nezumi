@@ -125,6 +125,13 @@ export const TIGHT = {
   approach: 0.33,
 } as const;
 
+/**
+ * Rear up (P2-056): a 0.12 m crate right in front of the rat (its near face 0.17 m ahead of the feet, so the nose just
+ * reaches it) and a painted floor mark 0.5 to 0.8 m behind the crate. From the follow camera a standing rat sees the
+ * crate and the wall beyond it but not the mark; reared up, the camera rises to its eyes and the mark shows.
+ */
+export const REAR_CRATE = { x: -1.9, z: 2.2, crate: { z0: 2.37, z1: 2.52, half: 0.25, h: 0.12 }, mark: { z0: 3.02, z1: 3.32, half: 0.15 } } as const;
+
 const pose = (pos: Vec3, target: Vec3): CoursePose => ({ pos, target });
 
 const stepBox = (b: (typeof STEP_BOXES)[number]): Station => ({
@@ -227,6 +234,13 @@ export const STATIONS: Station[] = [
     anchor: { pos: [0.6, 0, 6.6], yaw: N },
     side: pose([1.5, 0.6, 6.9], [0.62, 0.6, 7.1]),
     three_quarter: pose([1.3, 0.5, 6.15], [0.62, 0.5, 7.0]),
+  },
+  {
+    id: 'rear_crate',
+    what: 'rear up over a 0.12 m crate',
+    anchor: { pos: [REAR_CRATE.x, 0, REAR_CRATE.z], yaw: N },
+    side: pose([REAR_CRATE.x + 0.75, 0.3, 2.45], [REAR_CRATE.x, 0.1, 2.4]),
+    three_quarter: pose([REAR_CRATE.x + 0.55, 0.45, 1.75], [REAR_CRATE.x, 0.1, 2.5]),
   },
   {
     id: 'towel',

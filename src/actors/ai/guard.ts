@@ -27,6 +27,8 @@ export interface PlayerView {
   scale: number;
   /** In a hide spot: only found by a guard that searches that very spot. */
   hidden: boolean;
+  /** Reared up on the hind legs (seen 1.3x as easily). */
+  reared?: boolean;
 }
 
 /** What a guard needs from the world each step (the region runtime supplies it). */
@@ -238,7 +240,7 @@ export class Guard {
     if (pv) {
       const per = perceive(
         { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt },
-        { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale },
+        { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
         { light: env.light(), occluded: env.occluded },
       );
       this.perception = per;

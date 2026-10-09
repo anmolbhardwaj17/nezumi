@@ -21,7 +21,35 @@ export interface RatMotion {
   crawl?: number;
   /** Sideways lean (rad, + leans to the rat's left), on a balance line: the body rolls, the tail counters it (P2-055). */
   lean?: number;
+  /** Reared up on the hind legs (P2-056): the rear_up clip holds while true, and the nose twitches. */
+  rear?: boolean;
+  /** Climbing (P2-056): the surface the rat is on, or null. The body turns onto it (`CLIMB_POSE`). */
+  climb?: ClimbSurface | null;
 }
+
+/** What the rat climbs: a flat wall or a pole, with where its surface is in the feet frame. */
+export interface ClimbSurface {
+  kind: 'wall' | 'pole';
+  /** Distance (m, world) from the feet point to the climbed surface, straight ahead (the wall face, the pole's near line). */
+  surface?: number;
+  /** Height (m, world) of the hind feet over the feet point: the player slides the body down the wall near the top. */
+  lift?: number;
+}
+
+/**
+ * Climb pose (P2-056, GAME.md "Spine in moves": the spine follows the surface on walls, pipes and poles): the climb clips
+ * are poses on the body's floor plane; the animator turns the body nose up a quarter turn about the hips so that plane is
+ * the climbed surface `surface` m in front of the feet point (the player's `CLIMB.offset`), the back straight along it,
+ * the hind feet `lift` m over the feet point (so the rump stays off the floor at the bottom of a climb). On a pole the
+ * plane sits `poleSink` past the pole's near line (the folded limbs wrap round it, the belly touches it).
+ */
+export const CLIMB_POSE = { surface: 0.033, lift: 0.045, poleSink: 0.013 } as const;
+
+/**
+ * Rear up nose twitch (P2-056, GAME.md 6 to 10 Hz): the skull nods and turns a little and the whiskers fan at `hz`,
+ * scaled by the rear_up clip's weight, so it fades in and out with the pose.
+ */
+export const NOSE_TWITCH = { hz: 8, pitch: 0.07, yaw: 0.035, whisker: 0.3 } as const;
 
 /**
  * Spine bend into turns (P2-055, GAME.md "Rat anatomy": 25 degrees or more at a 3 rad/s running turn, each of the middle
@@ -71,6 +99,13 @@ export class RatAnimator {
   private leanNow = 0;
   private turnS = 0;
   private sinceChange = 0;
+  private rearOn = false;
+  /** The climb clip being driven (or fading out), and the turn onto the surface this frame (0 to 1). */
+  private climbClip: 'climb_wall' | 'climb_pole' | null = null;
+  climbWeight = 0;
+  /** The rear up weight this frame (0 to 1) and the twitch angle written on the skull (rad, + nose down). */
+  rearWeight = 0;
+  twitch = 0;
 
   constructor(readonly model: RatModel, timeOffset = 0) {
     this.time = timeOffset;
@@ -92,6 +127,52 @@ export class RatAnimator {
     this.loco.reset();
   }
 
+  /**
+   * A teleport, respawn, checkpoint restart or region arrival (P2-087): the next `update` shows the new place at once.
+   * No crossfade from the old gait, no eased turn or lean, the crawl at its amount, no clips, the head looking ahead,
+   * feet planted under the home spots with the IK at full weight, the body adapt and the tail laid out from scratch.
+   */
+  snap(): void {
+    this.first = true;
+    this.first2 = true;
+    this.state0 = null;
+    this.sinceChange = STATE_FADE;
+    this.turnS = 0;
+    this.leanNow = 0;
+    this.rearOn = false;
+    this.rearWeight = 0;
+    this.climbClip = null;
+    this.climbWeight = 0;
+    this.twitch = 0;
+    this.clips.clear();
+    this.look.reset();
+    this.loco.reset();
+    this.model.resetTail();
+  }
+
+  /**
+   * Turns the climb pose onto the climbed surface (weight `w`): a quarter turn nose up about the hips, the body's floor
+   * plane moved onto the surface in front of the feet point, the hind feet at `lift` over it, the tail hanging free.
+   */
+  private onSurface(out: BonePose, w: number, cl: ClimbSurface | null): void {
+    const sc = this.model.params.scale;
+    const hr = this.model.rigInfo.hipsRest;
+    const hy = (hr[1] as number) + (out.offset[1] as number);
+    const hz = (hr[2] as number) + (out.offset[2] as number);
+    const hindZ = ((this.loco.homeSpots()[2]?.z ?? (hr[2] as number) * sc) as number) / sc;
+    // On a pole the limbs fold round it, so the body's floor plane lies past the pole's near line: the belly hugs it.
+    const surface = ((cl?.surface ?? CLIMB_POSE.surface) + (cl?.kind === 'pole' ? CLIMB_POSE.poleSink * sc : 0)) / sc;
+    const lift = (cl?.lift ?? CLIMB_POSE.lift) / sc;
+    // After the turn a body point (y, z) about the hips H lands at (H.y + z - H.z, H.z + H.y - y): the floor plane (y 0)
+    // at H.z + H.y, the hind feet at H.y + hindZ - H.z.
+    const ez = surface - hz - hy;
+    const ey = lift - hy - (hindZ - hz);
+    out.root[0] = (out.root[0] as number) - (Math.PI / 2) * w;
+    out.offset[1] = (out.offset[1] as number) + ey * w;
+    out.offset[2] = (out.offset[2] as number) + ez * w;
+    out.tail.floor *= 1 - w;
+  }
+
   update(dt: number, m: RatMotion): RatState {
     const h = Math.min(Math.max(dt, 0), 0.1);
     const state = m.forced ?? pickLocomotion(m);
@@ -105,7 +186,9 @@ export class RatAnimator {
     this.phase %= Math.PI * 2 * 64;
     if (state !== this.state0) this.sinceChange = 0;
     this.sinceChange += h;
-    solveGait(state, this.phase, this.time, this.target);
+    // On a climbed surface the clip owns the body; under it the gait is a sneak (a near pose, so the crossfades stay short).
+    const cl = m.climb ?? null;
+    solveGait(state === 'climb' && cl ? 'sneak' : state, this.phase, this.time, this.target);
     // The turn rate is smoothed (it comes from fixed steps and jumps), everything it drives eases with it.
     const k = this.first ? 1 : 1 - Math.exp(-BLEND_RATE * h);
     this.turnS += (Math.max(-6, Math.min(6, m.turn ?? 0)) - this.turnS) * k;
@@ -139,9 +222,37 @@ export class RatAnimator {
     const ct = this.phase / (Math.PI * 2);
     if (this.first2) this.clips.drive('crawl', m.crawl ?? 0, ct);
     else this.clips.driveToward('crawl', m.crawl ?? 0, ct, h, this.base);
+    // Climbing: the wall or pole clip, driven with the same clock; it fades out when the rat leaves the surface.
+    const want = cl ? (cl.kind === 'pole' ? 'climb_pole' : 'climb_wall') : null;
+    if (want && this.climbClip && this.climbClip !== want) this.clips.drive(this.climbClip, 0, ct);
+    if (want) this.climbClip = want;
+    if (this.climbClip) {
+      const w = this.first2 ? (want ? 1 : 0) : this.clips.driveToward(this.climbClip, want ? 1 : 0, ct, h, this.base);
+      if (this.first2) this.clips.drive(this.climbClip, w, ct);
+      if (w <= 1e-4 && !want) this.climbClip = null;
+    }
     this.first2 = false;
+    // Rear up (P2-056): a held clip while the owner says so; it fades back to the gait when let go.
+    const rear = m.rear === true;
+    if (rear && !this.rearOn) this.clips.play('rear_up');
+    else if (!rear && this.rearOn) this.clips.stop('rear_up');
+    this.rearOn = rear;
     this.clips.update(h);
     this.clips.apply(this.base, this.out);
+    this.climbWeight = this.climbClip ? this.clips.weightOf(this.climbClip) : 0;
+    if (this.climbWeight > 1e-4) this.onSurface(this.out, this.climbWeight, cl);
+    this.rearWeight = this.clips.weightOf('rear_up');
+    this.twitch = 0;
+    if (this.rearWeight > 1e-3) {
+      const w = this.rearWeight;
+      const ph = Math.PI * 2 * NOSE_TWITCH.hz * this.time;
+      const ri = this.model.rigInfo;
+      const skull = ri.head[ri.head.length - 1] as number;
+      this.twitch = NOSE_TWITCH.pitch * w * Math.sin(ph);
+      this.out.e[skull * 3] = (this.out.e[skull * 3] as number) + this.twitch;
+      this.out.e[skull * 3 + 1] = (this.out.e[skull * 3 + 1] as number) + NOSE_TWITCH.yaw * w * Math.sin(ph * 0.5 + 0.8);
+      this.out.whisker = Math.min(1, Math.max(0, this.out.whisker + NOSE_TWITCH.whisker * w * Math.sin(ph + 1.2)));
+    }
     this.model.writeBones(this.out);
     this.loco.solve(h);
     this.look.apply(this.model, h, this.out.look);

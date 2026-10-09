@@ -125,7 +125,7 @@ Every rat (player, clan, pups, Dobu-kai, Gonzo) is ONE skinned mesh on a bone ri
 
 ### Input
 
-Action layer: `move`, `look`, `sprint`, `sneak`, `jump`, `rear` (rear up, added 2026-10-08: keyboard R, gamepad left stick press), `interact`, `gnaw`, `squeak`, `gadget`, `dodge`, `attack`, `pause`, `ui_*`. Bindings for keyboard/mouse and gamepad. Pointer lock on click. Design so touch (virtual stick + buttons) can be added as another device without touching gameplay code. Every action needs keyboard, mouse and gamepad bindings and must stay touch-friendly (one action per button, no multi-finger combos); see GAME.md Player verbs, input rule.
+Action layer: `move`, `look`, `sprint`, `sneak`, `jump`, `rear` (rear up, added 2026-10-08: keyboard R, gamepad left stick press; hold, or tap to stay up until the rat moves; sprint's pad button moved to the left trigger, P2-056), `interact`, `gnaw`, `squeak`, `gadget`, `dodge`, `attack`, `pause`, `ui_*`. Bindings for keyboard/mouse and gamepad. Pointer lock on click. Design so touch (virtual stick + buttons) can be added as another device without touching gameplay code. Every action needs keyboard, mouse and gamepad bindings and must stay touch-friendly (one action per button, no multi-finger combos); see GAME.md Player verbs, input rule.
 
 ## Movement feel (mentor, 2026-10-08)
 

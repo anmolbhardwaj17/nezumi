@@ -64,6 +64,8 @@ export interface PlayerFacts {
   hideSpot?: string | null;
   /** Light level 0..1 at the rat (10 Hz sample, src/systems/light.ts). */
   light?: number;
+  /** Reared up on the hind legs (P2-056). */
+  reared?: boolean;
 }
 
 export interface NezumiDebugState {
@@ -92,6 +94,8 @@ export interface NezumiDebugState {
     hideSpot?: string | null;
     /** How lit the rat is, 0 (dark) to 1 (lit); 10 Hz sample. */
     light?: number;
+    /** Reared up on the hind legs (P2-056): looks over things, 1.3x as easy to see. */
+    reared?: boolean;
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
@@ -218,6 +222,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.focus !== undefined ? { focus: p.focus } : {}),
                   ...(p.hideSpot !== undefined ? { hideSpot: p.hideSpot } : {}),
                   ...(p.light !== undefined ? { light: p.light } : {}),
+                  ...(p.reared !== undefined ? { reared: p.reared } : {}),
                 },
               }
             : {}),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBindings } from './bindings';
 import { BINDINGS_KEY, loadBindings, saveBindings } from './bindingStore';
 import type { InputDevice } from './device';
-import { actionLabel, isCapturable, REBINDABLE_ACTIONS, sourceLabel } from './labels';
+import { actionLabel, actionName, isCapturable, REBINDABLE_ACTIONS, sourceLabel } from './labels';
 import { InputManager } from './manager';
 import { applyRebind } from './rebind';
 
@@ -25,6 +25,24 @@ describe('labels', () => {
     expect(actionLabel(b, 'interact', 'keyboard')).toBe('E');
     expect(actionLabel(b, 'interact', 'gamepad')).toBe('X');
     expect(actionLabel(b, 'attack', 'keyboard')).toBe('LMB');
+  });
+  it('rear up (P2-056): R and the left stick press, rebindable, named "Rear up"; sprint moved to the left trigger', () => {
+    const b = defaultBindings();
+    expect(actionLabel(b, 'rear', 'keyboard')).toBe('R');
+    expect(actionLabel(b, 'rear', 'gamepad')).toBe('LS');
+    expect(actionLabel(b, 'sprint', 'gamepad')).toBe('LT');
+    expect(actionName('rear')).toBe('Rear up');
+    expect(REBINDABLE_ACTIONS).toContain('rear');
+    const r = applyRebind(b, 'rear', 'key:KeyT');
+    expect(r.ok).toBe(true);
+    expect(actionLabel(r.map, 'rear', 'keyboard')).toBe('T');
+    // No pad button is shared by two gameplay actions.
+    const used = new Map<string, string>();
+    for (const a of REBINDABLE_ACTIONS) for (const x of b[a]) {
+      if (!x.source.startsWith('pad:')) continue;
+      expect(used.get(x.source), `${a} and ${used.get(x.source)} share ${x.source}`).toBeUndefined();
+      used.set(x.source, a);
+    }
   });
   it('sticks and injected sources cannot be captured', () => {
     expect(isCapturable('key:KeyH')).toBe(true);

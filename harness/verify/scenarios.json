@@ -1634,14 +1634,14 @@
      "wait": 800
     },
     {
-     "eval": "window.__clipSeq = {\"name\":\"rear_up\"}"
+     "eval": "window.__clipSeq = {\"name\":\"rear_up\",\"hold\":{\"frames\":6,\"every\":2},\"minEye\":0.15}"
     },
     {
      "script": "harness/verify/scripts/rat_clip_seq.js",
      "timeout": 90000
     }
    ],
-   "_note": "P2-053: pose clip rear_up: 6 stills from start to end, side and three_quarter (rat_seq_rear_up_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+   "_note": "P2-053, P2-056: pose clip rear_up: 6 stills from start to end, then 6 held stills 2 steps apart (the nose twitch at 8 Hz), side and three_quarter (rat_seq_rear_up_<view>_<n>, rat_seq_rear_up_hold_<view>_<n>); fails a limb 3 mm into the torso, a grounded paw 2 mm under the floor or held eyes under 0.15 m"
   },
   {
    "name": "rat_seq_crawl",
@@ -1668,14 +1668,14 @@
      "wait": 800
     },
     {
-     "eval": "window.__clipSeq = {\"name\":\"crawl\"}"
+     "eval": "window.__clipSeq = {\"name\":\"crawl\",\"views\":[\"side\",\"three_quarter\",\"top\"]}"
     },
     {
      "script": "harness/verify/scripts/rat_clip_seq.js",
      "timeout": 90000
     }
    ],
-   "_note": "P2-053: pose clip crawl: 6 stills from start to end, side and three_quarter (rat_seq_crawl_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+   "_note": "P2-053, P2-056: the squeeze crawl: 6 stills of one loop from the side, three_quarter and top (the back curls from side to side, ears flat; rat_seq_crawl_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
   },
   {
    "name": "rat_clip_look",
@@ -4312,6 +4312,87 @@
     }
    ],
    "_note": "P2-055: gallop in a 3 rad/s turn (1.8 m/s on a 0.6 m circle), side, three_quarter and top_wide: the spine curves into the turn, the tail swings out"
+  },
+  {
+   "name": "teleport_pose",
+   "_note": "P2-087: the rat walks in the open, is teleported into the kitchen fridge pocket, the den drawer slot (a squeeze), the move_course pipe and floor gap, and an M02 checkpoint restart; shots 0.1, 0.3 and 1.0 s after (tp_<spot>_<ms>). Fails a fur top through the ceiling, fur under the floor, a dragged tail, a wrong mode or a pose that is not the settled one.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__teleport = { prefix: 'tp' }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/teleport_pose.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
+   "name": "rat_seq_climb",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"climb_wall\", \"hero\": {\"state\": \"climb\", \"climb\": \"wall\"}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.047}, {\"name\": \"climb_pole\", \"hero\": {\"state\": \"climb\", \"climb\": \"pole\"}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.047}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-056: climbing a board and a 15 mm pole, one climb cycle in 6 frames from the side and from behind (three_quarter is the rear three quarter while climbing): the back lies along the wall, the limbs wrap the pole; fails fur over 8 mm off or 2 mm into the surface, a paw 3 mm into it, a limb in the torso (rat_seq_climb_wall_<view>_<n>, rat_seq_climb_pole_<view>_<n>)"
+  },
+  {
+   "name": "rear_crate",
+   "_note": "P2-056: rear up over a 0.12 m crate on move_course (station rear_crate). Standing, the follow camera does not see the painted floor mark behind the crate; reared it does (shots rear_crate_stand, rear_crate_up). Fails eyes under 0.15 m after 0.35 s, state().player.reared false while held, any player noise, or move input not dropping it within 0.2 s.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rear_crate.js",
+     "timeout": 90000
+    }
+   ]
   }
  ]
 }

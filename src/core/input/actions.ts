@@ -23,6 +23,8 @@ export const ACTION_DEFS = {
   sprint: { kind: 'button' },
   sneak: { kind: 'button' },
   jump: { kind: 'button' },
+  /** Rear up on the hind legs (P2-056): hold, or tap to stay up until the rat moves. */
+  rear: { kind: 'button' },
   interact: { kind: 'button' },
   gnaw: { kind: 'button' },
   squeak: { kind: 'button' },

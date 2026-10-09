@@ -84,3 +84,31 @@ export function squeezePoint(entry: SqueezeEntry, s: number): Vec3Tuple {
   const k = entry.length > 0 ? s / entry.length : 0;
   return [m[0] + (o[0] - m[0]) * k, m[1] + (o[1] - m[1]) * k, m[2] + (o[2] - m[2]) * k];
 }
+
+/**
+ * The gap whose path the feet are on, between its mouths (a teleport, a respawn or a checkpoint inside a slot, P2-087):
+ * the entry from the mouth behind `facing` (world x, z) and the distance along it. Null when the feet are in no gap.
+ */
+export function squeezeAt(list: readonly SqueezeGap[], feet: Vec3Tuple, facing: [number, number], scale = 1): { entry: SqueezeEntry; s: number } | null {
+  for (const gap of list) {
+    if (scale > (gap.maxScale ?? 1.15)) continue;
+    const ax = gap.b[0] - gap.a[0];
+    const az = gap.b[2] - gap.a[2];
+    const len = Math.hypot(ax, az);
+    if (len < 1e-6) continue;
+    const ux = ax / len;
+    const uz = az / len;
+    const t = (feet[0] - gap.a[0]) * ux + (feet[2] - gap.a[2]) * uz;
+    if (t <= 0 || t >= len) continue;
+    const side = Math.abs((feet[0] - gap.a[0]) * -uz + (feet[2] - gap.a[2]) * ux);
+    if (side > gap.width / 2) continue;
+    const y = gap.a[1] + ((gap.b[1] - gap.a[1]) * t) / len;
+    if (Math.abs(feet[1] - y) > SQUEEZE.heightTolerance) continue;
+    const from: 'a' | 'b' = facing[0] * ux + facing[1] * uz >= 0 ? 'a' : 'b';
+    const dir: [number, number] = from === 'a' ? [ux, uz] : [-ux, -uz];
+    const length = Math.hypot(ax, gap.b[1] - gap.a[1], az);
+    const s = ((from === 'a' ? t : len - t) / len) * length;
+    return { entry: { gap, from, length, dir }, s };
+  }
+  return null;
+}

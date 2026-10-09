@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, SEARCH_FACING_DEG, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, REARED_MULT, SEARCH_FACING_DEG, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
  * Vision (pure). `perceive` returns how fast one observer's detection meter fills (per second) for one target:
@@ -28,6 +28,8 @@ export interface Target {
   hidden: boolean;
   /** Rat size relative to Haru (1). Bigger rats are easier to see. */
   scale?: number;
+  /** Reared up on the hind legs (P2-056): `REARED_MULT` times as easy to see. */
+  reared?: boolean;
 }
 
 export interface SightEnv {
@@ -125,6 +127,6 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
   const to: Vec3Tuple = [target.pos[0], target.pos[1] + TARGET_AIM_HEIGHT, target.pos[2]];
   if (env.occluded(from, to)) return none('blocked');
 
-  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * MOVE_MULT[target.movement] * sizeFactor(target.scale);
+  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * MOVE_MULT[target.movement] * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale);
   return { rate, zone, reason: 'seen', distance: dist, angleDeg };
 }

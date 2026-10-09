@@ -178,6 +178,14 @@ export class ClipPlayer {
     }
   }
 
+  /** Current weight of a clip (override, additive or driven; the largest if it runs twice), 0 when it is not playing. */
+  weightOf(name: string): number {
+    let w = this.driven.get(name)?.w ?? 0;
+    for (const l of this.layers) if (l.clip.def.name === name) w = Math.max(w, l.w);
+    for (const l of this.adds) if (l.clip.def.name === name) w = Math.max(w, l.w);
+    return w;
+  }
+
   /** The override clip on top (the one fading in or fully in), or null. */
   current(): string | null {
     for (let i = this.layers.length - 1; i >= 0; i--) {

@@ -488,3 +488,28 @@ Uneven ground (P2-054 attempt 2):
 | `clips/probe.ts` `TorsoField` | The torso field of a posed rat for per frame checks (`update()`, `depth(p)` in world meters). |
 | `ratModel.ts` fur shader | A fragment whose skinned normal faces away from the camera (a skin fold) is bent back and darkened as a crease; grazing direct light on the limbs (`ratLimb` attribute, leg skin weights) is dimmed where they meet the body. The lab's two rim lights cast shadows. |
 | `lab/anatomyProbe.ts` | `footSlide` also reports `downs` (touch downs per foot over the same cycles), `snoutMin` and `whiskerMin` (over the lab ground). `look` with a pitch down stands the rat at a ledge edge (on flat ground the snout clearance stops a 40 degree look down). |
+
+## Teleport snap (P2-087)
+
+| Module | What |
+|---|---|
+| `src/actors/player/player.ts` `place(feet, yaw, pitch?)` | Every teleport (respawn, checkpoint, `cameraPlace`, M01 `fell`): resets the verbs and rear up, enters the squeeze crawl when the feet are inside a gap (`squeezeAt` in `systems/squeeze.ts`), calls `RatAnimator.snap()`, poses one frame at once (`sync(1, 1/60)`) and settles the camera. |
+| `src/actors/rat/animator.ts` `snap()` | Next update shows the new place at once: gait without crossfade, turn and lean zero, crawl and climb layers driven to their amount, clips cleared, look reset, `RatLocomotion.reset()` (IK at full weight on the home spots, no carried raise, slope, roll, hips dip or head lift; `snapNext`), tail laid out. |
+| `src/actors/rat/locomotion.ts` | `homeSpots()` are in the model object's frame (`worldToLocal`), never world. `info()` debug read. |
+| `src/actors/player/ratGround.ts` | Solid rays; a ray that starts inside a collider continues from just under its exit face (a hollow ray from inside reported a slab's underside as ground). |
+| Debug | `region('ratPose', {detail})`, `region('cameraSees', {point})`; scenario `teleport_pose` (`harness/verify/scripts/teleport_pose.js`: fridge pocket, den drawer slot, move_course pipe and floor gap, M02 checkpoint restart; shots `tp_<spot>_<100|300|1000>`). Tests `src/actors/player/teleport.test.ts`. |
+
+## Verb poses on the spine and rear up (P2-056)
+
+| Module | What |
+|---|---|
+| `src/core/input` | Action `rear` (R, pad left stick press `pad:b10`; sprint's pad button is the left trigger `pad:b6`), in `REBINDABLE_ACTIONS`, named "Rear up" (`actionName`). |
+| `src/actors/player/rear.ts` | Pure rear up state: hold, or tap (under `REAR.tap`) to latch; move over `REAR.moveDrop` drops it the same step, then a fresh press is needed; only on the ground. Tests `rear.test.ts` (input, eye height, twitch, perception, player, camera). |
+| `src/actors/player/player.ts` | Steps the rear state each fixed step (reared: no walking, no noise), `snapshot().reared` (so `state().player.reared`), passes `rear` to the animator and the camera, `climb` surface while climbing (`climbSurface`: wall in front at `CLIMB.offset`, hind feet lifted at the bottom and lowered toward the top). Stops `ledge_hang` on any mode but hang or mantle. |
+| `src/actors/rat/animator.ts` | `rear` plays/stops the `rear_up` clip; `NOSE_TWITCH` (8 Hz skull nod, small turn, whisker fan) scaled by its weight (`rearWeight`, `twitch`). `climb` drives `climb_wall` or `climb_pole` (gait under it is a sneak) and `onSurface` turns the pose onto the surface (`CLIMB_POSE`: a quarter turn nose up about the hips, floor plane onto the surface, hind feet at `lift`, tail free). |
+| `src/actors/rat/clips/library.ts` | `rear_up` retimed (eyes 0.165 m, 0.15 m by 0.25 s, nose up, tail behind on the floor), `crawl` built by `crawlKeys` (back curls with the steps, ears flat), `climb_wall`, `climb_pole` (limbs wrapped, `POLE_WRAP`). `ClipPlayer.weightOf(name)`. |
+| `src/actors/player/cameraRig.ts` | `CAMERA.rear` framing (input `rear`): pivot to the eyes, orbit up, shorter arm, view tipped down. |
+| `src/actors/ai` | `REARED_MULT` 1.3 in tuning; `Target.reared`, `PlayerView.reared` (RegionRuntime passes the snapshot's). |
+| `src/world/regions/rat_lab.ts` | Hero option `climb: 'wall' | 'pole'` (board or 15 mm pole in front, rising at the climb speed, rear three quarter view), `region('climbProbe')`, `clipInfo` has `twitch` and `rearWeight`. |
+| `src/world/regions/move_course` | Station `rear_crate` (`REAR_CRATE`: a 0.12 m crate and a painted floor mark behind it). |
+| Scenarios | `rat_seq_climb` (wall and pole, `rat_gait_seq.js` checks the climb probe), `rat_seq_rear_up` (plus held frames for the twitch, eyes 0.15 m or more), `rat_seq_crawl` (side, three quarter, top), `rear_crate` (`rear_crate.js`: the mark hidden standing, seen reared, eye timing, no noise, move drops it), `ui_menus` (Rear up row, rebind to T, T rears in play). |

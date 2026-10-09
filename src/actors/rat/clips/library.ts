@@ -321,7 +321,18 @@ const swing: ClipDef = {
  */
 const REAR_HEAD = 0.5;
 
-/** Rear up: on the hind legs, back upright with the chest leaning forward so the head sees over things; held. */
+/**
+ * Rear up (P2-056, GAME.md "Rat anatomy"): on the hind legs, the back nearly upright with the chest a little forward and
+ * the forepaws held at the chest, so the eyes rise from 0.055 m to about 0.165 m (0.15 m or more within 0.35 s); held. The
+ * rump sits just off the floor between the heels. The nose twitch is the animator's (`NOSE_TWITCH`), over the head.
+ */
+const REAR_TOP: PoseDef = {
+  bones: merge({ head: [1.0 / REAR_HEAD, 0, 0], hips: [-0.65, 0, 0], lumbar: [-1.1, 0, 0], chest: [0.15, 0, 0], upperArm: [-0.2, 0, 0.12], forearm: [-1.1, 0, 0], paw: [0.6, 0, 0], thigh: [1.4, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(-0.1)),
+  offset: [0, 0.007, -0.022],
+  // The tail leaves the rump backward and lies on the floor behind the heels (a lower lift tucks it under the body).
+  tail: { lift: 0.55 },
+  plant: { hind: true, reachHind: 0.01 },
+};
 const rearUp: ClipDef = {
   name: 'rear_up',
   mode: 'override',
@@ -330,16 +341,41 @@ const rearUp: ClipDef = {
   fadeOut: 0.12,
   mask: { head: REAR_HEAD },
   grounded: true,
-  note: 'rear up on the hind legs (held); the head is mostly the gait and the look at, the clip only levels the nose',
+  note: 'rear up on the hind legs (held), eyes at about 0.165 m by 0.28 s; the head is mostly the gait and the look at, the clip levels the nose',
   keys: [
     key(0, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0 } }),
-    key(0.17, { bones: merge({ head: [0.55 / REAR_HEAD, 0, 0], hips: [-0.5, 0, 0], lumbar: [-0.1, 0, 0], chest: [0.2, 0, 0], upperArm: [0.0, 0, 0.1], forearm: [-0.8, 0, 0], paw: [0.3, 0, 0], thigh: [0.95, 0, 0.1] }, EARS_BACK(0)), offset: [0, 0.009, -0.012], tail: { lift: -0.1 }, plant: { hind: true, reachHind: 0.005 } }, 'inOut'),
-    key(0.35, { bones: merge({ head: [1.0 / REAR_HEAD, 0, 0], hips: [-0.7, 0, 0], lumbar: [-0.6, 0, 0], chest: [0.45, 0, 0], upperArm: [-0.2, 0, 0.12], forearm: [-1.1, 0, 0], paw: [0.6, 0, 0], thigh: [1.45, 0, 0.12], shin: [-0.85, 0, 0] }, EARS_BACK(-0.1)), offset: [0, 0.01, -0.025], tail: { lift: -0.25 }, plant: { hind: true, reachHind: 0.01 } }, 'inOut'),
+    key(0.14, { bones: merge({ head: [0.55 / REAR_HEAD, 0, 0], hips: [-0.4, 0, 0], lumbar: [-0.5, 0, 0], chest: [0.15, 0, 0], upperArm: [0.0, 0, 0.1], forearm: [-0.8, 0, 0], paw: [0.3, 0, 0], thigh: [0.95, 0, 0.1] }, EARS_BACK(0)), offset: [0, 0.006, -0.012], tail: { lift: 0.25 }, plant: { hind: true, reachHind: 0.005 } }, 'inOut'),
+    key(0.28, REAR_TOP, 'inOut'),
   ],
-  lab: { lift: 0.06 },
+  lab: { lift: 0.09 },
 };
 
-/** The squeeze crawl and hide tuck (P2-071 `applyCrawl`) as a driven loop: eight keys of one sneak cycle, low and long. */
+/**
+ * A low, long crawl loop on the floor plane of the body (P2-071 `applyCrawl` over one sneak cycle): eight keys, the paws
+ * planted and shuffling `reach` m in step with the sneak gait's leg phases. `wiggle` (rad) bends the back from side to
+ * side with the steps (a rat working through a gap curls round its planted feet); `extra` adds bones on top.
+ */
+function crawlKeys(o: { reach: number; wiggle: number; extra?: Bones; tail?: TailPose; lift?: number }): ClipKey[] {
+  return Array.from({ length: 9 }, (_, i) => {
+    const ph = (i / 8) * Math.PI * 2;
+    const p = poseDefFromGait(applyCrawl(solveGait('sneak', ph, 0), 1));
+    const step = (off: number): number => -o.reach * Math.cos(ph + off);
+    // 1.5 mm up from P2-071's pose: the belly rests on the floor instead of sinking into it.
+    p.offset = [0, (p.offset?.[1] ?? 0) + 0.0015 + (o.lift ?? 0), 0];
+    // The back curls toward the side whose hind foot is planted (an S that travels with the steps), the head stays on line.
+    const curl = o.wiggle * Math.sin(ph);
+    const bones = merge(p.bones ?? {}, { lumbar: [0, curl, 0], chest: [0, -curl * 0.6, 0] }, o.extra ?? {});
+    return key(i / 8, { ...p, bones, ...(o.tail ? { tail: { ...p.tail, ...o.tail } } : {}), plant: { front: true, hind: true, reachFront: [step(Math.PI / 2), step((3 * Math.PI) / 2)], reachHind: [step(0) - o.reach, step(Math.PI) - o.reach] } }, 'linear');
+  });
+}
+
+/** Ears folded flat back along the skull in a squeeze (they are the highest point of a crawling rat otherwise). */
+const EARS_FLAT: Bones = { earL: [-1.05, 0, 0.75], earR: [-1.05, 0, -0.75] };
+
+/**
+ * The squeeze crawl and hide tuck (P2-071, P2-056) as a driven loop: low and long, belly on the floor, ears flat, the back
+ * curling from side to side round the planted feet as it works through.
+ */
 const crawl: ClipDef = {
   name: 'crawl',
   mode: 'override',
@@ -347,15 +383,57 @@ const crawl: ClipDef = {
   fadeIn: 0.15,
   fadeOut: 0.15,
   grounded: true,
-  note: 'squeeze crawl and hide tuck (driven by the crawl amount and the gait phase)',
+  note: 'squeeze crawl and hide tuck (driven by the crawl amount and the gait phase), back curling round the steps',
+  keys: crawlKeys({ reach: 0.007, wiggle: 0.18, extra: EARS_FLAT }),
+};
+
+/**
+ * Climbing (P2-056, GAME.md "Spine in moves": follows the surface on walls, pipes and poles). Built like the crawl on the
+ * body's floor plane, which the animator turns onto the climbed surface (`CLIMB_POSE`): the belly flat on a wall, the back
+ * straight along it, longer steps up it, the tail hanging down the wall (a free tail, not one lying on the floor).
+ */
+const climbWall: ClipDef = {
+  name: 'climb_wall',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.15,
+  fadeOut: 0.15,
+  grounded: false,
+  note: 'wall climb on the body floor plane (the animator turns it onto the wall): belly to the surface, back straight, paws stepping',
+  keys: crawlKeys({ reach: 0.012, wiggle: 0.04, extra: { earL: [-0.6, 0, 0.45], earR: [-0.6, 0, -0.45] }, tail: { lift: 0.2 } }),
+};
+
+/**
+ * Pole climb: the body hugs a pole, pipe or cable (radius 8 to 50 mm): arms and legs wrap round it (folded in under the
+ * body, the paws meeting the far side), the back curves a little round it (a slow helix: the hips roll one way, the
+ * shoulders the other) and the tail spirals round the pole. The animator puts the belly on the pole's near line.
+ */
+const POLE_WRAP: Bones = {
+  upperArmL: [0.15, 0, -0.5], upperArmR: [0.15, 0, 0.5], forearmL: [-0.15, 0, -0.35], forearmR: [-0.15, 0, 0.35], pawL: [0.35, 0, -0.4], pawR: [0.35, 0, 0.4],
+  thighL: [0.55, 0, -0.3], thighR: [0.55, 0, 0.3], shinL: [-0.75, 0, -0.2], shinR: [-0.75, 0, 0.2], footL: [0.35, 0, -0.3], footR: [0.35, 0, 0.3],
+  hips: [0, 0, 0], chest: [0, 0, 0],
+  earL: [-0.6, 0, 0.45], earR: [-0.6, 0, -0.45],
+};
+const climbPole: ClipDef = {
+  name: 'climb_pole',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.15,
+  fadeOut: 0.15,
+  grounded: false,
+  note: 'pole climb: limbs wrapped round the pole, the back in a gentle helix, the tail spiralling round it',
   keys: Array.from({ length: 9 }, (_, i) => {
     const ph = (i / 8) * Math.PI * 2;
-    const p = poseDefFromGait(applyCrawl(solveGait('sneak', ph, 0), 1));
-    // A short shuffle in step with the sneak gait (its leg phases), the paws planted on the floor through it.
-    const step = (off: number): number => -0.007 * Math.cos(ph + off);
-    // 1.5 mm up from P2-071's pose: the belly rests on the floor instead of sinking into it.
-    p.offset = [0, (p.offset?.[1] ?? 0) + 0.0015, 0];
-    return key(i / 8, { ...p, plant: { front: true, hind: true, reachFront: [step(Math.PI / 2), step((3 * Math.PI) / 2)], reachHind: [step(0) - 0.007, step(Math.PI) - 0.007] } }, 'linear');
+    const p = poseDefFromGait(solveGait('sneak', ph, 0));
+    // Hand over hand: each girdle reaches up the pole and pulls in turn.
+    const reachF = 0.18 * Math.sin(ph);
+    const reachH = 0.18 * Math.sin(ph + Math.PI);
+    const bones = merge(p.bones ?? {}, POLE_WRAP, {
+      upperArmL: [0.15 - reachF, 0, -0.5], upperArmR: [0.15 + reachF, 0, 0.5],
+      thighL: [0.55 - reachH, 0, -0.3], thighR: [0.55 + reachH, 0, 0.3],
+      lumbar: [0.05, 0.03 * Math.sin(ph), 0], gaitChest: [0, 0, 0], head: [0.1, 0, 0],
+    });
+    return key(i / 8, { bones, offset: [0, 0.006, 0], tail: { lift: 0.15, yaw: 0, curlYaw: 0.22 }, whisker: 0.25 }, 'linear');
   }),
 };
 
@@ -372,6 +450,8 @@ export const CLIPS = {
   swing,
   rear_up: rearUp,
   crawl,
+  climb_wall: climbWall,
+  climb_pole: climbPole,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

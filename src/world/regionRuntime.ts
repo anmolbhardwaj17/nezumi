@@ -382,7 +382,7 @@ export class RegionRuntime {
     if (!p) return null;
     const movement = p.speed < 0.05 ? 'still' : p.sprinting ? 'sprint' : p.sneaking || p.mode === 'squeeze' ? 'sneak' : 'walk';
     // Hidden only while tucked into a spot with the hide verb (standing in one proves nothing).
-    return { pos: p.pos, movement, scale: p.scale, hidden: p.hidden };
+    return { pos: p.pos, movement, scale: p.scale, hidden: p.hidden, reared: p.reared };
   }
 
   private setupGuards(built: BuiltRegion, scene: THREE.Scene, physics: PhysicsWorld): void {
@@ -775,6 +775,14 @@ export class RegionRuntime {
       const an = this.manager.anchor(String(a['name'] ?? ''));
       return an && 'yaw' in an ? (an as { yaw: number }).yaw : null;
     }
+    if (cmd === 'ratPose' && this.player) {
+      // Read only (P2-087): the drawn rat in the world (fur top and bottom over the feet, tail tip, eye height) plus the
+      // player's mode, the ceiling over the feet and the IK weight, for teleport and rear up checks.
+      const p = this.player;
+      const f = p.controller.feetPosition();
+      const up = this.physics?.raycastWorld({ x: f[0], y: f[1] + 0.02, z: f[2] }, { x: 0, y: 1, z: 0 }, 1) ?? null;
+      return { ...p.model.poseBounds(), mode: p.mode, ceiling: up ? +(up.toi + 0.02).toFixed(4) : null, ik: +p.animator.loco.weight.toFixed(3), ratState: p.animator.state, ...(a['detail'] ? { loco: p.animator.loco.info(), offset: [...p.animator.out.offset].map((x) => +x.toFixed(4)), root: [...p.animator.out.root].map((x) => +x.toFixed(4)), hipsW: p.model.bone('hips').getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4)), clips: p.animator.clips.info(), hipsL: p.model.bone('hips').position.toArray().map((x) => +x.toFixed(4)), hipsQ: p.model.bone('hips').quaternion.toArray().map((x) => +x.toFixed(4)), objRot: [p.model.object.rotation.x, p.model.object.rotation.y, p.model.object.rotation.z, p.object.rotation.x, p.object.rotation.y].map((x) => +x.toFixed(4)) } : {}) };
+    }
     if (cmd === 'ratScale' && this.player) {
       // World scale of the rat mesh (P2-071: must stay uniform in every mode).
       const v = new THREE.Vector3();
@@ -813,9 +821,9 @@ export class RegionRuntime {
       // Debug: puts the rat at `feet` facing `yaw`, sets the camera pitch and lets the spring arm settle (stills and clip checks).
       const feet = a['feet'] as [number, number, number] | undefined;
       const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : this.player.snapshot().yaw;
-      if (feet) this.player.place(feet, yaw);
-      else this.player.rig.snap(yaw);
-      if (typeof a['pitch'] === 'number') this.player.rig.snap(yaw, a['pitch']);
+      const pitch = typeof a['pitch'] === 'number' ? a['pitch'] : undefined;
+      if (feet) this.player.place(feet, yaw, pitch);
+      else this.player.rig.snap(yaw, pitch);
       this.world.manualCamera = false;
       const f = this.player.sync(1, 0);
       this.player.rig.settle({ feet: f }, 40);
@@ -835,6 +843,7 @@ export class RegionRuntime {
     if (cmd === 'cameraInfo') return this.cameraInfo();
     if (cmd === 'ratScreen') return this.ratScreen();
     if (cmd === 'ratRay') return this.ratRay();
+    if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
       for (const [slot, id] of Object.entries(ids) as Array<[SocketName, CosmeticId | null]>) {
@@ -891,10 +900,29 @@ export class RegionRuntime {
    */
   ratRay(): { blocked: boolean; dist: number; hitDist: number | null; by: string | null } | undefined {
     const p = this.player;
+    if (!p) return undefined;
+    return this.cameraRay(new THREE.Vector3(p.object.position.x, p.object.position.y + 0.06, p.object.position.z));
+  }
+
+  /**
+   * Debug (P2-056, read only): can the live camera see a world point? `inView` when it projects inside the frame, `blocked`
+   * when a drawn opaque mesh lies on the line before it (the rear up check: the floor behind a crate).
+   */
+  cameraSees(point: [number, number, number]): { inView: boolean; blocked: boolean; by: string | null; dist: number } | undefined {
+    const w = this.world;
+    if (!w) return undefined;
+    const t = new THREE.Vector3(...point);
+    w.camera.updateMatrixWorld();
+    const ndc = t.clone().project(w.camera);
+    const inView = ndc.z < 1 && Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1;
+    const r = this.cameraRay(t);
+    return r ? { inView, blocked: r.blocked, by: r.by, dist: r.dist } : undefined;
+  }
+
+  private cameraRay(target: THREE.Vector3): { blocked: boolean; dist: number; hitDist: number | null; by: string | null } | undefined {
     const w = this.world;
     const root = this.built?.root;
-    if (!p || !w || !root) return undefined;
-    const target = new THREE.Vector3(p.object.position.x, p.object.position.y + 0.06, p.object.position.z);
+    if (!w || !root) return undefined;
     const from = w.camera.position;
     const dir = target.clone().sub(from);
     const dist = dir.length();
@@ -981,8 +1009,7 @@ export class RegionRuntime {
     if (!a || !this.player || !this.world) return false;
     const pos = 'pos' in a ? a.pos : a;
     const yaw = 'pos' in a ? a.yaw : this.player.snapshot().yaw;
-    this.player.place([pos.x, pos.y, pos.z], yaw);
-    if ('pos' in a && a.pitch !== undefined) this.player.rig.snap(yaw, a.pitch);
+    this.player.place([pos.x, pos.y, pos.z], yaw, 'pos' in a ? a.pitch : undefined);
     this.world.manualCamera = false;
     return true;
   }

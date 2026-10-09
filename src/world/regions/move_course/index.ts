@@ -28,6 +28,7 @@ import {
   STATIONS,
   STATION_GROUPS,
   STEP_BOXES,
+  REAR_CRATE,
   TIGHT,
   STEP_Z,
   type Vec3,
@@ -566,6 +567,14 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     const G = TIGHT.gap;
     b.box([G.x0, G.under, G.z0], [G.x1, G.under + G.board, G.z1], wood, { surface: 'wood', tag: 'tight_gap_board' });
     for (const x of [G.x0 + 0.02, G.x1 - 0.04]) for (const z of [G.z0 + 0.02, G.z1 - 0.04]) b.box([x, 0, z], [x + 0.02, G.under, z + 0.02], wood, { surface: 'wood', tag: 'tight_gap_leg' });
+  }
+
+  // ---- Rear up (P2-056): a 0.12 m cardboard crate in front of the rat and a painted mark on the floor behind it.
+  {
+    const R2 = REAR_CRATE;
+    b.box([R2.x - R2.crate.half, 0, R2.crate.z0], [R2.x + R2.crate.half, R2.crate.h, R2.crate.z1], cardboard, { surface: 'cardboard', tag: 'rear_crate' });
+    b.box([R2.x - R2.mark.half, 0, R2.mark.z0], [R2.x + R2.mark.half, 0.003, R2.mark.z1], paints.yellow, { collide: false, cast: false });
+    b.box([R2.x - R2.mark.half * 0.5, 0.003, R2.mark.z0 + (R2.mark.z1 - R2.mark.z0) * 0.25], [R2.x + R2.mark.half * 0.5, 0.004, R2.mark.z1 - (R2.mark.z1 - R2.mark.z0) * 0.25], paints.red, { collide: false, cast: false });
   }
 
   (iron as THREE.MeshStandardMaterial).side = THREE.DoubleSide;

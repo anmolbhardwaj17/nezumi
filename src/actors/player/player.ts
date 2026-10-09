@@ -14,15 +14,16 @@ import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type M
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
 import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
-import { findSqueeze, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
-import { CameraRig, ratFade, type CameraFrameState } from './cameraRig';
+import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
+import { CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { LookChooser } from '../rat/lookTargets';
 import { senseLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeResult, type PlayerMode } from './playerMode';
+import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
-import { RatAnimator, RatModel, type RatState, type RatVariantId } from '../rat';
+import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatState, type RatVariantId } from '../rat';
 
 /** Movement tunables in m/s. A running rat is fast for its size, so these feel big on a 0.2 m body. */
 export const PLAYER_SPEED = { walk: 0.9, sneak: 0.4, sprint: 1.8 } as const;
@@ -36,6 +37,8 @@ const MANTLE_TIME = 0.34;
 /** Hang: forward held this long pulls up on its own. */
 const HANG_AUTO_PULL = 0.18;
 const SQUEAK_COOLDOWN = 1.6;
+/** Climb pose: hind feet to front paws along the wall (m at scale 1): at the top the front paws are at the top edge. */
+const CLIMB_REACH = 0.08;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -65,6 +68,8 @@ export interface PlayerSnapshot {
   hidden: boolean;
   /** Id of the hide spot the rat is in, or null. */
   hideSpot: string | null;
+  /** Reared up on the hind legs (P2-056): looks over things, quiet, 1.3x as easy for a guard to see. */
+  reared: boolean;
 }
 
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
@@ -155,6 +160,8 @@ export class PlayerSystem {
   /** Smoothed climb tilt 0..1. */
   private tilt = 0;
   private surface: Surface = 'concrete';
+  /** Rear up (P2-056, `rear.ts`): hold or tap `rear` on the ground. */
+  private rear: RearState = newRear();
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -344,11 +351,17 @@ export class PlayerSystem {
     const r = nextMode(this.mode, sense);
     if (r.mode !== this.mode) this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
 
+    // Rear up: only standing on the ground; any move input (or a jump, a verb) drops it at once.
+    this.rear = stepRear(this.rear, { down: this.input.down('rear'), move: len, can: this.mode === 'ground' && this.controller.grounded && this.hideRequest === null }, dt);
+    const reared = this.rear.up;
+
     // ---- Act in the (possibly new) mode.
     switch (this.mode) {
       case 'ground':
       case 'air':
-        this.moveFree(dt, dx, dz, len, mag, sprintActive);
+        // Reared, the rat stands still on its hind feet (a small stick tilt under the drop threshold does not walk it).
+        if (reared) this.moveFree(dt, 0, 0, 0, 0, false);
+        else this.moveFree(dt, dx, dz, len, mag, sprintActive);
         break;
       case 'hang':
         this.holdHang();
@@ -412,6 +425,9 @@ export class PlayerSystem {
     if (from === 'air' && r.mode === 'ground') this.land();
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
+    // The hang clip is held: anything but hanging or the pull up that follows lets it go (P2-056: a pull up that ended
+    // before it was fully faded in left ledge_hang under the walk and the next climb, the rat climbed head down).
+    if (r.mode !== 'hang' && r.mode !== 'mantle') this.animator.clips.stop('ledge_hang');
     // Squeezing and hiding use the short capsule (the model shows it as a crawl pose, never a squash).
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason: r.reason });
@@ -744,6 +760,20 @@ export class PlayerSystem {
     }
   }
 
+  /**
+   * The surface the rat is climbing, for the climb pose (P2-056): the wall in front of the feet point (`CLIMB.offset`),
+   * the hind feet lifted at the bottom so the rump stays off the floor and lowered toward the top so the front paws reach
+   * the top edge when the mantle starts. Every climbable is a flat patch today (poles come with P2-062).
+   */
+  private climbSurface(): ClimbSurface | null {
+    const cl = this.climbing;
+    if (this.mode !== 'climb' || !cl) return null;
+    const sc = this.model.params.scale;
+    const reach = CLIMB_REACH * sc;
+    const lift = CLIMB_POSE.lift * sc - (CLIMB_POSE.lift * sc + reach) * Math.min(1, Math.max(0, cl.s.h / Math.max(reach * 2, cl.c.height)));
+    return { kind: 'wall', surface: CLIMB.offset, lift };
+  }
+
   /** The gait state the animator should show for the current verb mode (null lets velocity decide). */
   private verbState(): RatState | null {
     switch (this.mode) {
@@ -788,6 +818,8 @@ export class PlayerSystem {
         turn: this.turnRate,
         forced: this.forcedState ?? this.verbState(),
         crawl: Math.max(this.flatten, this.tuck),
+        rear: this.rear.up,
+        climb: this.climbSurface(),
       });
     }
     return this.tmp;
@@ -796,8 +828,7 @@ export class PlayerSystem {
   /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
   updateCamera(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, dt: number): CameraFrameState {
     // Inside a squeeze gap the rig drops its pivot to the flattened body and levels the arm.
-    const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
-    const st = this.rig.update(dt, { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, ...(avoid ? { avoid } : {}) });
+    const st = this.rig.update(dt, this.cameraInput(feet));
     this.rig.applyTo(camera);
     this.model.setFade(ratFade(st.length));
     // See-through occluders (P2-071): dither whatever sits between the camera and the rat's body instead of pulling in.
@@ -815,31 +846,56 @@ export class PlayerSystem {
     return st;
   }
 
+  /** What the follow camera frames this frame (the squeeze and hide framing, a guard to keep the hide view away from). */
+  private cameraInput(feet: THREE.Vector3): CameraFrameInput {
+    const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
+    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(avoid ? { avoid } : {}) };
+  }
+
   private readonly occCenter = new THREE.Vector3();
   private readonly occDir = new THREE.Vector3();
 
-  /** Respawn or checkpoint: moves the rat and its camera without interpolation. */
-  place(feet: [number, number, number], yaw: number): void {
+  /**
+   * Respawn, checkpoint or teleport: moves the rat and its camera without interpolation, and shows it posed for the new
+   * place at once (P2-087): the gait, IK, feet, body adapt, crawl and tail snap (no crossfade from where it was), and
+   * feet inside a squeeze gap start the crawl there. `pitch` sets the camera's orbit pitch; the camera is settled.
+   */
+  place(feet: [number, number, number], yaw: number, pitch?: number): void {
     if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (this.mode === 'hide') this.leaveHide();
     this.mode = 'ground';
-    this.controller.setLow(false);
     this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
     this.kick = [0, 0];
+    this.facing = yaw;
+    this.rear = newRear();
+    // A squeeze slot is too low to stand in: placed inside one, the rat is crawling through it.
+    const inGap = this.ctx ? squeezeAt(this.ctx.squeezeGaps, feet, forwardOf(yaw), this.tuning.scale) : null;
+    if (inGap && this.carried?.spec.carry?.bulky !== true) {
+      this.mode = 'squeeze';
+      this.squeezing = { entry: inGap.entry, p: { s: inGap.s, done: null } };
+      this.facing = Math.atan2(inGap.entry.dir[0], inGap.entry.dir[1]);
+      feet = squeezePoint(inGap.entry, inGap.s);
+    }
+    this.controller.setLow(this.mode === 'squeeze');
     this.controller.setFeet(...feet);
     this.cur.set(...feet);
     this.prev.copy(this.cur);
-    this.rig.snap(yaw);
-    this.facing = yaw;
-    this.velocity = 0;
-    this.animator.clips.clear();
-    this.animator.resetFeet();
-    this.animator.look.reset();
+    this.rig.snap(yaw, pitch);
+    this.velocity = this.speed3 = this.turnRate = 0;
+    this.coyote = COYOTE;
+    this.fallSpeed = 0;
+    this.flatten = this.mode === 'squeeze' ? 1 : 0;
+    this.tilt = 0;
+    this.tuck = 0;
+    this.animator.snap();
     this.looks.clear();
-    this.model.resetTail();
     this.model.setFade(1);
+    // Pose now, so even a frame drawn before the next step (a paused game, a shot) shows the rat at the new place.
+    this.object.rotation.y = this.facing;
+    const at = this.sync(1, 1 / 60);
+    this.rig.settle(this.cameraInput(at), 40);
   }
 
   snapshot(): PlayerSnapshot {
@@ -862,6 +918,7 @@ export class PlayerSystem {
       scale: this.tuning.scale,
       hidden: this.mode === 'hide',
       hideSpot: this.hiding?.spot.id ?? null,
+      reared: this.rear.up,
     };
   }
 

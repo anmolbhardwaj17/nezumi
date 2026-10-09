@@ -1,5 +1,5 @@
 // Pose clip frame sequences (P2-053). Page-side: the body of an async function, run in rat_lab. Config
-// window.__clipSeq = { name, views?: ['side', 'three_quarter'], frames?: 6 }. For each view, six stills of the clip pinned
+// window.__clipSeq = { name, views?: ['side', 'three_quarter'], frames?: 6, hold?: {frames, every}, minEye? }. For each view, six stills of the clip pinned
 // at evenly spaced times (start to end) at full weight, each rebuilt from the same start so the sequence is repeatable.
 // Shots `rat_seq_<clip>_<view>_<n>.png`. FAILS when a frame pushes a limb into the torso (3 mm) or, on a grounded
 // frame, a paw under the floor (2 mm). P2-084: with a cord or ledge prop it also FAILS when the prop comes within 5 mm of
@@ -38,6 +38,21 @@ try {
         if (c.body < PROP.body) problems.push(`${view} ${n}: the ${c.prop} is ${(-c.body * 1000).toFixed(1)} mm into the body (rest ${c.bodyRest.join(',')})`);
       }
       if (typeof window.__shot === 'function') await window.__shot(`rat_seq_${cfg.name}_${view}_${n}`);
+    }
+  }
+  // A held clip (P2-056 rear up): `hold: {frames, every}` more stills at the clip's end, `every` fixed steps apart, so
+  // what moves over the hold shows (the nose twitch); `minEye` FAILS a held frame whose eyes are lower (m).
+  if (cfg.hold) {
+    for (const view of views) {
+      for (let n = 0; n < (cfg.hold.frames || 6); n++) {
+        D.region('clip', { name: cfg.name, t: dur, view, steps: 60 + n * (cfg.hold.every || 2), hold: true });
+        await sleep(150);
+        const info = D.region('clipInfo');
+        log.push(`hold ${view} ${n}: eye ${info.eyeY} twitch ${info.twitch} ground ${info.groundMin} torso ${info.torsoDepth}`);
+        if (info.torsoDepth > 0.003) problems.push(`hold ${view} ${n}: a limb ${(info.torsoDepth * 1000).toFixed(1)} mm into the torso`);
+        if (cfg.minEye && info.eyeY < cfg.minEye) problems.push(`hold ${view} ${n}: eyes at ${info.eyeY} m, under ${cfg.minEye}`);
+        if (typeof window.__shot === 'function') await window.__shot(`rat_seq_${cfg.name}_hold_${view}_${n}`);
+      }
     }
   }
   for (const [k, v] of Object.entries(minProp)) log.push(`min ${k} clearance: head ${(v.head * 1000).toFixed(1)} mm, body ${(v.body * 1000).toFixed(1)} mm`);

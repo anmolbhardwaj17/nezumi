@@ -214,6 +214,8 @@ export class RatLocomotion {
   private dropF = 0;
   private readonly flat: GroundFn;
   private planned = false;
+  /** The next plan is the first at a new place (a teleport): no fades, no smoothing (P2-087). */
+  private snapNext = true;
 
   constructor(readonly model: RatModel) {
     this.legs = legDefs(model.skeletonDef);
@@ -235,13 +237,16 @@ export class RatLocomotion {
     m.object.quaternion.identity();
     m.applyPose(solveGait('idle', 0, 0));
     m.object.updateMatrixWorld(true);
+    // Body frame: the model's object may sit under a parent that carries the world position (the player's group), so
+    // world points go back through the object's matrix (P2-087: these were world points of wherever the rat first stood,
+    // which threw the feet, the girdles and the hips dip off as soon as a foot ran out of reach).
     const out = this.legs.map((d, i) => {
-      const c = contactWorld(d, (this.bones[i] as LegBones).end, new THREE.Vector3());
+      const c = m.object.worldToLocal(contactWorld(d, (this.bones[i] as LegBones).end, new THREE.Vector3()));
       // The contact's own rest height is added back by the solver: the home spot is on the floor under it.
       return { x: c.x, y: 0, z: c.z };
     });
     this.girdleRest = this.bones.map((b) => {
-      const p = b.upper.getWorldPosition(new THREE.Vector3());
+      const p = m.object.worldToLocal(b.upper.getWorldPosition(new THREE.Vector3()));
       return { x: p.x, y: p.y, z: p.z };
     });
     m.mesh.skeleton.bones.forEach((b, i) => {
@@ -378,8 +383,10 @@ export class RatLocomotion {
     const target = IK_STATES.has(state) ? Math.max(0, Math.min(1, want)) : 0;
     const step = h / IK_FADE;
     const before = this.weight;
+    const snap = this.snapNext;
+    this.snapNext = false;
     this.weight += Math.max(-step, Math.min(step, target - this.weight));
-    if (dt <= 0) this.weight = target;
+    if (dt <= 0 || snap) this.weight = target;
     this.planned = false;
     if (this.weight <= 0) {
       this.planner.invalidate();
@@ -412,7 +419,7 @@ export class RatLocomotion {
     const fresh = !this.planner.initialised;
     if (!this.planner.initialised) {
       // Coming back to the ground (or the first frame): the feet start where the posed legs put them, on the ground.
-      if (before <= 0 && dt > 0) {
+      if (before <= 0 && dt > 0 && !snap) {
         obj.updateMatrixWorld(true);
         const at = this.legs.map((d, i) => {
           const c = contactWorld(d, (this.bones[i] as LegBones).end, new THREE.Vector3());
@@ -479,7 +486,7 @@ export class RatLocomotion {
       n++;
     }
     grad = n ? grad / n : 0;
-    this.slope += (grad - this.slope) * k;
+    this.slope += (grad - this.slope) * (snap ? 1 : k);
     const crouch = SLOPE.crouch * Math.abs(this.slope) * sc;
     // The gait cycle runs on the stride used this frame (the animator advanced the phase with it); the next frame's
     // stride follows the slope.
@@ -494,7 +501,7 @@ export class RatLocomotion {
       const line = this.absH + (this.absF - this.absH) * t - crouch;
       raise = Math.max(raise, g.y + 0.0045 * sc - (line + belly));
     }
-    this.raise += (raise - this.raise) * (raise > this.raise ? 1 : k);
+    this.raise += (raise - this.raise) * (raise > this.raise || snap ? 1 : k);
     this.liftH = clampL(this.absH - pos.y + this.raise - crouch);
     this.liftF = clampL(this.absF - pos.y + this.raise - crouch);
     // Girdle roll: a foot on a step lifts its side of the hips (or shoulders) by a share of the difference, so neither leg
@@ -505,8 +512,8 @@ export class RatLocomotion {
       const wdt = Math.max(0.01 * sc, Math.abs((hmR[a] as Vec3).x - (hmR[b] as Vec3).x));
       return Math.max(-ROLL.max, Math.min(ROLL.max, Math.atan2(d, wdt) * ROLL.share));
     };
-    this.rollH += (roll(2, 3) - this.rollH) * k;
-    this.rollF += (roll(0, 1) - this.rollF) * k;
+    this.rollH += (roll(2, 3) - this.rollH) * (snap ? 1 : k);
+    this.rollF += (roll(0, 1) - this.rollF) * (snap ? 1 : k);
     // Gallop see-saw: a girdle is down while either of its feet is planted (easing in and out over the first and last
     // quarter of the swing) and up in the flight.
     this.gaitH = this.gaitF = this.surge = 0;
@@ -877,11 +884,43 @@ export class RatLocomotion {
     }, 0.0005 * sc);
   }
 
+  /** Debug read (P2-087): the body adapt state. */
+  info(): Record<string, number | number[]> {
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    return {
+      weight: r(this.weight),
+      liftH: r(this.liftH),
+      liftF: r(this.liftF),
+      absH: r(this.absH),
+      absF: r(this.absF),
+      raise: r(this.raise),
+      slope: r(this.slope),
+      rollH: r(this.rollH),
+      rollF: r(this.rollF),
+      dropH: r(this.dropH),
+      dropF: r(this.dropF),
+      headLift: r(this.headLift),
+      support: this.planner.feet.map((f) => r(f.support)),
+      footY: this.planner.feet.map((f) => r(f.pos.y)),
+      homes: this.homeSpots().flatMap((h) => [r(h.x), r(h.z)]),
+      girdleRest: this.girdleRest.flatMap((h) => [r(h.x), r(h.y), r(h.z)]),
+    };
+  }
+
   /** Forget the feet (a teleport): they are planted again under the body on the next frame. */
   reset(): void {
     this.planner.invalidate();
     this.haveLast = false;
     this.weight = 0;
+    // P2-087: nothing smoothed carries over from the old place (a raise for a step there, a hips dip, a slope, a roll, a
+    // lifted head); the next plan snaps the IK in at full weight with the feet on their home spots.
+    this.snapNext = true;
+    this.raise = this.slope = this.rollH = this.rollF = this.dropH = this.dropF = this.headLift = 0;
+    this.gaitH = this.gaitF = this.surge = this.surgeLast = 0;
+    this.strideScale = 1;
+    this.girdleValid = false;
+    this.vel.set(0, 0, 0);
+    this.yawRate = 0;
   }
 
   /** Is foot i planted this frame? */
