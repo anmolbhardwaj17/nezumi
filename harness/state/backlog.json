@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T19:04:12.050Z",
+  "updated": "2026-10-09T19:36:49.010Z",
   "phases": [
     {
       "id": "P0",
@@ -3926,13 +3926,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "New flake (P2-081 builder): camera_walkoff failed 'camera not clear at frame 2' under --quick --jobs 2, passed alone with no code change. Include it in the root fixes and the 10 of 10 flakecheck."
       ],
       "created": "2026-10-09T17:49:02.841Z",
-      "started": "2026-10-09T18:36:01.632Z"
+      "started": "2026-10-09T18:36:01.632Z",
+      "done": "2026-10-09T19:36:48.945Z",
+      "summary": "Root causes fixed: up to 12 sim steps per loaded frame (lockstep plus per-frame steering), camera read at a random alpha (exact hold renders the held step), uncapped paused alpha (capped; first pose after a load now animates). Seeded RNG in test and verify, 30 s test timeout, new flakecheck.mjs. Self-check: flakecheck 10 runs with a second verify loading the machine: all 6 flaky scenarios 10 of 10 (were 1 to 2 of 3); npm test 3 in a row 1053/1053 under load; typecheck; quick OK (88 scenarios, fresh for this tree); M01 and M02 OK.",
+      "commit": "4294175"
     },
     {
       "id": "P2-094",
@@ -4736,6 +4739,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T19:00:22.125Z"
+    },
+    {
+      "id": "P2-122",
+      "phase": "P2",
+      "title": "Move the remaining verify scripts to window.__sim and lockstep",
+      "desc": "Follow-up from P2-093. About 50 verify scripts still use wall clock sleeps (grep -c sleep: test_course_shots 25, ui_hud_mission 16, stealth_lab_escape 16, den_verbs 16, stealth_lab_hide 15, stealth_lab_lure, stealth_lab_shots, stealth_lab_dark_stomp, ramen_kitchen_route 14, m01_flood 13 and more). Move them to the window.__sim helpers (harness/verify/scripts/lib/sim.js) with lockstep in scenarios.json, and make the scenario-level wait settle steps sim based. Do it in batches by area; any script touched by a feature task may be converted there instead.",
+      "accept": [
+        "grep shows no fixed sleeps left in converted scripts (each remaining one justified in a comment)",
+        "flakecheck --runs 5 --jobs 2 --load 2 on every converted scenario: all 5 of 5",
+        "verify --quick --full passes once",
+        "npm run typecheck && npm test pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T19:36:49.010Z"
     }
   ]
 }
