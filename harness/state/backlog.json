@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T19:36:49.010Z",
+  "updated": "2026-10-09T19:42:03.455Z",
   "phases": [
     {
       "id": "P0",
@@ -4134,12 +4134,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-09T19:36:54.571Z"
     },
     {
       "id": "P2-102",
@@ -4161,12 +4162,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-09T19:36:54.610Z"
     },
     {
       "id": "P2-103",
@@ -4190,7 +4192,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
+        "Anmol 2026-10-10: the rat's movement 'feels too flat'. Besides lean, bank, gather and landing recovery, give the gait visible life on the spine chain: a body rise and fall with each stride (bigger at gallop, small at walk), the spine flexing and extending in the gallop, the head steadied against the bob, and shoulders and hips rolling a little with each step. Show it in side and play-camera sequences at walk, run and sprint, before and after."
       ],
       "created": "2026-10-09T17:52:13.640Z"
     },
