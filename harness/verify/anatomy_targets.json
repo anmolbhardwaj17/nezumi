@@ -327,6 +327,71 @@
    "enforced": true
   },
   {
+   "id": "spine_bunch_jump",
+   "section": "Rat anatomy",
+   "line": "Spine in moves",
+   "target": "bunches (flex 20 degrees or more) before a jump without delaying it (the additive bunch as the rat pushes off)",
+   "measure": "spine_bunch_jump",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_bunch_land",
+   "section": "Rat anatomy",
+   "line": "Spine in moves",
+   "target": "and on landing (the land_squash pose)",
+   "measure": "spine_bunch_land",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_sniff_arch",
+   "section": "Rat anatomy",
+   "line": "Spine in moves",
+   "target": "arches when sniffing (the idle sniff, 20 degrees or more over standing)",
+   "measure": "spine_sniff_arch",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_reach_stretch",
+   "section": "Rat anatomy",
+   "line": "Spine in moves",
+   "target": "stretches when reaching (extends 20 degrees or more as the paws catch a ledge)",
+   "measure": "spine_reach_stretch",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "enforced": true
+  },
+  {
+   "id": "spine_moves_paw",
+   "section": "Rat anatomy",
+   "line": "No interpenetration",
+   "target": "paws stay above the ground (no deeper than 2 mm) while the landing squash and the sniff play",
+   "measure": "spine_moves_paw",
+   "unit": "m",
+   "range": [
+    -0.002,
+    1
+   ],
+   "enforced": true
+  },
+  {
    "id": "spine_yaw_run_turn",
    "section": "Rat anatomy",
    "line": "Spine in turns",

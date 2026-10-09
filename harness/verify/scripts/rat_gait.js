@@ -55,6 +55,15 @@ try {
   note(`gallop 1.8 m/s: back ${g.arched} deg arched to ${g.extended} deg extended (range ${g.range}); slide ${(g.maxSlide * 1000).toFixed(2)} mm over ${g.steps} steps; torso ${(g.torsoDepth * 1000).toFixed(1)} mm, paw ${(g.pawMin * 1000).toFixed(1)} mm over ${g.phases} frames`);
   note(`gallop 2.6 m/s: slide ${(gf.maxSlide * 1000).toFixed(2)} mm over ${gf.steps} steps; torso ${(gf.torsoDepth * 1000).toFixed(1)} mm, paw ${(gf.pawMin * 1000).toFixed(1)} mm`);
 
+  // GAME.md "Spine in moves" (P2-057): bunch at take off and on landing, sniff arch, reach stretch.
+  const sm = A({ measure: 'spine' });
+  V.spine_bunch_jump = sm.bunchJump;
+  V.spine_bunch_land = sm.bunchLand;
+  V.spine_sniff_arch = sm.sniffArch;
+  V.spine_reach_stretch = sm.reachStretch;
+  V.spine_moves_paw = sm.pawMin;
+  note(`spine in moves: bunch ${sm.bunchJump} deg at take off and ${sm.bunchLand} on landing, sniff arch ${sm.sniffArch}, reach stretch ${sm.reachStretch}; paws ${(sm.pawMin * 1000).toFixed(1)} mm`);
+
   const tr = A({ measure: 'turn', state: 'run', turn: 3 });
   const tw = A({ measure: 'turn', state: 'walk', turn: 2 });
   V.spine_yaw_run_turn = tr.spineYaw;

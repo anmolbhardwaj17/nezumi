@@ -63,6 +63,15 @@ const key = (t: number, pose: PoseDef, ease?: ClipKey['ease'], rootEase?: ClipKe
 /** Tucked into a ball for the flip: back curled, chin in, front paws folded to the chest, knees up under the belly. */
 const FLIP_TUCK: Bones = merge({ hips: [0.08, 0, 0], spine: [0.85, 0, 0], head: [0.55, 0, 0], upperArm: [-0.1, 0, 0.2], forearm: [-0.6, 0, 0], thigh: [0.35, 0, 0.25], shin: [-1.25, 0, 0], foot: [0.8, 0, 0] }, EARS_BACK(1));
 
+/**
+ * The air gait's own feet and arms (P2-057): the flip starts and ends on them, so its short fixed fades from and back to
+ * the air pose move no bone more than the clip itself does.
+ */
+const AIR_GAIT = poseDefFromGait(solveGait('air', 0, 0)).bones ?? {};
+const AIR_ENDS: Bones = { foot: AIR_GAIT['footL'] ?? [0, 0, 0], upperArm: AIR_GAIT['upperArmL'] ?? [-0.9, 0, 0.35] };
+/** The tucked feet: as far from the air gait's feet as the clip's 0.1 s tuck may turn them (0.15 rad per frame). */
+const TUCK_FOOT: Bones = { foot: [((AIR_ENDS['foot'] as Rot)[0] as number) + 0.8, 0, 0] };
+
 /** Double jump: one full forward somersault in 0.35 s about the body centre, tucked into a ball through the top. */
 const flip: ClipDef = {
   name: 'flip',
@@ -70,15 +79,16 @@ const flip: ClipDef = {
   end: 'once',
   fadeIn: 0.06,
   fadeOut: 0.06,
+  fixedFade: true,
   pivot: [0, 0.042, -0.015],
   grounded: false,
   look: 0,
   note: 'double jump somersault, 0.35 s, tucked',
   keys: [
-    key(0, { bones: merge(AIR, { hips: [-0.12, 0, 0], head: [-0.1, 0, 0] }, EARS_BACK(0.7)), offset: [0, 0.004, 0], tail: { lift: 0.2 }, whisker: 0.4 }),
-    key(0.1, { bones: FLIP_TUCK, root: [1.15, 0, 0], tail: { lift: 0.5 }, whisker: 0.5 }, 'linear', 'in'),
-    key(0.24, { bones: merge(FLIP_TUCK, { spine: [1.0, 0, 0], head: [0.65, 0, 0] }), root: [4.95, 0, 0], tail: { lift: 0.4 }, whisker: 0.5 }, 'linear', 'linear'),
-    key(0.35, { bones: merge(AIR, { hips: [-0.05, 0, 0], head: [0.0, 0, 0], upperArm: [-0.55, 0, 0.3], forearm: [0.0, 0, 0], thigh: [0.9, 0, 0.3], shin: [-0.6, 0, 0] }, EARS_BACK(0.6)), root: [Math.PI * 2, 0, 0], offset: [0, 0.004, 0], tail: { lift: 0.25 }, whisker: 0.4 }, 'linear', 'out'),
+    key(0, { bones: merge(AIR, { hips: [-0.12, 0, 0], head: [-0.1, 0, 0] }, EARS_BACK(0.7), AIR_ENDS), offset: [0, 0.004, 0], tail: { lift: 0.2 }, whisker: 0.4 }),
+    key(0.1, { bones: merge(FLIP_TUCK, TUCK_FOOT), root: [1.15, 0, 0], tail: { lift: 0.5 }, whisker: 0.5 }, 'linear', 'in'),
+    key(0.24, { bones: merge(FLIP_TUCK, { spine: [1.0, 0, 0], head: [0.65, 0, 0] }, TUCK_FOOT), root: [4.95, 0, 0], tail: { lift: 0.4 }, whisker: 0.5 }, 'linear', 'linear'),
+    key(0.35, { bones: merge(AIR, { hips: [-0.05, 0, 0], head: [0.0, 0, 0], forearm: [0.0, 0, 0], thigh: [0.9, 0, 0.3], shin: [-0.6, 0, 0] }, EARS_BACK(0.6), AIR_ENDS), root: [Math.PI * 2, 0, 0], offset: [0, 0.004, 0], tail: { lift: 0.25 }, whisker: 0.4 }, 'linear', 'out'),
   ],
   lab: { state: 'air', feet: (t) => [0, 0.26 + 0.06 * Math.sin((Math.min(t, 0.35) / 0.35) * Math.PI), 0.2 * t], lift: 0.27, zoom: 1.9 },
 };
@@ -98,8 +108,9 @@ function plantedDelta(p: PoseDef): PoseDef {
 }
 
 /**
- * Normal landing (under 0.6 m): additive squash, down in 0.075 s and back in 0.125 s. The paws stay planted, so the
- * short legs allow about 6 mm of hips drop; the head and the spine dip with it. P2-058 tunes it against TECH.md.
+ * Normal landing (under 0.6 m, P2-058 TECH.md: down for 0.06 s, back in 0.12 s): additive squash. The paws stay planted,
+ * so the short legs allow about 6 mm of hips drop; the back bunches (GAME.md "Spine in moves": flexes 20 degrees or more
+ * on landing) with the pelvis tipped nose up against it so the shoulders do not drop, and the head stays level.
  */
 const landSquash: ClipDef = {
   name: 'land_squash',
@@ -108,11 +119,51 @@ const landSquash: ClipDef = {
   fadeIn: 0,
   fadeOut: 0,
   grounded: true,
-  note: 'additive landing squash: a pose (hips down, legs folded, paws planted), never a scale',
+  note: 'additive landing squash 0.18 s: a pose (hips down, back bunched, legs folded, paws planted), never a scale',
   keys: [
     key(0, { bones: {} }),
-    key(0.08, plantedDelta({ bones: merge({ lumbar: [0.05, 0, 0], head: [0.22, 0, 0] }, EARS_BACK(0.35)), offset: [0, -0.005, 0], tail: { lift: -0.12 } }), 'linear'),
-    key(0.2, { bones: {} }, 'inOut'),
+    key(0.07, plantedDelta({ bones: merge({ hips: [-0.14, 0, 0], spine: [0.38, 0, 0], head: [-0.06, 0, 0] }, EARS_BACK(0.35)), offset: [0, -0.0045, 0], tail: { lift: -0.12 } }), 'linear'),
+    key(0.18, { bones: {} }, 'inOut'),
+  ],
+};
+
+/**
+ * Idle sniff (GAME.md "Spine in moves": the back arches when sniffing): additive, paws planted, the back rounds up
+ * (flex about 24 degrees) with the pelvis tipped against it, the head lifts and turns a little, then back, 1.1 s.
+ */
+const SNIFF_UP: PoseDef = plantedDelta({ bones: merge({ hips: [-0.18, 0, 0], spine: [0.42, 0, 0], head: [-0.34, 0, 0] }, EARS_BACK(-0.15)), offset: [0, 0.002, 0] });
+const sniff: ClipDef = {
+  name: 'sniff',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive idle sniff 1.1 s: back arched, head up, paws planted',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.32, SNIFF_UP, 'inOut'),
+    key(0.78, { ...SNIFF_UP, bones: { ...(SNIFF_UP.bones ?? {}), head: [-0.38, 0.14, 0] } }, 'inOut'),
+    key(1.1, { bones: {} }, 'inOut'),
+  ],
+};
+
+/**
+ * Reach stretch (GAME.md "Spine in moves": stretches when reaching): additive, as the forepaws catch a ledge the back
+ * extends about 25 degrees and the arms reach on up, then it eases into the hang, 0.26 s.
+ */
+const reach: ClipDef = {
+  name: 'reach',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: false,
+  note: 'additive reach stretch 0.26 s: back extended, arms reaching up',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.08, { bones: { spine: [-0.46, 0, 0], upperArm: [-0.3, 0, 0], head: [-0.12, 0, 0] } }, 'out'),
+    key(0.26, { bones: {} }, 'inOut'),
   ],
 };
 
@@ -147,6 +198,7 @@ const landRoll: ClipDef = {
   end: 'once',
   fadeIn: 0.06,
   fadeOut: 0.08,
+  fixedFade: true,
   pivot: [0, 0.036, -0.012],
   grounded: true,
   look: 0,
@@ -172,6 +224,7 @@ const crouchLand: ClipDef = {
   end: 'once',
   fadeIn: 0.06,
   fadeOut: 0.12,
+  fixedFade: true,
   grounded: true,
   note: 'deep crouch landing, 0.15 s down then up',
   keys: [
@@ -190,6 +243,7 @@ const hardLand: ClipDef = {
   end: 'once',
   fadeIn: 0.06,
   fadeOut: 0.12,
+  fixedFade: true,
   grounded: true,
   look: 0.3,
   note: 'hard landing splat and get up, 0.7 s',
@@ -441,6 +495,8 @@ export const CLIPS = {
   flip,
   land_squash: landSquash,
   bunch,
+  sniff,
+  reach,
   land_roll: landRoll,
   crouch_land: crouchLand,
   hard_land: hardLand,

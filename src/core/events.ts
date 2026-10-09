@@ -24,6 +24,11 @@ export interface GameEvents {
   'player:mode': { from: string; to: string; reason: string };
   /** The rat tucked into (hidden true) or left (false) a hide spot. */
   'player:hide': { hidden: boolean; spot: string; kind: string };
+  /**
+   * The rat was knocked out (P2-058): a fall of more than 6 m or a kill volume. The world restarts it at the last checkpoint
+   * (the mission restart path when a mission runs, else the region's spawn) after a short message.
+   */
+  'player:knockout': { height: number; cause: 'fall' | 'volume'; pos: Vec3Tuple };
   /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
   'player:blocked': { verb: string; reason: string };
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */

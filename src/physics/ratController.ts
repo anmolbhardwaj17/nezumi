@@ -136,11 +136,12 @@ export class RatController {
 
   /**
    * Advances one fixed step. `vx`, `vz` are the desired horizontal velocity in m/s. Call before `world.step()`
-   * (the new position is applied as the next kinematic translation, which the step then commits).
+   * (the new position is applied as the next kinematic translation, which the step then commits). `gravity` (m/s2) and
+   * `maxFall` (m/s) default to `RAT_BODY`; the player passes its jump's own (moveTuning.ts, P2-057).
    */
-  step(dt: number, vx: number, vz: number): RatStepResult {
+  step(dt: number, vx: number, vz: number, gravity: number = RAT_BODY.gravity, maxFall: number = RAT_BODY.maxFallSpeed): RatStepResult {
     // Gravity always applies, so standing on the floor still produces a blocked downward move to detect.
-    this.vy = Math.max(-RAT_BODY.maxFallSpeed, this.vy - RAT_BODY.gravity * dt);
+    this.vy = Math.max(-maxFall, this.vy - gravity * dt);
 
     // Snap to ground only while not rising, otherwise it would cancel the jump.
     if (this.vy > 0) this.kcc.disableSnapToGround();

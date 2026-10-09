@@ -20,19 +20,22 @@ import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { LookChooser } from '../rat/lookTargets';
 import { senseLedge, type LedgeHit } from './ledge';
-import { nextMode, noSense, type ModeResult, type PlayerMode } from './playerMode';
+import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
 import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatState, type RatVariantId } from '../rat';
+import { LANDING, MOVE, type LandingKind } from './moveTuning';
+import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepVelocity, type JumpKind, type V2 } from './motion';
+import { DustPuffs } from './dust';
 
-/** Movement tunables in m/s. A running rat is fast for its size, so these feel big on a 0.2 m body. */
-export const PLAYER_SPEED = { walk: 0.9, sneak: 0.4, sprint: 1.8 } as const;
-export const PLAYER_JUMP_SPEED = 1.9; // about 18 cm peak
+/** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
+export const PLAYER_SPEED = MOVE.speed;
 /** Speed factor while a bulky or any item is held in the mouth. */
-export const CARRY_SPEED_MUL = 0.8;
-const TURN_RATE = 14; // rad/s the body turns toward its movement direction
+export const CARRY_SPEED_MUL = MOVE.carryMul;
+const TURN_RATE = MOVE.turnRate; // rad/s the body turns toward its movement direction
 /** Seconds after leaving the ground in which a jump still works and the ground mode holds. */
-const COYOTE = 0.08;
+const COYOTE = MOVE.coyote;
+const LAND_CLIPS = ['land_squash', 'land_roll', 'crouch_land', 'hard_land'] as const;
 const MANTLE_TIME = 0.34;
 /** Hang: forward held this long pulls up on its own. */
 const HANG_AUTO_PULL = 0.18;
@@ -70,6 +73,27 @@ export interface PlayerSnapshot {
   hideSpot: string | null;
   /** Reared up on the hind legs (P2-056): looks over things, quiet, 1.3x as easy for a guard to see. */
   reared: boolean;
+  /** Speed effect 0 to 1 (P2-057): 1 at a gallop of 2.2 m/s or more (camera pull back, dust every stride). */
+  speedFx: number;
+  /** The last landing (P2-058): fall height (m), kind, touch down speed (m/s), soft (sneak held). Null before the first. */
+  lastLanding: PlayerLanding | null;
+  /** A hard landing's stun (s left): no move, no jump. */
+  stun: number;
+  /** Knocked out by a fall over 6 m or a kill volume: lying still until the restart puts the rat back (`place`). */
+  knockedOut: boolean;
+  /** The double jump is still available in this air time. */
+  airJumps: number;
+  /** The double jump flip is playing. */
+  flipping: boolean;
+  /** The landing clip playing now (land_squash, land_roll, crouch_land, hard_land), or null. */
+  landClip: string | null;
+}
+
+export interface PlayerLanding {
+  height: number;
+  kind: LandingKind;
+  speed: number;
+  soft: boolean;
 }
 
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
@@ -130,6 +154,35 @@ export class PlayerSystem {
   private coyote = 0;
   private fallSpeed = 0;
   private airSprint = false;
+  /** Horizontal momentum (m/s, world x and z): eased toward the stick, skids to a stop (P2-057, `stepVelocity`). */
+  private vel: V2 = [0, 0];
+  /** The jump in progress: what kind (for its gravity), whether the release cut it, how long it was held, where it started. */
+  private jumpKind: JumpKind = 'none';
+  private jumpCut = false;
+  private jumpReleased = false;
+  private jumpHeld = 0;
+  private takeoffY = 0;
+  private takeoffSpeed = 0;
+  /** Seconds since the rat last had support, and the double jumps left in this air time. */
+  private airT = 0;
+  private airJumps = 1;
+  /** A jump press is kept this long (s) for the landing frame (jump buffer); a press is used once. */
+  private bufferT = 0;
+  private jumpFresh = true;
+  /** Highest feet height since the last support (fall height of the next landing). */
+  private peakY = 0;
+  /** Landing aftermath (P2-058): roll (velocity carried), crouch (slowed), hard stun, knocked out. */
+  private rollT = 0;
+  private rollVel: V2 = [0, 0];
+  private crouchT = 0;
+  private stunT = 0;
+  private knockedOut = false;
+  private lastLanding: PlayerLanding | null = null;
+  private flipT = 0;
+  private speedFx = 0;
+  /** Dust puffs behind the hind feet at a gallop (world space, added to the scene next to `object`). */
+  readonly dust = new DustPuffs();
+  private strideCycle = -1;
   /** Horizontal speed added by a wall kick, fading out (m/s along x, z). */
   private kick: [number, number] = [0, 0];
   private climbLock = 0;
@@ -218,7 +271,8 @@ export class PlayerSystem {
     const items = this.interactables()
       .filter((i) => i.enabled?.() !== false)
       .map((i) => ({ x: i.pos[0], y: i.pos[1], z: i.pos[2] }));
-    const pick = this.looks.pick(this.lookClock, { pos: { x: head.x, y: head.y, z: head.z }, yaw: this.facing }, guards, items, this.model.params.scale);
+    const obj = this.ctx?.objective?.() ?? null;
+    const pick = this.looks.pick(this.lookClock, { pos: { x: head.x, y: head.y, z: head.z }, yaw: this.facing }, guards, items, this.model.params.scale, obj ? { x: obj[0], y: obj[1] + 0.03, z: obj[2] } : null);
     if (!pick) {
       look.target = null;
       return;
@@ -269,8 +323,18 @@ export class PlayerSystem {
     const len = Math.hypot(dx, dz);
     const mag = Math.min(1, len);
     const moveDir: [number, number] = len > 0.3 ? [dx / len, dz / len] : [0, 0];
-    const jumpPressed = this.input.pressed('jump');
+    // A press is used once (a frame with several fixed steps keeps `pressed` true), then kept for the jump buffer.
+    if (!this.input.pressed('jump')) this.jumpFresh = true;
+    const jumpPressed = this.input.pressed('jump') && this.jumpFresh;
+    if (jumpPressed) {
+      this.jumpFresh = false;
+      this.bufferT = MOVE.buffer;
+    }
     const feet = this.pos3();
+    this.landTimers(dt);
+    this.checkKill(feet);
+    const stunned = this.stunT > 0 || this.knockedOut;
+    if (stunned) this.bufferT = 0;
 
     // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
     const wantsSprint = this.input.down('sprint') && !this.sneakWanted && len > 0.1 && this.mode === 'ground';
@@ -283,10 +347,14 @@ export class PlayerSystem {
     // Coyote time: the ground mode and the jump survive a few frames after leaving a ledge.
     if (this.controller.grounded) this.coyote = COYOTE;
     else this.coyote = Math.max(0, this.coyote - dt);
+    const supported = this.controller.grounded || (this.mode !== 'ground' && this.mode !== 'air');
+    this.airT = supported ? 0 : this.airT + dt;
 
     // ---- Sense, then decide.
     const sense = noSense();
-    sense.jumpPressed = jumpPressed;
+    const buffered = this.bufferT > 0 && !stunned;
+    sense.jumpPressed = this.mode === 'ground' ? buffered : jumpPressed;
+    sense.airJump = this.mode === 'air' && buffered && this.airJumps > 0 && this.airT >= MOVE.double.minAir;
     sense.grounded = this.mode === 'ground' ? this.controller.grounded || this.coyote > 0 : this.controller.grounded;
     sense.carrying = this.carried !== null;
     sense.gnawHeld = this.input.down('gnaw');
@@ -348,19 +416,42 @@ export class PlayerSystem {
       }
     }
 
+    if (stunned) {
+      // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it).
+      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = false;
+    }
     const r = nextMode(this.mode, sense);
-    if (r.mode !== this.mode) this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
+    if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
+    // Jump buffer: a press kept from the air jumps on the landing frame itself.
+    if (r.reason === 'land' && this.mode === 'ground' && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
+      sense.jumpPressed = true;
+      sense.grounded = true;
+      const again = nextMode('ground', sense);
+      if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
+    }
+    // Variable jump: letting go while still rising cuts the jump (a tap is a 0.2 m hop).
+    if (this.mode === 'air' && this.jumpKind === 'ground' && !this.jumpReleased && !this.input.down('jump')) {
+      this.jumpReleased = true;
+      if (releaseCuts(this.jumpHeld)) {
+        this.jumpCut = true;
+        const vy = this.controller.verticalSpeed;
+        const cut = releaseCut(vy, this.jumpHeld, feet[1] - this.takeoffY);
+        if (cut !== vy) this.controller.setVerticalSpeed(cut);
+      }
+    }
 
     // Rear up: only standing on the ground; any move input (or a jump, a verb) drops it at once.
-    this.rear = stepRear(this.rear, { down: this.input.down('rear'), move: len, can: this.mode === 'ground' && this.controller.grounded && this.hideRequest === null }, dt);
+    this.rear = stepRear(this.rear, { down: this.input.down('rear'), move: len, can: this.mode === 'ground' && this.controller.grounded && this.hideRequest === null && !stunned }, dt);
     const reared = this.rear.up;
+    // A landing this step may have just stunned the rat: it acts on that at once.
+    const held = this.stunT > 0 || this.knockedOut;
 
     // ---- Act in the (possibly new) mode.
     switch (this.mode) {
       case 'ground':
       case 'air':
-        // Reared, the rat stands still on its hind feet (a small stick tilt under the drop threshold does not walk it).
-        if (reared) this.moveFree(dt, 0, 0, 0, 0, false);
+        // Reared or stunned, the rat stands still (a small stick tilt under the rear drop threshold does not walk it).
+        if (reared || held) this.moveFree(dt, 0, 0, 0, 0, false);
         else this.moveFree(dt, dx, dz, len, mag, sprintActive);
         break;
       case 'hang':
@@ -383,7 +474,8 @@ export class PlayerSystem {
         break;
     }
 
-    if (this.mode === 'ground') this.interactAndSqueak(feet);
+    this.bufferT = Math.max(0, this.bufferT - dt);
+    if (this.mode === 'ground' && !held) this.interactAndSqueak(feet);
     else if (this.mode === 'hide' && this.hiding && this.hiding.t >= HIDE.tuck) {
       // Tucked in: the only prompt is the way out (interact leaves, see `runHide`).
       const i = this.hideSpotPrompt(this.hiding.spot);
@@ -393,27 +485,78 @@ export class PlayerSystem {
 
   private blockedTimer = 0;
 
-  /** Walking, sprinting, sneaking, jumping and falling: the normal controller move. */
+  /**
+   * Walking, sprinting, sneaking, jumping and falling: the normal controller move with momentum (P2-057). The stick sets a
+   * target velocity, `stepVelocity` eases or skids toward it (less in the air), a landing roll carries its speed, a
+   * crouch landing slows the rat, and the jump's own gravity (`jumpGravity`) is passed to the controller.
+   */
   private moveFree(dt: number, dx: number, dz: number, len: number, mag: number, sprintActive: boolean): void {
     const air = this.mode === 'air';
     const sprint = air ? this.airSprint : sprintActive;
-    let speed = sprint ? PLAYER_SPEED.sprint : this.sneakWanted && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk;
-    speed *= this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
+    const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
+    let speed = (sprint ? PLAYER_SPEED.sprint : this.sneakWanted && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk) * mul;
+    // In the air the top speed is the take off speed or a walk, whichever is more.
+    if (air) speed = Math.max(PLAYER_SPEED.walk * mul, this.takeoffSpeed);
+    if (this.crouchT > 0) speed *= LANDING.crouchMul;
     this.style = sprint ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
-    if (len > 1e-4) {
-      const target = Math.atan2(dx, dz);
-      const d = angleDelta(this.facing, target);
+    const stick = len > 1e-4;
+    if (this.rollT > 0) {
+      // Rolling: the body barrels along the run, the speed carried, the stick does not steer it.
+      this.vel = [this.rollVel[0], this.rollVel[1]];
+      const want = Math.atan2(this.vel[0], this.vel[1]);
+      const d = angleDelta(this.facing, want);
       const turn = Math.sign(d) * Math.min(Math.abs(d), TURN_RATE * dt);
       this.facing += turn;
       this.turnRate = turn / dt;
     } else {
-      this.turnRate = 0;
+      if (stick) {
+        const target = Math.atan2(dx, dz);
+        const d = angleDelta(this.facing, target);
+        const turn = Math.sign(d) * Math.min(Math.abs(d), TURN_RATE * dt);
+        this.facing += turn;
+        this.turnRate = turn / dt;
+      } else {
+        this.turnRate = 0;
+      }
+      const k = stick ? (speed * mag) / len : 0;
+      this.vel = stepVelocity(this.vel, [dx * k, dz * k], dt, { air, stick, speedMul: mul });
     }
-    const k = len > 1e-4 ? (speed * mag) / len : 0;
     this.kick[0] *= Math.exp(-3 * dt);
     this.kick[1] *= Math.exp(-3 * dt);
     if (air) this.fallSpeed = Math.max(this.fallSpeed, -this.controller.verticalSpeed);
-    this.controller.step(dt, dx * k + this.kick[0], dz * k + this.kick[1]);
+    const g = jumpGravity(this.mode === 'air' ? this.jumpKind : 'none', this.controller.verticalSpeed, this.jumpCut);
+    this.controller.step(dt, this.vel[0] + this.kick[0], this.vel[1] + this.kick[1], g, MOVE.jump.terminal);
+    if (this.jumpKind === 'ground') this.jumpHeld += dt;
+  }
+
+  /** Counts down the landing aftermath (roll, crouch, stun) and the flip. */
+  private landTimers(dt: number): void {
+    this.rollT = Math.max(0, this.rollT - dt);
+    this.crouchT = Math.max(0, this.crouchT - dt);
+    this.stunT = Math.max(0, this.stunT - dt);
+    this.flipT = Math.max(0, this.flipT - dt);
+  }
+
+  /** A kill volume (a drop into the void, a deep drain) knocks the rat out at once (P2-058). */
+  private checkKill(feet: Vec3Tuple): void {
+    if (this.knockedOut) return;
+    for (const k of this.ctx?.killVolumes ?? []) {
+      if (feet[0] >= k.min[0] && feet[0] <= k.max[0] && feet[1] >= k.min[1] && feet[1] <= k.max[1] && feet[2] >= k.min[2] && feet[2] <= k.max[2]) {
+        this.knockOut(Math.max(0, this.peakY - feet[1]), 'volume');
+        return;
+      }
+    }
+  }
+
+  /** Knocked out: the rat lies still; whoever runs the world restarts it at the last checkpoint (`player:knockout`). */
+  private knockOut(height: number, cause: 'fall' | 'volume'): void {
+    this.knockedOut = true;
+    this.vel = [0, 0];
+    this.rollT = this.crouchT = 0;
+    this.stunT = LANDING.stun;
+    this.animator.clips.play('hard_land');
+    this.sfx('sfx_rat_knockout');
+    this.ctx?.bus.emit('player:knockout', { height, cause, pos: this.pos3() });
   }
 
   private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple }): void {
@@ -422,7 +565,8 @@ export class PlayerSystem {
     // Leaving a mode.
     if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
-    if (from === 'air' && r.mode === 'ground') this.land();
+    // A landing is classed by its fall height (P2-058): the event carries `land_roll`, `land_hard` ... for the others.
+    const reason = from === 'air' && r.mode === 'ground' ? this.land() : r.reason;
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
     // The hang clip is held: anything but hanging or the pull up that follows lets it go (P2-056: a pull up that ended
@@ -430,24 +574,57 @@ export class PlayerSystem {
     if (r.mode !== 'hang' && r.mode !== 'mantle') this.animator.clips.stop('ledge_hang');
     // Squeezing and hiding use the short capsule (the model shows it as a crawl pose, never a squash).
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
-    bus?.emit('player:mode', { from, to: r.mode, reason: r.reason });
+    bus?.emit('player:mode', { from, to: r.mode, reason });
+    // The double jump comes back with support: landing, a ledge grab, a climb (not a jump off a wall).
+    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle') this.airJumps = 1;
+    if (r.mode !== 'air') {
+      this.jumpKind = 'none';
+      this.jumpCut = false;
+    }
 
     switch (r.reason) {
-      case 'jump':
-        this.controller.jump(PLAYER_JUMP_SPEED, true);
+      case 'jump': {
+        this.controller.jump(MOVE.jump.v0, true);
         this.coyote = 0;
         this.fallSpeed = 0;
+        this.bufferT = 0;
         this.airSprint = this.sprinting;
+        this.jumpKind = 'ground';
+        this.jumpCut = false;
+        this.jumpReleased = false;
+        this.jumpHeld = 0;
+        this.takeoffY = s.feet[1];
+        this.takeoffSpeed = Math.hypot(this.vel[0], this.vel[1]);
+        this.rollT = 0;
         this.sfx('sfx_rat_jump');
         this.noise('jump', actionRadius('jump', this.surface, this.tuning.noiseMul));
+        break;
+      }
+      case 'double_jump':
+        // Once per air time: a forward flip that adds about 0.25 m above where it was pressed (P2-057).
+        this.controller.setVerticalSpeed(MOVE.double.v);
+        this.jumpKind = 'double';
+        this.jumpCut = false;
+        this.airJumps = 0;
+        this.bufferT = 0;
+        this.fallSpeed = 0;
+        this.flipT = MOVE.double.flip;
+        this.animator.clips.play('flip');
+        this.sfx('sfx_rat_flip_whoosh');
+        // A whoosh in the air: no surface under it.
+        this.ctx?.bus.emit('noise:emit', { kind: 'jump', pos: this.pos3(), radius: MOVE.double.noise * this.tuning.noiseMul, source: 'player' });
         break;
       case 'fall':
         this.fallSpeed = 0;
         this.airSprint = this.sprinting;
+        this.takeoffSpeed = Math.hypot(this.vel[0], this.vel[1]);
+        this.jumpKind = 'none';
         break;
       case 'grab_ledge':
-        // P2-053 pose clips: hanging and pulling up are clips over the climb gait (the head stays the gait's).
+        // P2-053 pose clips: hanging and pulling up are clips over the climb gait (the head stays the gait's). The back
+        // stretches as the paws catch the edge (the additive reach, P2-057).
         this.animator.clips.play('ledge_hang');
+        this.animator.clips.play('reach');
         if (s.ledge) this.hanging = { ledge: s.ledge, hold: 0 };
         this.fallSpeed = 0;
         if (s.ledge) this.facing = Math.atan2(-s.ledge.normal[0], -s.ledge.normal[1]);
@@ -461,6 +638,9 @@ export class PlayerSystem {
         this.animator.clips.stop('ledge_hang');
         this.hanging = null;
         this.ledgeLock = 0.4;
+        this.vel = [0, 0];
+        this.takeoffSpeed = 0;
+        this.jumpKind = 'none';
         this.controller.setVerticalSpeed(0);
         break;
       case 'mantle_done':
@@ -487,6 +667,9 @@ export class PlayerSystem {
       case 'climb_jump': {
         const n = this.climbing?.c.normal ?? [0, 0];
         this.kick = [n[0] * CLIMB.kickOff, n[1] * CLIMB.kickOff];
+        this.vel = [0, 0];
+        this.takeoffSpeed = 0;
+        this.jumpKind = 'other';
         this.controller.setVerticalSpeed(CLIMB.kickUp);
         this.climbing = null;
         this.climbLock = 0.35;
@@ -530,17 +713,52 @@ export class PlayerSystem {
     }
   }
 
-  private land(): void {
+  /**
+   * Touch down (P2-058, TECH.md "Landings and falls"): the fall height since the last support and the touch down speed
+   * pick the landing, which plays its clip (a pose, never a scale), makes its noise and sets what follows (roll, crouch,
+   * stun, knock out). Returns the mode change reason: `land` for a normal landing, `land_<kind>` for the others.
+   */
+  private land(): ModeReason {
     const v = this.fallSpeed;
-    this.surface = this.physics.surfaceBelow(...this.pos3());
-    // A normal landing squashes the body for a moment (an additive pose clip, never a scale). P2-058 picks roll, crouch and hard.
-    if (v > 1.0) this.animator.clips.play('land_squash');
-    if (v > 0.8) {
-      this.sfx('sfx_rat_land');
-      this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul));
-    }
+    const feet = this.pos3();
+    this.surface = this.physics.surfaceBelow(...feet);
+    const height = Math.max(0, this.peakY - feet[1]);
+    const speed = Math.hypot(this.vel[0], this.vel[1]);
+    const kind = classifyLanding(height, speed);
+    const soft = this.sneakWanted;
+    this.lastLanding = { height: Math.round(height * 10000) / 10000, kind, speed: Math.round(speed * 10000) / 10000, soft };
+    this.peakY = feet[1];
     this.fallSpeed = 0;
     this.kick = [0, 0];
+    this.flipT = 0;
+    if (kind !== 'knockout' && v > 0.8) {
+      this.sfx(kind === 'hard' ? 'sfx_rat_land_hard' : kind === 'roll' ? 'sfx_rat_land_roll' : 'sfx_rat_land');
+      this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
+    }
+    switch (kind) {
+      case 'normal':
+        // The squash: the hips drop and the legs fold for a moment, an additive pose (rubric 15: never a mesh scale).
+        if (v > 1.0) this.animator.clips.play('land_squash');
+        return 'land';
+      case 'roll':
+        this.rollT = LANDING.rollTime;
+        this.rollVel = [this.vel[0] * LANDING.rollKeep, this.vel[1] * LANDING.rollKeep];
+        this.animator.clips.play('land_roll');
+        return 'land_roll';
+      case 'crouch':
+        this.crouchT = LANDING.crouchTime;
+        this.animator.clips.play('crouch_land');
+        return 'land_crouch';
+      case 'hard':
+        this.stunT = LANDING.stun;
+        this.vel = [0, 0];
+        this.animator.clips.play('hard_land');
+        if (settings.access.cameraShake !== false) this.rig.shake(LANDING.shake);
+        return 'land_hard';
+      case 'knockout':
+        this.knockOut(height, 'fall');
+        return 'land_knockout';
+    }
   }
 
   private holdHang(): void {
@@ -746,6 +964,26 @@ export class PlayerSystem {
     const moved = Math.hypot(this.cur.x - this.prev.x, this.cur.z - this.prev.z);
     this.velocity = moved / dt;
     this.speed3 = Math.hypot(moved, this.cur.y - this.prev.y) / dt;
+    const free = this.mode === 'ground' || this.mode === 'air';
+    if (free) {
+      // In the air momentum follows what really happened: a wall takes the speed away (the slide along it stays), so the
+      // rat does not shoot on over the top. On the ground the stick keeps driving into the obstacle and the controller
+      // slides round it (P2-057: zeroing it there left the rat creeping round a 3 cm shelf leg it met head on, M02).
+      const ax = (this.cur.x - this.prev.x) / dt;
+      const az = (this.cur.z - this.prev.z) / dt;
+      const want = Math.hypot(this.vel[0], this.vel[1]);
+      const kicked = Math.abs(this.kick[0]) + Math.abs(this.kick[1]) > 0.02;
+      if (this.mode === 'air' && !kicked && this.velocity < want - 1e-3) this.vel = [ax, az];
+      // Fall height: the highest point since the last support (the support itself while standing).
+      if (this.controller.grounded && this.mode === 'ground') this.peakY = f[1];
+      else if (!this.controller.grounded) this.peakY = Math.max(this.peakY, f[1]);
+    } else {
+      this.vel = [0, 0];
+      this.peakY = f[1];
+    }
+    // Speed effect: 0 to 1 over 1.4 to 2.2 m/s on the ground, held in the air, eased.
+    const fxWant = this.mode === 'ground' ? Math.min(1, Math.max(0, (this.velocity - MOVE.speedFx.from) / (MOVE.speedFx.full - MOVE.speedFx.from))) : this.mode === 'air' ? this.speedFx : 0;
+    this.speedFx += (fxWant - this.speedFx) * (1 - Math.exp(-dt / MOVE.speedFx.tau));
     if (this.mode === 'ground' && this.controller.grounded && this.ctx) {
       const n = this.steps.advance(moved, this.style);
       if (n > 0) {
@@ -821,8 +1059,25 @@ export class PlayerSystem {
         rear: this.rear.up,
         climb: this.climbSurface(),
       });
+      this.strideDust();
+      this.dust.update(animDt);
     }
     return this.tmp;
+  }
+
+  /** A dust puff behind the hind feet on every gallop stride at speed (the speed effect, P2-057). */
+  private strideDust(): void {
+    const cyc = Math.floor(this.animator.phase / (Math.PI * 2));
+    const fresh = cyc !== this.strideCycle;
+    this.strideCycle = cyc;
+    if (!fresh || this.animator.state !== 'run' || !this.controller.grounded || this.mode !== 'ground' || this.speedFx < 0.5) return;
+    const sc = this.model.params.scale;
+    const [fx, fz] = forwardOf(this.facing);
+    const [rx, rz] = rightOf(this.facing);
+    const p = this.tmp;
+    for (const side of [-1, 1]) {
+      this.dust.spawn(p.x - fx * 0.07 * sc + rx * side * 0.025 * sc, p.y + 0.018 * sc, p.z - fz * 0.07 * sc + rz * side * 0.025 * sc, this.speedFx, [-fx * 0.25, 0.12, -fz * 0.25]);
+    }
   }
 
   /** Per render frame: places the spring arm camera behind the rat (collision checked against the world). */
@@ -886,6 +1141,17 @@ export class PlayerSystem {
     this.velocity = this.speed3 = this.turnRate = 0;
     this.coyote = COYOTE;
     this.fallSpeed = 0;
+    this.vel = [0, 0];
+    this.jumpKind = 'none';
+    this.jumpCut = false;
+    this.airT = 0;
+    this.airJumps = 1;
+    this.bufferT = 0;
+    this.peakY = feet[1];
+    this.rollT = this.crouchT = this.stunT = this.flipT = 0;
+    this.knockedOut = false;
+    this.speedFx = 0;
+    this.dust.clear();
     this.flatten = this.mode === 'squeeze' ? 1 : 0;
     this.tilt = 0;
     this.tuck = 0;
@@ -919,7 +1185,32 @@ export class PlayerSystem {
       hidden: this.mode === 'hide',
       hideSpot: this.hiding?.spot.id ?? null,
       reared: this.rear.up,
+      speedFx: Math.round(this.speedFx * 1000) / 1000,
+      lastLanding: this.lastLanding ? { ...this.lastLanding } : null,
+      stun: Math.round(this.stunT * 1000) / 1000,
+      knockedOut: this.knockedOut,
+      airJumps: this.airJumps,
+      flipping: this.flipT > 0,
+      landClip: LAND_CLIPS.find((c) => this.animator.clips.isPlaying(c)) ?? null,
     };
+  }
+
+  /** Debug (`region('playerCarry')`): puts a picked up prop in the mouth, or empties the mouth (null) without a drop. */
+  debugCarry(prop: Prop | null): string | null {
+    if (prop) this.carry(prop);
+    else if (this.carried) {
+      this.model.sockets.mouth.remove(this.carried.spec.mesh);
+      this.carried = null;
+    }
+    return this.carried?.spec.id ?? null;
+  }
+
+  /** Summed pitch of the spine bones in the pose drawn last frame (deg, + flexed: the bunch before a jump and on landing). */
+  spineFlexDeg(): number {
+    const ri = this.model.rigInfo;
+    let sum = 0;
+    for (const i of ri.spine) sum += this.animator.out.e[i * 3] as number;
+    return Math.round((sum * 180) / Math.PI * 10) / 10;
   }
 
   /** Gnaw progress per gnawable id (0 to 1), for debug and the HUD. */
@@ -934,6 +1225,7 @@ export class PlayerSystem {
     this.unlisten = null;
     this.physics.removeRat(this.controller);
     this.model.dispose();
+    this.dust.dispose();
     this.object.removeFromParent();
   }
 }

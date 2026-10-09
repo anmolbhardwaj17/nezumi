@@ -14,6 +14,7 @@ import type { HideSpot } from '../systems/hide';
 import type { SfxId } from '../assets/ids.generated';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import type { MaskingZone } from '../actors/ai/hearing';
+import type { KillVolume } from '../actors/player/verbs';
 
 export type { RegionVariant } from '../render/look';
 
@@ -104,6 +105,8 @@ export interface BuiltRegion {
   interactables?: Interactable[];
   props?: PropSpec[];
   checkpoints?: CheckpointZone[];
+  /** Boxes that knock the rat out (P2-058): a drop into the void, a deep drain. Restart at the last checkpoint. */
+  killVolumes?: KillVolume[];
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */

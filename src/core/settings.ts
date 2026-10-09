@@ -28,6 +28,8 @@ export interface AccessSettings {
   subtitleSize: SubtitleSize;
   /** Storm lightning flashes (off for photosensitive players). */
   lightning: boolean;
+  /** Camera shake on hard landings (P2-058; off for motion sensitive players). */
+  cameraShake: boolean;
   /** The world-space objective marker. */
   objectiveMarker: boolean;
   /** Detection eyes in the blue to orange set with a shape per state (open, half, bar, burst) instead of yellow, orange and red. */
@@ -59,7 +61,7 @@ export const defaultSettings = (): Settings => ({
   camera: { sensitivity: 1, invertX: false, invertY: false },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, objectiveMarker: true, colorblind: false },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
   controls: { toggleSneak: false },
 });
 
@@ -91,6 +93,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if (typeof acc['subtitles'] === 'boolean') d.access.subtitles = acc['subtitles'];
     if ((SUBTITLE_SIZES as readonly unknown[]).includes(acc['subtitleSize'])) d.access.subtitleSize = acc['subtitleSize'] as SubtitleSize;
     if (typeof acc['lightning'] === 'boolean') d.access.lightning = acc['lightning'];
+    if (typeof acc['cameraShake'] === 'boolean') d.access.cameraShake = acc['cameraShake'];
     if (typeof acc['objectiveMarker'] === 'boolean') d.access.objectiveMarker = acc['objectiveMarker'];
     if (typeof acc['colorblind'] === 'boolean') d.access.colorblind = acc['colorblind'];
   }

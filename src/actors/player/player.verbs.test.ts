@@ -12,6 +12,7 @@ import type { Interactable } from '../../systems/interact';
 import { PropWorld, type PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import { PlayerSystem } from './player';
+import { MOVE } from './moveTuning';
 import type { VerbContext } from './verbs';
 
 beforeAll(async () => {
@@ -204,12 +205,13 @@ describe('player verbs (headless, real physics)', () => {
     // Walk to the delivery spot with the capsule in the mouth: the carry gait shows and speed is reduced.
     r.input.inject('move', [0, 1]);
     r.tick(30);
-    expect(r.player.snapshot().pos[2]).toBeLessThan(0.9 * 0.5 + 0.2);
+    // Half a second at the carry speed (x0.8 of the 1.1 m/s walk), not the walk.
+    expect(r.player.snapshot().pos[2]).toBeLessThan(MOVE.speed.walk * MOVE.carryMul * 0.5 + 0.02);
     r.input.inject('move', [0, 0]);
     r.tick(60);
     // Drop it with nothing in reach would put it down; here the spot is in reach so it is delivered.
     r.input.inject('move', [0, 1]);
-    r.tick(40);
+    r.tick(22);
     r.input.inject('move', [0, 0]);
     r.tick(5);
     expect(r.player.snapshot().focus).toBe('spot');
@@ -256,12 +258,12 @@ describe('player verbs (headless, real physics)', () => {
     const before = r.player.snapshot().pos[2];
     r.tick(60);
     const sprintSpeed = r.player.snapshot().pos[2] - before;
-    expect(sprintSpeed).toBeGreaterThan(1.6);
+    expect(sprintSpeed).toBeGreaterThan(MOVE.speed.sprint * 0.95);
     r.tick(300);
     expect(r.player.snapshot().exhausted).toBe(true);
     const b2 = r.player.snapshot().pos[2];
     r.tick(60);
-    expect(r.player.snapshot().pos[2] - b2).toBeLessThan(1.0);
+    expect(r.player.snapshot().pos[2] - b2).toBeLessThan(MOVE.speed.walk * 1.05);
   });
 
   it('footsteps follow the surface: cardboard is quieter than tile, sneak quieter than walk', () => {

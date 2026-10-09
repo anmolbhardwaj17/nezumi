@@ -105,7 +105,9 @@ try {
   const hopStart = modes().length;
   D.input('sprint', true);
   move(0, 1);
-  await press('jump', 50);
+  // P2-057: speed builds up now (no instant gallop), so a tap from a standstill lands short of the book; hold the jump
+  // (a full 0.5 m jump) and the air time carries the rat over it at any page speed.
+  await press('jump', 260);
   await until('landed past the book', () => player().mode === 'ground' && pos()[2] > 3.1, 3000);
   if (!modes().slice(hopStart).some((m) => m === 'ground>air:jump')) return fail('the hop did not go through the jump mode');
   D.input('sprint', false);
@@ -118,7 +120,10 @@ try {
   move(0, 1);
   await sleep(150);
   await press('jump', 60);
-  await until('hang', () => player().mode === 'hang', 1500, 10);
+  // The grab from the mode events, not the polled mode: with forward held the hang pulls up after 0.18 s of sim, which a
+  // poll on a loaded page (long frames at time scale 2) can miss entirely.
+  const grabFrom = modes().length;
+  await until('hang', () => player().mode === 'hang' || modes().slice(grabFrom).some((m) => m.endsWith(':grab_ledge')), 1500, 10);
   await shot('course_hang');
   move(0, 1);
   await until('on top of the crate', () => player().mode === 'ground' && pos()[1] > 0.2, 3000);

@@ -183,6 +183,21 @@ const balance = (id: string, what: string, z: number, y: number): Station => ({
   three_quarter: pose([B.startX - 0.65, y + 0.25, z - 0.55], [B.startX, y, z]),
 });
 
+/**
+ * Close frame sequence poses (P2-057, P2-058): the rat at the size of the frame for the gallop, the landing roll and
+ * the hard landing (`<station>_close_side`, `<station>_close_three_quarter`, used by the move_seq scenarios).
+ */
+const dropLand = (p: (typeof DROP_TOWER.pillars)[number], x: number): Record<string, CoursePose> => ({
+  [`${p.id}_close_side`]: pose([x, 0.16, p.z - 0.62], [x, 0.04, p.z]),
+  [`${p.id}_close_three_quarter`]: pose([x + 0.5, 0.24, p.z - 0.42], [x, 0.04, p.z]),
+});
+export const CLOSE_POSES: Record<string, CoursePose> = {
+  run_lane_close_side: pose([RUN_LANE.x + 0.5, 0.11, 1.3], [RUN_LANE.x, 0.05, 1.3]),
+  run_lane_close_three_quarter: pose([RUN_LANE.x + 0.42, 0.2, 0.75], [RUN_LANE.x, 0.05, 1.35]),
+  ...dropLand(DROP_TOWER.pillars[2] as (typeof DROP_TOWER.pillars)[number], 6.3),
+  ...dropLand(DROP_TOWER.pillars[4] as (typeof DROP_TOWER.pillars)[number], 6.25),
+};
+
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */
 export const STATIONS: Station[] = [
   {
@@ -196,8 +211,9 @@ export const STATIONS: Station[] = [
     id: 'jump_wall',
     what: 'jump wall with 0.1 m height marks',
     anchor: { pos: [(JUMP_WALL.x0 + JUMP_WALL.x1) / 2, 0, JUMP_WALL.ratZ], yaw: E },
-    side: pose([-5.2, 0.32, -0.15], [-5.2, 0.32, 0.9]),
-    three_quarter: pose([-5.85, 0.36, 0.15], [-5.2, 0.28, 0.85]),
+    // Far enough back to frame the double jump's 0.74 m apex with the rat's body (P2-057).
+    side: pose([-5.2, 0.44, -0.55], [-5.2, 0.42, 0.9]),
+    three_quarter: pose([-5.95, 0.5, -0.25], [-5.2, 0.4, 0.85]),
   },
   ...STEP_BOXES.map(stepBox),
   ...GAP_SET.lanes.map(gapLane),

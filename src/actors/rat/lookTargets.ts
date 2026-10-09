@@ -3,8 +3,8 @@
  * 2.5 m while the body keeps its course). Pure: the player feeds it noises it hears, the guards and the interactables
  * near it, and asks for one world point (or none) each frame; `HeadLook` (clips/lookAt.ts) turns the head.
  *
- * Priority: a fresh sound (heard in the last `soundHold` s), then the nearest guard, then the nearest interactable within
- * `interactRange`. Targets straight behind the rat (more than `behind` rad off its heading) are skipped: the head turns 75
+ * Priority: a fresh sound (heard in the last `soundHold` s), then the nearest guard, then the current objective (the HUD
+ * marker's point, P2-057) within `objectiveRange`, then the nearest interactable within `interactRange`. Targets straight behind the rat (more than `behind` rad off its heading) are skipped: the head turns 75
  * degrees at most, and a rat does not crane at what it cannot see.
  */
 
@@ -21,13 +21,15 @@ export const LOOK_PICK = {
   soundHold: 1.6,
   /** Interactables only pull the look when this close (m): a rat walking past a lever glances at it, not at every one in the room. */
   interactRange: 1.0,
+  /** The objective pulls the look from this close (m): the rat glances at where it is going. */
+  objectiveRange: 2.5,
   /** Height a guard is looked at, over his feet (m): his shins, where a rat on the floor watches. */
   guardHeight: 0.35,
   /** Targets more than this far off the heading (rad) are ignored. */
   behind: 2.3,
 } as const;
 
-export type LookKind = 'sound' | 'guard' | 'interactable';
+export type LookKind = 'sound' | 'guard' | 'objective' | 'interactable';
 
 export interface LookPick {
   kind: LookKind;
@@ -51,9 +53,9 @@ export class LookChooser {
 
   /**
    * The point to look at now: `rat` is the head's world position and the body's yaw; `guards` their feet; `items` the
-   * interactables' positions; `scale` the rat's size (ranges grow with it).
+   * interactables' positions; `scale` the rat's size (ranges grow with it); `objective` the current objective's point.
    */
-  pick(t: number, rat: { pos: LookPoint; yaw: number }, guards: readonly LookPoint[], items: readonly LookPoint[], scale = 1): LookPick | null {
+  pick(t: number, rat: { pos: LookPoint; yaw: number }, guards: readonly LookPoint[], items: readonly LookPoint[], scale = 1, objective: LookPoint | null = null): LookPick | null {
     const range = LOOK_PICK.range * scale;
     const ok = (p: LookPoint, max: number): number => {
       const dx = p.x - rat.pos.x;
@@ -77,6 +79,7 @@ export class LookChooser {
         }
       }
     }
+    if (!pick && objective && Number.isFinite(ok(objective, LOOK_PICK.objectiveRange * scale))) pick = { kind: 'objective', pos: { ...objective } };
     if (!pick) {
       let best = Infinity;
       for (const it of items) {

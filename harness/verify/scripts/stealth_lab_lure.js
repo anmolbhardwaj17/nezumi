@@ -160,7 +160,9 @@ try {
   // One attempt, no retries (P2-038: the knock is deterministic, a landing is detected whatever sideways speed it has).
   // Walk at the book, jump on its edge, keep walking north on top of it.
   move(0, 1);
-  await until('the rat at the book', () => pos()[2] > -2.46, 3000);
+  // P2-057: the tap hop is 0.2 m at 1.1 m/s now (it flies about 0.36 m), so take off 0.6 m short of the can to land on
+  // the book behind it (the old 0.17 m hop at 0.9 m/s took off at -2.46 and now overshoots past the can).
+  await until('the rat at the book', () => pos()[2] > -2.62, 3000);
   D.input('jump', true);
   await sleep(80);
   D.input('jump', false);

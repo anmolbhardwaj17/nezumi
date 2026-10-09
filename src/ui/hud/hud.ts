@@ -76,6 +76,8 @@ const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
 
 const RING_R = 58; // stamina arc radius in px around the rat
 const CHEESE_SHOW_MS = 3200;
+/** How long a short HUD message stays up (ms). */
+const TOAST_MS = 2600;
 
 const itemName = (id: string): string => id.replace(/^item_/, '').replace(/_/g, ' ');
 
@@ -144,7 +146,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   hideChip.hidden = true;
 
   const eyesLayer = el('div', 'hud-eyes');
-  root.append(world, eyesLayer, tracker, status, marker, prompt, gem, hideChip);
+  // Short message in the upper middle (P2-058: knocked out, back to the checkpoint).
+  const toast = el('div', 'hud-toast');
+  toast.hidden = true;
+  root.append(world, eyesLayer, tracker, status, marker, prompt, gem, hideChip, toast);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -159,6 +164,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let pulse = { r: 0, age: 9 };
   let focus: { id: string; verb: string; pos: Vec3Tuple } | null = null;
   let cheeseUntil = 0;
+  let toastUntil = 0;
   let cheeseText = '';
   let frame = 0;
   let panelRects: Rect[] | null = null;
@@ -200,6 +206,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     src.bus.on('cheese:collect', (e) => {
       cheeseText = `${e.found} / ${e.total}`;
       cheeseUntil = performance.now() + CHEESE_SHOW_MS;
+    }),
+    src.bus.on('player:knockout', () => {
+      toast.textContent = 'Knocked out. Back to the last checkpoint.';
+      toastUntil = performance.now() + TOAST_MS;
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -290,6 +300,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
   function update(dt: number): void {
     frame++;
+    toast.hidden = performance.now() >= toastUntil;
     if (!active) return;
     const cam = src.camera();
     const p = src.player();
@@ -470,6 +481,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         marker: !marker.hidden,
         markerFaded,
         markerSlid,
+        toast: toast.hidden ? null : toast.textContent,
         markerEdge: marker.classList.contains('edge'),
         markerAt: marker.hidden ? null : marker.style.transform,
         eyes: eyeState.map((e) => ({ ...e })),

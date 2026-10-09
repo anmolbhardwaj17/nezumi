@@ -11,6 +11,7 @@ import {
   BALANCE,
   BROOM,
   CHIMNEY,
+  CLOSE_POSES,
   CORD,
   COUNTER,
   DROP_TOWER,
@@ -591,6 +592,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const cameraPoses: Record<string, CameraPose> = {
     overview: { pos: [-8.0, 3.6, -1.6], target: [0.5, 0, 6.5] },
     overview_east: { pos: [8.6, 3.2, -1.6], target: [1.0, 0.4, 6.0] },
+    ...CLOSE_POSES,
   };
   for (const st of STATIONS) {
     anchors[`s_${st.id}`] = { pos: new THREE.Vector3(...st.anchor.pos), yaw: st.anchor.yaw };

@@ -313,6 +313,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-gem-pips i.on { background: var(--gem); box-shadow: 0 0 6px var(--gem); }
 .hud-gem-label { min-width: 4.4em; font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 
+/* Short message (knocked out): upper middle, under the objective row, never over the rat. */
+.hud-toast { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 96px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 8px 18px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: var(--glow); color: var(--bone); font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-align: center; animation: hud-hidden-in 220ms ease-out; }
+
 /* Hidden badge: sits right above the light gem while the rat is tucked into a hide spot. */
 .hud-hidden { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border-color: var(--sodium); animation: hud-hidden-in 220ms ease-out; }
 .hud-hidden .hud-chip-text { font-size: 17px; letter-spacing: 0.18em; }

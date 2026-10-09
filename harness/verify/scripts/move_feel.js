@@ -117,6 +117,34 @@ await measure('walk', async () => {
   V.cam_fov_walk = s.fovAtTop;
   V.cam_lookahead_walk = s.lookaheadAtTop;
 });
+await measure('carry', async () => {
+  // A small test item in the mouth (debug setup, not a move): the walk top speed with it over the one without.
+  D.region('playerCarry', { on: true });
+  try {
+    const r = await run('s_run_lane', [ev(0, fwd()), ev(2.0, stop())], 2.4);
+    const carried = r.samples.length > 0 && D.state().player?.carrying != null;
+    if (!carried) throw new Error('the test item was not carried');
+    V.carry_speed_mul = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? r.summary.topSpeed / V.walk_top_speed : null;
+    detail.carry = { topSpeed: r.summary.topSpeed };
+  } finally {
+    D.region('playerCarry', { on: false });
+  }
+});
+await measure('ground and air acceleration', async () => {
+  // Time to half a walk from standing, on the ground and in the air (jump straight up first): their ratio is the air
+  // acceleration as a share of the ground one.
+  const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 1.1;
+  const g = await run('s_run_lane', [ev(0, fwd()), ev(0.6, stop())], 0.9);
+  const g0 = g.samples.find((s) => s.move > 0.1);
+  const g1 = g.samples.find((s) => s.speed >= 0.5 * walk);
+  const a = await run('s_run_lane', [ev(0, jump(true)), ev(0.1, fwd()), ev(0.3, jump(false)), ev(0.45, stop())], 0.9);
+  const a1 = a.samples.find((s) => s.t > a.t0 + 0.1 + 1e-6 && !s.grounded && s.speed >= 0.5 * walk);
+  if (!g0 || !g1 || !a1) throw new Error('no half walk speed reached');
+  const tg = g1.t - (g0.t - DT);
+  const ta = a1.t - (a.t0 + 0.1);
+  V.air_accel_ratio = tg / ta;
+  detail.halfWalk = { ground: r4(tg), air: r4(ta) };
+});
 await measure('sprint', async () => {
   let fx = null;
   const r = await run('s_run_lane', [ev(0, sprintFwd()), ev(2.6, () => {
@@ -165,6 +193,15 @@ await measure('full jump', async () => {
   V.full_jump_apex = r.summary.apexAbove;
   V.full_jump_time_to_apex = r.summary.timeToApex;
   V.cam_jump_pivot_rise = r.summary.pivotRangeInAir;
+  // The back bunches as the rat pushes off and again as it lands (summed spine pitch of the drawn pose, degrees).
+  const ia = firstAir(r);
+  const il = ia > 0 ? firstLandAfter(r, ia) : -1;
+  const spineMax = (from, to) => r.samples.filter((s) => s.t >= from - 1e-6 && s.t <= to + 1e-6 && typeof s.spine === 'number').reduce((m, s) => Math.max(m, s.spine), -Infinity);
+  // In game numbers for GAME.md "Spine in moves" (the rows live in anatomy_targets.json, measured by rat_gait).
+  detail.spine = detail.spine || {};
+  detail.spine.still = r.samples.length > 0 ? r.samples[0].spine : null;
+  if (ia > 0) detail.spine.bunchJump = spineMax(r.samples[ia - 1].t, r.samples[ia - 1].t + 0.15);
+  if (il > 0) detail.spine.bunchLand = spineMax(r.samples[il].t, r.samples[il].t + 0.15);
   detail.fullJumpAirTime = r.summary.landings[0] ? r4(r.summary.landings[0].t - (r.summary.takeoff?.t ?? 0)) : null;
 });
 const tApex = () => (typeof V.full_jump_time_to_apex === 'number' && V.full_jump_time_to_apex > 0.08 ? V.full_jump_time_to_apex : 0.2);
@@ -191,22 +228,55 @@ await measure('double jump', async () => {
   const top = after.reduce((m, s) => Math.max(m, s.feet[1]), at ? at.feet[1] : 0);
   V.double_jump_gain = at ? top - at.feet[1] : null;
   V.reach_double_apex = r.summary.apexAbove;
+  // The flip: how long the double jump's flip plays.
+  const flips = r.samples.filter((s) => s.flip === true);
+  V.double_jump_flip = flips.length > 0 ? flips.length * DT : null;
+  detail.doubleJumpEvents = r.modes.filter((m) => m.reason === 'double_jump').length;
   const n = r.noises.find((e) => e.t > tPress && e.t <= tPress + 0.1 && e.kind !== 'step' && e.kind !== 'land');
   V.noise_double_jump = n ? n.radius : null;
 });
 
-// ---- Step boxes: can the rat get on top of 0.86 and 0.9 from the floor (jump, double jump at apex, forward held)?
-const reach = async (anchor, h) => {
-  const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 0.9;
+await measure('double jump restore', async () => {
+  // Landing gives the double jump back: two jump plus double jump in a row, both doubles happen.
+  const ta = tApex();
+  const r = await run('s_jump_wall', [...doubleJump(0), ...doubleJump(1.2)], 2.6);
+  const landing = r.modes.filter((m) => m.reason === 'double_jump').length === 2;
+  // A ledge grab gives it back: at the 0.86 m step box, a full jump and the double jump (spent) end in a ledge grab; the
+  // stick is let go before the hang pulls up, sneak lets go of the edge, and a jump on the way down is a double jump.
+  const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 1.1;
   const tj = Math.max(0.05, (0.55 - 0.25) / walk);
-  const r = await run(anchor, [ev(0, fwd()), ...doubleJump(tj)], 3.0);
-  return r.samples.some((s) => s.grounded && s.feet[1] >= h - 0.01);
+  const up = Math.min(0.25, ta - 2 * DT);
+  const td = tj + ta;
+  const g = await run('s_step_086', [ev(0, fwd()), ev(tj, jump(true)), ev(tj + up, jump(false)), ev(td, jump(true)), ev(td + 0.08, jump(false)), ev(td + 0.2, stop()), ev(td + 0.45, () => D.input('sneak', true)), ev(td + 0.5, () => D.input('sneak', false)), ev(td + 0.62, jump(true)), ev(td + 0.67, jump(false))], td + 1.4);
+  const grab = g.modes.find((m) => m.to === 'hang');
+  const go = g.modes.find((m) => m.reason === 'let_go');
+  const firstDouble = g.modes.find((m) => m.reason === 'double_jump');
+  const ledge = !!grab && !!go && !!firstDouble && firstDouble.t < grab.t && g.modes.some((m) => m.reason === 'double_jump' && m.t > go.t);
+  V.double_jump_restore = landing && ledge;
+  detail.doubleRestore = { landing, ledge, grabbed: !!grab, letGo: !!go, doubles: g.modes.filter((m) => m.reason === 'double_jump').length, ta: r4(ta) };
+});
+
+// ---- Step boxes: can the rat get on top of 0.86 and 0.9 from the floor (jump, double jump at apex, forward held)?
+/** Walk at the box, full jump at `tj`, double jump at the apex (or `dLate` s later), forward held: on top of it? */
+const reach = async (anchor, h, k = 1, dLate = 0) => {
+  const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 0.9;
+  const tj = Math.max(0.05, ((0.55 - 0.25) / walk) * k);
+  const ta = tApex();
+  const up = Math.min(0.25, ta - 2 * DT);
+  const r = await run(anchor, [ev(0, fwd()), ev(tj, jump(true)), ev(tj + up, jump(false)), ev(tj + ta + dLate, jump(true)), ev(tj + ta + dLate + 0.1, jump(false))], 3.0);
+  return { on: r.samples.some((s) => s.grounded && s.feet[1] >= h - 0.01), grab: r.modes.some((m) => m.to === 'hang'), top: r4(Math.max(...r.samples.map((s) => s.feet[1]))) };
 };
 await measure('reach 0.86', async () => {
-  V.reach_box_086 = await reach('s_step_086', 0.86);
+  const a = await reach('s_step_086', 0.86);
+  V.reach_box_086 = a.on;
+  detail.box086 = a;
 });
 await measure('reach 0.90', async () => {
-  V.reach_box_090 = await reach('s_step_090', 0.9);
+  // Five tries with different timings (the jump earlier and later, the double jump just before, at and after the apex): never on top.
+  const tries = [];
+  for (const [k, late] of [[1, 0], [0.75, 0], [1.25, 0], [1, 0.04], [1, -0.015]]) tries.push(await reach('s_step_090', 0.9, k, late));
+  V.reach_box_090 = tries.some((t) => t.on);
+  detail.box090 = tries;
 });
 
 // ---- Drop tower 0.5 m: coyote time and jump buffer (calibrated on a plain walk off, the physics is deterministic).
@@ -218,12 +288,24 @@ await measure('coyote and buffer', async () => {
   const il = firstLandAfter(cal, ia);
   const tLand = cal.samples[il].t - cal.t0;
   detail.coyoteCalibration = { leave: r4(tLeave), land: r4(tLand) };
+  detail.coyote = {};
   for (const [key, dtj] of [['coyote_100ms_jumps', 0.1], ['coyote_160ms_ground_jump', 0.16]]) {
     const r = await run('s_drop_050', [ev(0, fwd()), ev(tLeave + dtj, jump(true)), ev(tLeave + dtj + 0.05, jump(false))], tLeave + dtj + 0.6);
     V[key] = groundJumpAfter(r, r.t0 + tLeave + dtj);
+    detail.coyote[key] = { groundJump: V[key], doubleJump: r.modes.some((m) => m.reason === 'double_jump') };
   }
+});
+await measure('jump buffer', async () => {
+  // On flat floor: a full jump and the double jump at its apex (spent), then one more press 120 or 200 ms before the
+  // landing, calibrated on the same run without it. A buffered press jumps on the landing frame.
+  const seq = doubleJump(0);
+  const cal = await run('s_jump_wall', seq, 1.6);
+  const id = cal.samples.findIndex((s) => s.t > cal.t0 + tApex() + 0.05 && s.grounded);
+  if (id < 0) throw new Error('the double jump never landed');
+  const tLand = cal.samples[id].t - cal.t0;
+  detail.bufferCalibration = { land: r4(tLand) };
   for (const [key, early] of [['jump_buffer_120ms', 0.12], ['jump_buffer_200ms', 0.2]]) {
-    const r = await run('s_drop_050', [ev(0, fwd()), ev(tLand - early, jump(true)), ev(tLand - early + 0.05, jump(false))], tLand + 0.5);
+    const r = await run('s_jump_wall', [...seq, ev(tLand - early, jump(true)), ev(tLand - early + 0.05, jump(false))], tLand + 0.5);
     V[key] = groundJumpAfter(r, r.t0 + tLand - 2 * DT);
   }
 });
@@ -266,6 +348,18 @@ await measure('long jump', async () => {
   const r2 = await run('s_run_lane', [ev(0, sprintFwd()), ...doubleJump(tj)], 3.0, { rest: true });
   const L2 = r2.summary.landings[0];
   V.long_jump_double = L2 ? L2.distance : null;
+  detail.longJumpDouble = { landing: L2 || null, modes: r2.modes.map((m) => [r4(m.t - r2.t0), m.reason]), air: r2.samples.filter((x, i) => !x.grounded && i % 3 === 0).map((x) => [r4(x.t - r2.t0), r4(x.speed), r4(x.move), x.sprint]) };
+});
+await measure('gap 1.0', async () => {
+  // A sprint and a full jump from the deck edge clear the 1.0 m gap.
+  const cal = await run('s_gap_100', [ev(0, sprintFwd())], 2.6, { rest: true });
+  const ia = firstAir(cal);
+  if (ia < 1) throw new Error('the rat never left the gap deck');
+  const tEdge = cal.samples[ia - 1].t - cal.t0;
+  const r = await run('s_gap_100', [ev(0, sprintFwd()), ev(Math.max(0.05, tEdge - 2 * DT), jump(true)), ev(tEdge + 0.3, jump(false))], tEdge + 1.6, { rest: true });
+  const farZ = 3.0 + 1.0;
+  V.gap_100_cleared = r.samples.some((s) => s.grounded && s.feet[1] >= 0.29 && s.feet[2] >= farZ - 0.02);
+  detail.gap100 = { edgeAt: r4(tEdge), maxZ: r4(Math.max(...r.samples.map((s) => s.feet[2]))) };
 });
 await measure('gap 2.2', async () => {
   const cal = await run('s_gap_220', [ev(0, sprintFwd())], 2.6, { rest: true });
@@ -279,10 +373,11 @@ await measure('gap 2.2', async () => {
 });
 
 // ---- Drop tower: falls, landing kinds and noise, terminal speed.
-const dropRun = async (anchor, k = 1, extra = []) => run(anchor, [ev(0, fwd(k)), ...extra], 2.4);
+const dropRun = async (anchor, k = 1, extra = [], o = {}) => run(anchor, [ev(0, fwd(k)), ...extra], 2.4, o);
 await measure('drops', async () => {
   for (const [anchor, key] of [['s_drop_020', '020'], ['s_drop_050', '050'], ['s_drop_100', '100'], ['s_drop_250', '250'], ['s_drop_300', '300']]) {
-    const r = await dropRun(anchor);
+    // The 0.5 m drop runs at time scale 1: the squash clip runs on rendered frames.
+    const r = await dropRun(anchor, 1, [], key === '050' ? { scale: 1 } : {});
     const L = mainLanding(r);
     if (!L) throw new Error(`${anchor}: no landing`);
     V[`land_${key}_kind`] = L.kind;
@@ -294,9 +389,14 @@ await measure('drops', async () => {
       const after = r.samples.filter((s) => s.t > tl + 0.05 && s.t <= tl + 0.3);
       V.land_roll_speed_keep = after.length > 0 && L.speed > 0.05 ? after.reduce((a, s) => a + s.speed, 0) / after.length / L.speed : null;
     }
+    if (key === '050') {
+      const sq = r.samples.filter((s) => s.t >= tl - 1e-6 && s.clip === 'land_squash');
+      V.land_squash_time = sq.length > 0 ? sq[sq.length - 1].t - sq[0].t + DT : null;
+    }
     if (key === '300') {
       // Stun: how long after touch down the rat (move still held) stays under 0.1 m/s.
-      const moving = r.samples.find((s) => s.t > tl + 1e-6 && s.speed > 0.1);
+      // (L.t is rounded to 0.1 ms: half a step past it is the first step after touch down.)
+      const moving = r.samples.find((s) => s.t > tl + DT / 2 && s.speed > 0.1);
       V.land_hard_stun = moving ? moving.t - tl : null;
     }
   }
@@ -318,6 +418,17 @@ await measure('terminal', async () => {
   V.terminal_fall_speed = r.summary.maxFallSpeed;
   V.land_650_kind = r.summary.landingKind;
   detail.drop_650 = mainLanding(r);
+  // Knocked out: the rat is put back on its spawn (no mission runs on the course: the region's arrival anchor) after a
+  // short hold, with the HUD message.
+  const L = mainLanding(r);
+  const toast = D.ui ? (D.ui('state')?.hud?.toast ?? null) : null;
+  const start = D.region('anchorPos', { name: 'start' });
+  await holdAt(r.t0 + 2.4 + 1.6);
+  const p = player();
+  const back = !!p && !!start && Math.hypot(p.pos[0] - start[0], p.pos[2] - start[2]) < 0.1 && p.knockedOut === false;
+  V.knockout_restart = L && L.kind === 'knockout' ? back : null;
+  detail.knockout = { back, toast, at: p ? p.pos.map(r4) : null, start };
+  release();
 });
 
 // ---- Landing pads: a 0.5 m drop onto each surface.
@@ -337,10 +448,27 @@ await measure('ledges', async () => {
   for (const id of ['010', '014', '018']) {
     const r = await run(`s_ledge_${id}`, [ev(0, fwd()), ev(tj, jump(true)), ev(tj + 0.28, jump(false))], 2.5);
     V[`ledge_grab_${id}`] = r.modes.some((m) => m.to === 'hang');
+    const grab = r.modes.find((m) => m.to === 'hang');
+    if (grab && V.reach_stretch === undefined) {
+      // The back stretches as the paws catch the edge: the most extended summed spine pitch just after the grab (deg).
+      const sp = r.samples.filter((s) => s.t >= grab.t - 1e-6 && s.t <= grab.t + 0.2 && typeof s.spine === 'number').map((s) => s.spine);
+      if (sp.length > 0) V.reach_stretch = -Math.min(...sp);
+      detail.spine = detail.spine || {};
+      detail.spine.reachStretch = V.reach_stretch;
+    }
     const up = r.modes.find((m) => m.reason === 'pull_up');
     const done = up ? r.modes.find((m) => m.reason === 'mantle_done' && m.t > up.t) : null;
     if (up && done && V.pull_up_time === undefined) V.pull_up_time = done.t - up.t;
   }
+});
+
+// ---- Sniff: standing still, the rat sniffs now and then with its back arched.
+await measure('sniff', async () => {
+  const r = await run('s_run_lane', [], 4.5, { scale: 2 });
+  const sp = r.samples.filter((s) => typeof s.spine === 'number').map((s) => s.spine);
+  detail.spine = detail.spine || {};
+  detail.spine.sniffArch = sp.length > 0 ? r4(Math.max(...sp) - sp[0]) : null;
+  detail.sniff = sp.length > 0 ? { still: sp[0], max: Math.max(...sp) } : null;
 });
 
 // ---- Towel: floor to the counter top.

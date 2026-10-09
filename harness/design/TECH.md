@@ -172,7 +172,7 @@ Units: meters, seconds, Haru at scale 1. One body length (BL) is 0.2 m (nose to 
 | Long jump | sprint plus full jump on flat clears 1.0 to 1.3 m; with a double jump at apex 1.5 to 1.9 m; 2.2 m gap is never cleared | gap set |
 | Terminal fall speed | 9 m/s | drop tower 6.5 m |
 
-Physics hint, not a target: rise gravity about 16 m/s2 while jump is held, a cut to about 30 m/s2 when released, fall gravity about 22 m/s2.
+Physics hint, not a target: rise gravity about 16 m/s2 while jump is held, a cut to about 30 m/s2 when released, fall gravity about 22 m/s2. As built (P2-057, `moveTuning.ts`): take off 3.36 m/s with 10.8 m/s2 while held (a 0.30 s rise; 16 gives 0.25 s, under the 0.26 s floor), a release before 0.25 s keeps 40% of the rising speed but at least enough for the 0.2 m tap, then 30 m/s2; fall 32 m/s2 (22 flies a sprint jump 1.45 m, over the 1.3 m long jump cap); double jump 3.75 m/s with 26 m/s2.
 
 ### Landings and falls
 

@@ -412,8 +412,12 @@ export interface GallopReport {
   worst: { torso: string; paw: string };
 }
 
-/** Gallops a rat straight on the flat lane and measures the back flex, foot slide and interpenetration over the stride. */
-export function measureGallop(o: { variant?: RatVariantId; speed?: number; seconds?: number } = {}): GallopReport {
+/**
+ * Gallops a rat straight on the flat lane and measures the back flex, foot slide and interpenetration over the stride.
+ * `sub` animation steps per 60 Hz frame (default 3, P2-057 verifier note: a 60 Hz sample missed a paw 2.4 mm under the
+ * floor at cycle 0.49), so the paw and torso checks see three times as many gait phases.
+ */
+export function measureGallop(o: { variant?: RatVariantId; speed?: number; seconds?: number; sub?: number } = {}): GallopReport {
   const speed = o.speed ?? PROBE_SPEED.run ?? 1.8;
   const rig = makeRig(o.variant ?? 'haru');
   const { model: m, anim, ground } = rig;
@@ -430,14 +434,16 @@ export function measureGallop(o: { variant?: RatVariantId; speed?: number; secon
   let worstPaw = '';
   const settle = 1;
   const total = settle + (o.seconds ?? 3);
+  const sub = Math.max(1, Math.round(o.sub ?? 3));
+  const h = DT / sub;
   let z = -1.5;
-  for (let t = 0; t < total; t += DT) {
-    z += speed * DT;
+  for (let t = 0; t < total; t += h) {
+    z += speed * h;
     m.object.position.set(0, 0, z);
     m.object.rotation.set(0, 0, 0);
     m.object.updateMatrixWorld(true);
     if (t < settle) meter.clear();
-    anim.update(DT, motionFor('run', speed));
+    anim.update(h, motionFor('run', speed));
     if (t >= settle) {
       const s = spineAngles(m);
       hi = Math.max(hi, s.pitch);
@@ -632,7 +638,55 @@ export function heroProbe(m: RatModel, anim: RatAnimator, ground: GroundFn): { s
   };
 }
 
-export type AnatomyMeasure = 'footSlide' | 'turn' | 'gallop' | 'look' | 'tail';
+export interface SpineMovesReport {
+  measure: 'spine';
+  /** Most flexed summed spine pitch over the pose before the clip (deg): the bunch at take off and on landing, the sniff arch. */
+  bunchJump: number;
+  bunchLand: number;
+  sniffArch: number;
+  /** Most extended (deg, shown positive) as the paws catch a ledge. */
+  reachStretch: number;
+  /** Lowest paw (m) while the grounded clips play (land_squash, sniff): paws stay planted on the floor. */
+  pawMin: number;
+}
+
+/**
+ * GAME.md "Spine in moves" (P2-057): the back bunches 20 degrees or more before a jump and on landing, arches when
+ * sniffing and stretches when reaching. Plays each clip on a lab rat in the state it runs in (the air for the take off
+ * bunch and the reach, standing for the landing squash and the sniff) and measures the summed spine pitch against the
+ * pose just before it.
+ */
+export function measureSpineMoves(o: { variant?: RatVariantId } = {}): SpineMovesReport {
+  const run = (clip: string, state: RatState, seconds: number, sign: 1 | -1): { delta: number; paw: number } => {
+    const rig = makeRig(o.variant ?? 'haru');
+    const { model: m, anim, ground } = rig;
+    const sets = meshSets(m);
+    const v = new THREE.Vector3();
+    m.object.position.set(0, state === 'air' ? 0.3 : 0, 0);
+    m.object.updateMatrixWorld(true);
+    const motion = motionFor(state, 0, state === 'air' ? { airborne: true } : {});
+    for (let t = 0; t < 0.6; t += DT) anim.update(DT, motion);
+    const base = spineAngles(m).pitch;
+    anim.clips.play(clip);
+    let best = 0;
+    let paw = Infinity;
+    for (let t = 0; t < seconds; t += DT) {
+      anim.update(DT, motion);
+      m.object.updateMatrixWorld(true);
+      best = Math.max(best, sign * (spineAngles(m).pitch - base));
+      if (state !== 'air') paw = Math.min(paw, clearance(m, sets.paws, ground, v));
+    }
+    rig.dispose();
+    return { delta: best, paw };
+  };
+  const bj = run('bunch', 'air', 0.25, 1);
+  const bl = run('land_squash', 'idle', 0.25, 1);
+  const sn = run('sniff', 'idle', 1.2, 1);
+  const rs = run('reach', 'air', 0.3, -1);
+  return { measure: 'spine', bunchJump: r1(bj.delta * DEG), bunchLand: r1(bl.delta * DEG), sniffArch: r1(sn.delta * DEG), reachStretch: r1(rs.delta * DEG), pawMin: r4(Math.min(bl.paw, sn.paw)) };
+}
+
+export type AnatomyMeasure = 'footSlide' | 'turn' | 'gallop' | 'look' | 'tail' | 'spine';
 
 /** `debug.region('anatomy', {measure, ...})` dispatch. */
 export function runAnatomyMeasure(a: Record<string, unknown>): unknown {
@@ -646,12 +700,14 @@ export function runAnatomyMeasure(a: Record<string, unknown>): unknown {
     case 'turn':
       return measureTurn(opt({ variant, state, turn: num('turn'), speed: num('speed') }));
     case 'gallop':
-      return measureGallop(opt({ variant, speed: num('speed') }));
+      return measureGallop(opt({ variant, speed: num('speed'), sub: num('sub') }));
+    case 'spine':
+      return measureSpineMoves(opt({ variant }));
     case 'look':
       return measureLook(opt({ variant, state, yaw: num('yaw'), pitch: num('pitch') }));
     case 'tail':
       return measureTail(opt({ variant, lean: num('lean') }));
     default:
-      return { error: `unknown measure ${String(a.measure)}`, measures: ['footSlide', 'turn', 'gallop', 'look', 'tail'], gaits: Object.keys(FOOT_GAITS) };
+      return { error: `unknown measure ${String(a.measure)}`, measures: ['footSlide', 'turn', 'gallop', 'look', 'tail', 'spine'], gaits: Object.keys(FOOT_GAITS) };
   }
 }

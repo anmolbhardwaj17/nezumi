@@ -277,6 +277,25 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(host.interactables.some((i) => i.id === 'talk_talk')).toBe(true);
   });
 
+  it('a knock out (P2-058) restarts from the latest checkpoint through the normal restart path, no results screen', async () => {
+    const { host, mr } = rig();
+    expect(mr.knockout()).toBe(false); // nothing running: the region puts the rat back itself
+    await mr.start('TEST');
+    host.stand('lane_step');
+    host.tick(0.2); // cp1
+    const events: string[] = [];
+    host.bus.on('mission:event', (e) => events.push(e.type));
+    expect(mr.knockout()).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).toContain('knockout');
+    expect(events).toContain('restart');
+    expect(events).not.toContain('failed');
+    expect(mr.results).toBeNull();
+    expect(host.loads.at(-1)).toBe('test_room@lane_step');
+    expect(mr.facts().status).toBe('running');
+  });
+
   it('restarts from the beginning when no checkpoint was reached', async () => {
     const { host, mr } = rig();
     await mr.start('TEST');

@@ -141,7 +141,9 @@ export const M02_SOLUTION: Solution = {
     ...walk([-1.0, 1.15], [0, 1.15]),
     waitUntil('the clang (the hide objective)', objective('m02_hide'), { timeout: 40 }),
     shot('m02_beat4_clang'),
-    ...walk([1.0, 1.15], [2.1, 1.0], [2.1, -0.6], at('under_fridge')),
+    // x 2.0, not 2.1: the east shelf's 3 cm legs stand at x 2.10 to 2.13 (z 0.62 and -0.22); the faster P2-057 rat met them
+    // head on and stuck (no slide) about 1 run in 3.
+    ...walk([1.0, 1.15], [2.0, 1.0], [2.0, -0.6], at('under_fridge')),
     shot('m02_beat4_slot'),
     retry(
       [
@@ -174,7 +176,7 @@ export const M02_SOLUTION: Solution = {
     // Beat 5: the last scrap (the cheese rind by the bin), then down the drain.
     waitUntil('the last scrap objective', objective('m02_last'), { timeout: 10 }),
     // The rind shot is taken from the last leg, a step before the rind, looking at it.
-    ...carry('scrap_rind', [[1.72, -0.5], [2.1, -0.3], [2.1, 1.0], [1.0, 1.15], [0.1, 1.2]], [[-0.9, 1.15]], 'm02_beat5_rind'),
+    ...carry('scrap_rind', [[1.72, -0.5], [2.0, -0.3], [2.0, 1.0], [1.0, 1.15], [0.1, 1.2]], [[-0.9, 1.15]], 'm02_beat5_rind'),
     shot('m02_beat5_drop'),
     // The drain opened with the last scrap and may take the rat while the shot above is being taken: walking on is only a nudge.
     optionally([goto('floor_drain', { tol: 0.05, timeout: 30 })]),

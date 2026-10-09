@@ -78,6 +78,12 @@ export interface ClipDef {
   /** Crossfade in and out times (s), 0.06 to 0.2 for override clips. Additive clips start and end at zero, so 0 is fine. */
   fadeIn: number;
   fadeOut: number;
+  /**
+   * Use exactly `fadeIn` and `fadeOut`, never the longer distance aware fades (P2-057): the flip and the roll spin the
+   * root through half a turn in a third of a second, so a long fade either never reaches full weight or blends a spin
+   * back the short way. Their first and last keys are authored close to the gait they start from and end in.
+   */
+  fixedFade?: boolean;
   /** Pivot of the root rotation (rig space, m): the body centre for a flip or a roll. */
   pivot?: V3;
   /** Frames with the paws on the floor (for the ground check): true, false, or a time range [from, to] in seconds. */

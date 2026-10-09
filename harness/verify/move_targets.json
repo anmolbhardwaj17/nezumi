@@ -13,7 +13,7 @@
     0.4,
     0.5
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "walk_top_speed",
@@ -27,7 +27,7 @@
     1.02,
     1.18
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "sprint_top_speed",
@@ -41,7 +41,7 @@
     2.45,
     2.75
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "walk_time_to_90",
@@ -55,7 +55,7 @@
     0.08,
     0.16
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "sprint_time_to_90",
@@ -69,7 +69,7 @@
     0.24,
     0.36
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "sprint_stop_time",
@@ -83,7 +83,7 @@
     0,
     0.2
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "sprint_skid",
@@ -97,7 +97,7 @@
     0.08,
     0.2
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "sprint_reverse_time",
@@ -111,7 +111,7 @@
     0,
     0.25
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "carry_speed_mul",
@@ -119,14 +119,14 @@
    "line": "Carry",
    "target": "all speeds x0.8 (unchanged)",
    "station": "run_lane",
-   "measure": null,
+   "measure": "carry_speed_mul",
    "unit": "ratio",
    "range": [
     0.78,
     0.82
    ],
-   "note": "unit test (carry needs a prop on the lane)",
-   "enforced": false
+   "enforced": true,
+   "note": "walk top speed with a test item in the mouth (debug region playerCarry) over the walk without"
   },
   {
    "id": "speed_fx",
@@ -140,7 +140,7 @@
     0.95,
     1
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "stamina_drain",
@@ -154,7 +154,7 @@
     0.2,
     0.24
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "tap_jump_apex",
@@ -168,7 +168,7 @@
     0.17,
     0.23
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "full_jump_apex",
@@ -182,7 +182,7 @@
     0.46,
     0.54
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "full_jump_time_to_apex",
@@ -196,7 +196,7 @@
     0.26,
     0.34
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "partial_hold_monotonic",
@@ -206,7 +206,7 @@
    "station": "jump_wall",
    "measure": "partial_hold_monotonic",
    "expect": true,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "double_jump_gain",
@@ -220,7 +220,7 @@
     0.21,
     0.29
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "double_jump_flip",
@@ -228,14 +228,14 @@
    "line": "Double jump",
    "target": "once per air time, after 0.10 s of air; forward flip clip 0.35 s",
    "station": "jump_wall",
-   "measure": null,
+   "measure": "double_jump_flip",
    "unit": "s",
    "range": [
     0.3,
     0.4
    ],
-   "note": "needs the double jump and the flip clip",
-   "enforced": false
+   "note": "how long the flip plays after the double jump (samples with flip)",
+   "enforced": true
   },
   {
    "id": "reach_double_apex",
@@ -249,7 +249,7 @@
     0.67,
     0.77
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "reach_box_086",
@@ -259,7 +259,7 @@
    "station": "step_boxes",
    "measure": "reach_box_086",
    "expect": true,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "reach_box_090",
@@ -269,7 +269,17 @@
    "station": "step_boxes",
    "measure": "reach_box_090",
    "expect": false,
-   "enforced": false
+   "enforced": true
+  },
+  {
+   "id": "gap_100_cleared",
+   "section": "Jump",
+   "line": "Long jump",
+   "target": "sprint plus a full jump clears the 1.0 m gap",
+   "station": "gap_set",
+   "measure": "gap_100_cleared",
+   "expect": true,
+   "enforced": true
   },
   {
    "id": "double_jump_restore",
@@ -277,10 +287,10 @@
    "line": "Double jump restored by",
    "target": "landing, ledge grab, climb, balance line, cord grab; not by a wall kick",
    "station": "jump_wall",
-   "measure": null,
+   "measure": "double_jump_restore",
    "expect": true,
-   "note": "unit test",
-   "enforced": false
+   "note": "landing and a ledge grab give it back (two doubles in a row; jump, grab the 0.60 m ledge, let go, double jump); balance line and cord grab come with P2-061 and P2-063; wall kick: P2-060; unit tests in player.movement.test.ts",
+   "enforced": true
   },
   {
    "id": "coyote_100ms",
@@ -290,7 +300,7 @@
    "station": "drop_tower",
    "measure": "coyote_100ms_jumps",
    "expect": true,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "coyote_160ms",
@@ -300,7 +310,7 @@
    "station": "drop_tower",
    "measure": "coyote_160ms_ground_jump",
    "expect": false,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "jump_buffer_120ms",
@@ -310,7 +320,7 @@
    "station": "drop_tower",
    "measure": "jump_buffer_120ms",
    "expect": true,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "jump_buffer_200ms",
@@ -320,7 +330,7 @@
    "station": "drop_tower",
    "measure": "jump_buffer_200ms",
    "expect": false,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "air_reverse_walk",
@@ -334,7 +344,7 @@
     0,
     0.25
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "air_reverse_sprint",
@@ -348,7 +358,7 @@
     0,
     0.4
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "air_accel_ratio",
@@ -356,14 +366,14 @@
    "line": "Air control",
    "target": "air acceleration at least 60% of ground",
    "station": "run_lane",
-   "measure": null,
+   "measure": "air_accel_ratio",
    "unit": "ratio",
    "range": [
     0.6,
     10
    ],
-   "note": "needs acceleration in the move model",
-   "enforced": false
+   "note": "time to half a walk on the ground over the time to half a walk in the air",
+   "enforced": true
   },
   {
    "id": "air_top_speed_ratio",
@@ -377,7 +387,7 @@
     0.95,
     1.05
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "long_jump_sprint",
@@ -391,7 +401,7 @@
     1,
     1.3
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "long_jump_double",
@@ -405,7 +415,7 @@
     1.5,
     1.9
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "gap_220_cleared",
@@ -415,7 +425,7 @@
    "station": "gap_set",
    "measure": "gap_220_cleared",
    "expect": false,
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "terminal_fall_speed",
@@ -429,7 +439,7 @@
     8.6,
     9.4
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_050_kind",
@@ -439,7 +449,7 @@
    "station": "drop_tower",
    "measure": "land_050_kind",
    "expect": "normal",
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_squash",
@@ -447,14 +457,14 @@
    "line": "under 0.6 m",
    "target": "squash: body to 0.75 height for 0.06 s, back in 0.12 s",
    "station": "drop_tower",
-   "measure": null,
+   "measure": "land_squash_time",
    "unit": "s",
    "range": [
     0.16,
     0.2
    ],
-   "note": "needs the landing squash clip",
-   "enforced": false
+   "note": "how long land_squash plays after the 0.5 m drop (timeScale 1)",
+   "enforced": true
   },
   {
    "id": "land_100_fall_height",
@@ -468,7 +478,7 @@
     0.95,
     1.05
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_100_kind",
@@ -478,7 +488,7 @@
    "station": "drop_tower",
    "measure": "land_100_kind",
    "expect": "roll",
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_roll_speed_keep",
@@ -492,7 +502,7 @@
     0.8,
     1.05
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_250_kind",
@@ -502,7 +512,7 @@
    "station": "drop_tower",
    "measure": "land_250_kind",
    "expect": "roll",
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_100_slow_kind",
@@ -512,7 +522,7 @@
    "station": "drop_tower",
    "measure": "land_100_slow_kind",
    "expect": "crouch",
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_300_kind",
@@ -522,7 +532,7 @@
    "station": "drop_tower",
    "measure": "land_300_kind",
    "expect": "hard",
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_hard_stun",
@@ -536,7 +546,7 @@
     0.65,
     0.75
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_650_kind",
@@ -546,7 +556,17 @@
    "station": "drop_tower",
    "measure": "land_650_kind",
    "expect": "knockout",
-   "enforced": false
+   "enforced": true
+  },
+  {
+   "id": "knockout_restart",
+   "section": "Landings and falls",
+   "line": "over 6.0 m, or a kill volume",
+   "target": "knocked out: restart at the last checkpoint (no mission on the course: back on the arrival anchor), with a short message",
+   "station": "drop_tower",
+   "measure": "knockout_restart",
+   "expect": true,
+   "enforced": true
   },
   {
    "id": "land_soft_noise_mul",
@@ -560,7 +580,7 @@
     0.54,
     0.66
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "ledge_grab_010",

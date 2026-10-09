@@ -28,6 +28,8 @@ export interface CameraProbe {
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
   pivotHeight: 0.08,
+  /** Hard landing shake (P2-058): peak jitter (rad), length (s), frequency (Hz). */
+  shake: { amp: 0.021, time: 0.35, hz: 19 },
   distance: { walk: 0.7, sneak: 0.6, sprint: 0.85, squeeze: 0.36, hide: 0.5 },
   /** The camera is never closer to the pivot than this unless no free spot exists at all (VERIFY.md rubric 13). */
   minArm: 0.3,
@@ -196,6 +198,11 @@ export class CameraRig {
   private anchorS = 0;
   /** 0 to 1: rear up framing, smoothed. */
   private rearS = 0;
+  /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
+  private shakeK = 0;
+  private shakeAge = 9;
+  private readonly shakeQ = new THREE.Quaternion();
+  private readonly shakeE = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly anchorV = new THREE.Vector3();
   private readonly anchorQ = new THREE.Quaternion();
   private readonly dir = new THREE.Vector3();
@@ -272,6 +279,7 @@ export class CameraRig {
   /** Per render frame. Returns a reused state object (position, orientation, fov, arm length). */
   update(dt: number, input: CameraFrameInput): CameraFrameState {
     const step = Math.min(0.1, Math.max(0, dt));
+    this.shakeAge += step;
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
     const hide = Math.min(1, Math.max(0, input.hide ?? 0));
     // A low ceiling over a tucked rat (the pocket under a fridge): frame it like a squeeze gap.
@@ -483,10 +491,32 @@ export class CameraRig {
     return s;
   }
 
+  /**
+   * A short camera shake (hard landing, P2-058): `strength` 0 to 1 is about 1.2 degrees of jitter at most, gone in 0.35 s.
+   * The caller checks the camera shake setting.
+   */
+  shake(strength: number): void {
+    this.shakeK = Math.max(0, Math.min(1, strength));
+    this.shakeAge = 0;
+  }
+
+  /** The shake's current angle (rad): 0 when none. */
+  get shakeAngle(): number {
+    const a = this.shakeAge;
+    if (a >= CAMERA.shake.time) return 0;
+    return this.shakeK * CAMERA.shake.amp * (1 - a / CAMERA.shake.time) ** 2;
+  }
+
   /** Writes the last computed frame onto a three camera. */
   applyTo(camera: THREE.PerspectiveCamera): void {
     camera.position.copy(this.state.position);
     camera.quaternion.copy(this.state.quaternion);
+    const amp = this.shakeAngle;
+    if (amp > 0) {
+      const w = Math.PI * 2 * CAMERA.shake.hz * this.shakeAge;
+      this.shakeE.set(amp * Math.sin(w), amp * 0.6 * Math.sin(w * 1.37 + 1.1), amp * 0.4 * Math.sin(w * 0.73 + 2.3));
+      camera.quaternion.multiply(this.shakeQ.setFromEuler(this.shakeE));
+    }
     if (Math.abs(camera.fov - this.state.fov) > 0.01 || camera.near !== this.state.near) {
       camera.fov = this.state.fov;
       camera.near = this.state.near;

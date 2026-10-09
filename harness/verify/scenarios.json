@@ -1372,6 +1372,74 @@
    "_note": "P2-053: pose clip land_squash: 6 stills from start to end, side and three_quarter (rat_seq_land_squash_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
   },
   {
+   "name": "rat_seq_sniff",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"sniff\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-057 idle sniff clip (additive): back arched, head up, paws planted: 6 stills side and three_quarter (rat_seq_sniff_<view>_<n>); fails a limb 3 mm into the torso or a paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_reach",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"reach\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-057 reach stretch clip (additive, as the paws catch a ledge): back extended: 6 stills side and three_quarter (rat_seq_reach_<view>_<n>)"
+  },
+  {
    "name": "rat_seq_land_roll",
    "steps": [
     {
@@ -3810,6 +3878,303 @@
     }
    ],
    "_note": "P2-049 frame sequence of today's held jump at the jump wall: 6 frames from the side pose and 6 from the three quarter pose at timeScale 0.25 (seq_baseline_jump_<pose>_<n>.png), every 70 ms of sim from 35 ms after the press."
+  },
+  {
+   "name": "move_seq_jump",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "jump",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 80,
+     "start": 40,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-057 full jump (held 0.3 s, apex 0.50 m at 0.30 s) at the jump wall: 6 frames every 80 ms of sim from 40 ms, side and three quarter (seq_jump_<pose>_<n>.png): the back bunches at the push off, the camera does not bob (HUD hidden)."
+  },
+  {
+   "name": "move_seq_double_jump",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "double_jump",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 70,
+     "start": 290,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 250,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 400,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-057 double jump at the apex of a full jump: the 0.35 s forward flip in 6 frames every 70 ms from 290 ms (seq_double_jump_<pose>_<n>.png) (HUD hidden)."
+  },
+  {
+   "name": "move_seq_sprint",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "sprint",
+     "station": "run_lane",
+     "frames": 6,
+     "every": 40,
+     "start": 550,
+     "poses": [
+      "close_side",
+      "close_three_quarter",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-057 gallop on the run lane at 2.6 m/s: 6 frames every 40 ms from 550 ms (seq_sprint_<pose>_<n>.png): the bounding gallop and a dust puff every stride (HUD hidden)."
+  },
+  {
+   "name": "move_seq_land_roll",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "land_roll",
+     "station": "drop_100",
+     "frames": 6,
+     "every": 60,
+     "start": 470,
+     "poses": [
+      "close_side",
+      "close_three_quarter",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-058 walk off the 1.0 m drop at a walk: the landing roll (0.3 s, speed kept) in 6 frames every 60 ms from 470 ms (seq_land_roll_<pose>_<n>.png) (HUD hidden)."
+  },
+  {
+   "name": "move_seq_hard_land",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "hard_land",
+     "station": "drop_300",
+     "frames": 6,
+     "every": 140,
+     "start": 600,
+     "poses": [
+      "close_side",
+      "close_three_quarter",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-058 walk off the 3.0 m drop: the hard landing splat and the 0.7 s stun in 6 frames every 140 ms from 600 ms (seq_hard_land_<pose>_<n>.png) (HUD hidden)."
   },
   {
    "name": "move_course_views",

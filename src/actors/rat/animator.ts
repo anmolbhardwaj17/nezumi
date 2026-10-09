@@ -67,6 +67,12 @@ export const SPINE_TURN: { k: Partial<Record<RatState, number>>; max: number } =
  */
 export const TAIL_BALANCE = { turn: 0.35, lean: 5, air: 1.5, hold: 2.5 } as const;
 
+/**
+ * Idle sniff (P2-057, GAME.md "Spine in moves": the back arches when sniffing): standing still this long (s) the rat
+ * sniffs (the additive `sniff` clip), then again every `every` s while it stays idle.
+ */
+export const SNIFF = { first: 2.2, every: 4.5 } as const;
+
 const BLEND_RATE = 16;
 /** After a state change the gait pose crossfades for this long (s); then it follows the solver exactly. */
 const STATE_FADE = 0.3;
@@ -100,6 +106,9 @@ export class RatAnimator {
   private turnS = 0;
   private sinceChange = 0;
   private rearOn = false;
+  /** Seconds standing idle, and when the next sniff is due (idle seconds). */
+  private idleT = 0;
+  private nextSniff: number = SNIFF.first;
   /** The climb clip being driven (or fading out), and the turn onto the surface this frame (0 to 1). */
   private climbClip: 'climb_wall' | 'climb_pole' | null = null;
   climbWeight = 0;
@@ -140,6 +149,8 @@ export class RatAnimator {
     this.turnS = 0;
     this.leanNow = 0;
     this.rearOn = false;
+    this.idleT = 0;
+    this.nextSniff = SNIFF.first;
     this.rearWeight = 0;
     this.climbClip = null;
     this.climbWeight = 0;
@@ -237,6 +248,18 @@ export class RatAnimator {
     if (rear && !this.rearOn) this.clips.play('rear_up');
     else if (!rear && this.rearOn) this.clips.stop('rear_up');
     this.rearOn = rear;
+    // Standing still with nothing holding its attention: a sniff now and then (not while reared, crawling, climbing, in a
+    // body clip or looking at something: the look at keeps its 40 degree pitch limit).
+    if (state === 'idle' && !rear && (m.crawl ?? 0) < 0.05 && !cl && this.clips.bodyWeight() < 0.05 && this.look.target === null) {
+      this.idleT += h;
+      if (this.idleT >= this.nextSniff) {
+        this.clips.play('sniff');
+        this.nextSniff = this.idleT + SNIFF.every;
+      }
+    } else {
+      this.idleT = 0;
+      this.nextSniff = SNIFF.first;
+    }
     this.clips.update(h);
     this.clips.apply(this.base, this.out);
     this.climbWeight = this.climbClip ? this.clips.weightOf(this.climbClip) : 0;

@@ -66,6 +66,12 @@ export interface PlayerFacts {
   light?: number;
   /** Reared up on the hind legs (P2-056). */
   reared?: boolean;
+  /** P2-057/058: speed effect 0 to 1, the last landing, the stun left (s), knocked out, double jumps left. */
+  speedFx?: number;
+  lastLanding?: { height: number; kind: string; speed: number; soft: boolean } | null;
+  stun?: number;
+  knockedOut?: boolean;
+  airJumps?: number;
 }
 
 export interface NezumiDebugState {
@@ -96,6 +102,15 @@ export interface NezumiDebugState {
     light?: number;
     /** Reared up on the hind legs (P2-056): looks over things, 1.3x as easy to see. */
     reared?: boolean;
+    /** Speed effect 0 to 1 (P2-057): 1 at a gallop of 2.2 m/s or more (camera pull back, dust every stride). */
+    speedFx?: number;
+    /** The last landing (P2-058): fall height (m), kind (normal, roll, crouch, hard, knockout), touch down speed, soft (sneak held). */
+    lastLanding?: { height: number; kind: string; speed: number; soft: boolean } | null;
+    /** A hard landing's stun left (s), and knocked out (waiting for the restart). */
+    stun?: number;
+    knockedOut?: boolean;
+    /** Double jumps left in this air time (P2-057). */
+    airJumps?: number;
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
@@ -223,6 +238,10 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.hideSpot !== undefined ? { hideSpot: p.hideSpot } : {}),
                   ...(p.light !== undefined ? { light: p.light } : {}),
                   ...(p.reared !== undefined ? { reared: p.reared } : {}),
+                  ...(p.speedFx !== undefined ? { speedFx: p.speedFx } : {}),
+                  ...(p.lastLanding !== undefined ? { lastLanding: p.lastLanding } : {}),
+                  ...(p.stun !== undefined ? { stun: p.stun, knockedOut: p.knockedOut ?? false } : {}),
+                  ...(p.airJumps !== undefined ? { airJumps: p.airJumps } : {}),
                 },
               }
             : {}),

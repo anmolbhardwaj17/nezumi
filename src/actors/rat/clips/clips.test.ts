@@ -11,6 +11,13 @@ import { BonePose, gaitToBones, rigInfo } from './rig';
 const FRAME = 1 / 60;
 /** GAME.md / P2-053: no bone moves more than this between two 60 Hz frames, in a clip or a crossfade. */
 const MAX_STEP = 0.15;
+/**
+ * Clips with `fixedFade` (P2-057: the flip and the landings) are only played from the states listed here, and their short
+ * fixed fade in and out may move a bone up to this much per frame: the paws slam onto the floor at touch down. Outside
+ * the fades they keep MAX_STEP like every clip.
+ */
+const FIXED_FADE_FROM: Record<string, readonly string[]> = { flip: ['air'], land_roll: ['air', 'walk', 'run'], crouch_land: ['air', 'idle', 'walk', 'sneak'], hard_land: ['air', 'idle', 'walk'] };
+const FIXED_FADE_STEP = 0.6;
 
 const RIGS = {
   haru: rigInfo(buildRatSkeleton(resolveRatParams('haru'))),
@@ -124,6 +131,8 @@ describe('rat pose clips (P2-053)', () => {
       for (const phase of [0, Math.PI / 2]) {
         const base = gaitToBones(solveGait(st, phase, 0.3), new BonePose(rig));
         for (const name of CLIP_NAMES) {
+          const fixed = CLIPS[name].fixedFade === true;
+          if (fixed && !(FIXED_FADE_FROM[name] ?? []).includes(st)) continue;
           const player = new ClipPlayer(rig, CLIPS);
           const prev = new BonePose(rig);
           const out = new BonePose(rig);
@@ -142,7 +151,9 @@ describe('rat pose clips (P2-053)', () => {
             const s = maxBoneStep(prev, out);
             // The root may turn as fast as the clip turns it itself (a flip), plus the crossfade budget.
             const rootStep = rootAngle(prev, out) - rootAngle(ownRoot(Math.max(0, playT - FRAME)), ownRoot(playT));
-            const d = Math.max(s.d, rootStep);
+            // A fixed fade's own frames are judged against FIXED_FADE_STEP, scaled down to MAX_STEP's budget.
+            const inFade = fixed && (playT <= CLIPS[name].fadeIn + FRAME * 1.5 || playT >= clip.duration - CLIPS[name].fadeOut - FRAME * 0.5);
+            const d = Math.max(s.d, rootStep) * (inFade ? MAX_STEP / FIXED_FADE_STEP : 1);
             if (d > worst) {
               worst = d;
               where = `${s.d >= rootStep ? s.bone : 'root'} at ${t.toFixed(3)} s`;
@@ -202,6 +213,25 @@ describe('rat pose clips (P2-053)', () => {
     expect(p.info()[0]?.kind).toBe('additive');
     for (let i = 0; i < 20; i++) p.update(FRAME);
     expect(p.info()).toEqual([]);
+  });
+
+  it('short once clips played over a live pose still fade fully in (P2-057: the flip and the roll showed nothing in game)', () => {
+    const rig = RIGS.haru;
+    for (const [name, state] of [['flip', 'air'], ['land_roll', 'run'], ['crouch_land', 'idle'], ['hard_land', 'idle']] as const) {
+      const base = gaitToBones(solveGait(state, 0.3, 1.1), new BonePose(rig));
+      const p = new ClipPlayer(rig, CLIPS);
+      const out = new BonePose(rig);
+      p.apply(base, out);
+      p.play(name);
+      let peak = 0;
+      for (let i = 0; i < 60; i++) {
+        p.update(FRAME);
+        p.apply(base, out);
+        peak = Math.max(peak, p.weightOf(name));
+      }
+      expect(peak, name).toBeGreaterThan(0.95);
+      expect(p.isPlaying(name), `${name} ended`).toBe(false);
+    }
   });
 
   it('masks keep the gait where a clip does not own the bones (ledge_hang leaves the head to the gait)', () => {

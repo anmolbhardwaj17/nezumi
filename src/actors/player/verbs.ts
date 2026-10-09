@@ -21,6 +21,16 @@ export interface VerbContext {
   hideAvailable?: () => boolean;
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
+  /** Boxes that knock the rat out when its feet enter one (P2-058: a drop into the void, a deep drain). */
+  killVolumes?: readonly KillVolume[];
+  /** Where the current objective is (the HUD marker's point), for the head to glance at when it is close (P2-057). */
+  objective?: () => Vec3Tuple | null;
+}
+
+/** An axis aligned box (world meters). */
+export interface KillVolume {
+  min: Vec3Tuple;
+  max: Vec3Tuple;
 }
 
 /** Numbers that dish buffs, upgrades and big rats change. Defaults are the normal rat. */

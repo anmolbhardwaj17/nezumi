@@ -2,6 +2,7 @@ import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDi
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
+import { LANDING } from '../actors/player/moveTuning';
 import type { CameraShot } from '../actors/player/cameraRig';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
@@ -304,6 +305,8 @@ export class RegionRuntime {
       // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
       hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
       humans: () => this.guards?.positions() ?? [],
+      killVolumes: built.killVolumes ?? [],
+      objective: () => this.objectiveSource?.() ?? null,
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -312,12 +315,14 @@ export class RegionRuntime {
     for (const src of collectRegionLights(built.root)) this.lights.add(src);
     this.lightSampler.level = 0.5;
     const spawnName = opts.spawn ?? (opts.from ? this.manager.arrivalAnchor(built, opts.from) : undefined) ?? this.manager.arrivalAnchor(built, '');
+    this.arrivalAnchorName = spawnName ?? null;
     const start = spawnName ? built.anchors[spawnName] : undefined;
     if (built.colliders.length > 0 && start) {
       const pos = 'pos' in start ? start.pos : start;
       const yaw = 'pos' in start ? start.yaw : 0;
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
       scene.add(player.object);
+      scene.add(player.dust.object);
       if ('pos' in start && start.pitch !== undefined) player.rig.snap(yaw, start.pitch);
       this.player = player;
       this.appliedCosmetics = {};
@@ -333,6 +338,7 @@ export class RegionRuntime {
       this.player?.postStep(dt);
       if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
       this.checkCheckpoints(built);
+      this.stepKnockout(dt, built);
       this.sampleMove(dt);
       if (this.holdAt !== null && this.game.loop.simTime >= this.holdAt - 1e-6) {
         this.holdAt = null;
@@ -374,6 +380,11 @@ export class RegionRuntime {
       sprint: snap.sprinting,
       stamina: snap.stamina,
       screenY: scr && scr.visible && scr.h > 0 ? (scr.y0 + scr.y1) / 2 / scr.h : null,
+      flip: snap.flipping,
+      stun: snap.stun,
+      spine: p.spineFlexDeg(),
+      speedFx: snap.speedFx,
+      clip: snap.landClip,
     };
     this.moveRec.push(sample);
   }
@@ -514,6 +525,32 @@ export class RegionRuntime {
     else this.hideNavHelper();
     return on;
   }
+
+  /**
+   * Knocked out (P2-058): after `LANDING.knockoutHold` s of sim the rat restarts at the last checkpoint. A running mission
+   * takes it through its normal restart path (`onKnockout` returns true); otherwise (free roam, the debug course) the rat
+   * goes back to the anchor it arrived on.
+   */
+  private stepKnockout(dt: number, built: BuiltRegion): void {
+    const p = this.player;
+    if (!p || !p.snapshot().knockedOut) {
+      this.knockoutT = 0;
+      return;
+    }
+    this.knockoutT += dt;
+    if (this.knockoutT < LANDING.knockoutHold) return;
+    this.knockoutT = 0;
+    if (this.onKnockout?.()) return;
+    const anchor = this.arrivalAnchorName ?? this.manager.arrivalAnchor(built, '') ?? 'start';
+    if (!this.respawn(anchor)) this.respawn('start');
+  }
+
+  private knockoutT = 0;
+  private arrivalAnchorName: string | null = null;
+  /** Set by the game: restarts a running mission from its checkpoint after a knock out; returns false when no mission runs. */
+  onKnockout: (() => boolean) | null = null;
+  /** Set by the game: where the current objective is (the head glances at it when close). */
+  objectiveSource: (() => Vec3Tuple | null) | null = null;
 
   /** Emits `mission:event` checkpoint once per zone the player enters. */
   private checkCheckpoints(built: BuiltRegion): void {
@@ -807,7 +844,23 @@ export class RegionRuntime {
         const t = p.body.translation();
         return { id: p.spec.id, pos: [t.x, t.y, t.z], carried: p.carried, delivered: p.delivered };
       });
-      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props, cosmetics: { ...this.appliedCosmetics } };
+      const dust = this.player.dust.object;
+      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props, cosmetics: { ...this.appliedCosmetics }, dust: { alive: this.player.dust.alive, inScene: dust.parent !== null } };
+    }
+    if (cmd === 'playerCarry' && this.player && this.props) {
+      // Debug (move_feel carry row): a small test item in the rat's mouth, or out of it again (removed from the world).
+      const id = 'debug_carry_item';
+      if (a['on'] === false) {
+        this.player.debugCarry(null);
+        if (this.props.get(id)) this.props.remove(id);
+        return { carrying: null };
+      }
+      if (!this.props.get(id)) {
+        const f = this.player.snapshot().pos;
+        this.props.add({ id, shape: 'box', half: [0.012, 0.005, 0.005], pos: [f[0], f[1] + 0.005, f[2]], mass: 0.01, mesh: new THREE.Group(), carry: { bulky: false } });
+      }
+      const prop = this.props.pickup(id);
+      return { carrying: prop ? this.player.debugCarry(prop) : this.player.snapshot().carrying };
     }
     if (cmd === 'playerTuning' && this.player) {
       // Reads or patches the tuning (speedMul, noiseMul, gnawSpeedMul, staminaMaxMul, scale).

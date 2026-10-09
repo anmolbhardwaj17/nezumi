@@ -98,7 +98,7 @@ export class ClipPlayer {
    * own motion in that window stays under 9 rad/s for every masked bone (0.15 rad a 60 Hz frame); at most FADE.max.
    */
   private fadeFor(clip: BoundClip, t: number, from: BonePose, min: number, dir: 1 | -1): number {
-    if (!this.haveLast) return min;
+    if (!this.haveLast || clip.def.fixedFade === true) return min;
     const m = clip.def.mask ?? {};
     const g = this.rig.group;
     const n = this.rig.names.length;
@@ -120,11 +120,16 @@ export class ClipPlayer {
         dist[i] = Math.max(dist[i] as number, eulerDist(from, this.probe, i) * mw);
         if (k > 0) speed[i] = Math.max(speed[i] as number, (eulerDist(prev, this.probe, i) * STEPS) / span);
       }
-      // The whole body turn (root) counts like a bone of the body group.
+      // The whole body turn (root) counts like a bone of the body group: at the fade's own end of the clip only (P2-057).
+      // A flip or a roll spins the root itself over the next half second; that spin is the clip's motion, not distance to
+      // fade over, and the root blend takes the short way round (its 2 PI end is its start), so it is measured that way.
       const mb = m.body ?? 1;
-      if (mb > 0) {
+      if (mb > 0 && k === 0) {
         let dr = 0;
-        for (let j = 0; j < 3; j++) dr = Math.max(dr, Math.abs((from.root[j] as number) - (this.probe.root[j] as number)));
+        for (let j = 0; j < 3; j++) {
+          const d = (from.root[j] as number) - (this.probe.root[j] as number);
+          dr = Math.max(dr, Math.abs(d - Math.PI * 2 * Math.round(d / (Math.PI * 2))));
+        }
         rootDist = Math.max(rootDist, dr * mb);
       }
       prev.copy(this.probe);

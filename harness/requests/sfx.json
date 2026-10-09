@@ -1283,6 +1283,58 @@
       ],
       "priority": 2,
       "created": "2026-10-08T04:40:06.565Z"
+    },
+    {
+      "id": "sfx_rat_flip_whoosh",
+      "desc": "tiny fast air whoosh of a small rat doing a forward somersault in mid air, soft, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P2-057"
+      ],
+      "priority": 2,
+      "created": "2026-10-09T07:41:14.350Z"
+    },
+    {
+      "id": "sfx_rat_land_roll",
+      "desc": "small rat landing and rolling on a hard floor, quick soft tumble with a light patter of paws, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P2-058"
+      ],
+      "priority": 2,
+      "created": "2026-10-09T07:41:14.391Z"
+    },
+    {
+      "id": "sfx_rat_land_hard",
+      "desc": "small rat landing hard on a floor from high up, dull body thump and a short pained squeak, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P2-058"
+      ],
+      "priority": 2,
+      "created": "2026-10-09T07:41:14.425Z"
+    },
+    {
+      "id": "sfx_rat_knockout",
+      "desc": "small rat knocked out by a long fall, heavy little thump, dizzy cartoon ring fading out, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P2-058"
+      ],
+      "priority": 2,
+      "created": "2026-10-09T07:41:14.461Z"
     }
   ]
 }

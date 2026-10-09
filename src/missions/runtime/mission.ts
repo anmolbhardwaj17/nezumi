@@ -205,6 +205,18 @@ export class MissionRuntime {
     this.updateNeeded(run);
   }
 
+  /**
+   * The rat was knocked out (P2-058: a fall over 6 m or a kill volume): back to the last checkpoint through the normal
+   * restart path, no results screen. Emits `knockout` first (the HUD shows a short message). Returns false when no
+   * mission is running (the region runtime then puts the rat back itself).
+   */
+  knockout(): boolean {
+    if (!this.run || this.status !== 'running') return false;
+    this.emit('knockout', {});
+    void this.restart();
+    return true;
+  }
+
   /** Leaves the mission without results (back to free roam). */
   abandon(): void {
     if (this.run) this.abandonRun(this.run);

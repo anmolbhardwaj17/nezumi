@@ -8,12 +8,15 @@ import type { Vec3Tuple } from '../../core/events';
  * `reach` (the forepaws' reach), the wall is higher than the step height, and there is room to pull up onto it.
  */
 export const LEDGE = {
-  /** Height of the forward ray above the feet. */
+  /** Height of the forward ray above the feet, and of the second, lower ray tried when it misses. */
   chest: 0.07,
+  low: 0.035,
+  /** The lower ray is only tried this far (m) above the floor under the feet. */
+  lowFrom: 0.08,
   /** How far past the capsule surface the wall may be. */
   wallReach: 0.05,
-  /** The ledge top may be this far above the feet and still be grabbed (forepaw reach). */
-  reach: 0.09,
+  /** The ledge top may be this far above the feet and still be grabbed (forepaw reach, TECH.md "Ledge grab": 0.04 to 0.14 m). */
+  reach: 0.14,
   /** A ledge lower than this above the feet is just a step. */
   minAbove: 0.04,
   /** How high above the feet the top search starts; a wall taller than this is not a ledge. */
@@ -39,8 +42,16 @@ export interface LedgeHit {
 
 /** Finds a grabbable ledge ahead of the rat, or null. `facing` is the unit horizontal heading. */
 export function senseLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, number]): LedgeHit | null {
-  const o = { x: feet[0], y: feet[1] + LEDGE.chest, z: feet[2] };
-  const wall = physics.raycastWorld(o, { x: facing[0], y: 0, z: facing[1] }, RAT_BODY.radius + LEDGE.wallReach, false);
+  // The chest ray, then a lower one (P2-057: the jump rises 5.6 cm a step, so the chest ray can pass over a low top in one
+  // step while the top is still in reach; the low ray at `low` sees the wall under any top 0.04 m or more over the feet).
+  const dir = { x: facing[0], y: 0, z: facing[1] };
+  const reach = RAT_BODY.radius + LEDGE.wallReach;
+  let wall = physics.raycastWorld({ x: feet[0], y: feet[1] + LEDGE.chest, z: feet[2] }, dir, reach, false);
+  // The low ray only once the rat is well up off the floor under it, so a hop over a 6 cm book never grabs the book.
+  if (!wall) {
+    const under = physics.groundHeight(feet[0], feet[2], feet[1] + 0.01);
+    if (under === null || feet[1] - under >= LEDGE.lowFrom) wall = physics.raycastWorld({ x: feet[0], y: feet[1] + LEDGE.low, z: feet[2] }, dir, reach, false);
+  }
   if (!wall || Math.abs(wall.normal.y) > 0.3) return null;
   const nl = Math.hypot(wall.normal.x, wall.normal.z);
   if (nl < 0.5) return null;

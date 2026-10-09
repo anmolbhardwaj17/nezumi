@@ -35,6 +35,13 @@ export interface MoveSample {
   stamina: number;
   /** Middle of the rat's screen box, 0 (top) to 1 (bottom) of the screen height; null when not projected. */
   screenY: number | null;
+  /** P2-057/058 (optional, older recordings lack them): the double jump flip is playing, the landing stun left (s), the summed spine pitch of the drawn pose (deg, + flexed / bunched), the speed effect. */
+  flip?: boolean;
+  stun?: number;
+  spine?: number;
+  speedFx?: number;
+  /** The landing clip playing (land_squash, land_roll, crouch_land, hard_land) or null. */
+  clip?: string | null;
 }
 
 export interface MoveNoise {
@@ -210,7 +217,7 @@ export function summarize(samples: readonly MoveSample[], noises: readonly MoveN
       fastestFall = Math.max(fastestFall, -s.vel[1]);
     } else if (airStart >= 0 && prev) {
       // Touch down: the landing kind is the reason of the mode change out of the air near this step.
-      const change = modes.find((m) => m.from === 'air' && Math.abs(m.t - s.t) <= dt * 2.5);
+      const change = modes.find((m) => m.from === 'air' && m.to !== 'air' && Math.abs(m.t - s.t) <= dt * 2.5);
       const noise = noises.find((e) => e.kind === 'land' && Math.abs(e.t - s.t) <= dt * 2.5) ?? null;
       landings.push({
         t: r4(s.t - t0),

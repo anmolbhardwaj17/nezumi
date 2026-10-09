@@ -122,6 +122,11 @@ async function boot(): Promise<void> {
     cheeseVisual: makeCheeseVisual,
   });
 
+  // A knock out (P2-058) restarts a running mission from its checkpoint; in free roam the region puts the rat back itself.
+  regions.onKnockout = () => missions.knockout();
+  // The rat's head glances at the objective when it is close (P2-057).
+  regions.objectiveSource = () => missions.objectiveTarget();
+
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
   const hud = createHud(hudRoot, {
     bus: game.bus,

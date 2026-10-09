@@ -31,6 +31,8 @@ export interface ModeSense {
   climbEntry: boolean;
   /** Airborne with a ledge in the hands' reach and pushing toward it. */
   ledge: boolean;
+  /** air: jump pressed (or buffered) and the double jump is available (once per air time, after its minimum air time). */
+  airJump: boolean;
   /** hang: the player wants up (jump or forward held a moment). */
   hangPull: boolean;
   /** hang: the player lets go (back or sneak). */
@@ -52,6 +54,13 @@ export type ModeReason =
   | 'jump'
   | 'fall'
   | 'land'
+  /** Landing kinds other than the normal squash (P2-058): the player turns `land` into one of these from the fall height. */
+  | 'land_roll'
+  | 'land_crouch'
+  | 'land_hard'
+  | 'land_knockout'
+  /** The double jump (P2-057): air to air. */
+  | 'double_jump'
   | 'grab_ledge'
   | 'pull_up'
   | 'let_go'
@@ -81,6 +90,7 @@ export const noSense = (): ModeSense => ({
   squeezeEntry: false,
   climbEntry: false,
   ledge: false,
+  airJump: false,
   hangPull: false,
   hangDrop: false,
   mantleDone: false,
@@ -108,6 +118,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.climbEntry) return to('climb', 'climb_start');
       if (s.ledge) return to('hang', 'grab_ledge');
       if (s.grounded) return to('ground', 'land');
+      if (s.airJump) return to('air', 'double_jump');
       return to('air', 'stay');
     case 'hang':
       if (s.hangPull) return to('mantle', 'pull_up');
