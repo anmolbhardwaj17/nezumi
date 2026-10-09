@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:20:19.769Z",
+  "updated": "2026-10-09T23:35:59.150Z",
   "phases": [
     {
       "id": "P0",
@@ -3646,7 +3646,8 @@
       "notes": [
         "POLISH from the P2-073 verifier: eye glances under 30 degrees hard to see with near-black eyes (lighter iris ring or a catchlight that shifts with gaze); Tetsu and Gonzo snout scars render as a bright glowing white stitched line (tone to a pale fur seam); Tetsu's cloudy eye reads as a grey glass marble (let a faint pupil show through); sleepy lid a domed shell with a hard seam at 3/4; pups show a neutral face with no blinks (they do not run the animator).",
         "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only.",
-        "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up)."
+        "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up).",
+        "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4197,7 +4198,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
@@ -4206,7 +4207,10 @@
         "From the P2-101/102 verifier: (1) the first step after a start or stop shows no visible change (first walk step moves 1 mm); w_next_step_response must pass here with a lean or weight shift on step 1. (2) Mid skid-turn ratState is idle for about 0.1 s with a low tilted stretch pose (vrf_w_rev_4). (3) Push-off after a pivot or reversal sits very flat to the floor (seq_w_pivot_close_side_5-6). (4) Gallop frames while sliding in the skid."
       ],
       "created": "2026-10-09T17:52:13.640Z",
-      "started": "2026-10-09T21:51:48.742Z"
+      "started": "2026-10-09T21:51:48.742Z",
+      "done": "2026-10-09T23:35:58.962Z",
+      "summary": "Body weight on the sim clock: bank 19.8/9.9 deg with 0.05 s hip lag, lean 6.8/8.9, run gather 3.5 mm, jump gather 50 ms with heights unchanged, landing recovery, tail and ear follow-through, 12/12 next-step; skid and push-off poses; gait life (bob, roll, gallop rise, steady head). Verifier on snapshot 186805b: all rows, sequences Read, own before and after play-camera comparison in the kitchen: the difference shows in sprint, turns, stop and jump.",
+      "commit": "498e0ed"
     },
     {
       "id": "P2-104",
@@ -4813,11 +4817,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T21:51:44.329Z",
-      "started": "2026-10-09T21:51:48.697Z"
+      "started": "2026-10-09T21:51:48.697Z",
+      "done": "2026-10-09T23:35:59.034Z",
+      "summary": "Full coyote at spawn and a settled first pose at any new place; teleport_pose on lockstep. Verifier: M02 restart pose at 0.1 s tail down and feet planted; flakecheck 10 of 10.",
+      "commit": "498e0ed"
     },
     {
       "id": "P2-124",
@@ -4878,6 +4885,26 @@
       "notes": [],
       "created": "2026-10-09T23:05:16.964Z",
       "started": "2026-10-09T23:05:38.565Z"
+    },
+    {
+      "id": "P2-127",
+      "phase": "P2",
+      "title": "Tail points straight up like a pole while falling from a full jump",
+      "desc": "P2-103 verifier, visible at play distance and already in the parent build: during the fall from a full jump the tail stands straight up (vw_new_24_jump_500ms.png in .worktrees/verify at 186805b; seq_w_land_040_close_side_2). The tail should trail up and back in a soft curve and lower into the landing.",
+      "accept": [
+        "seq of a full jump fall from the play camera and side Read: tail curves back, never vertical",
+        "a probe: tail tip angle from the body axis under 60 degrees during a fall",
+        "move_feel tail rows and rat_tail_* still pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T23:35:59.104Z"
     }
   ]
 }

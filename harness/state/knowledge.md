@@ -77,6 +77,7 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - Openings: cut the wall (`holedSlab`, `prefabs/openings/cut.ts`) and keep the box colliders; walls from y -0.02. Never let a tunnel end be seen head on (`bentRings`, `ringCap`), never cap with `glow` or 0x000000; far light is additive haze on the walls. Split extruded brick outline edges (2 cm) before chipping. Prefab gallery wall openings sit at x 5.5 + i * 0.95, the cabinet at wallZ + 0.95: keep things clear of the close cameras.
 - Recast config is in voxels (`detailSampleDist` 6 and 1, meters crash the WASM); obstacles go in as down facing solid volumes; `await initNav()` in vitest, destroy `HumanNav`, `disposeHelper`. `findPath` keeps asked heights, `closestPoint` gives floor + 5 cm.
 - Den: floor 0, shrine dais 0.4, drawer slot 7 cm by 12 cm through a 30 cm chest, wet pipe 6 cm over a 10 cm deep, 40 cm wide trench (a sprint jump clears it; `m01_flood` walks east at z -0.5 to prove the pipe collider is gone), anchors `a_*` are script helpers.
+- Den nests (P2-114): `den_nest` is smooth (`nest.ts`, `shreds` surface); keep NEST_TOP x scale under 0.06 m (the rat back is 0.07). Soft props have no collider, so occlusion probes use drawn meshes: `region('drawnTop')`, `ratPoints` + `cameraSees`. A spawn anchor may set `camYaw` and `arm` (opening framing, cleared by look or move).
 - Kitchen: `env: 'interior'`, steel metalness 0.45; glue traps at (-1.95,-1.2), (1.2,-1.2), (-0.15,1.2), cage (1.45,0.95); east shelf legs at x 2.10 to 2.13; fridge pocket 13 cm with glow as haze only; north wall shots need the camera on the room side (spice shelf yaw 1.95).
 
 ## Humans, AI and stealth
@@ -117,6 +118,7 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step.
 
 ## Verify and scripts
+- Den perf numbers depend on the spawn view (frustum culling): compare a geometry change like for like with a fixed `cameraPlace` pose and `D.perf(ms)` on a baseline worktree; High counts the nest triangles about 2.5x (reflection and shadow passes).
 - Any console error fails verify. `window.__nezumi.ready` must be set (45 s boot timeout), only with `?debug=1`.
 - GPU is real Metal (M2 Pro); judge perf only with no other browser or agent run on the GPU (fps flips 50 to 60 under load: compare p95 and draw calls, rerun). Perf fails under 45 fps (`NEZUMI_FPS_FLOOR=200` negative control); `quality: high` fails at 500 calls or 1.0 M triangles.
 - Memory is judged at DPR 2 (medium 256 MB, high 384, `perf.gpuMB` = textures plus renderbuffers); `textureMB` needs `?debug` before the first texture (src/debug/textureMemory.ts).
