@@ -12,7 +12,15 @@ export interface RatParams {
   skin: number;
   /** Tail skin. */
   tail: number;
+  /** Pupil (and the old bead eye) colour. */
   eye: number;
+  /** Iris ring colour (P2-073): a barely visible dark brown ring round the pupil; never red, orange or amber (Anmol). */
+  iris: number;
+  /** Eye size multiplier (P2-073: Kobu's big pup eyes). */
+  eyeSize: number;
+  /** Brow tuft size multiplier (P2-073: Gonzo's heavy brows) and its colour (0 = a darker shade of the fur). */
+  browSize: number;
+  browColor: number;
   /** Whole-rat scale (1 = 0.2 m nose to tail base). */
   scale: number;
   /** Chunkiness of the torso and head: 1 normal, above 1 fat, below 1 sleek. */
@@ -47,6 +55,10 @@ const BASE: RatParams = {
   skin: 0xc98f8f,
   tail: 0xb8938c,
   eye: 0x07070a,
+  iris: 0x24160e,
+  eyeSize: 1,
+  browSize: 1,
+  browColor: 0,
   scale: 1,
   build: 1,
   earSize: 1,
@@ -65,17 +77,17 @@ const BASE: RatParams = {
 /** Named variants. Silhouette features come from STORY.md and STYLE_BIBLE.md. */
 export const RAT_VARIANTS = {
   /** Haru, the player: young brown-grey sewer rat, big ears, nicked left ear. */
-  haru: { ...BASE, id: 'haru', fur: 0x6b5d54, belly: 0x8a7c70, earSize: 1.05, earDamage: 0.28, earDamageSide: 'left', seed: 11 },
+  haru: { ...BASE, id: 'haru', fur: 0x6b5d54, belly: 0x8a7c70, earSize: 1.05, earDamage: 0.28, earDamageSide: 'left', iris: 0x24160e, seed: 11 },
   /** Tetsu, the oyabun: old grey rat, torn right ear, scar across the snout, cloudy left eye, a long bony face. */
-  tetsu: { ...BASE, id: 'tetsu', fur: 0x5b5f66, belly: 0x84878b, skin: 0xa87b7c, build: 1.0, earSize: 1.12, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, snout: 1.08, haunch: 0.94, seed: 23 },
+  tetsu: { ...BASE, id: 'tetsu', fur: 0x5b5f66, belly: 0x84878b, skin: 0xa87b7c, build: 1.0, earSize: 1.12, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, snout: 1.08, haunch: 0.94, iris: 0x24160e, browSize: 1.25, browColor: 0x74787e, seed: 23 },
   /** Ginko, the wakagashira: silver-white, sleek, a long fine snout. */
-  ginko: { ...BASE, id: 'ginko', fur: 0x9aa0aa, belly: 0xb4b8be, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, seed: 37 },
+  ginko: { ...BASE, id: 'ginko', fur: 0x9aa0aa, belly: 0xb4b8be, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, iris: 0x24160e, eyeSize: 0.95, browSize: 0.8, browColor: 0xd6d8dc, seed: 37 },
   /** Gonzo, the Dobu-kai boss: huge, wet matted brown, gold tooth, a bull neck and heavy haunches. */
-  gonzo: { ...BASE, id: 'gonzo', fur: 0x54402f, belly: 0x6a5441, skin: 0xa8766f, tail: 0x8f6c63, earSize: 0.95, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, snout: 0.94, neck: 1.3, haunch: 1.0, build: 1.2, seed: 41 },
+  gonzo: { ...BASE, id: 'gonzo', fur: 0x54402f, belly: 0x6a5441, skin: 0xa8766f, tail: 0x8f6c63, earSize: 0.95, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, snout: 0.94, neck: 1.3, haunch: 1.0, build: 1.2, iris: 0x24160e, browSize: 1.7, browColor: 0x2e2218, seed: 41 },
   /** Kobu: chubby pup, oversized ears, a short blunt snout. */
-  kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.25, scale: 0.62, tailLength: 0.92, snout: 0.78, seed: 53 },
+  kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.25, scale: 0.62, tailLength: 0.92, snout: 0.78, iris: 0x24160e, eyeSize: 1.32, browSize: 0.9, seed: 53 },
   /** Dobu-kai grunt: brown, a little bigger than Haru but lean and rangy, scarred, a long mean snout. */
-  dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 0.92, earSize: 0.9, earDamage: 0.45, earDamageSide: 'left', scar: true, scale: 1.18, snout: 1.12, haunch: 0.9, seed: 67 },
+  dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 0.92, earSize: 0.9, earDamage: 0.45, earDamageSide: 'left', scar: true, scale: 1.18, snout: 1.12, haunch: 0.9, iris: 0x24160e, browSize: 1.15, seed: 67 },
 } as const satisfies Record<string, RatParams>;
 
 export type RatVariantId = keyof typeof RAT_VARIANTS;

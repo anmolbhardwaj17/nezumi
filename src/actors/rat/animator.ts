@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { CLIPS } from './clips/library';
 import { HeadLook } from './clips/lookAt';
 import { ClipPlayer } from './clips/player';
@@ -6,6 +7,7 @@ import { FOOT_GAITS, type GroundFn } from './feet';
 import { lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, solveGait, STRIDE } from './gait';
 import { RatLocomotion } from './locomotion';
 import type { RatModel } from './ratModel';
+import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
 
 export interface RatMotion {
   /** Horizontal ground speed in m/s (or climb speed in m/s while climbing). */
@@ -93,6 +95,21 @@ export class RatAnimator {
   readonly clips: ClipPlayer;
   /** Head and neck look at, after the clips: set `look.target` to a world point (a sound) or null. */
   readonly look = new HeadLook();
+  /**
+   * The face rig (P2-073): presets (`face.setPreset('scared')`), blinks, eye aim, ears, whiskers and nose. The eyes follow
+   * the head's look target (`look.target`) or a glance (`glance`).
+   */
+  readonly face: RatFace;
+  /**
+   * A glance (P2-073): the eyes go to this world point at once and the head follows only past `GLANCE.lead` (30 degrees);
+   * with `glanceHead` false only the eyes move. It overrides `look.target` while set (sounds, interactables, guards and
+   * the speaker in a talk: driven by the next task). Null: the eyes follow `look.target`.
+   */
+  glance: THREE.Vector3 | null = null;
+  glanceHead = true;
+  private readonly faceBones: FaceRigBones;
+  private readonly glanceTmp = new THREE.Vector3();
+  private readonly aimTmp: [number, number] = [0, 0];
   /** Foot planting, body adapt and leg IK (P2-054): runs under the clips, gives way to clips that own the body. */
   readonly loco: RatLocomotion;
   /** The gait as bones, and the final layered pose written to the model this frame. */
@@ -129,6 +146,11 @@ export class RatAnimator {
     this.base = new BonePose(model.rigInfo);
     this.out = new BonePose(model.rigInfo);
     this.loco = new RatLocomotion(model);
+    const p = model.params;
+    this.face = new RatFace(p.id, p.seed * 31 + Math.round(timeOffset * 1000), p.cloudyEye);
+    this.face.browScale = p.browSize;
+    const ri = model.rigInfo;
+    this.faceBones = { earL: ri.index['earL'] ?? 0, earR: ri.index['earR'] ?? 0, skull: ri.head[ri.head.length - 1] as number };
   }
 
   /** One fixed sim step of clip time (only with `clipClock` 'step'). */
@@ -168,6 +190,7 @@ export class RatAnimator {
     this.twitch = 0;
     this.clips.clear();
     this.look.reset();
+    this.face.snap();
     this.loco.reset();
     this.model.resetTail();
   }
@@ -193,6 +216,16 @@ export class RatAnimator {
     out.offset[1] = (out.offset[1] as number) + ey * w;
     out.offset[2] = (out.offset[2] as number) + ez * w;
     out.tail.floor *= 1 - w;
+  }
+
+  /** Eyes on a world point (or ahead), then the face frame drawn on the model. */
+  private aimEyes(target: THREE.Vector3 | null, h: number): void {
+    const f = this.face;
+    if (target) {
+      this.model.rig.updateMatrixWorld(true);
+      f.aim = this.model.eyeAim(target, this.aimTmp);
+    } else f.aim = null;
+    this.model.applyFace(f.solve(h));
   }
 
   update(dt: number, m: RatMotion): RatState {
@@ -287,10 +320,24 @@ export class RatAnimator {
       this.out.e[skull * 3 + 1] = (this.out.e[skull * 3 + 1] as number) + NOSE_TWITCH.yaw * w * Math.sin(ph * 0.5 + 0.8);
       this.out.whisker = Math.min(1, Math.max(0, this.out.whisker + NOSE_TWITCH.whisker * w * Math.sin(ph + 1.2)));
     }
+    // Face (P2-073): the preset blend and life, then its ears, head tilt and whisker fan on the pose; sniffing (the idle
+    // sniff and the rear up) twitches the nose and whiskers.
+    this.face.sniff = Math.max(this.clips.weightOf('sniff'), this.rearWeight * 0.8);
+    this.face.update(h);
+    this.face.applyPose(this.out, this.faceBones);
     this.model.writeBones(this.out);
     this.loco.solve(h);
+    // A glance overrides the look target for this frame only (the owner's target object is left as it was).
+    const own = this.look.target;
+    if (this.glance) {
+      this.look.target = this.glanceTmp.copy(this.glance);
+      this.look.lead = this.glanceHead ? GLANCE.lead : Math.PI;
+    } else this.look.lead = 0;
     this.look.apply(this.model, h, this.out.look);
+    const aimAt = this.look.target;
+    this.look.target = own;
     this.loco.clearHead(h);
+    this.aimEyes(aimAt, h);
     this.model.updateTail(h);
     return state;
   }

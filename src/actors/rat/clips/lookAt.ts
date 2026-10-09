@@ -33,6 +33,11 @@ export class HeadLook {
   yaw = 0;
   pitch = 0;
   strength = 0;
+  /**
+   * Eyes first (P2-073 glances): the head takes only the part of the turn beyond `lead` rad (the eyes cover the rest); a
+   * target within `lead` of straight ahead does not turn the head at all. 0 (the default) turns the head all the way.
+   */
+  lead = 0;
   private readonly v = new THREE.Vector3();
   private readonly f = new THREE.Vector3();
   private readonly inv = new THREE.Matrix4();
@@ -58,8 +63,18 @@ export class HeadLook {
       if (dist < LOOK.range * model.params.scale && dist > 1e-4) {
         this.inv.copy(parent.matrixWorld).invert();
         const local = this.v.copy(this.target).applyMatrix4(this.inv).sub(neck0.position);
-        const ty = clamp(Math.atan2(local.x, local.z), LOOK.maxYaw);
-        const tp = clamp(Math.atan2(-local.y, Math.hypot(local.x, local.z)), LOOK.maxPitch);
+        let ry = Math.atan2(local.x, local.z);
+        let rp = Math.atan2(-local.y, Math.hypot(local.x, local.z));
+        let inLead = false;
+        if (this.lead > 0) {
+          const ang = Math.hypot(ry, rp);
+          inLead = ang <= this.lead;
+          const k = inLead ? 0 : (ang - this.lead) / ang;
+          ry *= k;
+          rp *= k;
+        }
+        const ty = clamp(ry, LOOK.maxYaw);
+        const tp = clamp(rp, LOOK.maxPitch);
         // Where the head points now (the pose's own turn), in the same frame.
         skull.getWorldDirection(this.f);
         const pr = this.q.setFromRotationMatrix(this.inv);
@@ -68,7 +83,7 @@ export class HeadLook {
         const cp = Math.atan2(-this.f.y, Math.hypot(this.f.x, this.f.z));
         wy = ty - cy;
         wp = tp - cp;
-        want = Math.max(0, Math.min(1, allow));
+        want = inLead ? 0 : Math.max(0, Math.min(1, allow));
       }
     }
     const k = 1 - Math.exp(-Math.max(0, dt) / LOOK.tau);

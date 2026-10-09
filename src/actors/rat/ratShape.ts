@@ -38,6 +38,11 @@ export interface RatShape {
 export interface RatLandmarks {
   /** Centre of the left eye (the right one mirrors x). */
   eye: V3;
+  /** Left eye radius and frame (P2-073): forward `f`, up `u`, out `a` (the head's normal there); the right eye mirrors x. */
+  eyeR: number;
+  eyeFrame: { f: V3; u: V3; a: V3 };
+  /** Left brow tuft (P2-073): centre, long axis (toward the nose), tangent up the head, head normal; half length. */
+  brow: { c: V3; d: V3; t: V3; n: V3; len: number };
   /** Top of the skull over the brow (hats and bandanas). */
   headTop: V3;
   /** Front of the mouth, under the nose (toothpick, capsule). */
@@ -260,6 +265,51 @@ function orientedEllipsoidMesh(c: V3, dir: V3, len: number, w: number, h: number
   for (let j = 1; j < hSeg; j++) {
     const beta = (j / hSeg) * Math.PI;
     // Equal normal turns along the long axis: the ellipse parameter for the normal angle beta.
+    const ph = Math.atan2(Math.sin(beta) * Math.max(w, h), Math.cos(beta) * len);
+    const along = len * Math.cos(ph);
+    const across = Math.sin(ph);
+    for (let i = 0; i < wSeg; i++) {
+      const th = (i / wSeg) * Math.PI * 2;
+      const t2 = Math.atan2(Math.sin(th) * h, Math.cos(th) * w);
+      put(along, w * across * Math.cos(t2), h * across * Math.sin(t2));
+    }
+  }
+  put(-len, 0, 0);
+  const south = (hSeg - 1) * wSeg + 1;
+  for (let i = 0; i < wSeg; i++) index.push(0, 1 + i, 1 + ((i + 1) % wSeg));
+  for (let j = 0; j < hSeg - 2; j++) {
+    for (let i = 0; i < wSeg; i++) {
+      const a2 = 1 + j * wSeg + i;
+      const b2 = 1 + j * wSeg + ((i + 1) % wSeg);
+      index.push(a2, a2 + wSeg, b2, b2, a2 + wSeg, b2 + wSeg);
+    }
+  }
+  const last = 1 + (hSeg - 2) * wSeg;
+  for (let i = 0; i < wSeg; i++) index.push(south, last + ((i + 1) % wSeg), last + i);
+  return { position, index };
+}
+
+/**
+ * A brow tuft (P2-073): a long soft ridge of fur lying on the head. Like `orientedEllipsoidMesh` but in a given frame
+ * (long axis `d` along the head, `n` the head's normal) and bent down at both ends by the head's curvature (`curve`,
+ * 1 / radius), so the whole tuft hugs the skull; the inner (front, +d) end is a little fuller than the outer one.
+ */
+function browMesh(c: V3, d: V3, n: V3, len: number, w: number, h: number, curve: number, wSeg: number, hSeg: number): { position: number[]; index: number[] } {
+  const f = new THREE.Vector3(...d).normalize();
+  const up = new THREE.Vector3(...n).addScaledVector(f, -new THREE.Vector3(...n).dot(f)).normalize();
+  const side = new THREE.Vector3().crossVectors(up, f).normalize();
+  const position: number[] = [];
+  const index: number[] = [];
+  const put = (a: number, x: number, y: number): void => {
+    const k = 1 + 0.18 * (a / len);
+    const drop = (a * a * curve) / 2;
+    const yy = y * k - drop;
+    const xx = x * k;
+    position.push(c[0] + f.x * a + side.x * xx + up.x * yy, c[1] + f.y * a + side.y * xx + up.y * yy, c[2] + f.z * a + side.z * xx + up.z * yy);
+  };
+  put(len, 0, 0);
+  for (let j = 1; j < hSeg; j++) {
+    const beta = (j / hSeg) * Math.PI;
     const ph = Math.atan2(Math.sin(beta) * Math.max(w, h), Math.cos(beta) * len);
     const along = len * Math.cos(ph);
     const across = Math.sin(ph);
@@ -1049,7 +1099,8 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   for (const side of [1, -1] as const) {
     const path = mouthSide(side);
     const tube = tubeMesh(path, path.map((_, i) => 0.00082 - i * 0.00006), 8);
-    F.add(tube.position, tube.index, null, headSkin, () => mouthC);
+    // Tagged for the face rig (P2-073): the fur shader lifts the corners into a small smile (or drops them in a pout).
+    F.add(tube.position, tube.index, null, headSkin, () => mouthC, undefined, 'mouth');
   }
   if (p.scar) {
     // A long pale, stitched scar from beside the eye down across the snout (portrait_tetsu).
@@ -1263,19 +1314,76 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
 
   // ---------------------------------------------------------------------------------------------------------------
   // Eyes: small glossy beads (P2-052) set into the side of the head a little forward of the ears, a third sunk in the fur.
-  const EYE_R = 0.0044;
-  const eyeL = (() => {
-    const s0 = snapToSurface(body, at(0.0128, 0.0545, sz(0.0985)));
+  // P2-073: each eye is one ball the eye shader paints as sclera, iris, pupil and both lids, so its vertex colour is the
+  // lid fur (the fur just over the eye). Its frame (forward, up, out) is the head's normal at the eye.
+  // Big round dark eyes, set a little forward on the face (Anmol 2026-10-09: a cute, friendly rat, no coloured irises).
+  const EYE_R = 0.0058 * p.eyeSize;
+  const gradAt = (q: V3): V3 => {
     const e = 0.0004;
-    const g: V3 = [body(s0[0] + e, s0[1], s0[2]) - body(s0[0] - e, s0[1], s0[2]), body(s0[0], s0[1] + e, s0[2]) - body(s0[0], s0[1] - e, s0[2]), body(s0[0], s0[1], s0[2] + e) - body(s0[0], s0[1], s0[2] - e)];
+    const g: V3 = [body(q[0] + e, q[1], q[2]) - body(q[0] - e, q[1], q[2]), body(q[0], q[1] + e, q[2]) - body(q[0], q[1] - e, q[2]), body(q[0], q[1], q[2] + e) - body(q[0], q[1], q[2] - e)];
     const l = Math.hypot(g[0], g[1], g[2]) || 1;
-    return [s0[0] - (g[0] / l) * EYE_R * 0.35, s0[1] - (g[1] / l) * EYE_R * 0.35, s0[2] - (g[2] / l) * EYE_R * 0.35] as V3;
+    return [g[0] / l, g[1] / l, g[2] / l];
+  };
+  const eyeS0 = snapToSurface(body, at(0.0124, 0.0535, sz(0.1025)));
+  const eyeA = gradAt(eyeS0);
+  // Bigger eyes sit a little deeper, so they bulge about the same amount (a third of the ball under the fur at size 1).
+  const sink = EYE_R * (0.42 + 0.08 * (p.eyeSize - 1));
+  const eyeL: V3 = [eyeS0[0] - eyeA[0] * sink, eyeS0[1] - eyeA[1] * sink, eyeS0[2] - eyeA[2] * sink];
+  const eyeFrame = (() => {
+    const a = eyeA;
+    let u: V3 = [-a[1] * a[0], 1 - a[1] * a[1], -a[1] * a[2]];
+    const ul = Math.hypot(u[0], u[1], u[2]) || 1;
+    u = [u[0] / ul, u[1] / ul, u[2] / ul];
+    // f = a x u (for the left eye, out +x and up +y give forward +z).
+    const f: V3 = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
+    return { f, u, a };
   })();
   for (const side of [1, -1] as const) {
-    const cloudy = p.cloudyEye === (side === 1 ? 'left' : 'right');
-    const eye = ellipsoidMesh([side * eyeL[0], eyeL[1], eyeL[2]], [EYE_R * 0.95, EYE_R * 1.05, EYE_R], 20, 14);
-    const col = new THREE.Color(cloudy ? 0x9db0b8 : p.eye);
-    E.add(eye.position, eye.index, null, () => [[bi('skull'), 1]], () => col, undefined, side === 1 ? 'eyeL' : 'eyeR');
+    const c: V3 = [side * eyeL[0], eyeL[1], eyeL[2]];
+    const top = furColor(c[0], c[1] + EYE_R * 1.2, c[2], 0, 1, 0).clone().lerp(darkFur, 0.25);
+    const eye = ellipsoidMesh(c, [EYE_R * 0.95, EYE_R * 1.05, EYE_R], 30, 22);
+    E.add(eye.position, eye.index, null, () => [[bi('skull'), 1]], () => top, undefined, side === 1 ? 'eyeL' : 'eyeR');
+  }
+
+  // Brow tufts (P2-073): a soft ridge of fur over each eye that the fur shader raises, lowers and tilts. Placed up the head
+  // from the eye (1.5 eye radii), lying along it, a third sunk in the fur.
+  const browL = (() => {
+    const fr = eyeFrame;
+    const s = Math.max(0.6, p.browSize);
+    const up = 1.22;
+    const fw = 0.15;
+    const q0: V3 = [eyeL[0] + fr.u[0] * EYE_R * up + fr.f[0] * EYE_R * fw + fr.a[0] * EYE_R * 0.3, eyeL[1] + fr.u[1] * EYE_R * up + fr.f[1] * EYE_R * fw + fr.a[1] * EYE_R * 0.3, eyeL[2] + fr.u[2] * EYE_R * up + fr.f[2] * EYE_R * fw + fr.a[2] * EYE_R * 0.3];
+    const onS = snapToSurface(body, q0);
+    const n = gradAt(onS);
+    // Long axis: the eye's forward direction laid onto the head, turned a little so the inner end runs in over the eye.
+    const fd: V3 = [fr.f[0] - 0.18, fr.f[1] - 0.08, fr.f[2]];
+    const dn = fd[0] * n[0] + fd[1] * n[1] + fd[2] * n[2];
+    let d: V3 = [fd[0] - n[0] * dn, fd[1] - n[1] * dn, fd[2] - n[2] * dn];
+    const dl = Math.hypot(d[0], d[1], d[2]) || 1;
+    d = [d[0] / dl, d[1] / dl, d[2] / dl];
+    // Tangent up the head (n x d or d x n, whichever points up).
+    let t: V3 = [n[1] * d[2] - n[2] * d[1], n[2] * d[0] - n[0] * d[2], n[0] * d[1] - n[1] * d[0]];
+    if (t[1] < 0) t = [-t[0], -t[1], -t[2]];
+    // A low wide ridge (a third of it under the fur), so it reads as a tuft of the coat and never as a bead on it.
+    const h = 0.00065 * Math.pow(s, 0.8);
+    const c: V3 = [onS[0] + n[0] * h * 0.3, onS[1] + n[1] * h * 0.3, onS[2] + n[2] * h * 0.3];
+    return { c, d, t, n, len: 0.0042 * Math.pow(s, 0.35) * Math.max(0.85, p.eyeSize), w: 0.0014 * s, h };
+  })();
+  const browC = p.browColor ? new THREE.Color(p.browColor) : furC.clone().lerp(new THREE.Color(0x15110f), 0.28);
+  for (const side of [1, -1] as const) {
+    const m = (v: V3): V3 => [side * v[0], v[1], v[2]];
+    const tuft = browMesh(m(browL.c), m(browL.d), m(browL.n), browL.len, browL.w, browL.h, 1 / 0.018, 18, 14);
+    const bc = m(browL.c);
+    const bd = m(browL.d);
+    F.add(tuft.position, tuft.index, null, headSkin, (x, y, z, nx, ny, nz) => {
+      // The tuft's colour fades into the coat toward its ends and its lower edge, so it reads as part of the fur.
+      const a = Math.abs((x - bc[0]) * bd[0] + (y - bc[1]) * bd[1] + (z - bc[2]) * bd[2]) / browL.len;
+      const k = 0.9 * (1 - smooth(0.45, 1.0, a));
+      furColor(x, y, z, nx, ny, nz);
+      tmp2.copy(tmp);
+      tmp.copy(browC).multiplyScalar(0.92 + (noise(x * 600, y * 600, z * 600) - 0.5) * 0.25);
+      return tmp2.lerp(tmp, k);
+    }, undefined, side === 1 ? 'browL' : 'browR');
   }
 
   // Landmarks for the model: sockets and whiskers sit on this rat's own surface.
@@ -1302,6 +1410,9 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   const landmarks: RatLandmarks = {
     tailExit,
     eye: eyeL,
+    eyeR: EYE_R,
+    eyeFrame,
+    brow: { c: browL.c, d: browL.d, t: browL.t, n: browL.n, len: browL.len },
     headTop: [0, brow[1] + 0.0018, 0.082],
     mouth: [0, 0.0362 + L, sz(0.139)],
     whiskerPad: pad,
@@ -1318,7 +1429,7 @@ const cache = new Map<string, RatShape>();
 
 /** Shape for these params, built once and cached (variants and pups with the same look share the arrays). */
 export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
-  const key = JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.seed]);
+  const key = JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.seed]);
   let s = cache.get(key);
   if (!s) {
     s = buildRatShape(p, bones);

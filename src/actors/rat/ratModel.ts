@@ -9,6 +9,8 @@ import { type RatParams, resolveRatParams, type RatVariantId } from './params';
 import { cloneArrays, ratShapeFor, TORSO_SOCKETS, type RatLandmarks, type ShapeArrays } from './ratShape';
 import { boneKind, boneLength, buildRatSkeleton, EAR, RAT_BODY_LENGTH, RAT_LIFT, TAIL_BONES, tailRadius, type BoneKind, type RatSkeletonDef } from './skeleton';
 import { VerletChain, type TailStepOpts } from './tail';
+import type { FaceFrame } from './face/faceRig';
+import { eyeUniforms, furFaceUniforms, FUR_FACE_FRAGMENT, FUR_FACE_FRAGMENT_DECL, FUR_FACE_VERTEX, FUR_FACE_VERTEX_DECL, patchEyeShader, type EyeUniforms, type FurFaceUniforms } from './face/faceShader';
 
 /**
  * Procedural smooth rat, in meters, facing +z, +y up, +x on the rat's left. Base size is 0.2 m nose to tail base.
@@ -130,6 +132,12 @@ export class RatModel {
   readonly marks: Record<string, number[]>;
   private readonly whiskerDefs: WhiskerDef[] = [];
   private whiskerWritten = Number.NaN;
+  /** Whisker fan spread from the face (P2-073: -1 bunched back against the face, 1 fanned wide). */
+  private whiskerSpread = 0;
+  private whiskerSpreadWritten = 0;
+  /** Face rig uniforms (P2-073): the eye material (lids, gaze, iris) and the fur material (brows, nose, wrinkles). */
+  readonly eyeU: EyeUniforms = eyeUniforms();
+  readonly furU: FurFaceUniforms = furFaceUniforms();
   private whiskerFloored = false;
   private readonly tmpM = new THREE.Matrix4();
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -156,6 +164,7 @@ export class RatModel {
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpQ2 = new THREE.Quaternion();
   private readonly tmpV = new THREE.Vector3();
+  private readonly aimC = new THREE.Vector3();
   private readonly segQuats: THREE.Quaternion[] = [];
 
   constructor(variant?: RatVariantId | Partial<RatParams>) {
@@ -194,21 +203,23 @@ export class RatModel {
     this.landmarks = landmarks;
     this.ranges = fur.ranges;
     this.marks = fur.marks ?? {};
+    this.initFace();
     const skeleton = new THREE.Skeleton(this.boneOrder.map((n) => this.bone(n)));
     const furMat = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }), { wetRoughness: 0.45, darken: 0.72, envBoost: 1.4 });
     // Fake floor bounce: faces that point down (chin, throat, belly) get a share of their own colour back, because the
     // real lights never reach them and a front view went black. Strength 0 on top, about 0.3 straight down.
     furMat.onBeforeCompile = (shader): void => {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;');
+        .replace('#include <common>', `#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;${FUR_FACE_VERTEX_DECL}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;${FUR_FACE_VERTEX}`);
+      Object.assign(shader.uniforms, this.furU);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
         varying vec3 vRatP;
         varying float vRatTail;
-        varying float vRatLimb;
+        varying float vRatLimb;${FUR_FACE_FRAGMENT_DECL}
         float ratHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float ratNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -231,7 +242,7 @@ export class RatModel {
           float ratAa = clamp(1.0 - fwidth(ratRing) * 1.6, 0.0, 1.0);
           float ratGroove = 1.0 - smoothstep(0.08, 0.32, abs(fract(ratRing) - 0.5) * 2.0 - 0.45);
           diffuseColor.rgb *= 1.0 - 0.2 * ratGroove * ratAa * smoothstep(0.004, 0.016, vRatTail);
-        }`,
+        }${FUR_FACE_FRAGMENT}`,
         )
         .replace(
           '#include <normal_fragment_maps>',
@@ -263,8 +274,10 @@ export class RatModel {
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);`,
         );
     };
-    furMat.customProgramCacheKey = (): string => 'rat_fur_bounce_v6_crease';
+    furMat.customProgramCacheKey = (): string => 'rat_fur_v7_face';
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
+    eyeMat.onBeforeCompile = (shader): void => patchEyeShader(shader, this.eyeU);
+    eyeMat.customProgramCacheKey = (): string => 'rat_eye_v1_face';
     this.disposables.push(furMat, eyeMat);
     const merged = this.assemble(fur, eyes);
     this.disposables.push(merged);
@@ -336,6 +349,33 @@ export class RatModel {
       limb[i] = Math.min(1, w);
     }
     g.setAttribute('ratLimb', new THREE.BufferAttribute(limb, 1));
+    // Face rig (P2-073): which face part a fur vertex is (1 left brow, 2 right brow, 3 nose, 4 mouth), and per eye vertex its rest
+    // direction from the eye centre in the eye's own frame (the right eye mirrored onto the left) plus the side.
+    const ne = eyes.position.length / 3;
+    const face = new Float32Array(nf + ne);
+    for (const [tag, code] of [['browL', 1], ['browR', 2], ['nose', 3], ['mouth', 4]] as const) {
+      const r = fur.ranges[tag];
+      if (r) for (let i = r[0]; i < r[1]; i++) face[i] = code;
+    }
+    g.setAttribute('ratFace', new THREE.BufferAttribute(face, 1));
+    const eyeDir = new Float32Array((nf + ne) * 4);
+    const lm = this.landmarks;
+    const fr = lm.eyeFrame;
+    for (const [tag, side] of [['eyeL', 1], ['eyeR', -1]] as const) {
+      const r = eyes.ranges[tag];
+      if (!r) continue;
+      for (let i = r[0]; i < r[1]; i++) {
+        const x = ((eyes.position[i * 3] as number) - side * lm.eye[0]) * side;
+        const y = (eyes.position[i * 3 + 1] as number) - lm.eye[1];
+        const z = (eyes.position[i * 3 + 2] as number) - lm.eye[2];
+        const o = (nf + i) * 4;
+        eyeDir[o] = x * fr.f[0] + y * fr.f[1] + z * fr.f[2];
+        eyeDir[o + 1] = x * fr.u[0] + y * fr.u[1] + z * fr.u[2];
+        eyeDir[o + 2] = x * fr.a[0] + y * fr.a[1] + z * fr.a[2];
+        eyeDir[o + 3] = side;
+      }
+    }
+    g.setAttribute('ratEye', new THREE.BufferAttribute(eyeDir, 4));
     const index = new Uint32Array(fur.index.length + eyeIndex.length);
     index.set(fur.index, 0);
     index.set(eyeIndex, fur.index.length);
@@ -407,10 +447,15 @@ export class RatModel {
     attr.needsUpdate = true;
   }
 
-  /** Writes the whisker lines for a whisk amount (0 rest, 1 fanned forward), local to the skull bone. */
+  /**
+   * Writes the whisker lines for a whisk amount (0 rest, 1 fanned forward, below 0 swept back against the face) and the
+   * face's fan spread, local to the skull bone.
+   */
   private writeWhiskers(w: number, force = false): void {
-    if (!force && Math.abs(w - this.whiskerWritten) < 0.004) return;
+    const spread = this.whiskerSpread;
+    if (!force && Math.abs(w - this.whiskerWritten) < 0.004 && Math.abs(spread - this.whiskerSpreadWritten) < 0.004) return;
     this.whiskerWritten = w;
+    this.whiskerSpreadWritten = spread;
     const attr = this.whiskers.geometry.getAttribute('position') as THREE.BufferAttribute;
     const h = this.rest['skull'] as V;
     let o = 0;
@@ -421,8 +466,9 @@ export class RatModel {
       const seg = d.length / WHISKER_SEGS;
       for (let i = 0; i < WHISKER_SEGS; i++) {
         // Each segment turns a little further back and down: a soft curve, not a straight stick.
-        const a = d.spread + i * 0.13 - w * 0.32;
-        const e = d.rise - i * 0.09 + w * 0.04;
+        // Spread fans the rows and columns apart (or bunches them together) about the middle whisker.
+        const a = 0.66 + (d.spread - 0.66) * (1 + 0.45 * spread) + i * 0.13 - w * 0.32;
+        const e = d.rise * (1 + 0.5 * spread) - i * 0.09 + w * 0.04 - Math.max(0, -spread) * 0.04;
         const nx = x + d.side * Math.sin(a) * Math.cos(e) * seg;
         const ny = y + Math.sin(e) * seg;
         const nz = z + Math.cos(a) * Math.cos(e) * seg;
@@ -434,6 +480,76 @@ export class RatModel {
       }
     }
     attr.needsUpdate = true;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Face rig (P2-073)
+
+  /** Rest values of the face uniforms: brow frames, the nose tip, iris colours, the cloudy eye. */
+  private initFace(): void {
+    const lm = this.landmarks;
+    const b = lm.brow;
+    const fu = this.furU;
+    fu.uBrowCL.value.set(b.c[0], b.c[1], b.c[2]);
+    fu.uBrowCR.value.set(-b.c[0], b.c[1], b.c[2]);
+    fu.uBrowDL.value.set(b.d[0], b.d[1], b.d[2]);
+    fu.uBrowDR.value.set(-b.d[0], b.d[1], b.d[2]);
+    fu.uBrowTL.value.set(b.t[0], b.t[1], b.t[2]);
+    fu.uBrowTR.value.set(-b.t[0], b.t[1], b.t[2]);
+    fu.uWrinkle.value.set(lm.nose[0], lm.nose[1], lm.nose[2], 0);
+    fu.uMouth.value.set(0, lm.mouth[2]);
+    const eu = this.eyeU;
+    eu.uIrisL.value.set(this.params.iris);
+    eu.uIrisR.value.set(this.params.iris);
+    eu.uPupilC.value.set(this.params.eye);
+    eu.uCloudy.value.set(this.params.cloudyEye === 'left' ? 1 : 0, this.params.cloudyEye === 'right' ? 1 : 0);
+  }
+
+  /** Draws a face frame (lids, gaze, pupils, brows, nose, whisker spread). Call after the bones are written. */
+  applyFace(f: FaceFrame): void {
+    const eu = this.eyeU;
+    eu.uLidL.value.set(f.lidU[0], f.lidL[0], f.tiltU[0], f.tiltL[0]);
+    eu.uLidR.value.set(f.lidU[1], f.lidL[1], f.tiltU[1], f.tiltL[1]);
+    eu.uGazeL.value.set(f.gaze[0][0], f.gaze[0][1], f.gaze[0][2]);
+    eu.uGazeR.value.set(f.gaze[1][0], f.gaze[1][1], f.gaze[1][2]);
+    eu.uEyeShape.value.y = f.pupil[0];
+    eu.uEyeShape.value.z = f.pupil[1];
+    const fu = this.furU;
+    fu.uBrowL.value.set(f.browRaise[0], f.browTilt[0]);
+    fu.uBrowR.value.set(f.browRaise[1], f.browTilt[1]);
+    fu.uNose.value.set(f.nose[0], f.nose[1], f.nose[2]);
+    fu.uMouth.value.x = f.smile;
+    fu.uWrinkle.value.w = f.wrinkle;
+    if (f.whiskerSpread !== this.whiskerSpread) {
+      this.whiskerSpread = f.whiskerSpread;
+      this.writeWhiskers(Number.isFinite(this.whiskerWritten) ? this.whiskerWritten : 0, true);
+    }
+  }
+
+  /** World centre of an eye (0 left, 1 right) as posed now. */
+  eyeWorld(side: 0 | 1, out = new THREE.Vector3()): THREE.Vector3 {
+    const e = this.landmarks.eye;
+    const h = this.rest['skull'] as V;
+    out.set((side === 0 ? e[0] : -e[0]) - h[0], e[1] - h[1], e[2] - h[2]);
+    return this.bone('skull').localToWorld(out);
+  }
+
+  /**
+   * Where a world point is for the eyes (P2-073): yaw (+ to the rat's left) and pitch (+ up) in radians from the skull's
+   * forward direction, seen from between the eyes, into `out`. The skull's world rotation is the rest to world turn of
+   * everything skinned to it (bones rest with identity rotations, the rig scales uniformly). Needs current world matrices
+   * (the animator updates them before it aims the eyes).
+   */
+  eyeAim(target: THREE.Vector3, out: [number, number]): [number, number] {
+    const e = this.landmarks.eye;
+    const h = this.rest['skull'] as V;
+    const c = this.aimC.set(-h[0], e[1] - h[1], e[2] - h[2]);
+    this.bone('skull').localToWorld(c);
+    const q = this.bone('skull').getWorldQuaternion(this.tmpQ).invert();
+    const d = this.tmpV.copy(target).sub(c).applyQuaternion(q);
+    out[0] = Math.atan2(d.x, d.z);
+    out[1] = Math.atan2(d.y, Math.hypot(d.x, d.z));
+    return out;
   }
 
   /** Whiskers per side and their lengths along the curve (model space, before scale). */
@@ -518,7 +634,7 @@ export class RatModel {
     hips.position.set(hr.x + bp.offset[0], hr.y + bp.offset[1], hr.z + bp.offset[2]);
     quatFromEuler(bp.root[0], bp.root[1], bp.root[2], q, 0);
     hips.quaternion.premultiply(this.tmpQ.set(q[0] as number, q[1] as number, q[2] as number, q[3] as number));
-    this.writeWhiskers(Math.min(1, Math.max(0, bp.whisker)));
+    this.writeWhiskers(Math.min(1.3, Math.max(-0.7, bp.whisker)));
     this.tailLift = bp.tail.lift;
     this.tailYaw = bp.tail.yaw;
     this.tailCurlPitch = bp.tail.curlPitch;

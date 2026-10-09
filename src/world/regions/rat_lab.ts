@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, FACE_PRESETS, isFacePreset, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
 import { buildGaitCourse, LAB_SURFACES, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
@@ -12,9 +12,9 @@ import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
  * A lineup mode shows the clan and the Dobu-kai side by side. Driven by `debug.region(cmd, args)`.
  */
 
-export type LabView = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
+export type LabView = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'face_close' | 'face_three_quarter' | 'face_front' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
 
-const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number] }> = {
+const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number]; fov?: number }> = {
   front: { offset: [0, 0.075, 0.5], look: [0, 0.05, 0] },
   side: { offset: [0.52, 0.07, 0], look: [0, 0.05, 0] },
   three_quarter: { offset: [0.34, 0.14, 0.36], look: [0, 0.045, 0] },
@@ -25,6 +25,11 @@ const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, 
   top_wide: { offset: [0.0, 0.85, -0.12], look: [0, 0.03, -0.12] },
   head: { offset: [0.14, 0.085, 0.22], look: [0, 0.058, 0.07] },
   face: { offset: [0.0, 0.075, 0.3], look: [0, 0.052, 0.08] },
+  /** Face rig close-ups (P2-073): the face from a little to the rat's left (both eyes, the near one big), and three quarter. */
+  face_close: { offset: [0.066, 0.085, 0.255], look: [0, 0.055, 0.112], fov: 22 },
+  face_three_quarter: { offset: [0.135, 0.083, 0.205], look: [0, 0.054, 0.104], fov: 22 },
+  /** Straight on, a little above: both eyes, for glances (the head turn shows too). */
+  face_front: { offset: [0, 0.1, 0.27], look: [0, 0.058, 0.09], fov: 26 },
   /** Ear seat close-ups (P2-082): where each ear grows out of the head, from the side, front, rear and above. */
   ear_side: { offset: [0.17, 0.075, 0.075], look: [0, 0.06, 0.07] },
   ear_front: { offset: [0.02, 0.085, 0.24], look: [0, 0.062, 0.07] },
@@ -447,6 +452,105 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     };
   };
 
+  /**
+   * `region('face', {variant, preset, view, look, glanceHead, blink, t, nervous, life, steps, hold})` (P2-073): the hero
+   * standing still with a face preset (snapped, or blended from `from` over `t` s), the life layer frozen unless `life`.
+   * `look` is a glance {yaw, pitch} in degrees from the head's forward direction (0.4 m away; `dist`), or a world point;
+   * `glanceHead` false keeps the head still. `blink` 'single' or 'double' starts a blink and `t` s later is the still.
+   */
+  const setFace = (o: {
+    variant?: string;
+    preset?: string;
+    from?: string;
+    view?: string;
+    look?: { yaw?: number; pitch?: number; dist?: number } | [number, number, number] | null;
+    glanceHead?: boolean;
+    blink?: 'single' | 'double' | null;
+    t?: number;
+    nervous?: number;
+    life?: boolean;
+    steps?: number;
+    hold?: boolean;
+    yaw?: number;
+  }): unknown => {
+    const preset = o.preset && isFacePreset(o.preset) ? o.preset : 'neutral';
+    setHero({ variant: o.variant ?? 'haru', state: 'idle', view: o.view ?? 'face_close', steps: 1, yaw: o.yaw ?? 0, phase: 0 });
+    const r = rats[0];
+    if (!r) return null;
+    const f = r.anim.face;
+    f.frozen = o.life !== true;
+    f.nervous = Math.max(0, Math.min(1, o.nervous ?? 0));
+    f.setPreset(o.from && isFacePreset(o.from) ? o.from : preset, true);
+    r.anim.glance = null;
+    r.anim.glanceHead = o.glanceHead !== false;
+    // Settle the pose with the start face, then the change (blend, blink, glance) runs for t seconds in 1/120 s steps.
+    for (let i = 0; i < (o.steps ?? 40); i++) stepAll(1 / 60, false);
+    if (o.from) f.setPreset(preset);
+    if (o.look) {
+      const m = r.model;
+      m.object.updateMatrixWorld(true);
+      if (Array.isArray(o.look)) r.anim.glance = new THREE.Vector3(o.look[0], o.look[1], o.look[2]);
+      else {
+        // Relative to the body's heading at the skull (yaw + to the rat's left, pitch + up).
+        const sk = m.bone('skull').getWorldPosition(new THREE.Vector3());
+        const yaw = ((o.look.yaw ?? 0) * Math.PI) / 180 + m.object.rotation.y;
+        const pitch = ((o.look.pitch ?? 0) * Math.PI) / 180;
+        const d = (o.look.dist ?? 0.4) * m.params.scale;
+        r.anim.glance = new THREE.Vector3(sk.x + Math.sin(yaw) * Math.cos(pitch) * d, sk.y + Math.sin(pitch) * d, sk.z + Math.cos(yaw) * Math.cos(pitch) * d);
+      }
+    }
+    if (o.blink === 'single' || o.blink === 'double') f.blink.trigger(o.blink === 'double');
+    let t = Math.max(0, o.t ?? (o.from || o.look ? 0.6 : 0));
+    // The idle pose keeps its own clock still, so a sequence shows only the face change (and the glance's head turn).
+    const idleT = r.anim.time;
+    while (t > 1e-6) {
+      const h = Math.min(1 / 120, t);
+      stepAll(h, false);
+      if (o.life !== true) r.anim.time = idleT;
+      t -= h;
+    }
+    held = o.hold !== false;
+    return faceInfo();
+  };
+
+  /** The face of the hero on screen: preset weights, channels, lids, gaze, blink, head turn, ear gap (P2-073). */
+  const faceInfo = (): unknown => {
+    const r = rats[0];
+    if (!r) return null;
+    const f = r.anim.face;
+    const fr = f.frame;
+    const m = r.model;
+    m.object.updateMatrixWorld(true);
+    const q = m.bone('skull').getWorldQuaternion(new THREE.Quaternion());
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    const rel = (a: number): number => Math.atan2(Math.sin(a - m.object.rotation.y), Math.cos(a - m.object.rotation.y));
+    const deg = (x: number): number => +((x * 180) / Math.PI).toFixed(1);
+    const r3 = (x: number): number => +x.toFixed(4);
+    const g = earGap(m);
+    return {
+      variant: m.params.id,
+      preset: f.preset,
+      presets: FACE_PRESETS,
+      weights: Object.fromEntries(Object.entries(f.blend.weights).filter(([, w]) => w > 1e-3).map(([k, w]) => [k, +w.toFixed(3)])),
+      channels: Object.fromEntries(Object.entries(f.channels).map(([k, v]) => [k, +v.toFixed(3)])),
+      blink: r3(fr.blink),
+      lidU: fr.lidU.map(r3),
+      lidL: fr.lidL.map(r3),
+      // Shut: the upper lid edge is below the lower one at every point of the eye (tilts fade out as a lid shuts).
+      shut: fr.lidU.map((u, k) => u + Math.abs(fr.tiltU[k] as number) < (fr.lidL[k] as number) - Math.abs(fr.tiltL[k] as number)),
+      gaze: fr.gaze.map((v) => v.map(r3)),
+      gazeDeg: fr.gaze.map((v) => ({ fwd: deg(Math.atan2(v[0], v[2])), up: deg(Math.atan2(v[1], v[2])) })),
+      pupil: fr.pupil.map(r3),
+      brow: { raise: fr.browRaise.map((x) => r3(x)), tilt: fr.browTilt.map(r3) },
+      headYawDeg: deg(rel(Math.atan2(fwd.x, fwd.z))),
+      headPitchDeg: deg(Math.atan2(fwd.y, Math.hypot(fwd.x, fwd.z))),
+      lookStrength: +r.anim.look.strength.toFixed(3),
+      glance: r.anim.glance ? r.anim.glance.toArray().map(r3) : null,
+      earGap: r3(Math.max(g.L, g.R)),
+      blinks: f.blink.count,
+    };
+  };
+
   const heroPos = new THREE.Vector3();
   const heroQuat = new THREE.Quaternion();
   const clipTmp = new THREE.Vector3();
@@ -565,7 +669,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
 
   const cameraRig = (camera: THREE.PerspectiveCamera): boolean => {
     if (rats.length === 0) return false;
-    const fov = mode === 'lineup' ? LINEUP_FOV : FOV;
+    const fov = mode === 'lineup' ? LINEUP_FOV : (VIEWS[view].fov ?? FOV);
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.near = 0.01;
@@ -607,6 +711,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setClip(a as Parameters<typeof setClip>[0]);
       case 'clipInfo':
         return clipInfo();
+      case 'face':
+        return setFace(a as Parameters<typeof setFace>[0]);
+      case 'faceInfo':
+        return faceInfo();
       case 'climbProbe': {
         // P2-056: how the climbing hero sits on its board or pole: the gap from the surface to the nearest torso fur (m,
         // negative inside), the deepest fur inside it, and each paw's and foot's gap to the surface.

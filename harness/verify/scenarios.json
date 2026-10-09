@@ -1808,6 +1808,37 @@
    "_note": "P2-082: ear base close-ups (side, front, rear, top) for haru, ginko, kobu, gonzo (rat_ear_<variant>_<view>) and a head turned 60 degrees (rat_ear_<variant>_turned); fails an ear base 2 mm off the head"
   },
   {
+   "name": "rat_face",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/rat_face.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2-073: every face preset for haru, tetsu, ginko, kobu, gonzo (rat_face_<variant>_<preset>_<view>, views face_close and face_three_quarter), blink and double blink frames, glances left, right, up and far left and right; fails an ear base off the head, a lid gap when shut, a head turn inside 30 degrees. node harness/bin/facesheet.mjs makes rat_face_sheet_<variant>.png, rat_face_blinks.png, rat_face_glances.png"
+  },
+  {
    "name": "player_rat_gait",
    "steps": [
     {

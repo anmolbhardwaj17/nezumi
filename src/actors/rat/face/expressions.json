@@ -1,0 +1,320 @@
+{
+  "_doc": "P2-073 rat face presets. Every channel is a plain number; a preset lists only what differs from neutral. lidUpper and lidLower are how open each lid is (0 shut, about 0.62 and 0.7 relaxed, 1 wide). Tilts are + inner (front) end down. browSkew and lidSkew are + for the left side up / narrower. earBack is -1 forward to 1 back, earFlat 0 to 1. Variant offsets are added to every preset (for lidUpper and lidLower they scale the opening instead, so a shut lid stays shut); variant presets replace single channels of one preset. blink: interval seconds (calm min and max), speed (duration multiplier, 1 normal, above 1 slower) and the chance of a double blink. smile lifts the mouth corners (minus a pout). Anmol 2026-10-09: a cute happy rat; neutral reads gently happy, angry and suspicious read cute-grumpy, never menacing.",
+  "channels": {
+    "lidUpper": [
+      0,
+      1
+    ],
+    "lidLower": [
+      0,
+      1
+    ],
+    "lidTilt": [
+      -1,
+      1
+    ],
+    "lidSkew": [
+      -1,
+      1
+    ],
+    "browRaise": [
+      -1,
+      1
+    ],
+    "browTilt": [
+      -1,
+      1
+    ],
+    "browSkew": [
+      -1,
+      1
+    ],
+    "earBack": [
+      -1,
+      1
+    ],
+    "earFlat": [
+      0,
+      1
+    ],
+    "whiskerFwd": [
+      -1,
+      1
+    ],
+    "whiskerSpread": [
+      -1,
+      1
+    ],
+    "whiskerTwitch": [
+      0,
+      1
+    ],
+    "noseTwitch": [
+      0,
+      1
+    ],
+    "noseWrinkle": [
+      0,
+      1
+    ],
+    "pupil": [
+      -1,
+      1
+    ],
+    "gazeUp": [
+      -1,
+      1
+    ],
+    "headTilt": [
+      -1,
+      1
+    ],
+    "headPitch": [
+      -1,
+      1
+    ],
+    "nervous": [
+      0,
+      1
+    ],
+    "smile": [
+      -1,
+      1
+    ]
+  },
+  "neutral": {
+    "lidUpper": 0.86,
+    "lidLower": 0.68,
+    "lidTilt": 0,
+    "lidSkew": 0,
+    "browRaise": 0.25,
+    "browTilt": 0.08,
+    "browSkew": 0,
+    "earBack": 0,
+    "earFlat": 0,
+    "whiskerFwd": 0,
+    "whiskerSpread": 0,
+    "whiskerTwitch": 0,
+    "noseTwitch": 0,
+    "noseWrinkle": 0,
+    "pupil": 0,
+    "gazeUp": 0,
+    "headTilt": 0,
+    "headPitch": 0,
+    "nervous": 0,
+    "smile": 0.7
+  },
+  "presets": {
+    "neutral": {},
+    "curious": {
+      "lidUpper": 0.95,
+      "lidLower": 0.78,
+      "browRaise": 0.6,
+      "browTilt": 0.05,
+      "earBack": -0.9,
+      "whiskerFwd": 0.8,
+      "whiskerSpread": 0.6,
+      "whiskerTwitch": 0.7,
+      "noseTwitch": 0.9,
+      "pupil": 0.35,
+      "gazeUp": 0.15,
+      "headTilt": 0.55,
+      "headPitch": -0.15,
+      "smile": 0.5
+    },
+    "determined": {
+      "lidUpper": 0.56,
+      "lidLower": 0.58,
+      "lidTilt": 0.3,
+      "browRaise": -0.3,
+      "browTilt": 0.45,
+      "earBack": -0.35,
+      "whiskerFwd": 0.45,
+      "whiskerSpread": 0.2,
+      "pupil": -0.25,
+      "headPitch": 0.3,
+      "smile": 0.1
+    },
+    "suspicious": {
+      "lidUpper": 0.42,
+      "lidLower": 0.5,
+      "lidTilt": 0.1,
+      "lidSkew": 0.45,
+      "browRaise": -0.1,
+      "browTilt": 0.15,
+      "browSkew": 0.8,
+      "earBack": 0.15,
+      "whiskerFwd": 0.25,
+      "whiskerSpread": -0.1,
+      "noseTwitch": 0.45,
+      "pupil": -0.1,
+      "headTilt": -0.35,
+      "headPitch": 0.05,
+      "smile": -0.15,
+      "nervous": 0.3
+    },
+    "scared": {
+      "lidUpper": 0.96,
+      "lidLower": 0.92,
+      "lidTilt": -0.55,
+      "browRaise": 0.75,
+      "browTilt": -0.85,
+      "earBack": 1,
+      "earFlat": 1,
+      "whiskerFwd": -0.8,
+      "whiskerSpread": -0.5,
+      "whiskerTwitch": 0.5,
+      "pupil": 1,
+      "gazeUp": -0.1,
+      "headPitch": 0.35,
+      "nervous": 1,
+      "smile": -0.6
+    },
+    "surprised": {
+      "lidUpper": 1,
+      "lidLower": 1,
+      "browRaise": 1,
+      "browTilt": 0.0,
+      "earBack": -0.7,
+      "whiskerFwd": 1,
+      "whiskerSpread": 1,
+      "pupil": -0.5,
+      "headPitch": -0.4,
+      "nervous": 0.5,
+      "smile": 0.0
+    },
+    "angry": {
+      "lidUpper": 0.5,
+      "lidLower": 0.55,
+      "lidTilt": 0.55,
+      "browRaise": -0.55,
+      "browTilt": 0.75,
+      "earBack": 0.45,
+      "earFlat": 0.15,
+      "whiskerFwd": 0.5,
+      "whiskerSpread": 0.5,
+      "noseWrinkle": 0.55,
+      "pupil": -0.1,
+      "headPitch": 0.2,
+      "headTilt": 0.15,
+      "smile": -0.8,
+      "nervous": 0.1
+    },
+    "sad": {
+      "lidUpper": 0.4,
+      "lidLower": 0.62,
+      "lidTilt": -0.95,
+      "browRaise": 0.25,
+      "browTilt": -1,
+      "earBack": 0.75,
+      "earFlat": 0.65,
+      "whiskerFwd": -0.5,
+      "whiskerSpread": -0.35,
+      "pupil": 0.25,
+      "gazeUp": -0.75,
+      "headPitch": 0.45,
+      "smile": -0.7
+    },
+    "smug": {
+      "lidUpper": 0.32,
+      "lidLower": 0.55,
+      "lidTilt": 0.15,
+      "browRaise": 0.1,
+      "browTilt": 0.2,
+      "browSkew": 0.85,
+      "earBack": 0.15,
+      "whiskerSpread": 0.35,
+      "gazeUp": -0.2,
+      "headTilt": -0.4,
+      "headPitch": -0.35,
+      "smile": 0.9
+    },
+    "sleepy": {
+      "lidUpper": 0,
+      "lidLower": 0,
+      "lidTilt": -0.3,
+      "browRaise": -0.15,
+      "browTilt": -0.35,
+      "earBack": 0.55,
+      "earFlat": 0.45,
+      "whiskerFwd": -0.35,
+      "whiskerSpread": -0.55,
+      "gazeUp": -0.5,
+      "headTilt": 0.3,
+      "headPitch": 0.45,
+      "smile": 0.3
+    }
+  },
+  "variants": {
+    "haru": {
+      "offset": {},
+      "blink": {
+        "min": 2,
+        "max": 6,
+        "speed": 1,
+        "double": 0.2
+      }
+    },
+    "tetsu": {
+      "offset": {
+        "lidUpper": -0.08,
+        "browRaise": -0.05
+      },
+      "blink": {
+        "min": 3,
+        "max": 6,
+        "speed": 1.8,
+        "double": 0.08
+      }
+    },
+    "ginko": {
+      "offset": {
+        "lidUpper": -0.04,
+        "lidTilt": 0.05
+      },
+      "blink": {
+        "min": 2.5,
+        "max": 6,
+        "speed": 1.1,
+        "double": 0.12
+      }
+    },
+    "gonzo": {
+      "offset": {
+        "lidUpper": -0.06,
+        "browRaise": -0.2,
+        "browTilt": 0.2
+      },
+      "blink": {
+        "min": 2.5,
+        "max": 6,
+        "speed": 1.3,
+        "double": 0.1
+      }
+    },
+    "kobu": {
+      "offset": {
+        "lidUpper": 0.05,
+        "browRaise": 0.15
+      },
+      "blink": {
+        "min": 2,
+        "max": 5,
+        "speed": 0.9,
+        "double": 0.3
+      }
+    },
+    "dobu": {
+      "offset": {
+        "lidUpper": -0.04,
+        "browTilt": 0.1
+      },
+      "blink": {
+        "min": 2,
+        "max": 6,
+        "speed": 1,
+        "double": 0.15
+      }
+    }
+  }
+}

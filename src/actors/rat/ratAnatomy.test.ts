@@ -33,7 +33,7 @@ describe('rat anatomy shape (P2-052)', () => {
     // Rounded, a little taller than wide, not a narrow leaf: the projected width is at least 60% of the height.
     expect(s.ear.width / s.ear.whole).toBeGreaterThan(0.6);
     expect(s.ear.width).toBeLessThan(s.ear.whole);
-    expect(s.eyeRadius).toBeLessThan(0.0055);
+    expect(s.eyeRadius).toBeLessThan(0.0075);
     expect(s.whiskers.perSide).toBeGreaterThanOrEqual(8);
     expect(s.whiskers.minLength).toBeGreaterThanOrEqual(0.035);
     expect(s.whiskers.maxLength).toBeLessThanOrEqual(0.05);
