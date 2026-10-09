@@ -136,17 +136,18 @@ export class RegionManager {
     return resolveVariant(this.defs[id], v);
   }
 
-  private async build(id: string, variant: RegionVariant): Promise<Resident> {
+  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void): Promise<Resident> {
     const loader = this.loaders[id];
     if (!loader) throw new Error(`unknown region: ${id}`);
     const v = this.variantFor(id, variant);
     const mod = await loader();
+    await onProgress?.(0.25, 'build');
     const built = await mod.build(this.ctx(), v);
     return { built, variantKey: JSON.stringify(v) };
   }
 
-  /** Builds (or takes the preloaded copy of) a region without making it current. Pair with `commit`. */
-  async prepare(id: string, variant: RegionVariant): Promise<BuiltRegion> {
+  /** Builds (or takes the preloaded copy of) a region without making it current. Pair with `commit`. `onProgress` hears the build stages. */
+  async prepare(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void): Promise<BuiltRegion> {
     const key = JSON.stringify(this.variantFor(id, variant));
     const pre = this.preloaded.get(id);
     if (pre) {
@@ -161,7 +162,7 @@ export class RegionManager {
       if (r.variantKey === key) return r.built;
       disposeRegion(r.built);
     }
-    return (await this.build(id, variant)).built;
+    return (await this.build(id, variant, onProgress)).built;
   }
 
   /** Makes a prepared region current; disposes the previous one and any preloaded region nothing needs. */

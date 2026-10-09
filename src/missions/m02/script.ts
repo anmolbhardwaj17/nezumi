@@ -1,7 +1,7 @@
 import m02Dialogue from '../../data/dialogue/M02.json';
 import type { Vec3Tuple } from '../../core/events';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
-import { DialogueQueue, lineAllowed } from '../../narrative/queue';
+import { DialogueQueue, instructionAllowed, lineAllowed } from '../../narrative/queue';
 import type { Interactable } from '../../systems/interact';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
@@ -18,7 +18,7 @@ const IN_KITCHEN = [M02.shadow, M02.scraps, M02.lid, M02.hide, M02.last] as cons
  * outside them (`debug.mission('lines')`).
  */
 export const M02_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
-  M02_brief: [M02.pipe],
+  M02_brief: [M02.pipe, M02.shadow],
   M02_cone: [M02.shadow],
   M02_idle_cone: [M02.shadow],
   M02_idle_shadow: [M02.shadow, M02.scraps],
@@ -32,6 +32,17 @@ export const M02_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M02_pantry: [M02.last, M02.drop],
   M02_detected: IN_KITCHEN,
   M02_end: [M02.end],
+};
+
+/** P2-116: M02's instruction lines by line id and the objectives during which each may show (see `M01_INSTRUCTIONS`). */
+export const M02_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
+  M02_100: [M02.scraps],
+  M02_110: [M02.scraps],
+  M02_160: [M02.hide],
+  M02_170: [M02.hide],
+  M02_190: [M02.hide],
+  M02_200: [M02.hide, M02.last],
+  M02_210: [M02.last, M02.drop],
 };
 
 /** Seconds a line about the end of the hide beat waits while the rat is still tucked in. */
@@ -56,7 +67,7 @@ export const INGREDIENT_HOOK = 'ingredient';
 export function createM02Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m02Dialogue);
   const known = new Set(defsFromFile(m02Dialogue).map((d) => d.id));
-  const queue = new DialogueQueue(host.dialogue, lineAllowed(M02_LINE_OBJECTIVES, () => host.current()));
+  const queue = new DialogueQueue(host.dialogue, lineAllowed(M02_LINE_OBJECTIVES, () => host.current()), instructionAllowed(M02_INSTRUCTIONS, () => host.current()));
   let cur: string | null = null;
   let enteredAt = host.elapsed();
   const idleFired = new Set<string>();

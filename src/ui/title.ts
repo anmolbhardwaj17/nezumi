@@ -11,8 +11,8 @@ export interface TitleScreen {
   readonly shell: MenuShell;
   /** Shows the title again (quit to title); the menu starts on its first page. */
   show(): void;
-  /** Fade out. Resolves when gone (the element stays for `show`). */
-  hide(): Promise<void>;
+  /** Fade out (`instant`: gone at once, used under a story screen that already covers it). Resolves when gone (the element stays for `show`). */
+  hide(instant?: boolean): Promise<void>;
   tick(): void;
   destroy(): void;
 }
@@ -106,8 +106,13 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
       shell.root.classList.remove('leaving');
       shell.show();
     },
-    hide: () =>
+    hide: (instant = false) =>
       new Promise<void>((resolve) => {
+        if (instant) {
+          shell.hide();
+          resolve();
+          return;
+        }
         shell.root.classList.add('leaving');
         let done = false;
         const finish = (): void => {

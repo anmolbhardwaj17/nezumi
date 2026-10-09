@@ -38,13 +38,25 @@ import { RegionManager } from './regionManager';
 import type { BuiltRegion } from './region';
 import type { TestScene as World } from './testScene';
 
-/** Screen fade used while walking through a link (the DOM overlay in src/ui/fade.ts; absent in tests). */
+/** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
+export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
+
+/**
+ * Screen fade used while walking through a link (the DOM overlay in src/ui/fade.ts; absent in tests). With `cover`
+ * (P2-112, src/ui/loading/director.ts) the walk runs behind the loading screen when the load will take long, else behind
+ * the plain fade.
+ */
 export interface FadeApi {
   /** Animates the overlay to `opacity` (0 clear, 1 black) over `ms`; resolves when done. */
   to(opacity: number, ms: number): Promise<void>;
+  cover?: {
+    run<T>(info: { kind: 'travel'; region: string }, work: (progress: LoadProgress) => Promise<T>): Promise<T>;
+  };
 }
 
 export interface LoadOptions {
+  /** Called between the stages of the load (P2-112: feeds the loading screen's progress bar). */
+  onProgress?: LoadProgress;
   /** Anchor the player starts on. Default: the link back to `from`, else `start`, else the first `spawn*` anchor. */
   spawn?: string;
   /** The region the player is coming from (picks the arrival anchor through its link). */
@@ -219,7 +231,10 @@ export class RegionRuntime {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
     const requested = parseVariant(input, this.lastVariant ?? this.render.variant);
     const variant = this.manager.variantFor(id, requested);
-    const built = await this.manager.prepare(id, variant);
+    await opts.onProgress?.(0.08, 'region');
+    const built = await this.manager.prepare(id, variant, opts.onProgress);
+    // The last point the screen may repaint: from the teardown to the warm up below everything runs in one go.
+    await opts.onProgress?.(0.75, 'world');
     this.lastPoseSim = -1;
     this.shadowFollowing = false;
     // Old region out: its physics and player first, then the manager disposes its meshes, materials and textures.
@@ -669,10 +684,19 @@ export class RegionRuntime {
     this.travelling = true;
     try {
       const variant = this.lastVariant ?? this.render.variant;
-      await Promise.all([this.fade?.to(1, 160), this.manager.preload(link.to, this.manager.variantFor(link.to, variant))]);
-      await this.load(link.to, undefined, { from });
+      const cover = this.fade?.cover;
+      if (cover) {
+        // P2-112: the loading screen (or the plain fade for a quick load) covers the walk; it fades back by itself.
+        await cover.run({ kind: 'travel', region: link.to }, async (progress) => {
+          await this.manager.preload(link.to, this.manager.variantFor(link.to, variant));
+          await this.load(link.to, undefined, { from, onProgress: progress });
+        });
+      } else {
+        await Promise.all([this.fade?.to(1, 160), this.manager.preload(link.to, this.manager.variantFor(link.to, variant))]);
+        await this.load(link.to, undefined, { from });
+        void this.fade?.to(0, 240);
+      }
       const spawn = this.built ? (this.manager.arrivalAnchor(this.built, from) ?? null) : null;
-      void this.fade?.to(0, 240);
       return { from, to: link.to, spawn };
     } finally {
       this.travelling = false;

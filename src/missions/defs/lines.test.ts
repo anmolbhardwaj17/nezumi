@@ -49,16 +49,18 @@ describe.each(CASES)('%s lines and objectives', (def, file, composed) => {
     }
   });
 
-  it(`${def.id}: every line with an action word plays only while an objective that names the same action is active`, () => {
+  it(`${def.id}: every line with an action word is an instruction that plays only while an objective naming the action is active`, () => {
+    const instr = def.instructions ?? {};
     const bad: string[] = [];
     let checked = 0;
     for (const l of lines) {
       const acts = actionsIn(l.text);
       if (acts.length === 0) continue;
       checked++;
-      const objs = table[l.dlg];
+      // A story line must be tagged by its line id (it is skipped at its boundary when stale); a one line bark may use its id.
+      const objs = instr[l.id] ?? (l.dlg === l.id ? table[l.dlg] : undefined);
       if (!objs) {
-        bad.push(`${l.id} "${l.text}" has no objective list`);
+        bad.push(`${l.id} "${l.text}" is not an instruction line`);
         continue;
       }
       for (const o of objs) {
@@ -68,6 +70,15 @@ describe.each(CASES)('%s lines and objectives', (def, file, composed) => {
     }
     expect(bad).toEqual([]);
     expect(checked).toBeGreaterThan(0);
+  });
+
+  it(`${def.id}: instruction ids are real lines and name real objectives`, () => {
+    const ids = new Set(lines.map((l) => l.id));
+    for (const [id, objs] of Object.entries(def.instructions ?? {})) {
+      expect(ids.has(id), id).toBe(true);
+      expect(objs.length, id).toBeGreaterThan(0);
+      for (const o of objs) expect(objectiveText.has(o), `${id}: ${o}`).toBe(true);
+    }
   });
 });
 

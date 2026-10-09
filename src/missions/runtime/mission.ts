@@ -50,7 +50,8 @@ export interface MissionHost {
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
 export interface DialogueHost {
-  play(id: string): Promise<boolean>;
+  /** `opts.atLineEnd`: wait for the end of the line on screen instead of cutting it (talk objectives, P2-116). */
+  play(id: string, filter?: undefined, opts?: { atLineEnd?: boolean }): Promise<boolean>;
   tick(dt: number): void;
   stop(): void;
   skip(): void;
@@ -138,7 +139,7 @@ export class MissionRuntime {
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
-      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text)),
+      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index)),
     );
   }
 
@@ -471,7 +472,8 @@ export class MissionRuntime {
     if (!again && run.played.has(key)) return;
     run.played.add(key);
     const token = run.token;
-    void this.deps.dialogue.play(dialogueId).then((played) => {
+    // A talk never cuts the sentence on screen: it starts at the end of that line (P2-116).
+    void this.deps.dialogue.play(dialogueId, undefined, { atLineEnd: true }).then((played) => {
       if (!played) this.emit('dialogue_missing', { id: dialogueId });
       if (this.run?.token === token) then();
     });
@@ -620,16 +622,28 @@ export class MissionRuntime {
     run.def.onEvent?.(e, api);
   }
 
-  /** A dialogue line showed: log it when its dialogue may only show during some objectives and the current one is not among them. */
-  private onLine(dialogue: string | null, text: string): void {
+  /** The dialogue and line index shown last (a new run of a dialogue starts when the id changes or the index does not grow). */
+  private lastLine: { dialogue: string | null; index: number } = { dialogue: null, index: -1 };
+
+  /**
+   * A dialogue line showed (P2-116). Logged as a violation: an instruction line shown outside its objectives, or the first
+   * line of a listed dialogue shown outside the objectives during which it may start. Flavour lines of a dialogue that
+   * started in time may finish under a later objective.
+   */
+  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number): void {
     const run = this.run;
+    const prev = this.lastLine;
+    this.lastLine = { dialogue, index };
     if (!run || this.status !== 'running' || dialogue === null) return;
-    const ok = run.def.lines?.[dialogue];
-    if (!ok) return;
+    const span = run.def.lines?.[dialogue];
+    const instr = lineId ? run.def.instructions?.[lineId] : undefined;
+    if (!span && !instr) return;
     this.lineCheck.shown++;
     const cur = run.graph.current()?.id ?? null;
-    if (cur !== null && ok.includes(cur)) return;
-    if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${dialogue} "${text}" during ${cur ?? 'no objective'}`);
+    const starts = prev.dialogue !== dialogue || index <= prev.index;
+    const rule = instr ?? (starts ? span : undefined);
+    if (!rule || (cur !== null && rule.includes(cur))) return;
+    if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${dialogue}${lineId ? ` ${lineId}` : ''} "${text}" during ${cur ?? 'no objective'}`);
   }
 
   private step(dt: number): void {

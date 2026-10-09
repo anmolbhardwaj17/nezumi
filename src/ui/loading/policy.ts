@@ -1,0 +1,60 @@
+/**
+ * When the loading screen shows and how long it may stay (P2-112). Pure, unit tested.
+ *
+ * A region load blocks the main thread for most of its time (building meshes, the navmesh, compiling shaders), so the
+ * screen cannot appear in the middle of one: it has to be up before the load starts. The decision is made from what the
+ * game has measured this session: the first load of a region is cold (module import, textures, shader compiles: den 1.6 s,
+ * test_room 0.55 s on an M2 Pro), later ones are warm (den 0.32 s, test_room 0.07 s). A region never loaded is predicted
+ * long; a region loaded once is predicted at a quarter of that cold time; after that the last warm time counts. A load
+ * predicted under 250 ms shows no screen; one that still runs past 250 ms shows it at its next progress step.
+ */
+export const SHOW_AFTER_MS = 250;
+/** A warm load takes about this share of the region's first (cold) load. */
+export const WARM_SHARE = 0.25;
+/** The screen never adds more than this to a load (its fade in, progress repaints and a reading hold together). */
+export const MAX_ADDED_MS = 600;
+/** It may hold for reading only when the load itself already took longer than this. */
+export const HOLD_ONLY_AFTER_MS = 1000;
+/** Fade of the screen in over the old picture and out over the new one (the fade out runs while the player plays). */
+export const FADE_IN_MS = 180;
+export const FADE_OUT_MS = 320;
+
+export class LoadEstimator {
+  private readonly cold = new Map<string, number>();
+  private readonly warm = new Map<string, number>();
+
+  /** Expected ms for the next load of `region`; null when it was never loaded (a cold load: always long). */
+  estimate(region: string): number | null {
+    const w = this.warm.get(region);
+    if (w !== undefined) return w;
+    const c = this.cold.get(region);
+    return c === undefined ? null : c * WARM_SHARE;
+  }
+
+  /** True when the screen should be up before this load starts. */
+  showsUpfront(region: string): boolean {
+    const e = this.estimate(region);
+    return e === null || e >= SHOW_AFTER_MS;
+  }
+
+  record(region: string, ms: number): void {
+    if (this.cold.has(region)) this.warm.set(region, ms);
+    else this.cold.set(region, ms);
+  }
+}
+
+/** Reading time for a tip: 1.1 s plus 0.06 s per word. */
+export function readMs(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return 1100 + 60 * words;
+}
+
+/**
+ * How long the screen stays after the region is ready. Never for a load of 1 s or less; otherwise until the tip has been
+ * up its reading time, capped so fade in, repaints and the hold together stay within MAX_ADDED_MS.
+ */
+export function holdMs(o: { loadMs: number; visibleMs: number; tip: string | null; spentMs: number }): number {
+  if (o.loadMs <= HOLD_ONLY_AFTER_MS || !o.tip) return 0;
+  const want = readMs(o.tip) - o.visibleMs;
+  return Math.max(0, Math.min(want, MAX_ADDED_MS - o.spentMs));
+}

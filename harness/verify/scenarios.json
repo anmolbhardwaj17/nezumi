@@ -122,8 +122,8 @@
      "key": "Enter"
     },
     {
-     "waitFor": "window.__nezumi.debug.state().scene === 'test'",
-     "timeout": 10000
+     "waitFor": "window.__nezumi.debug.state().scene === 'test' && window.__nezumi.debug.ui('state').screen === 'play'",
+     "timeout": 30000
     },
     {
      "wait": 1500
@@ -421,8 +421,8 @@
      "key": "Enter"
     },
     {
-     "waitFor": "window.__nezumi.debug.state().scene === 'test'",
-     "timeout": 10000
+     "waitFor": "window.__nezumi.debug.state().scene === 'test' && window.__nezumi.debug.ui('state').screen === 'play'",
+     "timeout": 30000
     },
     {
      "wait": 1500
@@ -2949,8 +2949,8 @@
      "key": "Enter"
     },
     {
-     "waitFor": "window.__nezumi.debug.state().scene === 'test'",
-     "timeout": 10000
+     "waitFor": "window.__nezumi.debug.state().scene === 'test' && window.__nezumi.debug.ui('state').screen === 'play'",
+     "timeout": 30000
     },
     {
      "wait": 800
@@ -5809,6 +5809,162 @@
     }
    ],
    "_note": "P2-110 input only after debug completing M01 on a fresh save: Next reads 'Next: Kitchen After Close' and is focused; Enter starts M02 (a start event with id M02). Shot results_next_m01."
+  },
+  {
+   "name": "loading_screen",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(localStorage.setItem('nezumi.save.v1', JSON.stringify({\"version\": 2, \"cheese\": 0, \"missions\": {\"M01\": {\"completed\": true, \"plays\": 1}}, \"lastMission\": \"M02\", \"cardsSeen\": [\"ch1_start\"]})), true)"
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/loading_screen.js",
+     "data": "src/data/tips.json",
+     "timeout": 240000
+    }
+   ]
+  },
+  {
+   "name": "loading_fast",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/loading_fast.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
+   "name": "loading_shots",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/loading_shots.js",
+     "data": "src/data/tips.json"
+    },
+    {
+     "viewport": [
+      390,
+      800
+     ],
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/loading_shots.js",
+     "data": "src/data/tips.json"
+    }
+   ]
+  },
+  {
+   "name": "loading_m01_m02",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/loading_m01_m02.js",
+     "timeout": 240000
+    }
+   ]
+  },
+  {
+   "name": "chapter_card",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/chapter_card.js",
+     "timeout": 240000
+    }
+   ]
+  },
+  {
+   "name": "chapter_card_shots",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(window.__cardShots = [{chapter: 1, name: 'chapter_card_1_1280x720'}, {chapter: 1, kind: 'complete', name: 'chapter_card_1_complete'}, {chapter: 2, name: 'chapter_card_2'}], true)"
+    },
+    {
+     "script": "harness/verify/scripts/chapter_card_shots.js"
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 500
+    },
+    {
+     "eval": "(window.__cardShots = [{chapter: 1, name: 'chapter_card_1_1920x1080'}], true)"
+    },
+    {
+     "script": "harness/verify/scripts/chapter_card_shots.js"
+    },
+    {
+     "viewport": [
+      390,
+      800
+     ],
+     "wait": 500
+    },
+    {
+     "eval": "(window.__cardShots = [{chapter: 1, name: 'chapter_card_1_390x800'}], true)"
+    },
+    {
+     "script": "harness/verify/scripts/chapter_card_shots.js"
+    },
+    {
+     "viewport": [
+      1280,
+      720
+     ],
+     "wait": 500
+    },
+    {
+     "emulate": {
+      "reducedMotion": "reduce"
+     }
+    },
+    {
+     "eval": "(window.__cardShots = [{chapter: 1, reduced: true, name: 'chapter_card_1_reduced'}], true)"
+    },
+    {
+     "script": "harness/verify/scripts/chapter_card_shots.js"
+    }
+   ]
+  },
+  {
+   "name": "dialogue_pace",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/dialogue_pace.js",
+     "timeout": 900000
+    }
+   ]
   }
  ]
 }

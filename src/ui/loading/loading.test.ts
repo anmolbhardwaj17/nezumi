@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { chapterCardKey, chapterInfo, chapterOf, CHAPTERS, isChapterStart } from '../../data/chapters';
+import { parsePromptText } from '../glyphs/promptText';
+import { holdMs, LoadEstimator, MAX_ADDED_MS, readMs, SHOW_AFTER_MS } from './policy';
+import { TipPicker, TIPS, type Tip } from './tips';
+
+describe('tips', () => {
+  it('every tip has an id, a chapter and text; ids are unique; tokens are real actions', () => {
+    expect(TIPS.length).toBeGreaterThan(10);
+    expect(new Set(TIPS.map((t) => t.id)).size).toBe(TIPS.length);
+    for (const t of TIPS) {
+      expect(t.text.length, t.id).toBeGreaterThan(5);
+      expect(t.text, t.id).not.toMatch(/—/); // no em dashes in player text
+      for (const m of t.text.matchAll(/\{([a-z_]+)\}/g)) expect(parsePromptText(`{${m[1]}}`).some((p) => 'action' in p), `${t.id} {${m[1]}}`).toBe(true);
+    }
+    expect(TIPS.some((t) => /\{[a-z_]+\}/.test(t.text))).toBe(true);
+  });
+
+  it('never shows the same tip twice in a row and stays in the chapter', () => {
+    const p = new TipPicker();
+    let last: string | null = null;
+    for (let i = 0; i < 200; i++) {
+      const t = p.pick(1);
+      expect(t).not.toBeNull();
+      expect(t?.chapter).toBe(1);
+      expect(t?.id).not.toBe(last);
+      last = t?.id ?? null;
+    }
+  });
+
+  it('is seeded: the same seed gives the same order', () => {
+    const a = new TipPicker(TIPS, 42);
+    const b = new TipPicker(TIPS, 42);
+    for (let i = 0; i < 10; i++) expect(a.pick(1)?.id).toBe(b.pick(1)?.id);
+  });
+
+  it('falls back to the nearest earlier chapter, and copes with one tip', () => {
+    const tips: Tip[] = [
+      { id: 'a', chapter: 1, text: 'one tip here' },
+      { id: 'b', chapter: 1, text: 'two tip here' },
+      { id: 'c', chapter: 3, text: 'three tip' },
+    ];
+    const p = new TipPicker(tips);
+    expect(p.poolFor(2).map((t) => t.id)).toEqual(['a', 'b']);
+    expect(p.poolFor(5).map((t) => t.id)).toEqual(['c']);
+    expect(p.poolFor(null).map((t) => t.id)).toEqual(['a', 'b']);
+    expect(p.pick(3)?.id).toBe('c');
+    expect(p.pick(3)?.id).toBe('c'); // only one choice: repeat allowed
+    expect(p.byId('b')?.id).toBe('b');
+    expect(p.pick(1)?.id).toBe('a');
+  });
+});
+
+describe('load policy', () => {
+  it('a never loaded region shows the screen; warm loads use the measured time', () => {
+    const e = new LoadEstimator();
+    expect(e.estimate('den')).toBeNull();
+    expect(e.showsUpfront('den')).toBe(true);
+    e.record('den', 1631);
+    expect(e.estimate('den')).toBeCloseTo(407.75);
+    expect(e.showsUpfront('den')).toBe(true);
+    e.record('den', 320);
+    expect(e.estimate('den')).toBe(320);
+    e.record('test_room', 550);
+    expect(e.showsUpfront('test_room')).toBe(false); // 137 ms predicted
+    e.record('test_room', 70);
+    expect(e.showsUpfront('test_room')).toBe(false);
+    e.record('test_room', 400);
+    expect(e.showsUpfront('test_room')).toBe(true);
+    expect(SHOW_AFTER_MS).toBe(250);
+  });
+
+  it('holds only after a load over 1 s, and never past the added time budget', () => {
+    const tip = 'Squeak to pull a guard over. Knock a can to send him the other way.';
+    expect(holdMs({ loadMs: 900, visibleMs: 900, tip, spentMs: 200 })).toBe(0);
+    expect(holdMs({ loadMs: 1500, visibleMs: 5000, tip, spentMs: 200 })).toBe(0);
+    const h = holdMs({ loadMs: 1100, visibleMs: 1100, tip, spentMs: 240 });
+    expect(h).toBeGreaterThan(0);
+    expect(h + 240).toBeLessThanOrEqual(MAX_ADDED_MS);
+    expect(holdMs({ loadMs: 1100, visibleMs: 1100, tip: null, spentMs: 0 })).toBe(0);
+    expect(readMs('one two three')).toBe(1280);
+  });
+});
+
+describe('chapters', () => {
+  it('reads the five chapters with Japanese titles from the word list', () => {
+    expect(CHAPTERS.length).toBe(5);
+    expect(chapterInfo(1)).toMatchObject({ n: 1, en: 'Gutter Born', ja: '溝生まれ', first: 'M01', last: 'M10', keyart: 'keyart_chapter1' });
+    for (const c of CHAPTERS) expect(c.ja, `chapter ${c.n}`).not.toBeNull();
+  });
+
+  it('maps missions to chapters and finds chapter starts', () => {
+    expect(chapterOf('M01')?.n).toBe(1);
+    expect(chapterOf('M10')?.n).toBe(1);
+    expect(chapterOf('M11')?.n).toBe(2);
+    expect(chapterOf('M50')?.n).toBe(5);
+    expect(chapterOf('TEST')).toBeNull();
+    expect(chapterOf(null)).toBeNull();
+    expect(isChapterStart('M01')).toBe(true);
+    expect(isChapterStart('M02')).toBe(false);
+    expect(isChapterStart('M21')).toBe(true);
+    expect(isChapterStart('LAB')).toBe(false);
+    expect(chapterCardKey(2, 'start')).toBe('ch2_start');
+  });
+});

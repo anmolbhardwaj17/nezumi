@@ -93,6 +93,11 @@
     { "jp": "本部", "romaji": "honbu", "meaning": "headquarters", "use": "clan office plate" },
     { "jp": "稲荷神社", "romaji": "Inari jinja", "meaning": "Inari shrine", "use": "shrine gate plate" },
     { "jp": "松の湯", "romaji": "Matsu no yu", "meaning": "Pine Bath (bathhouse name)", "use": "bathhouse sign" },
-    { "jp": "金龍", "romaji": "Kinryu", "meaning": "Golden Dragon (parlor name)", "use": "pachinko sign" }
+    { "jp": "金龍", "romaji": "Kinryu", "meaning": "Golden Dragon (parlor name)", "use": "pachinko sign" },
+    { "jp": "溝生まれ", "romaji": "dobu umare", "meaning": "gutter born", "use": "Chapter 1 title card" },
+    { "jp": "提灯", "romaji": "chochin", "meaning": "paper lantern", "use": "Chapter 2 title card, lantern sign" },
+    { "jp": "白猫", "romaji": "shironeko", "meaning": "white cat", "use": "Chapter 3 title card" },
+    { "jp": "水没区", "romaji": "suibotsu-ku", "meaning": "drowned quarter, flooded ward", "use": "Chapter 4 title card" },
+    { "jp": "溝の誓い", "romaji": "dobu no chikai", "meaning": "oath of the gutter", "use": "Chapter 5 title card" }
   ]
 }

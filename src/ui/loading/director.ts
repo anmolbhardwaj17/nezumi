@@ -1,0 +1,209 @@
+import type { Chapter } from '../../data/chapters';
+import type { FadeApi, LoadProgress } from '../../world/regionRuntime';
+import type { LoadingView } from './loadingScreen';
+import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, SHOW_AFTER_MS } from './policy';
+import type { TipPicker } from './tips';
+import { painted, wait } from './inkScreen';
+
+/** One region change the director covered (debug.ui('state').loadingLast and loadingLog; the verify report reads them). */
+export interface LoadRecord {
+  kind: 'mission' | 'travel';
+  region: string;
+  /** Predicted ms (null: never loaded, a cold load). */
+  estimateMs: number | null;
+  /** The screen went up before the load (predicted long, or a story screen put it up first). */
+  upfront: boolean;
+  /** The screen was on at any time during the load. */
+  shown: boolean;
+  /** The load itself, without the time spent repainting the screen. */
+  loadMs: number;
+  /** Time the screen added: its fade in before the load, repaints between load stages, the reading hold after it. */
+  fadeInMs: number;
+  yieldMs: number;
+  holdMs: number;
+  addedMs: number;
+  tipId: string | null;
+  /** performance.now() when the load finished and when the screen started to leave. */
+  readyAt: number;
+  leftAt: number | null;
+}
+
+export interface LoadRequest {
+  kind: 'mission' | 'travel';
+  region: string;
+  title: string;
+  chapter: Chapter | null;
+}
+
+export interface DirectorDeps {
+  view: LoadingView;
+  /** The plain black overlay (src/ui/fade.ts): quick walks between regions keep it. */
+  fade: FadeApi;
+  tips: TipPicker;
+  estimator?: LoadEstimator;
+  reducedMotion: () => boolean;
+  /** Title and chapter of what is loading for a walk between regions (the running mission, else the region name). */
+  travelInfo: (region: string) => { title: string; chapter: Chapter | null };
+}
+
+/**
+ * Covers every region and mission change (P2-112). A load predicted to take 250 ms or more runs behind the loading screen:
+ * it fades in over the old picture (never through black), the load reports progress between its stages (the screen
+ * repaints there), and it fades out over the new region as soon as it is ready, holding up to 0.6 s for the tip only when
+ * the load already took over 1 s. A quick load shows nothing (missions) or the plain fade (walks between regions); if it
+ * still runs past 250 ms the screen comes up at its next progress step. See policy.ts for the numbers.
+ */
+export class LoadingDirector {
+  readonly estimator: LoadEstimator;
+  last: LoadRecord | null = null;
+  readonly log: LoadRecord[] = [];
+  /** Fade in time already spent by `cover` before the load that follows it. */
+  private pendingFadeIn = 0;
+  private busy = false;
+  /** Debug (verify shots): keeps a finished load's screen up until released; never counted as added time. */
+  private debugHold: { release: () => void; wait: Promise<void> } | null = null;
+
+  constructor(private readonly deps: DirectorDeps) {
+    this.estimator = deps.estimator ?? new LoadEstimator();
+  }
+
+  get visible(): boolean {
+    return this.deps.view.visible;
+  }
+
+  /** The FadeApi the region runtime uses for walks between regions (the plain fade plus `cover`). */
+  get fadeApi(): FadeApi {
+    return {
+      to: (o, ms) => this.deps.fade.to(o, ms),
+      cover: {
+        run: (info, work) => {
+          const t = this.deps.travelInfo(info.region);
+          return this.run({ kind: 'travel', region: info.region, title: t.title, chapter: t.chapter }, work);
+        },
+      },
+    };
+  }
+
+  /** Whether a load of `region` would show the screen up front. */
+  wouldShow(region: string): boolean {
+    return this.deps.view.visible || this.estimator.showsUpfront(region);
+  }
+
+  /**
+   * Puts the screen up before a story flow starts its load (over the title, the results or the chapter card), so the old
+   * screen goes straight into the loading screen. Does nothing when the load will be quick (unless `force`: a chapter card
+   * always hands over to it). `instant` skips the fade (under a chapter card that is about to leave).
+   */
+  async cover(req: Omit<LoadRequest, 'kind'>, o: { instant?: boolean; force?: boolean } = {}): Promise<void> {
+    if (!o.force && !this.wouldShow(req.region)) return;
+    if (this.deps.view.visible) return;
+    const t0 = performance.now();
+    const fade = o.instant || this.deps.reducedMotion() ? 0 : FADE_IN_MS;
+    this.deps.view.show({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) }, fade);
+    await wait(fade);
+    await painted();
+    this.pendingFadeIn = o.instant ? 0 : performance.now() - t0;
+  }
+
+  /** Runs `work` (a region load that reports progress) behind the right cover. */
+  async run<T>(req: LoadRequest, work: (progress: LoadProgress) => Promise<T>): Promise<T> {
+    const { view } = this.deps;
+    const reduced = this.deps.reducedMotion();
+    const estimateMs = this.estimator.estimate(req.region);
+    let fadeInMs = this.pendingFadeIn;
+    this.pendingFadeIn = 0;
+    const upfront = view.visible || this.estimator.showsUpfront(req.region);
+    let shown = view.visible;
+    let plainFade = false;
+    const info = (): { title: string; chapter: Chapter | null; tip: ReturnType<TipPicker['pick']> } => ({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) });
+    this.busy = true;
+    if (!shown && upfront) {
+      const t0 = performance.now();
+      const fade = reduced ? 0 : FADE_IN_MS;
+      view.show(info(), fade);
+      shown = true;
+      await wait(fade);
+      await painted();
+      fadeInMs += performance.now() - t0;
+    } else if (!shown && req.kind === 'travel') {
+      plainFade = true;
+      await this.deps.fade.to(1, reduced ? 0 : 160);
+    }
+    let yieldMs = 0;
+    const loadStart = performance.now();
+    const progress: LoadProgress = async (f, stage) => {
+      if (!shown && performance.now() - loadStart - yieldMs >= SHOW_AFTER_MS) {
+        // Predicted quick but still running: the screen comes up now (a cut; the load is already late).
+        view.show(info(), 0);
+        shown = true;
+      }
+      if (!shown) return;
+      view.progress(f, stage);
+      const y0 = performance.now();
+      await painted(60);
+      yieldMs += performance.now() - y0;
+    };
+    let result: T;
+    try {
+      result = await work(progress);
+    } finally {
+      this.busy = false;
+    }
+    const readyAt = performance.now();
+    const loadMs = readyAt - loadStart - yieldMs;
+    this.estimator.record(req.region, loadMs);
+    let hold = 0;
+    let leftAt: number | null = null;
+    if (shown) {
+      view.progress(1, 'ready');
+      const visibleMs = view.shownAt === null ? 0 : readyAt - view.shownAt;
+      hold = holdMs({ loadMs, visibleMs, tip: (view.describe()['tip'] as string | null) ?? null, spentMs: fadeInMs + yieldMs });
+      if (hold > 0) await wait(hold);
+      if (this.debugHold) await this.debugHold.wait;
+      leftAt = performance.now();
+      void view.hide(reduced ? 0 : FADE_OUT_MS);
+    }
+    if (plainFade) void this.deps.fade.to(0, reduced ? 0 : 240);
+    const rec: LoadRecord = {
+      kind: req.kind,
+      region: req.region,
+      estimateMs: estimateMs === null ? null : Math.round(estimateMs),
+      upfront,
+      shown,
+      loadMs: Math.round(loadMs),
+      fadeInMs: Math.round(fadeInMs),
+      yieldMs: Math.round(yieldMs),
+      holdMs: Math.round(hold),
+      addedMs: Math.round(fadeInMs + yieldMs + hold),
+      tipId: shown ? ((view.describe()['tipId'] as string | null) ?? null) : null,
+      readyAt: Math.round(readyAt),
+      leftAt: leftAt === null ? null : Math.round(leftAt),
+    };
+    this.last = rec;
+    this.log.push(rec);
+    if (this.log.length > 20) this.log.shift();
+    return result;
+  }
+
+  /** Takes the screen down without a load (a story flow that put it up and then did not load, e.g. an error). */
+  async dismiss(): Promise<void> {
+    this.pendingFadeIn = 0;
+    if (!this.busy) await this.deps.view.hide(this.deps.reducedMotion() ? 0 : FADE_OUT_MS);
+  }
+
+  /** Debug: `on` keeps the next finished load's screen up (a still for a shot) until called with false. */
+  setDebugHold(on: boolean): void {
+    if (on && !this.debugHold) {
+      let release = (): void => undefined;
+      const waitP = new Promise<void>((r) => (release = r));
+      this.debugHold = { release, wait: waitP };
+    } else if (!on && this.debugHold) {
+      this.debugHold.release();
+      this.debugHold = null;
+    }
+  }
+
+  describe(): Record<string, unknown> {
+    return { ...this.deps.view.describe(), busy: this.busy, debugHold: this.debugHold !== null };
+  }
+}

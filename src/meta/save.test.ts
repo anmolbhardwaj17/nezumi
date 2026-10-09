@@ -27,6 +27,18 @@ describe('save migration', () => {
     expect(r.save.cosmetics.equipped).toEqual({ eyes: 'sunglasses' });
   });
 
+  it('v1 to v2 adds cardsSeen; a save that already played Chapter 1 has seen its start card', () => {
+    const fresh = migrate({ version: 1, cheese: 0, missions: {}, lastMission: null });
+    expect(fresh.from).toBe(1);
+    expect(fresh.save.version).toBe(2);
+    expect(fresh.save.cardsSeen).toEqual([]);
+    const played = migrate({ version: 1, cheese: 3, missions: {}, lastMission: 'M01' });
+    expect(played.save.cardsSeen).toEqual(['ch1_start']);
+    expect(migrate({ version: 1, missions: { M02: { completed: true } } }).save.cardsSeen).toEqual(['ch1_start']);
+    expect(migrate({ version: 1, missions: { TEST: { completed: true } } }).save.cardsSeen).toEqual([]);
+    expect(normalizeSave({ cardsSeen: ['ch1_start', 4, 'ch1_start'] }).cardsSeen).toEqual(['ch1_start']);
+  });
+
   it('keeps a current save as it is', () => {
     const s = defaultSave();
     s.cheese = 7;

@@ -129,6 +129,21 @@
       "id": "tip_ch1_26",
       "chapter": 1,
       "text": "Rear up to see over the rim. Stand tall, then drop low again."
+    },
+    {
+      "id": "tip_ch1_27",
+      "chapter": 1,
+      "text": "Hold {sneak} to move quietly. A sneaking rat is only heard up close."
+    },
+    {
+      "id": "tip_ch1_28",
+      "chapter": 1,
+      "text": "Press {squeak} to call a guard over, then slip past while he looks."
+    },
+    {
+      "id": "tip_ch1_29",
+      "chapter": 1,
+      "text": "Press {interact} at a hiding spot to tuck in and wait."
     }
   ]
 }

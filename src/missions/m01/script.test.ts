@@ -74,29 +74,41 @@ describe('M01 director', () => {
     expect(a.played).toEqual(['M01_wake', 'M01_pipe']);
   });
 
-  it('cuts a line that tells the player what to do as soon as its objective ends (P2-116)', async () => {
+  it('never cuts a line mid sentence; a stale instruction line is skipped at its boundary (P2-116)', async () => {
     const a = setup({ current: M01.pipe });
-    const d = a.dialogue as typeof a.dialogue & { currentId: string | null; stop(): void; stops: number };
+    type Filter = (line: { id?: string }, index: number) => boolean;
+    const d = a.dialogue as typeof a.dialogue & { currentId: string | null; stop(): void; stops: number; filter?: Filter; end?: () => void };
     d.currentId = null;
     d.stops = 0;
     d.stop = () => {
       d.stops++;
-      d.active = false;
-      d.currentId = null;
     };
     const play = d.play;
-    d.play = (id) => {
+    d.play = ((id: string, filter?: Filter) => {
       d.active = true; // "Sprint across before the drip floods it" stays on screen
       d.currentId = id;
+      if (filter) d.filter = filter;
       void play(id);
-      return new Promise<boolean>(() => undefined);
-    };
+      return new Promise<boolean>((res) => {
+        d.end = () => {
+          d.active = false;
+          d.currentId = null;
+          res(true);
+        };
+      });
+    }) as typeof d.play;
     await a.run(0.2);
     expect(a.played).toEqual(['M01_pipe']);
+    expect(d.filter?.({ id: 'M01_130' }, 1)).toBe(true); // "Watch your breath" while the pipe is current
     // The rat is across: the pups objective starts while the pipe line still shows.
     a.st.current = M01.pups;
     a.bus.emit('mission:event', { type: 'objective_start', data: { id: M01.pups, source: 'mission' } });
-    expect(d.stops).toBe(1); // cut at once, before the dialogue system could show another pipe line
+    await a.run(0.2);
+    expect(d.stops).toBe(0); // the sentence finishes
+    expect(d.filter?.({ id: 'M01_130' }, 1)).toBe(false); // the stale stamina instruction is skipped
+    expect(d.filter?.({ id: 'M01_150' }, 3)).toBe(true); // "Not bad. Slippery, though." still plays
+    expect(a.played).toEqual(['M01_pipe']); // the pups lines wait for the pipe dialogue
+    d.end?.();
     await a.run(0.2);
     expect(a.played).toEqual(['M01_pipe', 'M01_pups']);
   });

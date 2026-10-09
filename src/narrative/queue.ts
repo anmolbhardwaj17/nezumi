@@ -1,4 +1,7 @@
-/** The `allowed` rule for a mission director's queue: dialogues in `table` only while one of their objectives is current; others always. */
+/**
+ * The `allowed` rule for a mission director's queue: a dialogue in `table` may start (or wait to start) only while one of
+ * its objectives is current; others always. Also used per line for instruction lines (`instructionAllowed`).
+ */
 export const lineAllowed =
   (table: Readonly<Record<string, readonly string[]>>, current: () => string | null) =>
   (id: string): boolean => {
@@ -8,9 +11,20 @@ export const lineAllowed =
     return c !== null && ok.includes(c);
   };
 
+/** The per line rule (P2-116): a line listed in `table` (an instruction) plays only while one of its objectives is current. */
+export const instructionAllowed =
+  (table: Readonly<Record<string, readonly string[]>>, current: () => string | null) =>
+  (line: { id?: string }): boolean => {
+    const ok = line.id ? table[line.id] : undefined;
+    if (!ok) return true;
+    const c = current();
+    return c !== null && ok.includes(c);
+  };
+
 /** What the queue needs from the dialogue system. */
 export interface QueuePlayer {
-  play(id: string): Promise<boolean>;
+  /** `filter` is asked at each line boundary; a refused line is skipped (the line on screen always finishes). */
+  play(id: string, filter?: (line: { id?: string }, index: number) => boolean): Promise<boolean>;
   readonly active: boolean;
   /** The dialogue on screen (lets the queue cut only its own dialogue, never a talk objective's). */
   readonly currentId?: string | null;
@@ -31,9 +45,10 @@ interface Item {
  * ambient: a guard that changes state again cuts off his own earlier bark (a newer state makes the old line stale), but a
  * bark never talks over a story line and is dropped while one plays or waits.
  *
- * With an `allowed` rule (P2-116: a line that tells the player what to do plays only while its objective is active) a
- * story dialogue that is no longer allowed is dropped from the wait list and cut off if it is on screen (`prune`, also run
- * by every `step`). Barks are never pruned.
+ * With an `allowed` rule (P2-116) a story dialogue may only start while one of its objectives is current: one that is no
+ * longer allowed is dropped from the wait list (`prune`, also run by every `step`). A dialogue on screen is never cut mid
+ * sentence: with a `lineOk` rule its instruction lines that went stale are skipped at their line boundary and its flavour
+ * lines finish. Barks are never pruned, and a bark only ever replaces a bark of this queue's own that is on screen.
  */
 export class DialogueQueue {
   private readonly items: Item[] = [];
@@ -45,13 +60,18 @@ export class DialogueQueue {
   private playingId: string | null = null;
   /** Ids played, oldest first (debug and tests). */
   readonly played: string[] = [];
-  /** Ids cut off on screen by `prune` (debug and tests). */
-  readonly cut: string[] = [];
 
   constructor(
     private readonly player: QueuePlayer,
     private readonly allowed?: (id: string) => boolean,
+    private readonly lineOk?: (line: { id?: string }) => boolean,
   ) {}
+
+  /** The dialogue on screen is not this queue's (another queue, a talk objective): never cut it. */
+  private get othersOnScreen(): boolean {
+    const cur = this.player.currentId;
+    return this.player.active && cur !== undefined && cur !== null && cur !== this.playingId;
+  }
 
   get busy(): boolean {
     return this.playing || this.player.active || this.items.length > 0;
@@ -77,7 +97,7 @@ export class DialogueQueue {
    * newest state matters most), but never a story line: then it is dropped. Returns whether it was accepted.
    */
   bark(id: string): boolean {
-    if (this.storyBusy) return false;
+    if (this.storyBusy || this.othersOnScreen) return false;
     for (let i = this.items.length - 1; i >= 0; i--) if ((this.items[i] as Item).bark) this.items.splice(i, 1);
     this.items.push({ id, beat: Number.MAX_SAFE_INTEGER, bark: true });
     return true;
@@ -88,8 +108,8 @@ export class DialogueQueue {
   }
 
   /**
-   * Applies the `allowed` rule now (call it when the objective changes, so not one more line of a stale dialogue shows):
-   * drops waiting story dialogues it refuses and cuts the story dialogue on screen if it is refused.
+   * Applies the `allowed` rule now (call it when the objective changes): drops waiting story dialogues it refuses. The
+   * dialogue on screen keeps going; its stale instruction lines are skipped by the line filter.
    */
   prune(): void {
     const ok = this.allowed;
@@ -98,14 +118,6 @@ export class DialogueQueue {
       const it = this.items[i] as Item;
       if (!it.bark && !ok(it.id)) this.items.splice(i, 1);
     }
-    const id = this.playingId;
-    if (!this.playing || this.playingBark || id === null || ok(id)) return;
-    // Only our own dialogue: a talk objective may have replaced it on screen already.
-    if (this.player.currentId === id && this.player.active) this.player.stop?.();
-    this.cut.push(id);
-    this.token++;
-    this.playing = false;
-    this.playingId = null;
   }
 
   /** Forget everything waiting and stop treating the running one as ours (a scripted dialogue takes over). */
@@ -120,8 +132,10 @@ export class DialogueQueue {
   step(): void {
     this.prune();
     const head = this.items[0];
-    // A bark may cut the bark on screen; everything else waits for a free stage.
-    if ((this.playing || this.player.active) && !(head?.bark && this.playingBark)) return;
+    // A bark may cut this queue's own bark on screen (checked by id: another queue's line may have replaced it); everything
+    // else waits for a free stage.
+    const ownBarkUp = this.playing && this.playingBark && !this.othersOnScreen;
+    if ((this.playing || this.player.active) && !(head?.bark && ownBarkUp)) return;
     const next = this.items.shift();
     if (!next) return;
     this.playing = true;
@@ -129,7 +143,8 @@ export class DialogueQueue {
     this.playingId = next.id;
     const token = ++this.token;
     this.played.push(next.id);
-    void this.player.play(next.id).then(() => {
+    const filter = !next.bark && this.lineOk ? this.lineOk : undefined;
+    void this.player.play(next.id, filter).then(() => {
       if (token === this.token) this.playing = false;
     });
   }

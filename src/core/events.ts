@@ -44,7 +44,7 @@ export interface GameEvents {
   /** A region finished loading and is now current (its scene, physics and player exist). */
   'region:loaded': { id: string };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
-  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null };
+  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number };
   'dialogue:end': { id: string };
   /** The subtitle box shows or hides (the follow camera lifts the rat clear of it while it is up). */
   'subtitle:visible': { visible: boolean };

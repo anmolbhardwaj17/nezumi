@@ -45,6 +45,24 @@ describe('DialogueRunner', () => {
     expect(lines.at(-1)).toBe('end');
   });
 
+  it('a line filter skips refused lines at their boundary, never the line on screen (P2-116)', () => {
+    const lines: string[] = [];
+    const three: DialogueDef = { id: 'F', lines: [{ id: 'F1', speaker: 'a', text: 'One.', duration: 1 }, { id: 'F2', speaker: 'b', text: 'Two.', duration: 1 }, { id: 'F3', speaker: 'c', text: 'Three.', duration: 1 }] };
+    let stale = false;
+    const r = new DialogueRunner({ onLine: (l) => lines.push(l.speaker), onEnd: () => lines.push('end') });
+    r.start(three, (l) => !(stale && l.id === 'F2'));
+    expect(lines).toEqual(['a']);
+    stale = true; // the objective moved on while line 1 is up: line 1 finishes, line 2 is skipped
+    r.tick(0.5);
+    expect(lines).toEqual(['a']);
+    r.tick(1);
+    expect(lines).toEqual(['a', 'c']);
+    r.tick(2);
+    expect(lines).toEqual(['a', 'c', 'end']);
+    r.start(three, () => false);
+    expect(lines.at(-1)).toBe('end');
+  });
+
   it('skip jumps ahead and an empty dialogue ends at once', () => {
     const lines: string[] = [];
     const r = new DialogueRunner({ onLine: (l) => lines.push(l.speaker), onEnd: () => lines.push('end') });
@@ -122,6 +140,23 @@ describe('DialogueSystem', () => {
     sys.stop();
     expect(sys.active).toBe(false);
     expect(shown.at(-1)).toBe('hide');
+  });
+
+  it('atLineEnd waits for the end of the line on screen, then replaces the rest (P2-116)', async () => {
+    const { sys, shown } = rig();
+    const a = sys.playDef({ id: 'A', lines: [{ speaker: 'x', text: 'a1', duration: 1 }, { speaker: 'x', text: 'a2', duration: 1 }] });
+    registerDialogue({ id: 'TALK_t', lines: [{ speaker: 'y', text: 't1', duration: 0.5 }] });
+    const t = sys.play('TALK_t', undefined, { atLineEnd: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    sys.tick(0.5);
+    expect(sys.currentId).toBe('A'); // a1 is still being read
+    for (let i = 0; i < 60; i++) sys.tick(1 / 60);
+    expect(await a).toBe(true);
+    expect(sys.currentId).toBe('TALK_t');
+    expect(shown).toEqual(['a1', 't1']); // a2 never shows, a1 was never cut
+    for (let i = 0; i < 120; i++) sys.tick(1 / 60);
+    expect(await t).toBe(true);
   });
 
   it('respects the subtitles switch', () => {

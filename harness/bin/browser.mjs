@@ -4,6 +4,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { ROOT, R } from './lib.mjs';
+import { startRecording } from './screencast.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -195,6 +196,15 @@ async function runAction(ctx, step) {
     try {
       if (!ctx.shotExposed) {
         await page.exposeFunction('__shot', async (name) => { await runStep(ctx, { shot: String(name) }); return true; });
+        // Screen recording (P2-112, screencast.mjs): what the page really shows, for black gap checks and frame sequences.
+        await page.exposeFunction('__recStart', async () => { ctx.rec = await startRecording(page); return true; });
+        await page.exposeFunction('__recStop', async (name) => {
+          if (!ctx.rec) return null;
+          const r = await ctx.rec.stop(String(name || 'rec'), ctx.shotsDir);
+          ctx.rec = null;
+          if (r.sheet) ctx.shots.push(r.sheet);
+          return r;
+        });
         ctx.shotExposed = true;
       }
       // `data`: a JSON file the script reads as window.__scriptData (move_feel reads harness/verify/move_targets.json this way,

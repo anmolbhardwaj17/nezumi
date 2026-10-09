@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DialogueQueue, lineAllowed, type QueuePlayer } from './queue';
+import { DialogueQueue, instructionAllowed, lineAllowed, type QueuePlayer } from './queue';
 
 function fake(): QueuePlayer & { ends: Array<() => void>; log: string[]; active: boolean } {
   const f = {
@@ -93,21 +93,26 @@ describe('DialogueQueue', () => {
 
 describe('DialogueQueue allowed rule (P2-116)', () => {
   const table = { a: ['obj1'], b: ['obj2'], both: ['obj1', 'obj2'] };
-  it('refuses, drops and cuts dialogues outside their objectives; barks and unlisted ids always pass', () => {
-    let cur: string | null = 'obj1';
-    const allowed = lineAllowed(table, () => cur);
-    expect(['a', 'both', 'other'].map(allowed)).toEqual([true, true, true]);
-    expect(allowed('b')).toBe(false);
-    const p = Object.assign(fake(), { currentId: null as string | null, stopped: 0, stop(): void {} });
+  const tracked = () => {
+    const p = Object.assign(fake(), { currentId: null as string | null, stopped: 0, filters: [] as unknown[], stop(): void {} });
     p.stop = () => {
       p.stopped++;
       p.active = false;
     };
     const play = p.play;
-    p.play = (id: string) => {
+    p.play = (id: string, filter?: unknown) => {
       p.currentId = id;
+      p.filters.push(filter);
       return play(id);
     };
+    return p;
+  };
+  it('refuses and drops waiting dialogues outside their objectives, but never cuts the one on screen', async () => {
+    let cur: string | null = 'obj1';
+    const allowed = lineAllowed(table, () => cur);
+    expect(['a', 'both', 'other'].map(allowed)).toEqual([true, true, true]);
+    expect(allowed('b')).toBe(false);
+    const p = tracked();
     const q = new DialogueQueue(p, allowed);
     q.say('b', 1); // refused: obj2 is not current
     q.say('a', 1);
@@ -116,20 +121,41 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     expect(p.log).toEqual(['a']);
     cur = 'obj2';
     q.prune();
-    expect(p.stopped).toBe(1);
-    expect(q.cut).toEqual(['a']);
+    expect(p.stopped).toBe(0); // 'a' finishes its sentence (its stale instruction lines are skipped by the line filter)
+    q.step();
+    expect(p.log).toEqual(['a']);
+    p.ends.shift()?.();
+    await flush();
     q.step();
     expect(p.log).toEqual(['a', 'both']);
-    // A talk objective replaced the dialogue on screen: the queue never stops it.
-    p.currentId = 'talk_final';
     cur = null;
-    q.prune();
-    expect(p.stopped).toBe(1);
-    p.active = false; // the talk ended
-    q.bark('x');
-    expect(q.waiting).toEqual(['x']);
-    q.prune();
-    expect(q.waiting).toEqual(['x']);
+    q.say('a', 1);
+    expect(q.waiting).toEqual([]);
+  });
+  it('passes the line filter to story dialogues, never to barks', () => {
+    const p = tracked();
+    const lineOk = instructionAllowed({ L1: ['obj1'] }, () => 'obj2');
+    const q = new DialogueQueue(p, undefined, lineOk);
+    q.say('story');
+    q.step();
+    expect(p.filters[0]).toBe(lineOk);
+    expect(lineOk({ id: 'L1' })).toBe(false);
+    expect(lineOk({ id: 'L2' })).toBe(true);
+    expect(lineOk({})).toBe(true);
+  });
+  it('a bark queue never cuts a line another queue put on screen (the cook barking over M02_search)', async () => {
+    const p = tracked();
+    const barks = new DialogueQueue(p);
+    expect(barks.bark('CH1_bark_cook_suspicious')).toBe(true);
+    barks.step();
+    expect(p.log).toEqual(['CH1_bark_cook_suspicious']);
+    // The mission's own queue replaces the bark with a story dialogue on the same player.
+    p.currentId = 'M02_search';
+    p.active = true;
+    expect(barks.bark('CH1_bark_cook_search')).toBe(false);
+    barks.step();
+    expect(p.log).toEqual(['CH1_bark_cook_suspicious']);
+    expect(p.stopped).toBe(0);
   });
   it('lineAllowed refuses listed dialogues when no objective is current', () => {
     expect(lineAllowed(table, () => null)('a')).toBe(false);
