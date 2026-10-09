@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T18:48:29.595Z",
+  "updated": "2026-10-09T18:53:15.195Z",
   "phases": [
     {
       "id": "P0",
@@ -3437,11 +3437,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-08T19:58:02.236Z",
-      "started": "2026-10-09T17:16:18.362Z"
+      "started": "2026-10-09T17:16:18.362Z",
+      "done": "2026-10-09T18:53:15.076Z",
+      "summary": "Follow-the-leader spine and tail chain on a head path with surface sampling, crest clip over edges, ClimbSurfaceDriver feeding the animator; physics untouched. Verifier on snapshot fa0f080: 5 corner sequences and the in-game towel and ladder climbs Read, probe enforced (spine 18 to 28.6 deg, root 3.93 deg per step max, clearance -1.5 mm), 1043 tests, quick 31 of 31, M01 and M02 OK.",
+      "commit": "0223285"
     },
     {
       "id": "P2-082",
@@ -3561,7 +3564,8 @@
       "attempts": 0,
       "notes": [
         "POLISH from the P2-073 verifier: eye glances under 30 degrees hard to see with near-black eyes (lighter iris ring or a catchlight that shifts with gaze); Tetsu and Gonzo snout scars render as a bright glowing white stitched line (tone to a pale fur seam); Tetsu's cloudy eye reads as a grey glass marble (let a faint pupil show through); sleepy lid a domed shell with a hard seam at 3/4; pups show a neutral face with no blinks (they do not run the animator).",
-        "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only."
+        "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only.",
+        "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up)."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4229,6 +4233,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T18:03:21.643Z"
+    },
+    {
+      "id": "P2-108",
+      "phase": "P2",
+      "title": "Den: follow camera loses the rat behind the bottle-cap shrine on the dais",
+      "desc": "P2-081 verifier: with move held after the chopstick ladder, the rat walks to the back of the dais behind the bottle-cap shrine and the follow camera loses it for several seconds (shots .worktrees/verify/harness/reports/shots/v081_c_8.png to v081_c_12.png at commit fa0f080). Camera job: fade or pull in when a prop blocks the view of the rat (camera collision and occluder fade), so the rat stays visible.",
+      "accept": [
+        "a scenario walks the rat behind the shrine and asserts the rat is visible (cameraInfo.clear or a visibility probe) every frame",
+        "shots Read show the rat",
+        "camera_walls and tight_spaces still pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T18:53:15.195Z"
     }
   ]
 }
