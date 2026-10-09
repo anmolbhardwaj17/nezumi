@@ -434,3 +434,20 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-09 23:11 [P7-084] added: Cinematic presentation and living world (moved from P2B by scope control)
 - 2026-10-09 23:11 mentor message mmv194w1i handled: Done: idles, expression driving and atmosphere effects moved to P7 at low priority, plus a P7 task for cinematic and living world; P2B now plans only lighting and sound. The face rig and controller prompts were already finished. No new features until the Chapter 1 gate.
 - 2026-10-09 23:19 added 1 tasks: P2-093
+- 2026-10-09 23:19 mentor message mmv19b5p4 handled: Applied a to e now: quick is a 31-scenario core plus the touched areas, the verifier reuses the builder's quick run by tree hash, builders run quick once, the sweep waits while work runs, and P2-093 fixes the flakes at the root. Knowledge and decisions consolidation runs when the movement planner finishes. Timings after 5 more tasks.
+- 2026-10-09 23:21 added 7 tasks: P2-094, P2-095, P2-096, P2-097, P2-098, P2-099, P2-100
+- 2026-10-09 23:22 [P2-094] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 [P2-095] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 [P2-096] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 [P2-097] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 [P2-098] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 [P2-099] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 [P2-100] skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107.
+- 2026-10-09 23:22 added 7 tasks: P2-101, P2-102, P2-103, P2-104, P2-105, P2-106, P2-107
+- 2026-10-09 23:22 [P2-060] deps now: P2-057, P2-081, P2-090, P2-106, P2-107
+- 2026-10-09 23:22 [P2-061] deps now: P2-056, P2-057, P2-081, P2-106, P2-107
+- 2026-10-09 23:22 [P2-062] deps now: P2-056, P2-057, P2-081, P2-106, P2-107
+- 2026-10-09 23:22 [P2-063] deps now: P2-057, P2-084, P2-106, P2-107
+- 2026-10-09 23:22 [P2-064] deps now: P2-057, P2-106, P2-107
+- 2026-10-09 23:22 [P2-065] deps now: P2-058, P2-060, P2-061, P2-062, P2-063, P2-064, P2-106
+- 2026-10-09 23:23 Planner REPLAN P2 (Anmol, weighty movement): presets Weighty (default), Balanced, Snappy with measurable targets in TECH.md 'Movement presets' and move_targets.json preset_rows; tasks P2-101 to P2-107 added before the traversal tasks P2-060 to P2-065; P2-094 to P2-100 skipped (ids shifted by a parallel add).

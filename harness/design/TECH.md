@@ -129,7 +129,9 @@ Action layer: `move`, `look`, `sprint`, `sneak`, `jump`, `rear` (rear up, added 
 
 ## Movement feel (mentor, 2026-10-08)
 
-Traversal feels like a classic 3D platformer rat (reference Ratatouille 2007): acrobatic, fast and forgiving. Stealth stays the core, so every fast or high move has a noise or sight cost. These numbers are the contract. They live in ONE tuning table in code (`src/actors/player/moveTuning.ts`, plain data, imported by the controller, the camera, the noise model and the tests) and a copy of the target ranges in `harness/verify/move_targets.json` that the verify script compares against. Change a number here, in the table and in the targets file in the same commit, with a decisions.md line.
+Traversal feels like a classic 3D platformer rat (reference Ratatouille 2007): acrobatic and forgiving, and since 2026-10-09 weighty, grounded and cinematic like good third person games (Uncharted, Assassin's Creed, GTA). Stealth stays the core, so every fast or high move has a noise or sight cost. These numbers are the contract. They live in ONE tuning table in code (`src/actors/player/moveTuning.ts`, plain data, imported by the controller, the camera, the noise model and the tests) and a copy of the target ranges in `harness/verify/move_targets.json` that the verify script compares against. Change a number here, in the table and in the targets file in the same commit, with a decisions.md line.
+
+**Presets (Anmol, 2026-10-09).** Movement comes in three data presets, Weighty (the default), Balanced and Snappy (the 2026-10-08 tuning), chosen in Controls, "Movement feel". Where a row below says "per preset", the full numbers are in "Movement presets" (the next section) and the number quoted here for Snappy is the old target. Every other number in this section holds for every preset.
 
 Units: meters, seconds, Haru at scale 1. One body length (BL) is 0.2 m (nose to tail root, GAME.md). Fall height is the highest point since the rat last had support minus the landing height. "Flat" means level tile on `move_course`.
 
@@ -148,9 +150,9 @@ Units: meters, seconds, Haru at scale 1. One body length (BL) is 0.2 m (nose to 
 | Sneak speed | 0.45 m/s (+-0.05) | run lane, sneak held |
 | Walk (trot) top speed | 1.1 m/s (+-0.08) | run lane |
 | Sprint (gallop) top speed | 2.6 m/s (+-0.15), 13 BL/s | run lane, sprint held |
-| Time to 90% of top speed from standstill | walk 0.12 s (+-0.04), sprint 0.30 s (+-0.06) | probe summary |
-| Stop from sprint on release | stopped within 0.20 s, skid 0.08 to 0.20 m | probe |
-| 180 degree reverse at sprint | 50% of speed in the new direction within 0.25 s | probe |
+| Time to 90% of top speed from standstill | per preset: Weighty (default) walk 0.35 s, sprint 0.62 s; Snappy walk 0.12 s (+-0.04), sprint 0.30 s (+-0.06) | probe summary |
+| Stop from sprint on release | per preset: Weighty 0.30 to 0.40 s with a 0.30 to 0.50 m skid; Snappy stopped within 0.20 s, skid 0.08 to 0.20 m; sneak stops within 0.03 m in every preset | probe |
+| 180 degree reverse at sprint | per preset, never an instant flip: Weighty skid-turn, 50% of speed in the new direction in 0.50 to 0.65 s; Snappy within 0.25 s | probe |
 | Carry | all speeds x0.8 (unchanged) | test |
 | Speed effect | at 2.2 m/s or more: FOV and arm per Camera below, a dust puff every gallop stride (`state().player.speedFx` 0 to 1) | probe, sequence shot |
 | Stamina | sprint drain unchanged from today | test |
@@ -165,9 +167,9 @@ Units: meters, seconds, Haru at scale 1. One body length (BL) is 0.2 m (nose to 
 | Double jump | once per air time, after 0.10 s of air; adds 0.25 m (+-0.04) above the height where pressed; forward flip clip 0.35 s | jump wall |
 | Highest reach from flat floor | double jump apex 0.72 m (+-0.05), 3.6 BL; with a ledge grab tops up to 0.86 m; a 0.9 m top is NOT reachable | step boxes 0.86 (reached) and 0.9 (not) |
 | Double jump restored by | landing, ledge grab, climb, balance line, cord grab; not by a wall kick | test |
-| Coyote time | 120 ms after walking off an edge a jump is still a ground jump | edge test at 100 ms (jumps) and 160 ms (double jump only) |
-| Jump buffer | a press up to 150 ms before landing jumps on the landing frame | test at 120 ms (jumps) and 200 ms (no jump) |
-| Air control | air acceleration at least 60% of ground; from walk speed a full reverse input flips the horizontal velocity sign within 0.25 s, from sprint within 0.40 s | probe |
+| Coyote time | every preset: 120 ms after walking off an edge a jump is still a ground jump | edge test at 100 ms (jumps) and 160 ms (double jump only) |
+| Jump buffer | every preset: a press up to 150 ms before landing jumps on the landing frame | test at 120 ms (jumps) and 200 ms (no jump) |
+| Air control | per preset (committed jumps): Weighty air acceleration 25 to 35% of ground, a full reverse flips the horizontal velocity in 0.40 to 0.55 s from walk and 0.80 to 1.10 s from sprint; Snappy at least 60% of ground, within 0.25 s from walk and 0.40 s from sprint | probe |
 | Air top speed | max(walk speed, take off speed) | probe |
 | Long jump | sprint plus full jump on flat clears 1.0 to 1.3 m; with a double jump at apex 1.5 to 1.9 m; 2.2 m gap is never cleared | gap set |
 | Terminal fall speed | 9 m/s | drop tower 6.5 m |
@@ -181,7 +183,7 @@ Physics hint, not a target: rise gravity about 16 m/s2 while jump is held, a cut
 | under 0.6 m | normal landing: squash clip (body to 0.75 height for 0.06 s, back in 0.12 s), no loss of control | x1 |
 | 0.6 to 2.5 m, horizontal speed 0.6 m/s or more | landing roll 0.3 s (+-0.05), keeps at least 80% of horizontal speed | x0.7 |
 | 0.6 to 2.5 m, slower | crouch landing, movement at 30% for 0.15 s | x1 |
-| 2.5 to 6.0 m | hard landing: 0.7 s stun (no move, no jump), small camera shake (off with reduced shake) | x1.5 |
+| 2.5 to 6.0 m | hard landing: 0.7 s stun (no move, no jump), camera shake per preset (Weighty 0.8 to 1.5 degrees; off with the Camera shake setting) | x1.5 |
 | over 6.0 m, or a kill volume | knocked out: restart at the last checkpoint | none |
 
 Sneak held on landing is a soft landing: noise x0.6 (stacks with the roll). Counters (0.9 m), the spice shelf top (1.6 m) and a fridge top (1.8 m) are all safe drops. Measured on the drop tower (0.5, 1.0, 2.5 is still a roll, 3.0 is hard, 6.5 is a knock out). The support a fall is measured from is the highest grounded feet height of the last 6 steps, in the game and in the probe alike (the round capsule tips about 2 cm over an edge while still grounded), so `lastLanding.height` is the real drop to the millimeter and the band edges hold for real drops (2.51 m is hard, 6.01 m knocks out).
@@ -209,7 +211,7 @@ Sneak held on landing is a soft landing: noise x0.6 (stacks with the roll). Coun
 | Auto follow | (Anmol, 2026-10-09) moving faster than 0.3 m/s with no mouse or right-stick input for 1.5 s: the yaw swings smoothly to behind the rat movement direction, never a snap: Strong (default) up to 150 deg/s running and 70 deg/s walking, a 90 degree offset 90% closed within 1.2 s running; Gentle half those rates; Off disables it. Any look input wins at once and pauses follow until 1.5 s after it stops. While a move direction is held the movement reference yaw is locked (input stays camera-relative to the yaw at the moment the direction started), so the swing never makes the rat zigzag or spin; holding back turns the rat round fast and the camera swings behind it; left or right turns the rat and the camera follows round. Camera stays still when the rat is idle, sneaking under 0.3 m/s, during dialogue and cutscenes, hiding, climbing, squeezing and in tight-space framing. Setting "Camera follow": Off, Gentle, Strong (default Strong). As built (P2-059, `cameraFollow.ts`, numbers in `CAM_FEEL`): the rate cap grows with speed (0 at 0.3 m/s, 70 deg/s at walk, 150 at sprint), eases in and out (never a snap, no overshoot) and closes the last part with tau 0.25 s; a turn that leaves the camera near 180 degrees keeps one swing side; a held direction re-takes the camera yaw when the stick is let go or turned more than 0.6 rad. Measured: 90 degrees 90% closed in 0.83 s at a sprint (Gentle 1.5 times that). |
 | Vertical deadzone | the pivot follows the last support height, not the rat: during a full jump on flat ground (apex 0.5 m) the pivot moves 0.03 m or less; on landing on a new support height it eases there (90% within 0.5 s); it follows the rat (tau 0.15 s) only when the rat is more than 0.6 m above the last support, and at once (tau 0.08 s) when the rat is more than 0.25 m below it; a drop (P2-092: in the air 3 cm or more under the support it left, a walk off a ledge or a fall past an edge) is followed down at once, the fall speed fed forward. As built (P2-059): a ramp is followed step by step (no lag); in the air an obstacle ahead that the jump clears (a box, a counter) raises the base steadily so the pivot passes over its top (never inside it, no pop at the edge); the pivot is never left inside geometry; the feet anchor tilt only grows in the air, so a full jump moves neither the camera height nor the view pitch (no horizon bob) |
 | Framing | the rat stays inside the middle 70% of the screen height through every station of `move_course`. As built (P2-059): a framing guard (`CAMERA.guard`) tips the view by the missing angle on the step the middle of the rat's box would leave 0.155 to 0.845 of the height (a double jump, a drop past a deck edge) and eases back; a full jump on flat ground stays inside it (apex 0.16), so the guard never moves its horizon. Jump headroom (P2-092): in the air above the deadzone base the pivot slides back level along the arm, 0.19 m per m of height (at most 0.15 m), so the raised tail tip stays in frame at a full jump's apex; the camera height and view pitch do not move. Ledge drops (P2-092): when the rat drops below the support it left and the normal arm is blocked by it (the 1 m pillar, a counter), the camera holds behind and above: the lift is searched for the rat's predicted fall path (so it rises before the pivot passes the edge), capped at 1.05 rad of orbit elevation (higher only where the rat lands or stands at the foot of the wall with less than the 0.3 m minimum arm), the arm shortens to 0.45 m, the swoop past the edge is eased through free space, the feet anchor is off and the framing band narrows to 0.45 so the whole rat stays in frame; it lets go once the normal arm is clear. Proof: scenario `camera_walkoff` (1 m pillar at walk and sprint, 0.9 m counter at walk) |
-| Fast run pull back | arm 0.7 m at walk to 0.95 m at sprint top speed, FOV 62 to 68 degrees (see Lens below); eased in over 0.4 s, back over 0.6 s |
+| Fast run pull back | arm 0.7 m at walk to 0.95 m at sprint top speed, FOV 62 to 68 degrees in every preset, never above 68 (see Lens below); ease per preset: Snappy in over 0.4 s and back over 0.6 s, Weighty 90% in 0.60 to 0.80 s and back over 0.8 s |
 | Collision | unchanged: the camera never ends inside geometry (existing sweep and `cameraInfo.clear`) |
 
 Camera timing (P2-059): the follow camera steps on the fixed sim step (`PlayerSystem.postStep` calls `CameraRig.update`) and render frames interpolate between the last two steps (`applyTo(camera, alpha)`), like the rat. Every `cam_*` row is therefore exact at any frame rate or time scale, and a held sim (`region('simHold')`) shows the camera of that sim time. Move input is relative to `CameraRig.moveYaw` (locked while a direction is held, turned by look input), and `region('cameraYaw')` returns that yaw for the autopilot. Proofs: `move_feel` (every `cam_*` row enforced), the follow pose sequences `move_seq_camera_jump`, `move_seq_camera_follow` and `move_seq_camera_back`, and `camera_walls` (six poses by walls, `cameraInfo.clear` every 2 steps).
@@ -225,7 +227,7 @@ Lens and tight spaces (P2-071, decisions.md 2026-10-08 "Tight spaces"; the FOV r
 |---|---|
 | Landing noise radius on tile (loud 1.0) | r = 0.1 + 2.0 x sqrt(fall height) (+-10%): 0.2 m drop 1.0 m, 0.5 m drop 1.5 m, 1.0 m drop 2.1 m, 2.5 m drop 3.3 m; times the surface loudness (metal 1.4, gravel 1.1, tile 1.0, concrete 0.8, wood 0.7, water 0.6, cardboard 0.35, paper 0.3, cloth 0.25), the landing multiplier (roll 0.7, soft 0.6, hard 1.5) and `noiseMul` |
 | Footsteps scale with speed | on tile: sneak 0.35 m, walk 1.4 m at 1.1 m/s, gallop 3.0 m at 2.6 m/s, linear between walk and sprint speeds |
-| Other move noises (times surface where it touches one) | double jump whoosh 0.4 m (no surface), wall kick 1.0 m, launcher 2.0 m (metal spoon on steel 2.8 m), slide 1.2 m every 0.25 s, cord creak 0.5 m, balance line steps x0.5 of a footstep, pole and towel climb 0.5 m per second |
+| Other move noises (times surface where it touches one) | sprint skid stop or skid-turn scuff 0.8 m (P2-065), double jump whoosh 0.4 m (no surface), wall kick 1.0 m, launcher 2.0 m (metal spoon on steel 2.8 m), slide 1.2 m every 0.25 s, cord creak 0.5 m, balance line steps x0.5 of a footstep, pole and towel climb 0.5 m per second |
 | Human gaze band | a human sees from 60 degrees below to 20 degrees above horizontal at eye height; a rat outside the band is not seen by either cone. Cats: 60 below to 60 above |
 | Guards look up | a human who hears a noise whose source is 1.0 m or more above his feet turns toward it and opens his band to 30 below and 70 above for 4 s (and for as long as he investigates that point); his head pitches up at least 20 degrees so the player can read it |
 | Look up check | `move_course` look up station: a rat on the 2.1 m shelf 1.0 m from the cook, in full light, keeps his meter at 0 for 5 s; after a full jump landing on the shelf (metal) the cook looks up within 0.6 s and his meter fills |
@@ -236,6 +238,80 @@ Lens and tight spaces (P2-071, decisions.md 2026-10-08 "Tight spaces"; the FOV r
 - Gaps over 2.1 m are never jumpable; use them where a route must be forced.
 - Shelf boards 0.2 to 0.45 m apart are single full jumps (a shelf run); 0.45 to 0.72 m need a double jump.
 - High routes above 20 degrees of a guard's eye line are safe until the rat makes noise above him.
+
+## Movement presets (mentor, 2026-10-09)
+
+Anmol, 2026-10-09: the movement felt too snappy. It should feel weighty, grounded and cinematic like good third person games (Uncharted, Assassin's Creed, GTA), and keep every acrobatic move. This overrides the snappy parts of the 2026-10-08 rework (quick acceleration, strong air control); decisions.md "Weighty movement presets" lists what changed and what stayed.
+
+Three presets live as plain data (`src/actors/player/movePresets.ts`, P2-101), one object per preset with the same keys: **Weighty** (the default), **Balanced** (in between) and **Snappy** (the 2026-10-08 tuning, kept for players who want it). Setting: Controls page, "Movement feel". With `?debug=1` a tuning panel (closed by default) shows and edits every value of the active preset live; `debug.region('movePreset', {name, set, get})` does the same for scripts, and the URL param `move=<preset>` (with `?debug=1`) starts a page on a preset.
+
+**The same in every preset:** top speeds (sneak 0.45, walk 1.1, sprint 2.6 m/s), carry, stamina, every jump height and the double jump, highest reach, coyote time 120 ms, jump buffer 150 ms, air top speed, long jump ranges, terminal speed, the landing bands and their noise, every traversal move, the camera follow rules (2026-10-09 "Camera follow"), lookahead, deadzone, framing and collision, the lens and its 68 degree cap (2026-10-08 "Tight spaces"), and every stealth number.
+
+**Rules:**
+
+- **Next-frame response.** On the first sim step after a new move input (from rest, or the stick turned 30 degrees or more), the probe sees the body yaw, bank, lean or hips height change by at least 0.5 degrees or 1 mm toward the input, and the root speed toward the input grows on that step (an in-place turn shows its first yaw step instead). A jump press shows the gather or takes off on its first step. Full speed and a full turn take time; the first reaction never does. The rat must never feel sluggish.
+- **Gather.** A ground jump takes off at most 50 ms (3 sim steps) after the press: Weighty 3 steps, Balanced 2, Snappy 0. The crouch starts on the press step. Jump height depends only on how long the button is held from the press, so the tap and full jump rows hold in every preset and the autopilot's mission clock taps (P2-090) keep their heights. No gather for a coyote press, a buffered jump (it takes off on the landing frame; the landing squash is the gather) or a double jump. A rat that leaves its support during the gather takes off on that step as a ground jump. A run gather never holds the root still: the weight shift plays while the rat already speeds up.
+- **Turning.** The body yaw rate drops with speed, linear between the standing, walk and sprint numbers, and the rat runs where it faces (a little slip is fine). Stick more than 135 degrees off the heading: at 1.6 m/s or more a skid-turn (the rat slides on along the old line while the body swings round to one side, then pushes off); from 0.5 to 1.6 m/s a quick pivot (front paws plant, the hind end swings round); under 0.15 m/s with the stick more than 60 degrees off the facing, it turns in place with small steps and starts moving once it is within 45 degrees. No instant flip, ever.
+- **Sneak stays precise** in every preset (stops within 0.03 m), because stealth needs it.
+- **Camera lag** is on the camera following the rat only, horizontal only, with the velocity fed forward (it shows on speed and direction changes, not as extra distance in a steady run). Look input (mouse, right stick) is never lagged. The vertical deadzone, the drop follow (P2-092), the framing guard and the collision sweep act on top of it as before.
+- **FOV widening at speed** is the existing 62 to 68 degree pull back. No preset goes above 68 (the Tight spaces cap). Weighty eases it in more slowly so the speed builds visibly.
+- **Shake** is a rotation only (it never moves the camera into a wall) and is off with Accessibility "Camera shake".
+
+**How it is measured.** `harness/verify/move_targets.json` key `preset_rows` (ids `w_` Weighty, `b_` Balanced, `s_` Snappy, `line` = the first cell of the tables below). P2-101 makes `move_feel` switch presets with `region('movePreset')` before each preset's rows (setup, like respawn), merges `preset_rows` into `rows` and extends `src/debug/moveTargets.test.ts` to these tables. Weighty rows are enforced by the task their `enforce_by` names (ground P2-102, body P2-103, air P2-104, camera P2-105) and all of them by P2-106; Balanced and Snappy rows are measured and reported. The old snappy rows of "Movement feel" (`walk_time_to_90`, `sprint_time_to_90`, `sprint_stop_time`, `sprint_skid`, `sprint_reverse_time`, `air_accel_ratio`, `air_reverse_walk`, `air_reverse_sprint`) are kept as the Snappy rows and name their replacements in `replaced_by`. Turn rows run on the open follow tile, a turn rate is the body yaw rate averaged over 0.2 s with the stick held 90 degrees off the heading at steady top speed, and the turn radius is speed over that rate. Proof for Anmol: scenario `move_proof` (P2-107), frame sequences of a slalom, a 180 degree reversal at full speed, a run to stop and a jump landing for each preset, with the measured numbers.
+
+Build order (P2-101 to P2-107): the preset data, setting and panel first, with Snappy as the default in code so missions and scripts stay green; then Weighty ground, body, air and camera, each measured with the preset switched to Weighty; then P2-106 flips the default to Weighty and retunes the autopilot and the verify scripts; P2-107 shoots the proof. The traversal tasks (P2-060 to P2-065) are tuned after that, on Weighty.
+
+### Momentum and stopping
+
+| Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |
+|---|---|---|---|---|
+| Time to 90% of walk speed from standstill | 0.35 s (0.30 to 0.40) | 0.22 s (0.18 to 0.26) | 0.12 s (0.08 to 0.16) | run lane |
+| Time to 90% of sprint speed from standstill | 0.62 s (0.55 to 0.70) | 0.45 s (0.40 to 0.50) | 0.30 s (0.24 to 0.36) | run lane |
+| Time to 90% of sprint speed from a walk | 0.47 s (0.40 to 0.55) | 0.33 s (0.28 to 0.38) | 0.30 s or less | sprint pressed at walk top speed |
+| Speed 0.10 s after a walk start | 0.25 to 0.60 m/s | 0.45 to 0.85 m/s | 0.80 to 1.15 m/s | probe (never sluggish) |
+| Stop from walk on release | 0.22 s (0.18 to 0.26), slides 0.08 to 0.16 m | 0.12 to 0.18 s, 0.05 to 0.10 m | 0.10 s or less, 0.05 m or less | run lane |
+| Stop from sprint on release (skid) | 0.35 s (0.30 to 0.40), skid 0.30 to 0.50 m | 0.24 to 0.30 s, 0.20 to 0.35 m | within 0.20 s, 0.08 to 0.20 m | run lane |
+| Stop from sneak on release | 0.03 m or less | 0.03 m or less | 0.03 m or less | run lane |
+
+### Turning
+
+| Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |
+|---|---|---|---|---|
+| Turn rate standing (in place) | 330 deg/s (280 to 380) | 540 deg/s (460 to 620) | about 800 deg/s, measured | follow tile |
+| Steps in a standing 180 degree turn | 4 to 8 foot lifts, a planted foot slides 0.01 m or less | 2 to 6 lifts, 0.01 m | measured | follow tile, foot IK probe |
+| Turn rate at walk | 300 deg/s (255 to 345) | 480 deg/s (410 to 550) | about 800 deg/s, measured | follow tile |
+| Turn rate at sprint | 180 deg/s (155 to 205) | 300 deg/s (255 to 345) | about 800 deg/s, measured | follow tile |
+| Sprint turn radius | 0.70 to 1.00 m | 0.42 to 0.60 m | 0.30 m or less | follow tile |
+| 180 degree reversal at sprint (skid-turn) | faces the new way (within 20 degrees) in 0.30 to 0.45 s; 50% of sprint speed the new way in 0.50 to 0.65 s; overshoot along the old line 0.20 to 0.40 m; path offset 0.04 to 0.25 m to one side (a U, not a line) | 0.20 to 0.30 s; 0.35 to 0.45 s; 0.12 to 0.25 m; 0.02 to 0.18 m | 50% within 0.25 s (old row) | follow tile |
+| 180 degree reversal at walk (pivot) | faces the new way in 0.22 to 0.32 s, root travel 0.10 m or less | 0.15 to 0.24 s, 0.08 m | 0.15 s or less | follow tile |
+| No instant flip | 12 degrees of body yaw per sim step at most | 15 at most | 15 at most | probe, every reversal |
+
+### Body weight
+
+| Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |
+|---|---|---|---|---|
+| Bank into turns | full stick turn at sprint 14 to 22 degrees, at walk 6 to 12, straight sprint 2 or less | 8 to 14, 3 to 8, 2 or less | measured | follow tile |
+| Bank lag through the spine | the hips reach 63% of their bank 0.04 to 0.10 s after the shoulders (the P2-081 chain carries it) | 0.02 to 0.07 s | measured | probe |
+| Lean on speed changes | forward 5 to 10 degrees in a sprint start; back 6 to 12 in a sprint skid, level within 0.3 s of stopping | 3 to 6; 3 to 7 | measured | run lane |
+| Run gather | hips drop 2 to 5 mm in the first 0.10 s of a walk start, the root already moving | 1 to 3 mm | measured | run lane |
+| Jump gather | take off 50 ms (3 steps) after the press, hips drop 2 to 6 mm; leaving the support during the gather takes off on that step | 33 ms (2 steps), 1 to 4 mm | 0 ms | jump wall, drop tower |
+| Landing recovery (normal landings) | under 0.25 m none; 0.25 to 0.6 m: speed capped at 60% for 0.05 to 0.11 s, linear in height (0.4 m drop: 0.06 to 0.10 s), jump allowed; squash depth at a 0.5 m drop at least 1.8x that at 0.2 m; roll, crouch, hard and knock out unchanged | 0.03 to 0.06 s at 0.4 m, 1.4x | none (as before) | drop tower |
+| Tail and ear follow-through | sprint stop: tail tip swings 10 to 30 degrees past rest and settles under 3 degrees within 0.5 s, swings outward in turns; ears 10 to 25 degrees back at a sprint, settle within 0.4 s of stopping | 6 to 20 degrees, 0.45 s; ears 6 to 18 | measured | run lane |
+| Next-frame response | 12 of 12 input changes show a visible change on the first sim step (rule above) | same | same | follow tile |
+
+### Air
+
+| Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |
+|---|---|---|---|---|
+| Air control by preset | air acceleration 25 to 35% of ground; a full reverse flips the horizontal velocity in 0.40 to 0.55 s from walk (a full jump is about 0.46 s in the air) and 0.80 to 1.10 s from sprint | 40 to 50%; 0.30 to 0.40 s; 0.55 to 0.75 s | at least 60%; within 0.25 s; within 0.40 s (old rows) | run lane |
+
+### Camera weight
+
+| Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |
+|---|---|---|---|---|
+| Camera lag | sprint start: the camera's speed reaches 90% of the rat's 0.10 to 0.20 s after the rat's does (spring time constant about 0.08 to 0.12 s); steady sprint trail 0.03 m or less; overshoot after a sprint stop 0.02 m or less | 0.05 to 0.10 s, same trail and overshoot | 0.03 s or less (rigid, as before) | run lane |
+| FOV at speed | 62 degrees at walk to 68 at sprint, never above 68; 90% of the change in 0.60 to 0.80 s, back in 0.8 s; the arm (0.7 to 0.95 m) on the same ease | 0.48 to 0.62 s | 0.35 to 0.45 s (in 0.4 s, out 0.6 s, as before) | run lane |
+| Camera shake | hard landing (3.0 m) peak 0.8 to 1.5 degrees, under 0.1 within 0.4 s; roll landing at 2.5 m 0.3 to 0.6; landings under 1.0 m none; an impact (a stomp within 1.0 m, a hit) 0.3 to 0.8; 0 with the setting off | 0.6 to 1.2; 0.2 to 0.4; none; 0.2 to 0.6; 0 | hard landing only, as before; 0 off | drop tower, look up station |
 
 ## Performance budgets (medium preset, 1080p, M1 MacBook Air class)
 

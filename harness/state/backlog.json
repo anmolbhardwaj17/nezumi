@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T17:49:02.842Z",
+  "updated": "2026-10-09T17:53:05.845Z",
   "phases": [
     {
       "id": "P0",
@@ -2800,14 +2800,18 @@
       "deps": [
         "P2-057",
         "P2-081",
-        "P2-090"
+        "P2-090",
+        "P2-106",
+        "P2-107"
       ],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -2825,14 +2829,18 @@
       "deps": [
         "P2-056",
         "P2-057",
-        "P2-081"
+        "P2-081",
+        "P2-106",
+        "P2-107"
       ],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -2850,7 +2858,9 @@
       "deps": [
         "P2-056",
         "P2-057",
-        "P2-081"
+        "P2-081",
+        "P2-106",
+        "P2-107"
       ],
       "agent": "builder",
       "priority": 1,
@@ -2858,7 +2868,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P2-056 verifier: the pole climb body hangs beside the pole rather than wrapping round it; wrap the body round thin poles here."
+        "From the P2-056 verifier: the pole climb body hangs beside the pole rather than wrapping round it; wrap the body round thin poles here.",
+        "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too."
       ],
       "created": "2026-10-08T12:46:14.451Z"
     },
@@ -2875,14 +2886,18 @@
       ],
       "deps": [
         "P2-057",
-        "P2-084"
+        "P2-084",
+        "P2-106",
+        "P2-107"
       ],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -2898,14 +2913,18 @@
         "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
       "deps": [
-        "P2-057"
+        "P2-057",
+        "P2-106",
+        "P2-107"
       ],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -2926,14 +2945,17 @@
         "P2-061",
         "P2-062",
         "P2-063",
-        "P2-064"
+        "P2-064",
+        "P2-106"
       ],
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Weighty movement (decisions.md 2026-10-09): also add a skid scuff noise, one 0.8 m pulse on tile times the surface, for a sprint skid stop and a skid-turn (TECH.md Other move noises row). Measure noise rows on the Weighty default."
+      ],
       "created": "2026-10-08T12:46:14.451Z"
     },
     {
@@ -3045,7 +3067,8 @@
         "From the P2-079 verifier: den_verbs failed once under heavy machine load ('sneaking should make small noise rings (got 0.28)', 1 step in 23 s), not reproduced in 4 reruns; if it recurs, log mode and grounded during the hatch goto in den_verbs.js.",
         "From the P2-054 verifier: the downhill hind shin shows as a short fur knob under the haunch (acceptable, polish here); whiskers brush the slope when sneaking downhill (0.5 mm); the 175 degree tail hairpin in the lab climb-in-place predates P2-054.",
         "From the P2-056 verifier: the rear up head points steeply up (about 50 degrees) rather than level over the crate; level it a little.",
-        "POLISH from the P2-092 verifier: slow or sneaking walk-off from the 1.0 m pillar holds a high camera (about 58 degrees down, no horizon) for 0.4 to 0.5 s around the landing; the ramen counter diagonal walk-off shows the counter board over half the screen for one frame; the jump apex tail has only about 35 px headroom."
+        "POLISH from the P2-092 verifier: slow or sneaking walk-off from the 1.0 m pillar holds a high camera (about 58 degrees down, no horizon) for 0.4 to 0.5 s around the landing; the ramen counter diagonal walk-off shows the counter board over half the screen for one frame; the jump apex tail has only about 35 px headroom.",
+        "Weighty movement (2026-10-09): the audit covers all three presets (Weighty enforced, Balanced and Snappy reported) and the P2-107 proof sheets."
       ],
       "created": "2026-10-08T12:46:14.451Z"
     },
@@ -3821,6 +3844,367 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T17:49:02.841Z"
+    },
+    {
+      "id": "P2-094",
+      "phase": "P2",
+      "title": "Movement presets as data (Weighty, Balanced, Snappy), the Movement feel setting and the ?debug=1 tuning panel",
+      "desc": "Anmol 2026-10-09, decisions.md 'Weighty movement presets', TECH.md 'Movement presets'. (1) Data: move every feel number that differs by preset out of MOVE and CAM_FEEL into a plain data table src/actors/player/movePresets.ts, one object per preset with the same keys. Snappy = today's numbers exactly. Weighty and Balanced get the TECH.md numbers that are plain parameters now (ground ease times, brake, turn rate by speed: standing, walk, sprint, air control share, camera lag and ease times, gather steps 3/2/0, shake amounts); keys for behaviour that later tasks build are present and read by them. moveTuning.ts exposes the active preset (for example activeMove()); the controller, camera, noise model and tests read it. Numbers that are the same in every preset stay in MOVE and CAM_FEEL. (2) Setting: controls.movementFeel 'weighty' | 'balanced' | 'snappy', row 'Movement feel' on the Controls page after Camera follow, saved, applied live on the next sim step. DEFAULT_MOVE_PRESET stays 'snappy' in code during this block so missions and verify scripts stay green; P2-098 flips it (decisions.md). Input rule: the row works with keyboard, mouse and gamepad; ui_menus Controls row count +1, scripts find rows by id. (3) Debug: debug.region('movePreset', {name?, set?: {key: value}, get?: true}) for scripts (setup like respawn, allowed in input-only scripts), state().player.movePreset, URL param move=<preset> with ?debug=1. Tuning panel with ?debug=1: closed by default (never in automated shots, like the P2-045 input box), opened by a key you pick and record in knowledge.md; shows the active preset name and every value with a number field and a slider, edits apply on the next sim step, Reset to preset, Copy JSON. (4) Targets: merge preset_rows of harness/verify/move_targets.json into rows and give every row a preset field (all, weighty, balanced, snappy); move_feel switches preset with region('movePreset') before each preset's rows and runs preset-independent rows once (keep its wall time within about 1.5x of today); extend src/debug/moveTargets.test.ts to the TECH.md 'Movement presets' tables (line list, row count, preset field). Rows whose behaviour is not built yet stay pending with enforced false.",
+      "accept": [
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with the default still Snappy, and every row enforced before this task has the same value as the previous move_feel report within 1e-3",
+        "Unit test: the Snappy preset equals the pre-change MOVE and CAM_FEEL numbers key by key; all three presets have the same keys; the Weighty and Balanced parameters named in TECH.md 'Movement presets' (turn rates 330/300/180 and 540/480/300 deg/s, gather 3 and 2 steps, air share 0.25 to 0.35 and 0.40 to 0.50) are in their ranges",
+        "ui_menus passes with the new movement_feel row on Controls (rows +1); keyboard, mouse click and gamepad each change state().player.movePreset; the choice survives a reload (ui_settings_persist step)",
+        "region('movePreset', {name: 'weighty'}) and the URL param move=balanced both switch the preset (state().player.movePreset), and the move_feel report has a preset field on every row and lists all w_, b_ and s_ rows as measured or pending",
+        "Tuning panel: a ?debug=1 scenario opens it with the key, shot tuning_panel.png Read: preset name and values readable at 1280x720; editing a ground ease value changes the measured walk time to 90% without a reload; no other scenario shot shows the panel",
+        "moveTargets.test.ts covers the presets tables: renaming one presets table line in a scratch copy makes it fail (shown in the summary, then reverted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.310Z"
+    },
+    {
+      "id": "P2-095",
+      "phase": "P2",
+      "title": "Weighty ground movement: momentum, skid stops, turning arcs, pivot and skid-turn, turning in place with steps",
+      "desc": "TECH.md 'Movement presets' Momentum and stopping, Turning, and the Turning and Next-frame rules. Build for Weighty and Balanced from their preset data; Snappy stays bit for bit. (1) Momentum: speed eases up on an S curve that is never zero on the first step: Weighty walk 90% in 0.35 s, sprint from standstill 0.62 s, walk to sprint 0.47 s, speed 0.10 s after a walk start 0.25 to 0.60 m/s. (2) Stops: on release the rat slows over a short skid (walk 0.22 s and 0.08 to 0.16 m, sprint 0.35 s and 0.30 to 0.50 m); sneak stays precise (0.03 m or less). (3) Turning: body yaw rate by speed, 330 deg/s standing, 300 at walk, 180 at sprint, linear between; velocity follows the facing (the rat runs where it faces), so a sprint turn is a 0.7 to 1.0 m arc. (4) Reversal, stick more than 135 degrees off: at 1.6 m/s or more a skid-turn (slides on along the old line while the body swings round to one side, then pushes off), from 0.5 to 1.6 m/s a quick pivot (front paws plant, hind end swings), poses on the P2-053 clip layer or procedural; never more than 12 degrees of yaw in one step. (5) Under 0.15 m/s with the stick more than 60 degrees off the facing: turn in place with small steps through the gait and foot IK, start moving within 45 degrees. (6) The camera move reference lock (P2-059) still holds: no zigzag or spin in the follow runs. (7) move_feel measures for these rows on the follow tile and run lane (turn rate = yaw rate averaged 0.2 s with the stick 90 degrees off at steady top speed, radius = speed over rate), measured with region('movePreset', {name: 'weighty'}); set enforced true on the w_ rows with enforce_by P2-094. Snappy default unchanged until P2-098.",
+      "accept": [
+        "move_feel on Weighty, enforced and in range: w_walk_time_to_90 0.30-0.40 s, w_sprint_time_to_90 0.55-0.70 s, w_walk_to_sprint_time_to_90 0.40-0.55 s, w_walk_speed_at_100ms 0.25-0.60 m/s, w_walk_stop_time 0.18-0.26 s, w_walk_stop_dist 0.08-0.16 m, w_sprint_stop_time 0.30-0.40 s, w_sprint_stop_dist 0.30-0.50 m, w_sneak_stop_dist 0.03 m or less",
+        "Turning on Weighty, enforced: w_turn_rate_stand 280-380 deg/s, w_turn_rate_walk 255-345, w_turn_rate_sprint 155-205, w_sprint_turn_radius 0.70-1.00 m, w_turn_stand_steps 4-8 foot lifts, w_turn_stand_slide 0.01 m or less",
+        "Reversal on Weighty, enforced: w_sprint_reverse_face 0.30-0.45 s, w_sprint_reverse_time 0.50-0.65 s, w_sprint_reverse_overshoot 0.20-0.40 m, w_sprint_reverse_offset 0.04-0.25 m, w_walk_pivot_face 0.22-0.32 s, w_walk_pivot_travel 0.10 m or less, w_reverse_max_yaw_step 12 degrees or less",
+        "Balanced b_ rows of the same lines measured and in their TECH.md ranges (reported, not enforced); a unit test shows Snappy motion output identical to before for the same inputs",
+        "Frame sequences on Weighty, Read: move_seq_w_reverse (side and follow), move_seq_w_stop (side), move_seq_w_turn_in_place (three_quarter), move_seq_w_pivot (side): the body swings round through the middle angles (no frame faces the opposite way from the frame before), feet plant during the in-place turn, nothing goes through the floor",
+        "cam_follow_* rows still pass on the default and on Weighty; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-094",
+        "P2-081"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.311Z"
+    },
+    {
+      "id": "P2-096",
+      "phase": "P2",
+      "title": "Weight in the body: lean and bank, run and jump gather, landing recovery, tail and ear follow-through on the spine chain",
+      "desc": "TECH.md 'Movement presets' Body weight and the Gather and Next-frame rules; carried by the P2-081 follow-the-leader spine. (1) Bank (roll) into turns from the lateral acceleration (speed x yaw rate), led by the shoulders, the hips following 0.04 to 0.10 s later through the spine chain: Weighty full stick turn at sprint 14 to 22 degrees, at walk 6 to 12, straight 2 or less. (2) Lean: forward 5 to 10 degrees on a sprint start, back 6 to 12 in a sprint skid, level within 0.3 s of stopping. (3) Run gather: hips drop 2 to 5 mm and the head dips in the first 0.10 s of a walk start while the root already moves. (4) Jump gather: a ground jump takes off 3 sim steps after the press on Weighty (2 Balanced, 0 Snappy), never more than 50 ms; hips drop 2 to 6 mm; jump height counts from the press so tap 0.20 m and full 0.50 m hold; no gather for coyote presses, buffered landing jumps (take off on the landing frame) or double jumps; leaving the support during the gather takes off on that step as a ground jump. (5) Landing recovery: under 0.25 m none; 0.25 to 0.6 m a normal landing caps speed at 60% for 0.05 to 0.11 s (linear in height), jump still allowed; squash depth scales with height; roll, crouch, hard and knock out bands unchanged. (6) Follow-through: tail tip swings 10 to 30 degrees past rest on a sprint stop and settles within 0.5 s, swings outward in turns (verlet tail); ears 10 to 25 degrees back at a sprint, settle within 0.4 s of stopping (P2-073 ear bones). (7) Next-frame rule: probe fields bank, lean, hips drop, tail tip angle, ear angle; a check over 12 input changes (from rest, 30 degree and 90 degree stick turns, reversals, a jump press). Set enforced true on the w_ rows with enforce_by P2-095. GAME.md 'Spine in moves' rows (anatomy_targets.json) must still pass.",
+      "accept": [
+        "move_feel on Weighty, enforced: w_bank_sprint 14-22 deg, w_bank_walk 6-12, w_bank_straight 2 or less, w_bank_lag 0.04-0.10 s, w_lean_accel 5-10 deg, w_lean_brake 6-12 deg, w_run_gather_drop 2-5 mm",
+        "Gather and landing on Weighty, enforced: w_jump_gather_delay 0.045-0.055 s, w_jump_gather_drop 2-6 mm, w_jump_gather_edge true, w_land_recover_020 0.01 s or less, w_land_recover_040 0.06-0.10 s, w_land_squash_ratio 1.8 or more; and on Weighty the old rows still pass: tap_jump_apex 0.17-0.23 m, full_jump_apex 0.46-0.54 m, coyote 100 ms jumps and 160 ms does not, buffer 120 ms jumps and 200 ms does not, every landing band row",
+        "Follow-through and response on Weighty, enforced: w_tail_swing_stop 10-30 deg, w_tail_settle_stop 0.5 s or less, w_ear_back_sprint 10-25 deg, w_ear_settle_stop 0.4 s or less, w_next_step_response 1.0 (12 of 12); b_ rows measured and reported",
+        "Frame sequences on Weighty, Read: move_seq_w_bank (follow and three_quarter, a sprint S turn): bank visible, shoulders lead the hips; move_seq_w_jump_gather (side): a crouch in the frames before take off; move_seq_w_land_040 (side): squash then recovery; tail and ears trail in the stop frames; no part through the floor",
+        "rat_gait (anatomy rows), rat_seq_run_turn and the rat_seq_* clip sequences pass; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-095",
+        "P2-081"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.311Z"
+    },
+    {
+      "id": "P2-097",
+      "phase": "P2",
+      "title": "Committed jumps: limited air control on Weighty, coyote time and jump buffer kept",
+      "desc": "TECH.md 'Movement presets' Air and 'Movement feel' Jump. Weighty air acceleration and braking 25 to 35% of the ground ones (Balanced 40 to 50%, Snappy 65% as now), momentum kept with the stick let go: from walk a full reverse in the air flips the horizontal velocity in 0.40 to 0.55 s (a full jump is about 0.46 s in the air, so a jump is mostly committed), from sprint 0.80 to 1.10 s. Unchanged in every preset: air top speed, long jumps (1.0 to 1.3 m, 1.5 to 1.9 m with the double jump, never 2.2 m), double jump gain and reach, coyote 120 ms, buffer 150 ms, terminal speed. Check the long jump run up on move_course still reaches sprint top speed with the slower Weighty ramp (lengthen the run up in the script if needed and note it). Set enforced true on the w_ air rows with enforce_by P2-096. Update unit tests (simulateJump per preset).",
+      "accept": [
+        "move_feel on Weighty, enforced: w_air_accel_ratio 0.25-0.35, w_air_reverse_walk 0.40-0.55 s, w_air_reverse_sprint 0.80-1.10 s; b_ rows measured in 0.40-0.50, 0.30-0.40 s, 0.55-0.75 s; the old Snappy rows unchanged under Snappy",
+        "On Weighty these stay in range: air_top_speed_ratio 0.95-1.05, long_jump_sprint 1.0-1.3 m, long_jump_double 1.5-1.9 m, gap_100_cleared true, gap_220_cleared false, double_jump_gain 0.21-0.29 m, reach_double_apex 0.67-0.77 m, reach_box_086 true, reach_box_090 false, coyote and buffer rows",
+        "Unit tests: air control per preset, reverse times per preset from the tuning data",
+        "Frame sequence move_seq_w_air_reverse (side) Read: the arc bends a little toward the reversed stick but the rat lands past the jump's midpoint (committed), no snap in the body",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-095"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.311Z"
+    },
+    {
+      "id": "P2-098",
+      "phase": "P2",
+      "title": "Camera weight: follow lag and smoothing, FOV ease at speed under the 68 cap, landing and impact shake",
+      "desc": "TECH.md 'Movement presets' Camera weight and the Camera lag, FOV and Shake rules. (1) Lag: the camera position follows its goal with a critically damped spring, velocity fed forward, horizontal only: Weighty time constant about 0.08 to 0.12 s (on a sprint start the camera's speed reaches 90% of the rat's 0.10 to 0.20 s after the rat's; steady sprint trail 0.03 m or less; overshoot after a sprint stop 0.02 m or less), Balanced 0.05 to 0.10 s, Snappy rigid as now. The vertical deadzone, drop follow (P2-092), framing guard and collision sweep act on the lagged camera as before; it never ends inside geometry. Look input (mouse, right stick) is never lagged; auto follow rates unchanged. (2) FOV: 62 at walk to 68 at sprint in every preset, never above 68 (Tight spaces cap), down to about 58 in tight spaces as now; Weighty eases in to 90% in 0.60 to 0.80 s and back in 0.8 s, the arm 0.7 to 0.95 m on the same ease. If cam_arm_sprint and cam_fov_sprint are measured too early for the slower ease, lengthen the hold in move_feel and note it. (3) Shake, rotation only, off with Accessibility 'Camera shake': Weighty hard landing (3.0 m) 0.8 to 1.5 degrees peak, under 0.1 within 0.4 s; a roll landing at 2.5 m 0.3 to 0.6; under 1.0 m none; impacts (a stomp within 1.0 m, a hit, a heavy prop landing near) 0.3 to 0.8; Snappy keeps only today's hard landing shake. Probe field camShake (degrees); a read-only debug way to fire a test impact at the look_up station if a stomp is hard to script. Set enforced true on the w_ camera rows with enforce_by P2-097.",
+      "accept": [
+        "move_feel on Weighty, enforced: w_cam_lag_start 0.10-0.20 s, w_cam_trail_sprint 0.03 m or less, w_cam_stop_overshoot 0.02 m or less, w_cam_fov_ease 0.60-0.80 s, w_cam_shake_hard 0.8-1.5 deg, w_cam_shake_hard_decay 0.4 s or less, w_cam_shake_roll 0.3-0.6, w_cam_shake_small 0.01 or less, w_cam_shake_off 0.001 or less, w_cam_shake_impact 0.3-0.8; b_ rows measured",
+        "Every existing cam_* row (lookahead, follow, look wins, idle still, deadzone, jump horizon and height, framing 1.0, arm walk and sprint, FOV walk 60-65 and sprint 65-68.05, collision clear) passes on the default and on Weighty",
+        "camera_walls, camera_walkoff and tight_spaces pass on Weighty (a preset step or scenario variant); shots Read: no camera inside geometry, the rat in frame",
+        "Frame sequence move_seq_w_camera_start (follow pose) Read: on a sprint start the rat moves ahead in frame for a few frames, then the camera catches up smoothly, no jitter; on a hard landing frame the horizon tilts slightly and settles",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-094"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.311Z"
+    },
+    {
+      "id": "P2-099",
+      "phase": "P2",
+      "title": "Weighty becomes the default: retune the autopilot and verify scripts, re-verify M01, M02, TEST, test_course, stealth labs and the kitchen route",
+      "desc": "Flip DEFAULT_MOVE_PRESET to 'weighty' (settings default; save migration: a save that never picked a preset gets Weighty, an explicit pick is kept). In move_targets.json set enforced true on every w_ row and false on the eight old Snappy rows (still measured under Snappy, replaced_by kept). Retune for the new momentum, arcs, skid stops, gather and committed air, without changing mission design (only timings, approach points, run ups, earlier stick release before a stop point): the autopilot goto in src/missions (release inside the stopping distance, allow for arcs), the M01, M02 and TEST solutions, and the input-only scripts test_course, test_course_verbs, bulky_squeeze, den_verbs, stealth_lab_* (sight, lure, hide, found, alert, escape, dark_stomp, shots), ramen_kitchen_route, m01_*, m02_*, mission_test, camera_walkoff, tight_spaces, rear_crate. P2-090 rules still hold: autopilot taps on the mission clock keep their heights (height counts from the press) and the interact creep back still works with the longer skid. The autopilot reads the active preset so M01 and M02 also pass on Balanced and Snappy. Record script changes in decisions.md and knowledge.md.",
+      "accept": [
+        "Fresh save: state().player.movePreset === 'weighty'; unit test: an old save without the key gets Weighty, a save with Snappy picked keeps Snappy",
+        "node harness/bin/verify.mjs --mission M01, --mission M02 and --mission TEST each pass twice in a row on Weighty; M01 and M02 also pass once each with move=balanced and once with move=snappy; then task.mjs mission M01 playable and task.mjs mission M02 playable are re-run",
+        "node harness/bin/verify.mjs --quick passes twice in a row on the Weighty default, including test_course_run, test_course_verbs, bulky_squeeze, den_verbs, every stealth_lab_* scenario, ramen_kitchen_route, camera_walkoff, tight_spaces and move_feel",
+        "move_feel: every w_ row enforced and in range; the eight old Snappy rows enforced false and in their old ranges under Snappy; b_ rows reported",
+        "A unit or scenario check: an autopilot tap of 0.06 s and a hold of 0.30 s on the mission clock give apex 0.17-0.23 m and 0.46-0.54 m on Weighty",
+        "npm run typecheck && npm test pass"
+      ],
+      "deps": [
+        "P2-095",
+        "P2-096",
+        "P2-097",
+        "P2-098"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.311Z"
+    },
+    {
+      "id": "P2-100",
+      "phase": "P2",
+      "title": "Movement feel proof for Anmol: slalom, sprint reversal, run to stop and jump landing per preset, with measured numbers",
+      "desc": "Anmol's point 9. Add a slalom station on move_course (open tile, posts spaced so a Weighty sprint weaves through without touching, about 1.2 to 1.6 m apart; add it to layout.ts stations and the move_course test). Scenario move_proof (allOnly so --quick stays fast; run with --only move_proof): input-only, for each preset (weighty, balanced, snappy) and each move (slalom at sprint, 180 degree reversal at full sprint, run to stop from sprint, a full jump landing from the 0.5 m step) the same input, 12 frames at timeScale 0.25 from the side and follow poses: seq_proof_<preset>_<move>_<pose>_<n>.png, plus one contact sheet per move with the three presets in rows (a small harness tool or the existing sheet maker) so the difference is visible at a glance. The report holds a table per preset: time to 90% of top speed (walk, sprint), stopping distance and time (walk, sprint), turn rate at walk and at sprint, sprint turn radius, reversal time to 50% speed, jump gather delay, landing recovery. Write the Weighty, Balanced and Snappy measured numbers as an 'As built' line under TECH.md 'Movement presets' and a journal line that names the contact sheets so the dashboard shows them.",
+      "accept": [
+        "node harness/bin/verify.mjs --only move_proof,move_feel passes; 4 moves x 3 presets x 2 poses x 12 frames exist, plus 4 contact sheets",
+        "Contact sheets Read: Weighty shows a wider slalom arc with visible bank, a skid-turn that swings round over several frames (no frame flips), a skid stop over several frames with the body leaning back and the tail swinging, a crouch before take off and a squash on landing; Snappy shows the old quick turn and stop",
+        "The report table has every listed number for each preset and the Weighty values sit inside the TECH.md 'Movement presets' ranges (time to 90% walk 0.30-0.40 s and sprint 0.55-0.70 s, sprint stop 0.30-0.50 m, turn rate at sprint 155-205 deg/s)",
+        "TECH.md has the As built line; npm run typecheck && npm test pass"
+      ],
+      "deps": [
+        "P2-099"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Added with id references shifted by one (P2-093 was added at the same time); re-added with corrected text as P2-101 to P2-107."
+      ],
+      "created": "2026-10-09T17:51:40.311Z"
+    },
+    {
+      "id": "P2-101",
+      "phase": "P2",
+      "title": "Movement presets as data (Weighty, Balanced, Snappy), the Movement feel setting and the ?debug=1 tuning panel",
+      "desc": "Anmol 2026-10-09, decisions.md 'Weighty movement presets', TECH.md 'Movement presets'. (1) Data: move every feel number that differs by preset out of MOVE and CAM_FEEL into a plain data table src/actors/player/movePresets.ts, one object per preset with the same keys. Snappy = today's numbers exactly. Weighty and Balanced get the TECH.md numbers that are plain parameters now (ground ease times, brake, turn rate by speed: standing, walk, sprint, air control share, camera lag and ease times, gather steps 3/2/0, shake amounts); keys for behaviour that later tasks build are present and read by them. moveTuning.ts exposes the active preset (for example activeMove()); the controller, camera, noise model and tests read it. Numbers that are the same in every preset stay in MOVE and CAM_FEEL. (2) Setting: controls.movementFeel 'weighty' | 'balanced' | 'snappy', row 'Movement feel' on the Controls page after Camera follow, saved, applied live on the next sim step. DEFAULT_MOVE_PRESET stays 'snappy' in code during this block so missions and verify scripts stay green; the 'Weighty becomes the default' task of this block flips it (decisions.md). Input rule: the row works with keyboard, mouse and gamepad; ui_menus Controls row count +1, scripts find rows by id. (3) Debug: debug.region('movePreset', {name?, set?: {key: value}, get?: true}) for scripts (setup like respawn, allowed in input-only scripts), state().player.movePreset, URL param move=<preset> with ?debug=1. Tuning panel with ?debug=1: closed by default (never in automated shots, like the P2-045 input box), opened by a key you pick and record in knowledge.md; shows the active preset name and every value with a number field and a slider, edits apply on the next sim step, Reset to preset, Copy JSON. (4) Targets: merge preset_rows of harness/verify/move_targets.json into rows and give every row a preset field (all, weighty, balanced, snappy); move_feel switches preset with region('movePreset') before each preset's rows and runs preset-independent rows once (keep its wall time within about 1.5x of today); extend src/debug/moveTargets.test.ts to the TECH.md 'Movement presets' tables (line list, row count, preset field). Rows whose behaviour is not built yet stay pending with enforced false.",
+      "accept": [
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with the default still Snappy, and every row enforced before this task has the same value as the previous move_feel report within 1e-3",
+        "Unit test: the Snappy preset equals the pre-change MOVE and CAM_FEEL numbers key by key; all three presets have the same keys; the Weighty and Balanced parameters named in TECH.md 'Movement presets' (turn rates 330/300/180 and 540/480/300 deg/s, gather 3 and 2 steps, air share 0.25 to 0.35 and 0.40 to 0.50) are in their ranges",
+        "ui_menus passes with the new movement_feel row on Controls (rows +1); keyboard, mouse click and gamepad each change state().player.movePreset; the choice survives a reload (ui_settings_persist step)",
+        "region('movePreset', {name: 'weighty'}) and the URL param move=balanced both switch the preset (state().player.movePreset), and the move_feel report has a preset field on every row and lists all w_, b_ and s_ rows as measured or pending",
+        "Tuning panel: a ?debug=1 scenario opens it with the key, shot tuning_panel.png Read: preset name and values readable at 1280x720; editing a ground ease value changes the measured walk time to 90% without a reload; no other scenario shot shows the panel",
+        "moveTargets.test.ts covers the presets tables: renaming one presets table line in a scratch copy makes it fail (shown in the summary, then reverted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P2-102",
+      "phase": "P2",
+      "title": "Weighty ground movement: momentum, skid stops, turning arcs, pivot and skid-turn, turning in place with steps",
+      "desc": "TECH.md 'Movement presets' Momentum and stopping, Turning, and the Turning and Next-frame rules. Build for Weighty and Balanced from their preset data; Snappy stays bit for bit. (1) Momentum: speed eases up on an S curve that is never zero on the first step: Weighty walk 90% in 0.35 s, sprint from standstill 0.62 s, walk to sprint 0.47 s, speed 0.10 s after a walk start 0.25 to 0.60 m/s. (2) Stops: on release the rat slows over a short skid (walk 0.22 s and 0.08 to 0.16 m, sprint 0.35 s and 0.30 to 0.50 m); sneak stays precise (0.03 m or less). (3) Turning: body yaw rate by speed, 330 deg/s standing, 300 at walk, 180 at sprint, linear between; velocity follows the facing (the rat runs where it faces), so a sprint turn is a 0.7 to 1.0 m arc. (4) Reversal, stick more than 135 degrees off: at 1.6 m/s or more a skid-turn (slides on along the old line while the body swings round to one side, then pushes off), from 0.5 to 1.6 m/s a quick pivot (front paws plant, hind end swings), poses on the P2-053 clip layer or procedural; never more than 12 degrees of yaw in one step. (5) Under 0.15 m/s with the stick more than 60 degrees off the facing: turn in place with small steps through the gait and foot IK, start moving within 45 degrees. (6) The camera move reference lock (P2-059) still holds: no zigzag or spin in the follow runs. (7) move_feel measures for these rows on the follow tile and run lane (turn rate = yaw rate averaged 0.2 s with the stick 90 degrees off at steady top speed, radius = speed over rate), measured with region('movePreset', {name: 'weighty'}); set enforced true on the w_ rows with enforce_by 'ground'. The Snappy default stays until the 'Weighty becomes the default' task.",
+      "accept": [
+        "move_feel on Weighty, enforced and in range: w_walk_time_to_90 0.30-0.40 s, w_sprint_time_to_90 0.55-0.70 s, w_walk_to_sprint_time_to_90 0.40-0.55 s, w_walk_speed_at_100ms 0.25-0.60 m/s, w_walk_stop_time 0.18-0.26 s, w_walk_stop_dist 0.08-0.16 m, w_sprint_stop_time 0.30-0.40 s, w_sprint_stop_dist 0.30-0.50 m, w_sneak_stop_dist 0.03 m or less",
+        "Turning on Weighty, enforced: w_turn_rate_stand 280-380 deg/s, w_turn_rate_walk 255-345, w_turn_rate_sprint 155-205, w_sprint_turn_radius 0.70-1.00 m, w_turn_stand_steps 4-8 foot lifts, w_turn_stand_slide 0.01 m or less",
+        "Reversal on Weighty, enforced: w_sprint_reverse_face 0.30-0.45 s, w_sprint_reverse_time 0.50-0.65 s, w_sprint_reverse_overshoot 0.20-0.40 m, w_sprint_reverse_offset 0.04-0.25 m, w_walk_pivot_face 0.22-0.32 s, w_walk_pivot_travel 0.10 m or less, w_reverse_max_yaw_step 12 degrees or less",
+        "Balanced b_ rows of the same lines measured and in their TECH.md ranges (reported, not enforced); a unit test shows Snappy motion output identical to before for the same inputs",
+        "Frame sequences on Weighty, Read: move_seq_w_reverse (side and follow), move_seq_w_stop (side), move_seq_w_turn_in_place (three_quarter), move_seq_w_pivot (side): the body swings round through the middle angles (no frame faces the opposite way from the frame before), feet plant during the in-place turn, nothing goes through the floor",
+        "cam_follow_* rows still pass on the default and on Weighty; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-101",
+        "P2-081"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P2-103",
+      "phase": "P2",
+      "title": "Weight in the body: lean and bank, run and jump gather, landing recovery, tail and ear follow-through on the spine chain",
+      "desc": "TECH.md 'Movement presets' Body weight and the Gather and Next-frame rules; carried by the P2-081 follow-the-leader spine. (1) Bank (roll) into turns from the lateral acceleration (speed x yaw rate), led by the shoulders, the hips following 0.04 to 0.10 s later through the spine chain: Weighty full stick turn at sprint 14 to 22 degrees, at walk 6 to 12, straight 2 or less. (2) Lean: forward 5 to 10 degrees on a sprint start, back 6 to 12 in a sprint skid, level within 0.3 s of stopping. (3) Run gather: hips drop 2 to 5 mm and the head dips in the first 0.10 s of a walk start while the root already moves. (4) Jump gather: a ground jump takes off 3 sim steps after the press on Weighty (2 Balanced, 0 Snappy), never more than 50 ms; hips drop 2 to 6 mm; jump height counts from the press so tap 0.20 m and full 0.50 m hold; no gather for coyote presses, buffered landing jumps (take off on the landing frame) or double jumps; leaving the support during the gather takes off on that step as a ground jump. (5) Landing recovery: under 0.25 m none; 0.25 to 0.6 m a normal landing caps speed at 60% for 0.05 to 0.11 s (linear in height), jump still allowed; squash depth scales with height; roll, crouch, hard and knock out bands unchanged. (6) Follow-through: tail tip swings 10 to 30 degrees past rest on a sprint stop and settles within 0.5 s, swings outward in turns (verlet tail); ears 10 to 25 degrees back at a sprint, settle within 0.4 s of stopping (P2-073 ear bones). (7) Next-frame rule: probe fields bank, lean, hips drop, tail tip angle, ear angle; a check over 12 input changes (from rest, 30 degree and 90 degree stick turns, reversals, a jump press). Set enforced true on the w_ rows with enforce_by 'body'. GAME.md 'Spine in moves' rows (anatomy_targets.json) must still pass.",
+      "accept": [
+        "move_feel on Weighty, enforced: w_bank_sprint 14-22 deg, w_bank_walk 6-12, w_bank_straight 2 or less, w_bank_lag 0.04-0.10 s, w_lean_accel 5-10 deg, w_lean_brake 6-12 deg, w_run_gather_drop 2-5 mm",
+        "Gather and landing on Weighty, enforced: w_jump_gather_delay 0.045-0.055 s, w_jump_gather_drop 2-6 mm, w_jump_gather_edge true, w_land_recover_020 0.01 s or less, w_land_recover_040 0.06-0.10 s, w_land_squash_ratio 1.8 or more; and on Weighty the old rows still pass: tap_jump_apex 0.17-0.23 m, full_jump_apex 0.46-0.54 m, coyote 100 ms jumps and 160 ms does not, buffer 120 ms jumps and 200 ms does not, every landing band row",
+        "Follow-through and response on Weighty, enforced: w_tail_swing_stop 10-30 deg, w_tail_settle_stop 0.5 s or less, w_ear_back_sprint 10-25 deg, w_ear_settle_stop 0.4 s or less, w_next_step_response 1.0 (12 of 12); b_ rows measured and reported",
+        "Frame sequences on Weighty, Read: move_seq_w_bank (follow and three_quarter, a sprint S turn): bank visible, shoulders lead the hips; move_seq_w_jump_gather (side): a crouch in the frames before take off; move_seq_w_land_040 (side): squash then recovery; tail and ears trail in the stop frames; no part through the floor",
+        "rat_gait (anatomy rows), rat_seq_run_turn and the rat_seq_* clip sequences pass; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-102",
+        "P2-081"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P2-104",
+      "phase": "P2",
+      "title": "Committed jumps: limited air control on Weighty, coyote time and jump buffer kept",
+      "desc": "TECH.md 'Movement presets' Air and 'Movement feel' Jump. Weighty air acceleration and braking 25 to 35% of the ground ones (Balanced 40 to 50%, Snappy 65% as now), momentum kept with the stick let go: from walk a full reverse in the air flips the horizontal velocity in 0.40 to 0.55 s (a full jump is about 0.46 s in the air, so a jump is mostly committed), from sprint 0.80 to 1.10 s. Unchanged in every preset: air top speed, long jumps (1.0 to 1.3 m, 1.5 to 1.9 m with the double jump, never 2.2 m), double jump gain and reach, coyote 120 ms, buffer 150 ms, terminal speed. Check the long jump run up on move_course still reaches sprint top speed with the slower Weighty ramp (lengthen the run up in the script if needed and note it). Set enforced true on the w_ air rows with enforce_by 'air'. Update unit tests (simulateJump per preset).",
+      "accept": [
+        "move_feel on Weighty, enforced: w_air_accel_ratio 0.25-0.35, w_air_reverse_walk 0.40-0.55 s, w_air_reverse_sprint 0.80-1.10 s; b_ rows measured in 0.40-0.50, 0.30-0.40 s, 0.55-0.75 s; the old Snappy rows unchanged under Snappy",
+        "On Weighty these stay in range: air_top_speed_ratio 0.95-1.05, long_jump_sprint 1.0-1.3 m, long_jump_double 1.5-1.9 m, gap_100_cleared true, gap_220_cleared false, double_jump_gain 0.21-0.29 m, reach_double_apex 0.67-0.77 m, reach_box_086 true, reach_box_090 false, coyote and buffer rows",
+        "Unit tests: air control per preset, reverse times per preset from the tuning data",
+        "Frame sequence move_seq_w_air_reverse (side) Read: the arc bends a little toward the reversed stick but the rat lands past the jump's midpoint (committed), no snap in the body",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-102"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P2-105",
+      "phase": "P2",
+      "title": "Camera weight: follow lag and smoothing, FOV ease at speed under the 68 cap, landing and impact shake",
+      "desc": "TECH.md 'Movement presets' Camera weight and the Camera lag, FOV and Shake rules. (1) Lag: the camera position follows its goal with a critically damped spring, velocity fed forward, horizontal only: Weighty time constant about 0.08 to 0.12 s (on a sprint start the camera's speed reaches 90% of the rat's 0.10 to 0.20 s after the rat's; steady sprint trail 0.03 m or less; overshoot after a sprint stop 0.02 m or less), Balanced 0.05 to 0.10 s, Snappy rigid as now. The vertical deadzone, drop follow (P2-092), framing guard and collision sweep act on the lagged camera as before; it never ends inside geometry. Look input (mouse, right stick) is never lagged; auto follow rates unchanged. (2) FOV: 62 at walk to 68 at sprint in every preset, never above 68 (Tight spaces cap), down to about 58 in tight spaces as now; Weighty eases in to 90% in 0.60 to 0.80 s and back in 0.8 s, the arm 0.7 to 0.95 m on the same ease. If cam_arm_sprint and cam_fov_sprint are measured too early for the slower ease, lengthen the hold in move_feel and note it. (3) Shake, rotation only, off with Accessibility 'Camera shake': Weighty hard landing (3.0 m) 0.8 to 1.5 degrees peak, under 0.1 within 0.4 s; a roll landing at 2.5 m 0.3 to 0.6; under 1.0 m none; impacts (a stomp within 1.0 m, a hit, a heavy prop landing near) 0.3 to 0.8; Snappy keeps only today's hard landing shake. Probe field camShake (degrees); a read-only debug way to fire a test impact at the look_up station if a stomp is hard to script. Set enforced true on the w_ camera rows with enforce_by 'camera'.",
+      "accept": [
+        "move_feel on Weighty, enforced: w_cam_lag_start 0.10-0.20 s, w_cam_trail_sprint 0.03 m or less, w_cam_stop_overshoot 0.02 m or less, w_cam_fov_ease 0.60-0.80 s, w_cam_shake_hard 0.8-1.5 deg, w_cam_shake_hard_decay 0.4 s or less, w_cam_shake_roll 0.3-0.6, w_cam_shake_small 0.01 or less, w_cam_shake_off 0.001 or less, w_cam_shake_impact 0.3-0.8; b_ rows measured",
+        "Every existing cam_* row (lookahead, follow, look wins, idle still, deadzone, jump horizon and height, framing 1.0, arm walk and sprint, FOV walk 60-65 and sprint 65-68.05, collision clear) passes on the default and on Weighty",
+        "camera_walls, camera_walkoff and tight_spaces pass on Weighty (a preset step or scenario variant); shots Read: no camera inside geometry, the rat in frame",
+        "Frame sequence move_seq_w_camera_start (follow pose) Read: on a sprint start the rat moves ahead in frame for a few frames, then the camera catches up smoothly, no jitter; on a hard landing frame the horizon tilts slightly and settles",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P2-101"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P2-106",
+      "phase": "P2",
+      "title": "Weighty becomes the default: retune the autopilot and verify scripts, re-verify M01, M02, TEST, test_course, stealth labs and the kitchen route",
+      "desc": "Flip DEFAULT_MOVE_PRESET to 'weighty' (settings default; save migration: a save that never picked a preset gets Weighty, an explicit pick is kept). In move_targets.json set enforced true on every w_ row and false on the eight old Snappy rows (still measured under Snappy, replaced_by kept). Retune for the new momentum, arcs, skid stops, gather and committed air, without changing mission design (only timings, approach points, run ups, earlier stick release before a stop point): the autopilot goto in src/missions (release inside the stopping distance, allow for arcs), the M01, M02 and TEST solutions, and the input-only scripts test_course, test_course_verbs, bulky_squeeze, den_verbs, stealth_lab_* (sight, lure, hide, found, alert, escape, dark_stomp, shots), ramen_kitchen_route, m01_*, m02_*, mission_test, camera_walkoff, tight_spaces, rear_crate. P2-090 rules still hold: autopilot taps on the mission clock keep their heights (height counts from the press) and the interact creep back still works with the longer skid. The autopilot reads the active preset so M01 and M02 also pass on Balanced and Snappy. Record script changes in decisions.md and knowledge.md.",
+      "accept": [
+        "Fresh save: state().player.movePreset === 'weighty'; unit test: an old save without the key gets Weighty, a save with Snappy picked keeps Snappy",
+        "node harness/bin/verify.mjs --mission M01, --mission M02 and --mission TEST each pass twice in a row on Weighty; M01 and M02 also pass once each with move=balanced and once with move=snappy; then task.mjs mission M01 playable and task.mjs mission M02 playable are re-run",
+        "node harness/bin/verify.mjs --quick passes twice in a row on the Weighty default, including test_course_run, test_course_verbs, bulky_squeeze, den_verbs, every stealth_lab_* scenario, ramen_kitchen_route, camera_walkoff, tight_spaces and move_feel",
+        "move_feel: every w_ row enforced and in range; the eight old Snappy rows enforced false and in their old ranges under Snappy; b_ rows reported",
+        "A unit or scenario check: an autopilot tap of 0.06 s and a hold of 0.30 s on the mission clock give apex 0.17-0.23 m and 0.46-0.54 m on Weighty",
+        "npm run typecheck && npm test pass"
+      ],
+      "deps": [
+        "P2-102",
+        "P2-103",
+        "P2-104",
+        "P2-105"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
+        "Run the named scenarios explicitly (--only test_course_run,test_course_verbs,bulky_squeeze,den_verbs,stealth_lab_*,ramen_kitchen_route,camera_walkoff,tight_spaces,move_feel) twice, since the quick core set may not include them all. P2-093 (flake root fixes) may land first; build on its condition waits."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
+    },
+    {
+      "id": "P2-107",
+      "phase": "P2",
+      "title": "Movement feel proof for Anmol: slalom, sprint reversal, run to stop and jump landing per preset, with measured numbers",
+      "desc": "Anmol's point 9. Add a slalom station on move_course (open tile, posts spaced so a Weighty sprint weaves through without touching, about 1.2 to 1.6 m apart; add it to layout.ts stations and the move_course test). Scenario move_proof (allOnly so --quick stays fast; run with --only move_proof): input-only, for each preset (weighty, balanced, snappy) and each move (slalom at sprint, 180 degree reversal at full sprint, run to stop from sprint, a full jump landing from the 0.5 m step) the same input, 12 frames at timeScale 0.25 from the side and follow poses: seq_proof_<preset>_<move>_<pose>_<n>.png, plus one contact sheet per move with the three presets in rows (a small harness tool or the existing sheet maker) so the difference is visible at a glance. The report holds a table per preset: time to 90% of top speed (walk, sprint), stopping distance and time (walk, sprint), turn rate at walk and at sprint, sprint turn radius, reversal time to 50% speed, jump gather delay, landing recovery. Write the Weighty, Balanced and Snappy measured numbers as an 'As built' line under TECH.md 'Movement presets' and a journal line that names the contact sheets so the dashboard shows them.",
+      "accept": [
+        "node harness/bin/verify.mjs --only move_proof,move_feel passes; 4 moves x 3 presets x 2 poses x 12 frames exist, plus 4 contact sheets",
+        "Contact sheets Read: Weighty shows a wider slalom arc with visible bank, a skid-turn that swings round over several frames (no frame flips), a skid stop over several frames with the body leaning back and the tail swinging, a crouch before take off and a squash on landing; Snappy shows the old quick turn and stop",
+        "The report table has every listed number for each preset and the Weighty values sit inside the TECH.md 'Movement presets' ranges (time to 90% walk 0.30-0.40 s and sprint 0.55-0.70 s, sprint stop 0.30-0.50 m, turn rate at sprint 155-205 deg/s)",
+        "TECH.md has the As built line; npm run typecheck && npm test pass"
+      ],
+      "deps": [
+        "P2-106"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+      ],
+      "created": "2026-10-09T17:52:13.640Z"
     }
   ]
 }

@@ -1,5 +1,6 @@
 {
  "_doc": "Movement feel targets: one row per target line in harness/design/TECH.md 'Movement feel' (copied ranges). Scenario move_feel (harness/verify/scripts/move_feel.js) measures every row whose `measure` key it knows and writes the value to scenarios.move_feel.metrics; a row with enforced true FAILS the scenario when its value is outside `range` (or differs from `expect`). Rows with measure null, or whose move does not exist yet, are listed as pending. Change a number in TECH.md, moveTuning.ts and here in the same commit, with a decisions.md line. Movement tasks set enforced true on the rows they deliver.",
+ "_presets_doc": "Movement presets (TECH.md \"Movement presets\", decisions.md 2026-10-09 \"Weighty movement presets\"). preset_rows hold one row per preset target (ids w_ Weighty, b_ Balanced, s_ Snappy; same line names as the TECH.md presets tables). They sit outside rows until P2-101 makes move_feel preset aware (region movePreset) and extends src/debug/moveTargets.test.ts; P2-101 then merges them into rows and gives every row a preset field (all, weighty, balanced or snappy). Weighty rows are enforced by the task in enforce_by (ground P2-102, body P2-103, air P2-104, camera P2-105; all of them by P2-106); Balanced and Snappy rows are measured and reported, never enforced. Rows in rows with preset snappy and replaced_by are the old 2026-10-08 snappy targets: kept, not deleted, measured under Snappy after P2-106.",
  "rows": [
   {
    "id": "sneak_speed",
@@ -55,7 +56,13 @@
     0.08,
     0.16
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_walk_time_to_90",
+    "b_walk_time_to_90"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "sprint_time_to_90",
@@ -69,7 +76,13 @@
     0.24,
     0.36
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_sprint_time_to_90",
+    "b_sprint_time_to_90"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "sprint_stop_time",
@@ -83,7 +96,13 @@
     0,
     0.2
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_sprint_stop_time",
+    "b_sprint_stop_time"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "sprint_skid",
@@ -97,7 +116,13 @@
     0.08,
     0.2
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_sprint_stop_dist",
+    "b_sprint_stop_dist"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "sprint_reverse_time",
@@ -111,7 +136,13 @@
     0,
     0.25
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_sprint_reverse_time",
+    "b_sprint_reverse_time"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "carry_speed_mul",
@@ -344,7 +375,13 @@
     0,
     0.25
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_air_reverse_walk",
+    "b_air_reverse_walk"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "air_reverse_sprint",
@@ -358,7 +395,13 @@
     0,
     0.4
    ],
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_air_reverse_sprint",
+    "b_air_reverse_sprint"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "air_accel_ratio",
@@ -373,7 +416,13 @@
     10
    ],
    "note": "time to half a walk on the ground over the time to half a walk in the air",
-   "enforced": true
+   "enforced": true,
+   "preset": "snappy",
+   "replaced_by": [
+    "w_air_accel_ratio",
+    "b_air_accel_ratio"
+   ],
+   "superseded": "2026-10-09 Weighty movement presets (decisions.md): this row is now the Snappy preset row. It stays enforced while Snappy is the default in code; P2-106 flips the default to Weighty, sets this row to enforced false (measured under Snappy) and enforces its Weighty replacement."
   },
   {
    "id": "air_top_speed_ratio",
@@ -1322,6 +1371,2428 @@
    "expect": true,
    "note": "needs the look up rule and a cook at the station",
    "enforced": false
+  }
+ ],
+ "preset_rows": [
+  {
+   "id": "w_walk_time_to_90",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of walk speed from standstill",
+   "target": "0.35 s (0.30 to 0.40)",
+   "station": "run_lane",
+   "measure": "walk_time_to_90",
+   "unit": "s",
+   "range": [
+    0.3,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": "ground",
+   "replaces": "walk_time_to_90"
+  },
+  {
+   "id": "b_walk_time_to_90",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of walk speed from standstill",
+   "target": "0.22 s (0.18 to 0.26)",
+   "station": "run_lane",
+   "measure": "walk_time_to_90",
+   "unit": "s",
+   "range": [
+    0.18,
+    0.26
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "walk_time_to_90"
+  },
+  {
+   "id": "w_sprint_time_to_90",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of sprint speed from standstill",
+   "target": "0.62 s (0.55 to 0.70)",
+   "station": "run_lane",
+   "measure": "sprint_time_to_90",
+   "unit": "s",
+   "range": [
+    0.55,
+    0.7
+   ],
+   "enforced": false,
+   "enforce_by": "ground",
+   "replaces": "sprint_time_to_90"
+  },
+  {
+   "id": "b_sprint_time_to_90",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of sprint speed from standstill",
+   "target": "0.45 s (0.40 to 0.50)",
+   "station": "run_lane",
+   "measure": "sprint_time_to_90",
+   "unit": "s",
+   "range": [
+    0.4,
+    0.5
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "sprint_time_to_90"
+  },
+  {
+   "id": "w_walk_to_sprint_time_to_90",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of sprint speed from a walk",
+   "target": "0.47 s (0.40 to 0.55)",
+   "station": "run_lane",
+   "measure": "walk_to_sprint_time_to_90",
+   "unit": "s",
+   "range": [
+    0.4,
+    0.55
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_walk_to_sprint_time_to_90",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of sprint speed from a walk",
+   "target": "0.33 s (0.28 to 0.38)",
+   "station": "run_lane",
+   "measure": "walk_to_sprint_time_to_90",
+   "unit": "s",
+   "range": [
+    0.28,
+    0.38
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_walk_to_sprint_time_to_90",
+   "preset": "snappy",
+   "section": "Presets: momentum and stopping",
+   "line": "Time to 90% of sprint speed from a walk",
+   "target": "0.30 s or less",
+   "station": "run_lane",
+   "measure": "walk_to_sprint_time_to_90",
+   "unit": "s",
+   "range": [
+    0,
+    0.3
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_walk_speed_at_100ms",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Speed 0.10 s after a walk start",
+   "target": "0.25 to 0.60 m/s",
+   "station": "run_lane",
+   "measure": "walk_speed_at_100ms",
+   "unit": "m/s",
+   "range": [
+    0.25,
+    0.6
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_walk_speed_at_100ms",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Speed 0.10 s after a walk start",
+   "target": "0.45 to 0.85 m/s",
+   "station": "run_lane",
+   "measure": "walk_speed_at_100ms",
+   "unit": "m/s",
+   "range": [
+    0.45,
+    0.85
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_walk_speed_at_100ms",
+   "preset": "snappy",
+   "section": "Presets: momentum and stopping",
+   "line": "Speed 0.10 s after a walk start",
+   "target": "0.80 to 1.15 m/s",
+   "station": "run_lane",
+   "measure": "walk_speed_at_100ms",
+   "unit": "m/s",
+   "range": [
+    0.8,
+    1.15
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_walk_stop_time",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from walk on release",
+   "target": "0.22 s (0.18 to 0.26)",
+   "station": "run_lane",
+   "measure": "walk_stop_time",
+   "unit": "s",
+   "range": [
+    0.18,
+    0.26
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_walk_stop_time",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from walk on release",
+   "target": "0.12 to 0.18 s",
+   "station": "run_lane",
+   "measure": "walk_stop_time",
+   "unit": "s",
+   "range": [
+    0.12,
+    0.18
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_walk_stop_time",
+   "preset": "snappy",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from walk on release",
+   "target": "0.10 s or less",
+   "station": "run_lane",
+   "measure": "walk_stop_time",
+   "unit": "s",
+   "range": [
+    0,
+    0.1
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_walk_stop_dist",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from walk on release",
+   "target": "slides 0.08 to 0.16 m",
+   "station": "run_lane",
+   "measure": "walk_stop_dist",
+   "unit": "m",
+   "range": [
+    0.08,
+    0.16
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_walk_stop_dist",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from walk on release",
+   "target": "0.05 to 0.10 m",
+   "station": "run_lane",
+   "measure": "walk_stop_dist",
+   "unit": "m",
+   "range": [
+    0.05,
+    0.1
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_walk_stop_dist",
+   "preset": "snappy",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from walk on release",
+   "target": "0.05 m or less",
+   "station": "run_lane",
+   "measure": "walk_stop_dist",
+   "unit": "m",
+   "range": [
+    0,
+    0.05
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_sprint_stop_time",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sprint on release (skid)",
+   "target": "0.35 s (0.30 to 0.40)",
+   "station": "run_lane",
+   "measure": "sprint_stop_time",
+   "unit": "s",
+   "range": [
+    0.3,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": "ground",
+   "replaces": "sprint_stop_time"
+  },
+  {
+   "id": "b_sprint_stop_time",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sprint on release (skid)",
+   "target": "0.24 to 0.30 s",
+   "station": "run_lane",
+   "measure": "sprint_stop_time",
+   "unit": "s",
+   "range": [
+    0.24,
+    0.3
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "sprint_stop_time"
+  },
+  {
+   "id": "w_sprint_stop_dist",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sprint on release (skid)",
+   "target": "skid 0.30 to 0.50 m",
+   "station": "run_lane",
+   "measure": "sprint_skid",
+   "unit": "m",
+   "range": [
+    0.3,
+    0.5
+   ],
+   "enforced": false,
+   "enforce_by": "ground",
+   "replaces": "sprint_skid"
+  },
+  {
+   "id": "b_sprint_stop_dist",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sprint on release (skid)",
+   "target": "0.20 to 0.35 m",
+   "station": "run_lane",
+   "measure": "sprint_skid",
+   "unit": "m",
+   "range": [
+    0.2,
+    0.35
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "sprint_skid"
+  },
+  {
+   "id": "w_sneak_stop_dist",
+   "preset": "weighty",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sneak on release",
+   "target": "0.03 m or less",
+   "station": "run_lane",
+   "measure": "sneak_stop_dist",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_sneak_stop_dist",
+   "preset": "balanced",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sneak on release",
+   "target": "0.03 m or less",
+   "station": "run_lane",
+   "measure": "sneak_stop_dist",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_sneak_stop_dist",
+   "preset": "snappy",
+   "section": "Presets: momentum and stopping",
+   "line": "Stop from sneak on release",
+   "target": "0.03 m or less",
+   "station": "run_lane",
+   "measure": "sneak_stop_dist",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_turn_rate_stand",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "Turn rate standing (in place)",
+   "target": "330 deg/s (280 to 380)",
+   "station": "follow",
+   "measure": "turn_rate_stand",
+   "unit": "deg/s",
+   "range": [
+    280,
+    380
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_turn_rate_stand",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "Turn rate standing (in place)",
+   "target": "540 deg/s (460 to 620)",
+   "station": "follow",
+   "measure": "turn_rate_stand",
+   "unit": "deg/s",
+   "range": [
+    460,
+    620
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_turn_rate_stand",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "Turn rate standing (in place)",
+   "target": "about 800 deg/s (600 to 900)",
+   "station": "follow",
+   "measure": "turn_rate_stand",
+   "unit": "deg/s",
+   "range": [
+    600,
+    900
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_turn_stand_steps",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "Steps in a standing 180 degree turn",
+   "target": "4 to 8 foot lifts",
+   "station": "follow",
+   "measure": "turn_stand_steps",
+   "unit": "lifts",
+   "range": [
+    4,
+    8
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_turn_stand_steps",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "Steps in a standing 180 degree turn",
+   "target": "2 to 6 foot lifts",
+   "station": "follow",
+   "measure": "turn_stand_steps",
+   "unit": "lifts",
+   "range": [
+    2,
+    6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_turn_stand_steps",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "Steps in a standing 180 degree turn",
+   "target": "measured (0 to 8)",
+   "station": "follow",
+   "measure": "turn_stand_steps",
+   "unit": "lifts",
+   "range": [
+    0,
+    8
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_turn_stand_slide",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "Steps in a standing 180 degree turn",
+   "target": "a planted foot slides 0.01 m or less",
+   "station": "follow",
+   "measure": "turn_stand_slide",
+   "unit": "m",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_turn_stand_slide",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "Steps in a standing 180 degree turn",
+   "target": "0.01 m or less",
+   "station": "follow",
+   "measure": "turn_stand_slide",
+   "unit": "m",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_turn_stand_slide",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "Steps in a standing 180 degree turn",
+   "target": "0.03 m or less",
+   "station": "follow",
+   "measure": "turn_stand_slide",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_turn_rate_walk",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "Turn rate at walk",
+   "target": "300 deg/s (255 to 345)",
+   "station": "follow",
+   "measure": "turn_rate_walk",
+   "unit": "deg/s",
+   "range": [
+    255,
+    345
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_turn_rate_walk",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "Turn rate at walk",
+   "target": "480 deg/s (410 to 550)",
+   "station": "follow",
+   "measure": "turn_rate_walk",
+   "unit": "deg/s",
+   "range": [
+    410,
+    550
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_turn_rate_walk",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "Turn rate at walk",
+   "target": "about 800 deg/s (600 to 900)",
+   "station": "follow",
+   "measure": "turn_rate_walk",
+   "unit": "deg/s",
+   "range": [
+    600,
+    900
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_turn_rate_sprint",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "Turn rate at sprint",
+   "target": "180 deg/s (155 to 205)",
+   "station": "follow",
+   "measure": "turn_rate_sprint",
+   "unit": "deg/s",
+   "range": [
+    155,
+    205
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_turn_rate_sprint",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "Turn rate at sprint",
+   "target": "300 deg/s (255 to 345)",
+   "station": "follow",
+   "measure": "turn_rate_sprint",
+   "unit": "deg/s",
+   "range": [
+    255,
+    345
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_turn_rate_sprint",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "Turn rate at sprint",
+   "target": "about 800 deg/s (600 to 900)",
+   "station": "follow",
+   "measure": "turn_rate_sprint",
+   "unit": "deg/s",
+   "range": [
+    600,
+    900
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_sprint_turn_radius",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "Sprint turn radius",
+   "target": "0.70 to 1.00 m",
+   "station": "follow",
+   "measure": "sprint_turn_radius",
+   "unit": "m",
+   "range": [
+    0.7,
+    1
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_sprint_turn_radius",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "Sprint turn radius",
+   "target": "0.42 to 0.60 m",
+   "station": "follow",
+   "measure": "sprint_turn_radius",
+   "unit": "m",
+   "range": [
+    0.42,
+    0.6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_sprint_turn_radius",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "Sprint turn radius",
+   "target": "0.30 m or less",
+   "station": "follow",
+   "measure": "sprint_turn_radius",
+   "unit": "m",
+   "range": [
+    0,
+    0.3
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_sprint_reverse_time",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "50% of sprint speed the new way in 0.50 to 0.65 s",
+   "station": "follow",
+   "measure": "sprint_reverse_time",
+   "unit": "s",
+   "range": [
+    0.5,
+    0.65
+   ],
+   "enforced": false,
+   "enforce_by": "ground",
+   "replaces": "sprint_reverse_time"
+  },
+  {
+   "id": "b_sprint_reverse_time",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.35 to 0.45 s",
+   "station": "follow",
+   "measure": "sprint_reverse_time",
+   "unit": "s",
+   "range": [
+    0.35,
+    0.45
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "sprint_reverse_time"
+  },
+  {
+   "id": "w_sprint_reverse_face",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "faces the new way (within 20 degrees) in 0.30 to 0.45 s",
+   "station": "follow",
+   "measure": "sprint_reverse_face",
+   "unit": "s",
+   "range": [
+    0.3,
+    0.45
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_sprint_reverse_face",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.20 to 0.30 s",
+   "station": "follow",
+   "measure": "sprint_reverse_face",
+   "unit": "s",
+   "range": [
+    0.2,
+    0.3
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_sprint_reverse_face",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.20 s or less",
+   "station": "follow",
+   "measure": "sprint_reverse_face",
+   "unit": "s",
+   "range": [
+    0,
+    0.2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_sprint_reverse_overshoot",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "overshoot along the old line 0.20 to 0.40 m",
+   "station": "follow",
+   "measure": "sprint_reverse_overshoot",
+   "unit": "m",
+   "range": [
+    0.2,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_sprint_reverse_overshoot",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.12 to 0.25 m",
+   "station": "follow",
+   "measure": "sprint_reverse_overshoot",
+   "unit": "m",
+   "range": [
+    0.12,
+    0.25
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_sprint_reverse_overshoot",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.20 m or less",
+   "station": "follow",
+   "measure": "sprint_reverse_overshoot",
+   "unit": "m",
+   "range": [
+    0,
+    0.2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_sprint_reverse_offset",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "path offset 0.04 to 0.25 m to one side (a U, not a line)",
+   "station": "follow",
+   "measure": "sprint_reverse_offset",
+   "unit": "m",
+   "range": [
+    0.04,
+    0.25
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_sprint_reverse_offset",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.02 to 0.18 m",
+   "station": "follow",
+   "measure": "sprint_reverse_offset",
+   "unit": "m",
+   "range": [
+    0.02,
+    0.18
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_sprint_reverse_offset",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at sprint (skid-turn)",
+   "target": "0.18 m or less",
+   "station": "follow",
+   "measure": "sprint_reverse_offset",
+   "unit": "m",
+   "range": [
+    0,
+    0.18
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_walk_pivot_face",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at walk (pivot)",
+   "target": "faces the new way in 0.22 to 0.32 s",
+   "station": "follow",
+   "measure": "walk_pivot_face",
+   "unit": "s",
+   "range": [
+    0.22,
+    0.32
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_walk_pivot_face",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at walk (pivot)",
+   "target": "0.15 to 0.24 s",
+   "station": "follow",
+   "measure": "walk_pivot_face",
+   "unit": "s",
+   "range": [
+    0.15,
+    0.24
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_walk_pivot_face",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at walk (pivot)",
+   "target": "0.15 s or less",
+   "station": "follow",
+   "measure": "walk_pivot_face",
+   "unit": "s",
+   "range": [
+    0,
+    0.15
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_walk_pivot_travel",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at walk (pivot)",
+   "target": "root travel 0.10 m or less",
+   "station": "follow",
+   "measure": "walk_pivot_travel",
+   "unit": "m",
+   "range": [
+    0,
+    0.1
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_walk_pivot_travel",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at walk (pivot)",
+   "target": "0.08 m or less",
+   "station": "follow",
+   "measure": "walk_pivot_travel",
+   "unit": "m",
+   "range": [
+    0,
+    0.08
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_walk_pivot_travel",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "180 degree reversal at walk (pivot)",
+   "target": "0.08 m or less",
+   "station": "follow",
+   "measure": "walk_pivot_travel",
+   "unit": "m",
+   "range": [
+    0,
+    0.08
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_reverse_max_yaw_step",
+   "preset": "weighty",
+   "section": "Presets: turning",
+   "line": "No instant flip",
+   "target": "12 degrees of body yaw per sim step at most",
+   "station": "follow",
+   "measure": "reverse_max_yaw_step",
+   "unit": "deg",
+   "range": [
+    0,
+    12
+   ],
+   "enforced": false,
+   "enforce_by": "ground"
+  },
+  {
+   "id": "b_reverse_max_yaw_step",
+   "preset": "balanced",
+   "section": "Presets: turning",
+   "line": "No instant flip",
+   "target": "15 at most",
+   "station": "follow",
+   "measure": "reverse_max_yaw_step",
+   "unit": "deg",
+   "range": [
+    0,
+    15
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_reverse_max_yaw_step",
+   "preset": "snappy",
+   "section": "Presets: turning",
+   "line": "No instant flip",
+   "target": "15 at most",
+   "station": "follow",
+   "measure": "reverse_max_yaw_step",
+   "unit": "deg",
+   "range": [
+    0,
+    15
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_bank_sprint",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "full stick turn at sprint 14 to 22 degrees",
+   "station": "follow",
+   "measure": "bank_sprint",
+   "unit": "deg",
+   "range": [
+    14,
+    22
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_bank_sprint",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "8 to 14",
+   "station": "follow",
+   "measure": "bank_sprint",
+   "unit": "deg",
+   "range": [
+    8,
+    14
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_bank_sprint",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "measured (0 to 8)",
+   "station": "follow",
+   "measure": "bank_sprint",
+   "unit": "deg",
+   "range": [
+    0,
+    8
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_bank_walk",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "full stick turn at walk 6 to 12 degrees",
+   "station": "follow",
+   "measure": "bank_walk",
+   "unit": "deg",
+   "range": [
+    6,
+    12
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_bank_walk",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "3 to 8",
+   "station": "follow",
+   "measure": "bank_walk",
+   "unit": "deg",
+   "range": [
+    3,
+    8
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_bank_walk",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "measured (0 to 6)",
+   "station": "follow",
+   "measure": "bank_walk",
+   "unit": "deg",
+   "range": [
+    0,
+    6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_bank_straight",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "straight sprint 2 degrees or less",
+   "station": "run_lane",
+   "measure": "bank_straight",
+   "unit": "deg",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_bank_straight",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "2 or less",
+   "station": "run_lane",
+   "measure": "bank_straight",
+   "unit": "deg",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_bank_straight",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Bank into turns",
+   "target": "2 or less",
+   "station": "run_lane",
+   "measure": "bank_straight",
+   "unit": "deg",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_bank_lag",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Bank lag through the spine",
+   "target": "hips reach 63% of their bank 0.04 to 0.10 s after the shoulders",
+   "station": "follow",
+   "measure": "bank_lag",
+   "unit": "s",
+   "range": [
+    0.04,
+    0.1
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_bank_lag",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Bank lag through the spine",
+   "target": "0.02 to 0.07 s",
+   "station": "follow",
+   "measure": "bank_lag",
+   "unit": "s",
+   "range": [
+    0.02,
+    0.07
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_bank_lag",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Bank lag through the spine",
+   "target": "measured (0.05 s or less)",
+   "station": "follow",
+   "measure": "bank_lag",
+   "unit": "s",
+   "range": [
+    0,
+    0.05
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_lean_accel",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Lean on speed changes",
+   "target": "forward 5 to 10 degrees in a sprint start",
+   "station": "run_lane",
+   "measure": "lean_accel",
+   "unit": "deg",
+   "range": [
+    5,
+    10
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_lean_accel",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Lean on speed changes",
+   "target": "3 to 6",
+   "station": "run_lane",
+   "measure": "lean_accel",
+   "unit": "deg",
+   "range": [
+    3,
+    6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_lean_accel",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Lean on speed changes",
+   "target": "measured (0 to 4)",
+   "station": "run_lane",
+   "measure": "lean_accel",
+   "unit": "deg",
+   "range": [
+    0,
+    4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_lean_brake",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Lean on speed changes",
+   "target": "back 6 to 12 degrees in a sprint skid, level within 0.3 s of stopping",
+   "station": "run_lane",
+   "measure": "lean_brake",
+   "unit": "deg",
+   "range": [
+    6,
+    12
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_lean_brake",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Lean on speed changes",
+   "target": "3 to 7",
+   "station": "run_lane",
+   "measure": "lean_brake",
+   "unit": "deg",
+   "range": [
+    3,
+    7
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_lean_brake",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Lean on speed changes",
+   "target": "measured (0 to 4)",
+   "station": "run_lane",
+   "measure": "lean_brake",
+   "unit": "deg",
+   "range": [
+    0,
+    4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_run_gather_drop",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Run gather",
+   "target": "hips drop 2 to 5 mm in the first 0.10 s of a walk start, root already moving",
+   "station": "run_lane",
+   "measure": "run_gather_drop",
+   "unit": "mm",
+   "range": [
+    2,
+    5
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_run_gather_drop",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Run gather",
+   "target": "1 to 3 mm",
+   "station": "run_lane",
+   "measure": "run_gather_drop",
+   "unit": "mm",
+   "range": [
+    1,
+    3
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_run_gather_drop",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Run gather",
+   "target": "measured (0 to 2 mm)",
+   "station": "run_lane",
+   "measure": "run_gather_drop",
+   "unit": "mm",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_jump_gather_delay",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "take off 50 ms (3 sim steps) after the press",
+   "station": "jump_wall",
+   "measure": "jump_gather_delay",
+   "unit": "s",
+   "range": [
+    0.045,
+    0.055
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_jump_gather_delay",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "33 ms (2 steps)",
+   "station": "jump_wall",
+   "measure": "jump_gather_delay",
+   "unit": "s",
+   "range": [
+    0.028,
+    0.038
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_jump_gather_delay",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "0 ms",
+   "station": "jump_wall",
+   "measure": "jump_gather_delay",
+   "unit": "s",
+   "range": [
+    0,
+    0.001
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_jump_gather_drop",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "hips drop 2 to 6 mm before take off",
+   "station": "jump_wall",
+   "measure": "jump_gather_drop",
+   "unit": "mm",
+   "range": [
+    2,
+    6
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_jump_gather_drop",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "1 to 4 mm",
+   "station": "jump_wall",
+   "measure": "jump_gather_drop",
+   "unit": "mm",
+   "range": [
+    1,
+    4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_jump_gather_drop",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "0 to 2 mm",
+   "station": "jump_wall",
+   "measure": "jump_gather_drop",
+   "unit": "mm",
+   "range": [
+    0,
+    2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_jump_gather_edge",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "leaving the support during the gather takes off on that step as a ground jump",
+   "station": "drop_tower",
+   "measure": "jump_gather_edge",
+   "expect": true,
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_jump_gather_edge",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "same",
+   "station": "drop_tower",
+   "measure": "jump_gather_edge",
+   "expect": true,
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_jump_gather_edge",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Jump gather",
+   "target": "same (no gather)",
+   "station": "drop_tower",
+   "measure": "jump_gather_edge",
+   "expect": true,
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_land_recover_020",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "0.2 m drop: no recovery (0.01 s or less)",
+   "station": "drop_tower",
+   "measure": "land_recover_020",
+   "unit": "s",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_land_recover_020",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "same",
+   "station": "drop_tower",
+   "measure": "land_recover_020",
+   "unit": "s",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_land_recover_020",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "same",
+   "station": "drop_tower",
+   "measure": "land_recover_020",
+   "unit": "s",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_land_recover_040",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "0.4 m drop: speed capped at 60% for 0.06 to 0.10 s, jump allowed",
+   "station": "drop_tower",
+   "measure": "land_recover_040",
+   "unit": "s",
+   "range": [
+    0.06,
+    0.1
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_land_recover_040",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "0.03 to 0.06 s",
+   "station": "drop_tower",
+   "measure": "land_recover_040",
+   "unit": "s",
+   "range": [
+    0.03,
+    0.06
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_land_recover_040",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "none (0.01 s or less)",
+   "station": "drop_tower",
+   "measure": "land_recover_040",
+   "unit": "s",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_land_squash_ratio",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "squash depth at a 0.5 m drop at least 1.8x that at 0.2 m",
+   "station": "drop_tower",
+   "measure": "land_squash_ratio",
+   "unit": "x",
+   "range": [
+    1.8,
+    4
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_land_squash_ratio",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "1.4x",
+   "station": "drop_tower",
+   "measure": "land_squash_ratio",
+   "unit": "x",
+   "range": [
+    1.4,
+    4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_land_squash_ratio",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Landing recovery (normal landings)",
+   "target": "measured",
+   "station": "drop_tower",
+   "measure": "land_squash_ratio",
+   "unit": "x",
+   "range": [
+    0.8,
+    4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_tail_swing_stop",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "sprint stop: tail tip swings 10 to 30 degrees past rest",
+   "station": "run_lane",
+   "measure": "tail_swing_stop",
+   "unit": "deg",
+   "range": [
+    10,
+    30
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_tail_swing_stop",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "6 to 20",
+   "station": "run_lane",
+   "measure": "tail_swing_stop",
+   "unit": "deg",
+   "range": [
+    6,
+    20
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_tail_swing_stop",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "measured (0 to 30)",
+   "station": "run_lane",
+   "measure": "tail_swing_stop",
+   "unit": "deg",
+   "range": [
+    0,
+    30
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_tail_settle_stop",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "tail settles under 3 degrees within 0.5 s",
+   "station": "run_lane",
+   "measure": "tail_settle_stop",
+   "unit": "s",
+   "range": [
+    0,
+    0.5
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_tail_settle_stop",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "0.45 s",
+   "station": "run_lane",
+   "measure": "tail_settle_stop",
+   "unit": "s",
+   "range": [
+    0,
+    0.45
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_tail_settle_stop",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "0.6 s",
+   "station": "run_lane",
+   "measure": "tail_settle_stop",
+   "unit": "s",
+   "range": [
+    0,
+    0.6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_ear_back_sprint",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "ears 10 to 25 degrees back at a sprint",
+   "station": "run_lane",
+   "measure": "ear_back_sprint",
+   "unit": "deg",
+   "range": [
+    10,
+    25
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_ear_back_sprint",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "6 to 18",
+   "station": "run_lane",
+   "measure": "ear_back_sprint",
+   "unit": "deg",
+   "range": [
+    6,
+    18
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_ear_back_sprint",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "measured (0 to 25)",
+   "station": "run_lane",
+   "measure": "ear_back_sprint",
+   "unit": "deg",
+   "range": [
+    0,
+    25
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_ear_settle_stop",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "ears settle within 0.4 s of stopping",
+   "station": "run_lane",
+   "measure": "ear_settle_stop",
+   "unit": "s",
+   "range": [
+    0,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_ear_settle_stop",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "0.4 s",
+   "station": "run_lane",
+   "measure": "ear_settle_stop",
+   "unit": "s",
+   "range": [
+    0,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_ear_settle_stop",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Tail and ear follow-through",
+   "target": "0.6 s",
+   "station": "run_lane",
+   "measure": "ear_settle_stop",
+   "unit": "s",
+   "range": [
+    0,
+    0.6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_next_step_response",
+   "preset": "weighty",
+   "section": "Presets: body weight",
+   "line": "Next-frame response",
+   "target": "12 of 12 input changes show a visible change on the first sim step",
+   "station": "follow",
+   "measure": "next_step_response",
+   "unit": "fraction",
+   "range": [
+    1,
+    1
+   ],
+   "enforced": false,
+   "enforce_by": "body"
+  },
+  {
+   "id": "b_next_step_response",
+   "preset": "balanced",
+   "section": "Presets: body weight",
+   "line": "Next-frame response",
+   "target": "same",
+   "station": "follow",
+   "measure": "next_step_response",
+   "unit": "fraction",
+   "range": [
+    1,
+    1
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_next_step_response",
+   "preset": "snappy",
+   "section": "Presets: body weight",
+   "line": "Next-frame response",
+   "target": "same",
+   "station": "follow",
+   "measure": "next_step_response",
+   "unit": "fraction",
+   "range": [
+    1,
+    1
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_air_accel_ratio",
+   "preset": "weighty",
+   "section": "Presets: air",
+   "line": "Air control by preset",
+   "target": "air acceleration 25 to 35% of ground",
+   "station": "run_lane",
+   "measure": "air_accel_ratio",
+   "unit": "ratio",
+   "range": [
+    0.25,
+    0.35
+   ],
+   "enforced": false,
+   "enforce_by": "air",
+   "replaces": "air_accel_ratio"
+  },
+  {
+   "id": "b_air_accel_ratio",
+   "preset": "balanced",
+   "section": "Presets: air",
+   "line": "Air control by preset",
+   "target": "40 to 50%",
+   "station": "run_lane",
+   "measure": "air_accel_ratio",
+   "unit": "ratio",
+   "range": [
+    0.4,
+    0.5
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "air_accel_ratio"
+  },
+  {
+   "id": "w_air_reverse_walk",
+   "preset": "weighty",
+   "section": "Presets: air",
+   "line": "Air control by preset",
+   "target": "from walk a full reverse flips the velocity in 0.40 to 0.55 s",
+   "station": "run_lane",
+   "measure": "air_reverse_walk_time",
+   "unit": "s",
+   "range": [
+    0.4,
+    0.55
+   ],
+   "enforced": false,
+   "enforce_by": "air",
+   "replaces": "air_reverse_walk"
+  },
+  {
+   "id": "b_air_reverse_walk",
+   "preset": "balanced",
+   "section": "Presets: air",
+   "line": "Air control by preset",
+   "target": "0.30 to 0.40 s",
+   "station": "run_lane",
+   "measure": "air_reverse_walk_time",
+   "unit": "s",
+   "range": [
+    0.3,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "air_reverse_walk"
+  },
+  {
+   "id": "w_air_reverse_sprint",
+   "preset": "weighty",
+   "section": "Presets: air",
+   "line": "Air control by preset",
+   "target": "from sprint in 0.80 to 1.10 s",
+   "station": "run_lane",
+   "measure": "air_reverse_sprint_time",
+   "unit": "s",
+   "range": [
+    0.8,
+    1.1
+   ],
+   "enforced": false,
+   "enforce_by": "air",
+   "replaces": "air_reverse_sprint"
+  },
+  {
+   "id": "b_air_reverse_sprint",
+   "preset": "balanced",
+   "section": "Presets: air",
+   "line": "Air control by preset",
+   "target": "0.55 to 0.75 s",
+   "station": "run_lane",
+   "measure": "air_reverse_sprint_time",
+   "unit": "s",
+   "range": [
+    0.55,
+    0.75
+   ],
+   "enforced": false,
+   "enforce_by": null,
+   "replaces": "air_reverse_sprint"
+  },
+  {
+   "id": "w_cam_lag_start",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "sprint start: camera speed reaches 90% of the rat speed 0.10 to 0.20 s after the rat does",
+   "station": "run_lane",
+   "measure": "cam_lag_start",
+   "unit": "s",
+   "range": [
+    0.1,
+    0.2
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_lag_start",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "0.05 to 0.10 s",
+   "station": "run_lane",
+   "measure": "cam_lag_start",
+   "unit": "s",
+   "range": [
+    0.05,
+    0.1
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_lag_start",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "0.03 s or less (rigid, as before)",
+   "station": "run_lane",
+   "measure": "cam_lag_start",
+   "unit": "s",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_trail_sprint",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "steady sprint: camera trails its goal by 0.03 m or less",
+   "station": "run_lane",
+   "measure": "cam_trail_sprint",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_trail_sprint",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "same",
+   "station": "run_lane",
+   "measure": "cam_trail_sprint",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_trail_sprint",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "same",
+   "station": "run_lane",
+   "measure": "cam_trail_sprint",
+   "unit": "m",
+   "range": [
+    0,
+    0.03
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_stop_overshoot",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "after a sprint stop the camera passes its goal by 0.02 m or less",
+   "station": "run_lane",
+   "measure": "cam_stop_overshoot",
+   "unit": "m",
+   "range": [
+    0,
+    0.02
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_stop_overshoot",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "same",
+   "station": "run_lane",
+   "measure": "cam_stop_overshoot",
+   "unit": "m",
+   "range": [
+    0,
+    0.02
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_stop_overshoot",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera lag",
+   "target": "same",
+   "station": "run_lane",
+   "measure": "cam_stop_overshoot",
+   "unit": "m",
+   "range": [
+    0,
+    0.02
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_fov_ease",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "FOV at speed",
+   "target": "62 to 68 degrees (never above 68), 90% of the change in 0.60 to 0.80 s",
+   "station": "run_lane",
+   "measure": "cam_fov_ease",
+   "unit": "s",
+   "range": [
+    0.6,
+    0.8
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_fov_ease",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "FOV at speed",
+   "target": "0.48 to 0.62 s",
+   "station": "run_lane",
+   "measure": "cam_fov_ease",
+   "unit": "s",
+   "range": [
+    0.48,
+    0.62
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_fov_ease",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "FOV at speed",
+   "target": "0.35 to 0.45 s (as before)",
+   "station": "run_lane",
+   "measure": "cam_fov_ease",
+   "unit": "s",
+   "range": [
+    0.35,
+    0.45
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_shake_hard",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "hard landing (3.0 m) peak 0.8 to 1.5 degrees",
+   "station": "drop_tower",
+   "measure": "cam_shake_hard",
+   "unit": "deg",
+   "range": [
+    0.8,
+    1.5
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_shake_hard",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "0.6 to 1.2",
+   "station": "drop_tower",
+   "measure": "cam_shake_hard",
+   "unit": "deg",
+   "range": [
+    0.6,
+    1.2
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_shake_hard",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "as before (0.3 to 1.5)",
+   "station": "drop_tower",
+   "measure": "cam_shake_hard",
+   "unit": "deg",
+   "range": [
+    0.3,
+    1.5
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_shake_hard_decay",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "under 0.1 degrees within 0.4 s",
+   "station": "drop_tower",
+   "measure": "cam_shake_hard_decay",
+   "unit": "s",
+   "range": [
+    0,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_shake_hard_decay",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "same",
+   "station": "drop_tower",
+   "measure": "cam_shake_hard_decay",
+   "unit": "s",
+   "range": [
+    0,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_shake_hard_decay",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "same",
+   "station": "drop_tower",
+   "measure": "cam_shake_hard_decay",
+   "unit": "s",
+   "range": [
+    0,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_shake_roll",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "roll landing at 2.5 m peak 0.3 to 0.6 degrees",
+   "station": "drop_tower",
+   "measure": "cam_shake_roll",
+   "unit": "deg",
+   "range": [
+    0.3,
+    0.6
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_shake_roll",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "0.2 to 0.4",
+   "station": "drop_tower",
+   "measure": "cam_shake_roll",
+   "unit": "deg",
+   "range": [
+    0.2,
+    0.4
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_shake_roll",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "none (0.05 or less)",
+   "station": "drop_tower",
+   "measure": "cam_shake_roll",
+   "unit": "deg",
+   "range": [
+    0,
+    0.05
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_shake_small",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "landings under 1.0 m: none",
+   "station": "drop_tower",
+   "measure": "cam_shake_small",
+   "unit": "deg",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_shake_small",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "none",
+   "station": "drop_tower",
+   "measure": "cam_shake_small",
+   "unit": "deg",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_shake_small",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "none",
+   "station": "drop_tower",
+   "measure": "cam_shake_small",
+   "unit": "deg",
+   "range": [
+    0,
+    0.01
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_shake_off",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "Camera shake setting off: 0 on a 3.0 m drop",
+   "station": "drop_tower",
+   "measure": "cam_shake_off",
+   "unit": "deg",
+   "range": [
+    0,
+    0.001
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_shake_off",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "0",
+   "station": "drop_tower",
+   "measure": "cam_shake_off",
+   "unit": "deg",
+   "range": [
+    0,
+    0.001
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_shake_off",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "0",
+   "station": "drop_tower",
+   "measure": "cam_shake_off",
+   "unit": "deg",
+   "range": [
+    0,
+    0.001
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "w_cam_shake_impact",
+   "preset": "weighty",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "an impact (a stomp within 1.0 m, a hit) 0.3 to 0.8 degrees",
+   "station": "look_up",
+   "measure": "cam_shake_impact",
+   "unit": "deg",
+   "range": [
+    0.3,
+    0.8
+   ],
+   "enforced": false,
+   "enforce_by": "camera"
+  },
+  {
+   "id": "b_cam_shake_impact",
+   "preset": "balanced",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "0.2 to 0.6",
+   "station": "look_up",
+   "measure": "cam_shake_impact",
+   "unit": "deg",
+   "range": [
+    0.2,
+    0.6
+   ],
+   "enforced": false,
+   "enforce_by": null
+  },
+  {
+   "id": "s_cam_shake_impact",
+   "preset": "snappy",
+   "section": "Presets: camera weight",
+   "line": "Camera shake",
+   "target": "none (0.05 or less)",
+   "station": "look_up",
+   "measure": "cam_shake_impact",
+   "unit": "deg",
+   "range": [
+    0,
+    0.05
+   ],
+   "enforced": false,
+   "enforce_by": null
   }
  ]
 }

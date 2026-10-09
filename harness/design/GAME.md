@@ -34,7 +34,7 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 |---|---|
 | Move / sprint | Trot 1.1 m/s, sprint is a bounding gallop at 2.6 m/s with a speed effect. Sprint drains stamina and is loud. |
 | Sneak | Slow, quiet, smaller vision profile. |
-| Jump | Variable height: tap 0.20 m, hold 0.50 m. Double jump with a flip adds 0.25 m. Coyote time and jump buffer. Strong air control. |
+| Jump | Variable height: tap 0.20 m, hold 0.50 m. Double jump with a flip adds 0.25 m. Coyote time and jump buffer. Committed jumps with limited air control (Weighty default, 2026-10-09). |
 | Ledge grab | Automatic when a ledge top is within reach in the air; pull up, shimmy, drop. |
 | Wall kick | Kick off a plain wall in the air; chain up between two close walls. |
 | Balance | Run along wires, ropes, chopsticks and pipes without falling while the stick points along the line. |
@@ -80,17 +80,20 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 
 ## Movement feel (mentor, 2026-10-08)
 
-Traversal is a classic 3D platformer rat (reference: Ratatouille, 2007): acrobatic, fast and forgiving, jumping around on the things in the world. Stealth stays the core: every high or fast move costs noise or sight. TECH.md "Movement feel" is the full contract with every number and how a script measures it; this is the design summary with the same numbers. One body length (BL) is 0.2 m.
+Traversal is a classic 3D platformer rat (reference: Ratatouille, 2007): acrobatic and forgiving, jumping around on the things in the world. Since 2026-10-09 (Anmol) it is also weighty, grounded and cinematic like good third person games (Uncharted, Assassin's Creed, GTA): momentum builds and bleeds off, turns are arcs, the body leans and gathers, jumps are committed. Three presets as data, chosen in Controls, "Movement feel": Weighty (default), Balanced, Snappy (the 2026-10-08 tuning). Stealth stays the core: every high or fast move costs noise or sight. TECH.md "Movement feel" and "Movement presets" are the full contract with every number and how a script measures it; this is the design summary with the same numbers. One body length (BL) is 0.2 m.
 
 | Feel | Target |
 |---|---|
 | Heroic jump | tap 0.20 m (1 BL), hold 0.50 m (2.5 BL), double jump with a flip +0.25 m, highest reach from the floor 0.86 m with a ledge grab (a 0.9 m counter is not reachable without help) |
-| Forgiving input | coyote time 120 ms, jump buffer 150 ms, reverse in the air within 0.25 s at walk speed |
-| Fast run | trot 1.1 m/s, gallop 2.6 m/s reached in 0.3 s, stops in 0.2 s with a short skid, FOV and camera pull back with speed |
+| Forgiving input | coyote time 120 ms and jump buffer 150 ms in every preset (invisible forgiveness, not snappiness); the rat visibly reacts to input on the next frame (lean, turn start, weight shift) even though full speed takes time |
+| Momentum (Weighty) | trot 1.1 m/s reached (90%) in 0.35 s, gallop 2.6 m/s in about 0.6 s; stops over a short skid (0.22 s from a walk, 0.35 s and 0.3 to 0.5 m from a gallop); sneak stays precise (stops within 3 cm) |
+| Turning (Weighty) | arcs: 330 deg/s standing (small steps in place), 300 at a trot, 180 at a gallop (about 0.8 m radius); a reversal at speed is a skid-turn (0.5 to 0.65 s to half speed the new way) or a quick pivot at a trot, never an instant flip |
+| Weight in the body | bank into turns (up to about 20 degrees at a gallop), lean on speed changes, a short gather before running and jumping (a jump leaves at most 50 ms after the press), landing impact and a brief recovery scaled by fall height, tail and ears follow through, the spine chain carries it |
+| Air (Weighty) | committed jumps: air control 25 to 35% of the ground, a full reverse takes 0.4 to 0.55 s from a trot; heights and long jump ranges unchanged |
 | Long jump | 1.0 to 1.3 m at a sprint, 1.5 to 1.9 m with the double jump, never 2.2 m |
 | Falls | squash under 0.6 m, roll up to 2.5 m when moving, hard landing (0.7 s stun) up to 6 m, knocked out above 6 m (restart at checkpoint) |
 | Traversal | balance lines 0.8 m/s (1.4 sprint), poles and towels up 0.55 m/s, cord swing to a 65 degree arc in 3 s, slides 2.5 m/s, launchers throw 1.1 m up, ledge pull up 0.35 s, wall kick gains 0.15 to 0.30 m |
-| Camera | lookahead 0.12 to 0.30 m, auto follow behind after 1.5 s with no look input (Off, Gentle, Strong; default Strong), look input always wins, no vertical bob for jumps under 0.6 m, pulls back 0.7 to 0.95 m at a sprint; lens 62 degrees (about 58 in tight spaces, at most 68 sprinting); never closer than 0.3 m to the rat, walls in the way are dithered (P2-071) |
+| Camera | slight lag on speed and direction changes (never on look input), FOV widening 62 to 68 degrees at speed (68 is the cap), small rotation shake on hard landings and impacts (off with the Camera shake setting); lookahead 0.12 to 0.30 m, auto follow behind after 1.5 s with no look input (Off, Gentle, Strong; default Strong), look input always wins, no vertical bob for jumps under 0.6 m, pulls back 0.7 to 0.95 m at a sprint; lens 62 degrees (about 58 in tight spaces, at most 68 sprinting); never closer than 0.3 m to the rat, walls in the way are dithered (P2-071) |
 | Stealth cost | landing noise 0.1 + 2.0 x sqrt(fall height) m on tile times the surface (cloth 0.25, metal 1.4), roll x0.7, soft (sneak) x0.6, hard x1.5; gallop steps 3.0 m; launcher 2.0 m; humans see only up to 20 degrees above eye level until they hear something 1 m or more above their feet, then they look up for 4 s |
 
 ## Rat anatomy (mentor, 2026-10-08)
