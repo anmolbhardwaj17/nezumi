@@ -48,11 +48,32 @@ const turnTo = async (target) => {
   await sleep(150);
 };
 const stop = () => D.input('move', [0, 0]);
-const press = async (action, ms = 80) => {
-  D.input(action, true);
-  await sleep(ms);
-  D.input(action, false);
-  await sleep(40);
+// Sim exact holds (P2-057, P2-090): the jump height depends on how long jump is held, so a wall clock press is a different
+// jump on a loaded page. `region('simHold')` pauses the loop on an exact step (a timing aid like move_feel's, not a move);
+// inputs set while paused are read by the next step.
+const simHold = () => D.region('simHold');
+const holdAt = async (t) => {
+  D.region('simHold', { at: t });
+  D.region('simHold', { release: true });
+  const t0 = performance.now();
+  while (performance.now() - t0 < 8000) {
+    const h = simHold();
+    if (h.paused && h.t >= t - 1e-6) return h.t;
+    await sleep(4);
+  }
+  throw new Error(`timeout waiting for sim ${t.toFixed(3)}`);
+};
+const simRelease = () => D.region('simHold', { cancel: true, release: true });
+/** Holds `action` for exactly `sec` of sim (from the next step), after `lead` s of sim with the current inputs. */
+const simPress = async (action, sec, lead = 0) => {
+  try {
+    const t = await holdAt(simHold().t + lead);
+    D.input(action, true);
+    await holdAt(t + sec);
+  } finally {
+    D.input(action, false);
+    simRelease();
+  }
 };
 const until = async (what, fn, timeoutMs = 12000, every = 25) => {
   const t0 = performance.now();
@@ -143,7 +164,7 @@ try {
   await goto(-0.5, -1.44, { tol: 0.04, timeout: 15000 });
   move(1, 0);
   await until('at the lip of the range', () => pos()[0] > -0.34, 4000);
-  await press('jump', 70);
+  await simPress('jump', 0.14); // the old 70 ms wall press at time scale 2
   await until('on the range plate', () => player().mode === 'ground' && pos()[1] > 0.93, 4000);
   note(`jumped onto the range plate at ${pos().map((n) => +n.toFixed(2))}`);
   await goto(stove[0], stove[2], { tol: 0.06, timeout: 12000 });

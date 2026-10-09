@@ -208,8 +208,10 @@ try {
   await until('matchbox in reach', () => player().focus === 'matchbox', 2000);
   await press('interact');
   await until('carrying the matchbox', () => player().carrying === 'matchbox' && player().carryingBulky === true, 2000);
-  await goto(0, 6.92, { tol: 0.03, slow: true });
+  // e0 before the walk (P2-090): the goto ends within 4 cm of the mouth (entry radius 0.1 m) still pushing, so the one
+  // refusal event can fire during it; the game mutes repeats for 1 s, and a later push would walk the rat into the gap.
   e0 = events().length;
+  await goto(0, 6.92, { tol: 0.03, slow: true });
   // Push only until the refusal arrives (P2-079: a fixed extra push wedged the rat in the 9 cm gap under load),
   // then back straight out of the gap before turning toward the drop spot.
   move(0, 1);

@@ -15,8 +15,11 @@ export const waitUntil = (label: string, test: (w: World) => boolean, o: { timeo
 
 export const wait = (seconds: number): Step => ({ kind: 'wait', seconds });
 
-/** Press interact once the focused interactable is `focus` (any if omitted). */
-export const interact = (o: { focus?: string; timeout?: number } = {}): Step => ({ kind: 'interact', ...o });
+/**
+ * Press interact once the focused interactable is `focus` (any if omitted). When the prompt is not up after a moment (the rat
+ * skidded past the spot and faces away), it creeps back toward `at` (default: where the last goto arrived) until it shows.
+ */
+export const interact = (o: { focus?: string; at?: Target; timeout?: number } = {}): Step => ({ kind: 'interact', ...o });
 
 /** Hold an action for some seconds or until the predicate holds. */
 export const hold = (action: string, o: { seconds?: number; until?: (w: World) => boolean; timeout?: number } = {}): Step => ({ kind: 'hold', action, ...o });

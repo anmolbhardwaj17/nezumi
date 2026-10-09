@@ -19,6 +19,11 @@ export interface PilotDeps {
 const realDeps: PilotDeps = { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), wall: () => performance.now() };
 
 const TICK_MS = 20;
+/** A tap polls the mission clock this often (ms), and gives up on a clock that stands still after this much wall time. */
+const TAP_TICK_MS = 5;
+const TAP_WALL_MAX = 1500;
+/** The interact creep: wait this long (sim s) for the prompt, then creep back toward the goto spot when within `from` m, until `close` m or `max` s. */
+const NUDGE = { wait: 0.5, max: 2, from: 0.4, close: 0.015 } as const;
 /** A goto with `holdWhile` gives up after standing this long (mission clock seconds), so a bot never waits for ever. */
 const HOLD_MAX = 120;
 const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch'];
@@ -36,6 +41,8 @@ export class Pilot {
   private lookSign = 0;
   private readonly t0: number;
   private stepName = 'start';
+  /** The spot the last goto arrived at (x, z): where an interact step creeps back to when the prompt is not up. */
+  private lastTarget: [number, number] | null = null;
   private readonly stepLog: string[] = [];
   readonly world: World;
 
@@ -102,12 +109,8 @@ export class Pilot {
       case 'sneak':
         this.sneaking = step.on;
         return;
-      case 'interact': {
-        if (step.focus !== undefined) await this.waitFor(`focus ${step.focus}`, () => this.d.state().player?.focus === step.focus, step.timeout ?? 6);
-        else await this.waitFor('anything to interact with', () => !!this.d.state().player?.focus, step.timeout ?? 6);
-        await this.press('interact');
-        return;
-      }
+      case 'interact':
+        return this.interact(step);
       case 'hold':
         return this.hold(step.action, step.seconds, step.until, step.timeout ?? (step.seconds ?? 10) + 10);
       case 'gnaw': {
@@ -127,7 +130,7 @@ export class Pilot {
             return this.simNow() >= until;
           }, step.runUp + 5);
         }
-        await this.press('jump', 60);
+        await this.tap('jump', 60);
         await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
         this.d.input('move', [0, 0]);
         this.d.input('sprint', false);
@@ -147,7 +150,7 @@ export class Pilot {
       case 'squeak': {
         // The squeak has a cooldown and is refused with a full mouth: wait until the game reports it ready, then press.
         await this.waitFor('the squeak to be ready', () => (this.d.state().player?.squeakCooldown ?? 0) <= 0, 6);
-        await this.press('squeak');
+        await this.tap('squeak');
         return;
       }
       case 'hideUntil':
@@ -172,12 +175,55 @@ export class Pilot {
     }
   }
 
+  /**
+   * Waits for the focus, then presses interact. A rat that skidded past the spot of its last goto (P2-090: momentum carries it
+   * a few cm on, facing away, and the prompt is behind it) creeps back toward that spot with the move input until the
+   * prompt shows: what a player does. Input only.
+   */
+  private async interact(step: Extract<Step, { kind: 'interact' }>): Promise<void> {
+    const want = (): boolean => {
+      const f = this.d.state().player?.focus;
+      return step.focus !== undefined ? f === step.focus : !!f;
+    };
+    const label = step.focus !== undefined ? `focus ${step.focus}` : 'anything to interact with';
+    const timeout = step.timeout ?? 6;
+    const start = this.simNow();
+    if (!(await this.poll(want, Math.min(NUDGE.wait, timeout)))) {
+      const at = step.at !== undefined ? await this.resolve(step.at) : this.lastTarget;
+      if (at) await this.nudge(at, want, Math.min(NUDGE.max, timeout));
+    }
+    await this.waitFor(label, want, Math.max(0.2, timeout - (this.simNow() - start)));
+    await this.tap('interact');
+  }
+
+  /** Sneaks toward `at` until `done` holds, the rat stands on it or `limit` sim seconds pass; only from close by. */
+  private async nudge(at: [number, number], done: () => boolean, limit: number): Promise<void> {
+    const p0 = this.d.state().player?.pos;
+    if (!p0 || dist2d(p0, at[0], at[1]) > NUDGE.from) return;
+    // In the report's step list, so a run shows when the prompt was missed after a skid.
+    this.stepLog.push(`${this.simNow().toFixed(0)} creep back ${dist2d(p0, at[0], at[1]).toFixed(3)} m for the prompt`);
+    const end = this.simNow() + limit;
+    try {
+      for (;;) {
+        await this.pause();
+        const p = this.d.state().player?.pos;
+        if (!p || done() || dist2d(p, at[0], at[1]) < NUDGE.close || this.simNow() > end) return;
+        this.d.input('sneak', true);
+        this.steer(at);
+        await this.deps.sleep(TICK_MS);
+      }
+    } finally {
+      this.d.input('move', [0, 0]);
+      this.d.input('sneak', false);
+    }
+  }
+
   /** Stand at the spot, press Hide, stay still until `until` holds, then press interact to come out (input only). */
   private async hideUntil(s: Extract<Step, { kind: 'hideUntil' }>): Promise<void> {
     const focusId = `hide:${s.spot}`;
     await this.goto({ kind: 'goto', target: s.at ?? s.spot, tol: 0.08 });
     await this.waitFor(`the Hide prompt of ${s.spot}`, () => this.d.state().player?.focus === focusId, s.promptTimeout ?? 6);
-    await this.press('interact');
+    await this.tap('interact');
     await this.waitFor(`to be hidden in ${s.spot}`, () => this.d.state().player?.hidden === true, 4);
     if (s.shot) {
       // A still of the hide framing once the camera has settled (the rat must be on screen, not behind the geometry of the spot).
@@ -187,7 +233,7 @@ export class Pilot {
     await this.waitFor(`the cue to leave ${s.spot}`, () => s.until(this.world), s.timeout ?? 40);
     if (s.shot) await this.shot(`${s.shot}_end`);
     // Coming out is an action too: interact (the game ignores the same press for anything else).
-    await this.press('interact');
+    await this.tap('interact');
     await this.waitFor(`to be out of ${s.spot}`, () => this.d.state().player?.hidden !== true, 4);
   }
 
@@ -271,6 +317,7 @@ export class Pilot {
         const st = this.d.state();
         // A region link carried the rat to the next region: that is arrival.
         if (st.region !== region0) {
+          this.lastTarget = null;
           this.release();
           return;
         }
@@ -280,7 +327,10 @@ export class Pilot {
           continue;
         }
         const d = dist2d(p, tx, tz);
-        if (d <= tol) break;
+        if (d <= tol) {
+          if (last) this.lastTarget = [tx, tz];
+          break;
+        }
         // Standing still (a guard looks this way): the clock the goto may use stops, the stuck watch starts over.
         if (s.holdWhile?.(this.world)) {
           const now = this.simNow();
@@ -331,13 +381,42 @@ export class Pilot {
 
   // ---- helpers ---------------------------------------------------------------------------------------------------
 
-  private async press(action: string, ms = 80): Promise<void> {
+  /**
+   * A sim timed tap (P2-090): release, press for `ms` of wall time at the run's time scale measured on the mission clock
+   * (so a loaded page gets the same hold an idle one does: a jump's height depends on it), release. Each phase lasts at
+   * least one fixed step. A clock that stands still (loading, the pause menu) falls back to a wall limit.
+   */
+  private async tap(action: string, ms = 80): Promise<void> {
     this.d.input(action, false);
-    await this.deps.sleep(40);
+    await this.simFor(0);
     this.d.input(action, true);
-    await this.deps.sleep(ms);
+    await this.simFor((ms / 1000) * this.scale);
     this.d.input(action, false);
-    await this.deps.sleep(40);
+    await this.simFor(0);
+  }
+
+  /** Waits until the mission clock moved on by more than `sec` (at least one step), or a wall limit. */
+  private async simFor(sec: number): Promise<void> {
+    const t0 = this.simNow();
+    const w0 = this.deps.wall();
+    const wallMax = Math.max(TAP_WALL_MAX, (sec / this.scale) * 1000 * 4);
+    for (;;) {
+      await this.deps.sleep(TAP_TICK_MS);
+      const t = this.simNow();
+      if (t > t0 && t - t0 >= sec - 1e-6) return;
+      if (this.deps.wall() - w0 > wallMax) return;
+    }
+  }
+
+  /** Like `waitFor` without the failure: true when `test` held within `timeoutSim`. */
+  private async poll(test: () => boolean, timeoutSim: number): Promise<boolean> {
+    const limit = this.simNow() + timeoutSim;
+    for (;;) {
+      await this.pause();
+      if (test()) return true;
+      if (this.simNow() > limit) return false;
+      await this.deps.sleep(TICK_MS);
+    }
   }
 
   private steer(t: [number, number]): void {

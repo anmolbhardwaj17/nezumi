@@ -371,3 +371,6 @@ Short, durable facts builders learned the hard way (gotchas, environment quirks,
 - Fullscreen needs a user gesture: a trusted Playwright `{key}` step works (headless enters fullscreen but keeps the viewport, so grow it with a viewport step); page `evaluate` and gamepad presses do not. F toggles it only while a menu is open (F is Gnaw in play).
 - Menu scripts must find rows by id (loop ArrowDown until `focus === id`), not by counting presses: P2-075 added Fullscreen and rumble rows.
 - Objective nodes take `hint` with `{action}` tokens (shown under the tracker text); `ui('demoObjective', {hint})` shows one without a mission.
+- Scenario scripts: take the event index (`e0 = events().length`) BEFORE the goto that may trigger the event; a goto that ends near a squeeze mouth still pushes, and `player:blocked` repeats are muted for 1 s (P2-090).
+- Autopilot presses are sim timed (`Pilot.tap`: hold = ms x time scale on the mission clock, each phase at least one step); an `interact` step creeps back toward the last goto spot when the prompt is not up after 0.5 s (a skid leaves the rat a few cm past, facing away). The report's step list shows "creep back" when it did.
+- move_feel `cam_*` rows (lookahead, jump pivot, sprint FOV) vary a little run to run on the same tree (render frame timing); compare the movement rows for "identical".

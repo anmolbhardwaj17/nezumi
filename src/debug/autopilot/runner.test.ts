@@ -92,6 +92,60 @@ describe('Pilot', () => {
   });
 });
 
+describe('Pilot interact creep and sim taps (P2-090)', () => {
+  /** Focus `f` only within `r` m of `at` (a talk spot the rat skidded past and now faces away from). */
+  const withFocus = (g: ReturnType<typeof fakeGame>, at: [number, number], r: number): void => {
+    const orig = g.deps.sleep;
+    g.deps.sleep = async (ms) => {
+      await orig(ms);
+      g.setFocus(Math.hypot(g.pos[0] - at[0], g.pos[2] - at[1]) < r ? 'f' : null);
+    };
+  };
+
+  it('creeps back toward the last goto spot until the prompt shows, then presses interact', async () => {
+    const g = fakeGame({ anchors: { spot: [0, 0, 0.3] } });
+    withFocus(g, [0, 0.3], 0.03);
+    const r = await new Pilot(g.dbg, {}, g.deps).run('X', { steps: [goto('spot', { tol: 0.1 }), interact({ focus: 'f', timeout: 4 })] });
+    expect(r.reason ?? '').toContain('complete'); // the fake mission never completes; the press is what matters
+    expect(Math.abs(g.pos[2] - 0.3)).toBeLessThan(0.04);
+    expect(g.calls).toContain('interact=true');
+    expect(g.calls.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch)=/.test(c))).toBe(true);
+  });
+
+  it('creeps toward an explicit spot, and never from far away', async () => {
+    const g = fakeGame({ anchors: {} });
+    withFocus(g, [0, 0.2], 0.03);
+    const a = await new Pilot(g.dbg, {}, g.deps).run('X', { steps: [interact({ focus: 'f', at: [0, 0.2], timeout: 4 })] });
+    expect(a.reason ?? '').toContain('complete');
+    expect(g.calls).toContain('interact=true');
+    const far = fakeGame({ anchors: {} });
+    const b = await new Pilot(far.dbg, {}, far.deps).run('X', { steps: [interact({ focus: 'f', at: [0, 2], timeout: 1 })] });
+    expect(b.reason).toContain('focus f');
+    expect(far.pos[2]).toBe(0);
+  });
+
+  it('holds a tap for its time on the mission clock, whatever the wall clock does', async () => {
+    const g = fakeGame({ anchors: {} });
+    g.setFocus('f');
+    const held: number[] = [];
+    let downAt = -1;
+    const input = g.dbg.input;
+    g.dbg.input = (a, v) => {
+      const now = g.dbg.mission('state').elapsed;
+      if (a === 'interact' && v === true) downAt = now;
+      if (a === 'interact' && v === false && downAt >= 0) {
+        held.push(now - downAt);
+        downAt = -1;
+      }
+      input(a, v);
+    };
+    await new Pilot(g.dbg, { timeScale: 2 }, g.deps).run('X', { steps: [interact({ focus: 'f' })] });
+    expect(held.length).toBeGreaterThan(0);
+    expect(held[0]).toBeGreaterThanOrEqual(0.16 - 1e-6); // 80 ms at time scale 2
+    expect(held[0]).toBeLessThan(0.2);
+  });
+});
+
 describe('Pilot camera and retries', () => {
   it('turns the camera to face a direction with the look input only', async () => {
     const g = fakeGame({ anchors: { wall: [0, 0, 5] } });

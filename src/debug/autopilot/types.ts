@@ -44,7 +44,7 @@ export type Step =
   | { kind: 'goto'; target: Target; via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean }
   | { kind: 'waitUntil'; label: string; test: (w: World) => boolean; timeout?: number }
   | { kind: 'wait'; seconds: number }
-  | { kind: 'interact'; focus?: string; timeout?: number }
+  | { kind: 'interact'; focus?: string; at?: Target; timeout?: number }
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
   | { kind: 'sneak'; on: boolean }

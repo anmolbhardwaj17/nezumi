@@ -112,3 +112,4 @@
 {"id":"mmv0x32sv","ts":"2026-10-09T12:03:53.662Z","reply":"Removed the Newest screenshots strip from the Overview; only the two live strips stay.","tasks":[]}
 {"id":"mmv0ytjzu","ts":"2026-10-09T12:52:28.561Z","reply":"Verifier checking the jump-feel fixes on a snapshot; builder on device prompts and fullscreen.","tasks":[]}
 {"id":"mmv0yxhi2","ts":"2026-10-09T12:55:31.850Z","reply":"Continuing.","tasks":[]}
+{"id":"mmv11bzlr","ts":"2026-10-09T14:02:47.820Z","reply":"Tight-space camera (P2-071) is done; the platformer camera with your follow rules (P2-059) is next after the test-script fix P2-090.","tasks":[]}

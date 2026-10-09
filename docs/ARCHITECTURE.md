@@ -561,3 +561,9 @@ decisions.md 2026-10-09 "P2-075". Every prompt draws the button of the device us
 | `src/main.ts` | Wires the glyph source into the HUD, menus and subtitles, the rumble system, fullscreen (F in menus, setting sync, re-enter on the first gesture, resize on change) and `debug.ui('state')`: `promptDevice`, `pad`, `frame`, `inputSerial`, `promptChangedAt`, `rumble`, `fullscreen` (with canvas, HUD and window sizes), menus' `keyHint`. |
 
 Scenarios: `ui_prompts` (stubbed Xbox and DualSense pads in the ramen kitchen: Hide prompt plus a tutorial hint for keyboard, Xbox and PlayStation at 1920x1080 and 1280x720, the one frame switch, rumble on a real landing and on detection with the toggle on and off, pause key hints and the rebinding page per device), `ui_fullscreen` (title row, F in the pause menu with trusted key presses, setting sync, canvas and HUD fit before, during at 1920x1080 and after). `ui_menus` checks every page's row count, `ui_gamepad` uses an Xbox id.
+
+### P2-090 (script and autopilot timing)
+
+| Module | Change |
+|---|---|
+| `src/debug/autopilot/runner.ts` (P2-090) | `tap(action, ms)` replaces the wall clock press: release, hold `ms` x the run's time scale on the mission clock, release, each at least one fixed step (wall fallback 1.5 s when the clock stands still). `interact({focus, at?})`: when the prompt is not up after 0.5 s, sneaks back toward `at` or the last goto's arrival spot (from at most 0.4 m) until it shows; logs `creep back` in the step list. |
