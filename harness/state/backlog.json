@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T22:44:35.922Z",
+  "updated": "2026-10-09T23:04:01.586Z",
   "phases": [
     {
       "id": "P0",
@@ -4622,11 +4622,13 @@
         "P2-118"
       ],
       "agent": "builder",
-      "priority": 2,
+      "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task. From P2-118: den_high_dpr2 now fails the ms gate under load (gpu p95 26.5 ms loaded, 16.4 calm) and sits at the 16.6 warn line when calm; phase gates and sweeps fail on it until this lands. Use the frame time table to prove the gain (calm machine)."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 30
     },
@@ -4808,6 +4810,44 @@
       "notes": [],
       "created": "2026-10-09T21:51:44.329Z",
       "started": "2026-10-09T21:51:48.697Z"
+    },
+    {
+      "id": "P2-124",
+      "phase": "P2",
+      "title": "Flake: m01_pups 'timeout waiting for pup1 to wake' under load",
+      "desc": "Seen by the P2-118 lane 2 builder in verify --quick under heavy load: all pups asleep, meter 0, then a timeout. It passed on an --only rerun with no code change. Find the root cause (a wall clock wait, frame-dependent noise accumulation or a race in the wake meter), fix it at the root and move the script to lockstep. Lane 2 task: may run in .worktrees/lane2; never touch src/actors/** beyond the pup wake logic if that is the cause (say so).",
+      "accept": [
+        "root cause named",
+        "flakecheck --runs 10 --jobs 2 --load 2 m01_pups: 10 of 10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T23:04:01.503Z"
+    },
+    {
+      "id": "P2-125",
+      "phase": "P2",
+      "title": "Flake: loading_fast 'a 196 ms load showed the loading screen' under load",
+      "desc": "From P2-112 (lane 2): the warm-load check uses a wall clock threshold, so under load a warm load predicted quick runs long and shows the screen. Make the check robust: assert on the prediction and the policy decision (debug.ui state), not on wall time, or measure under lockstep. Lane 2 task.",
+      "accept": [
+        "flakecheck --runs 10 --jobs 2 --load 2 loading_fast: 10 of 10",
+        "the policy still shows no screen for a predicted quick load (unit test)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-09T23:04:01.504Z"
     }
   ]
 }
