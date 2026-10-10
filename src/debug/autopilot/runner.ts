@@ -1,4 +1,5 @@
 import type { GuardInfo } from '../../actors/ai/guard';
+import { cookBot } from './cook';
 import { dist2d, moveAxis, StuckWatch } from './nav';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, Target, World } from './types';
 
@@ -169,6 +170,15 @@ export class Pilot {
       }
       case 'hideUntil':
         return this.hideUntil(step);
+      case 'cook': {
+        const d = this.d;
+        if (!d.cooking || !d.frames) throw new PilotFail('no cooking channel in this debug view');
+        const frames = d.frames.bind(d);
+        const r = await cookBot({ input: (a, v) => d.input(a, v), cooking: () => (d.cooking as () => unknown)(), frames }, step.grade, { waitOpenFrames: step.waitOpen ?? 240 });
+        this.stepLog.push(`${this.simNow().toFixed(0)} cooked ${r.grade ?? 'nothing'} (${r.score?.toFixed(2) ?? '-'})`);
+        if (!r.ok) throw new PilotFail(r.reason ?? 'cooking failed');
+        return;
+      }
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();

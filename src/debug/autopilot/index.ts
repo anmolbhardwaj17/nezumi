@@ -1,6 +1,7 @@
 import { SOLUTIONS } from '../../missions/solutions';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiApi } from '../api';
+import { cookBot, type CookBotResult } from './cook';
 import { Pilot, type PilotDeps } from './runner';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult } from './types';
 
@@ -30,7 +31,19 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
     },
     timeScale: (n) => d.timeScale(n),
     startMission: (id) => d.startMission(id),
+    // P2-016: the cooking minigame's state is read only (the one ui command the bot may call); frames for its ticks.
+    cooking: () => d.ui('cooking'),
+    frames: (n) => d.frames(n),
   };
+}
+
+/**
+ * `debug.cook({grade})` (P2-016): the autopilot's cook step on the cooking minigame that is open (or opens within
+ * `waitOpen` frames), through the same restricted debug view as a mission run.
+ */
+export async function runCookBot(debug: NezumiApi['debug'], grade: 'S' | 'A' | 'B' | 'C', o: { waitOpen?: number } = {}): Promise<CookBotResult> {
+  const safe = makeSafeDebug(debug);
+  return cookBot({ input: (a, v) => safe.input(a, v), cooking: () => safe.cooking?.(), frames: (n) => debug.frames(n) }, grade, { waitOpenFrames: o.waitOpen ?? 240 });
 }
 
 /** `debug.autopilot(id, opts)`: plays the mission's solution script and reports whether it completed. */

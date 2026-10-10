@@ -7,6 +7,9 @@
     "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "move_feel", "tight_spaces", "teleport_pose"
   ],
   "areas": [
+    { "path": "src/systems/cooking", "scenarios": ["cooking_*"] },
+    { "path": "src/ui/cooking/", "scenarios": ["cooking_*"] },
+    { "path": "src/debug/autopilot/cook", "scenarios": ["cooking_*"] },
     { "path": "src/actors/player/movePresets.ts", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_seq_w_*", "ui_menus", "ui_settings_persist", "ui_gamepad"] },
     { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups", "move_seq_w_*"] },
     { "path": "src/actors/player/", "scenarios": ["move_*", "camera_*", "rat_seq_climb", "rear_crate", "teleport_pose", "bulky_squeeze", "test_course_*", "tight_spaces", "stealth_lab_hide", "m01_subtitles"] },

@@ -68,6 +68,8 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   [/loadRegion|\.travel\b|regions\.|world\./, 'loading or traveling regions directly'],
   [/\bsetTime\b|setWeather/, 'changing the environment'],
   // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
+  // The only UI command the bot may call is the read only cooking state (P2-016): never cookingDemo, den, setting ...
+  [/\.ui\s*\(\s*(?!['"`]cooking['"`]\s*\))/, 'ui command other than the read only cooking state'],
   [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics)'],
 ];
 
@@ -90,6 +92,8 @@ export const BAD_SNIPPETS = [
   "D.region(`camera${'Place'}`, {})",
   "D.region(['camera', 'Place'].join(''), {})",
   "D.region(cmdName, {})",
+  "d.ui('cookingDemo', { dish })",
+  "d.ui(`cooking${'Demo'}`)",
 ];
 
 describe('autopilot anti-cheat guard', () => {
@@ -104,6 +108,7 @@ describe('autopilot anti-cheat guard', () => {
     // Other region commands stay forbidden, the AI ones too: nothing may spawn, move or edit a guard.
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('aiSpawn', {})")))).toBe(true);
     expect(strip("const a = 'x//y'; // gone")).toBe("const a = 'x//y'; ");
+    expect(FORBIDDEN.some(([re]) => re.test(strip("cooking: () => d.ui('cooking')")))).toBe(false);
   });
   const list = DIRS.flatMap(files);
   it('finds the autopilot and solution sources', () => {

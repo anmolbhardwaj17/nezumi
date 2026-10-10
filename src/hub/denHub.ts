@@ -46,6 +46,11 @@ export interface DenHubHost {
   cameraProbe(pos: Vec3Tuple, target: Vec3Tuple): { inside: boolean; lineBlocked: boolean };
   /** A fixed camera (the talk two-shot), or null: back to the follow camera. */
   setTalkCamera(pose: ShotPose | null): void;
+  /**
+   * P2-016 hook: opens the cooking minigame for a dish (false when it cannot open). P2-017 calls it from the stove's Cook
+   * entry (dish picker, ingredients) and applies the result (buff, cheese).
+   */
+  openCooking?(dishId: string, onDone: (result: { dish: string; grade: string; score: number } | null) => void): boolean;
 }
 
 /** A talk two-shot in use: for a spoken line (until it ends or Haru walks off) or for Ginko's open card. */
@@ -287,6 +292,17 @@ export class DenHub {
     if (!this.talkCam) return;
     this.talkCam = null;
     this.host.setTalkCamera(null);
+  }
+
+  /**
+   * Cooks a dish at Obaa Miso's stove (P2-016 hook; debug `ui('den', {cook: dishId})`). The talk log records the result.
+   * P2-017 adds the stove's Cook entry, the ingredients and the buff on top of this.
+   */
+  cook(dishId: string): boolean {
+    if (!this.active || this.card.visible || !this.host.openCooking) return false;
+    return this.host.openCooking(dishId, (r) => {
+      this.talks.push({ who: 'miso', dialogue: r ? `cooked ${r.dish} ${r.grade}` : `left ${dishId}`, t: this.host.now() });
+    });
   }
 
   /** Start or replay: the card closes (the game resumes under the loading screen) and the mission takes over. */

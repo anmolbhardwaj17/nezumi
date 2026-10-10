@@ -1335,6 +1335,32 @@
       ],
       "priority": 2,
       "created": "2026-10-09T07:41:14.461Z"
+    },
+    {
+      "id": "sfx_cook_perfect",
+      "desc": "bright small wooden chime with a soft sparkle, a perfect press in the cooking minigame, short, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-10T06:51:03.696Z"
+    },
+    {
+      "id": "sfx_cook_miss",
+      "desc": "dull soft wooden thunk with a tiny sour pluck, a missed press in the cooking minigame, short, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "cooking"
+      ],
+      "priority": 2,
+      "created": "2026-10-10T06:51:03.739Z"
     }
   ]
 }
