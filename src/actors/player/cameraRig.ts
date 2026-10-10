@@ -61,8 +61,18 @@ export const CAMERA = {
    * land (so the camera rises before the pivot drops past the edge), accepts an arm of `arm` m, never goes above
    * `maxElev` rad of orbit elevation (no top down view), and lifts with `tauLift`. It stays on after the landing until
    * the normal arm is clear again (the rat walked on) or the player looks; `tauIn` and `tauOut` blend it.
+   * Landed (P2-132), it lets go only once the normal arm is clear for `clearOff` of its length (at the 0.75 test a lookahead
+   * shrinking at the touch down let it go and then took the blocked arm's lift at once: a pitch pop). From the touch down
+   * until the release has faded the arm lift moves at most `liftRate` rad/s and the view pitch at most `pitchRate` rad/s
+   * (eased the last `pitchTau` s), so the camera cranes down from the drop framing instead of popping (until `calmLook` s
+   * after look input, which is never slowed). The lens widens toward `fov` degrees with the drop weight, so the landing
+   * close to the wall it dropped from is not a close-up filling the frame, and in the air the arm cut short at the edge
+   * eases back out with `tauArm` (not `tau.distOut`).
    */
-  drop: { arm: 0.45, maxElev: 1.05, band: 0.45, tauLift: 0.025, tauIn: 0.03, tauOut: 0.35, tauPos: 0.04, gravity: MOVE.jump.fall, path: [0.35, 0.7, 1] },
+  drop: {
+    arm: 0.55, maxElev: 1.05, band: 0.45, tauLift: 0.025, tauIn: 0.03, tauOut: 0.35, tauPos: 0.04, gravity: MOVE.jump.fall, path: [0.35, 0.7, 1],
+    clearOff: 0.95, liftRate: 0.7, pitchRate: 0.85, pitchTau: 0.1, calmLook: 0.25, fov: 68, tauArm: 0.1, armRate: 0.35, tauSwoop: 0.25, lead: 0.12, tauLead: 0.12, minView: -1.08, floorBand: 0.58,
+  },
   /**
    * Jump apex headroom (P2-092): in the air above the deadzone base the pivot slides back along the arm (level) by `perM`
    * m per m of height, at most `max` and never past `maxReach` m of arm plus slide (STYLE_BIBLE 0.6 to 1.2 m), and the lens widens by `fovPerM` degrees per m (never past the 68 degree cap), so the
@@ -222,6 +232,9 @@ export interface CameraFrameState {
   tunnel: number;
   /** Framing guard tilt this step (rad, + looks up; 0 while the rat sits inside the band). */
   guard: number;
+  /** P2-132 (probe): the ledge drop framing weight (0 to 1) and the feet anchoring tilt (rad) this step. */
+  drop: number;
+  anchor: number;
   /** P2-105: the pivot without the camera weight lag (world m) and the lens the speed pull back eases toward (deg). */
   goal: THREE.Vector3;
   fovGoal: number;
@@ -308,6 +321,8 @@ export class CameraRig {
     through: false,
     tunnel: 0,
     guard: 0,
+    drop: 0,
+    anchor: 0,
     goal: new THREE.Vector3(),
     fovGoal: CAMERA.fov.base,
   };
@@ -343,6 +358,14 @@ export class CameraRig {
   private prevPivotOk = false;
   private readonly dropV = new THREE.Vector3();
   private readonly dropD = new THREE.Vector3();
+  /** P2-132 drop landing calm (see `CAMERA.drop`): the view pitch put out last step (NaN when unknown) and whether it still trails the framing. */
+  private viewS = Number.NaN;
+  /** 1 in the air, eased to 0 after the touch down: the weight of the drop swoop (see `CAMERA.drop.tauSwoop`). */
+  private swoopS = 1;
+  /** 0 to 1: the drop's extra lead along the fall (see `CAMERA.drop.lead`). */
+  private dropLeadS = 0;
+  private readonly dropLeadDir = { x: 0, z: 0 };
+  private calmTrail = false;
   /**
    * Camera weight lag (CAMERA.lag): the trail (goal minus lagged pivot, world x z), the smoothed velocity, the goal of the
    * last step and whether that is set.
@@ -429,6 +452,9 @@ export class CameraRig {
     this.guardS = 0;
     this.dropOn = false;
     this.dropS = 0;
+    this.viewS = Number.NaN;
+    this.calmTrail = false;
+    this.dropLeadS = 0;
     this.prevPivotOk = false;
     this.sinceSnap = 0;
     this.lagReset();
@@ -612,6 +638,20 @@ export class CameraRig {
     this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5);
     this.lead.x = this.ahead.x;
     this.lead.z = this.ahead.z;
+    // Falling in a ledge drop the pivot leads further along the fall (CAMERA.drop.lead), away from the face it dropped from,
+    // so the camera behind it has room for a longer arm; eased out after the touch down (P2-132).
+    this.dropLeadS = approach(this.dropLeadS, this.dropOn && !!m && !m.supported ? 1 : 0, step, CAMERA.drop.tauLead);
+    {
+      const sp = m ? Math.hypot(m.vx, m.vz) : 0;
+      if (m && !m.supported && sp > 0.05) {
+        this.dropLeadDir.x = m.vx / sp;
+        this.dropLeadDir.z = m.vz / sp;
+      }
+      if (this.dropLeadS > 1e-3) {
+        this.lead.x += this.dropLeadDir.x * CAMERA.drop.lead * this.dropLeadS;
+        this.lead.z += this.dropLeadDir.z * CAMERA.drop.lead * this.dropLeadS;
+      }
+    }
     const leadLen = Math.hypot(this.lead.x, this.lead.z);
     if (leadLen > 1e-3) {
       this.pivot.set(input.feet.x, py, input.feet.z);
@@ -701,7 +741,8 @@ export class CameraRig {
     const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
     // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).
     const desired0 = this.desiredS + pull;
-    const desired = desired0 + (Math.min(desired0, CAMERA.drop.arm) - desired0) * this.dropS;
+    const dropArm = CAMERA.drop.arm;
+    const desired = desired0 + (Math.min(desired0, dropArm) - desired0) * this.dropS;
 
     // Tight space: if the arm is cut short, find the smallest change of pitch that gives (nearly) full length. In a tunnel
     // the level arm is tried before lifting (a top down view is wrong in a pipe); in the open, lifting comes first.
@@ -750,7 +791,11 @@ export class CameraRig {
       }
       this.pivot.copy(this.keepPivot);
     }
-    if (!dropAllowed || (!blocked0 && !pathBlocked && !(path > 0 && this.dropOn))) this.dropOn = false;
+    // Landed, it holds until the normal arm is clear with a margin (CAMERA.drop.clearOff), so it never lets go onto a
+    // blocked arm that would lift at once.
+    // It is judged once the extra lead along the fall has eased out (the pivot is back on the rat).
+    const landedHold = this.dropOn && dropAllowed && !!m && m.supported && (this.dropLeadS > 0.05 || this.clearLength(this.sYaw, this.sPitch, desired0, radius) < desired0 * CAMERA.drop.clearOff);
+    if (!dropAllowed || (!blocked0 && !pathBlocked && !(path > 0 && this.dropOn) && !landedHold)) this.dropOn = false;
     else if (path > 0) this.dropOn = true;
     this.dropS = approach(this.dropS, this.dropOn ? 1 : 0, step, this.dropOn ? CAMERA.drop.tauIn : CAMERA.drop.tauOut);
     // In a tunnel the small sphere along the level arm comes first: a 9 cm slot only fits the 2.2 cm sphere, and lifting
@@ -772,7 +817,7 @@ export class CameraRig {
       const cap = Math.max(0, CAMERA.drop.maxElev - this.sPitch);
       const lifts = [...offsets.filter((l) => l >= 0 && l < cap - 1e-6), cap];
       const above = offsets.filter((l) => l > cap + 1e-6);
-      const want = Math.min(desired, CAMERA.drop.arm) * 0.9;
+      const want = Math.min(desired, dropArm) * 0.9;
       const capped = (stand: boolean): number => {
         let best = 0;
         let bestLen = -1;
@@ -840,7 +885,11 @@ export class CameraRig {
     this.wallSwing(step, swingArm, cramped, hide, sq, m, input.follow ?? 'off');
     // Held out past a thin thing last step (see the final sweep): no lift while it passes, it is dithered.
     if (this.state.through && !throughWanted && !this.dropOn) liftTarget = Math.min(liftTarget, this.lift);
-    this.lift = approach(this.lift, liftTarget, step, liftTarget > this.lift ? (this.dropOn ? CAMERA.drop.tauLift : CAMERA.tau.liftUp) : CAMERA.tau.liftDown);
+    const lift1 = approach(this.lift, liftTarget, step, liftTarget > this.lift ? (this.dropOn ? CAMERA.drop.tauLift : CAMERA.tau.liftUp) : CAMERA.tau.liftDown);
+    // Landed from a ledge drop until its framing has faded: the lift cranes at a capped rate (CAMERA.drop.liftRate).
+    const calm = this.dropS > 0.01 && !!m && m.supported && !this.shot;
+    const liftCap = CAMERA.drop.liftRate * step;
+    this.lift = calm ? this.lift + Math.min(liftCap, Math.max(-liftCap, lift1 - this.lift)) : lift1;
 
     const elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
     // Final sweep along the actual direction: pull in at once, ease back out. The tight sphere is kept while the arm is still short.
@@ -867,11 +916,17 @@ export class CameraRig {
         through = true;
       }
     }
-    if (!through) this.length = clear < this.length ? clear : Math.min(clear, approach(this.length, desired, step, CAMERA.tau.distOut));
+    // In the air in a ledge drop the arm cut short as it passed the edge eases back out faster (CAMERA.drop.tauArm), so the
+    // landing below is not a close-up.
+    const tauArm = this.dropOn && !!m && !m.supported ? CAMERA.drop.tauArm : CAMERA.tau.distOut;
+    // Landed in a drop framing (calm) the arm eases back out at most `drop.armRate` m/s, so the camera never rises with a jump.
+    if (!through) this.length = clear < this.length ? clear : Math.min(clear, calm ? Math.min(this.length + CAMERA.drop.armRate * step, approach(this.length, desired, step, tauArm)) : approach(this.length, desired, step, tauArm));
 
     // Lens: 62, narrowing as the arm closes in, widening to 68 with the fast run pull back.
     this.lensS = approach(this.lensS, lensFor(this.length), step, CAMERA.tau.fov);
-    this.fov = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * this.pullK + this.apexFovS);
+    const lens = this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * this.pullK + this.apexFovS;
+    // A ledge drop widens the lens (CAMERA.drop.fov): the close behind and above framing keeps the whole rat small enough.
+    this.fov = Math.min(CAMERA.fov.sprint, lens + Math.max(0, CAMERA.drop.fov - lens) * this.dropS);
     this.state.fovGoal = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * kWant);
 
     const s = this.state;
@@ -879,10 +934,12 @@ export class CameraRig {
     s.position.copy(this.pivot).addScaledVector(this.dir, this.length);
     // Ledge drop: the arm's change of length and angle as it passes the edge is eased (the pivot's own move is not),
     // so the camera swoops round the corner instead of jumping; only through free space with a clear line to the pivot.
+    // Landed, the swoop lets go with `tauSwoop` (the camera has caught up and the pose is the rig's own, P2-132).
+    this.swoopS = m && m.supported ? approach(this.swoopS, 0, step, CAMERA.drop.tauSwoop) : 1;
     if (this.dropS > 0.01 && !this.fresh && this.prevPivotOk) {
       const k = 1 - Math.exp(-step / CAMERA.drop.tauPos);
       const c = this.dropV.copy(this.prev.position).add(this.pivot).sub(this.prevPivot);
-      c.lerp(s.position, k + (1 - k) * (1 - this.dropS));
+      c.lerp(s.position, k + (1 - k) * (1 - this.dropS * this.swoopS));
       const to = this.dropD.copy(c).sub(this.pivot);
       const L = to.length();
       if (L > 1e-3 && this.probe.sphereTouchesWorld && !this.probe.sphereTouchesWorld(c, radius)) {
@@ -953,7 +1010,43 @@ export class CameraRig {
         s.quaternion.setFromEuler(this.euler);
       }
     }
+    // A ledge drop looks no steeper than `drop.minView` (rad) while the rat stays inside `drop.floorBand` (P2-132:
+    // the extra lead along the fall would otherwise tip the view further down); a camera lifted almost straight over a rat
+    // at the foot of a wall still tips down as far as the band needs.
+    if (this.dropS > 0.01 && this.euler.x < CAMERA.drop.minView && !this.shot) {
+      const want = this.euler.x;
+      this.euler.x += (CAMERA.drop.minView - this.euler.x) * this.dropS;
+      s.quaternion.setFromEuler(this.euler);
+      if (input.facing !== undefined) {
+        const th = Math.tan((this.fov * Math.PI) / 360);
+        const lim = Math.atan(CAMERA.drop.floorBand * th);
+        for (let pass = 0; pass < 2; pass++) {
+          const c = this.ratCentreNdc(s.position, s.quaternion, input.feet, input.facing, th);
+          if (c === null) break;
+          const ang = Math.atan(c * th);
+          if (ang >= -lim) break;
+          this.euler.x = Math.max(want, this.euler.x + ang + lim);
+          s.quaternion.setFromEuler(this.euler);
+        }
+      }
+    }
     s.guard = this.guardS;
+    // Drop landing calm (CAMERA.drop): from the touch down until the drop framing has faded (and until the view has caught
+    // up), the view pitch moves at most `pitchRate` rad/s, eased over the last `pitchTau` s. Look input is never slowed.
+    {
+      const D = CAMERA.drop;
+      const target = this.euler.x;
+      if ((calm || this.calmTrail) && Number.isFinite(this.viewS) && !this.fresh && !this.shot && this.follow.lookIdle >= D.calmLook) {
+        const diff = target - this.viewS;
+        const d = Math.min(Math.abs(diff) * (1 - Math.exp(-step / D.pitchTau)), D.pitchRate * step);
+        this.euler.x = Math.abs(diff) <= 1e-4 ? target : this.viewS + Math.sign(diff) * d;
+        this.calmTrail = Math.abs(target - this.euler.x) > 1e-3;
+        s.quaternion.setFromEuler(this.euler);
+      } else this.calmTrail = false;
+      this.viewS = this.euler.x;
+    }
+    s.drop = this.dropS;
+    s.anchor = this.anchorS;
     const la = this.shot?.lookAt;
     this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);
     if (la && this.shotW > 1e-3) {

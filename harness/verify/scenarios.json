@@ -4661,7 +4661,7 @@
      "timeout": 150000
     }
    ],
-   "_note": "P2-092: the game follow camera on a ledge walk off: walk and sprint off the 1.0 m drop tower pillar, walk off the 0.9 m counter. Every step: orbit elevation under 1.07 rad and view pitch above -1.15 rad (no top down look, the old rig looked straight down for 0.3 s), the rat on screen (0.1 to 0.9 of the height), the camera clear of geometry. Frames walkoff_<case>_<n>.png every 60 ms of sim from the step the rat leaves the edge: no ledge top filling the screen, the rat in frame every frame (HUD hidden)."
+   "_note": "P2-092: the game follow camera on a ledge walk off: walk and sprint off the 1.0 m drop tower pillar, walk off the 0.9 m counter. Every step: orbit elevation under 1.07 rad and view pitch above -1.15 rad (no top down look, the old rig looked straight down for 0.3 s), the rat on screen (0.1 to 0.9 of the height), the camera clear of geometry. Frames walkoff_<case>_<n>.png every 60 ms of sim from the step the rat leaves the edge: no ledge top filling the screen, the rat in frame every frame (HUD hidden) P2-132: also walks off the 3 m tower (tower_walk) and keeps walking 2.6 s past the edge; from the touch down on no view pitch change over 3 degrees and no camera height change over 0.03 m in any 50 ms (the drop framing's release cranes down, never pops)."
   },
   {
    "name": "camera_walkoff_w",
