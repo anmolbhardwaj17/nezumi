@@ -1207,6 +1207,8 @@ export class RegionRuntime {
     }
     if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
     if (cmd === 'ratRay') return this.ratRay();
+    // Read only (P2-150): the nose stop (hold back and target, m) and how deep the drawn snout is in a wall (m).
+    if (cmd === 'noseStop') return this.player?.noseStop() ?? null;
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
@@ -1227,7 +1229,15 @@ export class RegionRuntime {
       this.noiseFx?.set(s);
       return;
     }
-    const [x, y, z] = s.pos;
+    const y = s.pos[1];
+    let x = s.pos[0];
+    let z = s.pos[2];
+    // P2-150: under the drawn body, which the nose stop may hold back from the feet point at a wall.
+    const drawn = this.player?.object.position;
+    if (drawn && Math.hypot(drawn.x - x, drawn.z - z) < 0.2) {
+      x = drawn.x;
+      z = drawn.z;
+    }
     const hit = this.physics?.raycastWorld({ x, y: y + 0.02, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
     const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
     this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null });

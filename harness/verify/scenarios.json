@@ -7570,6 +7570,20 @@
     }
    ],
    "_note": "P2-016 shots over the den at night: cooking_chop, cooking_result, cooking_stir, cooking_heat, cooking_season, cooking_plate, cooking_final at 1280 x 720 (Oath Feast, bot aim A), then cooking_phone and cooking_phone_final at 390 x 800 with overflow checks."
+  },
+  {
+   "name": "nose_walls",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/nose_walls.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-150: the rat walks and sprints head on into walls (move_course west wall, the single wall, the west wall at 45 degrees, the den's east wall) on Weighty, Balanced and Snappy. FAILS when the drawn snout (region('noseStop').depth: its front vertices inside a world collider) goes more than 5 mm into the wall on any frame, or a run never reaches the wall. Frames nose_<wall>_<gait>.png (Weighty, game camera, rat stopped at the wall) and side on stills nose_side_1 and nose_side_2 (west wall)."
   }
  ]
 }

@@ -5,6 +5,10 @@ import type { Sdf } from './sdf';
 import { resolveRatParams, type RatParams, type RatVariantId } from './params';
 import { ratBodyField, TORSO_SOCKETS } from './ratShape';
 import { buildRatSkeleton } from './skeleton';
+import { makeSunglasses } from './sunglasses';
+
+/** Sunglasses for the `eyes` socket live in sunglasses.ts (P2-154, round gold wire frame after the key art). */
+export { makeSunglasses };
 
 /**
  * Placeholder cosmetics built from primitives, used to prove the sockets. Real shop items replace these. Each returns
@@ -15,48 +19,6 @@ function make(object: THREE.Object3D, own: Array<{ dispose(): void }>): Cosmetic
     if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true;
   });
   return { object, dispose: () => own.forEach((d) => d.dispose()) };
-}
-
-/** Sunglasses for the `eyes` socket (centered between the eyes, +z forward). Lenses wrap round the face over each eye. */
-export function makeSunglasses(): Cosmetic {
-  const g = new THREE.Group();
-  g.name = 'cosmetic:sunglasses';
-  const lens = new THREE.MeshStandardMaterial({ color: 0x08090d, roughness: 0.08, metalness: 0.5 });
-  const frame = new THREE.MeshStandardMaterial({ color: 0x15161c, roughness: 0.4, metalness: 0.2 });
-  const lensGeo = new THREE.SphereGeometry(1, 18, 12);
-  lensGeo.scale(0.0072, 0.0058, 0.0011);
-  const bridge = new THREE.BoxGeometry(0.02, 0.0018, 0.0018);
-  const rim = new THREE.TorusGeometry(1, 0.1, 5, 20);
-  rim.scale(0.0073, 0.0059, 0.0062);
-  const armGeo = new THREE.BoxGeometry(0.002, 0.002, 1);
-  // P2-052: the beady eyes sit on the side of a narrower head (eye centre x 0.0135), so the lenses sit closer in and turn
-  // further to the side, each just over its eye.
-  const turn = 0.62;
-  const LX = 0.0168;
-  const LZ = 0.0036;
-  for (const s of [1, -1]) {
-    const l = new THREE.Mesh(lensGeo, lens);
-    l.position.set(s * LX, 0.0, LZ);
-    l.rotation.y = s * turn;
-    const r = new THREE.Mesh(rim, frame);
-    r.position.set(s * LX, 0.0, LZ);
-    r.rotation.y = s * turn;
-    // Arm: from the outer corner of the lens back along the side of the head to the ear.
-    const sx = s * (LX + 0.0072 * Math.cos(turn));
-    const sz = LZ - 0.0072 * Math.sin(turn);
-    const ex = s * 0.0162;
-    const ez = -0.0165;
-    const a = new THREE.Mesh(armGeo, frame);
-    const len = Math.hypot(ex - sx, ez - sz);
-    a.scale.z = len;
-    a.position.set((sx + ex) / 2, 0.0008, (sz + ez) / 2);
-    a.rotation.y = Math.atan2(ex - sx, ez - sz);
-    g.add(l, r, a);
-  }
-  const b = new THREE.Mesh(bridge, frame);
-  b.position.set(0, 0.0026, 0.0086);
-  g.add(b);
-  return make(g, [lens, frame, lensGeo, bridge, rim, armGeo]);
 }
 
 /**

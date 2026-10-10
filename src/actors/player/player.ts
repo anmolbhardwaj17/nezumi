@@ -30,6 +30,7 @@ import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatMotion, t
 import { activeMove, impactShake, LANDING, landingShake, MOVE, SHAKE, type LandingKind } from './moveTuning';
 import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, type JumpKind, type TurnKind, type V2 } from './motion';
 import { DustPuffs } from './dust';
+import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -125,6 +126,8 @@ export interface PlayerLanding {
 /** Facing helpers (yaw 0 faces +z, yaw PI faces -z, like three.js rotation.y). */
 export const forwardOf = (yaw: number): [number, number] => [Math.sin(yaw), Math.cos(yaw)];
 export const rightOf = (yaw: number): [number, number] => [-Math.cos(yaw), Math.sin(yaw)];
+/** P2-150: how fast the held furthest snout reach lets go (m/s). */
+const NOSE_PEAK_DECAY = 0.05;
 
 /** Smallest signed angle from a to b. */
 export function angleDelta(a: number, b: number): number {
@@ -184,6 +187,15 @@ export class PlayerSystem {
   readonly animator: RatAnimator;
   /** Horizontal velocity from the last fixed step (m/s), what the gait follows. */
   private velocity = 0;
+  /**
+   * Nose stop (P2-150, noseStop.ts): how far the drawn body sits back along its heading from the capsule so the snout
+   * stops at a wall (m), this sim step and the one before (render frames interpolate), and its rate (m/s).
+   */
+  private noseBack = 0;
+  private noseBackPrev = 0;
+  private noseRate = 0;
+  /** The hold back of the last drawn frame (m), topped up included. */
+  private drawnBack = 0;
   /** Full 3D speed of the last step (used for climb and squeeze gait). */
   private speed3 = 0;
   private turnRate = 0;
@@ -1281,6 +1293,9 @@ export class PlayerSystem {
     const moved = Math.hypot(this.cur.x - this.prev.x, this.cur.z - this.prev.z);
     this.velocity = moved / dt;
     this.speed3 = Math.hypot(moved, this.cur.y - this.prev.y) / dt;
+    this.noseBackPrev = this.noseBack;
+    this.noseBack = stepNoseBack(this.noseBack, this.noseTarget(f), dt);
+    this.noseRate = (this.noseBack - this.noseBackPrev) / dt;
     const free = this.mode === 'ground' || this.mode === 'air';
     if (free) {
       // In the air momentum follows what really happened: a wall takes the speed away (the slide along it stays), so the
@@ -1425,6 +1440,13 @@ export class PlayerSystem {
     this.alpha = Math.min(1, Math.max(0, alpha));
     this.tmp.lerpVectors(this.prev, this.cur, this.alpha);
     this.object.position.copy(this.tmp);
+    // P2-150: the drawn body sits back from the capsule so the snout stops at a wall (the camera keeps the feet point).
+    const back = this.noseBackPrev + (this.noseBack - this.noseBackPrev) * this.alpha;
+    this.drawnBack = back;
+    if (back > 0) {
+      this.object.position.x -= Math.sin(this.facing) * back;
+      this.object.position.z -= Math.cos(this.facing) * back;
+    }
     this.object.rotation.y = this.facing;
     const driven = this.mode === 'climb' || this.mode === 'squeeze' || this.mode === 'hang' || this.mode === 'mantle';
     // Flatten while squeezing, tilt the body onto the wall while climbing.
@@ -1438,7 +1460,8 @@ export class PlayerSystem {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
       const motion = (h: number): RatMotion => ({
-        speed: driven ? this.speed3 : this.velocity,
+        // The drawn body's own speed: held back at a wall it stands still while the capsule walks the last centimetres.
+        speed: driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
         sneak: this.sneaking,
         sprint: this.sprinting,
         airborne: !this.controller.grounded && this.mode === 'air',
@@ -1465,6 +1488,16 @@ export class PlayerSystem {
         for (let i = 0; i < SETTLE_FRAMES; i++) this.animator.update(1 / 60, motion(1 / 60));
       }
       this.animator.update(animDt, motion(animDt));
+      this.measureTip(animDt);
+      // The step's hold back was found with the last frame's head; a head that whipped round since (a Snappy turn) can
+      // reach further now: hold the body back that much more on this frame (never less).
+      const fresh = this.noseTarget([this.tmp.x, this.tmp.y, this.tmp.z]);
+      if (fresh > back + 1e-4) {
+        this.object.position.x -= Math.sin(this.facing) * (fresh - back);
+        this.object.position.z -= Math.cos(this.facing) * (fresh - back);
+        this.object.updateMatrixWorld(true);
+        this.drawnBack = fresh;
+      }
       this.strideDust();
       this.dust.update(animDt);
     }
@@ -1495,7 +1528,9 @@ export class PlayerSystem {
     this.rig.applyTo(camera, this.alpha);
     this.model.setFade(ratFade(st.length));
     // See-through occluders (P2-071): dither whatever sits between the camera and the rat's body instead of pulling in.
-    this.occCenter.set(feet.x, feet.y + 0.04, feet.z);
+    // P2-150: the drawn body, which the nose stop may hold back from the feet point at a wall.
+    const body = this.drawnFeet.set(this.object.position.x, feet.y, this.object.position.z);
+    this.occCenter.set(body.x, feet.y + 0.04, body.z);
     this.occDir.copy(camera.position).sub(this.occCenter);
     const dist = this.occDir.length();
     let blocked = st.through;
@@ -1505,7 +1540,7 @@ export class PlayerSystem {
     }
     // P2-108: drawn things without a collider (the shrine's torii, plate and omamori, a cloth, a nest rim) on the line to
     // the rat's back or head: dithered the same way, held a moment so the fade does not flicker on thin parts.
-    this.drawnBlocked = !blocked && dist > 0.12 && this.drawnLineBlocked(camera.position, feet);
+    this.drawnBlocked = !blocked && dist > 0.12 && this.drawnLineBlocked(camera.position, body);
     if (this.drawnBlocked) this.drawnHold = DRAWN_HOLD;
     else this.drawnHold = Math.max(0, this.drawnHold - dt);
     if (this.drawnHold > 0) blocked = true;
@@ -1542,7 +1577,10 @@ export class PlayerSystem {
     // P2-136: the drawn tail tip relative to the drawn feet (the pose is from the last render frame), for the framing guard.
     const tip = this.model.tail.point(this.model.tail.n - 1);
     const at = this.object.position;
-    const tail = { x: tip.x - at.x, y: tip.y - at.y, z: tip.z - at.z };
+    // P2-150: from the feet point the camera follows, not the drawn body the nose stop holds back from it.
+    const bx = Math.sin(this.facing) * this.drawnBack;
+    const bz = Math.cos(this.facing) * this.drawnBack;
+    const tail = { x: tip.x - at.x - bx, y: tip.y - at.y, z: tip.z - at.z - bz };
     return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, ...(avoid ? { avoid } : {}) };
   }
 
@@ -1552,6 +1590,7 @@ export class PlayerSystem {
   private settleNext = true;
 
   private readonly occCenter = new THREE.Vector3();
+  private readonly drawnFeet = new THREE.Vector3();
   private readonly occDir = new THREE.Vector3();
   /** P2-108: the region's drawn occluder index (set by RegionRuntime), this frame's answer and the hold left (s). */
   drawnOccluders: DrawnOccluders | null = null;
@@ -1575,6 +1614,91 @@ export class PlayerSystem {
     if (short(this.drawnA.set(feet.x, feet.y + DRAWN_BACK * sc, feet.z))) return true;
     return short(this.model.socketWorld('eyes', this.drawnA));
   }
+
+  /**
+   * Nose stop target (P2-150) for this step: on the ground, gnawing, or in the air with no ledge to reach for (the ledge
+   * look turns the body onto the face itself), the hold back that keeps the snout out of the wall ahead; 0 in the driven
+   * verbs (climb, hang, mantle, squeeze, hide), which place the body themselves.
+   */
+  private noseTarget(feet: readonly [number, number, number]): number {
+    const on = this.mode === 'ground' || this.mode === 'gnaw' || (this.mode === 'air' && this.reachLedge === null);
+    if (!on) return 0;
+    return noseStopTarget((o, d, m, solid) => this.physics.raycastWorld(o, d, m, solid), feet, this.facing, this.model.params.scale, this.tipLocal, this.turnRate);
+  }
+
+  /**
+   * Where the drawn snout tip is now in the body's own frame (x left, z forward, y up, from the feet point; the hold back
+   * taken out): the nose stop's next target starts from it (P2-150). The tip bead is skinned to the skull alone.
+   */
+  private measureTip(dt: number): void {
+    const m = this.model;
+    if (!this.tipRest) {
+      const pos = m.mesh.geometry.getAttribute('position');
+      const r = m.ranges['nose'];
+      let best = -1;
+      if (r) for (let i = r[0]; i < r[1]; i++) if (best < 0 || pos.getZ(i) > pos.getZ(best)) best = i;
+      const skull = m.skeletonDef.bones.find((b) => b.name === 'skull');
+      const h = skull ? skull.head : [0, 0, 0];
+      const tip = best >= 0 ? [pos.getX(best), pos.getY(best), pos.getZ(best)] : [...m.landmarks.nose];
+      this.tipRest = new THREE.Vector3((tip[0] ?? 0) - (h[0] ?? 0), (tip[1] ?? 0) - (h[1] ?? 0), (tip[2] ?? 0) - (h[2] ?? 0));
+    }
+    const skull = m.bone('skull');
+    skull.updateWorldMatrix(true, false);
+    const v = this.tipTmp.copy(this.tipRest).applyMatrix4(skull.matrixWorld);
+    this.object.worldToLocal(v);
+    // The gallop reaches the head out and back every stride: hold the stride's furthest reach (letting go at 5 cm/s), so a
+    // sprint into a wall is checked against the head's next reach, not the one it happened to have on the last frame.
+    this.tipPeak = Math.max(v.z, this.tipPeak - NOSE_PEAK_DECAY * dt);
+    this.tipLocal = [v.x, v.y, this.tipPeak];
+  }
+  private tipPeak = 0;
+  private tipRest: THREE.Vector3 | null = null;
+  private readonly tipTmp = new THREE.Vector3();
+  private tipLocal: [number, number, number] | null = null;
+
+  /**
+   * Nose stop probe (P2-150): the hold back now (m), its target, and how deep the drawn snout is inside a wall (m): the
+   * deepest of the snout's front vertices (the nose bead and the body mesh's last 3 cm of snout), posed as last drawn, and
+   * that vertex's rest position (model space).
+   */
+  noseStop(): { back: number; target: number; depth: number; tip: [number, number, number]; deepest: number[] | null; head: number[] | null; turn: number } {
+    const m = this.model;
+    if (!this.snoutIdx) {
+      const pos = m.mesh.geometry.getAttribute('position');
+      const idx: number[] = [];
+      const nose = m.ranges['nose'];
+      if (nose) for (let i = nose[0]; i < nose[1]; i++) idx.push(i);
+      const body = m.ranges['body'];
+      const zMin = m.landmarks.nose[2] - 0.03;
+      if (body) for (let i = body[0]; i < body[1]; i++) if (pos.getZ(i) > zMin) idx.push(i);
+      this.snoutIdx = idx;
+    }
+    m.mesh.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    let depth = 0;
+    let tip: [number, number, number] = [0, 0, 0];
+    let best = -Infinity;
+    const [fx, fz] = forwardOf(this.facing);
+    let deepest = -1;
+    for (const i of this.snoutIdx) {
+      m.mesh.getVertexPosition(i, v);
+      m.mesh.localToWorld(v);
+      const d = this.physics.pointDepth(v);
+      if (d > depth) {
+        depth = d;
+        deepest = i;
+      }
+      const ahead = v.x * fx + v.z * fz;
+      if (ahead > best) {
+        best = ahead;
+        tip = [v.x, v.y, v.z];
+      }
+    }
+    const pos = m.mesh.geometry.getAttribute('position');
+    const at = deepest >= 0 ? [pos.getX(deepest), pos.getY(deepest), pos.getZ(deepest)].map((x) => +x.toFixed(4)) : null;
+    return { back: this.noseBack, target: this.noseTarget(this.controller.feetPosition()), depth, tip, deepest: at, head: this.tipLocal ? this.tipLocal.map((x) => +x.toFixed(4)) : null, turn: +this.turnRate.toFixed(2) };
+  }
+  private snoutIdx: number[] | null = null;
 
   /**
    * Respawn, checkpoint or teleport: moves the rat and its camera without interpolation, and shows it posed for the new
@@ -1649,6 +1773,10 @@ export class PlayerSystem {
     Object.assign(this.stamina, newStamina(STAMINA.max * this.tuning.staminaMaxMul));
     if (winded) this.ctx?.bus.emit('stamina:exhausted', { exhausted: false });
     this.model.setFade(1);
+    // P2-150: the nose stop starts settled at the new place.
+    this.tipPeak = 0;
+    this.noseBack = this.noseBackPrev = this.noseTarget(feet);
+    this.noseRate = 0;
     // Pose now, so even a frame drawn before the next step (a paused game, a shot) shows the rat at the new place.
     this.object.rotation.y = this.facing;
     const at = this.sync(1, 1 / 60);

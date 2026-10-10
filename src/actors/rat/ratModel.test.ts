@@ -177,7 +177,8 @@ describe('RatModel fade and run gait', () => {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) mats.push(...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]));
     });
-    expect(mats.length).toBeGreaterThan(3);
+    // Fur, eyes and the sunglasses (one merged mesh since P2-154).
+    expect(mats.length).toBeGreaterThanOrEqual(3);
     m.setFade(0.4);
     for (const mat of mats) expect(mat.opacity).toBeCloseTo(0.4, 5);
     expect(m.fadeValue).toBeCloseTo(0.4, 5);

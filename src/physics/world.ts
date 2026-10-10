@@ -215,6 +215,13 @@ export class PhysicsWorld {
     return hit ? hit.time_of_impact : null;
   }
 
+  /** How deep (m) `p` is inside a `world` collider, 0 when it is outside all of them (P2-150 snout probe). */
+  pointDepth(p: Vec3): number {
+    const proj = this.world.projectPoint(p, false, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
+    if (!proj || !proj.isInside) return 0;
+    return Math.hypot(proj.point.x - p.x, proj.point.y - p.y, proj.point.z - p.z);
+  }
+
   /** True when a sphere at `pos` overlaps any `world` collider (used to prove the camera never clips). */
   sphereTouchesWorld(pos: Vec3, radius: number): boolean {
     const { R } = this;

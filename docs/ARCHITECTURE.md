@@ -861,3 +861,18 @@ In the den hub a Shop spot at Miso's stall (anchor `shop_stall`) and a Wardrobe 
 | `harness/data/items.json` | `shop_ingredients`: what the shop sells for the pantry, by chapter. |
 
 Scenarios: `den_shop_wardrobe` (keyboard: buy the sunglasses with 40 cheese, 10 left, the toothpick row disabled at 15; the wardrobe preview; reload; M01 with them on; 390 x 800 shop and wardrobe; shots `shop_page`, `wardrobe_page`, `wardrobe_preview_sunglasses`, `shop_gameplay_sunglasses`, `shop_page_390x800`, `wardrobe_page_390x800`), `den_shop_gamepad` (fake Xbox pad: X opens, A buys sesame seeds, D-pad right puts the toothpick on, B closes; shot `wardrobe_pad_toothpick`).
+
+### Haru's sunglasses (P2-154)
+
+| Module | Role |
+|---|---|
+| `src/actors/rat/sunglasses.ts` | `makeSunglasses()` (re-exported by `cosmetics.ts`): round dark lenses in a thin gold wire frame after the key art, a bridge arched over the snout, temple arms back to the ears and small hinge knuckles. Wrap shades: each lens faces 45 degrees out and 10 up and stands clear of the fur (`SUNGLASSES` constants in `eyes` socket space). One merged mesh, one draw call: per vertex `sgLens` (glossy lens or satin gold) and `sgGlint` (a painted soft catch light) read by an `onBeforeCompile` patch, plus a faint grazing sheen on the lens and a little warmth on the unlit wire. `sunglassesPieces()` and `lensFrame()` feed `sunglasses.test.ts` (lens 1.2 mm off the body field, rims and bridge 0.6 mm, no fur or eye vertex in front of a lens with the brows raised or lowered, lens fronts face out). |
+
+### Nose stop (P2-150)
+
+| Module | Role |
+|---|---|
+| `src/actors/player/noseStop.ts` | Pure: `noseStopTarget(ray, feet, facing, scale, tip, turn)` is how far the drawn body must sit back along its heading so the snout stays out of the wall ahead: rays at two snout heights from the capsule axis to the drawn snout tip and to it with the head turned 8 degrees either way or on with a fast turn; a hit counts only on a steep face rising more than a step over the ground in front of it (ramps, slopes and stair risers do not). `stepNoseBack` grows it at 6 m/s and lets go at 1.4 m/s. Tests in `noseStop.test.ts` (real Rapier). |
+| `src/actors/player/player.ts` | `noseBack` is stepped in `postStep` (ground, gnaw, and air with no ledge to reach for; 0 in the driven verbs) and drawn in `sync`: the model object sits back from the feet point by the interpolated value, topped up on the frame from the head just drawn (`measureTip`, the skull bone and the nose tip bead, holding the stride's furthest reach). The physics capsule, every reach, the camera and the AI are unchanged. The gait gets the drawn body's own speed (the capsule's minus the hold back's growth), so the rat stands still while the capsule walks the last centimetres. The see-through occluder line (`updateCamera`) aims at the drawn body; the camera's tail tip offset (P2-136 guard) is taken from the feet point it follows. `noseStop()` is the probe. |
+| `src/physics/world.ts` | `pointDepth(p)`: how deep a point is inside a `world` collider (0 outside). |
+| `src/world/regionRuntime.ts` | `region('noseStop')` (read only): hold back, target, the drawn snout's depth in a wall and its deepest vertex. The noise ring is centred under the drawn body. Scenario `nose_walls`. |
