@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T23:57:08.183Z",
+  "updated": "2026-10-10T00:10:39.225Z",
   "phases": [
     {
       "id": "P0",
@@ -3648,7 +3648,8 @@
         "POLISH from the P2-073 verifier: eye glances under 30 degrees hard to see with near-black eyes (lighter iris ring or a catchlight that shifts with gaze); Tetsu and Gonzo snout scars render as a bright glowing white stitched line (tone to a pale fur seam); Tetsu's cloudy eye reads as a grey glass marble (let a faint pupil show through); sleepy lid a domed shell with a hard seam at 3/4; pups show a neutral face with no blinks (they do not run the animator).",
         "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only.",
         "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up).",
-        "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5."
+        "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5.",
+        "From the P2-116 verifier: the cook's first spoken reaction (investigating bark at the clang) is never seen, because barks drop while a story line is up; consider letting it win over leftover flavour at the hide beat. M02_search reads order then reason; fine but slightly backwards."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4561,12 +4562,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 3,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
         "attempt 1 failed: Verifier: the per-dialogue objective gate overshoots. (1) M02_brief is cut 0.4 to 0.9 s in, so the scraps line that says what the mission is gets lost. (2) The reworded hide line M02_170 never shows: BarkSystem's own DialogueQueue (src/main.ts) cuts a mission story line it thinks is its own bark. (3) At human pace M01_wake, M01_ladder and M01_pipe lines are cut mid-sentence; the first impression of Haru and Ginko is lost. Fix: gate instruction lines, not whole dialogues (tag lines or split flavour and instruction); let flavour finish at a line boundary and never cut mid-sentence; let briefs span the next objective; bark queue stops only its own id; add a human-pace check (4 s start pause) asserting M01_wake lines 1 to 2, the M02 scraps line and M02_170 each show for their read time. Probes in scratchpad/v116/. Portraits, the period fix and the action-word test passed.",
-        "attempt 2 failed: Attempt 2, verifier: (1) a stale instruction outlives its objective: M01_120 'Sprint across before the drip floods it' stays about 1 s into m01_pups (m01_beat5_pups.png shows it), because lines are filtered only at their start and the check only looks at line starts; (2) start race: a dialogue starts in the same step its objective completes and the first line shows after the objective changed (await loadDialogue), making --mission M01 flaky 1 in 3 ('M01_060 during m01_squeeze'); (3) M02_170 arrives 4 to 8 s late behind leftover flavour. Fix: end an instruction line for a completed objective with a short fade, story lines still finish; fail the check when an instruction stays over 0.3 s past its objective; recheck allowed(id) after loadDialogue or run queue.step after objective handling; let M02_170 jump ahead. Human-pace lines all pass now; keep that."
+        "attempt 2 failed: Attempt 2, verifier: (1) a stale instruction outlives its objective: M01_120 'Sprint across before the drip floods it' stays about 1 s into m01_pups (m01_beat5_pups.png shows it), because lines are filtered only at their start and the check only looks at line starts; (2) start race: a dialogue starts in the same step its objective completes and the first line shows after the objective changed (await loadDialogue), making --mission M01 flaky 1 in 3 ('M01_060 during m01_squeeze'); (3) M02_170 arrives 4 to 8 s late behind leftover flavour. Fix: end an instruction line for a completed objective with a short fade, story lines still finish; fail the check when an instruction stays over 0.3 s past its objective; recheck allowed(id) after loadDialogue or run queue.step after objective handling; let M02_170 jump ahead. Human-pace lines all pass now; keep that.",
+        "attempt 3 failed: Attempt 3, verifier: stale fade, the stillOk start-race fix and M02_170 all work, missions 3/3 with 0 violations, human-pace wake and scraps lines seen. Still failing: the M01 pups instruction M01_160 starts 6.6 s into the 7 s beat, behind M01_pipe flavour, and blinks 0.6 s after the rat has passed the pups; M01_170 'Sneak. Soft paws. Watch your noise ring' never shows; M01_090 shrine instruction on screen 0.23 s; M01_ladder and M01_squeeze never play in fast runs. Fix direction: urgent takeover for M01 (pups, shrine, ladder) or in general the previous beat's flavour finishes only the line on screen; a pace assert that each beat's first instruction starts within about 3 s of its objective at bot pace and with a 4 s pause."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 50,
@@ -4848,11 +4850,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T23:04:01.503Z",
-      "started": "2026-10-09T23:04:13.242Z"
+      "started": "2026-10-09T23:04:13.242Z",
+      "done": "2026-10-10T00:10:38.865Z",
+      "summary": "Root cause: wall clock waits and blind camera-forward steering ran past pup1 into a wall. Now lockstep, steered at pup1 each frame; pup logic unchanged. Verifier on snapshot 8de5188: flakecheck 10/10 under load, pup1 wakes in the shot.",
+      "commit": "6d16f4a"
     },
     {
       "id": "P2-125",
@@ -4868,11 +4873,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T23:04:01.504Z",
-      "started": "2026-10-09T23:04:13.285Z"
+      "started": "2026-10-09T23:04:13.285Z",
+      "done": "2026-10-10T00:10:38.962Z",
+      "summary": "loading_fast asserts the loading decision record (predictedQuick, late, rebuilt estimates), not wall ms; unit tests for the policy. Verifier on snapshot 8de5188: flakecheck 10/10 under load.",
+      "commit": "6d16f4a"
     },
     {
       "id": "P2-126",
@@ -4937,6 +4945,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-09T23:55:24.127Z"
+    },
+    {
+      "id": "P2-129",
+      "phase": "P2",
+      "title": "Beat instructions arrive on time: the previous beat's flavour finishes only its line on screen",
+      "desc": "Follow-up to P2-116 (blocked after 3 attempts; its stale fade, stillOk start-race fix, portraits, period fix and urgent M02_search are in lane 2 and work). Different approach: instead of per-mission urgent sets, make one general rule in the dialogue director: when an objective starts and it has an instruction dialogue, any leftover dialogue from earlier beats finishes only the line on screen, then the new beat's instruction plays at once; leftover flavour lines after that are dropped. Keep the M02 urgent behaviour as a special case of this rule. Targets from the P2-116 verifier: M01_160 'Pups ahead...' starts 6.6 s into a 7 s beat; M01_170 'Sneak. Soft paws. Watch your noise ring' never shows; M01_090 shrine instruction shows 0.23 s; M01_ladder and M01_squeeze never play at bot pace. Probes in /private/tmp/claude-501/-Users-apple-code-nezumi-game/f9153c2b-8510-4998-94e9-28d9e2a40434/scratchpad/v3/ (pups_spans.js and others). Lane 2 task.",
+      "accept": [
+        "A pace assert in dialogue_pace and the mission runtime: every beat's first instruction line starts within 3 s of its objective in M01 and M02, at bot pace and with a 4 s start pause (quote the table)",
+        "M01_170 'Sneak. Soft paws...' is shown for its read time during m01_pups (shot Read)",
+        "m01_beat5_pups.png taken while M01_160 is on screen: objective and subtitle say the same thing (Read)",
+        "No story line cut mid-sentence; 0 line violations in 3 mission runs; human-pace wake, scraps and M02_170 lines still seen",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T00:10:39.150Z"
     }
   ]
 }
