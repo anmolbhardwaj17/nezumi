@@ -178,6 +178,15 @@
           "note": "dry, rare warmth, low (the pups are near)"
         },
         {
+          "id": "M01_155",
+          "speaker": "haru",
+          "text": "Squelchy toes!",
+          "emotion": "cheeky",
+          "trigger": "beat:4",
+          "voice": "vo_M01_038",
+          "note": "quick, giggly, cute"
+        },
+        {
           "id": "M01_160",
           "speaker": "ginko",
           "text": "Pups ahead. Asleep. Sneak past and keep it that way.",
@@ -189,7 +198,7 @@
         {
           "id": "M01_170",
           "speaker": "ginko",
-          "text": "Sneak. Soft paws. Watch your noise ring. Tile is loud, cardboard is your friend.",
+          "text": "Soft paws. Watch your noise ring. Tile is loud. Cardboard is quiet.",
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M01_017",
