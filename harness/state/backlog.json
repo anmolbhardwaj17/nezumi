@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T03:33:15.834Z",
+  "updated": "2026-10-10T03:51:57.844Z",
   "phases": [
     {
       "id": "P0",
@@ -3657,7 +3657,8 @@
         "POLISH from the P2-115 verifier: floor noise ring pale grey on pale stealth lab tiles (darker outline); stamina gauge can sit on the tail base when the away side is the tail (bias to the head side or add a gap); TALK prompt pill touches the whisker tips; in TEST_cut Ginko speaks with no actor on screen.",
         "Two rat screen probes exist after the lane merge: region('ratDrawn') (P2-114, drawn fur and eye vertices) and region('ratBox') (P2-115, skinned hull). Unify them into one.",
         "POLISH from the P2-105 verifier: the low camera looks up at the rat's belly at a jump apex (a small upward framing bias); the jump wall station pull-back brings the dark wall end face into 30% of the frame; den west wall frames busy with dithered posters next to the rat.",
-        "POLISH from the P2-113 verifier: the Caught toast moves sideways after it appears; each checkpoint respawn replays the beat's opening Ginko lines (may grate after several catches); in M02_cone Haru says 'Stay dim' before Ginko explains dim (recheck after P2-129)."
+        "POLISH from the P2-113 verifier: the Caught toast moves sideways after it appears; each checkpoint respawn replays the beat's opening Ginko lines (may grate after several catches); in M02_cone Haru says 'Stay dim' before Ginko explains dim (recheck after P2-129).",
+        "From P2-132: slow and sneak walk-offs land about 0.1 m from the wall and the drop framing lifts the camera to about 83 deg elevation for 0.5 s (smooth, not a pop); a yaw side swing would be the real fix."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5077,11 +5078,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T02:46:08.763Z",
-      "started": "2026-10-10T03:04:13.345Z"
+      "started": "2026-10-10T03:04:13.345Z",
+      "done": "2026-10-10T03:51:57.778Z",
+      "summary": "Drop follow releases only when the normal arm is clear and eases with capped lift, arm and pitch rates: worst pitch change 2.44 deg per 50 ms (was 6.8 to 12), height 0.022 m (was 0.112); a 1 m landing frames the rat at 36 to 40% (was 69%). Self-check: quick FRESH for this tree, typecheck, camera_walkoff with a new 3 m tower case and a per-50-ms release assert, M01 and M02 OK; 3 m drop frame sheet Read: smooth crane down, rat whole every frame.",
+      "commit": "27d8c02"
     },
     {
       "id": "P2-133",
