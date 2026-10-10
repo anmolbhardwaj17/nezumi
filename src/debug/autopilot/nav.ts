@@ -18,20 +18,30 @@ export function dist2d(a: readonly number[], bx: number, bz: number): number {
   return Math.hypot(bx - (a[0] ?? 0), bz - (a[2] ?? 0));
 }
 
-/** Tracks progress toward a target; reports stuck when the best distance has not improved by `minGain` for `window` seconds. */
+/**
+ * Tracks progress toward a target; reports stuck when the best distance has not improved for `window` seconds. P2-146:
+ * an improvement counts when it is `minGain` or half the gap left above the tolerance `tol`, whichever is smaller (at
+ * least 2 mm), so a precise goto (tol under 5 cm) that closes in on its last few centimetres is not reported stuck.
+ */
 export class StuckWatch {
   private best = Infinity;
   private since = 0;
   constructor(
     private readonly window = 4,
     private readonly minGain = 0.05,
+    private readonly tol = 0,
   ) {}
   /** Standing still on purpose (a goto that waits for a guard to look away): the window starts over. */
   reset(now: number): void {
     this.since = now;
   }
+  /** The improvement on the best distance that counts as progress now. */
+  gain(): number {
+    if (!Number.isFinite(this.best)) return this.minGain;
+    return Math.min(this.minGain, Math.max(STUCK_GAIN_MIN, (this.best - this.tol) / 2));
+  }
   update(distance: number, now: number): boolean {
-    if (distance < this.best - this.minGain) {
+    if (distance < this.best - this.gain()) {
       this.best = distance;
       this.since = now;
       return false;
@@ -39,6 +49,16 @@ export class StuckWatch {
     return now - this.since > this.window;
   }
 }
+
+const STUCK_GAIN_MIN = 0.002;
+
+/**
+ * A goto whose tolerance is under this (m) is precise (P2-146): its final approach plays at time scale 1 at most, since
+ * at scale 4 a loaded frame moves a walking rat 0.2 m and it would circle a 3 cm target tick after tick.
+ */
+export const FINE_TOL = 0.05;
+/** How far out (m, beyond the stopping distance) a precise goto slows the clock. */
+export const FINE_RADIUS = 0.4;
 
 /** What a goto tick does (P2-106). `mag` scales the stick (the game ignores under 0.3); `release` lets go to slide to a stop. */
 export interface GotoTick {

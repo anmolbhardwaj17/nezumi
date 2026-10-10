@@ -34,4 +34,19 @@ describe('helpers', () => {
     expect(w.update(2.49, 2)).toBe(false);
     expect(w.update(2.49, 3.4)).toBe(true);
   });
+  it('StuckWatch counts a precise goto closing its last centimetres as progress (P2-146)', () => {
+    // A tol 0.03 goto that overshoots and comes back a little closer each pass, 2 s apart (the old 5 cm rule: stuck at 12 s).
+    const seq = [0.09, 0.055, 0.042, 0.035, 0.032, 0.031, 0.0305];
+    const old = new StuckWatch(5, 0.05);
+    const w = new StuckWatch(5, 0.05, 0.03);
+    let oldStuck = false;
+    seq.forEach((d, i) => {
+      oldStuck = old.update(d, i * 2) || oldStuck;
+      expect(w.update(d, i * 2)).toBe(false);
+    });
+    expect(oldStuck).toBe(true);
+    // Far out the full 5 cm still applies; a rat that stops closing in is still stuck after the window.
+    expect(new StuckWatch(5, 0.05, 0.03).gain()).toBe(0.05);
+    expect(w.update(0.0305, 13.2)).toBe(true);
+  });
 });

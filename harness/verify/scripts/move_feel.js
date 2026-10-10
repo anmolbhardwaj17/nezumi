@@ -99,6 +99,27 @@ const firstAir = (r) => r.samples.findIndex((s, i) => i > 0 && r.samples[i - 1].
 const firstLandAfter = (r, i0) => r.samples.findIndex((s, i) => i > i0 && s.grounded);
 /** The real landing of a drop: the biggest fall (a sneak over an edge first records a 2 cm bump). */
 const mainLanding = (r) => r.summary.landings.reduce((m, l) => (!m || l.fall > m.fall ? l : m), null);
+/**
+ * Air acceleration as a share of the ground one (rows air_accel_ratio, w_ and b_): `g` walks from standing, `a` jumps
+ * straight up and pushes the stick from 0.1 s until `stickEnd`. The ratio of the times to half a walk; a committed jump
+ * (Weighty, Balanced: P2-104) lands before half a walk, then the mean air acceleration from the stick to the last step in
+ * the air with the stick held over the ground's mean acceleration to half a walk (`meanAccel`). Null when the ground
+ * walk never reaches half a walk or the jump has no air step 0.1 s after the stick.
+ */
+function airAccelRatio(g, a, walk, stickEnd) {
+  const g0 = g.samples.find((s) => s.move > 0.1);
+  const g1 = g.samples.find((s) => s.speed >= 0.5 * walk);
+  if (!g0 || !g1) return null;
+  const tg = g1.t - (g0.t - DT);
+  const tStick = a.t0 + 0.1;
+  const a1 = a.samples.find((s) => s.t > tStick + 1e-6 && !s.grounded && s.speed >= 0.5 * walk);
+  if (a1) return { ratio: tg / (a1.t - tStick), detail: { ground: r4(tg), air: r4(a1.t - tStick) } };
+  const air = a.samples.filter((s) => s.t > tStick + 1e-6 && s.t <= a.t0 + stickEnd + 1e-6);
+  const land = air.findIndex((s) => s.grounded);
+  const end = (land < 0 ? air : air.slice(0, land)).pop();
+  if (!end || end.t <= tStick + 0.1) return null;
+  return { ratio: end.speed / (end.t - tStick) / ((0.5 * walk) / tg), detail: { ground: r4(tg), airSpeed: r4(end.speed), airFor: r4(end.t - tStick), meanAccel: true } };
+}
 const groundJumpAfter = (r, t) => r.modes.some((m) => m.reason === 'jump' && m.from !== 'air' && m.t >= t - 1e-6);
 
 D.timeScale(4);
@@ -151,12 +172,10 @@ await measure('ground and air acceleration', async () => {
   const g0 = g.samples.find((s) => s.move > 0.1);
   const g1 = g.samples.find((s) => s.speed >= 0.5 * walk);
   const a = await run('s_run_lane', [ev(0, jump(true)), ev(0.1, fwd()), ev(0.3, jump(false)), ev(0.45, stop())], 0.9);
-  const a1 = a.samples.find((s) => s.t > a.t0 + 0.1 + 1e-6 && !s.grounded && s.speed >= 0.5 * walk);
-  if (!g0 || !g1 || !a1) throw new Error('no half walk speed reached');
-  const tg = g1.t - (g0.t - DT);
-  const ta = a1.t - (a.t0 + 0.1);
-  V.air_accel_ratio = tg / ta;
-  detail.halfWalk = { ground: r4(tg), air: r4(ta) };
+  const x = airAccelRatio(g, a, walk, 0.45);
+  if (!x) throw new Error('no half walk speed on the ground, or no air step with the stick held');
+  V.air_accel_ratio = x.ratio;
+  detail.halfWalk = x.detail;
 });
 await measure('sprint', async () => {
   let fx = null;
@@ -821,22 +840,11 @@ async function measurePreset(name) {
   await measure(`${name} air`, async () => {
     const walk = typeof P.walk_stop_time === 'number' && det.walkTop > 0.2 ? det.walkTop : 1.1;
     const g = await run('s_run_lane', [ev(0, fwd()), ev(0.9, stop())], 1.2, { camera: false });
-    const g0 = g.samples.find((s) => s.move > 0.1);
-    const g1 = g.samples.find((s) => s.speed >= 0.5 * walk);
     const a = await run('s_run_lane', [ev(0, jump(true)), ev(0.1, fwd()), ev(0.3, jump(false)), ev(0.6, stop())], 1.0, { camera: false });
-    const a1 = a.samples.find((s) => s.t > a.t0 + 0.1 + 1e-6 && !s.grounded && s.speed >= 0.5 * walk);
-    if (g0 && g1 && a1) P.air_accel_ratio = (g1.t - (g0.t - DT)) / (a1.t - (a.t0 + 0.1));
-    else if (g0 && g1) {
-      // P2-104: a committed jump lands before half a walk: the mean air acceleration from the stick to the last step in the
-      // air (stick still held) over the ground's mean acceleration to half a walk.
-      const air = a.samples.filter((s) => s.t > a.t0 + 0.1 + 1e-6 && s.t <= a.t0 + 0.6 + 1e-6);
-      const land = air.findIndex((s) => s.grounded);
-      const end = (land < 0 ? air : air.slice(0, land)).pop();
-      if (end && end.t > a.t0 + 0.2) {
-        const tg = g1.t - (g0.t - DT);
-        P.air_accel_ratio = (end.speed / (end.t - (a.t0 + 0.1))) / ((0.5 * walk) / tg);
-        det.airAccel = { ground: r4(tg), airSpeed: r4(end.speed), airFor: r4(end.t - (a.t0 + 0.1)), meanAccel: true };
-      }
+    const x = airAccelRatio(g, a, walk, 0.6);
+    if (x) {
+      P.air_accel_ratio = x.ratio;
+      det.airAccel = x.detail;
     }
     const fw = await airReverse(false);
     P.air_reverse_walk_time = fw ? fw.t : null;

@@ -1,7 +1,7 @@
 import type { GuardInfo } from '../../actors/ai/guard';
 import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
 import { cookBot } from './cook';
-import { dist2d, gotoTick, moveAxis, StuckWatch } from './nav';
+import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
@@ -355,7 +355,7 @@ export class Pilot {
       const last = i === path.length - 1;
       const [tx, tz] = await this.resolve(path[i] as Target);
       const tol = last ? (s.tol ?? 0.1) : 0.18;
-      const stuck = new StuckWatch(5);
+      const stuck = new StuckWatch(5, 0.05, tol);
       let limit = this.simNow() + (s.timeout ?? 40);
       let lastHeld = -1;
       let heldTotal = 0;
@@ -363,60 +363,71 @@ export class Pilot {
       let prev: { t: number; x: number; z: number } | null = null;
       let vel: [number, number] = [0, 0];
       let tickDt = 0.04;
-      for (;;) {
-        await this.pause();
-        const st = this.d.state();
-        // A region link carried the rat to the next region: that is arrival.
-        if (st.region !== region0) {
-          this.lastTarget = null;
-          this.release();
-          return;
-        }
-        const p = st.player?.pos;
-        if (!p) {
-          await this.deps.sleep(TICK_MS);
-          continue;
-        }
-        const d = dist2d(p, tx, tz);
-        const now = this.simNow();
-        if (prev && now - prev.t > 1e-4) {
-          const dt = now - prev.t;
-          vel = [(p[0] - prev.x) / dt, (p[2] - prev.z) / dt];
-          tickDt = Math.min(0.2, dt);
-        }
-        if (!prev || now - prev.t > 1e-4) prev = { t: now, x: p[0], z: p[2] };
-        const plan = gotoTick({ p: [p[0], p[2]], v: vel, target: [tx, tz], tol, last, sneak: mode === 'sneak', preset: this.preset(), dt: tickDt });
-        if (plan.arrived) {
-          if (last) this.lastTarget = [tx, tz];
-          break;
-        }
-        // Standing still (a guard looks this way): the clock the goto may use stops, the stuck watch starts over.
-        if (s.holdWhile?.(this.world)) {
-          const now = this.simNow();
-          if (lastHeld >= 0) {
-            limit += now - lastHeld;
-            heldTotal += now - lastHeld;
+      // P2-146: a precise last point is approached at time scale 1 at most (restored when the leg ends).
+      const fine = last && tol < FINE_TOL && this.scale > 1;
+      let slowed = false;
+      try {
+        for (;;) {
+          await this.pause();
+          const st = this.d.state();
+          // A region link carried the rat to the next region: that is arrival.
+          if (st.region !== region0) {
+            this.lastTarget = null;
+            this.release();
+            return;
           }
-          if (heldTotal > HOLD_MAX) throw new PilotFail(`stood still for ${HOLD_MAX} s waiting at ${p.map((n) => n.toFixed(2)).join(',')}`);
-          lastHeld = now;
+          const p = st.player?.pos;
+          if (!p) {
+            await this.deps.sleep(TICK_MS);
+            continue;
+          }
+          const d = dist2d(p, tx, tz);
+          const now = this.simNow();
+          if (prev && now - prev.t > 1e-4) {
+            const dt = now - prev.t;
+            vel = [(p[0] - prev.x) / dt, (p[2] - prev.z) / dt];
+            tickDt = Math.min(0.2, dt);
+          }
+          if (!prev || now - prev.t > 1e-4) prev = { t: now, x: p[0], z: p[2] };
+          if (fine && !slowed && d < FINE_RADIUS + stopDistance(this.preset(), Math.hypot(vel[0], vel[1]), mode === 'sneak')) {
+            this.d.timeScale(1);
+            slowed = true;
+          }
+          const plan = gotoTick({ p: [p[0], p[2]], v: vel, target: [tx, tz], tol, last, sneak: mode === 'sneak', preset: this.preset(), dt: tickDt });
+          if (plan.arrived) {
+            if (last) this.lastTarget = [tx, tz];
+            break;
+          }
+          // Standing still (a guard looks this way): the clock the goto may use stops, the stuck watch starts over.
+          if (s.holdWhile?.(this.world)) {
+            const now = this.simNow();
+            if (lastHeld >= 0) {
+              limit += now - lastHeld;
+              heldTotal += now - lastHeld;
+            }
+            if (heldTotal > HOLD_MAX) throw new PilotFail(`stood still for ${HOLD_MAX} s waiting at ${p.map((n) => n.toFixed(2)).join(',')}`);
+            lastHeld = now;
+            this.d.input('sneak', mode === 'sneak');
+            this.d.input('sprint', false);
+            this.d.input('move', [0, 0]);
+            stuck.reset(now);
+            await this.deps.sleep(TICK_MS);
+            continue;
+          }
+          lastHeld = -1;
+          if (this.simNow() > limit) throw new PilotFail(`goto timed out ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')}`);
+          if (stuck.update(d, this.simNow())) throw new PilotFail(`stuck ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')} (mode ${st.player?.mode})`);
           this.d.input('sneak', mode === 'sneak');
-          this.d.input('sprint', false);
-          this.d.input('move', [0, 0]);
-          stuck.reset(now);
+          this.d.input('sprint', mode === 'sprint' && d > 0.15 && !plan.release);
+          if (plan.release) this.d.input('move', [0, 0]);
+          else {
+            const [mx, my] = moveAxis(tx - p[0], tz - p[2], this.yaw());
+            this.d.input('move', [mx * plan.mag, my * plan.mag]);
+          }
           await this.deps.sleep(TICK_MS);
-          continue;
         }
-        lastHeld = -1;
-        if (this.simNow() > limit) throw new PilotFail(`goto timed out ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')}`);
-        if (stuck.update(d, this.simNow())) throw new PilotFail(`stuck ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')} (mode ${st.player?.mode})`);
-        this.d.input('sneak', mode === 'sneak');
-        this.d.input('sprint', mode === 'sprint' && d > 0.15 && !plan.release);
-        if (plan.release) this.d.input('move', [0, 0]);
-        else {
-          const [mx, my] = moveAxis(tx - p[0], tz - p[2], this.yaw());
-          this.d.input('move', [mx * plan.mag, my * plan.mag]);
-        }
-        await this.deps.sleep(TICK_MS);
+      } finally {
+        if (slowed) this.d.timeScale(this.scale);
       }
     }
     this.d.input('move', [0, 0]);

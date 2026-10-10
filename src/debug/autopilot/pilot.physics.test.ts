@@ -23,12 +23,14 @@ afterAll(() => void setMovePreset(DEFAULT_MOVE_PRESET));
 
 /**
  * P2-106: the real Pilot driving the real player (controller, input layer, Rapier) on each movement preset. Each control
- * tick waits whole 60 Hz frames of two sim steps (the bot's time scale 2), the mission clock is the sim time.
+ * tick waits whole 60 Hz frames of two sim steps (the bot's time scale 2, `load` 1), the mission clock is the sim time.
  */
 const DT = 1 / 60;
 
-function rig(preset: MovePresetName) {
+/** `load` x the time scale is the sim steps per waited 60 Hz frame (load 3 at scale 4: a loaded page's 12 step frames). */
+function rig(preset: MovePresetName, load = 1, botScale = 2) {
   setMovePreset(preset);
+  let scale = 1;
   const phys = new PhysicsWorld();
   phys.addStatics([boxFromBounds([-6, -0.3, -6], [6, 0, 6], { tag: 'floor', surface: 'tile' })]);
   phys.step(DT);
@@ -66,23 +68,23 @@ function rig(preset: MovePresetName) {
     events: () => [],
     region: (cmd) => (cmd === 'cameraYaw' ? (player.rig.moveRef.locked ?? player.rig.yaw) : cmd === 'aiState' ? [] : null),
     mission: () => facts(),
-    timeScale: () => undefined,
+    timeScale: (k) => void (scale = k),
     startMission: async () => undefined,
   };
   const deps: PilotDeps = {
     wall: () => t * 500,
     sleep: async (ms) => {
       const frames = Math.max(1, Math.round((ms * 60) / 1000));
-      for (let f = 0; f < frames * 2; f++) step();
+      for (let f = 0; f < frames * Math.max(1, Math.round(load * scale)); f++) step();
     },
   };
   const run = async (steps: Step[]) => {
     top = 0;
-    const r = await new Pilot(dbg, { timeScale: 2 }, deps).run('X', { steps: [...steps, waitUntil('the end', () => (done = true))] });
+    const r = await new Pilot(dbg, { timeScale: botScale }, deps).run('X', { steps: [...steps, waitUntil('the end', () => (done = true))] });
     done = false;
     return r;
   };
-  return { run, pos: () => player.snapshot().pos, top: () => top, t: () => t };
+  return { run, pos: () => player.snapshot().pos, top: () => top, t: () => t, scale: () => scale };
 }
 
 describe('autopilot goto plans its stop and its arcs with the active preset (P2-106)', () => {
@@ -123,6 +125,20 @@ describe('autopilot goto plans its stop and its arcs with the active preset (P2-
       expect(tap).toBeLessThanOrEqual(0.23);
       expect(full).toBeGreaterThanOrEqual(0.46);
       expect(full).toBeLessThanOrEqual(0.54);
+    });
+  }
+
+  for (const preset of MOVE_PRESET_NAMES) {
+    it(`${preset}: a goto with tol 0.03 on a loaded page at time scale 4 (12 steps a frame) converges and is never reported stuck (P2-146)`, async () => {
+      // Before P2-146 these circled 4 to 12 cm off (a walk moves 0.2 m in one such frame) and failed "stuck".
+      const r = rig(preset, 3, 4);
+      const cases: [number, number, 'walk' | 'sprint' | 'sneak'][] = [[0, 1.5, 'walk'], [0.4, 1.2, 'walk'], [0.4, 3.4, 'sprint'], [0.45, 3.5, 'walk'], [0.1, 3.1, 'sneak']];
+      for (const [x, z, mode] of cases) {
+        const a = await r.run([goto([x, z], { tol: 0.03, mode, timeout: 20 }), wait(0.5)]);
+        expect(a.ok, `${x},${z} ${mode}: ${a.reason}`).toBe(true);
+        expect(r.scale()).toBe(1);
+        if (mode !== 'sprint') expect(Math.hypot(r.pos()[0] - x, r.pos()[2] - z)).toBeLessThan(0.04);
+      }
     });
   }
 });
