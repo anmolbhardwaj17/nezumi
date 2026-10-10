@@ -9,6 +9,8 @@
   "areas": [
     { "path": "src/actors/player/movePresets.ts", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_seq_w_*", "ui_menus", "ui_settings_persist", "ui_gamepad"] },
     { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups", "move_seq_w_*"] },
+    { "path": "src/actors/rat/spine/", "scenarios": ["kitchen_cord_climb", "move_seq_towel_*", "rat_seq_corner_*", "den_verbs"] },
+    { "path": "src/systems/climb", "scenarios": ["kitchen_cord_climb", "den_verbs"] },
     { "path": "src/actors/player/", "scenarios": ["move_*", "camera_*", "rat_seq_climb", "rear_crate", "teleport_pose", "bulky_squeeze", "test_course_*", "tight_spaces*", "stealth_lab_hide", "m01_subtitles"] },
     { "path": "src/physics/", "scenarios": ["test_course_*", "bulky_squeeze", "move_feel", "tight_spaces", "region_travel", "rat_gait", "teleport_pose"] },
     { "path": "src/systems/", "scenarios": ["test_course_*", "bulky_squeeze", "tight_spaces", "stealth_lab_*", "den_verbs", "region_openings"] },
@@ -16,7 +18,7 @@
     { "path": "src/actors/human/", "scenarios": ["human_lab*", "region_leak_lab*", "stealth_lab_sight"] },
     { "path": "src/actors/pup/", "scenarios": ["m01_*"] },
     { "path": "src/world/regions/den", "scenarios": ["den_*", "camera_den", "m01_*", "rat_front_night_den", "region_openings", "region_travel"] },
-    { "path": "src/world/regions/ramen_kitchen", "scenarios": ["ramen_kitchen*", "region_leak_kitchen", "m02_*", "region_openings", "region_travel"] },
+    { "path": "src/world/regions/ramen_kitchen", "scenarios": ["ramen_kitchen*", "kitchen_cord_climb", "region_leak_kitchen", "m02_*", "region_openings", "region_travel"] },
     { "path": "src/world/regions/test_street", "scenarios": ["test_street_*", "region_leak*"] },
     { "path": "src/world/regions/move_course", "scenarios": ["move_*", "camera_walls*", "camera_walkoff*", "rear_crate", "tight_spaces*"] },
     { "path": "src/world/regions/rat_lab", "scenarios": ["rat_*"] },

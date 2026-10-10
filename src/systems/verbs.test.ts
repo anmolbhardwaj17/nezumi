@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, toLocal, type Climbable } from './climb';
+import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, isThin, stepClimb, toLocal, type Climbable } from './climb';
 import { findGnawable, GNAW, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from './gnaw';
 import { findSqueeze, SQUEEZE, squeezePoint, stepSqueeze, type SqueezeGap } from './squeeze';
 import { INTERACT, pickFocus, type Interactable } from './interact';
@@ -40,6 +40,21 @@ describe('climb', () => {
     const e = climbTopExit(cloth, 0);
     expect(e[1]).toBeCloseTo(0.6);
     expect(e[2]).toBeGreaterThan(5);
+  });
+
+  it('P2-117: a cable is climbed on its line: feet out by the standoff, sideways input ignored, the rat slides onto it', () => {
+    const cable: Climbable = { id: 'k', kind: 'cable', base: [0, 0, 5], normal: [0, -1], halfWidth: 0.05, height: 0.9, standoff: 0.017 };
+    expect(isThin(cable)).toBe(true);
+    expect(isThin(cloth)).toBe(false);
+    expect(climbFeet(cable, 0, 0.3)[2]).toBeCloseTo(5 - CLIMB.offset - 0.017);
+    // Still grabbed from the floor in front of the counter.
+    expect(findClimbable([cable], [0.02, 0, 4.968], [0, 1])).toBe(cable);
+    let s = { u: 0.03, h: 0 };
+    for (let i = 0; i < 60; i++) s = stepClimb(cable, s, { up: 1, side: 1 }, 1 / 60);
+    expect(s.u).toBe(0);
+    expect(s.h).toBeCloseTo(CLIMB.speedUp, 2);
+    // The top exit is still measured from the counter front, not the cable.
+    expect(climbTopExit(cable, 0)[2]).toBeCloseTo(5 + CLIMB.mantleForward);
   });
 });
 

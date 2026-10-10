@@ -36,7 +36,9 @@ export class Trail {
   /**
    * The lead is now at (x, y). Moving on adds a breadcrumb (when it is `minStep` past the last one; the newest point
    * always follows the lead); moving back over the trail (climbing down) eats the crumbs it passes, so the body behind
-   * still lies on the way it came.
+   * still lies on the way it came. P2-117: a repeated crumb (no direction) is dropped instead of stopping the eating, and
+   * a lead moving back along the last segment slides the newest crumb back instead of laying a crumb that folds the
+   * trail over itself (both made a rat climbing down hang head down from the wall).
    */
   lead(x: number, y: number): void {
     const n = this.xs.length;
@@ -55,21 +57,27 @@ export class Trail {
       // The crumb b is behind the lead if the lead lies beyond b along the a to b direction.
       const vx = bx - ax;
       const vy = by - ay;
-      if ((x - bx) * vx + (y - by) * vy >= 0) break;
+      if (vx * vx + vy * vy > 1e-14 && (x - bx) * vx + (y - by) * vy >= 0) break;
       this.xs.splice(k - 2, 1);
       this.ys.splice(k - 2, 1);
     }
     const k = this.xs.length;
     const px = this.xs[k - 2];
     const py = this.ys[k - 2];
-    // The newest crumb is the lead itself; it becomes fixed once it is minStep past the one before.
-    if (k >= 2 && px !== undefined && py !== undefined && Math.hypot(x - px, y - py) < this.minStep) {
-      this.xs[k - 1] = x;
-      this.ys[k - 1] = y;
-    } else {
-      this.xs.push(x);
-      this.ys.push(y);
+    if (k >= 2 && px !== undefined && py !== undefined) {
+      const lx = this.xs[k - 1] as number;
+      const ly = this.ys[k - 1] as number;
+      // The newest crumb is the lead itself; it becomes fixed once it is minStep past the one before, never while the
+      // lead moves back along the last segment.
+      const back = (x - lx) * (lx - px) + (y - ly) * (ly - py) < 0;
+      if (back || Math.hypot(x - px, y - py) < this.minStep) {
+        this.xs[k - 1] = x;
+        this.ys[k - 1] = y;
+        return;
+      }
     }
+    this.xs.push(x);
+    this.ys.push(y);
   }
 
   /** Length of the whole trail (m). */

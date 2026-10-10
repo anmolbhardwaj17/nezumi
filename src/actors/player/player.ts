@@ -5,7 +5,7 @@ import type { RatController } from '../../physics/ratController';
 import { settings } from '../../core/settings';
 import type { SfxId } from '../../assets/ids.generated';
 import type { NoiseKind, Vec3Tuple } from '../../core/events';
-import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
+import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, isThin, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
@@ -1223,7 +1223,9 @@ export class PlayerSystem {
   /**
    * The surface the rat is climbing, for the climb pose (P2-056): the wall in front of the feet point (`CLIMB.offset`),
    * the hind feet lifted at the bottom so the rump stays off the floor and lowered toward the top so the front paws reach
-   * the top edge when the mantle starts. Every climbable is a flat patch today (poles come with P2-062).
+   * the top edge when the mantle starts. P2-117: a cable or rope is climbed as a pole (the limbs wrap round it, the belly
+   * on it): the feet point is `CLIMB.offset` out from its climb line, and the pole's sink is taken back so the body's
+   * floor plane is that line, as in the surface follow's profile (`ClimbSurfaceDriver`).
    */
   private climbSurface(): ClimbSurface | null {
     const cl = this.climbing;
@@ -1231,6 +1233,7 @@ export class PlayerSystem {
     const sc = this.model.params.scale;
     const reach = CLIMB_REACH * sc;
     const lift = CLIMB_POSE.lift * sc - (CLIMB_POSE.lift * sc + reach) * Math.min(1, Math.max(0, cl.s.h / Math.max(reach * 2, cl.c.height)));
+    if (isThin(cl.c)) return { kind: 'pole', surface: CLIMB.offset - CLIMB_POSE.poleSink * sc, lift };
     return { kind: 'wall', surface: CLIMB.offset, lift };
   }
 

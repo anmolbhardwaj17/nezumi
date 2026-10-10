@@ -292,11 +292,15 @@ function stall(b: PartBuilder): void {
   for (const s of [-1, 1]) b.box('wood', 0xbfa27a, [0.025, 0.14, 0.4], { at: [s * 0.3875, 0.07, 0] });
   b.box('wood', 0xcdb28a, [0.8, 0.03, 0.4], { at: [0, 0.155, 0] });
   b.box('wood', 0xa88a64, [0.82, 0.014, 0.02], { at: [0, 0.178, -0.195] });
-  // Skirt hanging from the front edge, ragged at the hem.
+  // Skirt hanging from the front edge, ragged at the hem: overlapping indigo strips like a split curtain (P2-135: seven
+  // flat dark navy squares with dark gaps between them read as panels, not cloth, from across the room).
   for (let i = 0; i < 7; i++) {
     const h = 0.13 - (hashNoise(i, 3, 5) * 0.5 + 0.5) * 0.03;
-    b.box('cloth', pick([0x2a3a5c, 0x33466e, 0x26344f], i), [0.1, h, 0.004], { at: [-0.36 + i * 0.12, 0.14 - h / 2, -0.21] });
+    const sway = hashNoise(i, 3, 6) * 0.12;
+    b.box('cloth', pick([0x3d5786, 0x4a6496, 0x34497a], i), [0.126, h, 0.004], { at: [-0.36 + i * 0.12, 0.14 - h / 2, -0.21 - (i % 2) * 0.003], rot: [0.04 + sway * 0.3, sway, 0] });
   }
+  // A pale sewn band along the top of the skirt, so it reads as cloth hung from the counter.
+  b.box('cloth', 0xcfc4a8, [0.8, 0.012, 0.005], { at: [0, 0.132, -0.214] });
   // Awning on four chopstick poles: seven stripes tilted toward the front, scalloped valance.
   for (const x of [-0.39, 0.39]) {
     b.cyl('wood', 0xe0c88e, 0.005, 0.006, 0.5, { at: [x, 0.43, -0.19] }, 5);

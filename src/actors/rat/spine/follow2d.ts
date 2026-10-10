@@ -161,7 +161,31 @@ export class SpineFollow2D {
     const p = this.path.at(s, this.pt);
     this.trail.lead(p.x, p.y);
     this.trail.trim(this.span * 1.6 + 0.05);
+    this.refill(s);
     this.solve(h);
+  }
+
+  /**
+   * P2-117: backing down (climbing down a wall) eats the trail; once it is shorter than the chain needs, the way the
+   * lead came is put back behind the oldest crumb from the path itself (every crumb is a path point, so the oldest one
+   * lies about the trail's length behind the lead), so the body still lies on the surface (round the floor corner too)
+   * and never folds back up over the head.
+   */
+  private refill(s: number): void {
+    const need = this.span * 1.6 + 0.05;
+    const have = this.trail.length();
+    if (have >= need - 0.002) return;
+    const miss = need - have;
+    const s0 = s - have;
+    const n = Math.max(1, Math.ceil(miss / Math.max(1e-4, this.path.step)));
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let i = n; i >= 1; i--) {
+      const p = this.path.at(s0 - (miss * i) / n, this.pt);
+      xs.push(p.x);
+      ys.push(p.y);
+    }
+    this.trail.prepend(xs, ys);
   }
 
   private solve(h: number): void {

@@ -2409,6 +2409,42 @@
    ]
   },
   {
+   "name": "kitchen_cord_climb",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/kitchen_cord_climb.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-117: the power strip cord climbed up and back down with input only; frames seq_cord_climb_up_<view>_<n> and seq_cord_climb_down_<view>_<n> (side, three_quarter, 6 each): facing the cord, head up, paws round it, back out, tail hanging. FAILS when the skull is not 2 cm over the hips on any climbing up frame, the body is 5 mm off the cord line, or the tail tip rises over the hips."
+  },
+  {
    "name": "ramen_kitchen_nav",
    "steps": [
     {
@@ -3148,7 +3184,11 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true && window.__nezumi.debug.state().player.mode === 'ground'",
+     "timeout": 8000
+    },
+    {
+     "settle": 1.5
     },
     {
      "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
@@ -3156,7 +3196,8 @@
     {
      "shot": "ramen_kitchen_medium_dpr2"
     }
-   ]
+   ],
+   "_note": "P2-117: the rat stands on the floor at the drain (grounded, ground mode) before the perf shot, never in a fall or climb pose."
   },
   {
    "name": "den_high_dpr2",

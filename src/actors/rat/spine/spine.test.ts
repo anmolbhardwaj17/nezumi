@@ -133,4 +133,32 @@ describe('follow the leader chain (P2-081)', () => {
     for (let i = 0; i < STATIONS.z.length; i++) expect(Math.abs(f(fol.raw.px[i] as number, fol.raw.py[i] as number) - HS)).toBeLessThan(0.003);
     expect(lengthsOk(fol)).toBeLessThan(1e-6);
   });
+  it('P2-117: climbing down a tall wall keeps the head up all the way and lies back down on the floor (no fold over the head)', () => {
+    const f = smoothUnion(below(0), box(0, 1, -1, 0.9, 0.008), 0.1);
+    const path = LevelPath.crawl(f, HS, { x: -0.4, y: HS }, { x: 1, y: 0 }, 0.05, 2.0);
+    const fol = new SpineFollow2D(path, STATIONS, FOLLOW_DEFAULTS);
+    const s0 = path.nearest(-HS, 0.3);
+    fol.reset(s0);
+    let s = s0;
+    for (let i = 0; i < 60; i++) fol.step((s += 0.36 / 60), 1 / 60);
+    const n = STATIONS.z.length - 1;
+    let worst = Infinity;
+    for (let i = 0; i < 90; i++) {
+      fol.step((s -= 0.4 / 60), 1 / 60);
+      // On the wall (the tail base 5 cm up or more) the snout is above the tail base.
+      if ((fol.raw.py[n] as number) > 0.05) worst = Math.min(worst, (fol.raw.py[0] as number) - (fol.raw.py[n] as number));
+      for (let k = 1; k < fol.trail.count - 1; k++) {
+        // The trail never folds back on itself (consecutive segments never point against each other).
+        const ax = (fol.trail.xs[k] as number) - (fol.trail.xs[k - 1] as number);
+        const ay = (fol.trail.ys[k] as number) - (fol.trail.ys[k - 1] as number);
+        const bx = (fol.trail.xs[k + 1] as number) - (fol.trail.xs[k] as number);
+        const by = (fol.trail.ys[k + 1] as number) - (fol.trail.ys[k] as number);
+        expect(ax * bx + ay * by).toBeGreaterThanOrEqual(-1e-12);
+      }
+    }
+    expect(worst).toBeGreaterThan(0.15);
+    // Back on the floor: the body lies level.
+    expect(Math.abs(fol.root)).toBeLessThan(5 * DEG);
+    expect(lengthsOk(fol)).toBeLessThan(1e-6);
+  });
 });

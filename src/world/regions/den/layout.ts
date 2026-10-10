@@ -163,6 +163,9 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [PIER.x0, PIER.z0], max: [PIER.x1, PIER.z1] },
   { min: [CHEST.cx - 0.2, CHEST.cz - CHEST.length / 2], max: [CHEST.cx + 0.2, CHEST.cz + CHEST.length / 2] },
   { min: [STOVE.cx - 0.3, -2], max: [STOVE.cx + 0.3, -1.45] },
+  // P2-135: the stove candle's pool on the floor: bright metal clutter there (bottle caps, coins) caught the flame as hard
+  // white glints that read as glowing pickups; the pool keeps only the soft sheen of the damp slab.
+  { min: [STOVE.cx - 0.45, -1.45], max: [STOVE.cx + 0.45, -0.8] },
   { min: [PANTRY.cx - 0.25, -2], max: [PANTRY.cx + 0.25, -1.6] },
   { min: [STALL.cx - 0.45, 1.55], max: [STALL.cx + 0.45, 2] },
   { min: [TRENCH.x0 - 0.02, -2], max: [TRENCH.x1 + 0.02, 2] },

@@ -62,6 +62,8 @@ import { buildDampPatches } from './damp';
 const HALF_PI = Math.PI / 2;
 /** Edge of the den's planar puddle reflection target on High (P2-119: 1024 before). */
 const DEN_REFLECTION_PX = 512;
+/** The den puddles' look (P2-135, `PuddleLook`): see the puddle build. */
+const DEN_PUDDLE_LOOK = { opacity: 0.55, reflectTint: 0xd2c6b4, saturation: 0.4, cap: 0.55, tint: 0x2e3236 } as const;
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
 /** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
 const PIER_ARCH_RISE = 0.35;
@@ -431,10 +433,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Chopsticks, bowls and loose thimbles around Miso's corner; coins and a bundle of rubber bands at the shop.
   at('chopsticks', STOVE.cx + 0.1, 0, STOVE.cz + 0.4, 0.4);
   at('bowl_ramen', STOVE.cx + 0.28, 0, STOVE.cz + 0.5, 0, { scale: 0.45 });
-  at('thimble', -0.1, 0, 0.8, 0.0);
+  // P2-135: the thimble and the matchbox lie beside the shop puddle, not in it (a red box in the water read as blood).
+  at('thimble', -0.34, 0, 0.72, 0.0);
   at('coin', -0.3, 0, 1.2, 0.5);
   at('coin_stack', -0.2, 0, 1.18);
-  at('matchbox', 0.15, 0, 0.9, 0.9);
+  at('matchbox', -0.42, 0, 0.98, 0.9);
   at('rubber_band', 0.2, 0, 1.1, 0.4);
   // The shrine gets its own coin.
   at('coin', SHRINE.cx + 0.05, 0, SHRINE.cz + 0.55, 0.3);
@@ -550,7 +553,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   ];
   if (past) puddleSpots.push({ x: -1.8, z: -0.2, rx: 0.5, rz: 0.3, seed: 1.2 }, { x: 1.8, z: -0.35, rx: 0.45, rz: 0.25, seed: 7.2 });
   {
-    const p = createPuddleSet(ctx.quality, puddleSpots, { y: 0.003, resolution: DEN_REFLECTION_PX });
+    // P2-135: a thin film on the concrete, not tar: the floor shows through (opacity), the reflection is warm (the candles
+    // and lanterns) and the shop sign's red is desaturated and capped, so it never reads as blood. Medium and Low get a
+    // wet concrete tint at the same cover.
+    const p = createPuddleSet(ctx.quality, puddleSpots, { y: 0.003, resolution: DEN_REFLECTION_PX, ...DEN_PUDDLE_LOOK });
     root.add(p);
     geos.push(p.geometry);
     const r = p as THREE.Mesh & { dispose?: () => void };

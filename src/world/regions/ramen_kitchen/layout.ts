@@ -116,7 +116,8 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   fridge_front: A(FRIDGE.x0 - 0.6, 0, FRIDGE_CZ, HALF_PI),
 };
 
-export const CORD_CLIMB: Climbable = { id: 'cord_counter', kind: 'cable', base: [CORD.x, 0, CORD.z], normal: [0, 1], halfWidth: 0.05, height: COUNTER_H };
+/** The cord (radius 1 cm, its middle 1.8 cm off the counter front, props.ts counterA): climbed on its line (P2-117). */
+export const CORD_CLIMB: Climbable = { id: 'cord_counter', kind: 'cable', base: [CORD.x, 0, CORD.z], normal: [0, 1], halfWidth: 0.05, height: COUNTER_H, standoff: 0.017 };
 export const TOWEL_CLIMB: Climbable = { id: 'towel_shelf', kind: 'cloth', base: [TOWEL.x, COUNTER_H, TOWEL.z], normal: [0, 1], halfWidth: 0.09, height: SHELF.lowTop - COUNTER_H };
 export const SACK_CLIMB: Climbable = { id: 'pantry_sacks', kind: 'cloth', base: [SACKS.x0, 0, 1.6], normal: [-1, 0], halfWidth: 0.25, height: SACKS.height };
 export const KITCHEN_CLIMBABLES: Climbable[] = [CORD_CLIMB, TOWEL_CLIMB, SACK_CLIMB];

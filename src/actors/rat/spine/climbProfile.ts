@@ -71,7 +71,7 @@ export class ClimbSurfaceDriver {
   }
 
   private build(c: Climbable, ground: GroundFn | null): Built {
-    const key = `${c.id}|${c.base.join(',')}|${c.height}|${this.scale}`;
+    const key = `${c.id}|${c.base.join(',')}|${c.height}|${c.standoff ?? 0}|${this.scale}`;
     const hit = this.cache.get(key);
     if (hit) return hit;
     const sc = this.scale;
@@ -96,11 +96,14 @@ export class ClimbSurfaceDriver {
     return built;
   }
 
-  /** Plane distance along the heading to the wall plane (m) and the cos of the heading against the wall. */
+  /**
+   * Plane distance along the heading to the wall plane (m) and the cos of the heading against the wall. On a thin
+   * climbable (P2-117) the profile's wall is its climb line, `standoff` out from the base plane (the middle of a cable).
+   */
   private along(c: Climbable, feet: readonly number[], yaw: number): { d: number; u: number; h: number; cos: number } {
     const rx = (feet[0] as number) - c.base[0];
     const rz = (feet[2] as number) - c.base[2];
-    const d = rx * c.normal[0] + rz * c.normal[1];
+    const d = rx * c.normal[0] + rz * c.normal[1] - (c.standoff ?? 0);
     const u = rx * c.normal[1] - rz * c.normal[0];
     const cos = -(Math.sin(yaw) * c.normal[0] + Math.cos(yaw) * c.normal[1]);
     return { d, u, h: (feet[1] as number) - c.base[1], cos };

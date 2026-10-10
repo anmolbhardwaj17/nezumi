@@ -52,7 +52,16 @@ export function puddleGeometry(rx: number, rz: number, seed: number, yaw = 0, po
 
 const REFLECT_SHADER = {
   name: 'PuddleReflector',
-  uniforms: { color: { value: null as THREE.Color | null }, tDiffuse: { value: null as THREE.Texture | null }, textureMatrix: { value: null as THREE.Matrix4 | null } },
+  uniforms: {
+    color: { value: null as THREE.Color | null },
+    tDiffuse: { value: null as THREE.Texture | null },
+    textureMatrix: { value: null as THREE.Matrix4 | null },
+    // P2-135: how much the film covers the floor (the floor under it shows through the rest), the reflection's colour
+    // saturation and its brightest channel (a bright red sign reads as blood in a dark film).
+    opacity: { value: 0.88 },
+    saturation: { value: 1 },
+    cap: { value: 1e3 },
+  },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
     attribute vec4 color;
@@ -66,12 +75,18 @@ const REFLECT_SHADER = {
   fragmentShader: /* glsl */ `
     uniform vec3 color;
     uniform sampler2D tDiffuse;
+    uniform float opacity;
+    uniform float saturation;
+    uniform float cap;
     varying vec4 vUv;
     varying float vEdge;
     void main() {
       vec2 uv = vUv.xy / vUv.w;
       vec3 refl = texture2D(tDiffuse, uv).rgb;
-      gl_FragColor = vec4(refl * color, 0.88 * smoothstep(0.0, 1.0, vEdge));
+      float luma = dot(refl, vec3(0.2126, 0.7152, 0.0722));
+      refl = mix(vec3(luma), refl, saturation);
+      refl = min(refl, vec3(cap));
+      gl_FragColor = vec4(refl * color, opacity * smoothstep(0.0, 1.0, vEdge));
     }`,
 };
 
@@ -82,6 +97,27 @@ const REFLECT_SHADER = {
  */
 export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: number; seed: number; y?: number; yaw?: number; /** Water colour of the env puddle (default near black; a pale tile floor wants a lighter grey blue). */ tint?: number; /** Planar reflection target edge in px (default 1024). */ resolution?: number }): THREE.Mesh {
   return puddleMesh(quality, puddleGeometry(opts.rx, opts.rz, opts.seed, opts.yaw ?? 0), opts);
+}
+
+/**
+ * How a puddle set looks (all optional; the defaults are the street's dark rain puddles). P2-135: a thin film on pale
+ * concrete wants the floor to show through it (`opacity`), a warm reflection tint and a tamed reflection of bright
+ * signs (`saturation`, `cap`), or it reads as tar or blood.
+ */
+export interface PuddleLook {
+  y?: number;
+  /** Water colour of the env puddle (Medium and Low; default near black). */
+  tint?: number;
+  /** Planar reflection target edge in px (default 1024). */
+  resolution?: number;
+  /** Cover of the film over the floor, 0..1 (planar default 0.88, env default 1). */
+  opacity?: number;
+  /** Planar reflection tint (default 0x9aa6b4, a cool grey). */
+  reflectTint?: number;
+  /** Planar reflection colour saturation 0..1 (default 1). */
+  saturation?: number;
+  /** Planar reflection's brightest channel, linear (default: no cap). */
+  cap?: number;
 }
 
 /** One puddle of a `createPuddleSet`: centre (x, z) on the shared ground plane. */
@@ -99,7 +135,7 @@ export interface PuddleSpot {
  * Reflector renders the whole scene once per frame, so two separate hero puddles cost two extra scene renders), and one
  * draw call. The mesh sits at the world origin's x and z; each spot is baked into the geometry.
  */
-export function createPuddleSet(quality: QualityPreset, spots: readonly PuddleSpot[], opts: { y?: number; tint?: number; resolution?: number } = {}): THREE.Mesh {
+export function createPuddleSet(quality: QualityPreset, spots: readonly PuddleSpot[], opts: PuddleLook = {}): THREE.Mesh {
   const parts = spots.map((p) => {
     const g = puddleGeometry(p.rx, p.rz, p.seed, p.yaw ?? 0);
     // Local XY before the mesh is laid flat (rotation.x = -PI/2): local +y is world -z.
@@ -112,7 +148,7 @@ export function createPuddleSet(quality: QualityPreset, spots: readonly PuddleSp
   return puddleMesh(quality, geo, opts);
 }
 
-function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: { y?: number; tint?: number; resolution?: number }): THREE.Mesh {
+function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: PuddleLook): THREE.Mesh {
   const y = opts.y ?? 0.004;
   if (quality.planarPuddles) {
     const res = opts.resolution ?? 1024;
@@ -120,11 +156,15 @@ function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: { y
       textureWidth: res,
       textureHeight: res,
       clipBias: 0.0005,
-      color: new THREE.Color(0x9aa6b4),
+      color: new THREE.Color(opts.reflectTint ?? 0x9aa6b4),
       multisample: 0,
       shader: REFLECT_SHADER,
     });
     const rm = refl.material as THREE.ShaderMaterial;
+    const u = rm.uniforms as Record<string, THREE.IUniform<number>>;
+    if (u['opacity']) u['opacity'].value = opts.opacity ?? 0.88;
+    if (u['saturation']) u['saturation'].value = opts.saturation ?? 1;
+    if (u['cap']) u['cap'].value = opts.cap ?? 1e3;
     rm.transparent = true;
     rm.depthWrite = false;
     rm.polygonOffset = true;
@@ -143,6 +183,7 @@ function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: { y
       specularIntensity: 0.3, // scales point-light and environment specular alike: dim tinted reflection, no clipping
       vertexColors: true,
       transparent: true,
+      opacity: opts.opacity ?? 1,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,

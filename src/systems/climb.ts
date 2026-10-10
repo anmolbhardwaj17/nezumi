@@ -16,7 +16,15 @@ export interface Climbable {
   normal: [number, number];
   halfWidth: number;
   height: number;
+  /**
+   * Thin climbables (P2-117, a cable down a counter front): how far out from the base plane (m) the rat's climb line lies,
+   * the line its paws close round and its belly rests on (about the middle of the cable). 0 or left out: the wall itself.
+   */
+  standoff?: number;
 }
+
+/** Cables and ropes are thin (P2-117): the rat climbs centred on them (no sideways moves), its limbs wrapped round. */
+export const isThin = (c: Climbable): boolean => c.kind === 'cable' || c.kind === 'rope';
 
 export const CLIMB = {
   /** Distance from the wall plane to the capsule centre while climbing (capsule radius + skin). */
@@ -59,7 +67,8 @@ export function toLocal(c: Climbable, p: Vec3Tuple): ClimbLocal {
 /** Feet position for a climb state (`u` sideways, `h` up from the patch base). */
 export function climbFeet(c: Climbable, u: number, h: number): Vec3Tuple {
   const t = tangentOf(c);
-  return [c.base[0] + c.normal[0] * CLIMB.offset + t[0] * u, c.base[1] + h, c.base[2] + c.normal[1] * CLIMB.offset + t[1] * u];
+  const out = CLIMB.offset + (c.standoff ?? 0);
+  return [c.base[0] + c.normal[0] * out + t[0] * u, c.base[1] + h, c.base[2] + c.normal[1] * out + t[1] * u];
 }
 
 /** Where a mantle over the top edge lands (feet). */
@@ -103,10 +112,17 @@ export interface ClimbInput {
   side: number;
 }
 
-/** Advances the climb position one step, clamped to the patch. Returns the new state (mutated copy). */
+/**
+ * Advances the climb position one step, clamped to the patch. Returns the new state (mutated copy). On a thin climbable
+ * the sideways input is ignored and the rat slides onto the cable's line (u 0) at the sideways speed.
+ */
 export function stepClimb(c: Climbable, s: ClimbState, i: ClimbInput, dt: number): ClimbState {
   const upSpeed = i.up >= 0 ? CLIMB.speedUp : CLIMB.speedDown;
   const h = Math.min(c.height, Math.max(0, s.h + i.up * upSpeed * dt));
+  if (isThin(c)) {
+    const step = CLIMB.speedSide * dt;
+    return { u: Math.abs(s.u) <= step ? 0 : s.u - Math.sign(s.u) * step, h };
+  }
   const lim = Math.max(0, c.halfWidth - CLIMB.edgeMargin);
   const u = Math.min(lim, Math.max(-lim, s.u + i.side * CLIMB.speedSide * dt));
   return { u, h };
