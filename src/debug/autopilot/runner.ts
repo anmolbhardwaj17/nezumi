@@ -144,8 +144,30 @@ export class Pilot {
             return this.simNow() >= until;
           }, step.runUp + 5);
         }
-        await this.tap('jump', 60);
-        await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
+        if (step.takeoff !== undefined) {
+          if (step.toward === undefined) throw new PilotFail('a jump with a take-off point needs a target');
+          const from = await this.resolve(step.takeoff);
+          const to = await this.resolve(step.toward);
+          // P2-143: the run up, the hop and the landing play at time scale 1 at most, so a loaded page (long frames, each
+          // worth up to 12 sim steps at scale 4) still observes the rat every few centimetres and the take-off lands where planned.
+          this.d.timeScale(Math.min(1, this.scale));
+          try {
+            this.d.input('jump', false);
+            await this.runToTakeoff(from, to, !!step.sprint);
+            this.d.input('jump', true);
+            await this.simFor(step.hold ?? 0.06);
+            this.d.input('jump', false);
+            await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
+            await this.simFor(0.1);
+          } finally {
+            this.d.input('jump', false);
+            this.d.timeScale(this.scale);
+          }
+        } else {
+          if (step.hold !== undefined) await this.simTap('jump', step.hold);
+          else await this.tap('jump', 60);
+          await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
+        }
         this.d.input('move', [0, 0]);
         this.d.input('sprint', false);
         return;
@@ -434,6 +456,58 @@ export class Pilot {
     await this.simFor((ms / 1000) * this.scale);
     this.d.input(action, false);
     await this.simFor(0);
+  }
+
+  /** Like `tap`, with the hold given in sim seconds (at least one fixed step). */
+  private async simTap(action: string, sec: number): Promise<void> {
+    this.d.input(action, false);
+    await this.simFor(0);
+    this.d.input(action, true);
+    await this.simFor(sec);
+    this.d.input(action, false);
+    await this.simFor(0);
+  }
+
+  /**
+   * P2-143: run along the line from `from` to `to` and return on the tick to press jump so the rat leaves the ground at
+   * `from`: the press leads by the distance it covers in half a control tick plus the preset's jump gather. It steers to a
+   * point a little ahead on the line (back onto it, heading along it), not at `to`, so a rat that stopped beside the line
+   * or facing away is lined up before it leaves the ground. Fails (the caller retries) when it is off the line or past the
+   * point by more than 0.15 m.
+   */
+  private async runToTakeoff(from: [number, number], to: [number, number], sprint: boolean): Promise<void> {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    const ux = (to[0] - from[0]) / len;
+    const uz = (to[1] - from[1]) / len;
+    const gather = Math.max(0, this.preset().body.gatherSteps) / 60;
+    const limit = this.simNow() + 6;
+    let prev: { t: number; along: number } | null = null;
+    let lead = 0;
+    for (;;) {
+      await this.pause();
+      const p = this.d.state().player;
+      if (!p) throw new PilotFail('no player to run up');
+      const rx = p.pos[0] - from[0];
+      const rz = p.pos[2] - from[1];
+      const along = rx * ux + rz * uz;
+      const across = rx * uz - rz * ux;
+      const now = this.simNow();
+      if (prev && now - prev.t > 1e-4) {
+        const tick = Math.min(0.25, now - prev.t);
+        lead = Math.max(0, (along - prev.along) / tick) * (gather + tick / 2);
+      }
+      if (!prev || now - prev.t > 1e-4) prev = { t: now, along };
+      if (along + lead >= 0) {
+        if (along > 0.15 || Math.abs(across) > 0.05 || p.mode !== 'ground') throw new PilotFail(`missed the take-off at ${p.pos.map((n) => n.toFixed(2)).join(',')} (along ${along.toFixed(2)}, across ${across.toFixed(2)}, mode ${p.mode})`);
+        return;
+      }
+      if (now > limit) throw new PilotFail(`no take-off: still ${(-along).toFixed(2)} m short at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
+      // Pure pursuit: aim 0.25 m ahead of the rat's foot point on the line.
+      const ahead = along + 0.25;
+      this.d.input('sprint', sprint);
+      this.d.input('move', moveAxis(from[0] + ux * ahead - p.pos[0], from[1] + uz * ahead - p.pos[2], this.yaw()));
+      await this.deps.sleep(TICK_MS);
+    }
   }
 
   /** Waits until the mission clock moved on by more than `sec` (at least one step), or a wall limit. */

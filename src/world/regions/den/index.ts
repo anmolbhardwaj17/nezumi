@@ -46,6 +46,7 @@ import {
   STOVE,
   TETSU,
   TRENCH,
+  HUB_PLANK,
   WARDROBE,
   ceilingAt,
   vaultShape,
@@ -63,6 +64,8 @@ const HALF_PI = Math.PI / 2;
 /** Edge of the den's planar puddle reflection target on High (P2-119: 1024 before). */
 const DEN_REFLECTION_PX = 512;
 /** The den puddles' look (P2-135, `PuddleLook`): see the puddle build. */
+/** P2-144: the trench water: depth over the bed (m), the rise in rain and storm, colour and opacity when calm (the flood makes it opaque). */
+const WATER = { depth: 0.015, rain: 0.005, storm: 0.02, color: 0x10202a, opacity: 0.5 } as const;
 const DEN_PUDDLE_LOOK = { opacity: 0.55, reflectTint: 0xd2c6b4, saturation: 0.4, cap: 0.55, tint: 0x2e3236 } as const;
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
 /** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
@@ -119,9 +122,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const slime = kit.surface({ texture: 'tex_drain_slime', tint: 0x6f8478 });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa0a8 });
   const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
-  const water = kit.surface({ color: 0x0a1218, roughness: 0.12, metalness: 0.32, wet: false });
+  // P2-144: shallow and half clear (it was 4 to 5 cm deep at 0.9 opacity: a rat in the trench read as a back and a tail).
+  const water = kit.surface({ color: WATER.color, roughness: 0.12, metalness: 0.32, wet: false });
   water.transparent = true;
-  water.opacity = 0.9;
+  water.opacity = WATER.opacity;
   water.depthWrite = false;
 
   // P2-119: every hand built mesh that never moves is merged by material at the end of the build (`mergeStaticMeshes`):
@@ -171,8 +175,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     colliders.push({ shape: 'box', pos: [(TRENCH.x0 + TRENCH.x1) / 2, cy, cz], half: [w / 2, thick / 2, len / 2], rot: [q.x, q.y, q.z, q.w], tag: 'trench_ramp', surface: 'concrete' });
     mesh(tiledBox(w, thick, len, tileOf('tex_concrete_wet')), concrete, [(TRENCH.x0 + TRENCH.x1) / 2, cy, cz], { rot: [ang, 0, 0] });
   }
-  // Water in the trench, 4 cm deep over the bed.
-  const waterPlane = mesh(new THREE.PlaneGeometry(TRENCH.x1 - TRENCH.x0, DEN.z1 - DEN.z0 - 0.02), water, [(TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth + 0.04, 0], { rot: [-HALF_PI, 0, 0], receive: false, dynamic: true });
+  // Water in the trench, 1.5 cm deep over the bed (2 cm in rain).
+  const waterPlane = mesh(new THREE.PlaneGeometry(TRENCH.x1 - TRENCH.x0, DEN.z1 - DEN.z0 - 0.02), water, [(TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth + WATER.depth, 0], { rot: [-HALF_PI, 0, 0], receive: false, dynamic: true });
   waterPlane.renderOrder = 1;
   // The south end of the trench runs out through a brick culvert (drain_exit): the prefab `open_culvert` (P2-048) sits in a real
   // arched hole cut through the south wall, with the trench water running in under broken bars.
@@ -305,6 +309,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // ---- Wet pipe across the trench (M01 sprint). Its top is 6 cm over the floor; the ends sink into the banks.
+  // P2-144: the collider reaches down to the pipe's underside (5 cm over the trench bed). It stopped at the floor, so a rat
+  // walked under the pipe along the trench with the pipe drawn through its back (and the camera collapsed in the slot).
+  const pipeBox = (): ColliderDesc => boxFromBounds([BRIDGE.x0, BRIDGE.topH - 2 * BRIDGE.radius, BRIDGE.z - 0.05], [BRIDGE.x1, BRIDGE.topH, BRIDGE.z + 0.05], { tag: 'wet_pipe', surface: 'metal' });
   {
     const len = BRIDGE.x1 - BRIDGE.x0;
     const g = new THREE.CylinderGeometry(BRIDGE.radius, BRIDGE.radius, len, 18);
@@ -313,7 +320,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     g.rotateZ(HALF_PI);
     const cx = (BRIDGE.x0 + BRIDGE.x1) / 2;
     mesh(g, rust, [cx, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], { cast: true });
-    colliders.push(boxFromBounds([BRIDGE.x0, 0, BRIDGE.z - 0.05], [BRIDGE.x1, BRIDGE.topH, BRIDGE.z + 0.05], { tag: 'wet_pipe', surface: 'metal' }));
+    colliders.push(pipeBox());
     for (const x of [BRIDGE.x0 + 0.05, cx, BRIDGE.x1 - 0.05]) {
       const ring = new THREE.TorusGeometry(BRIDGE.radius + 0.004, 0.009, 6, 18);
       ring.rotateY(HALF_PI);
@@ -324,6 +331,44 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const bolt = new THREE.SphereGeometry(0.006, 6, 5);
       const a = (i / 6) * Math.PI * 2;
       mesh(bolt, steel, [cx + 0.011 * 0 + 0.0, BRIDGE.topH - BRIDGE.radius + Math.cos(a) * (BRIDGE.radius + 0.012), BRIDGE.z + Math.sin(a) * (BRIDGE.radius + 0.012)]);
+    }
+  }
+
+  // ---- Hub crate lid over the drain (P2-144, HUB_PLANK): built hidden, shown with its collider on `den:plank` (the den hub).
+  // Three weathered slats along x on two battens that hang just inside the trench walls, nail heads over the battens, one
+  // slat split short at its east end.
+  const plankMeshes: THREE.Mesh[] = [];
+  let plankOn = false;
+  let setPlank: ((on: boolean) => void) | null = null;
+  const plankCollider: ColliderDesc = boxFromBounds([HUB_PLANK.x0, 0, HUB_PLANK.z0], [HUB_PLANK.x1, HUB_PLANK.top, HUB_PLANK.z1], { tag: 'hub_plank', surface: 'wood' });
+  {
+    const pb = new PartBuilder();
+    const P = HUB_PLANK;
+    const n = 3;
+    const gap = 0.01;
+    const w = (P.z1 - P.z0 - gap * (n - 1)) / n;
+    const th = P.top;
+    const cx = (P.x0 + P.x1) / 2;
+    const tints = [0xb39a7c, 0x9f8768, 0xa99070];
+    for (let i = 0; i < n; i++) {
+      const z = P.z0 + w / 2 + i * (w + gap);
+      const short = i === 1 ? 0.05 : 0;
+      const len = P.x1 - P.x0 - short;
+      pb.box('wood', tints[i] ?? 0xa99070, [len, th, w], { at: [cx - short / 2, th / 2, z] });
+      // The split end: a sliver of the missing piece still hangs on.
+      if (short > 0) pb.box('wood', 0x8f7a5e, [short * 0.6, th * 0.8, w * 0.35], { at: [P.x1 - short * 0.3, th * 0.4, z - w * 0.3], rot: [0, 0.12, 0] });
+    }
+    for (const bx of [TRENCH.x0 + 0.025, TRENCH.x1 - 0.025]) {
+      pb.box('wood', 0x7f6a50, [0.024, 0.016, P.z1 - P.z0 - 0.01], { at: [bx, -0.008, (P.z0 + P.z1) / 2] });
+      for (let i = 0; i < n; i++) {
+        const z = P.z0 + w / 2 + i * (w + gap);
+        for (const dz of [-w * 0.25, w * 0.25]) pb.cyl('rust', 0x5a4a40, 0.0026, 0.0026, 0.0016, { at: [bx, th + 0.0006, z + dz] }, 8);
+      }
+    }
+    for (const [mat, geo] of pb.build()) {
+      const m = mesh(geo, propKit.material(mat), [0, 0, 0], { cast: true, receive: true, dynamic: true });
+      m.visible = false;
+      plankMeshes.push(m);
     }
   }
 
@@ -338,7 +383,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     m.visible = false;
     return m;
   })();
-  const pipeCollider: ColliderDesc = boxFromBounds([BRIDGE.x0, 0, BRIDGE.z - 0.05], [BRIDGE.x1, BRIDGE.topH, BRIDGE.z + 0.05], { tag: 'wet_pipe', surface: 'metal' });
+  const pipeCollider: ColliderDesc = pipeBox();
   const flood = { level: 0, shown: 0, blocked: false };
   const floodFx = createFloodFx(root, geos, (m) => kit.track(m));
 
@@ -621,7 +666,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     drips.push({ drop, ring, mat, from, to, period, offset });
   };
   addDrip(new THREE.Vector3(bowlPos.x, gy - 0.04, bowlPos.z), bowlPos, 1.7, 0);
-  addDrip(new THREE.Vector3(0.6, BRIDGE.topH - 0.04, BRIDGE.z + 0.1), new THREE.Vector3(0.6, -TRENCH.depth + 0.042, BRIDGE.z + 0.1), 2.3, 0.9);
+  addDrip(new THREE.Vector3(0.6, BRIDGE.topH - 0.04, BRIDGE.z + 0.1), new THREE.Vector3(0.6, -TRENCH.depth + WATER.depth + WATER.rain + 0.002, BRIDGE.z + 0.1), 2.3, 0.9);
   // Catch bowl on the mat.
   {
     const outer: Array<[number, number]> = [[0, 0], [0.026, 0], [0.034, 0.012], [0.04, 0.03]];
@@ -748,13 +793,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       }
     }
     // Storm: the trench water rises a little and shivers.
-    const lift = look.variant.weather === 'storm' ? 0.025 : look.variant.weather === 'rain' ? 0.01 : 0;
-    const baseWater = -TRENCH.depth + 0.04 + lift;
+    const lift = look.variant.weather === 'storm' ? WATER.storm : look.variant.weather === 'rain' ? WATER.rain : 0;
+    const baseWater = -TRENCH.depth + WATER.depth + lift;
     waterPlane.position.y = Math.min(0.004, baseWater + flood.shown * (0.004 - baseWater)) + Math.sin(t * 1.3) * 0.0015;
     // The rising water glows: brighter, greener surface, foam rim, light and splashes (floodFx) so it reads from behind the rat.
     water.emissive.setHex(0x1fb0a6);
     water.emissiveIntensity = 0.05 + 0.75 * flood.shown;
-    water.color.setHex(0x0a1218).lerp(waterTint, flood.shown);
+    water.color.setHex(WATER.color).lerp(waterTint, flood.shown);
+    water.opacity = WATER.opacity + (0.9 - WATER.opacity) * flood.shown;
     floodFx.update(t, dt, flood.shown, flood.blocked, waterPlane.position.y);
   };
 
@@ -788,11 +834,25 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
         flood.blocked = e.blocked;
       });
       disposers.push(off);
+      setPlank = (on) => {
+        if (on === plankOn) return;
+        plankOn = on;
+        for (const m of plankMeshes) m.visible = on;
+        if (on) api.addStatics([plankCollider]);
+        else api.removeStatics('hub_plank');
+      };
+      const offPlank = api.bus.on('den:plank', (e) => setPlank?.(e.on));
+      disposers.push(offPlank);
     },
-    debugCommand: (cmd) => {
+    debugCommand: (cmd, args) => {
       if (cmd === 'pups') return pups.describe();
       if (cmd === 'flood') return { level: flood.level, shown: +flood.shown.toFixed(3), blocked: flood.blocked };
       if (cmd === 'hideSpots') return DEN_HIDE_SPOTS;
+      // P2-144 stills: lay the hub's crate lid without the hub (`{on: false}` takes it away).
+      if (cmd === 'plank') {
+        setPlank?.((args as { on?: boolean } | undefined)?.on !== false);
+        return { on: plankOn };
+      }
       if (cmd !== 'denInfo') return undefined;
       // What this build contains, for verify scripts: era, the bench that exists, and how many modern props were kept.
       return { haruNest: { x: NESTS.haru.x, z: NESTS.haru.z, radius: +(NEST.radius * HARU_NEST_SCALE).toFixed(3) }, era: variant.era, time: variant.time, weather: variant.weather, bench: past ? 'den_bench_past' : 'den_bench', garlands: place.filter((p) => p.id === 'den_led_garland').length, ledBeads: built.stats.placements, hideSpots: DEN_HIDE_SPOTS.length };

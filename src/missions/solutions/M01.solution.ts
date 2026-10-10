@@ -13,10 +13,13 @@ const lineSince = (id: string, obj: string) => (w: World): boolean => {
   return false;
 };
 const PI = Math.PI;
+/** M01 beat 4 (den layout BRIDGE: the pipe runs east from x 0.3 at z -0.5): where the run up starts and where the hop leaves the floor. */
+const RUN_UP: [number, number] = [-0.4, -0.5];
+const TAKEOFF: [number, number] = [0.17, -0.5];
 
 /**
  * Solution for M01 "Rain on Tin" (the den route of harness/verify/scripts/den_verbs.js, as DSL steps):
- * walk to the ladder, climb it to the shrine, squeeze through the drawer slot, hop onto the wet pipe and sprint across,
+ * walk to the ladder, climb it to the shrine, squeeze through the drawer slot, hop onto the wet pipe and walk across,
  * then sneak past the pups to the hatch and listen to Ginko. The three cheese detours are optional (they may fail).
  * Camera turns use the look input; nothing here moves or places the rat.
  */
@@ -51,17 +54,20 @@ export const M01_SOLUTION: Solution = {
     goto([-1.2, 1.285], { tol: 0.05 }),
     retry([goto([-1.2, 1.285], { tol: 0.06 }), face({ yaw: PI / 2 }), goto('a_chest_east', { tol: 0.12, timeout: 20 })], done('m01_squeeze'), { tries: 2 }),
 
-    // Beat 4: cheese at the stall, then onto the wet pipe and sprint across before the flood.
+    // Beat 4: cheese at the stall, then hop onto the wet pipe and cross it before the flood.
     waitUntil('the pipe objective', (w) => w.mission().objective?.id === 'm01_pipe'),
     optionally([goto([-0.3, 1.4], { tol: 0.1, timeout: 12 })]),
+    // P2-143: the hop is placed by where the rat is, not by a timed run up. It walks a run up on the pipe's line (from 0.45 m west of
+    // a_bridge_west), lines up, hops at the take-off point and walks the wet pipe (no sprint: a skid or an arc
+    // on 10 cm of wet pipe drops it in the trench). Timed, the take-off moved with frame timing on a loaded page: a hop in
+    // place landed short and walked into the pipe's end, a hop while still turning east landed beside the pipe.
     retry(
       [
-        goto('a_bridge_west', { tol: 0.05, timeout: 25 }),
-        goto('a_bridge_west', { tol: 0.03, timeout: 6 }),
+        goto(RUN_UP, { tol: 0.1, timeout: 25 }),
         shot('m01_beat4_pipe'),
         face({ yaw: PI / 2 }),
-        jump({ toward: 'a_bridge_east', sprint: true, runUp: 0.12 }),
-        goto('a_bridge_east', { mode: 'sprint', tol: 0.12, timeout: 10 }),
+        jump({ toward: 'a_bridge_east', takeoff: TAKEOFF, hold: 0.06 }),
+        goto('a_bridge_east', { tol: 0.12, timeout: 10 }),
       ],
       done('m01_pipe'),
       { tries: 4 },

@@ -15,6 +15,7 @@ import { den } from './index';
 import {
   BENCH,
   BRIDGE,
+  HUB_PLANK,
   CHEST,
   CHEST_GAP,
   DEN,
@@ -303,6 +304,35 @@ describe('den region (built in Node, physics queried for real)', () => {
     bus.emit('world:flood', { level: 0, blocked: false });
     expect(calls).toEqual(['remove wet_pipe', 'add wet_pipe']);
     expect(past.debugCommand?.('flood', {})).toMatchObject({ level: 0, blocked: false });
+  });
+
+  it('the wet pipe blocks the trench under it: its collider reaches its underside, 5 cm over the bed (P2-144)', () => {
+    const x = (TRENCH.x0 + TRENCH.x1) / 2;
+    // A 5 cm ball along the trench bed (a rat's back is 7 cm) from the north stops at the pipe's north face.
+    const hit = world.castSphere({ x, y: -TRENCH.depth + 0.03, z: BRIDGE.z - 0.5 }, { x: 0, y: 0, z: 1 }, 1, 0.025);
+    expect(hit).not.toBeNull();
+    expect(hit ?? 9).toBeLessThan(0.5 - 0.05 + 1e-3);
+    // Its top is still the 6 cm the M01 hop lands on, and it is no wider than before.
+    expect(world.groundHeight(x, BRIDGE.z + 0.04, 1)).toBeCloseTo(BRIDGE.topH, 3);
+    expect(world.groundHeight(x, BRIDGE.z + 0.07, 1)).toBeCloseTo(-TRENCH.depth, 3);
+  });
+
+  it('the hub crate lid is not there by default; den:plank lays it with its collider and takes it away (P2-144)', () => {
+    expect(present.colliders.some((c) => c.tag === 'hub_plank')).toBe(false);
+    expect(world.groundHeight((HUB_PLANK.x0 + HUB_PLANK.x1) / 2, (HUB_PLANK.z0 + HUB_PLANK.z1) / 2, 1)).toBeCloseTo(-TRENCH.depth, 3);
+    const bus = new EventBus<GameEvents>();
+    const calls: string[] = [];
+    present.onPhysics?.({ bus, removeStatics: (tag) => (calls.push(`remove ${tag}`), 1), addStatics: (d) => void calls.push(`add ${d.map((c) => c.tag).join()}`) });
+    bus.emit('den:plank', { on: true });
+    bus.emit('den:plank', { on: true });
+    expect(present.debugCommand?.('plank', { on: true })).toEqual({ on: true });
+    bus.emit('den:plank', { on: false });
+    expect(calls).toEqual(['add hub_plank', 'remove hub_plank']);
+    // It spans the trench with a bank under each end, and its top is inside the 2 cm auto step.
+    expect(HUB_PLANK.x0).toBeLessThan(TRENCH.x0 - 0.05);
+    expect(HUB_PLANK.x1).toBeGreaterThan(TRENCH.x1 + 0.05);
+    expect(HUB_PLANK.top).toBeLessThan(0.02);
+    expect(HUB_PLANK.z1).toBeLessThan(BRIDGE.z - 0.12);
   });
 
   it('disposes cleanly twice built (no throw)', () => {

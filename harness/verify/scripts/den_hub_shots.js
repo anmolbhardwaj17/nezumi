@@ -42,6 +42,45 @@ try {
   await S.until('the den hub', () => den().active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
   if (ui().screen !== 'play') return fail(`screen ${ui().screen}`);
 
+  // P2-144: a casual walk to Obaa Miso, straight from the hub spawn and from in front of Ginko, crosses the drain on the
+  // hub's crate lid (den/layout.ts HUB_PLANK) and never drops into the trench. Input only (steered to Miso every frame).
+  const MISO = [-0.5, -1.1];
+  const walkToMiso = async (label, shot) => {
+    let low = Infinity;
+    let shotTaken = !shot;
+    for (let i = 0; i < 480; i++) {
+      const p = D.state().player.pos;
+      const dx = MISO[0] - p[0];
+      const dz = MISO[1] - p[2];
+      const d = Math.hypot(dx, dz);
+      if (d < 0.4) break;
+      const yaw = D.region('cameraYaw');
+      D.input('move', [(dx / d) * -Math.cos(yaw) + (dz / d) * Math.sin(yaw), (dx / d) * Math.sin(yaw) + (dz / d) * Math.cos(yaw)]);
+      await S.frames(1);
+      const y = D.state().player.pos[1];
+      low = Math.min(low, y);
+      if (!shotTaken && p[0] < 0.75 && p[0] > 0.55) {
+        D.input('move', [0, 0]);
+        await S.waitSim(0.3);
+        await S.shot(shot);
+        shotTaken = true;
+      }
+    }
+    D.input('move', [0, 0]);
+    await S.waitSim(0.3);
+    const p = D.state().player.pos;
+    note(`${label}: lowest feet ${low.toFixed(3)} m, ended at ${p.map((n) => +n.toFixed(2))}`);
+    if (low < -0.02) return `${label}: dropped into the trench (lowest feet ${low.toFixed(3)} m)`;
+    if (p[0] > 0.2) return `${label}: did not get across the drain (at ${p.map((n) => +n.toFixed(2))})`;
+    return null;
+  };
+  const w1 = await walkToMiso('spawn to Miso', 'den_hub_plank');
+  if (w1) return fail(w1);
+  D.region('cameraPlace', { feet: [2.2, 0, -0.32], yaw: Math.atan2(MISO[0] - 2.2, MISO[1] + 0.32), pitch: 0.2 });
+  await S.waitSim(0.3);
+  const w2 = await walkToMiso('Ginko to Miso');
+  if (w2) return fail(w2);
+
   await talk('hub_at_miso', 'miso', 'Obaa Miso', 'CH1_240');
   if (!document.querySelector('.subtitle-box') || document.querySelector('.subtitle-box').hidden) return fail('no subtitle for Miso');
   if (!den().talkCamera) return fail('no talk two-shot while Miso speaks');

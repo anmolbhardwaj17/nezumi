@@ -41,6 +41,13 @@ export function ceilingAt(z: number): number {
 
 export const TRENCH = { x0: 0.45, x1: 0.85, depth: 0.1, rampZ0: -2, rampZ1: -1.4 } as const;
 
+/**
+ * P2-144: in the den hub only (between missions), an old crate lid lies across the drain trench: three slats along x, 1.2 cm
+ * thick (inside the 2 cm auto step), so the walks from the hub spawn and from Ginko to Miso cross it instead of dropping in.
+ * Missions never have it (M01's crossing is the wet pipe). Shown and given its collider by the `den:plank` event.
+ */
+export const HUB_PLANK = { x0: 0.34, x1: 0.96, z0: -0.98, z1: -0.72, top: 0.012 } as const;
+
 /** The wet pipe across the trench (M01: sprint across it). Its top is 6 cm above the floor. */
 export const BRIDGE = { z: -0.5, x0: 0.3, x1: 1.0, radius: 0.055, topH: 0.06 } as const;
 
@@ -115,7 +122,9 @@ const HALF_PI = Math.PI / 2;
  * Tetsu sits in the middle of his tatami under the grate, facing the room (north). Yaw 0 faces +z.
  */
 export const DEN_HUB = {
-  spawn: { x: 1.5, z: -0.3, yaw: HALF_PI },
+  // P2-144: 0.4 m further north than before, so the straight walk to Miso (and the one from Ginko) crosses the drain on
+  // the hub's crate lid (HUB_PLANK) instead of dropping into the trench beside the pipe.
+  spawn: { x: 1.5, z: -0.7, yaw: HALF_PI },
   ginko: { x: 2.55, y: 0, z: -0.32, yaw: -HALF_PI },
   miso: { x: -0.5, y: 0, z: -1.1, yaw: 0.35 },
   // Clear of the tea tray (west), the pillow (east) and the folded haori behind him (P2-026 shots: nose and tail touch nothing).
@@ -197,6 +206,7 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [PANTRY.cx - 0.25, -2], max: [PANTRY.cx + 0.25, -1.6] },
   { min: [STALL.cx - 0.45, 1.55], max: [STALL.cx + 0.45, 2] },
   { min: [TRENCH.x0 - 0.02, -2], max: [TRENCH.x1 + 0.02, 2] },
+  { min: [HUB_PLANK.x0 - 0.03, HUB_PLANK.z0 - 0.03], max: [HUB_PLANK.x1 + 0.03, HUB_PLANK.z1 + 0.03] },
   { min: [BENCH.cx - 0.6, -2], max: [BENCH.cx + 0.6, -1.4] },
   { min: [TETSU.cx - TETSU.hx - 0.4, TETSU.cz - TETSU.hz], max: [TETSU.cx + TETSU.hx, TETSU.cz + TETSU.hz] },
   { min: [HATCH.x - 0.2, HATCH.z - 0.2], max: [HATCH.x, HATCH.z + 0.2] },

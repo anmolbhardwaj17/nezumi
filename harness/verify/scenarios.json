@@ -4737,10 +4737,10 @@
     },
     {
      "script": "harness/verify/scripts/camera_channel.js",
-     "timeout": 150000
+     "timeout": 300000
     }
    ],
-   "_note": "P2-142: the follow camera in the den drain trench (10 cm deep): on Weighty and Snappy the den hub's straight walk from its spawn toward Miso drops into the trench and presses against its west wall, then north along the channel wall and up the ramp, then south along the wall toward the pipe. Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered, the arm 0.25 m or more. Shots camchan_<preset>_<n>, _wall, _still."
+   "_note": "P2-142: the follow camera in the den drain trench (10 cm deep): on Weighty and Snappy the den hub's straight walk from its spawn toward Miso drops into the trench and presses against its west wall, then north along the channel wall and up the ramp, then south along the wall toward the pipe. Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered, the arm 0.25 m or more. Shots camchan_<preset>_<n>, _wall, _still. P2-144: then into the wet pipe along the trench (x 0.65) from the north and the south, each with the camera ahead of the rat and behind it; the pipe blocks the trench (the rat stops against it), the arm 0.3 m or more there. Shots campipe_<preset>_<n>."
   },
   {
    "name": "camera_m01_jump",

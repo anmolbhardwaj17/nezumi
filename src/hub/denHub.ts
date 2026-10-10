@@ -247,6 +247,9 @@ export class DenHub {
     // With the clan in view, two puddles reflecting the den still came to 1.06 M triangles on High: one reflection a frame
     // (the puddles take turns) keeps the hub under the 1.0 M budget.
     this.removers.push(capReflections(1));
+    // P2-144: the crate lid over the drain (den/layout.ts HUB_PLANK), so the walk to Miso does not drop into the trench.
+    this.host.bus.emit('den:plank', { on: true });
+    this.removers.push(() => this.host.bus.emit('den:plank', { on: false }));
     this.active = true;
   }
 

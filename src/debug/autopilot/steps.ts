@@ -30,8 +30,14 @@ export const gnaw = (id?: string, o: { timeout?: number } = {}): Step => ({ kind
 /** Sneak on or off for the goto steps that follow. */
 export const sneak = (on = true): Step => ({ kind: 'sneak', on });
 
-/** Press jump while holding move toward a target (straight ahead of the camera if omitted), then wait to land. */
-export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number } = {}): Step => ({ kind: 'jump', ...o });
+/**
+ * Press jump while holding move toward a target (straight ahead of the camera if omitted), then wait to land.
+ * `runUp`: sim seconds of running before the press. `takeoff` (P2-143, needs `toward`): run along the line from `takeoff` to
+ * `toward` (steering back onto it) and press when the rat passes the take-off point, so where it leaves the ground does not
+ * depend on frame timing or on the speed it started with. `hold`: sim seconds the jump is held (default 60 ms of wall time
+ * at the run's time scale; 0.06 s is a 0.2 m hop).
+ */
+export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number } = {}): Step => ({ kind: 'jump', ...o });
 
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
 export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climb', toward, ...o });

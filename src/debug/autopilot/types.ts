@@ -52,7 +52,7 @@ export type Step =
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
   | { kind: 'sneak'; on: boolean }
-  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number }
+  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number }
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'faceGuard'; id: string; timeout?: number }

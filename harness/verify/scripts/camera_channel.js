@@ -4,7 +4,10 @@
 // into the rat (arm 0.006 m) as the drop framing took the 10 cm step for a ledge drop. Per preset (Weighty, Snappy):
 // (a) the hub walk toward Miso for 3.3 s (into the trench, then pressed against the channel's west wall);
 // (b) along the channel wall north and up the ramp out of the trench;
-// (c) placed in the trench, south along the wall toward the wet pipe (stops short of it), then still.
+// (c) placed in the trench, south along the wall toward the wet pipe (stops short of it), then still;
+// (d) P2-144: in the trench, into the wet pipe from the north and from the south, each with the camera ahead of the rat
+//     (the pipe between them) and behind it. The rat used to walk under the pipe (the collider stopped at the floor) and the
+//     arm collapsed to 0 in that slot; now the pipe blocks the trench. There the arm must stay at 0.3 m or more.
 // Every rendered frame (lockstep, one sim step each): the drawn rat (`ratDrawn`) on screen at 4 to 45% of the frame
 // height, the camera clear of geometry (`cameraInfo.clear`), the rat seen (`cameraSees` to its head or back) or the
 // see-through dither on, and the camera arm at 0.25 m or more. Moves only through debug.input (steered to a point every
@@ -32,9 +35,13 @@ const toward = (x, z) => () => {
   const p = D.state().player.pos;
   move(x - p[0], z - p[2]);
 };
+// The hub spawn before P2-144 (it moved north to cross on the hub's crate lid; the den here has no lid): the walk that drops in.
 const HUB_SPAWN = [1.5, 0, -0.3];
 const MISO = [-0.5, 0, -1.1];
 const MIN_ARM = 0.25;
+/** Under the wet pipe (P2-144): the full tight space minimum (CAMERA.minArm). */
+const PIPE_MIN_ARM = 0.3;
+let minArm = MIN_ARM;
 
 function check(tag) {
   const d = D.region('ratDrawn');
@@ -49,7 +56,7 @@ function check(tag) {
   else if (frac < 0.04 || frac > 0.45) problems.push(`${tag}: the drawn rat is ${(frac * 100).toFixed(1)}% of the frame height (want 4 to 45%)`);
   if (c.clear !== true) problems.push(`${tag}: camera not clear (inside ${c.inside}, line ${c.lineBlocked})`);
   if (hidden && !c.ditherOn) problems.push(`${tag}: the rat is hidden behind ${head.by} and the dither is off`);
-  if (typeof c.length === 'number' && c.length < MIN_ARM) problems.push(`${tag}: camera arm ${c.length.toFixed(3)} m (want ${MIN_ARM} m or more)`);
+  if (typeof c.length === 'number' && c.length < minArm) problems.push(`${tag}: camera arm ${c.length.toFixed(3)} m (want ${minArm} m or more)`);
   return { rat: r3(D.state().player.pos), frac: r3(frac), arm: r3(c.length), lift: r3(c.lift), cam: r3(c.pos), hidden, dither: c.ditherOn };
 }
 
@@ -90,6 +97,28 @@ try {
     clearInput();
     await watch(`${preset} still in the channel`, 40, () => {});
     await S.shot(`camchan_${preset}_still`);
+    // (d) Into the wet pipe along the trench (P2-144), the trench's middle line, x 0.65: from the north and from the south,
+    // each with the camera ahead of the rat (the pipe between them) and behind it. The pipe blocks the trench (its collider
+    // reaches its underside, 5 cm over the bed), so the rat ends pressed against it.
+    minArm = PIPE_MIN_ARM;
+    const pipe = { prefix: `campipe_${preset}`, n: 1, every: 30 };
+    const legs = [
+      { name: 'south into the pipe, camera ahead', from: -1.15, yaw: Math.PI, to: 0.4 },
+      { name: 'south into the pipe, camera behind', from: -1.15, yaw: 0, to: 0.4 },
+      { name: 'north into the pipe, camera ahead', from: 0.15, yaw: 0, to: -1.2 },
+      { name: 'north into the pipe, camera behind', from: 0.15, yaw: Math.PI, to: -1.2 },
+    ];
+    for (const leg of legs) {
+      D.region('cameraPlace', { feet: [0.65, -0.1, leg.from], yaw: leg.yaw, pitch: 0.16 });
+      await S.waitSim(0.3);
+      const r = await watch(`${preset} ${leg.name}`, 100, toward(0.65, leg.to), pipe);
+      const z = r.last.rat[2];
+      // Stopped by the pipe, not under or past it, and up against it (the walk reached it).
+      if (leg.from < -0.5 ? !(z < -0.55 && z > -0.7) : !(z > -0.45 && z < -0.3)) problems.push(`${preset} ${leg.name}: the rat ended at z ${z} (want it stopped against the pipe at z -0.5)`);
+      clearInput();
+      await watch(`${preset} ${leg.name}, still`, 30, () => {});
+    }
+    minArm = MIN_ARM;
   }
   return { ok: problems.length === 0, reason: problems.slice(0, 6).join('; '), log };
 } catch (e) {
