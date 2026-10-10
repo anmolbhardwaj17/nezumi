@@ -114,11 +114,13 @@ describe('applyRun rewards (P2-017)', () => {
     s = m04.save;
     const m06 = applyRun(s, run({ missionId: 'M06' }));
     expect(m06.save.dishes).toEqual(['cheese_rind_ramen', 'menma_crunch']);
-    expect(m06.save.cosmetics.owned).toEqual(['sunglasses', 'toothpick']);
+    // P2-027: M06 unlocks the sunglasses and the toothpick in Obaa Miso's shop; they are bought, not given.
+    expect(m06.rewards.unlocked).toEqual(['sunglasses', 'toothpick', 'menma_crunch']);
+    expect(m06.save.cosmetics.owned).toEqual([]);
     // A replay gives nothing again, and a lower rank never replaces a higher one.
     const again = applyRun(m06.save, run({ missionId: 'M06' }));
     expect(again.rewards).toEqual({ unlocked: [], rankUp: null });
-    expect(again.save.cosmetics.owned).toEqual(['sunglasses', 'toothpick']);
+    expect(again.save.cosmetics.owned).toEqual([]);
     expect(again.save.rewardsApplied.filter((id) => id === 'M06')).toHaveLength(1);
     const high = { ...defaultSave(), rank: 'courier' };
     expect(applyMissionRewards(high, 'M04').rankUp).toBeNull();

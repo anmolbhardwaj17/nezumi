@@ -221,6 +221,43 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .brief-speaker { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sodium); }
 .brief-line { font-size: 18px; line-height: 1.35; font-style: italic; color: var(--bone); quotes: '\201C' '\201D'; }
 
+/* Obaa Miso's shop and the wardrobe (P2-027): item icons at 64 px on the rows, the purse beside the title, prices in cheese. */
+.menu-row.has-icon { min-height: 72px; padding-top: 3px; padding-bottom: 3px; }
+.row-icon {
+  flex: none; box-sizing: border-box; width: 66px; height: 66px; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(46, 52, 68, 0.9), rgba(11, 14, 20, 0.9)); border: 1px solid rgba(232, 224, 208, 0.22);
+}
+.row-icon img { width: 64px; height: 64px; object-fit: contain; display: block; }
+.row-icon-empty { font-size: 26px; font-weight: 700; color: rgba(232, 224, 208, 0.3); }
+.menu-row.focus .row-icon { border-color: var(--neon-cyan); }
+.menu-row[aria-disabled='true'] .row-icon img { opacity: 0.55; filter: saturate(0.5); }
+.menu-row .tag { display: inline-flex; align-items: center; gap: 5px; }
+.tag-icon { width: 24px; height: 24px; display: block; }
+.has-icon .tag { font-size: 19px; font-weight: 700; letter-spacing: 0.06em; color: var(--sodium); }
+.has-icon[aria-disabled='true'] .tag { font-size: 14px; letter-spacing: 0.16em; color: var(--muted); }
+/* A price the purse cannot pay: still shown, in a dull red, with the purse icon. */
+.has-icon[aria-disabled='true'] .tag:has(.tag-icon) { font-size: 19px; letter-spacing: 0.06em; color: #d0675a; }
+.has-icon[aria-disabled='true'] .tag-icon { opacity: 0.6; }
+.den-shop .menu-heading, .den-wardrobe .menu-heading { margin-top: 2px; }
+/* The wardrobe's slot rows are smaller (five slots and Done fit at 720 px tall); the shop keeps 64 px item icons. */
+.den-wardrobe .menu-row.has-icon { min-height: 56px; }
+.den-wardrobe .row-icon { width: 50px; height: 50px; }
+.den-wardrobe .row-icon img { width: 48px; height: 48px; }
+.den-wardrobe .row-icon-empty { font-size: 20px; }
+.shop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.shop-titles { min-width: 0; }
+.shop-purse {
+  flex: none; margin: 2px 0 10px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 8px;
+  border: 1px solid rgba(255, 158, 61, 0.55); background: rgba(31, 37, 51, 0.65); color: var(--sodium);
+}
+.shop-purse img { display: block; }
+.shop-purse-value { font-size: 28px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; }
+.shop-purse-label { font-size: 13px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.den-shop .brief-quote, .den-wardrobe .brief-quote { margin-bottom: 2px; }
+.den-shop .menu-panel, .den-wardrobe .menu-panel { padding-top: 22px; }
+.den-shop .brief-head .menu-title, .den-wardrobe .brief-head .menu-title { margin-bottom: 6px; }
+.den-shop .shop-purse { margin-bottom: 6px; }
+
 /* Den hub corner (P2-026): rank and cheese, top left (the objective tracker's place in a mission). */
 .den-hud {
   position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); box-sizing: border-box;
@@ -304,6 +341,15 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .brief-summary { font-size: 17px; margin-bottom: 10px; }
   .brief-first, .brief-line { font-size: 16px; }
   .brief-portrait { width: 44px; height: 44px; }
+  /* P2-027: on a phone the wardrobe sits low so the preview of Haru shows above it; shop rows keep 64 px icons. */
+  .menu-shell.variant-brief.den-wardrobe { align-items: flex-end; background: linear-gradient(0deg, rgba(5, 7, 11, 0.7) 0%, rgba(5, 7, 11, 0.15) 55%); }
+  .den-wardrobe .menu-panel { max-height: 64vh; }
+  .den-wardrobe .menu-row.has-icon { min-height: 50px; }
+  .den-wardrobe .row-icon { width: 46px; height: 46px; }
+  .den-wardrobe .row-icon img { width: 44px; height: 44px; }
+  .den-wardrobe .brief-quote { display: none; }
+  .menu-row.has-icon { gap: 10px; padding-left: 8px; }
+  .shop-purse-value { font-size: 24px; }
   .den-hud { left: 12px; top: 12px; min-width: 160px; padding: 7px 11px 8px; }
   .den-hud-row { font-size: 16px; }
   .den-hud-hint { font-size: 14px; }

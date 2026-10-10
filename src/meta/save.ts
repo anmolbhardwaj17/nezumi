@@ -1,5 +1,5 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
-import { isDishId, missionRewards, rankIndex } from './rewards';
+import { isDishId, isShopCosmetic, missionRewards, rankIndex } from './rewards';
 
 /**
  * Save data, version 3 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
@@ -97,7 +97,7 @@ function v1ToV2(raw: Obj): Obj {
 
 /**
  * Version 3 adds the kitchen and the rewards (P2-017): an empty pantry, no tips seen, and the missions.json rewards of every
- * mission already completed (dishes, cosmetics, rank) applied once, so an old save keeps what it earned.
+ * mission already completed (dishes, reward only cosmetics, rank) applied once, so an old save keeps what it earned.
  */
 function v2ToV3(raw: Obj): Obj {
   const out: Obj = { ...raw, version: 3, ingredients: {}, dishes: [], rank: 'pup', rewardsApplied: [], tipsSeen: [] };
@@ -111,7 +111,8 @@ function v2ToV3(raw: Obj): Obj {
   let rank = 'pup';
   for (const id of done) {
     const r = missionRewards(id);
-    for (const u of r.unlocks) (isDishId(u) ? dishes : owned).push(u);
+    // P2-027: a cosmetic the shop sells is only unlocked by the mission (bought in Obaa Miso's shop), never owned here.
+    for (const u of r.unlocks) if (!isShopCosmetic(u)) (isDishId(u) ? dishes : owned).push(u);
     if (r.rank && rankIndex(r.rank) > rankIndex(rank)) rank = r.rank;
   }
   out['cosmetics'] = { ...cosmetics, owned: [...new Set(owned)] };

@@ -57,10 +57,11 @@ describe('save migration', () => {
     expect(r.save.dishes).toEqual([]);
     expect(r.save.rank).toBe('pup');
     expect(r.save.rewardsApplied).toEqual(['M01']);
-    // A save that already finished M03, M04 and M06 knows their dishes, owns their cosmetics and has M04's rank.
+    // A save that already finished M03, M04 and M06 knows their dishes and has M04's rank; M06's cosmetics are sold in the
+    // shop (P2-027), so they are not owned.
     const later = migrate({ version: 2, missions: { M03: { completed: true }, M04: { completed: true }, M06: { completed: true } } }).save;
     expect(later.dishes).toEqual(['cheese_rind_ramen', 'menma_crunch']);
-    expect(later.cosmetics.owned).toEqual(['sunglasses', 'toothpick']);
+    expect(later.cosmetics.owned).toEqual([]);
     expect(later.rank).toBe('runner');
     expect(later.rewardsApplied.sort()).toEqual(['M03', 'M04', 'M06']);
     // Pantry counts: whole numbers above 0 only.

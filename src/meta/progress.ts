@@ -1,7 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
-import { isDishId, missionRewards, rankIndex } from './rewards';
+import { isDishId, isShopCosmetic, missionRewards, rankIndex } from './rewards';
 
 /** Mission ids in story order (M01..M50). The runtime TEST mission is not part of the story. */
 export const MISSION_ORDER: readonly string[] = (missionsJson.missions as Array<{ id: string }>).map((m) => m.id);
@@ -73,7 +73,8 @@ export interface RunRewards {
 
 /**
  * Pure (P2-017): a mission's missions.json rewards applied to a save once ever (`rewardsApplied`): dishes join the known
- * recipes, other unlocks the owned cosmetics, a higher rank replaces the rank. A second call for the same mission is a no-op.
+ * recipes, reward only cosmetics (and gadgets) are owned, a cosmetic the shop sells is only unlocked (P2-027: it is bought
+ * in Obaa Miso's shop), a higher rank replaces the rank. A second call for the same mission is a no-op.
  */
 export function applyMissionRewards(save: SaveData, missionId: string): RunRewards {
   const out: RunRewards = { unlocked: [], rankUp: null };
@@ -83,6 +84,8 @@ export function applyMissionRewards(save: SaveData, missionId: string): RunRewar
   for (const u of r.unlocks) {
     if (isDishId(u)) {
       if (!save.dishes.includes(u)) save.dishes = [...save.dishes, u];
+    } else if (isShopCosmetic(u)) {
+      // P2-027: a cosmetic Obaa Miso sells is only unlocked (its shop row opens because the mission is completed).
     } else if (!save.cosmetics.owned.includes(u)) save.cosmetics.owned = [...save.cosmetics.owned, u];
     out.unlocked.push(u);
   }

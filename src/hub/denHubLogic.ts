@@ -440,3 +440,64 @@ export function chooseTwoShot(haru: readonly number[], npc: readonly number[], o
   }
   return robust ?? clear ?? least;
 }
+
+/** A framing around Haru for a hub menu (P2-027): the swings and distances tried in order, and the camera and look heights. */
+export interface MenuShotSpec {
+  fov: number;
+  /** Camera distances from Haru's feet (m), tried in order. */
+  dists: readonly number[];
+  /** Swings off straight ahead of his nose (radians), tried in order at each distance. */
+  swings: readonly number[];
+  /** Camera height and look point over his feet (m). */
+  height: number;
+  lookUp: number;
+}
+
+/** The wardrobe preview: a close camera in front of Haru, low, a little to one side (both lenses of a pair of sunglasses show); negative swings first (his nose points right on screen). */
+export const WARDROBE_SHOT: MenuShotSpec = { fov: 40, dists: [0.45, 0.38], swings: [-0.22, 0.22, -0.5, 0.5, -0.9, 0.9], height: 0.12, lookUp: 0.05 };
+
+/** The shop: over Haru's shoulder at the stall he faces, so the stall and Haru both show beside the card. */
+export const SHOP_SHOT: MenuShotSpec = { fov: 50, dists: [0.62, 0.48], swings: [Math.PI - 0.6, -(Math.PI - 0.6), Math.PI - 1, -(Math.PI - 1), Math.PI], height: 0.3, lookUp: 0.13 };
+
+export interface PreviewOpts {
+  aspect: number;
+  /** Where Haru sits on screen (0.5 centre; screenY from the top). */
+  screenX?: number;
+  screenY?: number;
+}
+
+/**
+ * Camera poses round Haru (facing `yaw`) for a hub menu (P2-027), best first: each swing of `spec` at the first distance,
+ * then at the next. `screenX` and `screenY` shift the look point so Haru sits left of the menu card (wide screens) or above
+ * it (phones). The caller keeps the first one the walls leave open.
+ */
+export function menuShots(feet: readonly number[], yaw: number, o: PreviewOpts, spec: MenuShotSpec = WARDROBE_SHOT): ShotPose[] {
+  const [fx = 0, fy = 0, fz = 0] = feet;
+  const tanHalf = Math.tan(((spec.fov / 2) * Math.PI) / 180);
+  const out: ShotPose[] = [];
+  for (const dist of spec.dists) {
+    for (const swing of spec.swings) {
+      const a = yaw + swing;
+      const px = fx + Math.sin(a) * dist;
+      const pz = fz + Math.cos(a) * dist;
+      const py = fy + spec.height;
+      let tx = fx;
+      let ty = fy + spec.lookUp;
+      let tz = fz;
+      const d = Math.hypot(tx - px, ty - py, tz - pz);
+      const rl = Math.hypot(tx - px, tz - pz) || 1;
+      // Camera right = forward x up: (-forward z, forward x) on the floor.
+      const rx = -(tz - pz) / rl;
+      const rz = (tx - px) / rl;
+      const shift = (0.5 - (o.screenX ?? 0.5)) * 2 * tanHalf * o.aspect * d;
+      tx += rx * shift;
+      tz += rz * shift;
+      ty -= (0.5 - (o.screenY ?? 0.5)) * 2 * tanHalf * d;
+      out.push({ pos: [px, py, pz], target: [tx, ty, tz], fov: spec.fov });
+    }
+  }
+  return out;
+}
+
+/** The yaw that turns Haru's back to a point (the wardrobe), so he faces into the room for the preview. */
+export const faceAwayFrom = (feet: readonly number[], from: readonly [number, number]): number => Math.atan2((feet[0] ?? 0) - from[0], (feet[2] ?? 0) - from[1]);

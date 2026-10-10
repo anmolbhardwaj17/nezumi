@@ -10,6 +10,13 @@ export interface MenuItemBase {
   tag?: string;
   /** Help shown under the list only while this row has focus (in place of the page footnote), so a long page keeps its last row in view. */
   help?: string;
+  /**
+   * P2-027: an item icon left of the label (an image url; null draws an empty ink square, the art is still coming). Rows
+   * without the field have no icon.
+   */
+  icon?: string | null;
+  /** P2-027: a small icon before the tag (the cheese purse beside a price). */
+  tagIcon?: string | null;
 }
 
 export interface ButtonItem extends MenuItemBase {

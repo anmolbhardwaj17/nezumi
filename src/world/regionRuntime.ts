@@ -1467,6 +1467,13 @@ export class RegionRuntime {
     return p ? { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)) } : undefined;
   }
 
+  /** P2-027 (the wardrobe preview): puts the player at `feet` facing `yaw` (a turn where he stands), camera behind him. */
+  placePlayer(feet: Vec3Tuple, yaw: number): boolean {
+    if (!this.player) return false;
+    this.player.place([feet[0], feet[1], feet[2]], yaw);
+    return true;
+  }
+
   /** Debug and checkpoints: puts the player on a named anchor and hands the camera back to the follow rig. */
   respawn(anchor = 'start'): boolean {
     const a = this.built?.anchors[anchor];

@@ -72,6 +72,10 @@
     {"id": "aviators_gold", "name": "Gold Aviators", "slot": "eyes", "cost": 150, "unlock": "M41"},
     {"id": "silent_bell", "name": "Silent Bell Collar", "slot": "neck", "cost": 0, "unlock": "M49", "reward_only": true}
   ],
+  "shop_ingredients": [
+    {"id": "sesame_seed", "cost": 5, "chapter": 1},
+    {"id": "soy_drop", "cost": 5, "chapter": 1}
+  ],
   "ranks": [
     {"id": "pup", "name": "Pup", "from": "M01"},
     {"id": "runner", "name": "Runner", "from": "M04"},

@@ -118,10 +118,37 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
     li.setAttribute('role', 'menuitem');
     if (it.kind === 'button' && it.disabled) li.setAttribute('aria-disabled', 'true');
     if (it.kind === 'button' && it.danger) li.classList.add('danger');
-    li.append(el('span', 'pip'), el('span', 'label', it.label));
+    li.append(el('span', 'pip'));
+    if (it.icon !== undefined) {
+      // P2-027: an item icon (shop, wardrobe). A missing file draws an empty ink square with the item's initial.
+      const box = el('span', 'row-icon');
+      if (it.icon) {
+        const img = el('img');
+        img.src = it.icon;
+        img.alt = '';
+        img.draggable = false;
+        img.decoding = 'async';
+        box.append(img);
+      } else box.append(el('span', 'row-icon-empty', it.label.slice(0, 1)));
+      li.append(box);
+      li.classList.add('has-icon');
+    }
+    li.append(el('span', 'label', it.label));
+    const tag = (text: string): HTMLElement => {
+      const t = el('span', 'tag');
+      if (it.tagIcon) {
+        const img = el('img', 'tag-icon');
+        img.src = it.tagIcon;
+        img.alt = '';
+        img.draggable = false;
+        t.append(img);
+      }
+      t.append(document.createTextNode(text));
+      return t;
+    };
     switch (it.kind) {
       case 'button':
-        if (it.tag) li.append(el('span', 'tag', it.tag));
+        if (it.tag) li.append(tag(it.tag));
         break;
       case 'slider': {
         const v = it.get();

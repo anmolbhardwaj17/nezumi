@@ -5,7 +5,7 @@ import m03File from '../data/dialogue/M03.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
-import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates, chooseTwoShot, slackPoints, twoShotParams, twoShotPose, TWO_SHOT_SLACK } from './denHubLogic';
+import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates, chooseTwoShot, slackPoints, twoShotParams, twoShotPose, TWO_SHOT_SLACK, menuShots, faceAwayFrom, SHOP_SHOT, WARDROBE_SHOT } from './denHubLogic';
 import { TALK_CLUTTER } from './clan';
 import { DEN_HUB } from '../world/regions/den/layout';
 
@@ -224,5 +224,36 @@ describe('den hub rules', () => {
     expect(crowded.robust).toBe(false);
     expect(crowded.stable).toBe(false);
     expect(slackPoints(haru)).toHaveLength(37);
+  });
+});
+
+describe('menu shots for the shop and the wardrobe (P2-027)', () => {
+  const feet = [-2.55, 0, -0.35] as const;
+  it('turns Haru away from the wardrobe and frames him from the front, left of the card on a wide screen', () => {
+    const yaw = faceAwayFrom(feet, [-2.85, -0.35]);
+    expect(yaw).toBeCloseTo(Math.PI / 2, 6);
+    const shots = menuShots(feet, yaw, { aspect: 16 / 9, screenX: 0.27 }, WARDROBE_SHOT);
+    expect(shots).toHaveLength(WARDROBE_SHOT.dists.length * WARDROBE_SHOT.swings.length);
+    for (const p of shots) {
+      // In front of his nose (within 60 degrees), at the asked distance, looking down a little.
+      const dx = p.pos[0] - feet[0];
+      const dz = p.pos[2] - feet[2];
+      const d = Math.hypot(dx, dz);
+      expect((dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d).toBeGreaterThan(0.5);
+      expect(WARDROBE_SHOT.dists.some((k) => Math.abs(k - d) < 1e-9)).toBe(true);
+      const head = screenOf(p, 16 / 9, [feet[0], WARDROBE_SHOT.lookUp, feet[2]]);
+      expect(head?.x).toBeCloseTo(0.27, 1);
+      expect(head?.y).toBeCloseTo(0.5, 1);
+    }
+  });
+  it('puts Haru above the card on a tall screen and over his shoulder at the shop', () => {
+    const tall = menuShots(feet, 0, { aspect: 390 / 800, screenY: 0.24 }, WARDROBE_SHOT)[0]!;
+    const s = screenOf(tall, 390 / 800, [feet[0], WARDROBE_SHOT.lookUp, feet[2]]);
+    expect(s?.x).toBeCloseTo(0.5, 2);
+    expect(s?.y).toBeLessThan(0.3);
+    const shop = menuShots(feet, 0, { aspect: 16 / 9, screenX: 0.27 }, SHOP_SHOT)[0]!;
+    // Behind him (his back to the camera), higher than the wardrobe view.
+    expect(shop.pos[2] - feet[2]).toBeLessThan(0);
+    expect(shop.pos[1]).toBeGreaterThan(WARDROBE_SHOT.height);
   });
 });

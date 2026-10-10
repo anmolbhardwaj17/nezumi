@@ -17,9 +17,13 @@ export const RANK_ORDER: readonly string[] = ['pup', 'runner', 'courier', 'made_
 const DISH_IDS = new Set((itemsJson.dishes as Array<{ id: string }>).map((d) => d.id));
 const INGREDIENT_IDS = new Set((itemsJson.ingredients as Array<{ id: string }>).map((d) => d.id));
 const RAW = missionsJson.missions as RawMission[];
+/** P2-027: cosmetics Obaa Miso sells (a cost, not reward only): a mission unlock makes them buyable, not owned. */
+const SHOP_COSMETIC_IDS = new Set((itemsJson.cosmetics as Array<{ id: string; cost: number; reward_only?: boolean }>).filter((c) => !c.reward_only && c.cost > 0).map((c) => c.id));
 
 export const isDishId = (id: string): boolean => DISH_IDS.has(id);
 export const isIngredientId = (id: string): boolean => INGREDIENT_IDS.has(id);
+/** P2-027: a mission unlock that is a cosmetic the shop sells (it unlocks the shop row; buying it makes it owned). */
+export const isShopCosmetic = (id: string): boolean => SHOP_COSMETIC_IDS.has(id);
 
 /** Index of a rank in RANK_ORDER (-1 for an unknown id). */
 export const rankIndex = (id: string | null | undefined): number => (id ? RANK_ORDER.indexOf(id) : -1);

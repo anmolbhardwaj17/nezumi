@@ -8,7 +8,8 @@ import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
-import { save } from './meta/save';
+import { emptyMissionRecord, save } from './meta/save';
+import type { WardrobeSlot } from './meta/shop';
 import { buffEffects } from './meta/kitchen';
 import { portraitUrlFor } from './ui/dialogue/portraits';
 import { PortraitCache } from './ui/dialogue/portraitCache';
@@ -298,6 +299,10 @@ async function boot(): Promise<void> {
     // P2-016 hook for P2-017 (the stove's Cook entry): opens the minigame for a dish.
     openCooking: (dish, onDone, o) => cooking.open(dish, { seed: Math.floor(gameRandom() * 0x100000000), onDone, ...(o?.tips ? { tips: o.tips } : {}), ...(o?.onTip ? { onTip: o.onTip } : {}) }),
     lineText: async (id) => (await loadDialogue(id))?.lines[0]?.text ?? null,
+    // P2-027: the shop's purchase jingle, and the wardrobe preview turning Haru where he stands.
+    sfx: (id) => audio.sfx(id),
+    placePlayer: (feet, yaw) => void regions.placePlayer(feet, yaw),
+    playerYaw: () => regions.playerSnapshot()?.yaw ?? null,
   });
   game.addSystem((dt) => hub.step(dt));
 
@@ -936,6 +941,23 @@ async function boot(): Promise<void> {
               // P2-017: {stove: true} opens the stove's dish picker (shots); {kitchen: {ingredients, dishes, buff, tipsSeen}}
               // patches the save's kitchen (a debug save for den_cook).
               if (args['stove'] === true) hub.openPicker();
+              // P2-027: {shop: true} / {wardrobe: true} open them (shots), {buy: id} and {wear: {slot, item}} act like the rows,
+              // {save: {cheese, completed, owned, equipped, cardsSeen}} patches the save (the shop's debug save).
+              if (args['shop'] === true) hub.openShop();
+              if (args['wardrobe'] === true) hub.openWardrobe();
+              if (typeof args['buy'] === 'string') hub.purchase(args['buy']);
+              const wear = args['wear'] as { slot?: string; item?: string | null } | undefined;
+              if (wear && typeof wear.slot === 'string') hub.wear(wear.slot as WardrobeSlot, wear.item ?? null);
+              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[] } | undefined;
+              if (sv && typeof sv === 'object') {
+                save.update((d) => {
+                  if (typeof sv.cheese === 'number') d.cheese = sv.cheese;
+                  for (const id of sv.completed ?? []) d.missions[id] = { ...(d.missions[id] ?? emptyMissionRecord()), completed: true, plays: Math.max(1, d.missions[id]?.plays ?? 0) };
+                  if (sv.owned) d.cosmetics.owned = [...sv.owned];
+                  if (sv.equipped) d.cosmetics.equipped = { ...sv.equipped } as typeof d.cosmetics.equipped;
+                  if (sv.cardsSeen) d.cardsSeen = [...sv.cardsSeen];
+                });
+              }
               const k = args['kitchen'] as { ingredients?: Record<string, number>; dishes?: string[]; buff?: { dish: string; grade: 'S' | 'A' | 'B' | 'C' } | null; tipsSeen?: string[] } | undefined;
               if (k && typeof k === 'object') {
                 save.update((d) => {

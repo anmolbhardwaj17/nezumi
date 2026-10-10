@@ -10,10 +10,13 @@ import { createStovePicker, type StovePicker } from '../ui/den/stovePicker';
 import { applyCook, buffText, newTips, stoveDishes } from '../meta/kitchen';
 import type { Grade } from '../meta/save';
 import { dishById, ingredientName } from '../systems/cooking/recipe';
-import { STOVE } from '../world/regions/den/layout';
+import { DEN_ANCHORS, STOVE, WARDROBE } from '../world/regions/den/layout';
+import { buy, shopCosmetics, shopIngredients, equip, wardrobeSlots, type WardrobeSlot } from '../meta/shop';
+import { createShopPage, type ShopPage } from '../ui/den/shopPage';
+import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
-import { briefingFor, finishedMissions, firstGinkoLine, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, type Briefing, type ShotPose } from './denHubLogic';
+import { briefingFor, finishedMissions, firstGinkoLine, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -60,11 +63,35 @@ export interface DenHubHost {
   openCooking?(dishId: string, onDone: (result: { dish: string; grade: string; score: number } | null) => void, opts?: { tips?: readonly string[]; onTip?(kind: string): void }): boolean;
   /** P2-017: a dialogue's first line text (Obaa Miso's line over the stove's dish list), or null. */
   lineText?(id: string): Promise<string | null>;
+  /** P2-027: a UI sound (the purchase jingle). */
+  sfx?(id: string): void;
+  /** P2-027: turns Haru where he stands (the wardrobe preview faces him into the room). */
+  placePlayer?(feet: Vec3Tuple, yaw: number): void;
+  /** P2-027: Haru's facing (radians, 0 faces +z). */
+  playerYaw?(): number | null;
 }
 
 /** P2-017: the stove's Cook spot, on the floor in front of the bottle cap stove, east of where Obaa Miso stands. */
 export const STOVE_SPOT: Vec3Tuple = [STOVE.cx + 0.17, 0.05, STOVE.cz + 0.36];
 const STOVE_RADIUS = 0.28;
+
+/** P2-027: Obaa Miso's shop: in front of her stall's counter on the south wall (den anchor `shop_stall`). */
+const anchorSpot = (name: string, y = 0.05): Vec3Tuple => {
+  const p = DEN_ANCHORS[name]?.pos;
+  return [p?.[0] ?? 0, y, p?.[2] ?? 0];
+};
+export const SHOP_SPOT: Vec3Tuple = anchorSpot('shop_stall');
+const SHOP_RADIUS = 0.3;
+/** P2-027: the wardrobe in Haru's room (west room, den anchor `wardrobe`). */
+export const WARDROBE_SPOT: Vec3Tuple = anchorSpot('wardrobe');
+const WARDROBE_RADIUS = 0.3;
+
+/** Obaa Miso's lines over the shop (CH1.json): one of the first three per visit in turn; the fourth after a cosmetic is bought. */
+const MISO_SHOP_LINES = ['CH1_den_miso_shop_1', 'CH1_den_miso_shop_2', 'CH1_den_miso_shop_3'] as const;
+const MISO_SHOP_BOUGHT = 'CH1_den_miso_shop_4';
+/** Haru's lines over the wardrobe: the first, and the sunglasses one once he wears them. */
+const HARU_WARDROBE_LINE = 'CH1_den_wardrobe_1';
+const HARU_SUNGLASSES_LINE = 'CH1_den_wardrobe_2';
 
 /** A talk two-shot in use: for a spoken line (until it ends or Haru walks off) or for Ginko's open card. */
 interface TalkCam {
@@ -114,6 +141,18 @@ export class DenHub {
   private misoCookLine: string | null = null;
   /** The last cook from the stove (debug `ui('den').lastCook`). */
   private lastCook: { dish: string; grade: string | null; cheese: number; consumed: string[]; tips: string[] } | null = null;
+  /** P2-027: Obaa Miso's shop and the wardrobe. */
+  readonly shop: ShopPage;
+  readonly wardrobe: WardrobePage;
+  /** Line texts (CH1.json) for the shop and the wardrobe, by dialogue id, once loaded. */
+  private readonly lineTexts = new Map<string, string | null>();
+  private shopLine: string | null = null;
+  private shopVisits = 0;
+  private wardrobeLine: string = HARU_WARDROBE_LINE;
+  /** Purchases this session (debug `ui('den').shop.purchases`): item, cost, cheese left, the sound played. */
+  private readonly purchases: Array<{ id: string; spent: number; cheese: number; sfx: string }> = [];
+  /** The shop or wardrobe camera in use (debug), or null. */
+  private preview: { pose: ShotPose; yaw: number; index: number } | null = null;
 
   constructor(private readonly host: DenHubHost) {
     this.card = createBriefingCard(host.uiRoot, {
@@ -140,6 +179,26 @@ export class DenHub {
       },
       onLeave: () => this.closePicker(),
     });
+    this.shop = createShopPage(host.uiRoot, {
+      input: host.input,
+      portraitUrl: () => host.portraitUrl('miso'),
+      imageUrl: (id) => host.imageUrl(id),
+      cheese: () => host.save.get().cheese,
+      cosmetics: () => shopCosmetics(host.save.get()),
+      ingredients: () => shopIngredients(host.save.get(), this.chapter()),
+      line: () => (this.shopLine ? (this.lineTexts.get(this.shopLine) ?? null) : null),
+      onBuy: (id) => void this.purchase(id),
+      onLeave: () => this.closeShop(),
+    });
+    this.wardrobe = createWardrobePage(host.uiRoot, {
+      input: host.input,
+      portraitUrl: () => host.portraitUrl('haru'),
+      imageUrl: (id) => host.imageUrl(id),
+      slots: () => wardrobeSlots(host.save.get()),
+      line: () => this.lineTexts.get(this.wardrobeLine) ?? null,
+      onEquip: (slot, item) => void this.wear(slot, item),
+      onDone: () => this.closeWardrobe(),
+    });
     // Any other region load (a mission start, a debug load, a walk through a link) ends the hub.
     host.bus.on('region:loaded', () => {
       if (!this.loading) this.exit();
@@ -153,14 +212,16 @@ export class DenHub {
     return this.active;
   }
 
-  /** A hub menu is open (Ginko's card or the stove's dish picker): the game is paused under it. */
+  /** A hub menu is open (Ginko's card, the stove's dish picker, the shop or the wardrobe): the game is paused under it. */
   get cardVisible(): boolean {
-    return this.card.visible || this.picker.visible;
+    return this.card.visible || this.picker.visible || this.shop.visible || this.wardrobe.visible;
   }
 
-  /** Escape, B or Start over a hub menu: one page back on the card, or closes the picker. */
+  /** Escape, B or Start over a hub menu: one page back on the card, or closes the picker, the shop or the wardrobe. */
   back(): void {
     if (this.picker.visible) this.picker.back();
+    else if (this.shop.visible) this.shop.back();
+    else if (this.wardrobe.visible) this.wardrobe.back();
     else if (this.card.visible) this.card.back();
   }
 
@@ -168,6 +229,8 @@ export class DenHub {
   tickMenus(): void {
     this.card.shell.tick();
     this.picker.shell.tick();
+    this.shop.shell.tick();
+    this.wardrobe.shell.tick();
   }
 
   /** Loads the den hub (from the results' Back to den or the title's Continue). */
@@ -190,6 +253,8 @@ export class DenHub {
     if (this.active) this.host.bus.emit('interact:focus', { id: null, prompt: null });
     if (this.card.visible) this.closeCard();
     if (this.picker.visible) this.closePicker();
+    if (this.shop.visible) this.closeShop();
+    if (this.wardrobe.visible) this.closeWardrobe();
     this.releaseCamera();
     for (const r of this.removers.splice(0)) r();
     for (const c of this.clan.splice(0)) c.dispose();
@@ -261,6 +326,8 @@ export class DenHub {
       talkCamera: this.talkCam ? { kind: this.talkCam.kind, who: this.talkCam.who, ...this.shot } : null,
       talks: this.talks.slice(-12),
       stove: { spot: STOVE_SPOT, radius: STOVE_RADIUS, picker: this.picker.describe(), cooking: this.cooking, lastCook: this.lastCook, dishes: stoveDishes(s), pantry: { ...s.ingredients }, buff: s.buff, tipsSeen: [...s.tipsSeen] },
+      shop: { spot: SHOP_SPOT, radius: SHOP_RADIUS, page: this.shop.describe(), purchases: this.purchases.slice(-12), owned: [...s.cosmetics.owned] },
+      wardrobe: { spot: WARDROBE_SPOT, radius: WARDROBE_RADIUS, page: this.wardrobe.describe(), slots: wardrobeSlots(s).map((w) => ({ slot: w.slot, equipped: w.equipped, options: w.options.map((o) => o.item) })), equipped: { ...s.cosmetics.equipped }, preview: this.preview },
     };
   }
 
@@ -270,6 +337,18 @@ export class DenHub {
 
   /** Ginko's first line of the next job, read from its dialogue file before the card can open (and Miso's stove line). */
   private async prepareBriefing(): Promise<void> {
+    // P2-027: the shop's and the wardrobe's lines load on the side (the pages show them once they are in).
+    if (this.host.lineText) {
+      for (const id of [...MISO_SHOP_LINES, MISO_SHOP_BOUGHT, HARU_WARDROBE_LINE, HARU_SUNGLASSES_LINE]) {
+        if (this.lineTexts.has(id)) continue;
+        this.lineTexts.set(id, null);
+        void this.host.lineText(id).then((t) => {
+          this.lineTexts.set(id, t);
+          if (this.shop.visible) this.shop.refresh();
+          if (this.wardrobe.visible) this.wardrobe.refresh();
+        });
+      }
+    }
     // Obaa Miso's line over the stove's dish list loads on the side (the picker shows it once it is in).
     if (this.misoCookLine === null && this.host.lineText) {
       void this.host.lineText(MISO_COOK_LINE).then((t) => {
@@ -312,6 +391,29 @@ export class DenHub {
         anyFacing: true,
         enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active && this.host.openCooking !== undefined,
         use: () => this.openPicker(),
+      }),
+    );
+    // P2-027: Obaa Miso's shop at her stall, and the wardrobe in Haru's room.
+    this.removers.push(
+      this.host.addInteractable({
+        id: 'hub_shop',
+        kind: 'generic',
+        pos: SHOP_SPOT,
+        radius: SHOP_RADIUS,
+        prompt: 'Shop',
+        anyFacing: true,
+        enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active,
+        use: () => this.openShop(),
+      }),
+      this.host.addInteractable({
+        id: 'hub_wardrobe',
+        kind: 'generic',
+        pos: WARDROBE_SPOT,
+        radius: WARDROBE_RADIUS,
+        prompt: 'Wardrobe',
+        anyFacing: true,
+        enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active,
+        use: () => this.openWardrobe(),
       }),
     );
     // With the clan in view, two puddles reflecting the den still came to 1.06 M triangles on High: one reflection a frame
@@ -447,6 +549,113 @@ export class DenHub {
       },
     );
     if (ok) this.cooking = dishId;
+    return ok;
+  }
+
+  /** The story chapter the save is in (the next job's), for the pantry goods the shop sells. */
+  private chapter(): number {
+    return this.briefing().chapter ?? 99;
+  }
+
+  /** P2-027: opens Obaa Miso's shop (the stall's Shop prompt; debug `ui('den', {shop: true})`): an over the shoulder view of the stall beside the card. */
+  openShop(): void {
+    if (!this.active || this.cardVisible || this.cooking !== null) return;
+    this.shopLine = MISO_SHOP_LINES[this.shopVisits++ % MISO_SHOP_LINES.length] ?? null;
+    this.frameMenu(null, SHOP_SHOT);
+    this.host.setCardOpen(true);
+    this.shop.show();
+  }
+
+  private closeShop(): void {
+    if (!this.shop.visible) return;
+    this.shop.hide();
+    this.releasePreview();
+    this.host.setCardOpen(false);
+  }
+
+  /**
+   * P2-027: a fixed camera round Haru for the shop or the wardrobe (`menuShots`): Haru left of the card on a wide screen, above
+   * it on a tall one; the first pose the walls leave open. `turnTo` turns Haru where he stands first (the wardrobe).
+   */
+  private frameMenu(turnTo: number | null, spec: MenuShotSpec): void {
+    const feet = this.host.playerFeet();
+    if (!feet) return;
+    const yaw = turnTo ?? this.host.playerYaw?.() ?? 0;
+    if (turnTo !== null) this.host.placePlayer?.(feet, turnTo);
+    const aspect = this.host.aspect();
+    const wide = aspect > 1.2;
+    // A tall screen sees a narrow slice across: the camera stands further back so Haru fits whole above the card.
+    const far = wide ? 1 : Math.min(2.4, Math.max(1, 1.1 / aspect));
+    const shots = menuShots(feet, yaw, wide ? { aspect, screenX: 0.27 } : { aspect, screenY: 0.24 }, { ...spec, dists: spec.dists.map((d) => d * far) });
+    const at = shots.findIndex((p) => {
+      const probe = this.host.cameraProbe(p.pos, p.target);
+      return !probe.inside && !probe.lineBlocked;
+    });
+    const pose = shots[at];
+    if (!pose) return;
+    this.releaseCamera();
+    this.host.setTalkCamera(pose);
+    this.preview = { pose, yaw, index: at };
+  }
+
+  private releasePreview(): void {
+    if (!this.preview) return;
+    this.preview = null;
+    this.host.setTalkCamera(null);
+  }
+
+  /**
+   * P2-027: buys an item (a shop row; debug `ui('den', {buy})`): only what `shop.buy` allows (unlocked, not owned, not reward
+   * only, the purse pays). Plays the purchase jingle and redraws the shop. Returns whether it was bought.
+   */
+  purchase(id: string): boolean {
+    if (!this.active) return false;
+    let res: ReturnType<typeof buy> = null;
+    this.host.save.update((d) => {
+      res = buy(d, id, this.chapter());
+      if (res) Object.assign(d, res.save);
+    });
+    const r = res as ReturnType<typeof buy>;
+    if (!r) return false;
+    this.host.sfx?.('sfx_ui_purchase');
+    this.purchases.push({ id, spent: r.spent, cheese: r.save.cheese, sfx: 'sfx_ui_purchase' });
+    if (r.kind === 'cosmetic') this.shopLine = MISO_SHOP_BOUGHT;
+    if (this.shop.visible) this.shop.refresh();
+    return true;
+  }
+
+  /**
+   * P2-027: opens the wardrobe (its Wardrobe prompt; debug `ui('den', {wardrobe: true})`): Haru turns his back to it where he
+   * stands and a close camera frames him left of the card (above it on a tall screen) as a live preview.
+   */
+  openWardrobe(): void {
+    if (!this.active || this.cardVisible || this.cooking !== null) return;
+    const feet = this.host.playerFeet();
+    this.frameMenu(feet ? faceAwayFrom(feet, [WARDROBE.cx, WARDROBE.cz]) : null, WARDROBE_SHOT);
+    this.wardrobeLine = HARU_WARDROBE_LINE;
+    this.host.setCardOpen(true);
+    this.wardrobe.show();
+  }
+
+  private closeWardrobe(): void {
+    if (!this.wardrobe.visible) return;
+    this.wardrobe.hide();
+    this.releasePreview();
+    this.host.setCardOpen(false);
+  }
+
+  /** P2-027: puts an owned item on a slot or clears it (the wardrobe's rows; debug `ui('den', {wear})`); saved at once. */
+  wear(slot: WardrobeSlot, item: string | null): boolean {
+    let ok = false;
+    this.host.save.update((d) => {
+      const next = equip(d, slot, item);
+      if (next) {
+        Object.assign(d, next);
+        ok = true;
+      }
+    });
+    if (ok && item === 'sunglasses') this.wardrobeLine = HARU_SUNGLASSES_LINE;
+    if (this.wardrobe.visible) this.wardrobe.refresh();
     return ok;
   }
 
