@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T06:21:54.371Z",
+  "updated": "2026-10-10T06:32:54.578Z",
   "phases": [
     {
       "id": "P0",
@@ -1590,11 +1590,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Lane 2 task: may run in .worktrees/lane2 (UI, data, mission flow; no src/actors or movement tuning). The den hub (P2-026) is in lane 2: Miso's Cook entry hooks into src/hub (den hub) once this lands."
+      ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-10-10T06:32:54.578Z"
     },
     {
       "id": "P2-017",
