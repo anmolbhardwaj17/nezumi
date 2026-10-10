@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T10:46:37.737Z",
+  "updated": "2026-10-10T12:00:27.336Z",
   "phases": [
     {
       "id": "P0",
@@ -1660,7 +1660,8 @@
       "attempts": 0,
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). The spice shelf beat uses the kitchen shelf run from P2-067; the solution must use one traversal route.",
-        "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them."
+        "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
+        "From P2-017: M03 needs a stove Cook spot during a mission for its cook objective (the stove is hub-only for now). Buff stats with no system yet: health_max, health_regen, cat_distract_seconds."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 130
@@ -5466,6 +5467,46 @@
       "done": "2026-10-10T09:40:24.048Z",
       "summary": "Shortened M01_080, 090, 100 and 110 so they fit the pace rule's slack. Self-check: JSON parses, no em dashes, 4 voice requests updated, dialogue_pace and beat_overlap OK: all four squeeze lines heard with and without a 4 s pause, 0 violations, M01_090 0.15 s after its objective.",
       "commit": "1d138b1"
+    },
+    {
+      "id": "P2-148",
+      "phase": "P2",
+      "title": "Flake: den_hub_flow 'nest or pup in the foreground of the briefing two-shot'",
+      "desc": "From P2-017: den_hub_flow failed twice with no code change and passed alone. The two-shot choice (src/hub/denHubLogic.ts twoShotCandidates, pairInFrame, foregroundHits) is very sensitive to Haru's exact stop point, so small timing shifts flip it. Make the choice robust: score candidates with a margin (prefer poses that stay clear for Haru within a radius of his stop point), or settle Haru's stop on a fixed talk spot before choosing.",
+      "accept": [
+        "flakecheck --runs 10 --jobs 2 --load 2 den_hub_flow: 10 of 10",
+        "unit test: the chosen pose stays clear for Haru stop points within 0.1 m",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-10T12:00:27.222Z",
+      "started": "2026-10-10T12:00:27.298Z"
+    },
+    {
+      "id": "P2-149",
+      "phase": "P2",
+      "title": "Flake: stealth_lab_escape 'caught on the way into the slot'",
+      "desc": "From P2-017: stealth_lab_escape failed once in --quick and passed on rerun with no change to it. Find the root cause (script steering, guard timing, Weighty arcs near the slot) and fix it at the root.",
+      "accept": [
+        "root cause named",
+        "flakecheck --runs 10 --jobs 2 --load 2 stealth_lab_escape: 10 of 10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-10T12:00:27.222Z",
+      "started": "2026-10-10T12:00:27.335Z"
     }
   ]
 }

@@ -651,3 +651,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 15:39 [P2-089] done: When a grounded step keeps less than half its move, capsule casts look for a free run beside a thin obstacle (6.5 cm or less) and turn the move 60 deg toward it; Rapier sweeps it so nothing passes through. Self-check: move_snag gets past in 0.03 to 0.13 s on every preset at walk and sprint (limit 0.3), negative control 13 of 18 stuck, wall, corner and post-on-wall unit tests still stop, M02 lane back at x 2.1 passes 4 of 4, quick 84 OK.
 - 2026-10-10 16:16 [P2-017] start (attempt 1): Cooking in the den: stove, ingredients, dish buffs and mission rewards
 - 2026-10-10 16:16 [P2-141] start (attempt 1): Obaa Miso's own look: round, old, flour-dusted, napkin apron and spectacles
+- 2026-10-10 17:30 added 2 tasks: P2-148, P2-149
+- 2026-10-10 17:30 [P2-148] start (attempt 1): Flake: den_hub_flow 'nest or pup in the foreground of the briefing two-shot'
+- 2026-10-10 17:30 [P2-149] start (attempt 1): Flake: stealth_lab_escape 'caught on the way into the slot'
