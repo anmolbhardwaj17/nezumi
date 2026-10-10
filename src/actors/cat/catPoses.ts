@@ -1,0 +1,279 @@
+import { CAT_BONE_NAMES, CAT_TAIL_BONES, catBoneIndex } from './catRig';
+
+/**
+ * Cat poses (P2-023), pure. A pose is euler offsets (radians, order YXZ: yaw, then pitch, then roll) on every bone of
+ * `catRig.ts` plus a root offset, the eye opening and the breath swell. Conventions: positive yaw turns the bone's forward
+ * toward the cat's left (+x); positive pitch tips a forward pointing bone's tip down (a backward pointing bone's tip up,
+ * so the tail lifts); positive roll tips the top toward the cat's right (-x).
+ *
+ * The named poses are data; `catPose` adds the life on top: breathing, an ear twitch every few seconds, a tail flick, the
+ * hunting wiggle, the head and ears turned to what it attends to. Everything is a function of the sim time, so a lockstep
+ * run poses the same cat every time.
+ */
+export type CatPoseName = 'loaf' | 'asleep' | 'stirred' | 'awake' | 'crouch' | 'pounce' | 'land' | 'caught';
+
+export interface CatPose {
+  rootPos: [number, number, number];
+  /** Root yaw, pitch, roll (same order as the bones). */
+  rootRot: [number, number, number];
+  /** Three eulers per bone in `CAT_BONE_NAMES` order. */
+  rot: Float32Array;
+  /** 0 shut, 1 wide open. */
+  eyeOpen: number;
+  /** Breathing swell along the normals (m). */
+  breath: number;
+}
+
+type E = [number, number, number];
+interface PoseDef {
+  root?: { pos?: E; rot?: E };
+  bones: Partial<Record<string, E>>;
+  eyeOpen: number;
+}
+
+const both = (name: string, l: E): Record<string, E> => ({ [`${name}L`]: l, [`${name}R`]: [l[0], -l[1], -l[2]] });
+const tail = (f: (i: number) => E): Record<string, E> => Object.fromEntries(Array.from({ length: CAT_TAIL_BONES }, (_, i) => [`tail${i}`, f(i)]));
+
+/**
+ * Curled asleep: the body bent into a C toward its left (+x), the head turned back along the flank and resting low, the
+ * tail laid on the floor round the front so its tip ends under the chin. Rolled a little onto its right side.
+ */
+const ASLEEP: PoseDef = {
+  root: { pos: [0.0, -0.012, 0.0], rot: [0.9, 0, 0.1] },
+  bones: {
+    hips: [-1.0, 0.0, 0],
+    spine1: [0.66, 0.02, 0],
+    spine2: [0.7, 0.04, 0],
+    neck: [0.75, 0.4, -0.1],
+    head: [0.62, 0.34, -0.36],
+    ...both('ear', [0.12, 0.25, 0.18]),
+    ...tail((i) => (i === 0 ? [-0.35, -0.6, 0] : i === 1 ? [-0.4, 0.42, 0] : [-0.42, 0.0, 0])),
+    ...both('shoulder', [0.25, 0.05, 0]),
+    ...both('elbow', [-0.2, 0.15, 0]),
+    ...both('thigh', [-0.15, 0.1, 0]),
+    ...both('hock', [0.05, 0, 0]),
+  },
+  eyeOpen: 0,
+};
+
+/** Stirred: still curled, the head lifted off the flank and the ears up. The look at turns head and ears to the noise. */
+const STIRRED: PoseDef = {
+  root: ASLEEP.root,
+  bones: {
+    ...ASLEEP.bones,
+    neck: [0.45, -0.1, -0.05],
+    head: [0.35, -0.12, -0.1],
+    ...both('ear', [-0.05, 0.05, 0.02]),
+  },
+  eyeOpen: 0.35,
+};
+
+/** Awake: the loaf, head up and watching, the tail wrapped round its left side with the tip free. */
+const AWAKE: PoseDef = {
+  root: { pos: [0, 0, 0], rot: [0, 0, 0] },
+  bones: {
+    neck: [0, -0.18, 0],
+    head: [0, 0.12, 0],
+    ...both('ear', [0, -0.05, 0]),
+    ...tail((i) => (i === 0 ? [0.4, -0.6, 0] : i < 5 ? [0.42, 0.05, 0] : [0.22, 0.02, 0])),
+  },
+  eyeOpen: 1,
+};
+
+/** The hunting crouch: chest and chin to the floor, the rump up over the hind feet, eyes on the target, tail low and straight. */
+const CROUCH: PoseDef = {
+  root: { pos: [0, -0.004, -0.01], rot: [0, 0.12, 0] },
+  bones: {
+    hips: [0, -0.05, 0],
+    spine1: [0, 0.02, 0],
+    spine2: [0, 0.02, 0],
+    neck: [0, -0.24, 0],
+    head: [0, 0.06, 0],
+    ...both('ear', [0, -0.2, 0.05]),
+    ...tail((i) => (i === 0 ? [0, -0.22, 0] : [0, 0.03, 0])),
+    ...both('shoulder', [0, 0.5, 0]),
+    ...both('elbow', [0, -0.55, 0]),
+    ...both('wrist', [0, 0.08, 0]),
+    ...both('thigh', [0, -0.3, 0]),
+    ...both('knee', [0, 0.25, 0]),
+    ...both('hock', [0, 0.2, 0]),
+  },
+  eyeOpen: 1,
+};
+
+/** In the air: stretched long, front legs reaching ahead, hind legs pushed back, ears flat, tail streaming. */
+const POUNCE: PoseDef = {
+  root: { pos: [0, 0.02, 0], rot: [0, 0, 0] },
+  bones: {
+    hips: [0, 0.06, 0],
+    spine1: [0, -0.06, 0],
+    spine2: [0, -0.05, 0],
+    neck: [0, 0.05, 0],
+    head: [0, 0.12, 0],
+    ...both('ear', [0, 0.45, 0.25]),
+    ...tail((i) => (i === 0 ? [0, 0.1, 0] : [0, -0.02, 0])),
+    ...both('shoulder', [0, -1.2, 0]),
+    ...both('elbow', [0, 0.5, 0]),
+    ...both('wrist', [0, 0.3, 0]),
+    ...both('thigh', [0, 0.45, 0]),
+    ...both('knee', [0, 0.65, 0]),
+    ...both('hock', [0, 0.35, 0]),
+  },
+  eyeOpen: 1,
+};
+
+/** Just down: forepaws planted ahead, chest low, rump still up. */
+const LAND: PoseDef = {
+  root: { pos: [0, 0, 0], rot: [0, 0.08, 0] },
+  bones: {
+    ...CROUCH.bones,
+    ...both('shoulder', [0, -0.35, 0]),
+    ...both('elbow', [0, 0.25, 0]),
+    ...both('ear', [0, 0.15, 0.1]),
+  },
+  eyeOpen: 1,
+};
+
+/** Pinning the rat: crouched over the spot, head down at its paws. */
+const CAUGHT: PoseDef = {
+  root: { pos: [0, 0, -0.04], rot: [0, 0.12, 0] },
+  bones: {
+    ...CROUCH.bones,
+    neck: [0, 0.25, 0],
+    head: [0, 0.35, 0],
+    ...both('shoulder', [0, -0.5, 0]),
+    ...both('elbow', [0, 0.35, 0]),
+  },
+  eyeOpen: 1,
+};
+
+const LOAF: PoseDef = { bones: {}, eyeOpen: 1 };
+
+export const CAT_POSE_DEFS: Record<CatPoseName, PoseDef> = { loaf: LOAF, asleep: ASLEEP, stirred: STIRRED, awake: AWAKE, crouch: CROUCH, pounce: POUNCE, land: LAND, caught: CAUGHT };
+
+export const emptyCatPose = (): CatPose => ({ rootPos: [0, 0, 0], rootRot: [0, 0, 0], rot: new Float32Array(CAT_BONE_NAMES.length * 3), eyeOpen: 1, breath: 0 });
+
+/** Writes a named pose (no life layers) into `out`. Euler arrays are stored [yaw, pitch, roll] per bone. */
+export function namedPose(name: CatPoseName, out: CatPose = emptyCatPose()): CatPose {
+  const d = CAT_POSE_DEFS[name];
+  out.rot.fill(0);
+  out.rootPos = [...(d.root?.pos ?? [0, 0, 0])];
+  out.rootRot = [...(d.root?.rot ?? [0, 0, 0])];
+  for (const [bone, e] of Object.entries(d.bones)) {
+    if (!e) continue;
+    const i = catBoneIndex(bone) * 3;
+    out.rot[i] = e[0];
+    out.rot[i + 1] = e[1];
+    out.rot[i + 2] = e[2];
+  }
+  out.eyeOpen = d.eyeOpen;
+  out.breath = 0;
+  return out;
+}
+
+/** Blends `a` toward `b` by `t` (0..1) per component into `out`. */
+export function lerpCatPose(out: CatPose, a: CatPose, b: CatPose, t: number): CatPose {
+  for (let i = 0; i < out.rot.length; i++) out.rot[i] = (a.rot[i] as number) + ((b.rot[i] as number) - (a.rot[i] as number)) * t;
+  for (let k = 0; k < 3; k++) {
+    out.rootPos[k] = (a.rootPos[k] as number) + ((b.rootPos[k] as number) - (a.rootPos[k] as number)) * t;
+    out.rootRot[k] = (a.rootRot[k] as number) + ((b.rootRot[k] as number) - (a.rootRot[k] as number)) * t;
+  }
+  out.eyeOpen = a.eyeOpen + (b.eyeOpen - a.eyeOpen) * t;
+  out.breath = a.breath + (b.breath - a.breath) * t;
+  return out;
+}
+
+export function copyCatPose(out: CatPose, a: CatPose): CatPose {
+  out.rot.set(a.rot);
+  out.rootPos = [...a.rootPos];
+  out.rootRot = [...a.rootRot];
+  out.eyeOpen = a.eyeOpen;
+  out.breath = a.breath;
+  return out;
+}
+
+const add = (p: CatPose, bone: string, yaw: number, pitch: number, roll = 0): void => {
+  const i = catBoneIndex(bone) * 3;
+  p.rot[i] = (p.rot[i] as number) + yaw;
+  p.rot[i + 1] = (p.rot[i + 1] as number) + pitch;
+  p.rot[i + 2] = (p.rot[i + 2] as number) + roll;
+};
+
+/** A cheap repeatable hash in 0..1. */
+const hash = (n: number): number => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * A short pulse (0 to 1 and back over `len` s) at a random moment in every `every` seconds window, the same for the same
+ * `t` and `seed`. Ear twitches and tail flicks.
+ */
+export function pulse(t: number, every: number, len: number, seed: number): number {
+  const k = Math.floor(t / every);
+  const at = k * every + hash(k + seed * 17.3) * (every - len);
+  const s = (t - at) / len;
+  return s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * s);
+}
+
+export interface CatLife {
+  /** Sim seconds (the clock every layer runs on) and a per cat offset. */
+  t: number;
+  seed: number;
+  /** The head's look at, relative to the body (rad, clamped by the caller); null keeps the pose's own head. */
+  look: { yaw: number; pitch: number } | null;
+  /** Ear turn toward what it attends to, relative to the head (rad). */
+  ears: number | null;
+  /** Seconds into the hunting crouch (the wiggle builds up), or null. */
+  windup: number | null;
+}
+
+/** The state's pose plus the life layers, into `out`. */
+export function catPose(name: CatPoseName, life: CatLife, out: CatPose = emptyCatPose()): CatPose {
+  namedPose(name, out);
+  const { t, seed } = life;
+  const sleeping = name === 'asleep' || name === 'stirred';
+  // Breathing: slow and deep asleep, quicker and shallow awake, held in the air.
+  const rate = sleeping ? 0.42 : name === 'crouch' ? 1.3 : 0.75;
+  const depth = sleeping ? 0.0032 : name === 'pounce' ? 0 : 0.0016;
+  out.breath = depth * (0.5 + 0.5 * Math.sin(2 * Math.PI * rate * t + seed));
+  // Asleep the ribs lift the spine a touch with each breath.
+  if (sleeping) add(out, 'spine1', 0, -0.02 * Math.sin(2 * Math.PI * rate * t + seed));
+  // Ear twitch: one ear flicks back and out every few seconds (asleep it is the only sign of life besides the breath).
+  const twL = pulse(t, sleeping ? 4.2 : 3.1, 0.22, seed + 1);
+  const twR = pulse(t + 1.7, sleeping ? 5.3 : 3.7, 0.22, seed + 2);
+  add(out, 'earL', 0.35 * twL, 0.25 * twL, 0.2 * twL);
+  add(out, 'earR', -0.35 * twR, 0.25 * twR, -0.2 * twR);
+  // Tail: asleep the tip flicks now and then; awake it sways lazily; crouched the tip twitches fast.
+  const tip = CAT_TAIL_BONES - 1;
+  if (sleeping) {
+    const f = pulse(t, 6.5, 0.7, seed + 3);
+    const flick = f * Math.sin((t * 2 * Math.PI) / 0.35);
+    for (let i = tip - 2; i <= tip; i++) add(out, `tail${i}`, 0, 0.18 * flick * (i - tip + 3) * 0.5);
+  } else if (name === 'awake' || name === 'land') {
+    const sway = Math.sin(t * 1.3 + seed) * 0.5 + Math.sin(t * 0.47 + seed * 2) * 0.5;
+    for (let i = tip - 3; i <= tip; i++) add(out, `tail${i}`, 0, 0.12 * sway, 0);
+  } else if (name === 'crouch') {
+    const tw = Math.sin(t * 2 * Math.PI * 3.2);
+    for (let i = tip - 2; i <= tip; i++) add(out, `tail${i}`, 0, 0.16 * tw);
+  }
+  // The hunting wiggle: the rump shifts side to side faster and faster before the leap.
+  if (name === 'crouch' && life.windup !== null) {
+    const build = Math.min(1, life.windup / 0.3);
+    const w = Math.sin(life.windup * 2 * Math.PI * 7) * build;
+    add(out, 'hips', 0.13 * w, 0);
+    add(out, 'spine1', -0.07 * w, 0);
+    out.rootPos[0] += 0.004 * w;
+  }
+  // Head and ears to what it attends to.
+  if (life.look) {
+    add(out, 'neck', life.look.yaw * 0.4, life.look.pitch * 0.4);
+    add(out, 'head', life.look.yaw * 0.6, life.look.pitch * 0.6);
+  }
+  if (life.ears !== null) {
+    const e = Math.max(-0.8, Math.min(0.8, life.ears));
+    add(out, 'earL', e * 0.7, 0);
+    add(out, 'earR', e * 0.7, 0);
+  }
+  return out;
+}

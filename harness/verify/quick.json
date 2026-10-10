@@ -22,6 +22,8 @@
     { "path": "src/actors/ai/", "scenarios": ["stealth_lab_*", "hud_eyes", "m02_*"] },
     { "path": "src/actors/human/", "scenarios": ["human_lab*", "region_leak_lab*", "stealth_lab_sight"] },
     { "path": "src/actors/pup/", "scenarios": ["m01_*"] },
+    { "path": "src/actors/cat/", "scenarios": ["stealth_lab_cat", "cat_shots", "region_leak_cat"] },
+    { "path": "src/systems/wake", "scenarios": ["m01_pups", "stealth_lab_cat"] },
     { "path": "src/world/respawnAim", "scenarios": ["checkpoint_facing"] },
     { "path": "src/world/regionRuntime", "scenarios": ["checkpoint_facing", "teleport_pose", "camera_*"] },
     { "path": "src/world/regions/den", "scenarios": ["den_*", "camera_den", "camera_channel", "camera_m01_jump", "m01_*", "rat_front_night_den", "region_openings", "region_travel", "checkpoint_facing"] },

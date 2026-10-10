@@ -70,9 +70,11 @@ export interface GameEvents {
    * A guard's attack moved on (P2-070): `windup` (the foot lifts, `spot` is where it lands 0.6 s later), `contact` (the foot is
    * down, `hit` says it caught the rat), `grab_start`, `grab_abort`. Scripts assert attacks from these instead of sampling state.
    */
-  'ai:attack': { id: string; phase: 'windup' | 'contact' | 'grab_start' | 'grab_abort'; spot?: Vec3Tuple; hit?: boolean };
+  'ai:attack': { id: string; phase: 'windup' | 'contact' | 'grab_start' | 'grab_abort' | 'pounce'; spot?: Vec3Tuple; hit?: boolean };
   /** A guard caught the rat (stomp or grab). */
-  'ai:caught': { id: string; how: 'stomp' | 'grab' };
+  'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
+  /** A cat's state changed (P2-023, `actors/cat`): asleep, stirred, awake, crouch, pounce, land, caught, return, settle. */
+  'cat:state': { id: string; from: string; to: string; reason: string; meter: number };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
 }

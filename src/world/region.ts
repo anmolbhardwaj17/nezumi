@@ -14,6 +14,7 @@ import type { SqueezeGap } from '../systems/squeeze';
 import type { HideSpot } from '../systems/hide';
 import type { SfxId } from '../assets/ids.generated';
 import type { ActorSpawn } from '../actors/ai/spawn';
+import type { CatSpawn } from '../actors/cat/cat';
 import type { MaskingZone } from '../actors/ai/hearing';
 import type { KillVolume } from '../actors/player/verbs';
 
@@ -119,6 +120,8 @@ export interface BuiltRegion {
   rim?: { color: number; scale: number };
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
+  /** Sleeping alley cats (P2-023, `actors/cat`): where each one curls up; the runtime spawns them on load. */
+  cats?: CatSpawn[];
   /** Looping ambience sources of the region (ids from sfx.json). */
   ambience?: AmbienceSpec[];
   /** Ambient noise (running water, a pachinko hall) that masks what guards hear. */

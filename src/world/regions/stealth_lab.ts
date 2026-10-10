@@ -4,6 +4,7 @@ import type { PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { HideSpot } from '../../systems/hide';
 import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { CatSpawn } from '../../actors/cat/cat';
 import type { Practical } from '../../render/materials';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
@@ -47,6 +48,14 @@ export const LAB = {
   book: { min: [-1.4, -2.3] as [number, number], max: [-1.0, -2.05] as [number, number], h: 0.1 },
   /** The can rests on top of the book near its north edge (x, z); it falls 11.5 cm onto the steel tray when the rat pushes it off. */
   can: { x: -1.2, z: -2.09 },
+  /**
+   * stealth_lab_cat (P2-023): a sleeping alley cat on a 0.3 m crate, near its north edge so the rat sees it from the floor,
+   * 0.88 m from the squeeze slot's mouth (inside its 1.2 m pounce), with a lane 0.6 m north of it (z -0.55) to walk, sneak
+   * and sprint past. No cook.
+   */
+  catCrate: { min: [1.55, -1.45] as [number, number], max: [2.05, -1.0] as [number, number], h: 0.3 },
+  cat: { x: 1.8, z: -1.15, yaw: -1.9 },
+  catLaneZ: -0.55,
 } as const;
 
 interface Visual {
@@ -58,9 +67,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  root.name = 'stealth_lab';
+  root.name = opts.cat ? 'stealth_lab_cat' : 'stealth_lab';
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
   const visuals: Visual[] = [];
@@ -118,6 +127,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   root.add(book);
   const B = LAB.crateB;
   addBox([B.min[0], 0, B.min[1]], [B.max[0], B.h, B.max[1]], cardboard, 'crate_b', 'obstacle', 'cardboard');
+  if (opts.cat) {
+    const C = LAB.catCrate;
+    addBox([C.min[0], 0, C.min[1]], [C.max[0], C.h, C.max[1]], cardboard, 'cat_crate', 'obstacle', 'cardboard');
+  }
 
   // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 9 cm slot, and along x0 down to the south wall.
   const P = LAB.pocket;
@@ -257,8 +270,14 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     pocket_in: { pos: new THREE.Vector3(P.gapX, 0, zA - 0.4), yaw: Math.PI },
     pocket_out: { pos: new THREE.Vector3(P.gapX, 0, P.z1 + 0.4), yaw: 0 },
   };
+  if (opts.cat) {
+    // The cat's lane (0.6 m north of it) and its crate top.
+    anchors['cat_lane_w'] = { pos: new THREE.Vector3(0.35, 0, LAB.catLaneZ), yaw: Math.PI / 2 };
+    anchors['cat_lane_e'] = { pos: new THREE.Vector3(2.8, 0, LAB.catLaneZ), yaw: -Math.PI / 2 };
+    anchors['cat_spot'] = { pos: new THREE.Vector3(LAB.cat.x, LAB.catCrate.h, LAB.cat.z), yaw: LAB.cat.yaw };
+  }
 
-  const actors: ActorSpawn[] = [
+  const actors: ActorSpawn[] = opts.cat ? [] : [
     {
       id: 'cook',
       archetype: 'night_cook',
@@ -270,13 +289,17 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     },
   ];
 
+  const cats: CatSpawn[] = opts.cat ? [{ id: 'cat', at: [LAB.cat.x, LAB.catCrate.h, LAB.cat.z], yaw: LAB.cat.yaw }] : [];
+
   return {
-    id: 'stealth_lab',
+    id: opts.cat ? 'stealth_lab_cat' : 'stealth_lab',
     root,
     colliders,
     navSources,
     anchors,
     indoor: true,
+    // The cat variant reflects a room, not the street neon (a grey coat showed the neon's teal in its shadows).
+    ...(opts.cat ? { env: 'interior' as const } : {}),
     cameraPoses: {
       overview: { pos: [-2.6, 3.4, -2.8], target: [0.4, 0, 0.2] },
       top: { pos: [0, 7.5, 0.01], target: [0, 0, 0] },
@@ -290,6 +313,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     hideSpots,
     props,
     actors,
+    cats,
     dispose: () => {
       for (const g of geos) g.dispose();
       kit.dispose();
@@ -301,4 +325,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
 export const stealthLab: RegionModule = {
   id: 'stealth_lab',
   build: (ctx) => build(ctx),
+};
+
+/** The stealth lab with a sleeping alley cat on a crate and no cook (P2-023, scenario stealth_lab_cat, mission CATLAB). */
+export const stealthLabCat: RegionModule = {
+  id: 'stealth_lab_cat',
+  build: (ctx) => build(ctx, { cat: true }),
 };

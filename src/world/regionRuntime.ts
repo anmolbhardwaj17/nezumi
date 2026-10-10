@@ -22,6 +22,8 @@ import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
 import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
+import { CatSystem, type CatPlayerView } from '../actors/cat/cat';
+import type { CatPoseName } from '../actors/cat/catPoses';
 import type { GuardInfo, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
@@ -99,6 +101,7 @@ export class RegionRuntime {
   private props: PropWorld | null = null;
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
   private guards: GuardSystem | null = null;
+  private cats: CatSystem | null = null;
   private checkpointsSeen = new Set<string>();
   /** Human navmesh of the current region (null when the region has no navSources), cached per region and variant while it is current. */
   private nav: HumanNav | null = null;
@@ -438,11 +441,13 @@ export class RegionRuntime {
       this.applyCosmetics();
     }
     this.setupGuards(built, scene, physics);
+    this.setupCats(built, scene, physics);
     this.applyBuff();
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.stopStep = this.game.addSystem((dt) => {
       this.player?.preStep(dt);
       this.guards?.step(dt);
+      this.cats?.step(dt);
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
@@ -563,6 +568,31 @@ export class RegionRuntime {
       const r = guards.spawn(spec);
       if (!r.guard && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
+  }
+
+  /** The rat as a cat sees it: the guards' view plus whether it is in a squeeze gap (cats cannot squeeze). */
+  private catPlayerView(): CatPlayerView | null {
+    const v = this.playerView();
+    const p = this.player?.snapshot();
+    if (!v || !p) return null;
+    return { ...v, squeezed: p.mode === 'squeeze' };
+  }
+
+  private setupCats(built: BuiltRegion, scene: THREE.Scene, physics: PhysicsWorld): void {
+    if (!built.cats?.length) return;
+    const cats = new CatSystem(this.game.bus, physics, scene, {
+      player: () => this.catPlayerView(),
+      light: () => this.lightSampler.level,
+      occluded: this.occluder(),
+      masking: () => built.masking ?? [],
+    });
+    this.cats = cats;
+    for (const spec of built.cats) cats.spawn(spec);
+  }
+
+  /** HUD eyes for the cats of this region (a guard-like state and fill per cat). */
+  catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
+    return this.cats?.eyes() ?? [];
   }
 
   /**
@@ -794,6 +824,8 @@ export class RegionRuntime {
     this.hideNavHelper();
     this.guards?.dispose();
     this.guards = null;
+    this.cats?.dispose();
+    this.cats = null;
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
@@ -814,6 +846,7 @@ export class RegionRuntime {
   /** Per render frame: interpolate the player, follow it with the camera unless a pose was set, refresh debug lines. */
   private pose(world: World, simTime: number): void {
     if (this.guards) this.guards.sync((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
+    if (this.cats) this.cats.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
       const focus = this.built.lightFocus?.();
       if (focus) this.render.setFocus(focus.feet, focus.toCamera);
@@ -956,6 +989,31 @@ export class RegionRuntime {
       return { on: a['on'] !== false };
     }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
+    // Read only (P2-023): every cat (or the one named `id`): state, wake and sight meters, attention, leap.
+    if (cmd === 'catState') return this.cats?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
+    // Staging for review stills only (never whitelisted for the autopilot): holds cat `id` (default the first) in a pose at a
+    // fixed clock: {pose: asleep | stirred | awake | crouch | pounce | land | caught, t, windup, look: {yaw, pitch}, at, yaw}
+    // (`at` moves it, e.g. onto the floor for a rat height still); {pose: null} lets it go.
+    if (cmd === 'catLab') {
+      const c = typeof a['id'] === 'string' ? this.cats?.get(a['id']) : this.cats?.cats.next().value;
+      if (!c) return false;
+      const pose = a['pose'];
+      const at = a['at'] as Vec3Tuple | undefined;
+      if (Array.isArray(at)) c.place(at, typeof a['yaw'] === 'number' ? a['yaw'] : c.yaw);
+      if (pose === null || pose === undefined) c.frozen = null;
+      else {
+        const look = a['look'] as { yaw: number; pitch: number } | undefined;
+        c.frozen = { pose: pose as CatPoseName, t: typeof a['t'] === 'number' ? a['t'] : 1.3, windup: typeof a['windup'] === 'number' ? a['windup'] : pose === 'crouch' ? 0.32 : null, look: look ?? null };
+      }
+      return { id: c.spec.id, pose: c.frozen?.pose ?? null, pos: c.pos, yaw: c.yaw, stats: c.model.stats() };
+    }
+    // Staging for flow checks only (never whitelisted for the autopilot): wakes cat `id` as if a loud noise came from the rat.
+    if (cmd === 'catWake') {
+      const c = typeof a['id'] === 'string' ? this.cats?.get(a['id']) : this.cats?.cats.next().value;
+      const p = this.player?.snapshot().pos;
+      if (!c || !p) return false;
+      return c.forceWake([p[0], p[1], p[2]]);
+    }
     // Staging for review shots only (never whitelisted for the autopilot): the guard `id` spots the rat now, as if it had been seen.
     if (cmd === 'aiAlert') {
       const g = this.guards?.get(typeof a['id'] === 'string' ? a['id'] : 'cook');

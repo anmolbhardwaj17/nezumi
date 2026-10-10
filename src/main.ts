@@ -351,7 +351,8 @@ async function boot(): Promise<void> {
     camera: () => world.camera,
     player: () => regions.playerSnapshot() ?? null,
     lightLevel: () => regions.playerLight(),
-    ais: () => regions.aiInfo(),
+    // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
+    ais: () => [...regions.aiInfo(), ...regions.catEyes()],
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.

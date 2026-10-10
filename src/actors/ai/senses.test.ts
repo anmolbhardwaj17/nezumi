@@ -253,7 +253,9 @@ describe('hearing', () => {
 
   it('hearing factor differs per archetype', () => {
     const n = { kind: 'step' as const, pos: [0, 0, 0] as Vec3Tuple, radius: 2, lure: false };
-    expect(hear(n, { archetype: 'cat', pos: [0, 0, 3] }).heard).toBe(true);
+    // A cat hears 1.5 times the radius (P2-023): 2 m becomes 3 m.
+    expect(hear(n, { archetype: 'cat', pos: [0, 0, 2.9] }).heard).toBe(true);
+    expect(hear(n, { archetype: 'cat', pos: [0, 0, 3.1] }).heard).toBe(false);
     expect(hear(n, { archetype: 'jogger', pos: [0, 0, 1] }).heard).toBe(false);
   });
 

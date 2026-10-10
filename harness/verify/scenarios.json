@@ -3714,6 +3714,70 @@
    "_note": "P2-012 input only, mission LAB: wait at the squeeze slot until the cook is alert, squeeze into the closed pocket and keep still: the cook cannot follow (never crosses the partition), loses the rat (alert>search), searches 2 or 3 spots, gives up (search>return) and is back on patrol within 20 s of the alert. Shots stealth_lab_escape_gap, stealth_lab_search"
   },
   {
+   "name": "stealth_lab_cat",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "CATLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'CATLAB' && window.__nezumi.debug.state().region === 'stealth_lab_cat'",
+     "timeout": 15000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/stealth_lab_cat.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-023 input only (one staged wake in D), mission CATLAB: sneaking past the sleeping cat at 0.6 m never stirs it; walking past stirs it and it settles; sprinting wakes it, standing in the open 0.7 m from it gets a 0.5 s crouch, a pounce and a catch (ai:attack windup, pounce, contact hit), the caught flow (toast Caught, back at cp_lane, no results); a rat in the squeeze slot is never pounced on and the cat sleeps again 8 s after it woke. Shots stealth_lab_cat_stirred, stealth_lab_cat_windup, stealth_lab_cat_caught"
+  },
+  {
+   "name": "cat_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_cat",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_cat'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/cat_shots.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-023 SHOT script (holds the cat in a pose with catLab and places the camera): cat_asleep, cat_stirred, cat_pounce_windup at rat height (0.15 m), cat_above from 1 m above, cat_awake_face; the model budget (3 draw calls, under 30k triangles) from catLab stats"
+  },
+  {
    "name": "stealth_lab_dark_stomp",
    "lockstep": true,
    "steps": [
@@ -3831,6 +3895,22 @@
     }
    ],
    "_note": "P2-011 leak check with a guard (human model, kinematic body, nav) in the home region"
+  },
+  {
+   "name": "region_leak_cat",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['stealth_lab_cat', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-023 leak check with the sleeping alley cat (skinned SDF model, kinematic body, noise listener) in the home region"
   },
   {
    "name": "region_leak_lab_glb",

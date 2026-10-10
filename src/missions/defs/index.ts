@@ -1,6 +1,7 @@
 import missionsJson from '../../../harness/data/missions.json';
 import type { MissionDef } from '../runtime/def';
 import { CAPSULE_MISSION } from './CAPSULE';
+import { CATLAB_MISSION } from './CATLAB';
 import { CUT_MISSION } from './CUT';
 import { LAB_MISSION } from './LAB';
 import { M01_MISSION } from './M01';
@@ -16,6 +17,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [LAB_MISSION.id]: LAB_MISSION,
   [CUT_MISSION.id]: CUT_MISSION,
   [CAPSULE_MISSION.id]: CAPSULE_MISSION,
+  [CATLAB_MISSION.id]: CATLAB_MISSION,
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
 };

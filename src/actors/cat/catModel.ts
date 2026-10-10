@@ -1,0 +1,269 @@
+import * as THREE from 'three';
+import { makeWettable } from '../../render/materials';
+import { CAT_BONES, CAT_BONE_NAMES, catBone } from './catRig';
+import { CAT_COLORS, catShape, TABBY_STRIDE, type CatShape } from './catShape';
+import type { CatPose } from './catPoses';
+
+/**
+ * The alley cat's look (P2-023): one skinned mesh from the SDF body (`catShape.ts`) with two groups (fur, eyes) and the
+ * whiskers as one line mesh on the head bone: 3 draw calls. The fur shader draws the grey tabby (mackerel stripes down the
+ * flanks, a dark line on the spine, tail rings with a dark tip, leg bars, the M on the forehead and cheek lines) from the
+ * rest position, so the stripes ride the body when it bends. Breathing swells the ribs in the vertex shader. Eyes: the
+ * iris (cool yellow green, never red) and the slit pupil are drawn from the eye's own sphere coordinates; open eyes glow
+ * faintly (an emissive under the bloom threshold), shut eyes squash to a dark line.
+ */
+const TABBY_GLSL = `
+  float catHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float catNoise(vec3 x) {
+    vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(catHash(i), catHash(i + vec3(1,0,0)), f.x), mix(catHash(i + vec3(0,1,0)), catHash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(catHash(i + vec3(0,0,1)), catHash(i + vec3(1,0,1)), f.x), mix(catHash(i + vec3(0,1,1)), catHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  // A soft line of half width w around 0, anti aliased by the derivative of its coordinate.
+  float catLine(float d, float w) { float aa = max(fwidth(d), 1e-4) * 0.8; return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
+  // Dark band share of a repeating coordinate u (one band per unit), band width as a share of the period.
+  float catBands(float u, float width) { float d = abs(fract(u) - 0.5) - (0.5 - width * 0.5); float aa = max(fwidth(u), 1e-4); return smoothstep(-aa, aa, d); }
+  // Mackerel stripes run from the spine down the flanks and sweep back low on the body; a dark line along the spine.
+  float catTorso(vec3 p, float n, float n2) {
+    float u = (p.z + 0.55 * max(0.0, 0.13 - p.y) + n * 0.012 + n2 * 0.004) / 0.038;
+    float s = catBands(u, 0.34) * smoothstep(0.035, 0.09, p.y);
+    return max(s, catLine(p.x + n * 0.004, 0.009) * smoothstep(0.14, 0.16, p.y) * step(-0.2, p.z));
+  }
+  // Tail rings, wider toward the tip, and a dark tip.
+  float catTail(vec3 p, float n) {
+    float u = (-p.z - 0.19) / 0.037 + n * 0.25;
+    return max(catBands(u, 0.4 + 0.15 * smoothstep(-0.3, -0.5, p.z)), smoothstep(-0.475, -0.5, p.z));
+  }
+  // Leg bars: across the upright parts by height, across the forearms and feet on the floor by length.
+  float catLeg(vec3 p, float n) {
+    float u = p.y > 0.04 ? p.y / 0.026 : (abs(p.z) + p.y) / 0.026;
+    return catBands(u + n * 0.3, 0.3) * 0.75 * smoothstep(0.012, 0.03, p.y);
+  }
+  // Head: the forehead M (three short lines from the brow up the crown), crown lines running back, two cheek lines.
+  float catHead(vec3 p, float n) {
+    float brow = smoothstep(0.176, 0.19, p.y) * smoothstep(0.17, 0.19, p.z);
+    float m = max(catLine(p.x + n * 0.002, 0.0028), max(catLine(abs(p.x) - 0.0115 + n * 0.002, 0.0026), catLine(abs(p.x) - 0.022 + n * 0.002, 0.0022) * smoothstep(0.2, 0.21, p.y)));
+    float s = m * brow;
+    float crown = smoothstep(0.205, 0.215, p.y) * smoothstep(0.215, 0.16, p.z);
+    s = max(s, catBands((p.x + n * 0.006) / 0.016 + 0.5, 0.35) * crown);
+    float cheek = smoothstep(0.03, 0.04, abs(p.x)) * smoothstep(0.235, 0.205, p.z) * smoothstep(0.13, 0.145, p.y);
+    return max(s, (catLine(p.y - 0.165 + (p.z - 0.2) * 0.35 + n * 0.002, 0.0024) + catLine(p.y - 0.152 + (p.z - 0.2) * 0.2 + n * 0.002, 0.0022)) * cheek);
+  }
+  // Pattern shares w (torso, tail, leg, head; all 0 on an ear: a darker back and tip).
+  float catTabby(vec3 p, vec4 w) {
+    float n = catNoise(p * 55.0) - 0.5;
+    float n2 = catNoise(p * 140.0 + 7.0) - 0.5;
+    float sum = w.x + w.y + w.z + w.w;
+    if (sum < 0.5) return 0.45 * smoothstep(0.228, 0.245, p.y);
+    float s = w.x * catTorso(p, n, n2) + w.y * catTail(p, n) + w.z * catLeg(p, n) + w.w * catHead(p, n);
+    return clamp(s / sum, 0.0, 1.0);
+  }
+`;
+
+export interface CatModelOptions {
+  /** Cast shadows (default true). */
+  shadow?: boolean;
+}
+
+const stripe = new THREE.Color(CAT_COLORS.stripe);
+
+export class CatModel {
+  readonly object = new THREE.Group();
+  readonly mesh: THREE.SkinnedMesh;
+  readonly whiskers: THREE.LineSegments;
+  readonly shape: CatShape;
+  private readonly bones = new Map<string, THREE.Bone>();
+  private readonly ordered: THREE.Bone[];
+  private readonly restPos = new Map<string, THREE.Vector3>();
+  private readonly furU = { catBreath: { value: 0 }, catStripe: { value: new THREE.Vector3(stripe.r, stripe.g, stripe.b) } };
+  private readonly eyeU = { catOpen: { value: 1 }, catGlow: { value: 0.5 } };
+  private readonly disposables: Array<{ dispose(): void }> = [];
+
+  constructor(opts: CatModelOptions = {}) {
+    this.object.name = 'cat';
+    this.shape = catShape();
+    const S = this.shape;
+    // Bones at their bind places; the eyes sit where the shape set them into the face.
+    const head = (name: string): readonly [number, number, number] => (name === 'eyeL' ? S.eyes.L.center : name === 'eyeR' ? S.eyes.R.center : catBone(name).head);
+    for (const def of CAT_BONES) {
+      const b = new THREE.Bone();
+      b.name = `cat:${def.name}`;
+      b.rotation.order = 'YXZ';
+      const h = head(def.name);
+      const ph = def.parent ? head(def.parent) : ([0, 0, 0] as const);
+      b.position.set(h[0] - ph[0], h[1] - ph[1], h[2] - ph[2]);
+      this.restPos.set(def.name, b.position.clone());
+      this.bones.set(def.name, b);
+      if (def.parent) this.bone(def.parent).add(b);
+    }
+    this.ordered = CAT_BONE_NAMES.map((n) => this.bone(n));
+    const root = this.bone('root');
+    this.object.add(root);
+    this.object.updateMatrixWorld(true);
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(S.positions, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(S.normals, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(S.colors, 3));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(S.skinIndex, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(S.skinWeight, 4));
+    // Pattern shares and the stripe mask, split into a vec4 and a float (interleaved views of one buffer).
+    const tabby = new THREE.InterleavedBuffer(S.tabby, TABBY_STRIDE);
+    g.setAttribute('catPart', new THREE.InterleavedBufferAttribute(tabby, 4, 0));
+    g.setAttribute('catMask', new THREE.InterleavedBufferAttribute(tabby, 1, 4));
+    g.setAttribute('catBreathW', new THREE.BufferAttribute(S.breath, 1));
+    g.setAttribute('catEye', new THREE.BufferAttribute(S.eyeLocal, 3));
+    g.setIndex(new THREE.BufferAttribute(S.indices, 1));
+    g.addGroup(0, S.furIndexCount, 0);
+    g.addGroup(S.furIndexCount, S.indices.length - S.furIndexCount, 1);
+    g.computeBoundingSphere();
+    this.disposables.push(g);
+
+    const fur = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), { wetRoughness: 0.5, darken: 0.75, envBoost: 1.3 });
+    fur.onBeforeCompile = (shader): void => {
+      Object.assign(shader.uniforms, this.furU);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatP = position;\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;\nuniform vec3 catStripe;\n${TABBY_GLSL}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float catS = catTabby(vCatP, vCatPart) * vCatMask;
+          diffuseColor.rgb = mix(diffuseColor.rgb, catStripe, catS * 0.88);
+          // Soft fur: a fine streak along the body, faded with distance so it never shimmers.
+          float catNear = 1.0 - smoothstep(0.5, 1.6, length(vViewPosition));
+          float catFur = catNoise(vec3(vCatP.x * 700.0, vCatP.y * 700.0, vCatP.z * 180.0)) - 0.5;
+          diffuseColor.rgb *= 1.0 + catFur * 0.22 * catNear;`,
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+          // Fur sheen toward the outline (as on the rats), so the round body reads against a dark room.
+          float catSheen = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4);
+          reflectedLight.directDiffuse *= 1.0 + 0.9 * catSheen;
+          reflectedLight.indirectDiffuse *= 1.0 + 0.15 * catSheen;`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          // Floor bounce on faces turned down (chin, chest, belly), which the room lights never reach.
+          vec3 catWorldN = inverseTransformDirection(normal, viewMatrix);
+          totalEmissiveRadiance += diffuseColor.rgb * 0.06 * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0);`,
+        );
+    };
+    fur.customProgramCacheKey = (): string => 'cat_fur_v2';
+
+    const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 0.07, metalness: 0.1 });
+    eye.onBeforeCompile = (shader): void => {
+      Object.assign(shader.uniforms, this.eyeU);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 catEye;\nvarying vec3 vCatEye;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatEye = catEye;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          vec3 e = vCatEye;
+          float r = length(e.xy);
+          // Cool yellow green iris, greener toward the rim, a dark ring at its edge; a tall slit pupil, rounder in the dark.
+          vec3 iris = mix(vec3(0.60, 0.70, 0.13), vec3(0.22, 0.42, 0.07), smoothstep(0.05, 0.72, r));
+          iris *= 1.0 - 0.75 * smoothstep(0.66, 0.8, r);
+          float slit = 0.2 * sqrt(max(0.0, 1.0 - (e.y / 0.66) * (e.y / 0.66)));
+          float aa = max(fwidth(e.x), 1e-4);
+          float pupil = (1.0 - smoothstep(slit - aa, slit + aa, abs(e.x))) * step(0.0, e.z);
+          vec3 col = mix(iris, vec3(0.006, 0.007, 0.006), pupil);
+          // Shut, the squashed eye is a dark lid line.
+          col = mix(vec3(0.03, 0.03, 0.032), col, catOpen);
+          diffuseColor.rgb = col;
+          float catIris = (1.0 - pupil) * (1.0 - smoothstep(0.7, 0.8, r));`,
+        )
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += iris * catIris * catGlow * catOpen;');
+    };
+    eye.customProgramCacheKey = (): string => 'cat_eye_v1';
+    this.disposables.push(fur, eye);
+
+    this.mesh = new THREE.SkinnedMesh(g, [fur, eye]);
+    this.mesh.name = 'cat:body';
+    this.mesh.castShadow = opts.shadow !== false;
+    // Its own shadow map edge ran jagged along the haunch and the curled flank (self shadowing at rat scale texels): the
+    // cat casts shadows but does not receive them; the fur shader's floor bounce keeps its underside from going flat.
+    this.mesh.receiveShadow = false;
+    // The rest pose's bounds do not hold a leaping or curled cat.
+    this.mesh.frustumCulled = false;
+    this.object.add(this.mesh);
+    this.mesh.bind(new THREE.Skeleton(this.ordered));
+
+    this.whiskers = this.buildWhiskers();
+    this.bone('head').add(this.whiskers);
+  }
+
+  bone(name: string): THREE.Bone {
+    const b = this.bones.get(name);
+    if (!b) throw new Error(`no cat bone ${name}`);
+    return b;
+  }
+
+  private buildWhiskers(): THREE.LineSegments {
+    const h = catBone('head').head;
+    const pts: number[] = [];
+    for (const w of this.shape.whiskers) {
+      const a: [number, number, number] = [w.root[0] - h[0], w.root[1] - h[1], w.root[2] - h[2]];
+      // Two segments a whisker: straight out, then drooping at the end.
+      const mid: [number, number, number] = [a[0] + w.dir[0] * w.length * 0.55, a[1] + w.dir[1] * w.length * 0.55, a[2] + w.dir[2] * w.length * 0.55];
+      const tip: [number, number, number] = [a[0] + w.dir[0] * w.length, a[1] + w.dir[1] * w.length - 0.009, a[2] + w.dir[2] * w.length - 0.004];
+      pts.push(...a, ...mid, ...mid, ...tip);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.LineBasicMaterial({ color: 0xdedad2, transparent: true, opacity: 0.75 });
+    this.disposables.push(g, m);
+    const l = new THREE.LineSegments(g, m);
+    l.name = 'cat:whiskers';
+    l.frustumCulled = false;
+    return l;
+  }
+
+  /** Poses every bone, the root offset, the eyes and the breath. */
+  apply(p: CatPose): void {
+    for (let i = 0; i < this.ordered.length; i++) {
+      const b = this.ordered[i] as THREE.Bone;
+      b.rotation.set(p.rot[i * 3 + 1] as number, p.rot[i * 3] as number, p.rot[i * 3 + 2] as number, 'YXZ');
+    }
+    const root = this.bone('root');
+    root.position.set(p.rootPos[0], p.rootPos[1], p.rootPos[2]);
+    root.rotation.set(p.rootRot[1], p.rootRot[0], p.rootRot[2], 'YXZ');
+    // Shut eyes squash to a lid line; the glow fades with the opening.
+    const open = Math.min(1, Math.max(0, p.eyeOpen));
+    const sy = 0.12 + 0.88 * open;
+    this.bone('eyeL').scale.set(1, sy, 1);
+    this.bone('eyeR').scale.set(1, sy, 1);
+    this.eyeU.catOpen.value = open;
+    this.furU.catBreath.value = p.breath;
+  }
+
+  /** Faint eye glow strength (emissive scale, 0.5 by default). */
+  setGlow(v: number): void {
+    this.eyeU.catGlow.value = v;
+  }
+
+  /** World position of a bone (the head for look targets, the paws for contact checks). */
+  bonePos(name: string, out = new THREE.Vector3()): THREE.Vector3 {
+    this.object.updateMatrixWorld(true);
+    return this.bone(name).getWorldPosition(out);
+  }
+
+  /** Draw calls (mesh groups plus the whiskers) and triangles, for the budget check. */
+  stats(): { drawCalls: number; triangles: number; lines: number } {
+    return { drawCalls: this.mesh.geometry.groups.length + 1, triangles: this.shape.triangles, lines: this.shape.whiskers.length * 2 };
+  }
+
+  dispose(): void {
+    for (const d of this.disposables) d.dispose();
+    this.mesh.skeleton.dispose();
+    this.object.removeFromParent();
+  }
+}
+

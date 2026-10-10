@@ -1,0 +1,434 @@
+import * as THREE from 'three';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { KinematicBody, PhysicsWorld } from '../../physics/world';
+import { DetectionMeter } from '../ai/detection';
+import { maskingAt, type MaskingZone } from '../ai/hearing';
+import { perceive } from '../ai/perception';
+import { ARCHETYPES, NOTICE_FLOOR, THRESHOLDS, type Movement } from '../ai/tuning';
+import { CAT, CatBrain, flatDist, leapAt, yawTo, type CatSense, type CatState, type CatTransition } from './catBrain';
+import { CatModel } from './catModel';
+import { CAT_POSE_DEFS, catPose, copyCatPose, emptyCatPose, lerpCatPose, type CatPose, type CatPoseName } from './catPoses';
+
+/**
+ * A sleeping alley cat in the world (P2-023): the model, the brain, a sight meter and a kinematic cylinder so the rat walks
+ * round it, never through it. `CatSystem` owns the cats of a region (spawned from `BuiltRegion.cats`), listens to noise,
+ * steps them on the fixed step (after the guards, before the physics step) and draws them per render frame.
+ */
+export interface CatSpawn {
+  id: string;
+  /** Feet on the surface it sleeps on (a crate top, a step). */
+  at: Vec3Tuple;
+  yaw: number;
+  /** A per cat offset for its breathing, twitches and flicks (default from the position). */
+  seed?: number;
+}
+
+/** The rat as the cat sees it. */
+export interface CatPlayerView {
+  pos: Vec3Tuple;
+  movement: Movement;
+  hidden: boolean;
+  /** In a squeeze gap: cats cannot squeeze, so a rat in one is out of reach. */
+  squeezed: boolean;
+  scale: number;
+  reared?: boolean;
+}
+
+export interface CatEnv {
+  player(): CatPlayerView | null;
+  /** Light level at the rat (0..1, the 10 Hz sample). */
+  light(): number;
+  occluded(from: Vec3Tuple, to: Vec3Tuple): boolean;
+  masking(): readonly MaskingZone[];
+}
+
+/** Read only state of a cat for the debug API, scripts and the HUD eye. */
+export interface CatInfo {
+  id: string;
+  state: CatState;
+  pos: Vec3Tuple;
+  yaw: number;
+  /** Wake meter (0 to `CAT_WAKE.wake`). */
+  wake: number;
+  /** Sight meter while awake (0..1). */
+  sight: number;
+  perceived: boolean;
+  sinceRat: number;
+  stateTime: number;
+  age: number;
+  home: Vec3Tuple;
+  attend: Vec3Tuple | null;
+  aim: Vec3Tuple | null;
+  leap: { from: Vec3Tuple; to: Vec3Tuple; time: number } | null;
+  caught: boolean;
+  /** For the HUD eye: a guard-like state and fill. */
+  eye: { state: string; meter: number };
+}
+
+const POSE_FOR: Record<CatState, CatPoseName> = {
+  asleep: 'asleep',
+  stirred: 'stirred',
+  awake: 'awake',
+  crouch: 'crouch',
+  pounce: 'pounce',
+  land: 'land',
+  caught: 'caught',
+  return: 'pounce',
+  settle: 'asleep',
+};
+/** How fast the drawn pose follows each state's pose (1/s). */
+const BLEND: Record<CatState, number> = { asleep: 2.2, stirred: 5, awake: 6, crouch: 10, pounce: 16, land: 12, caught: 12, return: 14, settle: 2.6 };
+
+const COLLIDER = { radius: 0.15, height: 0.2 };
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+
+/** World yaw of the head in a named pose, relative to the body: the yaws of the spine chain add up. */
+const headYawOf = (name: CatPoseName): number => {
+  const d = CAT_POSE_DEFS[name];
+  let y = d.root?.rot?.[0] ?? 0;
+  for (const b of ['hips', 'spine1', 'spine2', 'neck', 'head']) y += d.bones[b]?.[0] ?? 0;
+  return y;
+};
+
+export class CatActor {
+  readonly brain: CatBrain;
+  readonly model: CatModel;
+  readonly sight: DetectionMeter;
+  readonly object = new THREE.Group();
+  pos: Vec3Tuple;
+  yaw: number;
+  private prev: Vec3Tuple;
+  private prevYaw: number;
+  private age = 0;
+  private perceived = false;
+  private readonly body: KinematicBody | null;
+  private bodyOn = true;
+  private readonly pose: CatPose = emptyCatPose();
+  private readonly target: CatPose = emptyCatPose();
+  private first = true;
+  private look = { yaw: 0, pitch: 0 };
+  private ears = 0;
+  private readonly seed: number;
+  private readonly off: () => void;
+  /** Ambient masking at the cat (a noisy alley hears less), from the last step. */
+  private maskingNow = 1;
+  /** Debug stills (`region('catLab')`): a fixed pose and clock, the brain is not stepped. */
+  frozen: { pose: CatPoseName; t: number; windup: number | null; look: { yaw: number; pitch: number } | null } | null = null;
+
+  constructor(
+    readonly spec: CatSpawn,
+    private readonly bus: EventBus<GameEvents>,
+    physics: PhysicsWorld | null,
+  ) {
+    this.pos = [...spec.at];
+    this.prev = [...spec.at];
+    this.yaw = spec.yaw;
+    this.prevYaw = spec.yaw;
+    this.seed = spec.seed ?? spec.at[0] * 3.7 + spec.at[2] * 1.9;
+    this.brain = new CatBrain(spec.at, spec.yaw);
+    this.sight = new DetectionMeter('cat');
+    this.model = new CatModel();
+    this.object.name = `cat:${spec.id}`;
+    this.object.add(this.model.object);
+    this.body = physics ? physics.createKinematicCylinder([spec.at[0], spec.at[1], spec.at[2]], COLLIDER.radius, COLLIDER.height) : null;
+    this.off = bus.on('noise:emit', (e) => this.onNoise(e));
+    this.computePose(0);
+    this.sync(1);
+  }
+
+  get state(): CatState {
+    return this.brain.state;
+  }
+
+  private onNoise(e: GameEvents['noise:emit']): void {
+    if (this.frozen) return;
+    const src = e.source ?? '';
+    // Its own world: humans walking about and other cats are part of the alley's noise.
+    if (src.startsWith('human:') || src.startsWith('cat:')) return;
+    const ear: Vec3Tuple = [this.pos[0], this.pos[1] + 0.12, this.pos[2]];
+    const d = Math.hypot(e.pos[0] - ear[0], e.pos[1] - ear[1], e.pos[2] - ear[2]);
+    const t = this.brain.hear(e.kind, d, e.radius * this.maskingNow, e.pos, src === 'player');
+    if (t) this.onTransition(t);
+  }
+
+  step(dt: number, env: CatEnv): void {
+    this.prev = [...this.pos];
+    this.prevYaw = this.yaw;
+    this.age += dt;
+    if (this.frozen) {
+      this.computePose(dt);
+      return;
+    }
+    this.maskingNow = maskingAt(env.masking(), this.pos);
+    const pv = env.player();
+    const sense = this.sense(dt, pv, env);
+    const t = this.brain.tick(dt, sense);
+    if (t) {
+      // A leap ends exactly on its spot.
+      if ((t.from === 'pounce' || t.from === 'return') && this.brain.leap) this.pos = [...this.brain.leap.to];
+      this.onTransition(t, pv);
+    }
+    this.move(dt, sense);
+    this.updateBody(pv);
+    this.computePose(dt);
+  }
+
+  /** Sight while its eyes are open, the close sense, and the facts the brain needs. */
+  private sense(dt: number, pv: CatPlayerView | null, env: CatEnv): CatSense {
+    const st = this.brain.state;
+    const eyesOpen = st === 'awake' || st === 'crouch' || st === 'land';
+    let rate = 0;
+    if (pv && eyesOpen) {
+      const p = perceive(
+        { archetype: 'cat', pos: this.pos, yaw: this.yaw + this.look.yaw },
+        { pos: pv.pos, movement: pv.movement, hidden: pv.hidden || pv.squeezed, scale: pv.scale, ...(pv.reared ? { reared: true } : {}) },
+        { light: env.light(), occluded: env.occluded },
+      );
+      rate = p.rate;
+      this.sight.update(dt, rate > 0 ? { rate, pos: pv.pos } : null);
+    } else if (!eyesOpen && this.brain.sleeping) this.sight.reset();
+    const close = !!pv && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
+    this.perceived = !!pv && eyesOpen && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
+    let clear = false;
+    // The line for a pounce matters only once it is awake (no ray a step for a sleeping cat).
+    if (pv && !this.brain.sleeping) {
+      const from: Vec3Tuple = [this.pos[0], this.pos[1] + 0.12, this.pos[2]];
+      const to: Vec3Tuple = [pv.pos[0], pv.pos[1] + 0.04, pv.pos[2]];
+      clear = !env.occluded(from, to);
+    }
+    return { perceived: this.perceived, rat: pv ? { pos: pv.pos, squeezed: pv.squeezed, hidden: pv.hidden } : null, pos: this.pos, yaw: this.yaw, clear };
+  }
+
+  private move(dt: number, s: CatSense): void {
+    const b = this.brain;
+    const turnTo = (want: number, rate: number = CAT.turnRate): void => {
+      const d = wrap(want - this.yaw);
+      this.yaw = wrap(this.yaw + clamp(d, -rate * dt, rate * dt));
+    };
+    if (b.state === 'awake' || b.state === 'land') {
+      // Turn the body to the rat it perceives; to a noise only when the head cannot reach round to it.
+      if (s.perceived && s.rat) turnTo(yawTo(this.pos, s.rat.pos));
+      else if (b.attend && Math.abs(wrap(yawTo(this.pos, b.attend) - this.yaw)) > 1.1) turnTo(yawTo(this.pos, b.attend), CAT.turnRate * 0.6);
+    } else if (b.state === 'crouch' && b.aim) turnTo(yawTo(this.pos, b.aim), CAT.turnRate * 1.5);
+    else if ((b.state === 'pounce' || b.state === 'return') && b.leap) {
+      this.pos = leapAt(b.leap, b.stateT);
+      if (flatDist(b.leap.from, b.leap.to) > 0.05) this.yaw = yawTo(b.leap.from, b.leap.to);
+    } else if (b.state === 'settle') turnTo(b.homeYaw, 2);
+  }
+
+  /** The cylinder follows the cat; it is off in the air and while a rat stands where it would land (never shoved into it). */
+  private updateBody(pv: CatPlayerView | null): void {
+    if (!this.body) return;
+    const air = this.brain.state === 'pounce' || this.brain.state === 'return' || this.brain.state === 'caught';
+    const onRat = !!pv && flatDist(pv.pos, this.pos) < COLLIDER.radius + 0.06 && Math.abs(pv.pos[1] - this.pos[1]) < COLLIDER.height;
+    const want = !air && !onRat;
+    if (want !== this.bodyOn) {
+      this.body.collider.setEnabled(want);
+      this.bodyOn = want;
+    }
+    this.body.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+  }
+
+  private onTransition(t: CatTransition, pv?: CatPlayerView | null): void {
+    const b = this.brain;
+    this.bus.emit('cat:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, meter: +b.meter.value.toFixed(3) });
+    const at = (p: Vec3Tuple, up = 0.15): Vec3Tuple => [p[0], p[1] + up, p[2]];
+    if (t.to === 'awake' && t.reason === 'woke') {
+      this.bus.emit('sfx:play', { id: 'sfx_cat_wake_chirp', pos: at(this.pos) });
+      this.sight.reset();
+    }
+    if (t.to === 'crouch') {
+      this.bus.emit('ai:attack', { id: this.spec.id, phase: 'windup', ...(b.aim ? { spot: [...b.aim] as Vec3Tuple } : {}) });
+      if (!b.reported) {
+        b.reported = true;
+        // The raw event the mission runtime counts as a detection (a carried capsule seen fails M04 from here).
+        this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
+        this.bus.emit('sfx:play', { id: 'sfx_cat_growl', pos: at(this.pos) });
+      }
+    }
+    if (t.to === 'pounce' && b.leap) {
+      this.bus.emit('ai:attack', { id: this.spec.id, phase: 'pounce', spot: [...b.leap.to] });
+      this.bus.emit('sfx:play', { id: 'sfx_cat_pounce', pos: at(this.pos) });
+    }
+    if (t.from === 'pounce' && b.leap) {
+      const hit = t.to === 'caught';
+      this.bus.emit('ai:attack', { id: this.spec.id, phase: 'contact', spot: [...b.leap.to], hit });
+      if (hit) {
+        this.bus.emit('ai:caught', { id: this.spec.id, how: 'pounce' });
+        const rp = pv?.pos ?? b.leap.to;
+        this.bus.emit('sfx:play', { id: 'sfx_stinger_fail', pos: at(rp, 0.2) });
+        // The mission runtime turns this into a failed run with reason `caught` (the caught flow back to the checkpoint).
+        this.bus.emit('mission:event', { type: 'caught', data: { by: this.spec.id, how: 'pounce' } });
+      }
+    }
+  }
+
+  /** The drawn pose for this step: the state's pose with its life, eased from the last one. */
+  private computePose(dt: number): void {
+    const b = this.brain;
+    const fz = this.frozen;
+    const name = fz ? fz.pose : POSE_FOR[b.state];
+    const t = fz ? fz.t : this.age;
+    // Head and ears toward what it attends to.
+    let lookGoal: { yaw: number; pitch: number } | null = null;
+    let earGoal = 0;
+    const attend = b.state === 'crouch' ? b.aim : b.attend;
+    if (fz) lookGoal = fz.look;
+    else if (attend && (b.state === 'stirred' || b.state === 'awake' || b.state === 'crouch' || b.state === 'land')) {
+      const base = headYawOf(name);
+      const want = wrap(yawTo(this.pos, attend) - this.yaw - base);
+      const d = Math.max(0.05, flatDist(this.pos, attend));
+      const pitch = Math.atan2(this.pos[1] + 0.17 - attend[1], d);
+      const lim = b.state === 'stirred' ? 0.9 : 1.2;
+      lookGoal = { yaw: clamp(want, -lim, lim), pitch: clamp(pitch * 0.8, -0.4, b.state === 'stirred' ? 0.2 : 0.6) };
+      earGoal = wrap(want - lookGoal.yaw);
+    }
+    const k = this.first ? 1 : 1 - Math.exp(-6 * dt);
+    const lg = lookGoal ?? { yaw: 0, pitch: 0 };
+    this.look.yaw += (lg.yaw - this.look.yaw) * k;
+    this.look.pitch += (lg.pitch - this.look.pitch) * k;
+    this.ears += (earGoal - this.ears) * Math.min(1, k * 2);
+    const windup = fz ? fz.windup : b.state === 'crouch' ? b.stateT : null;
+    catPose(name, { t, seed: this.seed, look: lookGoal || this.look.yaw !== 0 ? this.look : null, ears: this.ears, windup }, this.target);
+    // In the air the body pitches with the arc (nose up as it leaves, down as it lands).
+    if ((b.state === 'pounce' || b.state === 'return') && b.leap && !fz) {
+      const s = clamp(b.stateT / b.leap.time, 0, 1);
+      this.target.rootRot[1] += (s - 0.5) * 0.7;
+    }
+    if (this.first || fz) {
+      copyCatPose(this.pose, this.target);
+      this.first = false;
+    } else lerpCatPose(this.pose, this.pose, this.target, 1 - Math.exp(-BLEND[b.state] * dt));
+    // Breathing and the eyes follow at once (they are their own rhythm).
+    this.pose.breath = this.target.breath;
+    this.pose.eyeOpen += (this.target.eyeOpen - this.pose.eyeOpen) * Math.min(1, fz ? 1 : k * 1.5);
+  }
+
+  /** Per render frame: interpolate between the last two steps and pose the model. */
+  sync(alpha: number): void {
+    const a = clamp(alpha, 0, 1);
+    this.object.position.set(this.prev[0] + (this.pos[0] - this.prev[0]) * a, this.prev[1] + (this.pos[1] - this.prev[1]) * a, this.prev[2] + (this.pos[2] - this.prev[2]) * a);
+    this.object.rotation.y = this.prevYaw + wrap(this.yaw - this.prevYaw) * a;
+    this.model.apply(this.pose);
+  }
+
+  info(): CatInfo {
+    const b = this.brain;
+    const st = b.state;
+    const eye =
+      st === 'crouch' || st === 'pounce' || st === 'caught'
+        ? { state: 'alert', meter: 1 }
+        : st === 'awake' || st === 'land'
+          ? { state: this.perceived ? 'investigate' : 'suspicious', meter: Math.max(0.3, this.sight.value) }
+          : st === 'stirred'
+            ? { state: 'suspicious', meter: Math.min(1, b.meter.value / 1.5) }
+            : { state: 'idle', meter: Math.min(0.29, b.meter.value / 1.5) };
+    const r3 = (v: Vec3Tuple): Vec3Tuple => [+v[0].toFixed(3), +v[1].toFixed(3), +v[2].toFixed(3)];
+    return {
+      id: this.spec.id,
+      state: st,
+      pos: r3(this.pos),
+      yaw: +this.yaw.toFixed(3),
+      wake: +b.meter.value.toFixed(3),
+      sight: +this.sight.value.toFixed(3),
+      perceived: this.perceived,
+      sinceRat: +b.sinceRat.toFixed(2),
+      stateTime: +b.stateT.toFixed(3),
+      age: +this.age.toFixed(3),
+      home: r3(b.home),
+      attend: b.attend ? r3(b.attend) : null,
+      aim: b.aim ? r3(b.aim) : null,
+      leap: b.leap ? { from: r3(b.leap.from), to: r3(b.leap.to), time: +b.leap.time.toFixed(3) } : null,
+      caught: b.caught && st === 'caught',
+      eye,
+    };
+  }
+
+  /** Debug stills only: puts the cat (and its spot) somewhere else, e.g. on the floor in a lamp pool for a rat height still. */
+  place(at: Vec3Tuple, yaw: number): void {
+    this.pos = [...at];
+    this.prev = [...at];
+    this.yaw = yaw;
+    this.prevYaw = yaw;
+    this.brain.home = [...at];
+    this.brain.homeYaw = yaw;
+    this.body?.setFeet(at[0], at[1], at[2]);
+  }
+
+  /** Debug: wake it now as if a loud noise came from `at`. */
+  forceWake(at: Vec3Tuple): boolean {
+    const t = this.brain.forceWake(at);
+    if (t) this.onTransition(t);
+    return t !== null;
+  }
+
+  dispose(): void {
+    this.off();
+    this.body?.dispose();
+    this.model.dispose();
+    this.object.removeFromParent();
+  }
+}
+
+/** The cats of the current region. */
+export class CatSystem {
+  private readonly list = new Map<string, CatActor>();
+
+  constructor(
+    private readonly bus: EventBus<GameEvents>,
+    private readonly physics: PhysicsWorld | null,
+    private readonly scene: THREE.Object3D,
+    private readonly env: CatEnv,
+  ) {}
+
+  spawn(spec: CatSpawn): CatActor | null {
+    if (this.list.has(spec.id)) return null;
+    const c = new CatActor(spec, this.bus, this.physics);
+    this.scene.add(c.object);
+    this.list.set(spec.id, c);
+    return c;
+  }
+
+  get(id: string): CatActor | undefined {
+    return this.list.get(id);
+  }
+
+  get cats(): IterableIterator<CatActor> {
+    return this.list.values();
+  }
+
+  get count(): number {
+    return this.list.size;
+  }
+
+  step(dt: number): void {
+    for (const c of this.list.values()) c.step(dt, this.env);
+  }
+
+  sync(alpha: number): void {
+    for (const c of this.list.values()) c.sync(alpha);
+  }
+
+  info(id?: string): CatInfo[] {
+    const out: CatInfo[] = [];
+    for (const c of this.list.values()) if (!id || c.spec.id === id) out.push(c.info());
+    return out;
+  }
+
+  /** HUD eyes (`EyeSource`): one per cat, with a guard-like state so the eye reads the same. */
+  eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
+    return [...this.list.values()].map((c) => {
+      const i = c.info();
+      return { id: i.id, state: i.eye.state, meter: i.eye.meter, pos: c.pos };
+    });
+  }
+
+  dispose(): void {
+    for (const c of this.list.values()) c.dispose();
+    this.list.clear();
+  }
+}
+
+/** The cat's archetype row (sight) for reference in docs and tests. */
+export const CAT_SIGHT = ARCHETYPES.cat;

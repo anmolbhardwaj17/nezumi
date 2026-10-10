@@ -41,7 +41,8 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   // Jogger: looks straight ahead, earbuds in (poor hearing), only sees a rat that is near the path and quickly forgets.
   jogger: { eyeHeight: 1.65, visionHalfAngleDeg: 35, visionRange: 7, peripheralHalfAngleDeg: 70, peripheralRange: 2, fillRate: 1.4, lightFloor: 0.05, hearing: 0.35, decayPerSec: 0.35, decayDelay: 0.3 },
   // Alley cat: 45 cm body so a low eye, fast fill and great hearing, sees in the dark (high light floor), loses interest fast.
-  cat: { eyeHeight: 0.25, visionHalfAngleDeg: 70, visionRange: 7, peripheralHalfAngleDeg: 120, peripheralRange: 3.5, fillRate: 2.4, lightFloor: 0.35, hearing: 1.8, decayPerSec: 0.3, decayDelay: 0.4 },
+  // P2-023: eyes at 0.18 m in the loaf; hearing 1.5 times a pup's (the sleeping cat's wake meter, `actors/cat/catBrain.ts`).
+  cat: { eyeHeight: 0.18, visionHalfAngleDeg: 70, visionRange: 7, peripheralHalfAngleDeg: 120, peripheralRange: 3.5, fillRate: 2.4, lightFloor: 0.35, hearing: 1.5, decayPerSec: 0.3, decayDelay: 0.4 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];

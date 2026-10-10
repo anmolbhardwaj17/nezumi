@@ -47,11 +47,14 @@ export class WakeMeter {
 
   constructor(private readonly t: WakeTuning = WAKE_TUNING) {}
 
-  /** A noise of `kind` with hearing radius `radius` happened `distance` meters away. Returns the transition it caused. */
-  hear(kind: NoiseKind, distance: number, radius: number): WakeEvent | null {
+  /**
+   * A noise of `kind` with hearing radius `radius` happened `distance` meters away. Returns the transition it caused.
+   * `gainMul` scales what it adds (a cat counts a loud noise for more, P2-023; pups use 1).
+   */
+  hear(kind: NoiseKind, distance: number, radius: number, gainMul = 1): WakeEvent | null {
     const p = proximity(distance, radius);
     if (p <= 0 || this.state === 'awake') return null;
-    this.value = Math.min(this.t.wake, this.value + WAKE_GAIN[kind] * p);
+    this.value = Math.min(this.t.wake, this.value + WAKE_GAIN[kind] * p * gainMul);
     return this.settle();
   }
 
@@ -72,6 +75,13 @@ export class WakeMeter {
       return 'calmed';
     }
     return null;
+  }
+
+  /** Back to sleep now (a cat that curled up again), the meter at `rewake` so a second noise is quickly noticed. */
+  fallAsleep(): void {
+    this.state = 'asleep';
+    this.value = this.t.rewake;
+    this.awakeLeft = 0;
   }
 
   private settle(): WakeEvent | null {
