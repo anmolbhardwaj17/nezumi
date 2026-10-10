@@ -548,10 +548,14 @@
     {
       "id": "vo_M02_090",
       "speaker": "haru",
-      "text": "Stay dim. Got it.",
+      "text": "Stay out of the cone. Stay dim. Got it.",
       "direction": "whisper",
       "mission": "M02",
-      "updated": "2026-10-07T12:46:20.986Z"
+      "updated": "2026-10-10T02:03:51.332Z",
+      "redo": {
+        "at": "2026-10-10T02:03:51.333Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M02_100",
