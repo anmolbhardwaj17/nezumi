@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T10:09:17.603Z",
+  "updated": "2026-10-10T10:46:24.258Z",
   "phases": [
     {
       "id": "P0",
@@ -1621,14 +1621,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Hook the stove Cook interact into the den hub from P2-026 (now built first).",
         "From the P2-016 verifier: a cook cannot be left early (Escape only opens pause, whose only exit is Quit to title); add Leave at the stove (a Back that calls onDone(null)). Hooks: DenHubHost.openCooking, DenHub.cook(dishId), CookingScreen.open(..., {onDone})."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-10-10T10:46:24.258Z"
     },
     {
       "id": "P2-018",
