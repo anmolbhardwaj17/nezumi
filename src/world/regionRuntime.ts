@@ -260,7 +260,7 @@ export class RegionRuntime {
     this.setupPhysics(built, scene, opts, variant);
     this.applyPose(world, 'default');
     this.render.variant = variant;
-    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true, ...(built.env ? { env: built.env } : {}), ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}) };
+    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true, ...(built.env ? { env: built.env } : {}), ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}), ...(built.rim ? { rim: built.rim } : {}) };
     this.render.setScene(scene, camera, this.sceneSetup);
     this.onWorld(world, id);
     // The rat's see-through variant (camera against a wall) is a second shader program: compile it here with the rest,
@@ -989,6 +989,14 @@ export class RegionRuntime {
     }
     if (cmd === 'cameraInfo') return this.cameraInfo();
     if (cmd === 'ratScreen') return this.ratScreen();
+    if (cmd === 'ratDrawn' && this.player && this.world) {
+      // Read only (P2-114 attempt 2): the drawn rat's screen box (posed fur and eye vertices, the tail excluded) for the
+      // live camera, in CSS pixels, plus `frac`, its height as a share of the frame height.
+      const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+      const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+      const r = this.player.model.drawnScreen(this.world.camera, W, H);
+      return { ...r, frac: +((r.y1 - r.y0) / H).toFixed(4) };
+    }
     if (cmd === 'ratRay') return this.ratRay();
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {

@@ -248,6 +248,15 @@ export class RatModel {
         if (vRatTail < 0.0) {
           float ratStrand = ratNoise(vec3(vRatP.x * 1100.0, vRatP.y * 1100.0, vRatP.z * 300.0)) - 0.5;
           diffuseColor.rgb *= 1.0 + ratStrand * 0.3 * ratNear;
+          // Fur clumps (P2-128): locks a few mm wide and about 1.5 cm long, laid back along the body, darker at the roots
+          // and lighter at the tips, so the coat reads as fur at play distance (0.5 to 1 m). Faded where a lock gets under
+          // about three pixels (fwidth), so it never shimmers.
+          vec3 ratLockP = vec3(vRatP.x * 330.0, vRatP.y * 330.0, vRatP.z * 75.0);
+          float ratLockAa = clamp(1.6 - length(fwidth(ratLockP)) * 1.1, 0.0, 1.0);
+          float ratLock = ratNoise(ratLockP) * 0.65 + ratNoise(ratLockP * 2.3 + 11.0) * 0.35 - 0.5;
+          // Lock tips go a warm gold (agouti, like the title rat's coat), the gaps between locks go dark.
+          vec3 ratTip = diffuseColor.rgb * vec3(1.4, 1.28, 1.1);
+          diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + min(ratLock, 0.0) * 1.1 * ratLockAa), ratTip, smoothstep(0.05, 0.3, ratLock) * 0.5 * ratLockAa);
         } else {
           // Tail: fine scale rings (one every 3.2 mm of rest length), soft grooves, faded out where a ring gets under
           // about two pixels so it never shimmers; the root end fades in from the fur.
@@ -278,7 +287,13 @@ export class RatModel {
         float ratGraze = 1.0 - smoothstep(0.05, 0.45, abs(dot(normal, normalize(vViewPosition))));
         float ratCrease = 1.0 - 0.8 * vRatLimb * ratGraze;
         reflectedLight.directDiffuse *= ratCrease;
-        reflectedLight.directSpecular *= ratCrease;`,
+        reflectedLight.directSpecular *= ratCrease;
+        // Fur sheen (P2-128): toward the outline the camera looks through the fur tips, which catch and scatter the light
+        // they get, so a lit coat gets a soft bright edge (the painted title rat's glow round the back and head). Body
+        // only: the tail is bare skin, and the limbs keep the crease rule above.
+        float ratSheen = vRatTail < 0.0 ? pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.2) * (1.0 - 0.7 * vRatLimb) : 0.0;
+        reflectedLight.directDiffuse *= 1.0 + 1.1 * ratSheen;
+        reflectedLight.indirectDiffuse *= 1.0 + 0.45 * ratSheen;`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -287,7 +302,7 @@ export class RatModel {
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);`,
         );
     };
-    furMat.customProgramCacheKey = (): string => 'rat_fur_v7_face';
+    furMat.customProgramCacheKey = (): string => 'rat_fur_v8_locks';
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
     eyeMat.onBeforeCompile = (shader): void => patchEyeShader(shader, this.eyeU);
     eyeMat.customProgramCacheKey = (): string => 'rat_eye_v1_face';
@@ -421,7 +436,8 @@ export class RatModel {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(this.whiskerDefs.length * WHISKER_SEGS * 2 * 3), 3));
-    const m = new THREE.LineBasicMaterial({ color: 0xe6dfd0, transparent: true, opacity: 0.85 });
+    // P2-128: unlit lines, so a bright white read as spikes glowing in a dark den; a dimmer warm grey sits in the scene.
+    const m = new THREE.LineBasicMaterial({ color: 0x8c8274, transparent: true, opacity: 0.55 });
     this.disposables.push(g, m);
     const l = new THREE.LineSegments(g, m);
     l.name = 'rat:whiskers';
@@ -1134,6 +1150,38 @@ export class RatModel {
       furReach: r(furReach),
       eyeY: r(eye.y - feet.y),
     };
+  }
+
+  /**
+   * Debug (P2-114 attempt 2): the screen box of the drawn rat (head, ears, back, legs and feet; the tail and whiskers
+   * excluded) as the given camera sees it, in pixels of a `w` x `h` view: every 3rd posed fur and eye vertex is projected.
+   * `visible` is false when a vertex is behind the camera. Read only.
+   */
+  drawnScreen(camera: THREE.Camera, w: number, h: number): { x0: number; y0: number; x1: number; y1: number; w: number; h: number; visible: boolean } {
+    this.object.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    const v = new THREE.Vector3();
+    const mw = this.mesh.matrixWorld;
+    const tail = this.mesh.geometry.getAttribute('ratTail');
+    const n = this.mesh.geometry.getAttribute('position').count;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    let visible = true;
+    for (let i = 0; i < n; i += 3) {
+      if (tail && tail.getX(i) >= 0) continue;
+      this.mesh.getVertexPosition(i, v);
+      v.applyMatrix4(mw).project(camera);
+      if (v.z > 1 || v.z < -1) visible = false;
+      const sx = (v.x * 0.5 + 0.5) * w;
+      const sy = (-v.y * 0.5 + 0.5) * h;
+      x0 = Math.min(x0, sx);
+      x1 = Math.max(x1, sx);
+      y0 = Math.min(y0, sy);
+      y1 = Math.max(y1, sy);
+    }
+    return { x0, y0, x1, y1, w, h, visible };
   }
 
   dispose(): void {

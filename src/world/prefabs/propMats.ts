@@ -61,7 +61,7 @@ export const PROP_MATS = {
   /** Fired clay of a single loose or broken brick (P2-086): grain, specks, pits, no mortar lines; the vertex colour is the brick's red. */
   clay: { procedural: 'clayBrick', metalness: 0, roughness: 0.88, tile: 0.14, normalScale: 0.5 },
   /** A pile of shredded receipts (P2-114, the den nests): thin curled strips with shadowed gaps, tinted by vertex colour. */
-  shreds: { procedural: 'shreddedPaper', metalness: 0, roughness: 0.9, tile: 0.16, normalScale: 0.45 },
+  shreds: { procedural: 'shreddedPaper', metalness: 0, roughness: 0.92, tile: 0.16, normalScale: 0.25 },
   wood: { texture: 'tex_wood_old' },
   cardboard: { texture: 'tex_cardboard' },
   brick: { texture: 'tex_sewer_brick_wet' },

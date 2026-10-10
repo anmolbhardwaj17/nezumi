@@ -21,6 +21,11 @@ export interface SceneLookSetup {
    * key, never the exposure, so this cannot make the rat easier to see). The den uses it to clear the readability WARN line.
    */
   exposureBoost?: number;
+  /**
+   * Region rim light at night (render only, like the exposure): a colour for the follow rim light and a factor on its
+   * intensity. The den's candle rim (P2-114): Haru gets a warm edge from behind instead of the street's cool one.
+   */
+  rim?: { color: number; scale: number };
 }
 
 /**
@@ -112,6 +117,8 @@ export class RenderSystem {
     if (this.setup?.indoor) this.look = indoorLook(this.look);
     const boost = this.setup?.exposureBoost;
     if (boost && boost !== 1 && variant.time !== 'day') this.look = { ...this.look, lighting: { ...this.look.lighting, exposure: this.look.lighting.exposure * boost } };
+    const rim = this.setup?.rim;
+    if (rim && variant.time !== 'day' && !this.look.flashback) this.look = { ...this.look, lighting: { ...this.look.lighting, rimColor: rim.color, rimIntensity: this.look.lighting.rimIntensity * rim.scale } };
     if (!this.scene || !this.setup || !this.rig) return;
     const l = this.look;
     this.rig.apply(l.lighting, true);

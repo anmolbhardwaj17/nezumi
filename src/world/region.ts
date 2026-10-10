@@ -107,6 +107,8 @@ export interface BuiltRegion {
   env?: 'interior' | 'lantern';
   /** Multiplier on the look's night exposure for this region (default 1, render only). */
   exposureBoost?: number;
+  /** Night rim light colour and intensity factor for this region (render only, `SceneSetup.rim`). */
+  rim?: { color: number; scale: number };
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
   /** Looping ambience sources of the region (ids from sfx.json). */

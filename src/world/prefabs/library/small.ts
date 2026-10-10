@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { def, type PrefabDef } from './types';
-import { flat, hashNoise, pointsOf, type V3 } from '../parts';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { hashNoise, pointsOf, type V3 } from '../parts';
 
 const HALF_PI = Math.PI / 2;
 
@@ -160,14 +161,20 @@ export const SMALL_PREFABS: PrefabDef[] = [
     surface: 'paper',
     shadow: false,
     build(b) {
-      const g = new THREE.IcosahedronGeometry(0.018, 1);
+      // P2-128: a soft crumpled ball (welded and smooth shaded); the flat shaded icosahedron read as a faceted pebble.
+      const ico = new THREE.IcosahedronGeometry(0.018, 2);
+      ico.deleteAttribute('normal');
+      ico.deleteAttribute('uv');
+      const g = mergeVertices(ico);
+      ico.dispose();
       const pos = g.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const k = 1 + hashNoise(Math.round(x * 900), Math.round(y * 900), Math.round(z * 900), 7) * 0.2;
+        const k = 1 + hashNoise(Math.round(x * 900), Math.round(y * 900), Math.round(z * 900), 7) * 0.12;
         pos.setXYZ(i, x * k, Math.max(-0.014, y * k * 0.95) + 0.0145, z * k);
       }
-      b.add('paper', 0xe8e0d0, flat(g));
+      g.computeVertexNormals();
+      b.add('paper', 0xcfc6b4, g);
       b.box('paint', 0x6a655c, [0.011, 0.0004, 0.002], { at: [0.004, 0.0299, 0.002], rot: [0, 0.5, 0.2] });
     },
   }),

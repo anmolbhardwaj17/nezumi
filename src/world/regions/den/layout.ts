@@ -100,6 +100,8 @@ export const DEN_PUPS = [
   { id: 'pup3', yaw: 4.2, fur: 0x8d8379, belly: 0xb9afa5 },
 ] as const;
 export const PUP_BELLY_Y = 0.026;
+/** The candle by Haru's nest (P2-114): behind her and to the right in the M01 opening view, off her walk to the ladder. */
+export const NEST_CANDLE = { x: NESTS.haru.x + 0.35, z: NESTS.haru.z - 0.16 } as const;
 /** The ceiling grate above Tetsu's mat. */
 export const GRATE = { x: TETSU.cx + 0.18, z: TETSU.cz + 0.2, w: 0.5, d: 0.34 } as const;
 
@@ -109,9 +111,10 @@ const HALF_PI = Math.PI / 2;
 
 /** Every anchor harness/data/regions.json lists for the den, plus helper anchors for screenshots and the verbs script. Yaw 0 faces +z. */
 export const DEN_ANCHORS: Record<string, Anchor> = {
-  // The M01 opening (P2-114): Haru on her nest seen three quarter from the front, the camera a little higher and further
-  // out than the follow arm, looking north east past her at the shrine, the ladder and the arch with the hatch light.
-  spawn_nest: { ...A(NESTS.haru.x, 0, NESTS.haru.z - 0.04, 5.0, 0.45), camYaw: 2.4, arm: 0.9 },
+  // The M01 opening (P2-114 attempt 2): Haru on her nest seen three quarter from the front, close and low (0.52 m arm,
+  // pitch 0.44 rad, about 25 degrees; the follow arm is 0.7 m), so the drawn rat is a little bigger than in follow play
+  // (about 17% of a 720 px frame). Looking north east past her at the nest candle, the lantern pool and the drawer chest.
+  spawn_nest: { ...A(NESTS.haru.x, 0, NESTS.haru.z - 0.04, 5.0, 0.44), camYaw: 2.4, arm: 0.52 },
   hatch: A(HATCH.x - 0.2, 0, HATCH.z, HALF_PI),
   shrine: A(SHRINE.cx, SHRINE.h, SHRINE.cz + 0.02, Math.PI),
   stove: A(STOVE.cx, 0, -1.3, Math.PI),

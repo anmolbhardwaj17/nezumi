@@ -17,10 +17,11 @@ const views = [
   { name: 'hatch', feet: [1.6, 0, -0.3], yaw: P / 2, pitch: 0.22 },
   { name: 'bench', feet: [1.85, 0, -0.85], yaw: P, pitch: 0.34 },
 ];
-// P2-114 opening probe: the rat's screen box height as a share of the frame, no drawn mesh between the camera and the
-// rat's head or back, and the highest drawn point of Haru's nest (rings from the bed to the edge) under the rat's back.
+// P2-114 opening probe: the drawn rat's screen height as a share of the frame (`ratDrawn`: the posed fur and eyes, the
+// tail excluded; attempt 1 measured the 12 x 23 cm proxy box, which doubles the height from a high camera), no drawn mesh
+// between the camera and the rat's head or back, and the highest drawn point of Haru's nest under the rat's back.
 function openingProbe(D) {
-  const r = D.region('ratScreen');
+  const r = D.region('ratDrawn');
   const pts = D.region('ratPoints');
   const head = D.region('cameraSees', { point: pts.head });
   const back = D.region('cameraSees', { point: pts.back });
@@ -37,7 +38,7 @@ function openingProbe(D) {
   if (back.blocked) problems.push(`a mesh (${back.by}) sits between the camera and the rat's back`);
   if (!nest) problems.push('no haruNest in denInfo');
   else if (!(rim.top < pts.back[1] - 0.01)) problems.push(`the nest top ${rim.top} m (${rim.by} at ${rim.at}) is not 1 cm under the rat's back ${pts.back[1]} m`);
-  const line = `opening: rat ${(frac * 100).toFixed(1)}% of the frame height, head ${head.blocked ? 'blocked' : 'clear'}, back ${back.blocked ? 'blocked' : 'clear'}, nest top ${rim.top} m vs back ${pts.back[1]} m`;
+  const line = `opening: drawn rat ${(frac * 100).toFixed(1)}% of the frame height (${Math.round(r ? r.y1 - r.y0 : 0)} px), head ${head.blocked ? 'blocked' : 'clear'}, back ${back.blocked ? 'blocked' : 'clear'}, nest top ${rim.top} m vs back ${pts.back[1]} m`;
   return { frac, problems, line };
 }
 const log = [];

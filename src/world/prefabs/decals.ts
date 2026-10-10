@@ -13,6 +13,8 @@ export interface DecalPlacement {
   scale?: number;
   /** `ground` lies flat facing up; `wall` stands on the yaw direction (a plane facing +z turned by yaw). */
   orient?: 'ground' | 'wall';
+  /** Wall decals only: turn in the wall's plane (rad, counter clockwise seen from the front), e.g. a streak made vertical. */
+  roll?: number;
 }
 
 /**
@@ -81,7 +83,7 @@ export class DecalBatch {
       list.forEach((p, i) => {
         const s = size * (p.scale ?? 1);
         if ((p.orient ?? 'ground') === 'ground') q.setFromEuler(e.set(-Math.PI / 2, 0, p.yaw, 'YXZ'));
-        else q.setFromEuler(e.set(0, p.yaw, 0, 'YXZ'));
+        else q.setFromEuler(e.set(0, p.yaw, p.roll ?? 0, 'YXZ'));
         m.compose(new THREE.Vector3(p.pos[0], p.pos[1] + ((p.orient ?? 'ground') === 'ground' ? 0.0015 : 0), p.pos[2]), q, new THREE.Vector3(s, s, 1));
         mesh.setMatrixAt(i, m);
       });

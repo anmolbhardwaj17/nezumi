@@ -3074,6 +3074,9 @@
      "timeout": 10000
     },
     {
+     "eval": "(() => { /* P2-114: a fixed view east over the whole den (the pre P2-114 spawn view), so den perf compares like for like whatever the M01 opening frames */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
      "wait": 1500
     },
     {
@@ -3180,6 +3183,9 @@
     {
      "waitFor": "window.__nezumi.debug.state().region === 'den'",
      "timeout": 10000
+    },
+    {
+     "eval": "(() => { /* P2-114: a fixed view east over the whole den (the pre P2-114 spawn view), so den perf compares like for like whatever the M01 opening frames */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
     },
     {
      "wait": 1500

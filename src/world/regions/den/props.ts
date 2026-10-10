@@ -115,6 +115,9 @@ function drawerChest(b: PartBuilder): void {
       }
     }
   }
+  // A dark carcass behind the drawers above the bottom row (P2-114): the 8 mm gaps between rows showed the far room's
+  // teal sign as a bright line through the chest.
+  b.box('cardboard', 0x2a2118, [0.2, stackH - CHEST.row0 - 0.004, CHEST.length - 0.014], { at: [0, CHEST.row0 + (stackH - CHEST.row0) / 2, 0] });
   // Gap slot: two thin cardboard cheeks so the tunnel reads as an empty drawer slot.
   const gz = CHEST.gapZ - CHEST.cz;
   const from = b.parts.length;

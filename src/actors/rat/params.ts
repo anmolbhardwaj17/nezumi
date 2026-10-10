@@ -76,8 +76,8 @@ const BASE: RatParams = {
 
 /** Named variants. Silhouette features come from STORY.md and STYLE_BIBLE.md. */
 export const RAT_VARIANTS = {
-  /** Haru, the player: young brown-grey sewer rat, big ears, nicked left ear. */
-  haru: { ...BASE, id: 'haru', fur: 0x6b5d54, belly: 0x8a7c70, earSize: 1.05, earDamage: 0.28, earDamageSide: 'left', iris: 0x24160e, seed: 11 },
+  /** Haru, the player: young warm brown sewer rat (P2-128: warmer, like the title art), big ears, nicked left ear. */
+  haru: { ...BASE, id: 'haru', fur: 0x705444, belly: 0x977f6e, earSize: 1.05, earDamage: 0.28, earDamageSide: 'left', iris: 0x24160e, seed: 11 },
   /** Tetsu, the oyabun: old grey rat, torn right ear, scar across the snout, cloudy left eye, a long bony face. */
   tetsu: { ...BASE, id: 'tetsu', fur: 0x5b5f66, belly: 0x84878b, skin: 0xa87b7c, build: 1.0, earSize: 1.12, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, snout: 1.08, haunch: 0.94, iris: 0x24160e, browSize: 1.25, browColor: 0x74787e, seed: 23 },
   /** Ginko, the wakagashira: silver-white, sleek, a long fine snout. */

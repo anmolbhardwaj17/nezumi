@@ -153,6 +153,23 @@ describe('prefab library v1', () => {
     }
   });
 
+  it('the crumpled receipt ball is smooth shaded (P2-128: no faceted pebbles in the den)', () => {
+    const g = built.get('paper_ball')?.geos.get('paper');
+    expect(g).toBeDefined();
+    const pos = g!.getAttribute('position');
+    const nor = g!.getAttribute('normal');
+    const seen = new Map<string, THREE.Vector3>();
+    let worst = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const key = `${pos.getX(i).toFixed(5)},${pos.getY(i).toFixed(5)},${pos.getZ(i).toFixed(5)}`;
+      const n = new THREE.Vector3(nor.getX(i), nor.getY(i), nor.getZ(i));
+      const s = seen.get(key);
+      if (s) worst = Math.max(worst, s.angleTo(n));
+      else seen.set(key, n);
+    }
+    expect(worst).toBeLessThan(0.02);
+  });
+
   it('the rat-scale rule holds: small things outnumber furniture', () => {
     const small = PREFABS.filter((d) => (built.get(d.id)?.box.max.y ?? 1) < 0.15).length;
     expect(small).toBeGreaterThanOrEqual(24);

@@ -18,8 +18,8 @@ export const NEST = {
   bedR: 0.1,
   bedH: 0.004,
   /** Strips: how many, and how high the curled end of one lifts off the surface. */
-  strips: 50,
-  curl: 0.007,
+  strips: 34,
+  curl: 0.006,
   /** Rings and segments of the mound grid. */
   rings: 10,
   segments: 32,
@@ -27,8 +27,11 @@ export const NEST = {
   clump: 0.0035,
 } as const;
 
-/** Haru's nest is placed at this scale (the spares at 0.8, the pups' at 0.62). */
-export const HARU_NEST_SCALE = 0.85;
+/**
+ * Haru's nest is placed at this scale (the spares at 0.8, the pups' at 0.62). P2-114 attempt 2: 0.85 filled a quarter of
+ * the opening frame and drew the eye away from Haru; at 0.52 it is a 31 cm bed she lies across.
+ */
+export const HARU_NEST_SCALE = 0.52;
 
 /** Max of the lump factor (1 + 0.15 + 0.08 + 0.05). */
 export const NEST_LUMP_MAX = 1.28;
@@ -168,12 +171,16 @@ function strip(i: number, segs = 3): THREE.BufferGeometry {
   return g;
 }
 
-/** Receipt paper: warm whites and creams, a few faded pink and blue carbon copies. */
-const STRIP_TINTS = [0xf0e8d6, 0xe2d5ba, 0xf6f1e4, 0xd6c6a6, 0xece2cc, 0xe9d2c6, 0xcdbd9c, 0xd4dbe0, 0xe2d6bb] as const;
+/**
+ * Old receipt paper, slept on: greyed creams and tea browns, a few faded pink and blue carbon copies. P2-114 attempt 2:
+ * the bright creams were the brightest thing in the opening frame (a bowl of noodles), so the pile is a step darker than
+ * Haru and close in tone, strip to strip.
+ */
+const STRIP_TINTS = [0x8a8274, 0x7e766a, 0x92897a, 0x787064, 0x868072, 0x8a7c78, 0x746c62, 0x7c8288, 0x847c70] as const;
 
 /** Builds the nest into `b`: the soft mound in warm packed paper, then the strips on top. */
 export function buildNest(b: PartBuilder): void {
-  b.add('shreds', 0xf2e2c4, mound());
+  b.add('shreds', 0x6c665c, mound());
   // The loose strips use the same surface (one draw call per nest batch): a strip is a ribbon cut from the same paper.
   for (let i = 0; i < NEST.strips; i++) b.add('shreds', STRIP_TINTS[i % STRIP_TINTS.length] ?? 0xf0e8d6, strip(i));
 }

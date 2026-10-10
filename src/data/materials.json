@@ -747,7 +747,8 @@
       "size": 0.8,
       "surface": "wall",
       "roughness": 0.8,
-      "note": "soot smear on concrete (Chapter 2, size from the art request; tune when the region is built)"
+      "brightness": 0.2,
+      "note": "soot smear on concrete; darkened (P2-128): its pale streaks read as grey scratches on lit brick, soot must be darker than the wall (Chapter 2, size from the art request; tune when the region is built)"
     },
     "decal_skewer_sticks": {
       "size": 0.25,

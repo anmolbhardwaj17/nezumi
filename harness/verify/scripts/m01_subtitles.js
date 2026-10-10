@@ -4,10 +4,11 @@
 // Timing (P2-122): waits are a game condition or sim time (window.__sim); the shot holds the sim. No sleeps.
 const D = window.__nezumi.debug;
 const S = window.__sim;
-// P2-114 opening probe: the rat's screen box height as a share of the frame, no drawn mesh between the camera and the
-// rat's head or back, and the highest drawn point of Haru's nest (rings from the bed to the edge) under the rat's back.
+// P2-114 opening probe: the drawn rat's screen height as a share of the frame (`ratDrawn`: the posed fur and eyes, the
+// tail excluded; attempt 1 measured the 12 x 23 cm proxy box, which doubles the height from a high camera), no drawn mesh
+// between the camera and the rat's head or back, and the highest drawn point of Haru's nest under the rat's back.
 function openingProbe(D) {
-  const r = D.region('ratScreen');
+  const r = D.region('ratDrawn');
   const pts = D.region('ratPoints');
   const head = D.region('cameraSees', { point: pts.head });
   const back = D.region('cameraSees', { point: pts.back });
@@ -24,7 +25,7 @@ function openingProbe(D) {
   if (back.blocked) problems.push(`a mesh (${back.by}) sits between the camera and the rat's back`);
   if (!nest) problems.push('no haruNest in denInfo');
   else if (!(rim.top < pts.back[1] - 0.01)) problems.push(`the nest top ${rim.top} m (${rim.by} at ${rim.at}) is not 1 cm under the rat's back ${pts.back[1]} m`);
-  const line = `opening: rat ${(frac * 100).toFixed(1)}% of the frame height, head ${head.blocked ? 'blocked' : 'clear'}, back ${back.blocked ? 'blocked' : 'clear'}, nest top ${rim.top} m vs back ${pts.back[1]} m`;
+  const line = `opening: drawn rat ${(frac * 100).toFixed(1)}% of the frame height (${Math.round(r ? r.y1 - r.y0 : 0)} px), head ${head.blocked ? 'blocked' : 'clear'}, back ${back.blocked ? 'blocked' : 'clear'}, nest top ${rim.top} m vs back ${pts.back[1]} m`;
   return { frac, problems, line };
 }
 const log = [];
@@ -46,6 +47,17 @@ try {
   if (r.y1 > q.top) o.problems.push(`the rat's box bottom ${Math.round(r.y1)} is not above the subtitle box top ${Math.round(q.top)}`);
   if (o.problems.length > 0) return { ok: false, reason: `M01 opening: ${o.problems.join('; ')}`, log };
   await S.shot(window.__subShot || 'm01_subtitles');
+  // The opening never frames Haru smaller than normal follow play (P2-114 attempt 2): walk a step off the nest on open
+  // floor, stop, let the follow camera settle, and compare the drawn heights.
+  D.input('move', [0, 1]);
+  await S.waitSim(0.6);
+  D.input('move', [0, 0]);
+  await S.waitSim(2.0);
+  const f = D.region('ratDrawn');
+  const fFrac = f ? (f.y1 - f.y0) / f.h : 0;
+  const arm = (D.region('cameraInfo') || {}).length;
+  log.push(`follow: drawn rat ${(fFrac * 100).toFixed(1)}% of the frame height, arm ${arm} m; opening ${(o.frac * 100).toFixed(1)}%`);
+  if (o.frac < fFrac * 0.97) return { ok: false, reason: `M01 opening: the opening rat (${(o.frac * 100).toFixed(1)}%) is smaller than in follow play (${(fFrac * 100).toFixed(1)}%)`, log };
   return { ok: true, log };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };

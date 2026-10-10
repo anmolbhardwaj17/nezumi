@@ -35,6 +35,7 @@ import {
   HATCH,
   KITCHEN_PIPE,
   NESTS,
+  NEST_CANDLE,
   PANTRY,
   PIER,
   PUP_BELLY_Y,
@@ -49,6 +50,7 @@ import {
   vaultShape,
 } from './layout';
 import { HARU_NEST_SCALE, NEST } from './nest';
+import { buildDampPatches } from './damp';
 
 /**
  * The Nezumi-gumi den (regions.json "den"): a 6 x 4 m brick sewer chamber under Hotaru Ramen. Layout and numbers live in
@@ -107,7 +109,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const brickDark = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0xf0e8e0 });
   // Den floor (P2-072): warm neutral grey under the lanterns (the old cool tint plus the neon env read purple and teal), only
   // damp in rain (a sheltered vault floor, not a street), real size grit and faint bumps from materials.json.
-  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd9d2c8, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7 } });
+  // P2-114 attempt 2: a cool grey slab as bright as before (it was warm 0xd9d2c8: with the brick and the nest the whole frame was one brown); the candles warm it in their pools.
+  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd0d6de, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7 } });
   const slime = kit.surface({ texture: 'tex_drain_slime', tint: 0x6f8478 });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa0a8 });
   const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
@@ -407,8 +410,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // A sleeping pup is a small solid lump: the rat goes around it, never through it.
   for (const n of NESTS.pups) colliders.push(boxFromBounds([n.x - 0.06, PUP_BELLY_Y, n.z - 0.06], [n.x + 0.06, PUP_BELLY_Y + 0.045, n.z + 0.06], { tag: 'pup', surface: 'cloth' }));
   // Candles: nest, shrine pair, and the little one on Tetsu's mat; stove side caps and cans as hiding cover.
-  // The nest candle (P2-114): beside Haru's nest, so the opening shot has its warm flame in frame.
-  at('candle_stub', NESTS.haru.x - 0.36, 0, NESTS.haru.z - 0.42);
+  // The nest candle (P2-114): just past Haru's nest on the opening view's right, so its flame is in frame behind her (the
+  // warm rim on her is the follow rim light, `rim` below: the den keeps its 9 point lights). Off her walk to the ladder.
+  at('candle_stub', NEST_CANDLE.x, 0, NEST_CANDLE.z);
   at('candle_stub', SHRINE.cx - 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', TETSU.cx + 0.35, TETSU.top, TETSU.cz + 0.22, 0, { scale: 0.8 });
@@ -467,15 +471,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- Decals (the delivered grime, ring, receipt and footprint art).
   const decals = new DecalBatch(20, [DEN.x0, DEN.z0]);
   const d = (id: string, x: number, z: number, yaw: number, scale = 1, y = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale });
-  decals.addAll(split.decals.map((it) => d(it.id, it.pos[0], it.pos[2], it.yaw, it.scale)));
+  // P2-128: the scatter's floor grime splats become damp patches (below); the rest of the scatter is unchanged.
+  const scatterGrime = split.decals.filter((it) => it.id === 'decal_grime_smudge');
+  decals.addAll(split.decals.filter((it) => it.id !== 'decal_grime_smudge').map((it) => d(it.id, it.pos[0], it.pos[2], it.yaw, it.scale)));
   decals.addAll([
     d('decal_water_ring', STOVE.cx + 0.05, STOVE.cz + 0.38, 0.4, 1.1),
     d('decal_water_ring', TETSU.cx + 0.4, TETSU.cz + 0.62, 1.3, 1.4),
     d('decal_water_ring', 1.5, -0.3, 0.2, 1.0),
-    // P2-072: smudges at about 0.6 m, not 1.3 m (a 1.3 m oil blob read as one huge colour patch from rat height).
-    d('decal_grime_smudge', -1.5, 0.2, 0.5, 1.0),
-    d('decal_grime_smudge', 0.1, 0.4, 2.1, 0.9),
-    d('decal_grime_smudge', 2.2, -0.2, 1.1, 1.1),
     d('decal_receipt_crumpled', NESTS.haru.x + 0.5, NESTS.haru.z - 0.5, 0.7, 0.9),
     d('decal_receipt_crumpled', -1.3, 1.0, 2.0, 0.9),
     d('decal_receipt_crumpled', NESTS.pups[0].x - 0.5, NESTS.pups[0].z - 0.4, 0.3, 0.9),
@@ -488,22 +490,41 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     decals.add(d('decal_grime_smudge', 1.8, 0.2, 2.2, 3.2));
   }
   // Wall decals: rust streaks under the pipes, the pups' scribbles by the nests.
-  const wallDecal = (id: string, x: number, y: number, z: number, yaw: number, scale: number): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall' });
+  const wallDecal = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', ...(roll ? { roll } : {}) });
+  // Soot rises: the smear's streaks (diagonal in the art) are turned upright.
+  const SOOT_UP = -1.05;
   decals.addAll([
     wallDecal('decal_rust_streak', KITCHEN_PIPE.x + 0.14, 0.7, DEN.z0 + 0.004, 0, 1.5),
     wallDecal('decal_rust_streak', STOVE.cx - 0.12, 1.2, DEN.z0 + 0.004, 0, 1.3),
-    wallDecal('decal_grime_smudge', -1.2, 1.1, DEN.z0 + 0.004, 0, 1.3),
-    wallDecal('decal_grime_smudge', PIER.x0 - 0.004, 0.85, -1.0, -HALF_PI, 1.2),
-    wallDecal('decal_grime_smudge', PIER.x0 - 0.004, 0.35, -0.1, -HALF_PI, 1.0),
+    // P2-128: soot from the candles and the stove on the walls (the grime splat read as a burn mark on brick).
+    wallDecal('decal_soot_smear', -1.2, 1.2, DEN.z0 + 0.004, 0, 0.8, SOOT_UP),
+    wallDecal('decal_soot_smear', PIER.x0 - 0.004, 1.0, -1.0, -HALF_PI, 0.7, SOOT_UP),
+    wallDecal('decal_soot_smear', PIER.x0 - 0.004, 0.45, -0.1, -HALF_PI, 0.55, SOOT_UP),
     wallDecal('decal_rust_streak', PIER.x0 - 0.004, 1.2, -1.55, -HALF_PI, 1.4),
     wallDecal('decal_rust_streak', PIER.x1 + 0.004, 1.1, -0.7, HALF_PI, 1.3),
-    wallDecal('decal_grime_smudge', 0.5, 0.5, DEN.z1 - 0.004, Math.PI, 1.4),
-    wallDecal('decal_grime_smudge', DEN.x0 + 0.004, 0.8, 0.9, HALF_PI, 1.3),
+    wallDecal('decal_soot_smear', 0.5, 0.6, DEN.z1 - 0.004, Math.PI, 0.75, SOOT_UP),
+    wallDecal('decal_soot_smear', DEN.x0 + 0.004, 0.9, 0.9, HALF_PI, 0.7, SOOT_UP),
   ]);
   if (!past) decals.add(wallDecal('decal_graffiti_shapes', DEN.x1 - 0.004, 0.3, 0.45, -HALF_PI, 0.34));
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
+  // Damp concrete (P2-128): seepage along the wall bases, round the trench and the drip, plus the scatter's grime spots.
+  {
+    const damp = buildDampPatches([
+      { x: -1.5, z: 0.2, rx: 0.32, rz: 0.22, yaw: 0.5 },
+      { x: 0.1, z: 0.4, rx: 0.28, rz: 0.2, yaw: 2.1 },
+      { x: 2.2, z: -0.2, rx: 0.3, rz: 0.24, yaw: 1.1 },
+      { x: TRENCH.x0 - 0.12, z: -1.0, rx: 0.16, rz: 0.4, yaw: 0.1 },
+      { x: TRENCH.x1 + 0.14, z: 0.6, rx: 0.15, rz: 0.36, yaw: -0.15 },
+      { x: -2.2, z: DEN.z0 + 0.16, rx: 0.45, rz: 0.13, yaw: 0.05 },
+      { x: 1.2, z: DEN.z1 - 0.15, rx: 0.4, rz: 0.12, yaw: -0.08 },
+      { x: DEN.x1 - 0.15, z: 1.0, rx: 0.12, rz: 0.38, yaw: 0.06 },
+      ...scatterGrime.map((it, i) => ({ x: it.pos[0], z: it.pos[2], rx: 0.14 * (it.scale ?? 1), rz: 0.1 * (it.scale ?? 1), yaw: it.yaw + i })),
+    ]);
+    root.add(damp.mesh);
+    disposers.push(() => damp.dispose());
+  }
 
   // ---- Puddles: under the pipe drip on the trench side, by the stove, and (past) a wide fresh flood film.
   const puddles: THREE.Mesh[] = [];
@@ -726,6 +747,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-047: the tighter bloom (it no longer spreads candle glow over the whole vault) and the follow lights without specular
     // took about 18% off the dark den shots and the rim no longer lights the wall in front of the rat; the exposure gives it back without making any glow bigger.
     exposureBoost: 1.55,
+    // P2-114 attempt 2: a warm candle rim (the street's cool cyan rim made Haru a grey-blue shape against the warm room).
+    rim: { color: 0xffa24e, scale: 4.5 },
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,

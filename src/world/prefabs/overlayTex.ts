@@ -202,25 +202,27 @@ export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; nor
   };
   const n = size * size;
   const height = new Float32Array(n);
-  const lum = new Float32Array(n).fill(0.42);
+  // P2-114 attempt 2: low contrast (gaps 0.62, strips 0.8 to 0.94, soft shadows): dark gaps between bright strips read as noodles.
+  const lum = new Float32Array(n).fill(0.62);
   const tint = new Float32Array(n * 3).fill(1);
   const wrap = (v: number): number => ((Math.round(v) % size) + size) % size;
-  const strips = Math.round((size * size) / 650);
+  const strips = Math.round((size * size) / 900);
   for (let s = 0; s < strips; s++) {
     const layer = (s + 1) / strips;
-    const w = size * (0.024 + rnd() * 0.016);
+    const w = size * (0.034 + rnd() * 0.016);
     const len = size * (0.45 + rnd() * 0.5);
     let x = rnd() * size;
     let y = rnd() * size;
     let th = rnd() * Math.PI * 2;
-    const bend = (rnd() - 0.5) * (3 / size);
-    const bright = 0.72 + rnd() * 0.28;
+    // Nearly straight flat ribbons (shredder cuts); strongly curled ones read as noodles.
+    const bend = (rnd() - 0.5) * (0.9 / size);
+    const bright = 0.8 + rnd() * 0.14;
     // Mostly white till rolls, a few pink and blue carbon copies.
     const kind = rnd();
     const tr = kind < 0.08 ? 1.0 : kind < 0.14 ? 0.86 : 1.0;
     const tg = kind < 0.08 ? 0.88 : kind < 0.14 ? 0.93 : 0.98;
     const tb = kind < 0.08 ? 0.86 : kind < 0.14 ? 1.0 : 0.92;
-    const printed = rnd() < 0.35;
+    const printed = rnd() < 0.5;
     const steps = Math.ceil(len * 2);
     for (let k = 0; k < steps; k++) {
       const dx = Math.cos(th);
@@ -233,14 +235,14 @@ export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; nor
         const edge = Math.abs(t) - w / 2;
         if (edge > 0) {
           // A soft shadow round the strip on what lies under it.
-          if ((height[o] as number) < layer) lum[o] = (lum[o] as number) * (0.86 + 0.05 * edge);
+          if ((height[o] as number) < layer) lum[o] = (lum[o] as number) * (0.93 + 0.03 * edge);
           continue;
         }
         if ((height[o] as number) > layer) continue;
         // Flat paper (a rounded strip read as noodles): one tone, a thin darker cut edge, print as short grey dashes.
         const across = 1 - (2 * Math.abs(t)) / w;
-        let l = bright * (w / 2 - Math.abs(t) < 1 ? 0.8 : 1);
-        if (printed && Math.abs(t) < w * 0.3 && Math.floor(along * 40 + (t > 0 ? 0.5 : 0)) % 3 === 0 && Math.floor(along * 40 * 3) % 2 === 0) l *= 0.72;
+        let l = bright * (w / 2 - Math.abs(t) < 1 ? 0.9 : 1);
+        if (printed && Math.abs(t) < w * 0.3 && Math.floor(along * 40 + (t > 0 ? 0.5 : 0)) % 3 === 0 && Math.floor(along * 40 * 3) % 2 === 0) l *= 0.82;
         height[o] = layer + 0.02 * across;
         lum[o] = l;
         tint[o * 3] = tr;
@@ -265,7 +267,7 @@ export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; nor
     for (let i = 0; i < size; i++) {
       const hx = (height[j * size + ((i + 1) % size)] as number) - (height[j * size + ((i - 1 + size) % size)] as number);
       const hy = (height[((j + 1) % size) * size + i] as number) - (height[((j - 1 + size) % size) * size + i] as number);
-      const nx = -hx * 3, ny = -hy * 3, nz = 1;
+      const nx = -hx * 2, ny = -hy * 2, nz = 1;
       const l = Math.hypot(nx, ny, nz);
       const o = (j * size + i) * 4;
       nrm[o] = Math.round(((nx / l) * 0.5 + 0.5) * 255);
