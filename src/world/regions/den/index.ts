@@ -425,7 +425,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('candle_stub', SHRINE.cx - 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', TETSU.cx + 0.35, TETSU.top, TETSU.cz + 0.22, 0, { scale: 0.8 });
-  for (const [i, p] of ([[0.38, -1.5], [0.46, -1.42], [0.3, -1.6]] as const).entries()) at('can_drink', p[0], 0, p[1], i * 2, { tint: i === 1 ? 0xe0a040 : 0xd8433a, rot: i === 2 ? [0, 0, HALF_PI] : [0, 0, 0] });
+  // (P2-142: the gold can stands at x 0.4, clear of the trench edge at 0.45; at 0.46 it hung over the trench and stopped a
+  // rat walking the channel wall to the ramp.)
+  for (const [i, p] of ([[0.38, -1.5], [0.4, -1.4], [0.3, -1.6]] as const).entries()) at('can_drink', p[0], 0, p[1], i * 2, { tint: i === 1 ? 0xe0a040 : 0xd8433a, rot: i === 2 ? [0, 0, HALF_PI] : [0, 0, 0] });
   place.push({ id: 'trash_bag', pos: [-2.7, 0, 1.78], yaw: 0.4, scale: 0.42 });
   // Denki's LED bead strings lie across his bench (modern: dropped in the past).
   at('led_beads', BENCH.cx - 0.05, 0.23, BENCH.cz - 0.05, 0.3);

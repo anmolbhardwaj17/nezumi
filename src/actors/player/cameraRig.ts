@@ -48,8 +48,29 @@ export const CAMERA = {
    * so the player still sees the room ahead rather than a wall with a hole in it.
    */
   thinOccluder: 0.06,
-  /** P2-108: a thin thing that would pull the arm under this share of the wanted length is dithered instead (final sweep). */
-  thinHold: 0.6,
+  /**
+   * Arm rate cap (P2-140): in the open (no hide, squeeze, tunnel, cutscene or ledge drop) the arm changes at most `in` m/s
+   * shorter and `out` m/s longer. A thin thing (`thinOccluder`) on the line holds the arm where it is (P2-108 thin hold,
+   * now at any share of the arm). Shorter than the cap only when the camera sphere at the capped length would touch the
+   * world (then it pulls in at once, the old rule); until it has caught up, whatever is on the line is dithered (`through`).
+   * Why: a prop corner that cut the arm snapped it from 0.7 to 0.2 m for a few frames (a close up of the rat's back), and
+   * a slalom post at 60 to 90% of the arm (outside the old thin hold) pulled it in at once.
+   * A camera that trails into the edge of something (the shrine dais corner as the rat walks the west wall) first tries a
+   * small lift at the same arm (`bump` rad, up to `bumpMax` rad of elevation; the lift then does not ease down for `keep`
+   * s), so it rides over the edge instead of jumping in front of it.
+   * Left: a camera that trails straight into a thin post (the slalom) still has to get in front of it, a pull in of the
+   * post's width plus the small sphere (about 7 cm at once, was up to 28 cm). The ease out after a pull in is capped too (tau.distOut alone moved 0.12 m
+   * per 50 ms on a 0.5 m gap). camera_den asserts 0.1 m per 50 ms at most.
+   */
+  armRate: { in: 1.2, out: 1.2, bump: [0.03, 0.06, 0.1], bumpMax: 0.9, keep: 0.4 },
+  /**
+   * Channel (P2-142): the rat stands (or drops) in a shallow trench or pit, the ground both behind it (along the arm, at
+   * `behind` m) and ahead of it (at `ahead` m) is `min` to `max` m higher than its feet (the den drain trench is 0.1 m).
+   * Then the pivot is raised by that rim height, so the camera stays up on the bank looking down into the channel instead
+   * of sinking in behind the bank (the rat hidden, or the arm collapsed into it), and a drop into it is no ledge drop.
+   * Raised at once, lowered with `tau` (s). Not hiding, squeezed, in a tunnel or a cutscene.
+   */
+  channel: { behind: [0.15, 0.3, 0.45], ahead: [0.1, 0.25, 0.4], min: 0.03, max: 0.25, tau: 0.25 },
   /**
    * Tunnel framing (squeeze gaps, a low ceiling over the rat): orbit elevation (a little above level), pivot shifted to
    * the view's right so the rat sits left of centre (behind the shoulder), blended in and out with `tau`.
@@ -283,6 +304,12 @@ export class CameraRig {
   private sPitch: number;
   private lift = 0;
   private length: number = CAMERA.distance.walk;
+  /** P2-140: the arm is held longer than the clear length this step by the rate cap (`CAMERA.armRate`). */
+  private armHeld = false;
+  /** P2-140: seconds the lift may not ease down after a bump over an edge (CAMERA.armRate.keep). */
+  private liftKeep = 0;
+  /** P2-142: smoothed channel rim height the pivot is raised by (CAMERA.channel). */
+  private chanS = 0;
   private desiredS: number = CAMERA.distance.walk;
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
@@ -457,6 +484,9 @@ export class CameraRig {
     this.guardS = 0;
     this.dropOn = false;
     this.dropS = 0;
+    this.liftKeep = 0;
+    this.armHeld = false;
+    this.chanS = 0;
     this.viewS = Number.NaN;
     this.calmTrail = false;
     this.dropLeadS = 0;
@@ -639,6 +669,13 @@ export class CameraRig {
         py = hi;
       }
     }
+    // Channel (CAMERA.channel): in a shallow trench the pivot rises to the rim, so the camera stays on the bank above it.
+    {
+      const C = CAMERA.channel;
+      const want = m && !this.shot && hide < 0.02 && sq < 0.05 && (input.rear ?? 0) < 0.5 ? this.channelAt(input.feet.x, input.feet.z, input.feet.y) : 0;
+      this.chanS = want >= this.chanS || this.fresh ? want : approach(this.chanS, want, step, C.tau);
+      py += this.chanS;
+    }
     // Lookahead along the velocity, cut short by a wall in front (the pivot never goes into geometry).
     this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5);
     this.lead.x = this.ahead.x;
@@ -788,7 +825,10 @@ export class CameraRig {
     // pivot passes the edge rather than after the arm is already cut short.
     const path = m && !m.supported && this.deadzone.dropping && dropAllowed ? this.fallPath(input.feet, m, yOff) : 0;
     let pathBlocked = false;
-    if (path > 0 && !this.dropOn && !blocked0) {
+    // A drop into a channel (CAMERA.channel at the landing spot) is no ledge drop: the raised pivot keeps the camera up.
+    const lastFall = path > 0 ? (this.fallPts[path - 1] as THREE.Vector3) : null;
+    const intoChannel = !!lastFall && this.channelAt(lastFall.x, lastFall.z, lastFall.y - yOff) > 0;
+    if (path > 0 && !this.dropOn && !blocked0 && !intoChannel) {
       this.keepPivot.copy(this.pivot);
       for (let i = 0; i < path && !pathBlocked; i++) {
         this.pivot.copy(this.fallPts[i] as THREE.Vector3);
@@ -889,14 +929,20 @@ export class CameraRig {
     }
     this.wallSwing(step, swingArm, cramped, hide, sq, m, input.follow ?? 'off');
     // Held out past a thin thing last step (see the final sweep): no lift while it passes, it is dithered.
-    if (this.state.through && !throughWanted && !this.dropOn) liftTarget = Math.min(liftTarget, this.lift);
+    // (Not when the rate cap held it: then the arm lifts over the thing as it closes in.)
+    if (this.state.through && !this.armHeld && !throughWanted && !this.dropOn) liftTarget = Math.min(liftTarget, this.lift);
+    // Bumped over an edge (CAMERA.armRate.bump): the lift stays up a moment so it does not sink back onto the edge.
+    if (this.liftKeep > 0) {
+      this.liftKeep = Math.max(0, this.liftKeep - step);
+      liftTarget = Math.max(liftTarget, this.lift);
+    }
     const lift1 = approach(this.lift, liftTarget, step, liftTarget > this.lift ? (this.dropOn ? CAMERA.drop.tauLift : CAMERA.tau.liftUp) : CAMERA.tau.liftDown);
     // Landed from a ledge drop until its framing has faded: the lift cranes at a capped rate (CAMERA.drop.liftRate).
     const calm = this.dropS > 0.01 && !!m && m.supported && !this.shot;
     const liftCap = CAMERA.drop.liftRate * step;
     this.lift = calm ? this.lift + Math.min(liftCap, Math.max(-liftCap, lift1 - this.lift)) : lift1;
 
-    const elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
+    let elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
     // Final sweep along the actual direction: pull in at once, ease back out. The tight sphere is kept while the arm is still short.
     if (this.length < CAMERA.tight.below && radius === CAMERA.probeRadius && this.clearLength(this.sYaw, elevation, desired, radius) < CAMERA.tight.below) radius = CAMERA.tight.radius;
     const clear = this.clearLength(this.sYaw, elevation, desired, radius);
@@ -911,21 +957,68 @@ export class CameraRig {
         }
       }
     }
-    // P2-108: a thin thing (a rack post, a table leg, a cord) that comes between the camera and the rat would pull the arm
-    // in to a close up of the rat's back for a few frames: when the camera stands free where it is and the obstacle is thin
-    // along the arm, it stays out there and the thing is dithered (`through`), as in tight spaces.
-    if (!through && clear < Math.max(minWant, desired * CAMERA.thinHold) - 1e-3 && this.length > clear + 0.05 && sq < 0.05 && hide < 0.02 && !this.shot && this.probe.sphereTouchesWorld) {
-      const L = Math.min(this.length, desired);
-      if (this.freeAt(this.sYaw, elevation, clear + 2 * radius + CAMERA.thinOccluder, radius) && this.freeAt(this.sYaw, elevation, L, radius)) {
-        this.length = L;
-        through = true;
-      }
-    }
     // In the air in a ledge drop the arm cut short as it passed the edge eases back out faster (CAMERA.drop.tauArm), so the
     // landing below is not a close-up.
     const tauArm = this.dropOn && !!m && !m.supported ? CAMERA.drop.tauArm : CAMERA.tau.distOut;
-    // Landed in a drop framing (calm) the arm eases back out at most `drop.armRate` m/s, so the camera never rises with a jump.
-    if (!through) this.length = clear < this.length ? clear : Math.min(clear, calm ? Math.min(this.length + CAMERA.drop.armRate * step, approach(this.length, desired, step, tauArm)) : approach(this.length, desired, step, tauArm));
+    // P2-140: in the open the arm never snaps in while the camera can stay free (CAMERA.armRate). Something comes between
+    // the camera and the rat: a thin thing (a rack post, a table leg, a cord: free again just past it along the arm, P2-108)
+    // holds the arm where it is and is dithered (`through`, no lift while it passes); anything else pulls the arm in at
+    // `armRate.in` while the camera sphere there is free and its move from last step's spot passes through nothing (the
+    // lift goes on). Where the sphere does not fit it tries the small one (CAMERA.tight, closer near plane), and only then
+    // pulls in at once (a camera reaching a post it trails has to get in front of it).
+    const capArm = !this.fresh && sq < 0.05 && hide < 0.02 && !this.shot && this.dropS < 0.01 && !!this.probe.sphereTouchesWorld;
+    this.armHeld = false;
+    if (!through && capArm && clear < this.length - 1e-3) {
+      const thin = this.length > clear + 0.05 && this.freeAt(this.sYaw, elevation, clear + 2 * radius + CAMERA.thinOccluder, radius);
+      const hold = Math.min(this.length, desired);
+      const capped = Math.max(clear, this.length - CAMERA.armRate.in * step);
+      const cands = thin ? [hold, capped] : [capped];
+      for (const r of radius === CAMERA.tight.radius ? [radius] : [radius, CAMERA.tight.radius]) {
+        for (const L of cands) {
+          if (L <= clear + 1e-4 && r === radius) {
+            this.length = clear;
+            through = false;
+            break;
+          }
+          if (this.freeAt(this.sYaw, elevation, L, r) && this.moveFree(elevation, L, r)) {
+            this.length = L;
+            through = L > clear + 1e-4;
+            this.armHeld = through && !(thin && L === hold);
+            if (r !== radius) radius = r;
+            break;
+          }
+        }
+        if (this.length <= clear + 1e-4 || through) break;
+      }
+      if (!through && this.length > clear) {
+        // No free spot on the way in: a small lift at the same arm first (riding over an edge the camera trails into).
+        let bumped = false;
+        for (const d of CAMERA.armRate.bump) {
+          const e = elevation + d;
+          if (e > CAMERA.armRate.bumpMax) break;
+          if (this.freeAt(this.sYaw, e, this.length, radius) && this.moveFree(e, this.length, radius)) {
+            this.lift += d;
+            elevation = e;
+            through = this.clearLength(this.sYaw, e, this.length, radius) < this.length - 1e-3;
+            this.armHeld = through;
+            this.liftKeep = CAMERA.armRate.keep;
+            bumped = true;
+            break;
+          }
+        }
+        if (!bumped) {
+          // Else in front of the thing at once, with the small sphere (the smaller jump).
+          const ct = this.clearLength(this.sYaw, elevation, desired, CAMERA.tight.radius);
+          if (ct > clear + 1e-4 && ct < this.length) radius = CAMERA.tight.radius;
+          this.length = Math.max(clear, Math.min(ct, this.length));
+        }
+      }
+    } else if (!through) {
+      // Landed in a drop framing (calm) the arm eases back out at most `drop.armRate` m/s, so the camera never rises with a jump.
+      let next = calm ? Math.min(this.length + CAMERA.drop.armRate * step, approach(this.length, desired, step, tauArm)) : approach(this.length, desired, step, tauArm);
+      if (capArm) next = Math.min(next, this.length + CAMERA.armRate.out * step);
+      this.length = clear < this.length ? clear : Math.min(clear, next);
+    }
 
     // Lens: 62, narrowing as the arm closes in, widening to 68 with the fast run pull back.
     this.lensS = approach(this.lensS, lensFor(this.length), step, CAMERA.tau.fov);
@@ -1219,6 +1312,48 @@ export class CameraRig {
     const d = Math.min(Math.abs(diff), Math.max(W.minRate * step, Math.abs(diff) * (1 - Math.exp(-step / W.tau))), W.rate * step);
     this.yaw = wrapAngle(this.yaw + Math.sign(diff) * d);
     if (Math.abs(diff) - d < 1e-3) this.swingTo = null;
+  }
+
+  /**
+   * P2-140: true when the camera can move from where it was drawn last step to `len` m along this step's arm without
+   * passing through geometry (a sphere of half `radius` swept between them). So a held arm stays on the side of every wall
+   * it was on: a rat moved round a corner keeps its camera in the room, never on the far side of a room wall.
+   */
+  private moveFree(elevation: number, len: number, radius: number): boolean {
+    armDirection(this.sYaw, elevation, this.dir);
+    const from = this.prev.position;
+    const dx = this.pivot.x + this.dir.x * len - from.x;
+    const dy = this.pivot.y + this.dir.y * len - from.y;
+    const dz = this.pivot.z + this.dir.z * len - from.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 1e-5) return true;
+    return this.probe.castSphere(from, { x: dx / d, y: dy / d, z: dz / d }, d, radius * 0.5) === null;
+  }
+
+  /**
+   * P2-142: the channel rim height for a rat with feet at (x, y, z): the lowest of the highest ground behind it (along the
+   * arm) and the highest ground ahead of it, when both are `CAMERA.channel.min` to `max` m above the feet; else 0.
+   */
+  private channelAt(x: number, z: number, y: number): number {
+    const C = CAMERA.channel;
+    const bx = -Math.sin(this.sYaw);
+    const bz = -Math.cos(this.sYaw);
+    const rim = (ds: readonly number[], sgn: number): number => {
+      let best = -Infinity;
+      for (const d of ds) {
+        const o = { x: x + bx * d * sgn, y: y + C.max + 0.05, z: z + bz * d * sgn };
+        const hit = this.probe.castSphere(o, { x: 0, y: -1, z: 0 }, C.max + 0.1, 0.01);
+        if (hit === null || hit < 1e-3) continue;
+        const h = o.y - hit - y;
+        if (h <= C.max) best = Math.max(best, h);
+      }
+      return best;
+    };
+    const behind = rim(C.behind, 1);
+    if (!(behind >= C.min)) return 0;
+    const ahead = rim(C.ahead, -1);
+    if (!(ahead >= C.min)) return 0;
+    return Math.min(behind, ahead);
   }
 
   /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */

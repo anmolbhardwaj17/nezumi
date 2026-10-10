@@ -197,6 +197,30 @@ function reversalOf(r, tR) {
     curve: r.samples.filter((s) => s.t >= tRev - 0.2 - 1e-6 && s.t <= tRev + 1.0 + 1e-6).map((s) => [r3(s.t - tRev), r3(s.vel[0] * dir[0] + s.vel[2] * dir[1])]),
   };
 }
+/**
+ * P2-140: the game camera through the slalom (follow run): the largest change of the arm in 50 ms (3 sim steps) and the
+ * largest move of the camera against the pivot in one step (the offset pivot to camera), with the step it happened on.
+ * A post that cut the arm used to snap it in (0.28 m in one step on Balanced).
+ */
+function camJumpOf(r) {
+  const sm = r.samples.filter((s) => s.cam && s.pivot && typeof s.arm === 'number');
+  let arm = 0;
+  let armAt = null;
+  let step = 0;
+  let stepAt = null;
+  for (let i = 1; i < sm.length; i++) {
+    const a = sm[i];
+    const b = sm[i - 1];
+    const k = sm[Math.max(0, i - 3)];
+    const da = Math.max(Math.abs(a.arm - k.arm), Math.abs(a.arm - b.arm));
+    if (da > arm) { arm = da; armAt = a.t - r.t0; }
+    const d = Math.hypot(a.cam[0] - a.pivot[0] - (b.cam[0] - b.pivot[0]), a.cam[1] - a.pivot[1] - (b.cam[1] - b.pivot[1]), a.cam[2] - a.pivot[2] - (b.cam[2] - b.pivot[2]));
+    if (d > step) { step = d; stepAt = a.t - r.t0; }
+  }
+  return { arm, armAt: r3(armAt), step, stepAt: r3(stepAt) };
+}
+const CAM_JUMP = { arm: 0.1, step: 0.08 };
+
 /** The slalom: post clearance (rat centre to post surface), sideways swing, tightest arc radius, peak bank. */
 function slalomOf(r) {
   const posts = SLALOM.posts.map((x) => [x, SLALOM.z]);
@@ -287,6 +311,11 @@ try {
           V.slalom_tightest_arc = x.tight;
           V.slalom_bank_peak = x.bank;
           X.slalom = x;
+          const cj = camJumpOf(runs.follow);
+          V.slalom_cam_arm = cj.arm;
+          V.slalom_cam_step = cj.step;
+          X.slalomCam = cj;
+          note(`${pr.id} slalom camera: arm change ${r3(cj.arm)} m in 50 ms at ${cj.armAt} s, camera step ${r3(cj.step)} m at ${cj.stepAt} s`);
         } else if (m.id === 'reversal') {
           const x = reversalOf(r, m.key);
           V.sprint_reverse_time = x.half;
@@ -366,6 +395,8 @@ const ROWS = [
   { key: 'slalom_post_clearance', label: 'Slalom: closest pass, rat centre to post', unit: 'm' },
   { key: 'slalom_tightest_arc', label: 'Slalom: tightest arc radius', unit: 'm' },
   { key: 'slalom_bank_peak', label: 'Slalom: peak bank', unit: 'deg' },
+  { key: 'slalom_cam_arm', label: 'Slalom game camera: largest arm change in 50 ms', unit: 'm' },
+  { key: 'slalom_cam_step', label: 'Slalom game camera: largest jump against the pivot in one step', unit: 'm' },
 ];
 const PREFIX = { weighty: 'w', balanced: 'b', snappy: 's' };
 /** The move_targets.json row for a preset and number: `<p>_<key>`, or (Snappy) the old preset 'all' row of that measure. */
@@ -402,6 +433,13 @@ for (const pr of PRESETS) {
 const wClear = P.weighty ? P.weighty.slalom_post_clearance : null;
 // The capsule is 3 cm round: anything over 4 cm from the post surface never touched it.
 if (!(typeof wClear === 'number' && wClear > 0.04)) outOfRange.push(`Weighty slalom passes ${r3(wClear)} m from a post (needs over 0.04 m)`);
+// P2-140: no camera jump in the slalom on any preset (a post cutting the arm is held, eased or ridden over, never a snap).
+for (const pr of PRESETS) {
+  const c = extra[pr.id] && extra[pr.id].slalomCam;
+  if (!c) continue;
+  if (c.arm > CAM_JUMP.arm) outOfRange.push(`${pr.name} slalom: the camera arm changed ${r3(c.arm)} m in 50 ms at ${c.armAt} s (limit ${CAM_JUMP.arm})`);
+  if (c.step > CAM_JUMP.step) outOfRange.push(`${pr.name} slalom: the camera jumped ${r3(c.step)} m against the pivot in one step at ${c.stepAt} s (limit ${CAM_JUMP.step})`);
+}
 
 // ---- Contact sheets: per move, the side view rows then the game camera rows, presets in the same order in each.
 const val = (p, k, unit) => fmt(P[p] ? P[p][k] : null, unit);

@@ -3,7 +3,11 @@
 //     bottle-cap shrine (its torii, plate, omamori and cap pile have no colliders), then along the back both ways;
 // (b) west wall: from the M01 spawn, move -1, 0.3 for 2 s presses the rat against the west wall (the camera used to sit
 //     just above it, the rat's back filling the screen), then the rat stands still for 1 s;
-// (c) off the east end of the dais into the alley by the pier and into its corner (checked once, after the stop).
+// (c) off the east end of the dais into the alley by the pier and into its corner (checked once, after the stop);
+// (d) P2-140, on every movement preset (Weighty, Balanced, Snappy): from the M01 spawn the same strafe along the west wall
+//     on through the corner props at (-2.97, -0.77) (a thin pole) and past the shrine dais corner to the north end, then
+//     still for 0.5 s. Every frame the checks above, and the camera arm never changes more than 0.1 m in 50 ms (3 sim
+//     steps): a prop that cuts the arm is held, eased in at a capped rate or ridden over, never a snap (it was 0.7 to 0.2 m).
 // Every rendered frame (lockstep, one sim step each) the script checks: the drawn rat (posed fur, `ratDrawn`) is on screen,
 // 4 to 45% of the frame height; the camera is clear of geometry (`cameraInfo.clear`); and the rat is seen: the line to its
 // back or its head is free of drawn meshes (`cameraSees`), or the see-through dither is on (its fade starts on the first
@@ -39,7 +43,8 @@ function check(tag, o) {
   return rec;
 }
 
-/** Runs `sec` of sim frame by frame, checking each; `blockedFor` counts frames hidden with the dither still under 0.3. */
+/** Runs `sec` of sim frame by frame, checking each; `blockedFor` counts frames hidden with the dither still under 0.3.
+ * `o.armRate` (m per 50 ms): fails a larger arm change over any 3 sim steps (the step times from the sim clock). */
 async function watch(name, sec, o = {}) {
   const t0 = D.clock().t;
   let lowRun = 0;
@@ -47,19 +52,33 @@ async function watch(name, sec, o = {}) {
   let n = 0;
   let hiddenFrames = 0;
   let last = null;
+  const arms = [];
+  let worstArm = 0;
+  let worstArmAt = null;
   while (D.clock().t < t0 + sec - 1e-6 && !(o.until && o.until())) {
     await S.frames(1);
     const t = D.clock().t - t0;
     const rec = check(`${name} ${t.toFixed(2)} s`, { minArm: o.minArmFrom !== undefined && t >= o.minArmFrom ? o.minArm : 0 });
     n++;
     if (rec.hidden) hiddenFrames++;
+    if (o.armRate && typeof rec.arm === 'number') {
+      const now = D.clock().t;
+      arms.push([now, rec.arm]);
+      for (const [ta, a] of arms) {
+        if (now - ta > 0.05 + 1e-6) continue;
+        const d = Math.abs(rec.arm - a);
+        if (d > worstArm) { worstArm = d; worstArmAt = +(t).toFixed(3); }
+      }
+      while (arms.length && now - arms[0][0] > 0.05 + 1e-6) arms.shift();
+    }
     lowRun = rec.hidden && !(rec.dither >= 0.3) ? lowRun + 1 : 0;
     worstLow = Math.max(worstLow, lowRun);
     if (o.shotEvery && Math.floor(t / o.shotEvery) !== Math.floor((t - 1 / 60) / o.shotEvery)) o.onShot?.();
     last = rec;
   }
   if (worstLow > 6) problems.push(`${name}: the rat was hidden for ${worstLow} frames before the dither reached 0.3`);
-  log.push(`${name}: ${n} frames, ${hiddenFrames} behind drawn meshes (dithered), last ${JSON.stringify(last)}`);
+  if (o.armRate && worstArm > o.armRate + 1e-6) problems.push(`${name}: the camera arm changed ${worstArm.toFixed(3)} m in 50 ms at ${worstArmAt} s (limit ${o.armRate} m)`);
+  log.push(`${name}: ${n} frames, ${hiddenFrames} behind drawn meshes (dithered),${o.armRate ? ` largest arm change in 50 ms ${worstArm.toFixed(3)} m at ${worstArmAt} s,` : ''} last ${JSON.stringify(last)}`);
 }
 
 try {
@@ -124,9 +143,26 @@ try {
   await watch('wall still', 1.0, { minArm: 0.25, minArmFrom: 0 });
   await S.shot('camden_wall_3');
   log.push(`wall: rat ended at ${JSON.stringify(r3(D.state().player.pos))}`);
+
+  // (d) P2-140: the west wall corner on every preset, the arm rate checked every frame.
+  for (const preset of ['weighty', 'balanced', 'snappy']) {
+    if (D.region('movePreset', { name: preset }).name !== preset) throw new Error(`preset ${preset} did not switch`);
+    await D.startMission('M01');
+    await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 15);
+    await S.waitSim(0.3);
+    D.hud(false);
+    D.input('move', [-1, 0.3]);
+    await watch(`corner ${preset}`, 3.6, { armRate: 0.1 });
+    await S.shot(`camden_corner_${preset}`);
+    clearInput();
+    await watch(`corner ${preset} still`, 0.5, { armRate: 0.1 });
+    log.push(`corner ${preset}: rat ended at ${JSON.stringify(r3(D.state().player.pos))}`);
+  }
+  D.region('movePreset', { name: 'weighty' });
   return { ok: problems.length === 0, reason: problems.slice(0, 6).join('; '), log };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };
 } finally {
   clearInput();
+  D.region('movePreset', { name: 'weighty' });
 }

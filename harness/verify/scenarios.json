@@ -4729,6 +4729,20 @@
    "_note": "P2-108: the den follow camera never loses the rat: (a) up the chopstick ladder and along the back of the dais behind the bottle-cap shrine (no colliders there: the drawn occluder index turns the see-through dither on), (b) from the M01 spawn move -1, 0.3 for 2 s against the west wall (the wall hugging framing swings the camera off the wall). Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered; (b) the arm at 0.25 m or more. Shots camden_shrine_<n>, camden_wall_<n>."
   },
   {
+   "name": "camera_channel",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_channel.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-142: the follow camera in the den drain trench (10 cm deep): on Weighty and Snappy the den hub's straight walk from its spawn toward Miso drops into the trench and presses against its west wall, then north along the channel wall and up the ramp, then south along the wall toward the pipe. Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered, the arm 0.25 m or more. Shots camchan_<preset>_<n>, _wall, _still."
+  },
+  {
    "name": "camera_m01_jump",
    "lockstep": true,
    "steps": [
