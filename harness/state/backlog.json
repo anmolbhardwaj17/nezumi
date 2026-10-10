@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T03:51:57.844Z",
+  "updated": "2026-10-10T03:52:03.464Z",
   "phases": [
     {
       "id": "P0",
@@ -4619,17 +4619,16 @@
         "A probe in the scenario: while climbing up, the rat's head is above its hips on every frame (quote the min height difference)",
         "The den chopstick ladder and the kitchen towel climb still pass (test_course_run, M01, M02); npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-10-10T03:52:03.463Z"
     },
     {
       "id": "P2-118",
@@ -5141,12 +5140,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P2-119 (verifying) changed the den puddles to one createPuddleSet with a 512 px reflection (src/render/puddle.ts, den/index.ts); build on it. Also from P2-119: dark navy panels behind the drawer chest seen from the south (probably the drawer backs)."
       ],
-      "created": "2026-10-10T03:00:16.638Z"
+      "created": "2026-10-10T03:00:16.638Z",
+      "started": "2026-10-10T03:52:03.420Z"
     }
   ]
 }

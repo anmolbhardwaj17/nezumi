@@ -594,3 +594,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 09:03 [P2-134] start (attempt 1): Speaker portraits load late: the first bark of a session shows an empty portrait box
 - 2026-10-10 09:03 [P2-133] start (attempt 1): Checkpoint spawns face a wall: face into the room or toward the next goal
 - 2026-10-10 09:21 [P2-132] done: Drop follow releases only when the normal arm is clear and eases with capped lift, arm and pitch rates: worst pitch change 2.44 deg per 50 ms (was 6.8 to 12), height 0.022 m (was 0.112); a 1 m landing frames the rat at 36 to 40% (was 69%). Self-check: quick FRESH for this tree, typecheck, camera_walkoff with a new 3 m tower case and a per-50-ms release assert, M01 and M02 OK; 3 m drop frame sheet Read: smooth crane down, rat whole every frame.
+- 2026-10-10 09:22 [P2-117] deps now: -
+- 2026-10-10 09:22 [P2-135] start (attempt 1): Den shop puddle reads as tar or blood at play distance
+- 2026-10-10 09:22 [P2-117] start (attempt 1): Rat hangs upside down from the kitchen cord: fix the climb pose on hanging cords
