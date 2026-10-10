@@ -581,3 +581,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 08:07 [P2-129] start (attempt 2): Beat instructions arrive on time: the previous beat's flavour finishes only its line on screen
 - 2026-10-10 08:07 [P2-131] start (attempt 1): Noise ring draws in mid-air under a jumping rat
 - 2026-10-10 08:10 [P2-119] start (attempt 1): Den on High back near the budget: fewer draw calls and triangles, with frame times
+- 2026-10-10 08:16 [P2-105] done: Weighty camera: sprint start lag 0.133 s, trail 0.003 m, no overshoot, FOV ease 0.70 s within the 68 cap, hard landing shake 1.05 deg decaying in 0.27 s, impact 0.41 deg, Off gives 0; jump pull-back keeps the tail in frame. Verifier on snapshot 4deb9e3: every cam row on default and Weighty, own sprint, drop and jump shots Read: weighty and cinematic, not sluggish or seasick.
+- 2026-10-10 08:16 [P2-108] done: Den camera: wall-hugging swing while moving, thin-occluder hold and drawn-occluder dither; camera_den checks every frame. Verifier: live shrine walks on Weighty and Snappy keep the rat visible every frame; the west wall run frames the rat at 16 to 25%.
+- 2026-10-10 08:16 [P2-132] added: Camera pitch pops when the drop follow lets go after a high landing
