@@ -668,3 +668,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 19:59 [P2-151] start (attempt 1): Camera frames the rat at the bottom edge for 0.3 s after a pull up; state survives a respawn
 - 2026-10-10 20:13 [P2-027] done: Shop at the stall and wardrobe in Haru's room with a live preview, purchase rules (unlock, cost, owned, reward-only never sold), keyboard, mouse and pad; M06 now unlocks the sunglasses and toothpick in the shop. Verifier on snapshot 49ac8ce: scenarios, own input-only playthrough (buy, equip, worn in M02), mouse buy, all shots Read, design change matches missions.json M06.
 - 2026-10-10 20:13 [P2-154] added: Haru's sunglasses read as a black eye patch in close views: add a frame and bridge, lenses clear of the brow fur
+- 2026-10-10 21:48 [P2-146] start (attempt 1): StuckWatch reports stuck for gotos with tolerance under 5 cm
+- 2026-10-10 21:48 [P2-152] start (attempt 1): move_feel: 'no half walk speed reached' error in the ground and air acceleration rows
