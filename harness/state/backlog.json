@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T06:03:52.627Z",
+  "updated": "2026-10-10T06:21:18.275Z",
   "phases": [
     {
       "id": "P0",
@@ -4308,7 +4308,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
@@ -4316,7 +4316,10 @@
         "From the P2-101/102 verifier: (1) saving any setting writes movementFeel 'snappy' even if the player never touched it, so mark it as never chosen or migrate when the default flips to Weighty. (2) Controls page at 1280x720: the new row plus two help lines push BACK below the visible list with no scroll cue; make BACK visible on open (one-line help, or show help only for the focused row)."
       ],
       "created": "2026-10-09T17:52:13.640Z",
-      "started": "2026-10-10T04:51:28.916Z"
+      "started": "2026-10-10T04:51:28.916Z",
+      "done": "2026-10-10T06:21:18.209Z",
+      "summary": "Default Weighty with save migration (an unpicked old 'snappy' becomes Weighty, an explicit pick kept); autopilot goto releases inside the stopping distance and reads the preset; Controls BACK in view. Self-check: quick FRESH, M01, M02 and TEST 3 runs in a row on Weighty plus M01 and M02 on Balanced and Snappy, named scenarios twice, 53 of 53 w_ rows enforced and in range, tap and hold apex rows on every preset, negative control for the old goto; pace on Weighty all under 1.6 s; missions marked playable.",
+      "commit": "d9e1ce5"
     },
     {
       "id": "P2-107",
@@ -5261,6 +5264,25 @@
       "done": "2026-10-10T05:53:48.515Z",
       "summary": "The fade is timed on the overlay's CSS transition clock and fade.to resolves when that transition ends; catch to control stays a strict 2 s wall-clock check. Self-check: flakecheck 10 runs under load, m02_caught_flow and caught_flow_reasons 10/10; negative control (retryfade=900) fails both; quick OK (FRESH for the lane tree).",
       "commit": "d709d85"
+    },
+    {
+      "id": "P2-140",
+      "phase": "P2",
+      "title": "Den west wall corner: camera arm snaps from 0.7 to 0.2 m for about 3 frames",
+      "desc": "From P2-106: near (-2.97, -0.77) by the props on the den west wall, when the rat slides in, 'through' drops and the camera arm snaps from 0.695 to 0.2 m for about 3 frames. Any preset can reach it; the Weighty slide shows it in camera_den. Smooth the arm change (rate cap like the drop release) and add an assert to camera_den.",
+      "accept": [
+        "camera_den: no arm change over 0.1 m per 50 ms at the west wall corner on every preset",
+        "frames Read",
+        "camera rows pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T06:21:18.274Z"
     }
   ]
 }
