@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T08:53:59.103Z",
+  "updated": "2026-10-10T09:33:12.827Z",
   "phases": [
     {
       "id": "P0",
@@ -5412,11 +5412,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T08:53:44.715Z",
-      "started": "2026-10-10T08:53:59.102Z"
+      "started": "2026-10-10T08:53:59.102Z",
+      "done": "2026-10-10T09:33:12.762Z",
+      "summary": "Bisected to d9e1ce5 (P2-106): the Weighty bot reaches the drawer 0.7 s after M01_090 ends, so the squeeze beat's story lines were skipped as about to be done and the overlap hold waited forever. Debug-only fix: under a forced overlap goalGap is null from the held objective's first instruction on, so P2-138's guarantee is still exercised. Self-check: quick FRESH, beat_overlap 3 of 3, dialogue_pace and M01, M02 on Weighty OK, new overlap unit test.",
+      "commit": "f08b336"
     },
     {
       "id": "P2-146",
@@ -5435,6 +5438,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-10T08:53:44.757Z"
+    },
+    {
+      "id": "P2-147",
+      "phase": "P2",
+      "title": "M01 squeeze beat: its story lines are never heard on Weighty",
+      "desc": "From P2-145: with Weighty, a normal-speed player never hears M01_080 or M01_100/110 ('That gap is tiny' / 'You are exactly that small') in the squeeze beat, because they are skipped as about to be done when the rat reaches the drawer. Move them earlier (trigger at the shrine or the drawer mouth approach, or shorten them) so a human at real time hears at least one, within the pace rule.",
+      "accept": [
+        "dialogue_pace at x1 with a 4 s pause: at least one squeeze story line heard, 0 violations",
+        "M01.json parses, voice requests updated"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 3,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T09:33:12.826Z"
     }
   ]
 }
