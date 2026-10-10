@@ -284,34 +284,50 @@
     {
       "id": "vo_M01_008",
       "speaker": "haru",
-      "text": "Omamori, please be kind tonight.",
+      "text": "Omamori, be kind tonight.",
       "direction": "quiet, earnest, a little shy",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.388Z"
+      "updated": "2026-10-10T09:40:10.633Z",
+      "redo": {
+        "at": "2026-10-10T09:40:10.633Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_009",
       "speaker": "ginko",
-      "text": "Good. Now the matchbox. Squeeze through the drawer.",
+      "text": "Good. Now squeeze through the drawer.",
       "direction": "approving, brisk",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.420Z"
+      "updated": "2026-10-10T09:40:10.590Z",
+      "redo": {
+        "at": "2026-10-10T09:40:10.591Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_010",
       "speaker": "haru",
-      "text": "That gap is tiny. I'm not that small.",
+      "text": "That gap is tiny!",
       "direction": "nervous, joking",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.454Z"
+      "updated": "2026-10-10T09:40:10.672Z",
+      "redo": {
+        "at": "2026-10-10T09:40:10.672Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_011",
       "speaker": "ginko",
-      "text": "You are exactly that small. Breathe in.",
+      "text": "You fit. Breathe in.",
       "direction": "flat, amused",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.488Z"
+      "updated": "2026-10-10T09:40:10.709Z",
+      "redo": {
+        "at": "2026-10-10T09:40:10.710Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_012",

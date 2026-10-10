@@ -96,7 +96,7 @@
         {
           "id": "M01_090",
           "speaker": "ginko",
-          "text": "Good. Now the matchbox. Squeeze through the drawer.",
+          "text": "Good. Now squeeze through the drawer.",
           "emotion": "dry",
           "trigger": "event:reached_shrine",
           "voice": "vo_M01_009",
@@ -105,7 +105,7 @@
         {
           "id": "M01_080",
           "speaker": "haru",
-          "text": "Omamori, please be kind tonight.",
+          "text": "Omamori, be kind tonight.",
           "emotion": "earnest",
           "trigger": "event:reached_shrine",
           "voice": "vo_M01_008",
@@ -118,7 +118,7 @@
         {
           "id": "M01_100",
           "speaker": "haru",
-          "text": "That gap is tiny. I'm not that small.",
+          "text": "That gap is tiny!",
           "emotion": "nervous",
           "trigger": "beat:3",
           "voice": "vo_M01_010",
@@ -127,7 +127,7 @@
         {
           "id": "M01_110",
           "speaker": "ginko",
-          "text": "You are exactly that small. Breathe in.",
+          "text": "You fit. Breathe in.",
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M01_011",
