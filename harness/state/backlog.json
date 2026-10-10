@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T00:43:26.531Z",
+  "updated": "2026-10-10T00:59:39.906Z",
   "phases": [
     {
       "id": "P0",
@@ -2066,7 +2066,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): the sequencer is needed by the Chapter 1 intro (P2-120 script, P2-121 build), M09 and the finale. Support painted still shots (an image id with a slow pan) besides in-engine shots, and a call to the in-game chapter card (P2-111).",
@@ -2074,7 +2074,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 70,
-      "started": "2026-10-09T23:57:08.183Z"
+      "started": "2026-10-09T23:57:08.183Z",
+      "done": "2026-10-10T00:59:39.799Z",
+      "summary": "Cutscene sequencer on the sim clock: anchor shots with rails, painted stills with a slow push-in, chapter card calls, letterbox, hold-to-skip and pause Skip, safePose fallback; CUT test mission; autopilot skips by input. Verifier on snapshot b79dd42: timeline tests, cutscene_test shots Read, --mission CUT OK.",
+      "commit": "d0d0c25"
     },
     {
       "id": "P2-033",
@@ -3650,7 +3653,8 @@
         "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up).",
         "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5.",
         "From the P2-116 verifier: the cook's first spoken reaction (investigating bark at the clang) is never seen, because barks drop while a story line is up; consider letting it win over leftover flavour at the hide beat. M02_search reads order then reason; fine but slightly backwards.",
-        "POLISH from the P2-104 verifier: seq_w_jump_fall_close_side_1..3 camera too low for the apex (raise the pose or start later); while rising the tail tip hooks back down in the side close-up."
+        "POLISH from the P2-104 verifier: seq_w_jump_fall_close_side_1..3 camera too low for the apex (raise the pose or start later); while rising the tail tip hooks back down in the side close-up.",
+        "POLISH from the P2-115 verifier: floor noise ring pale grey on pale stealth lab tiles (darker outline); stamina gauge can sit on the tail base when the away side is the tail (bias to the head side or add a gap); TALK prompt pill touches the whisker tips; in TEST_cut Ginko speaks with no actor on screen."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4363,7 +4367,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also from the P2-115 verifier: from the M01 spawn, move:-1,0.3 for 2 s puts the rat against the den west wall near (-2.97, -0.86) and the camera sits just above it so the rat's back fills the screen (vrf115_den_strafe_1/2.png in .worktrees/verify2 at b79dd42). Check and fix with the shrine case; consider raising to priority 1 if it reproduces on main."
+      ],
       "created": "2026-10-09T18:53:15.195Z",
       "order": 20
     },
@@ -4542,14 +4548,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 40,
-      "started": "2026-10-09T23:57:08.140Z"
+      "started": "2026-10-09T23:57:08.140Z",
+      "done": "2026-10-10T00:59:39.736Z",
+      "summary": "Rat measured by its skinned hull (region ratBox), world noise ring under the rat, stamina gauge beside it, chips moved; every verify shot fails on a HUD element over the rat. Verifier on snapshot b79dd42 (lane 2 merged with main): hud_off_rat 0 of 480 overlapping frames, shots Read, quick 31/31, missions OK.",
+      "commit": "d0d0c25"
     },
     {
       "id": "P2-116",
