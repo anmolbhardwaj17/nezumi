@@ -1549,7 +1549,7 @@
       "id": "icon_sunglasses",
       "kind": "icon",
       "intent": "black rectangular sunglasses",
-      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, black rectangular sunglasses, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a pair of round sunglasses with thin gold wire frames, two perfectly circular glossy near-black lenses with one small cyan highlight each, a thin gold wire bridge between the lenses, thin gold temple arms folded slightly back, no nose pads needed, gold drawn in warm sodium orange and bone white highlights with ink outline, the frames stay thin and delicate, not rectangular, not thick, not plastic, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -1572,13 +1572,17 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-07T12:09:36.742Z",
-        "verdict": "ok",
-        "note": "",
+        "at": "2026-10-10T18:07:06.992Z",
+        "verdict": "redo",
+        "note": "Match the round gold wire frames Haru wears in the key art: round dark lenses, thin gold wire frame and bridge, not rectangular black frames.",
         "ingestedAt": "2026-10-06T16:39:56.683Z",
-        "fit": "mismatch",
-        "fitNote": "P1 recheck: card reads well. 3D sunglasses on the new rat are still flat dark boxes, not a wayfarer frame. P7-002 matches the 3D item to the icon."
-      }
+        "removed": false
+      },
+      "redo": {
+        "at": "2026-10-10T18:07:06.991Z",
+        "note": "Match the round gold wire frames Haru wears in the key art: round dark lenses, thin gold wire frame and bridge, not rectangular black frames."
+      },
+      "promptAt": "2026-10-10T18:07:06.992Z"
     },
     {
       "id": "icon_gold_chain",
