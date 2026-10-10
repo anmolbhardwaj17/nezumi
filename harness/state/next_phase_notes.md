@@ -45,3 +45,5 @@ Build each move just before the first mission that needs it, and tie it to that 
 
 ## P2B note from P2-119 (2026-10-10)
 GPU headroom on den High is small (gpu p95 about 18.6 ms at load 6.8, warn). The planar reflection pass is still a full scene render (about 85 calls on High): restrict it with layers or culling to props near the puddles before adding lighting cost. Measure den_high_dpr2 on a calm machine (load under 2) with NEZUMI_PERF_STRICT=1 first.
+
+P2B note from P2-026 (2026-10-10): the den hub on High DPR 2 sits in the GPU warning band (p95 17.4 to 20.9 ms vs 13.7 ms outside the hub). Before adding lighting cost, cut the hub reflection resolution, use lower-poly or shadowless far clan members, or lower the High render scale in the hub.

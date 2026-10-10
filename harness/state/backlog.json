@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T07:28:11.488Z",
+  "updated": "2026-10-10T07:53:12.140Z",
   "phases": [
     {
       "id": "P0",
@@ -1892,7 +1892,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays.",
@@ -1902,7 +1902,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 80,
-      "started": "2026-10-10T07:12:18.647Z"
+      "started": "2026-10-10T07:12:18.647Z",
+      "done": "2026-10-10T07:53:12.070Z",
+      "summary": "Den hub: Back to den and Continue land in the den with Ginko (briefing card, Start, mission select), Miso and Tetsu, rank and cheese corner; prompt cleared on region load; clan out of reflections with one reflection per frame in the hub. Verifier on snapshot 4852d34: full loop by input only, no leftover prompt, own High DPR 2 sweep peak 274 calls and 795k tris (was 1.40 M), puddles look right, all shots Read.",
+      "commit": "b673f08"
     },
     {
       "id": "P2-027",
@@ -3672,7 +3675,8 @@
         "POLISH from the P2-133 verifier: cp_shrine respawn shows half brick wall (yaw closer to the rat heading); M02 lid beat (cp_scraps) has no marker, only the face anchor.",
         "From P2-138: before real voice files land, give a first instruction that is about to go stale a minimum on-screen time, or suppress its voice when the ETA is under 1 s, so the rare 0.15 s flash never cuts a spoken line.",
         "POLISH from the P2-026 verifier: Ginko looks tiny at the hatch from the follow camera; the pause menu in the hub shows a disabled 'Restart checkpoint: No mission' (use Back to den or hide it); debug-complete results show Time 0:00 NEW BEST.",
-        "POLISH from the P2-016 verifier: chop and season pops should say early or late; the plate tip and phone tip should mention click and tap; cooking_final borderline dim (more panel opacity); stir is the hardest step (consider a wider zone 0.11 to 0.13 or a slower second wave after playtests)."
+        "POLISH from the P2-016 verifier: chop and season pops should say early or late; the plate tip and phone tip should mention click and tap; cooking_final borderline dim (more panel opacity); stir is the hardest step (consider a wider zone 0.11 to 0.13 or a slower second wave after playtests).",
+        "POLISH from the P2-026 verifier: Haru's tail under the briefing card edge and the pair small in frame; whiskers poke into the mat edge in the rank two-shot."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },

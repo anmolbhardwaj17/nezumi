@@ -632,3 +632,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 12:58 [P2-140] start (attempt 1): Den west wall corner: camera arm snaps from 0.7 to 0.2 m for about 3 frames
 - 2026-10-10 12:58 [P2-142] start (attempt 1): Den water channel: the follow camera loses the rat pressed against the channel wall
 - 2026-10-10 13:08 mentor message mmv23234t handled: Done: lane 2 is paused. The den hub check in lane 2 finishes and merges, then only one builder runs until you ask for two again.
+- 2026-10-10 13:23 [P2-026] done: Den hub: Back to den and Continue land in the den with Ginko (briefing card, Start, mission select), Miso and Tetsu, rank and cheese corner; prompt cleared on region load; clan out of reflections with one reflection per frame in the hub. Verifier on snapshot 4852d34: full loop by input only, no leftover prompt, own High DPR 2 sweep peak 274 calls and 795k tris (was 1.40 M), puddles look right, all shots Read.
