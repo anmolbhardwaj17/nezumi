@@ -312,6 +312,9 @@ export class RatAnimator {
     this.clips.clear();
     this.look.reset();
     this.face.snap();
+    // P2-151: the face clocks and the foot planner's memory restart too (bit for bit the same respawn every time).
+    this.face.restart();
+    this.frontFresh = true;
     this.loco.reset();
     this.surface.reset();
     this.crestWeight = 0;
@@ -347,6 +350,8 @@ export class RatAnimator {
   private stillT = 0;
   /** Running mean of the front's height over the gait (m), the level the steadied head keeps (P2-103). */
   private frontMean = 0;
+  /** P2-151: the next `applyLife` starts the running mean at the front's height (`first` is already spent by then). */
+  private frontFresh = true;
 
   /**
    * Gait life (P2-103, `GAIT_LIFE`): the stride's rise and fall and the step roll on the base pose, and the head steadied
@@ -387,7 +392,8 @@ export class RatAnimator {
     }
     // Steady the head: the neck takes back part of the front's rise and fall about its running mean (the skull stays level).
     const front = this.pose.bob * sc + this.loco.gaitF + rise;
-    this.frontMean = this.first ? front : this.frontMean + (front - this.frontMean) * (1 - Math.exp(-h / 0.25));
+    this.frontMean = this.frontFresh ? front : this.frontMean + (front - this.frontMean) * (1 - Math.exp(-h / 0.25));
+    this.frontFresh = false;
     if (life > 1e-4) {
       const dev = (front - this.frontMean) * life;
       const nod = Math.max(-0.3, Math.min(0.3, (L.headSteady * dev) / (L.neck * sc)));

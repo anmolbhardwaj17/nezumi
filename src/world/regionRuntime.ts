@@ -73,6 +73,12 @@ export interface LoadOptions {
   face?: string;
 }
 
+/** P2-151: a step count within 1e-6 of a whole number is that whole number (sim time differences are exact on the step grid). */
+const onGrid = (k: number): number => {
+  const r = Math.round(k);
+  return Math.abs(k - r) < 1e-6 ? r : k;
+};
+
 /**
  * Region streaming runtime: asks the RegionManager to build and dispose regions (dynamic import per region, full
  * dispose of geometry, materials, textures and colliders), wraps the current one as a World the main loop can drive,
@@ -811,11 +817,13 @@ export class RegionRuntime {
     }
     const p = this.player;
     if (p) {
-      const alpha = (simTime - this.game.loop.simTime) / this.game.loop.stepSec;
+      // P2-151: whole steps are exact (in lockstep alpha is 1 and a frame is one step): the float difference of two large sim
+      // times is off in its last bits by the sim time itself, and the chaotic tail amplified that into different runs.
+      const alpha = onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
       // Animation runs on simulated time, so pause freezes the rat and timeScale slows the gait with the world.
       // The first frame after a load poses one 60 Hz frame (P2-093): when a sim hold lands in that frame (a restart's first
       // steps all run in the long load frame), no later frame advances the render time, and the rat kept the old region's tail.
-      const animDt = this.lastPoseSim < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, simTime - this.lastPoseSim));
+      const animDt = this.lastPoseSim < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, onGrid((simTime - this.lastPoseSim) / this.game.loop.stepSec) * this.game.loop.stepSec));
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
       const now = performance.now();
@@ -1074,7 +1082,7 @@ export class RegionRuntime {
       const p = this.player;
       const f = p.controller.feetPosition();
       const up = this.physics?.raycastWorld({ x: f[0], y: f[1] + 0.02, z: f[2] }, { x: 0, y: 1, z: 0 }, 1) ?? null;
-      return { ...p.model.poseBounds(), mode: p.mode, ceiling: up ? +(up.toi + 0.02).toFixed(4) : null, ik: +p.animator.loco.weight.toFixed(3), ratState: p.animator.state, ...(a['detail'] ? { loco: p.animator.loco.info(), offset: [...p.animator.out.offset].map((x) => +x.toFixed(4)), root: [...p.animator.out.root].map((x) => +x.toFixed(4)), hipsW: p.model.bone('hips').getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4)), clips: p.animator.clips.info(), hipsL: p.model.bone('hips').position.toArray().map((x) => +x.toFixed(4)), hipsQ: p.model.bone('hips').quaternion.toArray().map((x) => +x.toFixed(4)), objRot: [p.model.object.rotation.x, p.model.object.rotation.y, p.model.object.rotation.z, p.object.rotation.x, p.object.rotation.y].map((x) => +x.toFixed(4)), surface: p.surfaceInfo(), paws: (['pawL', 'pawR'] as const).map((n) => p.model.bone(n).getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4))), snout: p.model.bone('skull').localToWorld(new THREE.Vector3(0, -0.004, 0.086)).toArray().map((x) => +x.toFixed(4)), ledge: p.ledgeInfo() } : {}) };
+      return { ...p.model.poseBounds(), mode: p.mode, ceiling: up ? +(up.toi + 0.02).toFixed(4) : null, ik: +p.animator.loco.weight.toFixed(3), ratState: p.animator.state, ...(a['detail'] ? { loco: p.animator.loco.info(), offset: [...p.animator.out.offset].map((x) => +x.toFixed(4)), root: [...p.animator.out.root].map((x) => +x.toFixed(4)), hipsW: p.model.bone('hips').getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4)), clips: p.animator.clips.info(), hipsL: p.model.bone('hips').position.toArray().map((x) => +x.toFixed(4)), hipsQ: p.model.bone('hips').quaternion.toArray().map((x) => +x.toFixed(4)), objRot: [p.model.object.rotation.x, p.model.object.rotation.y, p.model.object.rotation.z, p.object.rotation.x, p.object.rotation.y].map((x) => +x.toFixed(4)), surface: p.surfaceInfo(), paws: (['pawL', 'pawR'] as const).map((n) => p.model.bone(n).getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4))), toes: (['toesL', 'toesR'] as const).map((n) => p.model.bone(n).getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4))), snout: p.model.bone('skull').localToWorld(new THREE.Vector3(0, -0.004, 0.086)).toArray().map((x) => +x.toFixed(4)), ledge: p.ledgeInfo() } : {}) };
     }
     if (cmd === 'ratScale' && this.player) {
       // World scale of the rat mesh (P2-071: must stay uniform in every mode).
@@ -1480,7 +1488,8 @@ export class RegionRuntime {
     if (!a || !this.player || !this.world) return false;
     const pos = 'pos' in a ? a.pos : a;
     const yaw = 'pos' in a ? a.yaw : this.player.snapshot().yaw;
-    this.player.place([pos.x, pos.y, pos.z], yaw, 'pos' in a ? a.pitch : undefined);
+    // P2-151: a respawn starts from the anchor's pitch or the default one, never the pitch the player last looked at.
+    this.player.place([pos.x, pos.y, pos.z], yaw, ('pos' in a ? a.pitch : undefined) ?? CAMERA.pitch.default);
     if ('pos' in a) this.openingCamera(this.player, a);
     this.world.manualCamera = false;
     return true;

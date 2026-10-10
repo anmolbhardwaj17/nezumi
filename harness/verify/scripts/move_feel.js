@@ -38,6 +38,7 @@ const both = (...fns) => () => fns.forEach((f) => f());
 const sprintFwd = () => both(() => D.input('sprint', true), fwd());
 
 const camClear = [];
+const starts = [];
 const camSamples = [];
 
 /**
@@ -67,6 +68,11 @@ async function run(anchor, events, end, o = {}) {
   const cam = D.region('cameraInfo');
   if (cam) (o.clearSink || camClear).push(cam.clear !== false);
   const r = D.region('moveMetrics', { stop: true });
+  // P2-151: the first sample of every run (counters left out), so move_feel_same can name the first run whose start differs.
+  if (r.samples[0]) {
+    const { t, lifts, ...s0 } = r.samples[0];
+    starts.push({ anchor, s0: JSON.stringify(s0) });
+  }
   clearInput();
   release();
   // Framing over every station run (the knock out restart teleports the rat: those samples are left out). `o.sink` keeps a
@@ -616,7 +622,8 @@ await measure('auto follow', async () => {
       if (mode === 'gentle') V.cam_follow_gentle = typeof t === 'number' && typeof V.cam_auto_follow === 'number' && V.cam_auto_follow > 0 ? t / V.cam_auto_follow : null;
       if (mode === 'off') {
         // Off: the camera eases onto the aim and stays there, it never swings back behind the rat.
-        const ys = after.filter((s) => s.t > tAim + 0.3).map((s) => s.camYaw);
+        // P2-151: half a step past the 0.3 s mark, so a sample right on it is in or out the same way at any sim time.
+        const ys = after.filter((s) => s.t > tAim + 0.3 + DT / 2).map((s) => s.camYaw);
         V.cam_follow_off = ys.length > 10 ? Math.max(...ys.map((y) => Math.abs(wrap(y - ys[0])) * DEG)) : null;
       }
     }
@@ -638,7 +645,7 @@ await measure('follow waits for look input', async () => {
 await measure('follow idle', async () => {
   // Standing still with the camera 90 degrees off: it does not move.
   const r = await run('s_follow_right', [ev(0.2, aimBy(-Math.PI / 2))], 2.6, { camera: false });
-  const ys = r.samples.filter((s) => s.t > r.t0 + 0.8).map((s) => s.camYaw);
+  const ys = r.samples.filter((s) => s.t > r.t0 + 0.8 + DT / 2).map((s) => s.camYaw);
   V.cam_follow_idle_still = ys.length > 10 ? Math.max(...ys.map((y) => Math.abs(wrap(y - ys[0])) * DEG)) : null;
 });
 await measure('follow forward then right', async () => {
@@ -1298,7 +1305,7 @@ await measure('weighty camera', async () => {
       if (mode === 'strong') W.cam_auto_follow = t;
       if (mode === 'gentle') W.cam_follow_gentle = typeof t === 'number' && typeof W.cam_auto_follow === 'number' && W.cam_auto_follow > 0 ? t / W.cam_auto_follow : null;
       if (mode === 'off') {
-        const ys = after.filter((x) => x.t > tAim + 0.3).map((x) => x.camYaw);
+        const ys = after.filter((x) => x.t > tAim + 0.3 + DT / 2).map((x) => x.camYaw);
         W.cam_follow_off = ys.length > 10 ? Math.max(...ys.map((y) => Math.abs(wrap(y - ys[0])) * DEG)) : null;
       }
     }
@@ -1314,7 +1321,7 @@ await measure('weighty camera', async () => {
     W.cam_follow_look_wait = resume ? resume.t - last.t + DT : null;
   }
   const idle = await run('s_follow_right', [ev(0.2, aimBy(-Math.PI / 2))], 2.6, { ...o, camera: false });
-  const iy = idle.samples.filter((x) => x.t > idle.t0 + 0.8).map((x) => x.camYaw);
+  const iy = idle.samples.filter((x) => x.t > idle.t0 + 0.8 + DT / 2).map((x) => x.camYaw);
   W.cam_follow_idle_still = iy.length > 10 ? Math.max(...iy.map((y) => Math.abs(wrap(y - iy[0])) * DEG)) : null;
   const ys = sink.filter((x) => typeof x.screenY === 'number');
   W.cam_framing = ys.length > 0 ? ys.filter((x) => x.screenY >= 0.15 && x.screenY <= 0.85).length / ys.length : null;
@@ -1395,6 +1402,9 @@ for (const row of T.rows) {
     if (!wok) failures.push(`${row.id} on Weighty = ${JSON.stringify(r4(wv))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
   }
 }
+// P2-151: every run's rows stay on the page, so move_feel_twice can compare two runs in one page (move_feel_same.js).
+window.__moveFeelRuns = [...(window.__moveFeelRuns || []), metrics];
+window.__moveFeelStarts = [...(window.__moveFeelStarts || []), starts];
 const summary = { rows: T.rows.length, measured: T.rows.length - pending.length, pending: pending.length, outOfRange, enforced: T.rows.filter((r) => r.enforced).map((r) => r.id), defaultPreset: DEFAULT_PRESET, errors, timing, detail };
 note(`measured ${summary.measured} of ${summary.rows} rows, ${pending.length} pending, ${outOfRange.length} out of range (not enforced unless listed in enforced)`);
 if (failures.length > 0) return { ok: false, reason: `enforced move targets out of range: ${failures.join('; ')}`, metrics, pending, summary, log };

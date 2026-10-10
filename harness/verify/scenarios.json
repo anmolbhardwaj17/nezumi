@@ -4027,6 +4027,53 @@
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
   },
   {
+   "name": "move_feel_twice",
+   "lockstep": true,
+   "allOnly": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/move_feel.js",
+     "data": "harness/verify/move_targets.json",
+     "timeout": 300000
+    },
+    {
+     "script": "harness/verify/scripts/move_feel.js",
+     "data": "harness/verify/move_targets.json",
+     "timeout": 300000
+    },
+    {
+     "script": "harness/verify/scripts/move_feel_same.js",
+     "timeout": 20000
+    }
+   ],
+   "_note": "P2-151: move_feel run twice in one page (each its own pass or fail), then the tail and camera rows of the two runs must be identical: no animation or camera state survives a respawn. Takes about 8 minutes, so it runs only with --all or --only."
+  },
+  {
    "name": "move_presets",
    "lockstep": true,
    "query": "move=balanced",
@@ -6743,9 +6790,48 @@
        "value": false
       }
      ]
+    },
+    {
+     "sequence": "pull_up_settle",
+     "station": "ledge_010",
+     "frames": 1,
+     "every": 100,
+     "start": 2100,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 280,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 560,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 950,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      }
+     ]
     }
    ],
-   "_note": "P2-109 pull up on Weighty: the same grab with forward held, so the hang pulls up on its own 0.18 s later (about 0.75 s) and the pull up takes 0.35 s (MOVE.ledge.pull). 6 frames every 70 ms of sim from 0.74 s, side and three quarter (seq_pull_up_<pose>_<n>): chest over the edge, the spine following the edge, hind feet pushing, nothing in the ledge."
+   "_note": "P2-109 pull up on Weighty: the same grab with forward held, so the hang pulls up on its own 0.18 s later (about 0.75 s) and the pull up takes 0.35 s (MOVE.ledge.pull). 6 frames every 70 ms of sim from 0.74 s, side and three quarter (seq_pull_up_<pose>_<n>): chest over the edge, the spine following the edge, hind feet pushing, nothing in the ledge. P2-109 attempt 2: then the same pull up with the stick let go in it (0.95 s) and one frame about 1 s after mantle_done (2.1 s, seq_pull_up_settle_<pose>_1): the whole rat on the top, hind feet on it, the back level, nothing down the face."
   },
   {
    "name": "move_seq_ledge",
@@ -6823,6 +6909,42 @@
     }
    ],
    "_note": "P2-109 ledge grab on Weighty at the 0.60 m ledge (0.10 m over the jump apex): walk, full jump, the paws catch the edge while still rising (about 0.57 s), the feet ease 0.08 s into the hang and it holds (stick let go). 6 frames every 80 ms of sim from 0.42 s, side and three quarter (seq_ledge_<pose>_<n>): paws on the edge, nothing in the ledge."
+  },
+  {
+   "name": "ledge_pull_up",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/ledge_pull_up.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-109 attempt 2 and P2-151: at the 0.60 and 0.64 m ledges on Weighty (forward held, so the hang pulls up on its own; or the stick let go, a 2 s hang and a jump) and once on Balanced and Snappy. Fails when on any frame of the hang, the pull up or the 2 s after it the drawn rat's middle leaves the central 70% of the screen height or the frame edge cuts it, and when 1 s after the pull up (stick released) the hind feet, hips or paws are not on the top or the climb look still bends the body."
   },
   {
    "name": "move_proof",

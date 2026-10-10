@@ -147,6 +147,8 @@ export class AutoFollow {
   reset(): void {
     this.rate = 0;
     this.side = 0;
+    // P2-151: a respawn is a fresh spawn (it may follow at once), whatever look input came before it.
+    this.lookIdle = Number.POSITIVE_INFINITY;
   }
 
   /** A look sample with any input: follow stops this step and waits `idle` s again. */

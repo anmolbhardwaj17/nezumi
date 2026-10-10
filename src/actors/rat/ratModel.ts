@@ -35,6 +35,11 @@ type V = [number, number, number];
 
 const L = RAT_LIFT;
 const TAIL_SEGS = TAIL_BONES;
+/**
+ * P2-109: a tail over an edge drapes down it. A rest point whose floor is more than `below` m (scale 1) under the feet is
+ * over a drop; from there each rest segment turns `turn` rad further down, up to `max` rad (about 70 degrees).
+ */
+const TAIL_DRAPE = { below: 0.06, turn: 0.32, max: 1.2 } as const;
 const WHISKER_SEGS = 3;
 // The gait adapter's tables live with the clip rig (P2-053) and are re-exported here for older imports.
 export { STANCE_DROP, CHEST_SHARES, chestShares, HEAD_SHARES } from './clips/rig';
@@ -732,24 +737,36 @@ export class RatModel {
     // feet missed it walking down a ramp, where the tail lies uphill of the feet, more than 6 cm above them at 20 degrees).
     const g = this.tailGround && this.tailFloor >= 0.5 ? this.tailGround : null;
     const above = 0.06 * this.params.scale;
+    // P2-109: standing on something (a floor within 1 cm under the feet), no floor within the ray's reach under a tail point
+    // is a drop (an edge) and the tail may hang over it; in the air the feet's plane stays the floor (TAIL_AIR's line).
+    const stood = g ? g(this.tmpV.x, this.tmpV.z, feetY + above) : null;
+    const edges = stood !== null && Math.abs(stood.y - feetY) < 0.01 * this.params.scale;
+    const noFloor = edges ? feetY - 1 : groundY;
     const floorAt = g
       ? (x: number, z: number, y: number): number => {
           const hit = g(x, z, Math.max(feetY, y) + above);
-          return hit ? hit.y : groundY;
+          return hit ? hit.y : noFloor;
         }
       : null;
+    let over = -1;
     for (let i = 0; i <= TAIL_SEGS; i++) {
       const t = this.tailTargets[i] as THREE.Vector3;
       t.copy(this.tailRest[i] as THREE.Vector3);
       hips.localToWorld(t);
       let gy = groundY;
-      if (floorAt) {
+      if (g) {
         const p = this.tailReady ? this.tail.point(i) : t;
-        gy = floorAt(p.x, p.z, Math.max(p.y, t.y));
+        const hit = g(p.x, p.z, Math.max(feetY, p.y, t.y) + above);
+        gy = hit ? hit.y : groundY;
+        // P2-109: no floor within the ground ray's reach, or one well under the feet: this point is over a drop.
+        if (edges && i > 0 && over < 0 && (!hit || hit.y < feetY - TAIL_DRAPE.below * this.params.scale)) over = i;
       }
       // A tail cannot rest below the floor, so the rest shape lies on it.
       if (i > 0 && t.y < gy + lift) t.y = gy + lift;
     }
+    // P2-109: past an edge (a rat standing at the top of a ledge it just pulled up onto) the rest shape drapes down over it
+    // instead of standing out level over the drop.
+    if (over > 0 && g) this.drapeTail(over, g, above, lift);
     // P2-081: on a surface transition the rest shape follows the way the body came (round the corner, over the edge).
     const tf = this.tailFollow;
     if (tf && tf.weight > 1e-4) for (let i = 1; i <= TAIL_SEGS; i++) (this.tailTargets[i] as THREE.Vector3).lerp(tf.targets[i] as THREE.Vector3, tf.weight);
@@ -781,6 +798,37 @@ export class RatModel {
       ...opts,
     });
     this.writeTailBones();
+  }
+
+  /**
+   * P2-109: the tail's rest targets from point `over` on (the first one over a drop) bend down from the point before it,
+   * each segment `TAIL_DRAPE.turn` rad steeper than the last up to `TAIL_DRAPE.max`, along the rest shape's heading
+   * there; still never under the floor below them.
+   */
+  private drapeTail(over: number, g: NonNullable<RatModel['tailGround']>, above: number, lift: number): void {
+    const T = this.tailTargets;
+    const e = T[over - 1] as THREE.Vector3;
+    const a = T[over] as THREE.Vector3;
+    let hx = a.x - e.x;
+    let hz = a.z - e.z;
+    const hl = Math.hypot(hx, hz);
+    if (hl < 1e-6) return;
+    hx /= hl;
+    hz /= hl;
+    let x = e.x;
+    let y = e.y;
+    let z = e.z;
+    for (let i = over, j = 1; i <= TAIL_SEGS; i++, j++) {
+      const t = T[i] as THREE.Vector3;
+      const prev = T[i - 1] as THREE.Vector3;
+      const len = this.tail.segLen[i - 1] ?? 0;
+      const pitch = Math.min(TAIL_DRAPE.max, TAIL_DRAPE.turn * j);
+      x += hx * len * Math.cos(pitch);
+      z += hz * len * Math.cos(pitch);
+      y -= len * Math.sin(pitch);
+      const hit = g(x, z, Math.max(prev.y, y) + above);
+      t.set(x, hit ? Math.max(y, hit.y + lift) : y, z);
+    }
   }
 
   /** The tail's world collision: the followed surface first (P2-081), then the world colliders. */

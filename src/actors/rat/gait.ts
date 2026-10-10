@@ -60,7 +60,9 @@ export const STRIDE: Record<RatState, number> = {
 };
 
 export function lerpPose(a: RatPose, b: RatPose, t: number, out: RatPose = a): RatPose {
-  for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
+  // P2-151: t 1 is exactly `b` (a + (b - a) kept the last bits of `a`, so a snapped pose still remembered the old one).
+  if (t >= 1) for (const k of POSE_KEYS) out[k] = b[k];
+  else for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
   return out;
 }
 

@@ -13,6 +13,7 @@ import { PropWorld, type PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import { PlayerSystem } from './player';
 import { MOVE } from './moveTuning';
+import { LEDGE } from './ledge';
 import type { VerbContext } from './verbs';
 
 beforeAll(async () => {
@@ -114,6 +115,55 @@ describe('player verbs (headless, real physics)', () => {
     expect(r.player.snapshot().mode).toBe('hang');
     return r;
   };
+
+  it('P2-109: a pull up lands the feet LEDGE.pullForward in from the face, nearer on a shallow top', () => {
+    const land = (statics: ColliderDesc[]): [number, number, number] => {
+      const r = hangOn(statics);
+      press(r, 'jump');
+      for (let i = 0; i < 60 && !r.modes().includes('ground:mantle_done'); i++) r.tick(1);
+      r.tick(30);
+      const s = r.player.snapshot();
+      expect(s.mode).toBe('ground');
+      return s.pos;
+    };
+    const deep = land([crate()]);
+    expect(deep[1]).toBeCloseTo(0.22, 2);
+    expect(deep[2] - 1).toBeGreaterThan(LEDGE.pullForward - 0.01);
+    expect(deep[2] - 1).toBeLessThan(LEDGE.pullForward + 0.01);
+    // A 10 cm board: the far spot has no top under it, so the feet land nearer the edge, still on the board.
+    const board = land([boxFromBounds([-1, 0, 1], [1, 0.22, 1.1], { tag: 'board', surface: 'wood' })]);
+    expect(board[1]).toBeCloseTo(0.22, 2);
+    expect(board[2] - 1).toBeGreaterThanOrEqual(LEDGE.pullMin - 0.005);
+    expect(board[2] - 1).toBeLessThan(0.1);
+  });
+
+  it('P2-151: a respawn poses bit for bit the same whatever the rat did before', () => {
+    const r = makeRig({ start: [0, 0, 0.5] });
+    const frames = (n: number, out: string[]): void => {
+      for (let i = 0; i < n; i++) {
+        r.tick(1);
+        r.player.sync(1, 1 / 60);
+        const b = r.player.model.poseBounds();
+        out.push(JSON.stringify([b.tailTip, b.top, b.eyeY, r.player.rig.last.position.toArray(), r.player.rig.last.fov]));
+      }
+    };
+    const run = (): string[] => {
+      const out: string[] = [];
+      r.player.place([0, 0, 0.5], 0);
+      frames(30, out);
+      r.input.inject('sprint', true);
+      r.input.inject('move', [0, 1]);
+      frames(50, out);
+      r.input.inject('sprint', false);
+      r.input.inject('move', [0, 0]);
+      frames(40, out);
+      return out;
+    };
+    const a = run();
+    r.tick(17); // a different time on the sim clock before the next respawn
+    const b = run();
+    expect(b).toEqual(a);
+  });
 
   it('hanging: sideways shimmies along the edge at MOVE.ledge.shimmy, back alone holds, sneak lets go', () => {
     const r = hangOn([crate()]);

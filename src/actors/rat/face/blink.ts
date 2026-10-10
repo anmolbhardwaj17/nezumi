@@ -19,6 +19,7 @@ export class BlinkClock {
   private t = 0;
   private twice = false;
   private seed: number;
+  private readonly seed0: number;
   /** Blinks started so far (the second of a double counts too). */
   count = 0;
   /** Seconds since construction. */
@@ -37,9 +38,22 @@ export class BlinkClock {
     public spec: BlinkSpec,
     seed = 1,
   ) {
-    this.seed = (Math.imul(seed | 0, 2654435761) >>> 0) || 1;
+    this.seed = this.seed0 = (Math.imul(seed | 0, 2654435761) >>> 0) || 1;
     // The first blink comes a little sooner than a full interval, so a rat that just appeared does not stare.
     this.wait = 0.5 + this.rand() * Math.max(0.5, spec.min);
+  }
+
+  /**
+   * P2-151: the schedule starts again as when it was made (a respawn): the same blinks follow whatever came before. The
+   * probe counters (`count`, `clock`, `starts`, `doubles`) keep counting.
+   */
+  restart(): void {
+    this.phase = 'idle';
+    this.t = 0;
+    this.twice = false;
+    this.amount = 0;
+    this.seed = this.seed0;
+    this.wait = 0.5 + this.rand() * Math.max(0.5, this.spec.min);
   }
 
   private rand(): number {

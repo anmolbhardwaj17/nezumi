@@ -31,8 +31,13 @@ export const LEDGE = {
   headroom: 0.1,
   /** Feet hang this far below the ledge top. */
   hangDrop: 0.085,
-  /** Pull up lands this far over the edge. */
-  pullForward: 0.055,
+  /**
+   * Pull up lands the feet this far over the edge (P2-109 attempt 2: 0.11, over half a body length, so the hips and the
+   * hind feet end on the top too; 0.055 left the hind legs down the face). A top too shallow for it lands nearer the
+   * edge, down to `pullMin` (`landOnTop`).
+   */
+  pullForward: 0.11,
+  pullMin: 0.055,
   /** Shimmy stops this far (m) from where the edge ends (the leading paw stays on it). */
   edgeEnd: 0.045,
   /** The look only (P2-109): the body reaches onto the face of a ledge this jump will catch from this far past the capsule. */
@@ -155,8 +160,23 @@ function probeLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, num
   const hit: LedgeHit = {
     top,
     hang: [wall.point.x + nx * off, top - LEDGE.hangDrop, wall.point.z + nz * off],
-    land: [wall.point.x - nx * LEDGE.pullForward, top, wall.point.z - nz * LEDGE.pullForward],
+    land: landOnTop(physics, wall.point.x, wall.point.z, nx, nz, top),
     normal: [nx, nz],
   };
   return { hit, above };
+}
+
+/**
+ * Where a pull up lands (P2-109): `LEDGE.pullForward` in from the face at `(wx, wz)`, or nearer the edge (down to
+ * `pullMin`) when the top ends sooner (a shelf board): the first spot back from the far one with ground within 1 cm of
+ * the top.
+ */
+function landOnTop(physics: PhysicsWorld, wx: number, wz: number, nx: number, nz: number, top: number): Vec3Tuple {
+  for (let d = LEDGE.pullForward; d > LEDGE.pullMin + 1e-6; d -= 0.0125) {
+    const x = wx - nx * d;
+    const z = wz - nz * d;
+    const g = physics.groundHeight(x, z, top + 0.02);
+    if (g !== null && Math.abs(g - top) < 0.01) return [x, top, z];
+  }
+  return [wx - nx * LEDGE.pullMin, top, wz - nz * LEDGE.pullMin];
 }

@@ -147,6 +147,11 @@ export class SlideMeter {
     this.open.fill(null);
   }
 
+  /** A teleport (P2-151): the feet planted now start new records (a plant on the very same spot is still a new step). */
+  restart(): void {
+    this.open.fill(null);
+  }
+
   /** The largest drift of the feet planted now (m, world): a probe reads it every sim step (P2-102 turn in place). */
   get openDrift(): number {
     return this.open.reduce((m, o) => (o ? Math.max(m, o.drift) : m), 0);
@@ -922,7 +927,8 @@ export class RatLocomotion {
 
   /** Forget the feet (a teleport): they are planted again under the body on the next frame. */
   reset(): void {
-    this.planner.invalidate();
+    this.planner.forget();
+    this.meter?.restart();
     this.haveLast = false;
     this.weight = 0;
     // P2-087: nothing smoothed carries over from the old place (a raise for a step there, a hips dip, a slope, a roll, a

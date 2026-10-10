@@ -110,6 +110,7 @@ export class RatFace {
   private saccadeT = 1;
   private saccade: [number, number] = [0, 0];
   private seed: number;
+  private readonly seed0: number;
   private snapGaze = true;
   private readonly gazeNow: [V3, V3] = [[0, 0, 1], [0, 0, 1]];
 
@@ -121,7 +122,7 @@ export class RatFace {
   ) {
     this.blend = new FaceBlend(variant);
     this.blink = new BlinkClock(blinkSpec(variant), seed);
-    this.seed = (Math.imul(seed + 7, 2246822519) >>> 0) || 3;
+    this.seed = this.seed0 = (Math.imul(seed + 7, 2246822519) >>> 0) || 3;
     this.ch = this.blend.channels();
     this.frame = {
       lidU: [0, 0],
@@ -168,6 +169,18 @@ export class RatFace {
   snap(): void {
     this.blend.snap();
     this.snapGaze = true;
+  }
+
+  /**
+   * A respawn (P2-151, with `snap`): the face's own clocks start again as when it was made (blinks, saccades, the life
+   * clock), so the face after a respawn does not depend on how long the rat lived before.
+   */
+  restart(): void {
+    this.time = 0;
+    this.saccadeT = 1;
+    this.saccade = [0, 0];
+    this.seed = this.seed0;
+    this.blink.restart();
   }
 
   /** Advances blend and life by dt (s). Call once per frame before `applyPose`. */

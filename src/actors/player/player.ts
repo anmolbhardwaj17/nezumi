@@ -45,6 +45,12 @@ const SUPPORT_STEPS = 6;
 const LAND_CLIPS = ['land_squash', 'land_roll', 'crouch_land', 'hard_land'] as const;
 /** Pull up and climb top mantle time (s, P2-109: MOVE.ledge.pull). */
 const MANTLE_TIME = MOVE.ledge.pull;
+/**
+ * P2-151: hang framing. The camera frames a point `drop` m under the feet and `out` m off the face while hanging (the
+ * drawn body hangs about 10 cm down the face from feet at the top), eased with `tau` s (scaled by the rat's scale). The
+ * pull up takes `pull` of it away; the rest eases out with `tauOut` after it, while the hind body follows the front up.
+ */
+const HANG_CAM = { drop: 0.13, out: 0.03, tau: 0.12, pull: 0.5, tauOut: 0.3 } as const;
 /** Hang: forward held this long pulls up on its own. */
 const HANG_AUTO_PULL = MOVE.ledge.autoPull;
 const SQUEAK_COOLDOWN = 1.6;
@@ -272,6 +278,14 @@ export class PlayerSystem {
   /** In the air, a ledge this jump will catch (P2-109, the look only): the drawn body reaches onto its face already. */
   private reachLedge: { hit: LedgeHit; look: Climbable } | null = null;
   private mantle: Mantle | null = null;
+  /**
+   * P2-151: hang framing weight (0..1, eased on the sim clock) and the face's normal. Hanging, the drawn body lies down the
+   * face under the feet (which are at the top), so the camera frames a point `HANG_CAM.drop` m under the feet and
+   * `HANG_CAM.out` m off the face; the pull up eases it back to the feet as the body comes up over the edge.
+   */
+  private hangCam = 0;
+  private hangCamN: [number, number] = [0, 0];
+  private readonly camFeet = new THREE.Vector3();
   private squeezing: { entry: SqueezeEntry; p: SqueezeProgress } | null = null;
   private gnawing: Gnawable | null = null;
   private readonly gnawProgress = new Map<string, GnawProgress>();
@@ -1321,6 +1335,14 @@ export class PlayerSystem {
     // turn and its push off, instead of pulling the body down into it (FootPlanner.eager).
     if (turning) this.animator.loco.planner.eager = 0.3;
     stepBodyWeight(this.body, { vel: free ? this.vel : [0, 0], facing: this.facing, yawRate: this.turnRate, ground: onGround, stick: this.stickNow, turning, sprint: this.sprinting }, dt, activeMove());
+    // P2-151: the hang framing (see `hangCam`): full while hanging, back to the feet over the pull up.
+    {
+      const l = this.hanging?.ledge ?? this.mantleLedge;
+      if (l) this.hangCamN = [l.normal[0], l.normal[1]];
+      const want = this.mode === 'hang' && this.hanging ? 1 : this.mode === 'mantle' && this.mantleLedge && this.mantle ? 1 - HANG_CAM.pull * smooth(this.mantle.t) : 0;
+      this.hangCam += (want - this.hangCam) * (1 - Math.exp(-dt / (this.mode === 'ground' ? HANG_CAM.tauOut : HANG_CAM.tau)));
+      if (this.hangCam < 1e-4) this.hangCam = 0;
+    }
     // The follow camera steps here, on the sim clock (P2-059): render frames only interpolate it (`updateCamera`).
     this.rig.update(dt, this.cameraInput(this.cur, dt));
   }
@@ -1502,7 +1524,10 @@ export class PlayerSystem {
   }
 
   /** What the follow camera frames this frame (the squeeze and hide framing, a guard to keep the hide view away from). */
-  private cameraInput(feet: THREE.Vector3, dt = 0): CameraFrameInput {
+  private cameraInput(feetIn: THREE.Vector3, dt = 0): CameraFrameInput {
+    // P2-151: hanging from a ledge the camera frames the body down the face, not the feet at the top.
+    const hw = this.hangCam * this.model.params.scale;
+    const feet = hw > 0 ? this.camFeet.set(feetIn.x + this.hangCamN[0] * HANG_CAM.out * hw, feetIn.y - HANG_CAM.drop * hw, feetIn.z + this.hangCamN[1] * HANG_CAM.out * hw) : feetIn;
     const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
     // The rat's motion over the last step (zero when settling after a teleport).
     const k = dt > 0 ? 1 / dt : 0;
@@ -1566,6 +1591,7 @@ export class PlayerSystem {
     this.mantleClimb = null;
     this.mantleLedge = null;
     this.reachLedge = null;
+    this.hangCam = 0;
     this.surfaceDriver.reset();
     this.kick = [0, 0];
     this.facing = yaw;
@@ -1614,6 +1640,14 @@ export class PlayerSystem {
     this.animator.snap();
     this.settleNext = true;
     this.looks.clear();
+    // P2-151: the look chooser's clock and the step noise count start again (a respawn is the same whatever came before).
+    this.lookClock = 0;
+    this.steps.reset();
+    this.squashMm = 0;
+    // A respawn or teleport starts rested (P2-151: a sprint's leftover stamina carried into the next run).
+    const winded = this.stamina.exhausted;
+    Object.assign(this.stamina, newStamina(STAMINA.max * this.tuning.staminaMaxMul));
+    if (winded) this.ctx?.bus.emit('stamina:exhausted', { exhausted: false });
     this.model.setFade(1);
     // Pose now, so even a frame drawn before the next step (a paused game, a shot) shows the rat at the new place.
     this.object.rotation.y = this.facing;

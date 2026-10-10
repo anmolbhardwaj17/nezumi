@@ -251,6 +251,31 @@ export class FootPlanner {
     this.ready = false;
   }
 
+  /**
+   * A teleport or respawn (P2-151, with `invalidate`): nothing of the last steps survives, so the feet plant and step the
+   * same way whatever the rat did before (move_feel repeated in one page reads the same tail rows).
+   */
+  forget(): void {
+    for (const f of this.feet) {
+      f.dur = IDLE_STEP;
+      f.from = v3();
+      f.bodyAtLift = v3();
+      f.fromYaw = 0;
+      f.fromLift = 0;
+      f.to = v3();
+      f.toNormal = v3(0, 1, 0);
+      f.toYaw = 0;
+      f.s0 = 0;
+    }
+    this.prevMargin.fill(1);
+    this.prevBack.fill(0);
+    this.prevPlanted.fill(false);
+    this.eager = 0;
+    // The plant after a teleport is placed with the idle gait's reach (the old gait's reach shifted the feet up to 5 mm).
+    this.gait = FOOT_GAITS.idle ?? FOOT_GAITS.walk ?? null;
+    this.invalidate();
+  }
+
   /** Where foot i's home spot will be `tau` seconds from now (body moving on at its velocity and turn rate). */
   homeWorld(inp: PlanInput, i: number, tau: number, out: Vec3, slope = true): Vec3 {
     const h = inp.homes[i] as Vec3;

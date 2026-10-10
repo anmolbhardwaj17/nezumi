@@ -35,8 +35,12 @@ export interface ClimbFeetState {
 const OFFSET = 0.033;
 /** How far in front of the wall (m) and how square on (cos) the rat starts curving its front up it. */
 const APPROACH = { reach: 0.55, cos: 0.7, low: -0.04, high: 0.08 } as const;
-/** On top: the follow ends this far (m) past the wall plane, or when the rat turns away. */
-const TOP = { out: 0.26, cos: 0.6, hold: 0.8 } as const;
+/**
+ * On top the follow ends this far (m) past the wall plane, or when the rat turns away. P2-109: the lead eases onto the
+ * body's own place over `settle` s on the top; `release` s later, with the feet at least `flatX` m past the edge (the
+ * hips and hind feet on the top) and the lead caught up, the follow lets go (fades out) even when the rat stands still.
+ */
+const TOP = { out: 0.26, cos: 0.6, hold: 0.8, settle: 0.3, release: 0.15, flatX: 0.065 } as const;
 /** Heading of the plane turns at most this much per second (rad/s, 3.5 degrees per 60 Hz frame). */
 const YAW_RATE = 3.67;
 
@@ -52,6 +56,11 @@ interface Built {
 export class ClimbSurfaceDriver {
   private cur: Climbable | null = null;
   private yaw: number | null = null;
+  /**
+   * P2-109: seconds on the top in ground mode (after a mantle or walking on). The lead eases onto the body's own place
+   * over `TOP.settle` s even when the rat stops right at the edge, so a pull up never leaves the back bent over it.
+   */
+  private topT = 0;
   private readonly cache = new Map<string, Built>();
   private readonly drive: SurfaceDrive;
   /** Crest progress this frame (0..1 over the edge) or null; read after `update`. */
@@ -67,6 +76,7 @@ export class ClimbSurfaceDriver {
   reset(): void {
     this.cur = null;
     this.yaw = null;
+    this.topT = 0;
     this.crest = null;
   }
 
@@ -166,13 +176,22 @@ export class ClimbSurfaceDriver {
     else sigma = Math.min(0, x + OFFSET);
     let s = b.c0 + sigma;
     // On the top the lead goes back over the body's own place (the snout ahead of the feet), so when the follow ends the
-    // rat is where its feet are.
-    if (st.mode === 'ground' && y > b.height - 0.02) {
+    // rat is where its feet are. P2-109: also by time on the top (`TOP.settle`), so a rat that stops at the edge settles
+    // flat on it (a ledge without a floor in front maps the climb's lead about 7 cm further back than its own place).
+    const top = st.mode === 'ground' && y > b.height - 0.02;
+    this.topT = top ? this.topT + h : 0;
+    if (top) {
       const path: LevelPath = this.follow.path(b.spec);
       const hs = SURFACE.spineHeight * this.scale;
       const own = path.nearest(x + SURFACE.leadZ * this.scale, b.height + hs, s, 0.3);
-      const k = Math.min(1, Math.max(0, (x - 0.07) / 0.12));
+      const kt = Math.min(1, this.topT / TOP.settle);
+      const k = Math.max(Math.min(1, Math.max(0, (x - 0.07) / 0.12)), kt * kt * (3 - 2 * kt));
       s += (own - s) * k;
+      if (this.topT >= TOP.settle + TOP.release && x >= TOP.flatX && Math.abs(this.follow.sTarget - this.follow.s) < 0.004 * this.scale) {
+        this.cur = null;
+        this.topT = 0;
+        return null;
+      }
     }
     // Over the edge the pull up's limbs come in (the crest clip), by how far the lead has gone past the edge.
     const sv = this.follow.active ? this.follow.s : s;

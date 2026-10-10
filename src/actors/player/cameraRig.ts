@@ -496,6 +496,13 @@ export class CameraRig {
     this.swingTo = null;
     this.apexS = this.apexFovS = 0;
     this.shakeAge = 9;
+    // P2-151: every eased value starts from the same place, so a respawn frames bit for bit the same whatever came before
+    // (the settle's 40 steps leave a residue of the old value, and move_feel's runs after it read it).
+    this.shakeK = 0;
+    this.anchorS = 0;
+    this.swoopS = 1;
+    this.lensS = CAMERA.fov.base;
+    this.desiredS = CAMERA.distance.walk;
     this.fresh = true;
   }
 
