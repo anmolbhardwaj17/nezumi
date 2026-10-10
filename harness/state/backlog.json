@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T08:13:59.428Z",
+  "updated": "2026-10-10T08:53:44.757Z",
   "phases": [
     {
       "id": "P0",
@@ -5365,11 +5365,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T08:13:10.210Z",
-      "started": "2026-10-10T08:13:59.377Z"
+      "started": "2026-10-10T08:13:59.377Z",
+      "done": "2026-10-10T08:53:44.586Z",
+      "summary": "Root cause: at time scale 4 a loaded frame is 12 sim steps, so the 0.12 s timed run-up and wall-clock jump hopped short or while turning. New jump({toward, takeoff, hold}) runs the line at scale 1, presses on position and holds in sim seconds; M01 walks the wet pipe. Self-check: headless crossings old 36-39/40, new 200/200; --mission M01 10 of 10 under load.",
+      "commit": "64c524f"
     },
     {
       "id": "P2-144",
@@ -5385,11 +5388,52 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T08:13:10.210Z",
-      "started": "2026-10-10T08:13:59.427Z"
+      "started": "2026-10-10T08:13:59.427Z",
+      "done": "2026-10-10T08:53:44.649Z",
+      "summary": "Pipe collider reaches its underside (no walking under it); camera_channel adds four pipe legs, arm at least 0.47 m and the rat visible every frame; trench water 1.5 cm at 0.5 opacity; hub-only crate lid over the drain, walks to Miso never drop in (negative control fails without it). Self-check: scenarios OK, shots Read by the builder.",
+      "commit": "64c524f"
+    },
+    {
+      "id": "P2-145",
+      "phase": "P2",
+      "title": "beat_overlap fails: m01_squeeze did not end while a story line was on screen",
+      "desc": "From P2-143/144: beat_overlap fails every time on main ('M01 x4 2.5 s left: m01_squeeze did not end while a story line was on screen', waited 25 s), also on the base commit before that work, so it came in with the lane 2 merges or the camera or Weighty changes. Find which change (git bisect over the recent merges, stash nothing, use worktrees or snapshots), fix the root cause, and keep the overlap guarantee from P2-138.",
+      "accept": [
+        "root cause named with the commit that broke it",
+        "beat_overlap passes 3 runs in a row",
+        "dialogue_pace and --mission M01,M02 pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T08:53:44.715Z"
+    },
+    {
+      "id": "P2-146",
+      "phase": "P2",
+      "title": "StuckWatch reports stuck for gotos with tolerance under 5 cm",
+      "desc": "From P2-143: StuckWatch in src/debug/autopilot/nav.ts needs 5 cm of progress, so a goto with tol under 0.05 that circles just outside its tolerance is reported stuck. Scale the progress threshold or the gain to the gap left.",
+      "accept": [
+        "unit test: a goto with tol 0.03 converges and is never reported stuck",
+        "missions pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T08:53:44.757Z"
     }
   ]
 }

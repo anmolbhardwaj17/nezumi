@@ -638,3 +638,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 13:43 added 2 tasks: P2-143, P2-144
 - 2026-10-10 13:43 [P2-143] start (attempt 1): Flake: M01 bot falls off the wet pipe ('stuck 0.98 m from the target')
 - 2026-10-10 13:43 [P2-144] start (attempt 1): Den trench under the wet pipe: camera arm collapses to 0; rat hidden in trench water
+- 2026-10-10 14:23 [P2-143] done: Root cause: at time scale 4 a loaded frame is 12 sim steps, so the 0.12 s timed run-up and wall-clock jump hopped short or while turning. New jump({toward, takeoff, hold}) runs the line at scale 1, presses on position and holds in sim seconds; M01 walks the wet pipe. Self-check: headless crossings old 36-39/40, new 200/200; --mission M01 10 of 10 under load.
+- 2026-10-10 14:23 [P2-144] done: Pipe collider reaches its underside (no walking under it); camera_channel adds four pipe legs, arm at least 0.47 m and the rat visible every frame; trench water 1.5 cm at 0.5 opacity; hub-only crate lid over the drain, walks to Miso never drop in (negative control fails without it). Self-check: scenarios OK, shots Read by the builder.
+- 2026-10-10 14:23 [P2-145] added: beat_overlap fails: m01_squeeze did not end while a story line was on screen
+- 2026-10-10 14:23 [P2-146] added: StuckWatch reports stuck for gotos with tolerance under 5 cm
