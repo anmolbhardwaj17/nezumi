@@ -659,3 +659,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 18:01 [P2-148] done: Root cause: the first pose clear at Haru's exact stop was kept, and nests on both sides of Ginko left at most one clear candidate; chooseTwoShot now picks a pose that stays clear for any stop within 0.1 m. Self-check: flakecheck 10 runs under load 10/10, negative-control unit test, quick OK, hub shots Read.
 - 2026-10-10 18:01 [P2-149] done: Root cause: the cook turns alert inside grab range and the old script's swing and slow sideways line-up let the grab win depending on arrival time under load; the bot now stays in the mouth's entry reach and dives on position, no game rules changed. Self-check: flakecheck 10/10 under load, identical runs, quick OK.
 - 2026-10-10 18:02 [P2-109] start (attempt 1): Ledge grab, pull up and shimmy on the Weighty default (ledge half of P2-060)
+- 2026-10-10 19:28 added 2 tasks: P2-150, P2-151

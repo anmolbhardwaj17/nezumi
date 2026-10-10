@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T12:32:02.444Z",
+  "updated": "2026-10-10T13:58:16.300Z",
   "phases": [
     {
       "id": "P0",
@@ -3683,7 +3683,8 @@
         "POLISH from the P2-016 verifier: chop and season pops should say early or late; the plate tip and phone tip should mention click and tap; cooking_final borderline dim (more panel opacity); stir is the hardest step (consider a wider zone 0.11 to 0.13 or a slower second wave after playtests).",
         "POLISH from the P2-026 verifier: Haru's tail under the briefing card edge and the pair small in frame; whiskers poke into the mat edge in the rank two-shot.",
         "POLISH from the P2-017/141 verifier: grade card should list cheese earned and the buff gained (and the chip its strength); Miso's apron skirt is a rigid card that folds into the body at 3/4 and sinks in the run pose (lab only); bib edge-on sliver in pure side view; Miso faces the wall at the stove while Haru stands at the Cook spot.",
-        "From P2-148: approaching Ginko from the north-west the card shot is robust but not stable; the phone portrait two-shot was not reworked for clutter; the wall probe answered differently for feet 1e-7 m apart (check if reused)."
+        "From P2-148: approaching Ginko from the north-west the card shot is robust but not stable; the phone portrait two-shot was not reworked for clutter; the wall probe answered differently for feet 1e-7 m apart (check if reused).",
+        "From P2-109: shimmy has no hand-over-hand clip (the climb gait cycles instead)."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5522,6 +5523,44 @@
       "done": "2026-10-10T12:31:58.562Z",
       "summary": "Root cause: the cook turns alert inside grab range and the old script's swing and slow sideways line-up let the grab win depending on arrival time under load; the bot now stays in the mouth's entry reach and dives on position, no game rules changed. Self-check: flakecheck 10/10 under load, identical runs, quick OK.",
       "commit": "032f639"
+    },
+    {
+      "id": "P2-150",
+      "phase": "P2",
+      "title": "Rat snout pokes into walls it walks into (sticks out 12 cm past the capsule)",
+      "desc": "From P2-109: the rat's snout goes into any wall it walks into: the body sticks out 12 cm past the 3 cm capsule. The ledge approach avoids it now; walking into walls in general still clips. Fix with a head stop (lower the head or curl the body as it nears a wall, ray from the snout), or move the capsule forward, without breaking squeezes, ledges and the thin-post slide.",
+      "accept": [
+        "a scenario walks into walls at walk and sprint on every preset: snout tip never more than 5 mm inside the wall (probe)",
+        "frames Read: nose at the wall, not through it",
+        "tight_spaces, move_snag, ledges and squeeze scenarios pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T13:58:16.262Z"
+    },
+    {
+      "id": "P2-151",
+      "phase": "P2",
+      "title": "Camera frames the rat at the bottom edge for 0.3 s after a pull up; state survives a respawn",
+      "desc": "From P2-109: after a ledge pull up the follow camera frames the rat at the bottom edge of the screen for about 0.3 s (also on the parent commit). Also, a move_feel run right after the double jump restore run reads a slightly different tail swing (15.26 vs 15.94): some animation or camera state survives a respawn. Fix both at the root.",
+      "accept": [
+        "probe: after a pull up the rat stays inside the central 70% of the screen height every frame",
+        "move_feel repeated twice in one page gives identical tail and camera rows",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T13:58:16.263Z"
     }
   ]
 }
