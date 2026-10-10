@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T07:53:12.140Z",
+  "updated": "2026-10-10T08:13:10.210Z",
   "phases": [
     {
       "id": "P0",
@@ -5297,13 +5297,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-107: at 2.85 s in the slalom (move_course SLALOM post 3) the game camera on Balanced and Snappy jumps close and to the side for a frame (follow rows of proof_slalom.png): the arm reacting to a thin post. Fix with the same arm rate cap."
       ],
       "created": "2026-10-10T06:21:18.274Z",
-      "started": "2026-10-10T07:28:11.436Z"
+      "started": "2026-10-10T07:28:11.436Z",
+      "done": "2026-10-10T08:13:10.078Z",
+      "summary": "Arm changes capped at 1.2 m/s with hold or dither for thin occluders, moveFree keeps the camera on its own side of walls. Self-check: camera_den corner worst 0.06 m per 50 ms on all presets (was a 0.5 m snap), slalom 0.07/0.03/0.05 m (was 0.14/0.28), all camera and tight_spaces scenarios OK, quick 84 OK.",
+      "commit": "0be2112"
     },
     {
       "id": "P2-141",
@@ -5339,11 +5342,52 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T06:53:29.003Z",
-      "started": "2026-10-10T07:28:11.488Z"
+      "started": "2026-10-10T07:28:11.488Z",
+      "done": "2026-10-10T08:13:10.142Z",
+      "summary": "CAMERA.channel raises the pivot in the den trench and a drop into it is not a ledge drop; a can that blocked the wall walk moved. Self-check: camera_channel, arm never under 0.44 m and the rat visible every frame; camera scenarios OK.",
+      "commit": "0be2112"
+    },
+    {
+      "id": "P2-143",
+      "phase": "P2",
+      "title": "Flake: M01 bot falls off the wet pipe ('stuck 0.98 m from the target')",
+      "desc": "From P2-140/142: verify --mission M01 failed once with no code change ('step 15 retry: stuck 0.98 m from the target at 0.27,-0.00,-0.50', the bot fell off the wet pipe twice); passed 4 reruns. Load about 5. Root cause in the M01 solution's pipe crossing on Weighty (arc, skid, speed on the slippery pipe) or the goto; make the crossing robust (approach aligned with the pipe, release inside the stopping distance, slower on wet) rather than retrying.",
+      "accept": [
+        "root cause named",
+        "flakecheck-style: --mission M01 10 runs in a row with --jobs 2 and a background load, 10 of 10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T08:13:10.210Z"
+    },
+    {
+      "id": "P2-144",
+      "phase": "P2",
+      "title": "Den trench under the wet pipe: camera arm collapses to 0; rat hidden in trench water",
+      "desc": "From P2-140/142: walking south along the trench under the wet pipe toward a camera ahead of the rat collapses the arm to 0 for a few frames (tunnel case). In 4 cm of trench water the rat reads as a back-and-tail lump because the water plane hides the body: shallower or clearer water. Also consider a hub-only plank or route so the den hub walk from spawn to Miso does not drop into the trench.",
+      "accept": [
+        "camera_channel extended under the pipe: arm never under 0.3 m, rat visible every frame",
+        "trench water shot Read: the rat's body reads",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T08:13:10.210Z"
     }
   ]
 }
