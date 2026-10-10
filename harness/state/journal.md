@@ -607,3 +607,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 09:54 [P2-138] added: M01: the squeeze instruction can be dropped if Ginko's ladder line is still on screen at the shrine
 - 2026-10-10 09:54 [P2-138] start (attempt 1): M01: the squeeze instruction can be dropped if Ginko's ladder line is still on screen at the shrine
 - 2026-10-10 09:57 [P2-136] start (attempt 1): Follow camera drops to floor level at a jump peak near the M01 nest
+- 2026-10-10 10:07 [P2-117] done: Climbing down no longer folds the spine trail: the rat climbs and backs down thin cords head up, centred, paws wrapped, tail down (head over hips min 0.083 m up, 0.098 m down). Verifier on snapshot d69850f: cord sequences and own follow shots Read, kitchen perf shot clean, ladder, towel and corners OK.
+- 2026-10-10 10:07 [P2-135] done: Den puddle: lighter wet-concrete base, warm reflection, red sign capped, matchbox moved; candle pools cleared of bright clutter; stall skirt lightened. Verifier: shop-side and low south views on High and Medium read as damp floor, never tar or blood; den perf unchanged.
