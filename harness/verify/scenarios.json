@@ -3932,7 +3932,7 @@
      "timeout": 420000
     }
    ],
-   "_note": "P2-113 input only, M02 from cp_hid (on the floor drain, only the rind left) at timeScale 1: the rat walks into the cook's cone, he goes alert and the catch lands; a per frame probe (debug.ui state every render frame) proves no results page opens, the fade to black lasts 0.3 to 0.6 s (overlay opacity) and the rat moves under a held input at the floor drain within 2.0 s of wall clock from the ai:caught event (report caughtFlow.catchToMoveMs); toast 'Caught' clear of the rat and the tracker (shot caught_flow_toast); then the real bot finishes from the checkpoint (resumeAt) and the results show Times caught 1 with the catch counted as a detection (shot M02_end_caught)."
+   "_note": "P2-113 input only, M02 from cp_hid (on the floor drain, only the rind left) at timeScale 1: the rat walks into the cook's cone, he goes alert and the catch lands; a per frame probe (debug.ui state every render frame) proves no results page opens, the fade to black lasts 0.3 to 0.6 s on the overlay's own animation clock and is black before the reload (P2-139: never from rAF opacity samples, which a loaded page stretches; negative control NEZUMI_QUERY=retryfade=900) and the rat moves under a held input at the floor drain within 2.0 s of wall clock from the ai:caught event (strict under any load: 1.12 s alone, at most 1.40 s under flakecheck load) (report caughtFlow.catchToMoveMs); toast 'Caught' clear of the rat and the tracker (shot caught_flow_toast); then the real bot finishes from the checkpoint (resumeAt) and the results show Times caught 1 with the catch counted as a detection (shot M02_end_caught)."
   },
   {
    "name": "caught_flow_reasons",
@@ -6844,6 +6844,20 @@
      "timeout": 900000
     }
    ]
+  },
+  {
+   "name": "beat_overlap",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/beat_overlap.js",
+     "timeout": 900000
+    }
+   ],
+   "_note": "P2-138: each M01 and M02 beat change is forced to happen while a line of the beat before is on screen (debug.mission('overlap')); the next instruction must show within 3 s (0 pace violations, no line cut), or as the very next line when the whole sentence was still to come. Logs the table."
   },
   {
    "name": "hud_off_rat",

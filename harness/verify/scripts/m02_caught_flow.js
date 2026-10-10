@@ -5,11 +5,18 @@
 //      and the stomp (or grab) lands.
 //   B  the caught flow, sampled on EVERY render frame by a requestAnimationFrame probe (debug.ui('state'): screen, menu
 //      stacks, the fade overlay's computed opacity, the flow phase; the mission status; the rat): no results page at any
-//      point; the fade lasts 0.3 to 0.6 s; back at cp_hid (floor_drain) with progress kept.
-//      The number: wall ms from the catch (the `ai:caught` event's performance.now() mark, debug events `w`) to the first
-//      render frame in which the rat MOVES at the checkpoint under a move input held from the catch on (the input is muted
-//      during the flow, so the first moving frame is the first frame that accepted it). Must be 2000 ms or less. The flow's
-//      own mark (`retry.last.controlFrameAt`, the first frame after the unmute) is logged beside it.
+//      point; back at cp_hid (floor_drain) with progress kept.
+//      The fade (P2-139): 0.3 to 0.6 s on the OVERLAY'S OWN ANIMATION CLOCK (the CSS transition's duration, `retry.last.
+//      fadeClockMs`, cross-checked against debug.ui('state').fadeRuns), and black on that clock before the reload starts.
+//      Never from rAF samples of the computed opacity: a loaded page skips frames, and a 450 ms fade once read as 784 ms.
+//      The per frame opacity and the fade phase's wall ms are logged only. Negative control: URL `retryfade=900`
+//      (`NEZUMI_QUERY=retryfade=900 node harness/bin/verify.mjs --only m02_caught_flow`) must fail here.
+//      The number (real time, wall clock): ms from the catch (the `ai:caught` event's performance.now() mark, debug events
+//      `w`) to the first render frame in which the rat MOVES at the checkpoint under a move input held from the catch on
+//      (the input is muted during the flow, so the first moving frame is the first frame that accepted it). Limit 2000 ms
+//      under any load: this is the player's budget, so it is never widened; it measured 1.12 s alone and at most 1.43 s
+//      with four pages (P2-139), and the page's frame pacing during the flow is logged so a miss under load shows as load.
+//      The flow's own mark (`retry.last.controlFrameAt`, the first frame after the unmute) is logged beside it.
 //   C  the toast reads 'Caught', away from the rat and the objective panel (shot caught_flow_toast).
 //   D  the real bot finishes the mission from the checkpoint (`resumeAt`); the results show Times caught 1 and the catch
 //      counts as a detection for the grade (shot M02_end_caught).
@@ -117,12 +124,17 @@ try {
   const toMove = moved.w - caughtEv.w;
   note(`catch to the first moving frame at the checkpoint: ${toMove.toFixed(1)} ms of wall clock (timeScale ${S.clock().scale}); flow: hold to fade ${r1(flowRec.fadeStartAt - flowRec.startAt)} ms, fade ${r1(flowRec.fadeMs)} ms, reload ${r1(flowRec.loadMs)} ms, unmute at ${r1(flowRec.unmutedAt - caughtEv.w)} ms, first control frame at ${r1(flowRec.controlFrameAt - caughtEv.w)} ms, held ${flowRec.heldMs}`);
   const flowFrames = frames.filter((f) => f.w >= caughtEv.w);
-  // The fade to black, from the overlay's computed opacity per frame: first frame above 0.001 to the first at 0.98 or more.
+  // The fade to black on the overlay's own clock: the transition to opacity 1 the flow started in its fade phase.
+  const runs = ui().fadeRuns || [];
+  const fadeRun = runs.find((r) => r.target === 1 && r.requestedAt >= flowRec.fadeStartAt - 1 && r.requestedAt <= (flowRec.fadeEndAt ?? Infinity));
+  // Logged only: the per frame opacity (first frame above 0.001 to the first at 0.98) and the page's frame pacing.
   const fIn = flowFrames.findIndex((f) => f.fade > 0.001);
-  const fFull = flowFrames.findIndex((f, i) => i >= fIn && f.fade >= 0.98);
-  if (fIn < 0 || fFull < 0) return fail(`no fade to black seen in ${flowFrames.length} frames`);
-  const fadeMeasured = flowFrames[fFull].w - flowFrames[fIn].w;
-  note(`fade to black (overlay opacity per frame): ${fadeMeasured.toFixed(1)} ms (flow record ${r1(flowRec.fadeMs)} ms); ${flowFrames.length} frames sampled since the catch, ${frames.length} in all`);
+  const fFull = flowFrames.findIndex((f, i) => fIn >= 0 && i >= fIn && f.fade >= 0.98);
+  const sampledFade = fIn >= 0 && fFull >= 0 ? `${(flowFrames[fFull].w - flowFrames[fIn].w).toFixed(0)} ms` : 'not seen';
+  const gaps = flowFrames.slice(1).map((f, i) => f.w - flowFrames[i].w).sort((a, b) => a - b);
+  const pacing = gaps.length ? `frame ms p50 ${gaps[gaps.length >> 1].toFixed(1)}, max ${gaps[gaps.length - 1].toFixed(1)}` : 'no frames';
+  note(`fade to black on the overlay's clock: ${fadeRun ? `${r1(fadeRun.clockMs)} ms, ${fadeRun.state}, timeline ${r1(fadeRun.startTime)} to ${r1(fadeRun.endTime)}` : 'no run'}; flow record ${r1(flowRec.fadeClockMs)} ms (${flowRec.fadeState}); wall: fade phase ${r1(flowRec.fadeMs)} ms, rAF samples ${sampledFade}; ${flowFrames.length} frames since the catch (${pacing}), ${frames.length} in all`);
+  const fadeMeasured = fadeRun ? fadeRun.clockMs : NaN;
   const sinceStart = frames.filter((f) => !f.error);
   const resultsFrames = sinceStart.filter((f) => f.results || f.screen === 'results');
   const loadingFrames = flowFrames.filter((f) => f.loading || f.screen === 'loading');
@@ -130,10 +142,13 @@ try {
   if (errors.length) return fail(`probe errors: ${errors[0].error}`);
   if (resultsFrames.length) return fail(`the results page opened on ${resultsFrames.length} frames`);
   if (loadingFrames.length) return fail(`the loading screen showed on ${loadingFrames.length} frames of a checkpoint reload`);
-  if (!(fadeMeasured >= 300 && fadeMeasured <= 600)) return fail(`the fade took ${fadeMeasured.toFixed(0)} ms, not 300 to 600`);
-  if (!(flowRec.fadeMs >= 300 && flowRec.fadeMs <= 600)) return fail(`the flow's fade took ${flowRec.fadeMs} ms`);
+  if (!fadeRun) return fail(`no fade to black recorded by the overlay in the flow's fade phase (${runs.length} runs)`);
+  if (!(fadeMeasured >= 300 && fadeMeasured <= 600)) return fail(`the fade took ${fadeMeasured.toFixed(0)} ms on the overlay's clock, not 300 to 600`);
+  if (Math.abs(flowRec.fadeClockMs - fadeMeasured) > 0.5) return fail(`the flow record says ${flowRec.fadeClockMs} ms, the overlay ${fadeMeasured} ms`);
+  if (fadeRun.state !== 'finished' || typeof fadeRun.endTime !== 'number') return fail(`the fade to black did not finish on its own clock (${fadeRun.state})`);
+  if (!(fadeRun.endTime <= flowRec.loadStartAt + 1)) return fail(`the reload started at ${r1(flowRec.loadStartAt)} before the overlay was black at ${r1(fadeRun.endTime)}`);
   if (flowRec.heldMs !== 0) return fail(`the timed flow was held for a shot (${flowRec.heldMs} ms)`);
-  if (!(toMove <= 2000)) return fail(`control came back ${toMove.toFixed(0)} ms after the catch (limit 2000)`);
+  if (!(toMove <= 2000)) return fail(`control came back ${toMove.toFixed(0)} ms after the catch (limit 2000; reload ${r1(flowRec.loadMs)} ms, ${pacing})`);
   const m1 = missionState();
   const p1 = pos();
   note(`after: rat ${JSON.stringify(p1.map(r1))} (${flat(p1, cpSpot).toFixed(3)} m from floor_drain), checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, done ${JSON.stringify(m1.done)}, timesCaught ${m1.timesCaught}, detections ${m1.detections}, last fail ${JSON.stringify(m1.lastFail)}`);
@@ -175,7 +190,7 @@ try {
   return {
     ok: true,
     log,
-    caughtFlow: { catchToMoveMs: Math.round(toMove), flowControlFrameMs: Math.round(flowRec.controlFrameAt - caughtEv.w), fadeMeasuredMs: Math.round(fadeMeasured), flow: flowRec, framesSampled: frames.length, resultsFrames: 0, grade: r.grade, timesCaught: r.timesCaught },
+    caughtFlow: { catchToMoveMs: Math.round(toMove), flowControlFrameMs: Math.round(flowRec.controlFrameAt - caughtEv.w), fadeClockMs: Math.round(fadeMeasured), fadePhaseWallMs: Math.round(flowRec.fadeMs), sampledFade, pacing, flow: flowRec, framesSampled: frames.length, resultsFrames: 0, grade: r.grade, timesCaught: r.timesCaught },
   };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));

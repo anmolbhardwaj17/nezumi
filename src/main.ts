@@ -655,6 +655,8 @@ async function boot(): Promise<void> {
                 // P2-113: the caught flow (phase, the last run's timings, quoted by m02_caught_flow).
                 retry: retryFlow.describe(),
                 fade: Number(getComputedStyle(document.getElementById('fade-overlay') ?? document.body).opacity),
+                // P2-139: the overlay's own animation clock per fade call (clockMs, timeline start and end, how it ended).
+                fadeRuns: blackFade.runs().map((r) => ({ ...r })),
                 chapterCard: chapterCards.describe(),
                 cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted },
                 save: { cardsSeen: save.get().cardsSeen },
@@ -669,6 +671,11 @@ async function boot(): Promise<void> {
               void chapterCards.show(n, { kind: args['kind'] === 'complete' ? 'complete' : 'start' });
               return true;
             }
+            case 'retryFadeMs':
+              // Debug (negative control, P2-139): the caught flow fades to black over {ms} instead of its real timing;
+              // {ms: null} restores it. URL `retryfade=900` sets it at boot.
+              retryFlow.setDebugFadeMs(typeof args['ms'] === 'number' ? args['ms'] : null);
+              return true;
             case 'retryHold':
               // Debug (shots): stop the next caught flow at the end of a phase or half way to black ({phase: 'midfade'}), then
               // {phase: null} to go on. The held time is reported apart (`retry.last.heldMs`), never in the timed numbers.
@@ -768,6 +775,9 @@ async function boot(): Promise<void> {
     // Slow frame negative control (P2-118): `slowframe=25` burns 25 ms inside every frame's update, so the frame time gate must fail.
     const slow = Number(new URLSearchParams(location.search).get('slowframe'));
     if (slow > 0) setSlowFrame(slow);
+    // Caught flow fade negative control (P2-139): `retryfade=900` makes the fade to black 900 ms, so the fade checks must fail.
+    const retryFade = Number(new URLSearchParams(location.search).get('retryfade'));
+    if (retryFade > 0) retryFlow.setDebugFadeMs(retryFade);
     api.ready = true;
   }
 }

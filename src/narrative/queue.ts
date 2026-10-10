@@ -60,17 +60,51 @@ export interface FilterLine {
 
 const secondsOf = (line: FilterLine): number => line.duration ?? estimateSpeechSeconds(line.text ?? '');
 
+/**
+ * P2-138: which objectives already got an instruction line. Feed it every line that shows (`dialogue:line`); an
+ * instruction counts for every objective its table entry lists (as in `BeatPace`: M02_200 "Back to the drain" covers the
+ * last scrap too). A new run of the director (a restart) starts with a fresh one, so a restarted beat is told again.
+ */
+export class GivenInstructions {
+  private readonly lines = new Set<string>();
+
+  constructor(private readonly table: Readonly<Record<string, readonly string[]>>) {}
+
+  /** A line showed (null: a line without an id). */
+  shown(lineId: string | null | undefined): void {
+    if (lineId && this.table[lineId]) this.lines.add(lineId);
+  }
+
+  /** Some instruction line for `objective` has shown. */
+  has(objective: string): boolean {
+    for (const id of this.lines) if (this.table[id]?.includes(objective)) return true;
+    return false;
+  }
+}
+
 /** Seconds after the next beat starts that a leftover story line may still hold its instruction back (P2-129). */
 export const BEAT_CLEAR_SLACK_SEC = 2.5;
 /** An instruction for the current objective does not start when the rat will be done within this (it would only flash). */
 export const INSTRUCTION_MIN_ETA_SEC = 1;
 
+/** Options of `beatClear` (P2-138). */
+export interface BeatClearOptions {
+  /**
+   * The current objective already got an instruction (`GivenInstructions.has`). Without it every instruction may be
+   * skipped as "about to be done"; with it, only the ones after the beat's first.
+   */
+  given?: (objective: string) => boolean;
+}
+
 /**
  * P2-129: a line filter that keeps the next beat clear. A line that is not an instruction for the current objective does
  * not start when the player will finish the objective (`etaSec`, from `GoalEta`) while it would still be on screen more
  * than `slack` seconds into the next beat: the next beat's instruction would wait behind it. It is skipped, never cut.
- * An instruction for the current objective is skipped only when the player is about to finish it anyway. A question
- * counts with its answer (the next line, by another speaker): a question is never left hanging by the next beat.
+ * A further instruction for the current objective is skipped only when the player is about to finish it anyway; the
+ * beat's FIRST instruction is never skipped (P2-138, with `opts.given`): it may have waited behind a leftover line from
+ * the beat before (M01_070 "Where else does a runner say thank you? Go." while the rat already runs for the drawer), and a
+ * beat without its instruction is a pace violation. A question counts with its answer (the next line, by another
+ * speaker): a question is never left hanging by the next beat.
  */
 export const beatClear =
   (
@@ -80,10 +114,11 @@ export const beatClear =
     slack = BEAT_CLEAR_SLACK_SEC,
     /** The ETA that holds a story line back (`GoalEta.soon`: a short pause keeps the pace); default `etaSec`. */
     storyEtaSec: () => number = etaSec,
+    opts: BeatClearOptions = {},
   ) =>
   (line: FilterLine, index = 0, lines: readonly FilterLine[] = []): boolean => {
     const c = current();
-    if (line.id && c !== null && table[line.id]?.includes(c)) return etaSec() >= INSTRUCTION_MIN_ETA_SEC;
+    if (line.id && c !== null && table[line.id]?.includes(c)) return (opts.given !== undefined && !opts.given(c)) || etaSec() >= INSTRUCTION_MIN_ETA_SEC;
     // The answer to a question that showed always plays (the pair was judged when the question started).
     if (isAnswer(lines, index)) return true;
     let seconds = secondsOf(line);
