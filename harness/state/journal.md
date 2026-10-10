@@ -680,3 +680,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 23:36 [P2-155] start (attempt 1): Flake: test_course_run under parallel load (climb at the burlap strip never starts)
 - 2026-10-10 23:36 [P2-156] start (attempt 1): Redo icon_sunglasses to match the round gold wire frames
 - 2026-10-10 23:37 [P2-156] done: icon_sunglasses card put back as a redo with a round gold wire frame prompt matching keyart_title; the current file stays in use. Self-check: assets.json parses, card status redo.
+- 2026-10-11 00:03 [P2-154] done: Round gold wire sunglasses as one merged mesh (frame, bridge, temple arms, lens sheen; a backwards lens winding had drawn the black disc). Verifier on snapshot cd7aae0: wardrobe preview, close-ups in den and kitchen and play-distance shots Read: clearly shades matching keyart_title, Haru still cute; 3 calls.
+- 2026-10-11 00:03 [P2-150] done: Nose stop holds the drawn body back from walls (probe from the snout, per-frame top up). Verifier: nose_walls 0.0 mm on 24 runs, own den pier, kitchen island, counter, crate and burlap climb at 0.0 mm, no pop or jerk, squeezes and carried items unaffected.
+- 2026-10-11 00:03 [P2-157] added: Camera goes inside the drawer chest when the rat enters the den squeeze from a side angle

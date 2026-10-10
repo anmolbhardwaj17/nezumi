@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T18:07:18.698Z",
+  "updated": "2026-10-10T18:33:14.872Z",
   "phases": [
     {
       "id": "P0",
@@ -3690,7 +3690,8 @@
         "From P2-148: approaching Ginko from the north-west the card shot is robust but not stable; the phone portrait two-shot was not reworked for clutter; the wall probe answered differently for feet 1e-7 m apart (check if reused).",
         "From P2-109: shimmy has no hand-over-hand clip (the climb gait cycles instead).",
         "POLISH from the P2-027 verifier: Haru's wardrobe line is not reset when the eyes slot changes; the shop shows a CHANGE hint with no choice rows; Miso's line does not change after buying a pantry good; later-chapter shop lists scroll with no cue that more rows are below.",
-        "POLISH from the P2-109/151 verifier: the tail hangs straight down an edge like a string (add a slight curl or sway); towel top ends with a hunched back near the edge in side debug frames."
+        "POLISH from the P2-109/151 verifier: the tail hangs straight down an edge like a string (add a slight curl or sway); towel top ends with a hunched back near the edge in side debug frames.",
+        "POLISH from the P2-154/150 verifier: whiskers reach a few mm into walls; sunglasses bridge does not read at 1x play distance (only lens and ring); turning away from a wall the drawn body glides the 13 cm hold back in 0.13 s (shrink the hold back with the turn rate)."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5553,11 +5554,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T13:58:16.262Z",
-      "started": "2026-10-10T16:35:02.369Z"
+      "started": "2026-10-10T16:35:02.369Z",
+      "done": "2026-10-10T18:33:14.714Z",
+      "summary": "Nose stop holds the drawn body back from walls (probe from the snout, per-frame top up). Verifier: nose_walls 0.0 mm on 24 runs, own den pier, kitchen island, counter, crate and burlap climb at 0.0 mm, no pop or jerk, squeezes and carried items unaffected.",
+      "commit": "7ef417e"
     },
     {
       "id": "P2-151",
@@ -5637,11 +5641,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T14:43:26.186Z",
-      "started": "2026-10-10T16:35:02.329Z"
+      "started": "2026-10-10T16:35:02.329Z",
+      "done": "2026-10-10T18:33:14.645Z",
+      "summary": "Round gold wire sunglasses as one merged mesh (frame, bridge, temple arms, lens sheen; a backwards lens winding had drawn the black disc). Verifier on snapshot cd7aae0: wardrobe preview, close-ups in den and kitchen and play-distance shots Read: clearly shades matching keyart_title, Haru still cute; 3 calls.",
+      "commit": "7ef417e"
     },
     {
       "id": "P2-155",
@@ -5660,7 +5667,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "From the P2-154/150 verifier: the flake predates that commit (parent e92e511 also 4/6 pass); history shows test_course_run never failed before P2-146's fine-goto change: look at goto(0,4.8,{tol:0.02,slow:true}) in test_course.js:154."
+      ],
       "created": "2026-10-10T18:06:36.712Z",
       "started": "2026-10-10T18:06:49.108Z"
     },
@@ -5684,6 +5693,24 @@
       "done": "2026-10-10T18:07:18.672Z",
       "summary": "icon_sunglasses card put back as a redo with a round gold wire frame prompt matching keyart_title; the current file stays in use. Self-check: assets.json parses, card status redo.",
       "commit": "36b1d01"
+    },
+    {
+      "id": "P2-157",
+      "phase": "P2",
+      "title": "Camera goes inside the drawer chest when the rat enters the den squeeze from a side angle",
+      "desc": "P2-154/150 verifier: entering the den drawer squeeze with the play camera about 1.0 rad off the heading, the camera went inside the chest and frames 05 to 07 show only chest interior and floor texture, no rat (w_den_chest_sq_walk_05..07.png, sheet_w_den_chest_sq_walk.png in .worktrees/verify at cd7aae0). Head-on entry is fine. Fix in the camera (occluder or tight-space handling for the chest).",
+      "accept": [
+        "a scenario enters the drawer squeeze from camera yaw offsets -1.2 to +1.2 rad: cameraInfo clear and the rat visible every frame",
+        "tight_spaces and camera_den pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T18:33:14.826Z"
     }
   ]
 }
