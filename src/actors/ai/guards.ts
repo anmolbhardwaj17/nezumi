@@ -16,6 +16,8 @@ export class GuardSystem {
   private readonly list = new Map<string, Guard>();
   private cones = true;
   private stepping = false;
+  /** P2-017: the dish buff's sight fill change (`DetectionMeter.detectionRate`), for every guard now and spawned later. */
+  private detectionRate = 0;
   private pending: string[] = [];
 
   constructor(
@@ -34,6 +36,7 @@ export class GuardSystem {
     if (!spawn) return { guard: null, missing };
     const guard = new Guard(spawn, this.bus, this.physics, this.nav);
     guard.onAlert = (g, at) => this.call(g, at);
+    guard.meter.detectionRate = this.detectionRate;
     this.scene.add(guard.object);
     this.scene.add(guard.cone.object);
     guard.cone.visible = this.cones;
@@ -63,6 +66,12 @@ export class GuardSystem {
     g.dispose();
     this.list.delete(id);
     return true;
+  }
+
+  /** P2-017 perception hook: the active dish buff's `detection_rate` (-0.15 fills every guard's sight meter 15 percent slower). */
+  setDetectionRate(rate: number): void {
+    this.detectionRate = rate;
+    for (const g of this.list.values()) g.meter.detectionRate = rate;
   }
 
   /** Shows or hides the vision cones on the floor of every guard (and of those spawned later). */

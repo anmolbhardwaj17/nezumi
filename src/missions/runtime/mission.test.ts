@@ -530,6 +530,39 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(mr.status).toBe('complete');
   });
 
+  it('P2-017: delivery ingredients go to the pantry once per mission, completion ingredients at the end; a buff is used up', async () => {
+    const def: MissionDef = {
+      ...TEST_MISSION,
+      objectives: [{ id: 'd', type: 'deliver', text: 'Drop', at: 'spot', count: 2 }],
+      checkpoints: [],
+      ingredients: [
+        { id: 'cheese_rind', on: 'deliver', item: 'scrap_rind' },
+        { id: 'menma', on: 'complete' },
+      ],
+    };
+    const { host, mr, save } = rig(def);
+    save.update((s) => {
+      s.buff = { dish: 'cheese_rind_ramen', grade: 'A' };
+    });
+    await mr.start('TEST');
+    host.bus.emit('item:deliver', { id: 'scrap_noodle', at: 'spot' });
+    expect(save.get().ingredients).toEqual({});
+    host.bus.emit('item:deliver', { id: 'scrap_rind', at: 'spot' });
+    expect(save.get().ingredients).toEqual({ cheese_rind: 1, menma: 1 });
+    expect(mr.status).toBe('complete');
+    expect(save.get().buff).toBeNull();
+  });
+
+  it('P2-017: a cook objective completes from a cook:done with its grade', async () => {
+    const def: MissionDef = { ...TEST_MISSION, objectives: [{ id: 'cook', type: 'cook', text: 'Cook', dish: 'cheese_rind_ramen' }], checkpoints: [] };
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    host.bus.emit('cook:done', { dish: 'menma_crunch', grade: 'A', score: 0.8 });
+    expect(mr.status).toBe('running');
+    host.bus.emit('cook:done', { dish: 'cheese_rind_ramen', grade: 'B', score: 0.6 });
+    expect(mr.status).toBe('complete');
+  });
+
   it('abandon clears everything placed in the world', async () => {
     const { host, mr } = rig();
     await mr.start('TEST');

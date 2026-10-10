@@ -20,6 +20,10 @@ export interface CookingHost {
   sfx(id: string): void;
   /** A dialogue's first line text by id (Obaa Miso's tips and grade lines), or null when there is none. */
   lineText(dialogueId: string): Promise<string | null>;
+  /** P2-017: one of Obaa Miso's lines went up on the cooking card (the host reports it as a dialogue line, plays its voice). */
+  lineShown?(dialogueId: string, text: string): void;
+  /** P2-017: that line left the card (a new step, the overlay closed). */
+  lineEnded?(dialogueId: string): void;
 }
 
 export interface CookingResult {
@@ -38,6 +42,13 @@ export interface CookingOpenOptions {
   speed?: number;
   /** Called once when the overlay closes: the result after Done, or null when it was left early. */
   onDone?(result: CookingResult | null): void;
+  /**
+   * P2-017: the step kinds whose Obaa Miso tip shows on their step card (the first time each kind appears on the save);
+   * left out, every step shows its tip (debug demos). A kind's tip shows once per cook.
+   */
+  tips?: readonly string[];
+  /** P2-017: a step tip went up (the host marks it seen on the save). */
+  onTip?(kind: StepKind): void;
 }
 
 /** The longest frame the minigame takes at once (s): a hitch slows the cooking down instead of skipping a beat. */
@@ -72,6 +83,9 @@ export class CookingScreen {
   private frames = 0;
   private readonly lines = new Map<string, string | null>();
   private tipFor = '';
+  /** P2-017: step kinds whose tip showed in this cook, and the line on the card now (reported to the host). */
+  private tipsShown = new Set<StepKind>();
+  private lineUp: string | null = null;
   private log: Array<{ t: number; type: string; judgement?: string; step: number }> = [];
   /** Debug (shots): the clock stands still, presses wait in the queue. */
   private held = false;
@@ -126,6 +140,8 @@ export class CookingScreen {
     this.frames = 0;
     this.log = [];
     this.tipFor = '';
+    this.tipsShown = new Set();
+    this.lineUp = null;
     this.host.setOpen(true);
     this.view.show(this.run.describe());
     this.view.setTip(null);
@@ -194,6 +210,9 @@ export class CookingScreen {
       demo: this.opts?.demo === true,
       held: this.held,
       speed: this.opts?.speed ?? 1,
+      tips: this.opts?.tips ? [...this.opts.tips] : 'all',
+      tipsShown: [...this.tipsShown],
+      line: this.lineUp,
       ...run.describe(),
       input: { ...this.lastInput, dirs: [...this.lastInput.dirs] },
       dt: this.lastDt,
@@ -240,24 +259,64 @@ export class CookingScreen {
     this.pointerHeld = false;
     this.pointerAxis = 0;
     this.resetQueues();
+    this.endLine();
     this.view.hide();
     this.host.setOpen(false);
     cb?.(result);
   }
 
-  /** Obaa Miso's tip for the step on its card, her grade line on the final card (loaded once, shown when ready). */
+  /**
+   * Obaa Miso's tip for the step on its card, her grade line on the final card (loaded once, shown when ready). P2-017: a
+   * step's tip shows only when its kind is in `opts.tips` (new on this save) and only on its first step of the cook.
+   */
   private updateTip(s: CookingRunState): void {
-    const id = s.phase === 'done' ? (s.grade ? gradeLineId(s.grade) : '') : s.step ? tipLineId(s.step.kind) : '';
-    if (!id || id === this.tipFor) return;
+    let id = '';
+    let kind: StepKind | null = null;
+    if (s.phase === 'done') id = s.grade ? gradeLineId(s.grade) : '';
+    else if (s.step) {
+      const k = s.step.kind;
+      const wanted = this.opts?.tips === undefined || this.opts.tips.includes(k);
+      // The same step kind later in this recipe keeps the tip only while it is that first step.
+      const firstOfKind = s.steps.indexOf(k) === s.index;
+      if (wanted && (firstOfKind || !this.tipsShown.has(k))) {
+        id = tipLineId(k);
+        kind = k;
+      }
+    }
+    if (id === this.tipFor) return;
     this.tipFor = id;
+    if (!id) {
+      this.view.setTip(null);
+      this.endLine();
+      return;
+    }
+    const show = (text: string | null): void => {
+      if (this.tipFor !== id || !this.run) return;
+      this.view.setTip(text);
+      this.endLine();
+      if (!text) return;
+      this.lineUp = id;
+      this.host.lineShown?.(id, text);
+      if (kind && !this.tipsShown.has(kind)) {
+        this.tipsShown.add(kind);
+        this.opts?.onTip?.(kind);
+      }
+    };
     if (this.lines.has(id)) {
-      this.view.setTip(this.lines.get(id) ?? null);
+      show(this.lines.get(id) ?? null);
       return;
     }
     void this.host.lineText(id).then((text) => {
       this.lines.set(id, text);
-      if (this.tipFor === id && this.run) this.view.setTip(text);
+      show(text);
     });
+  }
+
+  private endLine(): void {
+    if (this.lineUp === null) return;
+    const id = this.lineUp;
+    this.lineUp = null;
+    this.host.lineEnded?.(id);
   }
 
   private sound(e: CookEvent, s: CookingRunState): void {

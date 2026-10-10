@@ -1,6 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
+import { isDishId, missionRewards, rankIndex } from './rewards';
 
 /** Mission ids in story order (M01..M50). The runtime TEST mission is not part of the story. */
 export const MISSION_ORDER: readonly string[] = (missionsJson.missions as Array<{ id: string }>).map((m) => m.id);
@@ -56,13 +57,58 @@ export interface RunSummary {
   reward: number;
   /** Currency per newly found hidden cheese. */
   pickupValue: number;
+  /** P2-017: the run started with a dish buff (save.buff): it is used up now. */
+  buffUsed?: boolean;
+  /** P2-017: ingredients the mission gives on completion (its def's `ingredients` with `on: 'complete'`). */
+  ingredients?: string[];
+}
+
+/** What applyRun gave beyond the cheese (P2-017): unlocks and a new rank on a mission's first completion. */
+export interface RunRewards {
+  /** Dish ids taught and cosmetic ids added (missions.json `reward.unlocks`), only the first time. */
+  unlocked: string[];
+  /** The new rank when this completion raised it, else null. */
+  rankUp: string | null;
+}
+
+/**
+ * Pure (P2-017): a mission's missions.json rewards applied to a save once ever (`rewardsApplied`): dishes join the known
+ * recipes, other unlocks the owned cosmetics, a higher rank replaces the rank. A second call for the same mission is a no-op.
+ */
+export function applyMissionRewards(save: SaveData, missionId: string): RunRewards {
+  const out: RunRewards = { unlocked: [], rankUp: null };
+  if (save.rewardsApplied.includes(missionId)) return out;
+  const r = missionRewards(missionId);
+  save.rewardsApplied = [...save.rewardsApplied, missionId];
+  for (const u of r.unlocks) {
+    if (isDishId(u)) {
+      if (!save.dishes.includes(u)) save.dishes = [...save.dishes, u];
+    } else if (!save.cosmetics.owned.includes(u)) save.cosmetics.owned = [...save.cosmetics.owned, u];
+    out.unlocked.push(u);
+  }
+  if (r.rank && rankIndex(r.rank) > rankIndex(save.rank)) {
+    save.rank = r.rank;
+    out.rankUp = r.rank;
+  }
+  return out;
+}
+
+/** Pure: adds ingredients to the pantry (one each per id listed; repeats add more). */
+export function addIngredients(save: SaveData, ids: readonly string[]): void {
+  const next = { ...save.ingredients };
+  for (const id of ids) next[id] = (next[id] ?? 0) + 1;
+  save.ingredients = next;
 }
 
 /** Share of the mission reward paid when replaying an already completed mission. */
 export const REPLAY_REWARD_FACTOR = 0.5;
 
-/** Pure: the save after a completed run. New hidden cheese pays `pickupValue` each, once ever. */
-export function applyRun(prev: SaveData, run: RunSummary): { save: SaveData; gained: number; newCheese: number } {
+/**
+ * Pure: the save after a completed run. New hidden cheese pays `pickupValue` each, once ever. P2-017: the mission's
+ * missions.json unlocks and rank apply on its first completion (once ever, `applyMissionRewards`), completion ingredients
+ * go to the pantry, and a dish buff the run started with is used up.
+ */
+export function applyRun(prev: SaveData, run: RunSummary): { save: SaveData; gained: number; newCheese: number; rewards: RunRewards } {
   const save: SaveData = JSON.parse(JSON.stringify(prev)) as SaveData;
   const rec = save.missions[run.missionId] ?? emptyMissionRecord();
   const first = !rec.completed;
@@ -79,5 +125,8 @@ export function applyRun(prev: SaveData, run: RunSummary): { save: SaveData; gai
   const gained = reward + newIds.length * run.pickupValue;
   save.cheese += gained;
   save.lastMission = run.missionId;
-  return { save, gained, newCheese: newIds.length };
+  const rewards = applyMissionRewards(save, run.missionId);
+  if (run.ingredients?.length) addIngredients(save, run.ingredients);
+  if (run.buffUsed) save.buff = null;
+  return { save, gained, newCheese: newIds.length, rewards };
 }

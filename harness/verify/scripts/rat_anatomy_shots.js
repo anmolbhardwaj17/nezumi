@@ -10,7 +10,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const prefix = window.__ratShotPrefix || 'rat_anat';
-const variants = window.__ratShotVariants || ['haru', 'tetsu', 'ginko', 'gonzo', 'kobu', 'dobu'];
+const variants = window.__ratShotVariants || ['haru', 'tetsu', 'ginko', 'gonzo', 'kobu', 'dobu', 'miso'];
 const log = [];
 const problems = [];
 const shots = [

@@ -4,7 +4,7 @@ import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
 import type { ActorSpawn } from '../../actors/ai/spawn';
-import { applyRun } from '../../meta/progress';
+import { addIngredients, applyRun } from '../../meta/progress';
 import { seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
@@ -158,6 +158,10 @@ interface Run {
   markerOverride?: Vec3Tuple | null;
   /** When each objective got its first instruction line (P2-129). */
   pace: BeatPace;
+  /** P2-017: the run started with a dish buff in the save (it is used up when the mission is completed). */
+  buffAtStart: boolean;
+  /** P2-017: delivery ingredients already put in the pantry this mission (kept over restarts, so each pays once). */
+  ingredientsGiven: Set<string>;
   /** The next objective start is the opening of a fresh run (not judged by the pace check). */
   paceOpening: boolean;
 }
@@ -194,7 +198,13 @@ export class MissionRuntime {
       host.addSystem((dt) => this.step(dt)),
       host.bus.on('mission:event', (e) => this.onMissionEvent(e)),
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
-      host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
+      host.bus.on('item:deliver', (e) => {
+        // The pantry first: the delivery may finish the mission (its results read the save).
+        this.deliverIngredient(e.id);
+        this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id });
+      }),
+      // P2-017: a cook at the stove finishes a cook objective (with its grade).
+      host.bus.on('cook:done', (e) => this.run?.graph.handle({ type: 'cook', dish: e.dish, grade: e.grade })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
       host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true)),
       host.bus.on('dialogue:end', () => this.overlap?.ended()),
@@ -257,6 +267,8 @@ export class MissionRuntime {
     run.caught = old.caught;
     run.retries = old.retries;
     run.lastFail = old.lastFail;
+    run.buffAtStart = old.buffAtStart;
+    run.ingredientsGiven = old.ingredientsGiven;
     this.run = run;
     this.status = 'starting';
     this.results = null;
@@ -476,6 +488,8 @@ export class MissionRuntime {
       actors: null,
       pace: new BeatPace(def.instructions ?? {}),
       paceOpening: false,
+      buffAtStart: this.deps.save.get().buff !== null,
+      ingredientsGiven: new Set(),
     };
     return run;
   }
@@ -759,6 +773,8 @@ export class MissionRuntime {
         optionalDone: results.optional?.done ? [results.optional.id] : [],
         reward,
         pickupValue: CHEESE_PICKUP_VALUE,
+        buffUsed: run.buffAtStart,
+        ingredients: (run.def.ingredients ?? []).filter((i) => i.on === 'complete').map((i) => i.id),
       });
       this.deps.save.update((s) => Object.assign(s, applied.save));
       results.cheeseGained = applied.gained;
@@ -767,6 +783,18 @@ export class MissionRuntime {
     this.results = results;
     this.emit(outcome === 'complete' ? 'complete' : 'failed', { id: run.def.id, grade: results.grade });
     this.deps.host.bus.emit('mission:results', results);
+  }
+
+  /** P2-017: a delivered carry item that the def lists as a delivery ingredient goes to the pantry (once per mission). */
+  private deliverIngredient(item: string): void {
+    const run = this.run;
+    if (!run || this.status !== 'running') return;
+    const ids = (run.def.ingredients ?? []).filter((i) => i.on === 'deliver' && (i.item ?? i.id) === item && !run.ingredientsGiven.has(i.id)).map((i) => i.id);
+    if (ids.length === 0) return;
+    for (const id of ids) run.ingredientsGiven.add(id);
+    this.deps.save.update((s) => addIngredients(s, ids));
+    this.deps.host.bus.emit('kitchen:ingredients', { ids, source: run.def.id });
+    this.emit('ingredients_stored', { ids });
   }
 
   /** Mission events from elsewhere: region checkpoint zones, detections from the AI. Our own events carry `source: 'mission'`. */

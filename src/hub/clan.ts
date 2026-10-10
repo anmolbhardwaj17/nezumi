@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../core/events';
-import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, type Cosmetic, type RatParams, type SocketName } from '../actors/rat';
+import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, type Cosmetic, type RatParams, type SocketName } from '../actors/rat';
 import type { ColliderDesc } from '../physics/colliders';
 import { DEN_HUB, NESTS } from '../world/regions/den/layout';
 import { HARU_NEST_SCALE, NEST } from '../world/regions/den/nest';
@@ -8,27 +8,6 @@ import type { ShotClutter } from './denHubLogic';
 
 /** Who stands where in the den hub (P2-026). */
 export type ClanId = 'ginko' | 'miso' | 'tetsu';
-
-/**
- * Obaa Miso has no variant of her own yet: round and old (STORY.md cast), built from Haru's base params with a warm grey
- * coat, a flour pale belly and face, a heavy build and a short snout, pale brows. Only data: the rat builder is shared. No
- * cosmetic: the bandana is cut for Haru's skull and floats as a flat stripe on her rounder head.
- */
-const MISO_LOOK: Partial<RatParams> = {
-  id: 'miso',
-  fur: 0x6f6258,
-  belly: 0xc9bfb2,
-  skin: 0xd9a3a0,
-  tail: 0xcca6a2,
-  build: 1.22,
-  scale: 0.96,
-  earSize: 0.98,
-  snout: 0.86,
-  haunch: 1.1,
-  browSize: 1.2,
-  browColor: 0xe2dccf,
-  seed: 71,
-};
 
 export interface ClanSpec {
   id: ClanId;
@@ -44,10 +23,14 @@ export interface ClanSpec {
   rear?: boolean;
 }
 
+/** A variant's own outfit as clan cosmetics (P2-141). */
+const outfit = (id: keyof typeof RAT_VARIANTS): Array<[SocketName, () => Cosmetic]> => (VARIANT_OUTFITS[id] ?? []).map(([slot, c]) => [slot, COSMETIC_MAKERS[c]]);
+
 /** The clan at their den spots (anchors `hub_ginko`, `hub_miso`, `hub_tetsu` in den/layout.ts). */
 export const CLAN: readonly ClanSpec[] = [
   { id: 'ginko', name: 'Ginko', look: 'ginko', cosmetics: [['earL', COSMETIC_MAKERS.earring]], pos: [DEN_HUB.ginko.x, DEN_HUB.ginko.y, DEN_HUB.ginko.z], yaw: DEN_HUB.ginko.yaw, talkRadius: 0.55 },
-  { id: 'miso', name: 'Obaa Miso', look: MISO_LOOK, cosmetics: [], pos: [DEN_HUB.miso.x, DEN_HUB.miso.y, DEN_HUB.miso.z], yaw: DEN_HUB.miso.yaw, talkRadius: 0.5 },
+  // P2-141: her own variant (round, old, flour dusted) with her napkin apron and spectacles.
+  { id: 'miso', name: 'Obaa Miso', look: 'miso', cosmetics: outfit('miso'), pos: [DEN_HUB.miso.x, DEN_HUB.miso.y, DEN_HUB.miso.z], yaw: DEN_HUB.miso.yaw, talkRadius: 0.5 },
   { id: 'tetsu', name: 'Tetsu', look: 'tetsu', cosmetics: [['body', COSMETIC_MAKERS.haori]], pos: [DEN_HUB.tetsu.x, DEN_HUB.tetsu.y, DEN_HUB.tetsu.z], yaw: DEN_HUB.tetsu.yaw, talkRadius: 0.5 },
 ];
 

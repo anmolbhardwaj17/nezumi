@@ -8,6 +8,7 @@ import { actionGlyph, type Glyph } from '../glyphs/spec';
 import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { SaveStore } from '../../meta/save';
+import { buffText, dishName } from '../../meta/kitchen';
 import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
@@ -55,6 +56,8 @@ export interface HudSource {
 export interface HudPlayer {
   pos: Vec3Tuple;
   stamina?: number;
+  /** P2-017: the bar's size (a dish buff makes it bigger); the arc shows stamina as a share of it. */
+  staminaMax?: number;
   exhausted?: boolean;
   carrying?: string | null;
   /** Tucked into a hide spot: the Hidden badge (icon_hide) shows. */
@@ -142,6 +145,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   cheeseChip.classList.add('fade');
   const carryChip = el('div', 'hud-carry');
   const buffChip = el('div', 'hud-buff');
+  let buffKey = '';
   status.append(cheeseChip, carryChip, buffChip);
 
   // ---- World layer: marker, prompt, rings ------------------------------------------------------
@@ -363,9 +367,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const capsule = /capsule/.test(carrying);
       carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : null, capsule ? 'Capsule' : itemName(carrying), { cls: 'hud-carry-chip', alt: 'Carrying' }));
     }
+    // P2-017: the dish buff waiting for (or used by) the next mission: the dish icon, its name and the grade.
     const buff = src.save.get().buff;
-    buffChip.replaceChildren();
-    if (buff) buffChip.append(hudChip(src.imageUrl('icon_buff'), `${itemName(buff.dish.replace(/^dish_/, ''))} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Buff' }));
+    const key = buff ? `${buff.dish}:${buff.grade}` : '';
+    if (key !== buffKey) {
+      buffKey = key;
+      buffChip.replaceChildren();
+      buffChip.title = buff ? buffText(buff.dish) : '';
+      if (buff) buffChip.append(hudChip(src.imageUrl(`icon_dish_${buff.dish}`) ?? src.imageUrl('icon_buff'), `${dishName(buff.dish)} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Dish buff' }));
+    }
   }
 
   /** One eye per AI within 12 m, on an ellipse around the screen centre at the direction of that AI. */
@@ -506,7 +516,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     );
 
     // Stamina arc around the rat while it is not full.
-    const target = (p as HudPlayer).stamina ?? 1;
+    const target = ((p as HudPlayer).stamina ?? 1) / Math.max(0.01, (p as HudPlayer).staminaMax ?? 1);
     stamina += (target - stamina) * Math.min(1, dt * 14);
     exhaustedFlash = Math.max(0, exhaustedFlash - dt * 1.6);
     const showStamina = (stamina < 0.995 || (p as HudPlayer).exhausted === true) && !!ratRect;
@@ -682,6 +692,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         ratOverlap: active ? ratOverlaps(ratRect, itemRects()) : [],
         cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
         carry: carryChip.textContent,
+        buff: buffChip.textContent,
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),
         lightLabel: gemLabel.textContent,

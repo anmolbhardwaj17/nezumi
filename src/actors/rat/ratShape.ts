@@ -1006,6 +1006,22 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     return out;
   };
 
+  // P2-141 flour dust (Obaa Miso): dusted from above at the front (crown, snout, nape, shoulders), on the chest under the
+  // chin and low on the forelegs; soft blotches plus fine specks, never on the eyes (they are their own surface).
+  const flourC = new THREE.Color(0xeee8dc);
+  const flourAt = (x: number, y: number, z: number, ny: number): number => {
+    if (!(p.flour > 0)) return 0;
+    // Crown and snout from above (the head starts about z 0.06), the chest under the chin, the forepaws and wrists.
+    const head = smooth(0.062, 0.08, z);
+    const top = smooth(0.25, 0.85, ny) * head * 0.6;
+    const chest = smooth(0.05, 0.075, z) * smooth(-0.2, -0.7, ny) * 0.6;
+    const legs = smooth(0.016 + L, 0.006 + L, y) * smooth(0.01, 0.035, z) * 0.8;
+    const where = Math.min(1, top + chest + legs);
+    if (where <= 0) return 0;
+    const blot = smooth(0.46, 0.64, noise(x * 130 + 17, y * 130 + 5, z * 110));
+    const speck = smooth(0.66, 0.8, noise(x * 800 + 3, y * 800, z * 700));
+    return Math.min(0.8, p.flour * where * Math.min(1, blot * 0.7 + speck * 0.6));
+  };
   const furColor: ColorFn = (x, y, z, _nx, ny) => {
     // Belly lighter, back a little darker; a cream muzzle and chin; a soft mottle so the coat is not a flat tint.
     const up = smooth(0.026, 0.06, y) * (1 - 0.35 * smooth(0, -0.7, ny));
@@ -1019,11 +1035,16 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     const n2 = noise(x * 520 + 9, y * 520, z * 380) - 0.5;
     const m = 1 + n1 * 0.14 + n2 * 0.1;
     tmp.multiplyScalar(m);
+    const fl = flourAt(x, y, z, ny);
+    if (fl > 0) tmp.lerp(flourC, fl);
     return tmp;
   };
   const legColor: ColorFn = (x, y, z, nx, ny, nz) => {
     furColor(x, y, z, nx, ny, nz);
-    return tmp.lerp(legFur, smooth(0.004, -0.0005, legDist(x, y, z)) * smooth(0.035 + L, 0.02 + L, y));
+    tmp.lerp(legFur, smooth(0.004, -0.0005, legDist(x, y, z)) * smooth(0.035 + L, 0.02 + L, y));
+    const fl = flourAt(x, y, z, ny);
+    if (fl > 0) tmp.lerp(flourC, fl);
+    return tmp;
   };
 
   const F = new Parts();
@@ -1429,7 +1450,7 @@ const cache = new Map<string, RatShape>();
 
 /** Shape for these params, built once and cached (variants and pups with the same look share the arrays). */
 export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
-  const key = JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.seed]);
+  const key = JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.seed]);
   let s = cache.get(key);
   if (!s) {
     s = buildRatShape(p, bones);

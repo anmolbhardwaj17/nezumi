@@ -44,6 +44,8 @@ export interface RatParams {
   neck: number;
   /** Haunch (hip muscle) size multiplier: the pear's wide end. */
   haunch: number;
+  /** Flour dust 0..1 (P2-141, Obaa Miso): pale blotches on the crown, snout, chest and forelegs. */
+  flour: number;
   /** Seed for per-face fur variation. */
   seed: number;
 }
@@ -71,6 +73,7 @@ const BASE: RatParams = {
   snout: 1,
   neck: 1,
   haunch: 1,
+  flour: 0,
   seed: 1,
 };
 
@@ -86,6 +89,12 @@ export const RAT_VARIANTS = {
   gonzo: { ...BASE, id: 'gonzo', fur: 0x54402f, belly: 0x6a5441, skin: 0xa8766f, tail: 0x8f6c63, earSize: 0.95, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, snout: 0.94, neck: 1.3, haunch: 1.0, build: 1.2, iris: 0x24160e, browSize: 1.7, browColor: 0x2e2218, seed: 41 },
   /** Kobu: chubby pup, oversized ears, a short blunt snout. */
   kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.25, scale: 0.62, tailLength: 0.92, snout: 0.78, iris: 0x24160e, eyeSize: 1.32, browSize: 0.9, seed: 53 },
+  /**
+   * Obaa Miso (P2-141), the clan grandmother and cook (STORY.md cast): round and old, a warm grey coat gone pale at the
+   * muzzle, white brows, a short soft snout, heavy and low (build 1.34, wide haunches), flour dust on the crown, snout, chest
+   * and forelegs. Her napkin apron and watch crystal spectacles are cosmetics (`VARIANT_OUTFITS` in cosmetics.ts).
+   */
+  miso: { ...BASE, id: 'miso', fur: 0x6b6661, belly: 0xb3aba0, skin: 0xd9a3a0, tail: 0xc9a6a0, build: 1.34, scale: 0.94, earSize: 1.0, snout: 0.8, neck: 1.12, haunch: 1.14, tailLength: 0.94, iris: 0x24160e, browSize: 1.45, browColor: 0xece6dc, flour: 1, seed: 71 },
   /** Dobu-kai grunt: brown, a little bigger than Haru but lean and rangy, scarred, a long mean snout. */
   dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 0.92, earSize: 0.9, earDamage: 0.45, earDamageSide: 'left', scar: true, scale: 1.18, snout: 1.12, haunch: 0.9, iris: 0x24160e, browSize: 1.15, seed: 67 },
 } as const satisfies Record<string, RatParams>;

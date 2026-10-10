@@ -32,9 +32,12 @@ const rawOf = (id: string): RawMission | undefined => RAW.find((m) => m.id === i
 
 const rankIndex = (id: string): number => RANKS.findIndex((r) => r.id === id);
 
-/** The highest rank any completed mission gave (missions.json `reward.rank`); Pup on a fresh save. */
-export function rankOf(save: Pick<SaveData, 'missions'>): { id: RankId; title: string } {
-  let best = 0;
+/**
+ * The highest rank any completed mission gave (missions.json `reward.rank`) or the save's own rank (P2-017, raised once by
+ * `progress.applyRun`); Pup on a fresh save.
+ */
+export function rankOf(save: Pick<SaveData, 'missions'> & { rank?: string }): { id: RankId; title: string } {
+  let best = Math.max(0, save.rank ? rankIndex(save.rank) : 0);
   for (const m of RAW) {
     const r = m.reward?.rank;
     if (!r || save.missions[m.id]?.completed !== true) continue;
@@ -57,6 +60,8 @@ export function tetsuLineCandidates(rank: RankId): string[] {
 
 /** Obaa Miso's line at her stove until cooking (P2-017) and her shop (P2-027) give her more to say. */
 export const MISO_STOVE_LINE = 'CH1_den_miso_stove';
+/** P2-017: Obaa Miso's line once she has taught a dish (Talk, and over the stove's dish picker). */
+export const MISO_COOK_LINE = 'CH1_den_miso_cook';
 
 /**
  * What the title's Continue opens: the mission the player left unfinished (it was started and not completed, and it is

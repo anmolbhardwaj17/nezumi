@@ -4,7 +4,7 @@
  * every non-optional node is done. The runtime feeds it inputs (reach, collect, deliver, talk, cutscene) and time.
  */
 
-export type ObjectiveType = 'reach' | 'collect' | 'deliver' | 'talk' | 'cutscene' | 'timer' | 'scripted';
+export type ObjectiveType = 'reach' | 'collect' | 'deliver' | 'talk' | 'cutscene' | 'timer' | 'scripted' | 'cook';
 
 interface NodeBase {
   id: string;
@@ -78,7 +78,22 @@ export interface TimerNode extends NodeBase {
   onExpire?: 'complete' | 'fail';
 }
 
-export type ObjectiveNode = ReachNode | CollectNode | DeliverNode | TalkNode | CutsceneNode | TimerNode | ScriptedNode;
+/** Grades best first (save.ts `Grade`; repeated here so the graph stays free of imports). */
+const COOK_GRADE_ORDER = ['S', 'A', 'B', 'C'] as const;
+export type CookGrade = (typeof COOK_GRADE_ORDER)[number];
+
+/**
+ * Cook a dish at the stove (P2-017): finished by a cooking result for `dish` (any dish when omitted) at `minGrade` or
+ * better (any grade when omitted). The node keeps the grade it was finished with (`ObjectiveGraph.grade`, the snapshot).
+ * `marker` points the HUD at the stove.
+ */
+export interface CookNode extends NodeBase {
+  type: 'cook';
+  dish?: string;
+  minGrade?: CookGrade;
+}
+
+export type ObjectiveNode = ReachNode | CollectNode | DeliverNode | TalkNode | CutsceneNode | TimerNode | ScriptedNode | CookNode;
 
 /** What the runtime tells the graph happened. */
 export type GraphInput =
@@ -86,7 +101,8 @@ export type GraphInput =
   | { type: 'collect'; item: string; count?: number }
   | { type: 'deliver'; at: string; item?: string }
   | { type: 'talk'; dialogue: string }
-  | { type: 'cutscene'; cutscene: string };
+  | { type: 'cutscene'; cutscene: string }
+  | { type: 'cook'; dish: string; grade: string };
 
 export type NodeStatus = 'locked' | 'active' | 'done' | 'failed';
 export type GraphStatus = 'idle' | 'running' | 'complete' | 'failed';
@@ -101,13 +117,15 @@ export type GraphEvent =
 
 export interface GraphSnapshot {
   status: GraphStatus;
-  nodes: Record<string, { status: NodeStatus; have: number; elapsed: number }>;
+  nodes: Record<string, { status: NodeStatus; have: number; elapsed: number; grade?: string }>;
 }
 
 interface NodeState {
   status: NodeStatus;
   have: number;
   elapsed: number;
+  /** A cook node's grade once done (P2-017). */
+  grade?: string;
 }
 
 /** Problems in a node list: duplicate ids, unknown `after` ids, cycles, nothing to finish. Empty means valid. */
@@ -320,10 +338,22 @@ export class ObjectiveGraph {
       case 'cutscene':
         if (input.type === 'cutscene' && input.cutscene === n.cutscene) return this.complete(n.id);
         return false;
+      case 'cook': {
+        if (input.type !== 'cook' || (n.dish !== undefined && input.dish !== n.dish)) return false;
+        const g = COOK_GRADE_ORDER.indexOf(input.grade as CookGrade);
+        if (g < 0 || (n.minGrade !== undefined && g > COOK_GRADE_ORDER.indexOf(n.minGrade))) return false;
+        s.grade = input.grade;
+        return this.complete(n.id);
+      }
       case 'timer':
       case 'scripted':
         return false;
     }
+  }
+
+  /** The grade a cook node was finished with (P2-017), or null. */
+  grade(id: string): string | null {
+    return this.state.get(id)?.grade ?? null;
   }
 
   /** Advances timers by `dt` seconds of game time. */
@@ -448,6 +478,8 @@ export class ObjectiveGraph {
       s.status = saved?.status ?? 'locked';
       s.have = saved?.have ?? 0;
       s.elapsed = saved?.elapsed ?? 0;
+      if (saved?.grade !== undefined) s.grade = saved.grade;
+      else delete s.grade;
     }
     this.state_ = snap.status === 'idle' ? 'idle' : 'running';
     if (this.state_ === 'running') for (const n of this.active()) this.emit({ type: 'objective_start', id: n.id });

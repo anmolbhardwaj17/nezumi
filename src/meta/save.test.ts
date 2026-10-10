@@ -30,7 +30,7 @@ describe('save migration', () => {
   it('v1 to v2 adds cardsSeen; a save that already played Chapter 1 has seen its start card', () => {
     const fresh = migrate({ version: 1, cheese: 0, missions: {}, lastMission: null });
     expect(fresh.from).toBe(1);
-    expect(fresh.save.version).toBe(2);
+    expect(fresh.save.version).toBe(SAVE_VERSION);
     expect(fresh.save.cardsSeen).toEqual([]);
     const played = migrate({ version: 1, cheese: 3, missions: {}, lastMission: 'M01' });
     expect(played.save.cardsSeen).toEqual(['ch1_start']);
@@ -39,11 +39,44 @@ describe('save migration', () => {
     expect(normalizeSave({ cardsSeen: ['ch1_start', 4, 'ch1_start'] }).cardsSeen).toEqual(['ch1_start']);
   });
 
+  it('v2 to v3 (P2-017) keeps the old save and adds an empty pantry; rewards of finished missions apply once', () => {
+    const v2 = { version: 2, cheese: 41, missions: { M01: { completed: true, plays: 1, bestGrade: 'A', cheeseFound: ['c1'] }, M02: { completed: false, plays: 2 } }, cosmetics: { owned: ['chain'], equipped: { neck: 'chain' } }, gadgets: { owned: [], upgrades: {} }, buff: { dish: 'cheese_rind_ramen', grade: 'A' }, lastMission: 'M02', cardsSeen: ['ch1_start'] };
+    const r = migrate(v2);
+    expect(r.from).toBe(2);
+    expect(r.discarded).toBe(false);
+    expect(r.save.version).toBe(3);
+    expect(r.save.cheese).toBe(41);
+    expect(r.save.missions['M01']).toMatchObject({ completed: true, plays: 1, bestGrade: 'A', cheeseFound: ['c1'] });
+    expect(r.save.missions['M02']?.plays).toBe(2);
+    expect(r.save.cosmetics).toEqual({ owned: ['chain'], equipped: { neck: 'chain' } });
+    expect(r.save.buff).toEqual({ dish: 'cheese_rind_ramen', grade: 'A' });
+    expect(r.save.lastMission).toBe('M02');
+    expect(r.save.cardsSeen).toEqual(['ch1_start']);
+    expect(r.save.ingredients).toEqual({});
+    expect(r.save.tipsSeen).toEqual([]);
+    expect(r.save.dishes).toEqual([]);
+    expect(r.save.rank).toBe('pup');
+    expect(r.save.rewardsApplied).toEqual(['M01']);
+    // A save that already finished M03, M04 and M06 knows their dishes, owns their cosmetics and has M04's rank.
+    const later = migrate({ version: 2, missions: { M03: { completed: true }, M04: { completed: true }, M06: { completed: true } } }).save;
+    expect(later.dishes).toEqual(['cheese_rind_ramen', 'menma_crunch']);
+    expect(later.cosmetics.owned).toEqual(['sunglasses', 'toothpick']);
+    expect(later.rank).toBe('runner');
+    expect(later.rewardsApplied.sort()).toEqual(['M03', 'M04', 'M06']);
+    // Pantry counts: whole numbers above 0 only.
+    expect(normalizeSave({ ingredients: { menma: 2.7, soy_drop: 0, salt_pinch: -1, nori_scrap: 'x' } }).ingredients).toEqual({ menma: 2 });
+  });
+
   it('keeps a current save as it is', () => {
     const s = defaultSave();
     s.cheese = 7;
     s.missions['M01'] = { completed: true, plays: 2, bestTimeSec: 61.5, bestDetections: 0, bestGrade: 'A', cheeseFound: ['c1'], optionalDone: [] };
     s.buff = { dish: 'cheese_rind_ramen', grade: 'B' };
+    s.ingredients = { menma: 2, cheese_rind: 1 };
+    s.dishes = ['cheese_rind_ramen'];
+    s.rank = 'runner';
+    s.rewardsApplied = ['M01'];
+    s.tipsSeen = ['chop'];
     expect(migrate(JSON.parse(JSON.stringify(s))).save).toEqual(s);
   });
 

@@ -25,6 +25,7 @@
     "CH1_den_tetsu_runner": "event:den_tetsu_runner",
     "CH1_den_tetsu_courier": "event:den_tetsu_courier",
     "CH1_den_miso_stove": "event:den_miso_stove",
+    "CH1_den_miso_cook": "event:den_miso_cook",
     "CH1_intro_s1": "event:intro_s1",
     "CH1_intro_s2": "event:intro_s2",
     "CH1_intro_s3": "event:intro_s3",
@@ -344,6 +345,19 @@
           "trigger": "event:den_miso_stove",
           "voice": "vo_CH1_240",
           "note": "raspy, loud, scolding, then a quick laugh"
+        }
+      ]
+    },
+    "CH1_den_miso_cook": {
+      "lines": [
+        {
+          "id": "CH1_250",
+          "speaker": "miso",
+          "text": "Hungry, little thief? Show Obaa what you brought, and we cook it right.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_cook",
+          "voice": "vo_CH1_250",
+          "note": "raspy, warm, a little bossy"
         }
       ]
     },

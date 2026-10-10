@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Cosmetic } from './ratModel';
+import type { Cosmetic, SocketName } from './ratModel';
 import type { Sdf } from './sdf';
-import { resolveRatParams } from './params';
+import { resolveRatParams, type RatParams, type RatVariantId } from './params';
 import { ratBodyField, TORSO_SOCKETS } from './ratShape';
 import { buildRatSkeleton } from './skeleton';
 
@@ -283,6 +283,255 @@ function smoothstepJs(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * Watch crystal spectacles for the `eyes` socket (P2-141, Obaa Miso): two thin round wire rims just in front of the eyes
+ * (no glass, so the eyes and their catch lights stay clear), a bridge over the snout and arms back to the ears. Rims,
+ * bridge and arms are one merged mesh: one draw call.
+ */
+export function makeSpectacles(opts: { ribbon?: boolean } = {}): Cosmetic {
+  const g = new THREE.Group();
+  g.name = 'cosmetic:spectacles';
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 });
+  const gold = new THREE.Color(0xd8b874);
+  const red = new THREE.Color(0xb2342c);
+  const pieces: Array<{ geo: THREE.BufferGeometry; color: THREE.Color }> = [];
+  // Same seat as the sunglasses (P2-052 head), a touch further out so the wire never touches the lids.
+  const turn = 0.62;
+  const LX = 0.0172;
+  const LZ = 0.0046;
+  const R = 0.0068;
+  for (const s of [1, -1]) {
+    const rim = new THREE.TorusGeometry(R, 0.00062, 6, 28);
+    rim.rotateY(s * turn);
+    rim.translate(s * LX, 0.0004, LZ);
+    pieces.push({ geo: rim, color: gold });
+    // Arm: from the outer edge of the rim back along the side of the head to the ear.
+    const sx = s * (LX + R * Math.cos(turn));
+    const sz = LZ - R * Math.sin(turn);
+    const ex = s * 0.0166;
+    const ez = -0.016;
+    const len = Math.hypot(ex - sx, ez - sz);
+    const arm = new THREE.CylinderGeometry(0.00048, 0.00048, len, 5);
+    arm.rotateX(Math.PI / 2);
+    arm.rotateY(Math.atan2(ex - sx, ez - sz));
+    arm.translate((sx + ex) / 2, 0.001, (sz + ez) / 2);
+    pieces.push({ geo: arm, color: gold });
+  }
+  // Bridge: a small arch over the top of the snout between the inner edges of the rims.
+  const inner = LX - R * Math.cos(turn);
+  const bridge = new THREE.TorusGeometry(inner, 0.00055, 5, 12, Math.PI);
+  bridge.scale(1, 0.55, 1);
+  bridge.translate(0, 0.0026, LZ + R * Math.sin(turn) + 0.0012);
+  pieces.push({ geo: bridge, color: gold });
+  if (opts.ribbon) {
+    // Obaa Miso's red hair ribbon (portrait_miso): a small bow on the crown between the ears, in the same mesh.
+    const bow = (sx: number, sy: number, sz: number, x: number, y: number, z: number, yaw: number, roll: number): void => {
+      const q = new THREE.SphereGeometry(1, 10, 8);
+      q.scale(sx, sy, sz);
+      q.rotateZ(roll);
+      q.rotateY(yaw);
+      q.translate(x, y, z);
+      pieces.push({ geo: q, color: red });
+    };
+    const RY = 0.0128;
+    const RZ = -0.0165;
+    bow(0.0022, 0.002, 0.0022, 0, RY, RZ, 0, 0);
+    for (const s of [1, -1]) {
+      bow(0.0042, 0.0016, 0.0027, s * 0.0044, RY + 0.0004, RZ, s * 0.2, -s * 0.5);
+      bow(0.0013, 0.0009, 0.0040, s * 0.0024, RY - 0.0008, RZ - 0.0042, -s * 0.5, 0);
+    }
+  }
+  for (const { geo, color } of pieces) {
+    geo.deleteAttribute('uv');
+    const n = geo.getAttribute('position').count;
+    const cc = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) cc.set([color.r, color.g, color.b], i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  }
+  const merged = mergeGeometries(pieces.map((q) => q.geo)) as THREE.BufferGeometry;
+  for (const q of pieces) q.geo.dispose();
+  g.add(new THREE.Mesh(merged, mat));
+  return make(g, [mat, merged]);
+}
+
+/**
+ * Obaa Miso's napkin apron for the `neck` socket (P2-141, portrait_miso): a cream cloth napkin tied round her neck with a
+ * red cord (a bow on the nape), hanging from her throat in front of the forelegs to a rounded hem a finger above the
+ * floor. The top of the napkin lies on the throat (every point inside the fur is pushed out along +z), the rest hangs
+ * free. Built on this rat's own body field (Miso is much rounder than the default rat the other cloth is cut for), so the
+ * neck socket's build scale is divided back out. One mesh with vertex colours: one draw call.
+ */
+export function makeApron(look: RatVariantId | Partial<RatParams> = 'miso'): Cosmetic {
+  const g = new THREE.Group();
+  g.name = 'cosmetic:apron';
+  const p = resolveRatParams(look);
+  const skel = buildRatSkeleton(p);
+  const { body } = ratBodyField(p, skel);
+  const L = skel.lift;
+  // Unlifted sketch coordinates (the floor is at y = -L), like the socket offsets.
+  const f: Sdf = (x, y, z) => body(x, y + L, z);
+  const SY = TORSO_SOCKETS.neck[1];
+  const SZ = TORSO_SOCKETS.neck[2];
+  const AX = 0.04;
+  const k = 1 / (p.build * p.neck);
+  const cream = new THREE.Color(0xeae1cc);
+  const shade = new THREE.Color(0xcfc3a8);
+  const red = new THREE.Color(0xb2342c);
+  const pieces: THREE.BufferGeometry[] = [];
+  const toSocket = (x: number, y: number, z: number, out: number[]): void => {
+    out.push(x * k, (y - SY) * k, z - SZ);
+  };
+  const grid = (rows: number, cols: number, vert: (i: number, j: number, pos: number[], col: number[]) => void): void => {
+    const pos: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) vert(i, j, pos, col);
+    const row = cols + 1;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const q = i * row + j;
+        idx.push(q, q + row, q + 1, q + 1, q + row, q + row + 1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    pieces.push(geo);
+  };
+
+  // The neck cord: a ring a hair over the fur round the base of the neck.
+  const zNeck = 0.064;
+  grid(2, 72, (i, j, pos, col) => {
+    const z = zNeck + 0.0021 * (i - 1);
+    const a = -Math.PI + (j / 72) * Math.PI * 2;
+    const r = torsoRadius(f, AX, z, a) + 0.0015;
+    toSocket(Math.sin(a) * r, AX + Math.cos(a) * r, z, pos);
+    col.push(red.r, red.g, red.b);
+  });
+  // The napkin, folded into a triangle like a bandana: its top edge follows the lower front of the cord round the throat,
+  // its point hangs in front of the forelegs a finger above the floor. Each column runs straight from the cord to the
+  // (slightly rounded) point; where that line is inside the fur it is pushed forward (+z) onto the throat, so the top lies
+  // on the throat and the rest hangs free in one smooth sheet.
+  const ROWS = 40;
+  const COLS = 30;
+  const THETA = 1.2;
+  const zTop = zNeck - 0.0016;
+  const rLow = torsoRadius(f, AX, zTop, Math.PI);
+  const yApex = AX - rLow - 0.0095;
+  const zApex = zNeck + 0.0085;
+  grid(ROWS, COLS, (i, j, pos, col) => {
+    const v = i / ROWS;
+    const u = (j / COLS) * 2 - 1;
+    const a = Math.PI + u * THETA;
+    const rt = torsoRadius(f, AX, zTop, a) + 0.0013;
+    const tx = Math.sin(a) * rt;
+    const ty = AX + Math.cos(a) * rt;
+    const bx = u * 0.0042;
+    const by = yApex + 0.0035 * u * u;
+    const bz = zApex - 0.002 * u * u;
+    // The cloth bellies out a little between the cord and the point.
+    const belly = 0.0018 * Math.sin(v * Math.PI);
+    const x = tx + (bx - tx) * v;
+    const y = ty + (by - ty) * v;
+    let z = zTop + (bz - zTop) * v + belly;
+    for (let n = 0; n < 120 && f(x, y, z) < 0.0013; n++) z += 0.00025;
+    toSocket(x, y, z, pos);
+    // Soft folds fanning from the point (darker in the valleys) and a hem a shade darker.
+    const fold = 0.5 + 0.5 * Math.cos(u * Math.PI * 3 + 0.3);
+    const c = cream.clone().lerp(shade, 0.3 * fold * (1 - v * 0.5));
+    if (Math.abs(u) > 0.94 || v > 0.96) c.lerp(shade, 0.65);
+    col.push(c.r, c.g, c.b);
+  });
+  // The apron's skirt: a cream curtain on each flank between the forelegs (legs at z 0.032) and the haunches. It lies on
+  // the flank from a little over its middle down to its widest line, then hangs straight down (flaring a hair) to a hem a
+  // finger above the floor, so from the side Miso wears a skirt; a red waist strap round the middle with a bow on the back
+  // holds it.
+  const zS0 = 0.021;
+  const zS1 = -0.025;
+  const yHem = -L + 0.019;
+  const A_TOP = Math.PI / 2 - 0.24;
+  const A_EQ = Math.PI / 2 + 0.12;
+  const SR = 30;
+  for (const side of [1, -1]) {
+    grid(SR, 40, (i, j, pos, col) => {
+      const v = i / SR;
+      const z = zS0 + ((zS1 - zS0) * j) / 40;
+      const ez = Math.min((z - zS1) / (zS0 - zS1), (zS0 - z) / (zS0 - zS1)) * 2;
+      // The part on the flank (the top third of the rows), then the hanging part.
+      const vOn = 0.24;
+      let x: number;
+      let y: number;
+      if (v <= vOn) {
+        const a = A_TOP + (A_EQ - A_TOP) * (v / vOn);
+        const r = torsoRadius(f, AX, z, side * a) + 0.0013;
+        x = Math.sin(side * a) * r;
+        y = AX + Math.cos(a) * r;
+      } else {
+        const r = torsoRadius(f, AX, z, side * A_EQ) + 0.0013;
+        const x0 = Math.sin(side * A_EQ) * r;
+        const y0 = AX + Math.cos(A_EQ) * r;
+        const t = (v - vOn) / (1 - vOn);
+        // The hem rises toward the rounded front and back corners; soft pleats swing in and out along the skirt.
+        const hem = yHem + 0.007 * (1 - Math.sqrt(Math.max(0, Math.min(1, ez * 1.6))));
+        const pleat = 0.0011 * Math.sin((z - zS1) * 380) * t;
+        x = x0 + side * (0.0026 * t * t + pleat);
+        y = y0 + (hem - y0) * t;
+      }
+      for (let n = 0; n < 40 && f(x, y, z) < 0.0012; n++) x += side * 0.0003;
+      toSocket(x, y, z, pos);
+      const fold = 0.5 + 0.5 * Math.sin((z - zS1) * 380 + Math.PI / 2);
+      const c = cream.clone().lerp(shade, 0.35 * fold * Math.min(1, v * 1.5));
+      if (v > 0.94) c.copy(red);
+      else if (j === 0 || j === 40 || v < 0.03) c.lerp(shade, 0.6);
+      col.push(c.r, c.g, c.b);
+    });
+  }
+  // The waist strap runs round the body along the skirt's front edge (just behind the forelegs) and ties on the back.
+  const zWaist = zS0 + 0.0012;
+  grid(2, 72, (i, j, pos, col) => {
+    const z = zWaist + 0.0019 * (i - 1);
+    const a = -Math.PI + (j / 72) * Math.PI * 2;
+    const r = torsoRadius(f, AX, z, a) + (Math.abs(a) > A_TOP - 0.05 ? 0.0024 : 0.0015);
+    toSocket(Math.sin(a) * r, AX + Math.cos(a) * r, z, pos);
+    col.push(red.r, red.g, red.b);
+  });
+  // The bows: a knot and two loops and two short ends of the red cord, on the nape and on the back over the waist.
+  const lump = (sx: number, sy: number, sz: number, x: number, up: number, dz: number, zc: number, yaw = 0, roll = 0): void => {
+    const top = torsoRadius(f, AX, zc + dz, 0);
+    const q = new THREE.SphereGeometry(1, 10, 8);
+    q.scale(sx, sy, sz);
+    q.rotateZ(roll);
+    q.rotateY(yaw);
+    q.translate(x, AX + top + up, zc + dz);
+    const pa = q.getAttribute('position');
+    for (let n = 0; n < pa.count; n++) pa.setXYZ(n, pa.getX(n) * k, (pa.getY(n) - SY) * k, pa.getZ(n) - SZ);
+    q.deleteAttribute('uv');
+    q.deleteAttribute('normal');
+    const cc = new Float32Array(pa.count * 3);
+    for (let n = 0; n < pa.count; n++) cc.set([red.r, red.g, red.b], n * 3);
+    q.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+    pieces.push(q);
+  };
+  lump(0.0021, 0.0019, 0.0021, 0, 0.0017, 0, zNeck);
+  for (const sx of [1, -1]) {
+    lump(0.0038, 0.0014, 0.0024, sx * 0.0041, 0.0013, 0.0004, zNeck, sx * 0.25, -sx * 0.35);
+    lump(0.0013, 0.0009, 0.0042, sx * 0.0022, 0.0009, -0.0044, zNeck, -sx * 0.45);
+  }
+  // The waist bow on the back: a bigger knot, two loops lying on the back, two ends trailing toward the tail.
+  lump(0.0026, 0.0021, 0.0024, 0, 0.0019, 0, zWaist);
+  for (const sx of [1, -1]) {
+    lump(0.0052, 0.0017, 0.0032, sx * 0.0052, 0.0014, 0.0005, zWaist, sx * 0.2, -sx * 0.3);
+    lump(0.0016, 0.001, 0.0058, sx * 0.0028, 0.0011, -0.0062, zWaist, -sx * 0.4);
+  }
+  const merged = mergeGeometries(pieces) as THREE.BufferGeometry;
+  for (const q of pieces) q.dispose();
+  merged.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  g.add(new THREE.Mesh(merged, mat));
+  return make(g, [mat, merged]);
+}
+
 export const COSMETIC_MAKERS = {
   sunglasses: makeSunglasses,
   chain: () => makeChain(),
@@ -293,5 +542,17 @@ export const COSMETIC_MAKERS = {
   bandage: makeBandage,
   bandana: () => makeBandana(0x5b5a2e),
   haori: makeHaori,
+  spectacles: () => makeSpectacles(),
+  /** P2-141: Obaa Miso's spectacles with her red hair ribbon in the same mesh (one draw call). */
+  misoSpectacles: () => makeSpectacles({ ribbon: true }),
+  apron: () => makeApron('miso'),
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
+
+/** What a variant always wears (P2-141: Obaa Miso's napkin apron and spectacles), put on wherever she is drawn. */
+export const VARIANT_OUTFITS: Partial<Record<RatVariantId, ReadonlyArray<readonly [SocketName, CosmeticId]>>> = {
+  miso: [
+    ['neck', 'apron'],
+    ['eyes', 'misoSpectacles'],
+  ],
+};

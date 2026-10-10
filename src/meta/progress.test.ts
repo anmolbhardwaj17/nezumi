@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRun, bestGrade, isUnlocked, MISSION_ORDER, nextMission, pickNextMission, unlockedMissions, type RunSummary } from './progress';
+import { addIngredients, applyMissionRewards, applyRun, bestGrade, isUnlocked, MISSION_ORDER, nextMission, pickNextMission, unlockedMissions, type RunSummary } from './progress';
 import { defaultSave, emptyMissionRecord, type SaveData } from './save';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({ missionId: 'M01', timeSec: 90, detections: 1, grade: 'B', cheeseFound: ['c1', 'c2'], optionalDone: [], reward: 10, pickupValue: 2, ...over });
@@ -97,5 +97,43 @@ describe('pickNextMission (results Next, P2-110)', () => {
   it('is null for ids that are not story missions', () => {
     expect(pickNextMission('TEST', defaultSave(), () => true)).toBeNull();
     expect(pickNextMission('LAB', defaultSave(), () => true)).toBeNull();
+  });
+});
+
+describe('applyRun rewards (P2-017)', () => {
+  it('applies missions.json unlocks (dishes, cosmetics) and the rank once, on the first completion only', () => {
+    let s = defaultSave();
+    const m03 = applyRun(s, run({ missionId: 'M03' }));
+    expect(m03.rewards.unlocked).toEqual(['cheese_rind_ramen']);
+    expect(m03.save.dishes).toEqual(['cheese_rind_ramen']);
+    expect(m03.save.rewardsApplied).toEqual(['M03']);
+    s = m03.save;
+    const m04 = applyRun(s, run({ missionId: 'M04' }));
+    expect(m04.rewards.rankUp).toBe('runner');
+    expect(m04.save.rank).toBe('runner');
+    s = m04.save;
+    const m06 = applyRun(s, run({ missionId: 'M06' }));
+    expect(m06.save.dishes).toEqual(['cheese_rind_ramen', 'menma_crunch']);
+    expect(m06.save.cosmetics.owned).toEqual(['sunglasses', 'toothpick']);
+    // A replay gives nothing again, and a lower rank never replaces a higher one.
+    const again = applyRun(m06.save, run({ missionId: 'M06' }));
+    expect(again.rewards).toEqual({ unlocked: [], rankUp: null });
+    expect(again.save.cosmetics.owned).toEqual(['sunglasses', 'toothpick']);
+    expect(again.save.rewardsApplied.filter((id) => id === 'M06')).toHaveLength(1);
+    const high = { ...defaultSave(), rank: 'courier' };
+    expect(applyMissionRewards(high, 'M04').rankUp).toBeNull();
+    expect(high.rank).toBe('courier');
+    // TEST and other non story missions have no rewards.
+    expect(applyRun(defaultSave(), run({ missionId: 'TEST' })).rewards).toEqual({ unlocked: [], rankUp: null });
+  });
+
+  it('uses up a dish buff the run started with, and puts completion ingredients in the pantry', () => {
+    const s = { ...defaultSave(), buff: { dish: 'cheese_rind_ramen', grade: 'A' as const } };
+    expect(applyRun(s, run()).save.buff).toEqual(s.buff);
+    const used = applyRun(s, run({ buffUsed: true, ingredients: ['menma', 'menma', 'scallion_end'] })).save;
+    expect(used.buff).toBeNull();
+    expect(used.ingredients).toEqual({ menma: 2, scallion_end: 1 });
+    addIngredients(used, ['menma']);
+    expect(used.ingredients['menma']).toBe(3);
   });
 });

@@ -12,7 +12,7 @@ import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSp
 import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
-import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
+import { canSprint, newStamina, STAMINA, stepStamina, type StaminaState } from '../../systems/stamina';
 import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
@@ -70,6 +70,8 @@ export interface PlayerSnapshot {
   mode: PlayerMode;
   /** 0 to 1 (more with a dish buff). */
   stamina: number;
+  /** P2-017: the bar's size (1, or more with a dish buff). */
+  staminaMax: number;
   exhausted: boolean;
   /** Prop id in the mouth, or null. */
   carrying: string | null;
@@ -1519,6 +1521,7 @@ export class PlayerSystem {
       ratState: this.animator.state,
       mode: this.mode,
       stamina: this.stamina.value,
+      staminaMax: STAMINA.max * this.tuning.staminaMaxMul,
       exhausted: this.stamina.exhausted || !canSprint(this.stamina),
       carrying: this.carried?.spec.id ?? null,
       carryingBulky: this.carried?.spec.carry?.bulky === true,

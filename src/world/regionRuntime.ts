@@ -10,6 +10,8 @@ import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import type { SaveStore } from '../meta/save';
+import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
+import { STAMINA } from '../systems/stamina';
 import type { Interactable } from '../systems/interact';
 import type { Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
@@ -155,6 +157,40 @@ export class RegionRuntime {
 
   /** Cosmetics currently on the player model, per slot, so a save change only touches the slots that changed. */
   private appliedCosmetics: Partial<Record<SocketName, CosmeticId | null>> = {};
+  /** P2-017: the dish buff in force (the running mission's), applied to every new player and guard. */
+  private buff: BuffEffects = { ...NO_BUFF };
+
+  /**
+   * P2-017: the active dish buff (null: none). Sets the player's tuning (stamina bar, noise, speed, gnaw speed; a full bar
+   * stays full at the new size) and every guard's sight fill rate, now and after every region load. A call with the same
+   * effects changes nothing (so debug tuning patches survive save changes).
+   */
+  setBuff(e: BuffEffects | null): void {
+    const next = e ?? { ...NO_BUFF };
+    if (JSON.stringify(next) === JSON.stringify(this.buff)) return;
+    this.buff = { ...next };
+    this.applyBuff();
+  }
+
+  get activeBuff(): BuffEffects {
+    return { ...this.buff };
+  }
+
+  private applyBuff(): void {
+    const b = this.buff;
+    const p = this.player;
+    if (p) {
+      const t = p.tuning;
+      const wasFull = p.stamina.value >= STAMINA.max * t.staminaMaxMul - 1e-6;
+      t.staminaMaxMul = b.staminaMaxMul;
+      t.noiseMul = b.noiseMul;
+      t.speedMul = b.speedMul;
+      t.gnawSpeedMul = b.gnawSpeedMul;
+      const max = STAMINA.max * t.staminaMaxMul;
+      if (wasFull || p.stamina.value > max) p.stamina.value = max;
+    }
+    this.guards?.setDetectionRate(b.detectionRate);
+  }
   /** Fixed interactables of the current region plus the ones missions add (talk spots). The player reads this array every step. */
   private liveInteractables: Interactable[] = [];
 
@@ -395,6 +431,7 @@ export class RegionRuntime {
       this.applyCosmetics();
     }
     this.setupGuards(built, scene, physics);
+    this.applyBuff();
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.stopStep = this.game.addSystem((dt) => {
       this.player?.preStep(dt);
@@ -1059,7 +1096,7 @@ export class RegionRuntime {
         return { id: p.spec.id, pos: [t.x, t.y, t.z], carried: p.carried, delivered: p.delivered };
       });
       const dust = this.player.dust.object;
-      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props, cosmetics: { ...this.appliedCosmetics }, dust: { alive: this.player.dust.alive, inScene: dust.parent !== null } };
+      return { ...this.player.snapshot(), gnaw: this.player.gnawAmounts(), props, cosmetics: { ...this.appliedCosmetics }, dust: { alive: this.player.dust.alive, inScene: dust.parent !== null }, tuning: { ...this.player.tuning }, buff: { ...this.buff } };
     }
     if (cmd === 'playerCarry' && this.player && this.props) {
       // Debug (move_feel carry row): a small test item in the rat's mouth, or out of it again (removed from the world).

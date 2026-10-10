@@ -12,6 +12,8 @@ export interface PauseFacts {
   canRestart: boolean;
   /** A cutscene is playing (P2-032): the menu offers Skip cutscene. */
   cutscene?: boolean;
+  /** P2-017: the cooking minigame is open under the menu: it offers Leave the stove. */
+  cooking?: boolean;
 }
 
 export interface PauseOptions {
@@ -23,6 +25,8 @@ export interface PauseOptions {
   onQuit(): void;
   /** P2-032: skips the cutscene that is playing (and resumes). */
   onSkipCutscene?(): void;
+  /** P2-017: ends the cook early (the pause menu over the cooking). */
+  onLeaveCooking?(): void;
 }
 
 /** Pause menu: Resume, Restart from checkpoint, Settings, Fullscreen, Quit to title. Created hidden; `show()` opens it on the first page. */
@@ -40,6 +44,7 @@ export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuSh
       const items: MenuItem[] = [
         { kind: 'button', id: 'resume', label: 'Resume', run: opts.onResume },
         ...(f.cutscene && opts.onSkipCutscene ? [{ kind: 'button', id: 'skip_cutscene', label: 'Skip cutscene', run: opts.onSkipCutscene } as MenuItem] : []),
+        ...(f.cooking && opts.onLeaveCooking ? [{ kind: 'button', id: 'leave_stove', label: 'Leave the stove', help: 'Stop cooking. Nothing is used up.', run: opts.onLeaveCooking } as MenuItem] : []),
         f.canRestart
           ? { kind: 'button', id: 'restart', label: 'Restart checkpoint', run: opts.onRestart }
           : { kind: 'button', id: 'restart', label: 'Restart checkpoint', tag: 'No mission', disabled: true, run: () => undefined },

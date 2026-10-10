@@ -215,3 +215,33 @@ describe('ObjectiveGraph', () => {
     expect(validateObjectives([{ id: 'd', type: 'deliver', text: '', at: 'x', count: 0 }])).toContain('d: deliver count below 1');
   });
 });
+
+describe('cook objective (P2-017)', () => {
+  it('completes with the grade of a matching cook and keeps it over a snapshot', () => {
+    const nodes: ObjectiveNode[] = [
+      { id: 'cook', type: 'cook', text: 'Cook with Miso', dish: 'cheese_rind_ramen', minGrade: 'B' },
+      { id: 'serve', type: 'reach', text: 'Serve', anchor: 'table', after: ['cook'] },
+    ];
+    const { g, ev } = make(nodes);
+    g.start();
+    expect(g.handle({ type: 'cook', dish: 'menma_crunch', grade: 'S' })).toBe(false);
+    expect(g.handle({ type: 'cook', dish: 'cheese_rind_ramen', grade: 'C' })).toBe(false);
+    expect(g.nodeStatus('cook')).toBe('active');
+    expect(g.grade('cook')).toBeNull();
+    expect(g.handle({ type: 'cook', dish: 'cheese_rind_ramen', grade: 'A' })).toBe(true);
+    expect(g.nodeStatus('cook')).toBe('done');
+    expect(g.grade('cook')).toBe('A');
+    expect(ev.some((e) => e.type === 'objective_complete' && e.id === 'cook')).toBe(true);
+    const snap = g.snapshot();
+    expect(snap.nodes['cook']?.grade).toBe('A');
+    const { g: g2 } = make(nodes);
+    g2.restore(snap);
+    expect(g2.grade('cook')).toBe('A');
+    // Without a dish or a grade floor any cook does.
+    const { g: any } = make([{ id: 'c', type: 'cook', text: 'Cook' }]);
+    any.start();
+    expect(any.handle({ type: 'cook', dish: 'menma_crunch', grade: 'C' })).toBe(true);
+    expect(any.status).toBe('complete');
+    expect(any.grade('c')).toBe('C');
+  });
+});

@@ -1,12 +1,13 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
+import { isDishId, missionRewards, rankIndex } from './rewards';
 
 /**
- * Save data, version 2 (v2 added `cardsSeen`, P2-111). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Save data, version 3 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -36,10 +37,20 @@ export interface SaveData {
   lastMission: string | null;
   /** Chapter cards already shown on this save ('ch1_start', 'ch1_complete'; P2-111): each plays once. */
   cardsSeen: string[];
+  /** P2-017: ingredients in the den pantry (items.json ingredient id to count; only counts above 0 are kept). */
+  ingredients: Record<string, number>;
+  /** P2-017: dishes Obaa Miso has taught (items.json dish ids, from mission reward unlocks). */
+  dishes: string[];
+  /** P2-017: the story rank (GAME.md ranks, missions.json `reward.rank`), raised once by a mission's first completion. */
+  rank: string;
+  /** P2-017: missions whose missions.json rewards (unlocks, rank) were applied, so they apply once ever. */
+  rewardsApplied: string[];
+  /** P2-017: cooking step kinds whose Obaa Miso tip has shown (each tip shows the first time its step appears). */
+  tipsSeen: string[];
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
-const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori'];
+const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori', 'spectacles', 'misoSpectacles', 'apron'];
 const SLOTS: readonly string[] = ['eyes', 'neck', 'mouth', 'head', 'body', 'tail', 'earL', 'earR'];
 
 export const emptyMissionRecord = (): MissionRecord => ({ completed: false, plays: 0, bestTimeSec: null, bestDetections: null, bestGrade: null, cheeseFound: [], optionalDone: [] });
@@ -53,6 +64,11 @@ export const defaultSave = (): SaveData => ({
   buff: null,
   lastMission: null,
   cardsSeen: [],
+  ingredients: {},
+  dishes: [],
+  rank: 'pup',
+  rewardsApplied: [],
+  tipsSeen: [],
 });
 
 type Obj = Record<string, unknown>;
@@ -79,8 +95,34 @@ function v1ToV2(raw: Obj): Obj {
   return { ...raw, version: 2, cardsSeen: started ? ['ch1_start'] : [] };
 }
 
+/**
+ * Version 3 adds the kitchen and the rewards (P2-017): an empty pantry, no tips seen, and the missions.json rewards of every
+ * mission already completed (dishes, cosmetics, rank) applied once, so an old save keeps what it earned.
+ */
+function v2ToV3(raw: Obj): Obj {
+  const out: Obj = { ...raw, version: 3, ingredients: {}, dishes: [], rank: 'pup', rewardsApplied: [], tipsSeen: [] };
+  const missions = isObj(raw['missions']) ? raw['missions'] : {};
+  const done = Object.entries(missions)
+    .filter(([, rec]) => isObj(rec) && rec['completed'] === true)
+    .map(([id]) => id);
+  const cosmetics = isObj(raw['cosmetics']) ? { ...raw['cosmetics'] } : { owned: [], equipped: {} };
+  const owned = strList(cosmetics['owned']);
+  const dishes: string[] = [];
+  let rank = 'pup';
+  for (const id of done) {
+    const r = missionRewards(id);
+    for (const u of r.unlocks) (isDishId(u) ? dishes : owned).push(u);
+    if (r.rank && rankIndex(r.rank) > rankIndex(rank)) rank = r.rank;
+  }
+  out['cosmetics'] = { ...cosmetics, owned: [...new Set(owned)] };
+  out['dishes'] = [...new Set(dishes)];
+  out['rank'] = rank;
+  out['rewardsApplied'] = done;
+  return out;
+}
+
 /** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2 };
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3 };
 
 function cleanRecord(v: unknown): MissionRecord {
   const d = emptyMissionRecord();
@@ -120,6 +162,16 @@ export function normalizeSave(raw: unknown): SaveData {
   }
   d.lastMission = typeof raw['lastMission'] === 'string' ? raw['lastMission'] : null;
   d.cardsSeen = strList(raw['cardsSeen']);
+  if (isObj(raw['ingredients'])) {
+    for (const [id, n] of Object.entries(raw['ingredients'])) {
+      const c = Math.floor(num(n, 0));
+      if (c > 0) d.ingredients[id] = c;
+    }
+  }
+  d.dishes = strList(raw['dishes']);
+  d.rank = typeof raw['rank'] === 'string' && raw['rank'] !== '' ? raw['rank'] : 'pup';
+  d.rewardsApplied = strList(raw['rewardsApplied']);
+  d.tipsSeen = strList(raw['tipsSeen']);
   return d;
 }
 

@@ -33,6 +33,11 @@ describe('M02 def', () => {
     expect(drop?.region).toBe('den');
   });
 
+  it('P2-017: the cheese rind scrap goes to the den pantry when it is dropped down the drain', () => {
+    expect(M02_MISSION.ingredients).toEqual([{ id: 'cheese_rind', on: 'deliver', item: 'scrap_rind' }]);
+    expect(SCRAPS.find((s) => s.id === 'scrap_rind')?.itemId).toBe('cheese_rind');
+  });
+
   it('the scraps are delivered one at a time: two, then the hide beat, then the last one', () => {
     const scraps = m.objectives.find((o) => o.id === M02.scraps);
     const last = m.objectives.find((o) => o.id === M02.last);

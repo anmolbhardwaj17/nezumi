@@ -6856,6 +6856,20 @@
    "_note": "P2-026 attempt 2: the den hub (clan at their spots) on High at DPR 2 stays under 500 draw calls and 1.0 M triangles at the hub spawn view and at hub_at_tetsu facing four ways (the script fails over budget; the perf window uses the heaviest tetsu view). Attempt 1 drew 1.40 M at hub_at_tetsu: the clan was drawn again in each planar puddle reflection."
   },
   {
+   "name": "den_cook",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_cook.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-017: a debug save that knows Cheese Rind Ramen with cheese_rind, scallion_end and menma in the pantry; in the den hub Haru walks to the stove (input only) until the Cook prompt shows, interact opens the dish picker (shot den_cook_picker), Enter cooks, Obaa Miso's chop tip shows on the first chop step (dialogue:line CH1_tip_chop; shot den_cook_minigame), the cook bot finishes at A or S; the ingredients are used up, the buff waits in the save and the HUD buff chip shows the dish with nothing over the rat (shot den_cook_buff_chip); a second cook shows no chop tip; the next TEST run has stamina max 1.25 (playerInfo) and completing it uses the buff up."
+  },
+  {
    "name": "loading_screen",
    "lockstep": true,
    "steps": [

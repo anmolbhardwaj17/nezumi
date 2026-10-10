@@ -36,6 +36,12 @@ export interface MissionDef {
   optional?: OptionalObjective;
   /** Cheese paid on first completion. */
   reward: number;
+  /**
+   * P2-017: carry items that are items.json ingredients and go to the den pantry: `on: 'deliver'` when the carried prop
+   * `item` (default: the ingredient id) is delivered (once per run, kept over restarts), `on: 'complete'` when the mission
+   * is completed.
+   */
+  ingredients?: ReadonlyArray<{ id: string; on: 'deliver' | 'complete'; item?: string }>;
   /** AI humans this mission adds to its regions (anchor names of the region the mission is in when the run starts). Spawned when the run starts or restarts, removed when it ends. */
   actors?: ActorSpawn[];
   /**

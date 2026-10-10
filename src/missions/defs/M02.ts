@@ -57,6 +57,8 @@ export const M02_MISSION: MissionDef = {
   instructions: M02_INSTRUCTIONS,
   optional: { id: 'never_fully_detected', text: 'Never fully detected', kind: 'never_detected' },
   reward: 20,
+  // P2-017: the cheese rind dropped down the drain goes to the den pantry (Cheese Rind Ramen, M03).
+  ingredients: [{ id: 'cheese_rind', on: 'deliver', item: 'scrap_rind' }],
   // The drain opens only for the last scrap; the pipe in the den closes again once the last scrap is in (no way back up).
   travelGate: (link, now) => {
     if (link.via === 'floor_drain') return now.done.includes(M02.last);

@@ -6,9 +6,14 @@ import { capReflections, skipInReflections } from '../render/puddle';
 import type { Interactable } from '../systems/interact';
 import { createBriefingCard, type BriefingCard } from '../ui/den/briefingCard';
 import { createDenHud, type DenHud } from '../ui/den/denHud';
+import { createStovePicker, type StovePicker } from '../ui/den/stovePicker';
+import { applyCook, buffText, newTips, stoveDishes } from '../meta/kitchen';
+import type { Grade } from '../meta/save';
+import { dishById, ingredientName } from '../systems/cooking/recipe';
+import { STOVE } from '../world/regions/den/layout';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
-import { briefingFor, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, foregroundHits, pairInFrame, twoShotCandidates, type Briefing, type ShotPose } from './denHubLogic';
+import { briefingFor, finishedMissions, firstGinkoLine, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, foregroundHits, pairInFrame, twoShotCandidates, type Briefing, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -49,10 +54,17 @@ export interface DenHubHost {
   setTalkCamera(pose: ShotPose | null): void;
   /**
    * P2-016 hook: opens the cooking minigame for a dish (false when it cannot open). P2-017 calls it from the stove's Cook
-   * entry (dish picker, ingredients) and applies the result (buff, cheese).
+   * entry (dish picker, ingredients) and applies the result (buff, cheese). `tips`: the step kinds whose Obaa Miso tip
+   * shows (the first time each appears on this save); `onTip` runs when one does.
    */
-  openCooking?(dishId: string, onDone: (result: { dish: string; grade: string; score: number } | null) => void): boolean;
+  openCooking?(dishId: string, onDone: (result: { dish: string; grade: string; score: number } | null) => void, opts?: { tips?: readonly string[]; onTip?(kind: string): void }): boolean;
+  /** P2-017: a dialogue's first line text (Obaa Miso's line over the stove's dish list), or null. */
+  lineText?(id: string): Promise<string | null>;
 }
+
+/** P2-017: the stove's Cook spot, on the floor in front of the bottle cap stove, east of where Obaa Miso stands. */
+export const STOVE_SPOT: Vec3Tuple = [STOVE.cx + 0.17, 0.05, STOVE.cz + 0.36];
+const STOVE_RADIUS = 0.28;
 
 /** A talk two-shot in use: for a spoken line (until it ends or Haru walks off) or for Ginko's open card. */
 interface TalkCam {
@@ -62,6 +74,9 @@ interface TalkCam {
   started: boolean;
   t: number;
 }
+
+/** The step kinds of a dish's recipe (items.json). */
+const DISH_STEPS = (dishId: string): string[] => dishById(dishId)?.steps ?? [];
 
 /** Haru walking this far from where the talk began ends the two-shot (m); a line that never starts ends it after this (s). */
 const TALK_CAM_LEAVE = 0.25;
@@ -92,6 +107,13 @@ export class DenHub {
   private shotClutter = 0;
   readonly card: BriefingCard;
   readonly hud: DenHud;
+  /** P2-017: the dish picker at Obaa Miso's stove. */
+  readonly picker: StovePicker;
+  /** A cook from the stove is open (the minigame runs over the hub). */
+  private cooking: string | null = null;
+  private misoCookLine: string | null = null;
+  /** The last cook from the stove (debug `ui('den').lastCook`). */
+  private lastCook: { dish: string; grade: string | null; cheese: number; consumed: string[]; tips: string[] } | null = null;
 
   constructor(private readonly host: DenHubHost) {
     this.card = createBriefingCard(host.uiRoot, {
@@ -104,6 +126,20 @@ export class DenHub {
       onClose: () => this.closeCard(),
     });
     this.hud = createDenHud(host.hudRoot, host.imageUrl);
+    this.picker = createStovePicker(host.uiRoot, {
+      input: host.input,
+      portraitUrl: () => host.portraitUrl('miso'),
+      dishes: () => stoveDishes(host.save.get()),
+      ingredientName,
+      buffText,
+      line: () => this.misoCookLine,
+      pantry: () => Object.entries(host.save.get().ingredients).map(([id, n]) => (n > 1 ? `${ingredientName(id)} x${n}` : ingredientName(id))),
+      onCook: (dish) => {
+        this.closePicker();
+        this.cook(dish);
+      },
+      onLeave: () => this.closePicker(),
+    });
     // Any other region load (a mission start, a debug load, a walk through a link) ends the hub.
     host.bus.on('region:loaded', () => {
       if (!this.loading) this.exit();
@@ -117,8 +153,21 @@ export class DenHub {
     return this.active;
   }
 
+  /** A hub menu is open (Ginko's card or the stove's dish picker): the game is paused under it. */
   get cardVisible(): boolean {
-    return this.card.visible;
+    return this.card.visible || this.picker.visible;
+  }
+
+  /** Escape, B or Start over a hub menu: one page back on the card, or closes the picker. */
+  back(): void {
+    if (this.picker.visible) this.picker.back();
+    else if (this.card.visible) this.card.back();
+  }
+
+  /** Per frame: device glyphs on the hub menus. */
+  tickMenus(): void {
+    this.card.shell.tick();
+    this.picker.shell.tick();
   }
 
   /** Loads the den hub (from the results' Back to den or the title's Continue). */
@@ -140,6 +189,7 @@ export class DenHub {
     // A talk prompt in focus goes with the hub (the HUD also drops it on region:loaded).
     if (this.active) this.host.bus.emit('interact:focus', { id: null, prompt: null });
     if (this.card.visible) this.closeCard();
+    if (this.picker.visible) this.closePicker();
     this.releaseCamera();
     for (const r of this.removers.splice(0)) r();
     for (const c of this.clan.splice(0)) c.dispose();
@@ -210,6 +260,7 @@ export class DenHub {
       marker: this.markerTarget(),
       talkCamera: this.talkCam ? { kind: this.talkCam.kind, who: this.talkCam.who, clutter: this.shotClutter } : null,
       talks: this.talks.slice(-12),
+      stove: { spot: STOVE_SPOT, radius: STOVE_RADIUS, picker: this.picker.describe(), cooking: this.cooking, lastCook: this.lastCook, dishes: stoveDishes(s), pantry: { ...s.ingredients }, buff: s.buff, tipsSeen: [...s.tipsSeen] },
     };
   }
 
@@ -217,8 +268,14 @@ export class DenHub {
     return finishedMissions(this.host.save.get(), (id) => this.host.mission(id).built);
   }
 
-  /** Ginko's first line of the next job, read from its dialogue file before the card can open. */
+  /** Ginko's first line of the next job, read from its dialogue file before the card can open (and Miso's stove line). */
   private async prepareBriefing(): Promise<void> {
+    // Obaa Miso's line over the stove's dish list loads on the side (the picker shows it once it is in).
+    if (this.misoCookLine === null && this.host.lineText) {
+      void this.host.lineText(MISO_COOK_LINE).then((t) => {
+        this.misoCookLine = t;
+      });
+    }
     const b = this.briefing();
     if (!b.id || this.ginkoLines.has(b.id)) return;
     this.ginkoLines.set(b.id, firstGinkoLine(await loadDialogueFile(b.id)));
@@ -244,6 +301,19 @@ export class DenHub {
       );
     }
     this.removers.push(this.host.addColliders(this.clan.map((c) => c.collider()), 'hub_clan'));
+    // P2-017: the stove's Cook spot opens the dish picker.
+    this.removers.push(
+      this.host.addInteractable({
+        id: 'hub_stove',
+        kind: 'generic',
+        pos: STOVE_SPOT,
+        radius: STOVE_RADIUS,
+        prompt: 'Cook',
+        anyFacing: true,
+        enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active && this.host.openCooking !== undefined,
+        use: () => this.openPicker(),
+      }),
+    );
     // With the clan in view, two puddles reflecting the den still came to 1.06 M triangles on High: one reflection a frame
     // (the puddles take turns) keeps the hub under the 1.0 M budget.
     this.removers.push(capReflections(1));
@@ -260,7 +330,9 @@ export class DenHub {
       return;
     }
     void (async () => {
-      const ids = who === 'miso' ? [MISO_STOVE_LINE] : tetsuLineCandidates(rankOf(this.host.save.get()).id);
+      // P2-017: once she has taught a dish, Obaa Miso invites Haru to cook instead of shooing him off the stove.
+      const miso = this.host.save.get().dishes.length > 0 ? [MISO_COOK_LINE, MISO_STOVE_LINE] : [MISO_STOVE_LINE];
+      const ids = who === 'miso' ? miso : tetsuLineCandidates(rankOf(this.host.save.get()).id);
       for (const id of ids) {
         if (!(await loadDialogue(id))) continue;
         this.talks.push({ who, dialogue: id, t: this.host.now() });
@@ -325,15 +397,67 @@ export class DenHub {
     this.host.setTalkCamera(null);
   }
 
+  /** Opens the stove's dish picker (the stove's Cook prompt; debug `ui('den', {stove: true})`). */
+  openPicker(): void {
+    if (!this.active || this.cardVisible || this.cooking !== null) return;
+    this.frameTalk('miso', 'card');
+    this.host.setCardOpen(true);
+    this.picker.show();
+  }
+
+  private closePicker(): void {
+    if (!this.picker.visible) return;
+    this.picker.hide();
+    if (this.talkCam?.kind === 'card') this.releaseCamera();
+    this.host.setCardOpen(false);
+  }
+
   /**
-   * Cooks a dish at Obaa Miso's stove (P2-016 hook; debug `ui('den', {cook: dishId})`). The talk log records the result.
-   * P2-017 adds the stove's Cook entry, the ingredients and the buff on top of this.
+   * Cooks a dish at Obaa Miso's stove (P2-016 hook, P2-017 rules; from the picker, debug `ui('den', {cook: dishId})`). Only
+   * a dish the pantry can pay for opens. Obaa Miso's tip shows for each step kind the save has not seen yet. Done uses the
+   * ingredients, sets the dish buff for the next mission and pays the grade's cheese (`applyCook`); Leave changes nothing.
+   * Emits `cook:done` (a cook objective completes with the grade).
    */
   cook(dishId: string): boolean {
-    if (!this.active || this.card.visible || !this.host.openCooking) return false;
-    return this.host.openCooking(dishId, (r) => {
-      this.talks.push({ who: 'miso', dialogue: r ? `cooked ${r.dish} ${r.grade}` : `left ${dishId}`, t: this.host.now() });
-    });
+    if (!this.active || this.cardVisible || this.cooking !== null || !this.host.openCooking) return false;
+    const save = this.host.save.get();
+    const dish = stoveDishes(save, [dishId]).find((d) => d.id === dishId);
+    if (!dish?.cookable) return false;
+    const tips = newTips(DISH_STEPS(dishId), save.tipsSeen);
+    const shown: string[] = [];
+    const ok = this.host.openCooking(
+      dishId,
+      (r) => {
+        this.cooking = null;
+        if (!r) {
+          this.lastCook = { dish: dishId, grade: null, cheese: 0, consumed: [], tips: shown };
+          this.talks.push({ who: 'miso', dialogue: `left ${dishId}`, t: this.host.now() });
+          return;
+        }
+        const grade = r.grade as Grade;
+        let paid = { cheese: 0, consumed: [] as string[] };
+        this.host.save.update((d) => {
+          const res = applyCook(d, dishId, grade);
+          if (!res) return;
+          Object.assign(d, res.save);
+          paid = { cheese: res.cheese, consumed: res.consumed };
+        });
+        this.lastCook = { dish: dishId, grade: r.grade, cheese: paid.cheese, consumed: paid.consumed, tips: shown };
+        this.talks.push({ who: 'miso', dialogue: `cooked ${r.dish} ${r.grade}`, t: this.host.now() });
+        this.host.bus.emit('cook:done', { dish: r.dish, grade: r.grade, score: r.score });
+      },
+      {
+        tips,
+        onTip: (kind) => {
+          shown.push(kind);
+          this.host.save.update((d) => {
+            if (!d.tipsSeen.includes(kind)) d.tipsSeen.push(kind);
+          });
+        },
+      },
+    );
+    if (ok) this.cooking = dishId;
+    return ok;
   }
 
   /** Start or replay: the card closes (the game resumes under the loading screen) and the mission takes over. */

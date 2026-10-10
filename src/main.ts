@@ -9,6 +9,7 @@ import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { save } from './meta/save';
+import { buffEffects } from './meta/kitchen';
 import { portraitUrlFor } from './ui/dialogue/portraits';
 import { PortraitCache } from './ui/dialogue/portraitCache';
 import { missionArchetypes, preloadMissionPortraits, type PortraitPreload } from './ui/dialogue/portraitPreload';
@@ -229,6 +230,17 @@ async function boot(): Promise<void> {
     cheeseVisual: makeCheeseVisual,
   });
 
+  // P2-017: the dish buff in the save works only while a mission runs (it waits in the den, it is used up when the mission
+  // is completed): the rat's tuning and the guards' sight follow it after every load, mission event and save change.
+  const syncBuff = (): void => {
+    const st = missions.status;
+    const on = st === 'starting' || st === 'running' || st === 'retrying';
+    regions.setBuff(on ? buffEffects(save.get().buff) : null);
+  };
+  game.bus.on('region:loaded', syncBuff);
+  game.bus.on('mission:event', syncBuff);
+  save.subscribe(syncBuff);
+
   // A knock out (P2-058) restarts a running mission from its checkpoint; in free roam the region puts the rat back itself.
   regions.onKnockout = () => missions.knockout();
   // The rat's head glances at the objective when it is close (P2-057).
@@ -284,7 +296,8 @@ async function boot(): Promise<void> {
     cameraProbe: (pos, target) => regions.cameraProbe(pos, target),
     setTalkCamera: (pose) => regions.setCutsceneCamera(pose),
     // P2-016 hook for P2-017 (the stove's Cook entry): opens the minigame for a dish.
-    openCooking: (dish, onDone) => cooking.open(dish, { seed: Math.floor(gameRandom() * 0x100000000), onDone }),
+    openCooking: (dish, onDone, o) => cooking.open(dish, { seed: Math.floor(gameRandom() * 0x100000000), onDone, ...(o?.tips ? { tips: o.tips } : {}), ...(o?.onTip ? { onTip: o.onTip } : {}) }),
+    lineText: async (id) => (await loadDialogue(id))?.lines[0]?.text ?? null,
   });
   game.addSystem((dt) => hub.step(dt));
 
@@ -314,6 +327,15 @@ async function boot(): Promise<void> {
     blocked: () => pause.visible || loading.visible || chapterCards.visible,
     sfx: (id) => audio.sfx(id),
     lineText: async (id) => (await loadDialogue(id))?.lines[0]?.text ?? null,
+    // P2-017: Obaa Miso's tip or grade line on the cooking card is a dialogue line like any other (events, voice).
+    lineShown: (id, text) => {
+      void loadDialogue(id).then((def) => {
+        const l = def?.lines[0];
+        game.bus.emit('dialogue:line', { speaker: l?.speaker ?? 'miso', text, index: 0, total: 1, dialogue: id, line: l?.id ?? null, seconds: 3 });
+        if (l?.voice) audio.voice(l.voice);
+      });
+    },
+    lineEnded: (id) => game.bus.emit('dialogue:end', { id }),
   });
 
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
@@ -520,7 +542,12 @@ async function boot(): Promise<void> {
     facts: () => {
       const f = missions.facts();
       const running = f.status === 'running' || f.status === 'starting';
-      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, canRestart: running, cutscene: cutscenes.playing };
+      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, canRestart: running, cutscene: cutscenes.playing, cooking: cooking.visible };
+    },
+    // P2-017: over the cooking, Leave the stove ends the cook early (no result, nothing used up).
+    onLeaveCooking: () => {
+      closePause();
+      cooking.close();
     },
     onSkipCutscene: () => {
       closePause();
@@ -569,7 +596,7 @@ async function boot(): Promise<void> {
     // P2-026: Escape, B or Start on Ginko's card goes back a page or closes it (never opens the pause menu over it).
     if (hub.cardVisible) {
       lastBackAt = now;
-      hub.card.back();
+      hub.back();
       return;
     }
     // P2-016: Escape or Start over the cooking opens the pause menu (its clock stops under it); B does nothing there.
@@ -653,7 +680,7 @@ async function boot(): Promise<void> {
     chapterCards.tick();
     pause.tick();
     resultsScreen.shell.tick();
-    hub.card.shell.tick();
+    hub.tickMenus();
     cooking.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
     frameEnd(performance.now() - now);
@@ -906,6 +933,18 @@ async function boot(): Promise<void> {
               if (args['enter'] === true) return enterDen().then(read);
               if (args['card'] === true) hub.openCard();
               if (typeof args['cook'] === 'string') hub.cook(args['cook']);
+              // P2-017: {stove: true} opens the stove's dish picker (shots); {kitchen: {ingredients, dishes, buff, tipsSeen}}
+              // patches the save's kitchen (a debug save for den_cook).
+              if (args['stove'] === true) hub.openPicker();
+              const k = args['kitchen'] as { ingredients?: Record<string, number>; dishes?: string[]; buff?: { dish: string; grade: 'S' | 'A' | 'B' | 'C' } | null; tipsSeen?: string[] } | undefined;
+              if (k && typeof k === 'object') {
+                save.update((d) => {
+                  if (k.ingredients) d.ingredients = { ...k.ingredients };
+                  if (k.dishes) d.dishes = [...k.dishes];
+                  if (k.buff !== undefined) d.buff = k.buff;
+                  if (k.tipsSeen) d.tipsSeen = [...k.tipsSeen];
+                });
+              }
               return read();
             }
             case 'light':

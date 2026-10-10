@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, FACE_PRESETS, isFacePreset, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
+import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, VARIANT_OUTFITS, FACE_PRESETS, isFacePreset, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
 import { buildGaitCourse, LAB_SURFACES, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
@@ -45,17 +45,19 @@ const LINEUP: Array<{ variant: RatVariantId; cosmetics: Array<[SocketName, Cosme
   { variant: 'ginko', cosmetics: [['earL', 'earring']] },
   { variant: 'tetsu', cosmetics: [['body', 'haori']] },
   { variant: 'gonzo', cosmetics: [['neck', 'silverChain']] },
+  { variant: 'miso', cosmetics: [['neck', 'apron'], ['eyes', 'misoSpectacles']] },
   { variant: 'kobu', cosmetics: [['tail', 'bandage']] },
   { variant: 'dobu', cosmetics: [['neck', 'silverChain'], ['head', 'bandana']] },
 ];
 
 /** Lineup stands (x, z, yaw). Every rat turns about 30 degrees toward the middle so the near ear and the snout both show. */
 const LINEUP_SLOTS: Record<Exclude<RatVariantId, 'haru'>, { x: number; z: number; yaw: number }> = {
-  ginko: { x: -0.43, z: 0.02, yaw: 0.35 },
-  tetsu: { x: -0.19, z: 0.22, yaw: 0.3 },
-  gonzo: { x: 0.12, z: -0.12, yaw: 0.4 },
-  kobu: { x: 0.34, z: 0.14, yaw: -0.3 },
-  dobu: { x: 0.5, z: 0.0, yaw: -0.5 },
+  ginko: { x: -0.5, z: 0.0, yaw: 0.35 },
+  tetsu: { x: -0.29, z: 0.2, yaw: 0.3 },
+  miso: { x: -0.06, z: 0.28, yaw: 0.55 },
+  gonzo: { x: 0.17, z: -0.16, yaw: 0.4 },
+  kobu: { x: 0.36, z: 0.16, yaw: -0.3 },
+  dobu: { x: 0.53, z: 0.0, yaw: -0.5 },
 };
 
 interface HeroOpts {
@@ -285,7 +287,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       laneD = o.at ?? laneLead(lane) - 1.4;
     }
     const r = spawn(variant, 0.3);
-    applyCosmetics(r.model, o.cosmetics);
+    // P2-141: a variant's own outfit (Miso's apron and spectacles) unless the still asks for other cosmetics or none.
+    const outfit = VARIANT_OUTFITS[variant];
+    applyCosmetics(r.model, o.cosmetics ?? (outfit ? Object.fromEntries(outfit) : undefined));
     if (o.climb === 'wall' || o.climb === 'pole') {
       // The rat faces the board or the pole (+z) with its feet point CLIMB_POSE.surface in front of the surface.
       climbKind = o.climb;

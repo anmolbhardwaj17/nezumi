@@ -55,7 +55,7 @@ const NO_COOK_GIVE_UP = 6;
 /** Seconds the cook walks his lane before he searches again after a search that found nothing and the rat was out in the open. */
 const RESEARCH_DELAY = 7;
 
-/** Where the cheese rind goes once cooking exists: the ingredient inventory (`hooks.ingredient`). Today it is only reported as a mission event. */
+/** A mission event when the last scrap is down (informational; the pantry is filled by the def's `ingredients`, P2-017). */
 export const INGREDIENT_HOOK = 'ingredient';
 
 /**

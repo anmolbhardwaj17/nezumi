@@ -7,8 +7,8 @@
     "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "move_feel", "tight_spaces", "teleport_pose"
   ],
   "areas": [
-    { "path": "src/systems/cooking", "scenarios": ["cooking_*"] },
-    { "path": "src/ui/cooking/", "scenarios": ["cooking_*"] },
+    { "path": "src/systems/cooking", "scenarios": ["cooking_*", "den_cook"] },
+    { "path": "src/ui/cooking/", "scenarios": ["cooking_*", "den_cook"] },
     { "path": "src/debug/autopilot/cook", "scenarios": ["cooking_*"] },
     { "path": "src/actors/player/movePresets.ts", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_seq_w_*", "ui_menus", "ui_settings_persist", "ui_gamepad"] },
     { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups", "move_seq_w_*"] },
@@ -51,9 +51,9 @@
     { "path": "src/missions/", "scenarios": ["m01_*", "m02_*", "mission_test", "results_next*", "dialogue_pace", "beat_overlap", "caught_flow_reasons", "checkpoint_facing", "portrait_first_bark"] },
     { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "m02_caught", "caught_flow_reasons", "stealth_lab_alert", "ui_hud_mission"] },
     { "path": "src/narrative/", "scenarios": ["dialogue_pace", "beat_overlap", "m01_subtitles", "m02_*", "hud_eyes", "stealth_lab_alert"] },
-    { "path": "src/meta/", "scenarios": ["results_next*", "ui_hud_mission", "den_hub_*"] },
-    { "path": "src/hub/", "scenarios": ["den_hub_*", "results_next*", "ui_hud_mission"] },
-    { "path": "src/ui/den/", "scenarios": ["den_hub_*"] },
+    { "path": "src/meta/", "scenarios": ["results_next*", "ui_hud_mission", "den_hub_*", "den_cook"] },
+    { "path": "src/hub/", "scenarios": ["den_hub_*", "den_cook", "results_next*", "ui_hud_mission"] },
+    { "path": "src/ui/den/", "scenarios": ["den_hub_*", "den_cook"] },
     { "path": "src/ui/menu/", "scenarios": ["results_next*", "den_hub_*"] },
     { "path": "src/ui/loading/", "scenarios": ["loading_*", "chapter_card*", "results_next*", "region_travel", "test_scene"] },
     { "path": "src/ui/chapterCard", "scenarios": ["chapter_card*", "test_scene", "debug_input_overlay"] },

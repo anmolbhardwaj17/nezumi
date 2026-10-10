@@ -58,6 +58,10 @@ export interface GameEvents {
   'pup:state': { id: string; event: 'stirred' | 'woke' | 'calmed' | 'asleep_again'; state: 'asleep' | 'stirred' | 'awake'; meter: number; pos?: Vec3Tuple };
   /** Mission scripts drive the den's flood: `level` 0 (dry) to 1 (the trench is brimming and the pipe is awash); `blocked` takes the pipe away. */
   'world:flood': { level: number; blocked: boolean };
+  /** P2-017: a cook at the stove finished (Done on the final card): the dish, its grade and recipe score. */
+  'cook:done': { dish: string; grade: string; score: number };
+  /** P2-017: ingredients went into the den pantry (a mission delivery or completion, a debug save). */
+  'kitchen:ingredients': { ids: string[]; source: string };
   /** P2-144: the den hub lays its crate lid over the drain trench (`on`) or takes it away (den/layout.ts HUB_PLANK). */
   'den:plank': { on: boolean };
   /** A guard changed what it is doing (see actors/ai/brain.ts): `id` is the spawn id, `reason` says why (seen, heard, escalated, calmed, searched, resumed ...). */

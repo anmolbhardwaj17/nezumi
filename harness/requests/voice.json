@@ -12100,6 +12100,14 @@
       "direction": "raspy, loud, scolding, then a quick laugh",
       "mission": "CH1",
       "updated": "2026-10-10T06:01:50.050Z"
+    },
+    {
+      "id": "vo_CH1_250",
+      "speaker": "miso",
+      "text": "Hungry, little thief? Show Obaa what you brought, and we cook it right.",
+      "direction": "raspy, warm, a little bossy",
+      "mission": "CH1",
+      "updated": "2026-10-10T11:06:06.373Z"
     }
   ]
 }
