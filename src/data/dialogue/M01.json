@@ -94,15 +94,6 @@
     "M01_shrine": {
       "lines": [
         {
-          "id": "M01_080",
-          "speaker": "haru",
-          "text": "Omamori, please be kind tonight.",
-          "emotion": "earnest",
-          "trigger": "event:reached_shrine",
-          "voice": "vo_M01_008",
-          "note": "quiet, earnest, a little shy"
-        },
-        {
           "id": "M01_090",
           "speaker": "ginko",
           "text": "Good. Now the matchbox. Squeeze through the drawer.",
@@ -110,6 +101,15 @@
           "trigger": "event:reached_shrine",
           "voice": "vo_M01_009",
           "note": "approving, brisk"
+        },
+        {
+          "id": "M01_080",
+          "speaker": "haru",
+          "text": "Omamori, please be kind tonight.",
+          "emotion": "earnest",
+          "trigger": "event:reached_shrine",
+          "voice": "vo_M01_008",
+          "note": "quiet, earnest, a little shy"
         }
       ]
     },

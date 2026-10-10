@@ -33,8 +33,11 @@ export const LINE_GAP_SEC = 0.35;
 
 export const lineSeconds = (line: DialogueLine): number => line.duration ?? estimateSpeechSeconds(line.text);
 
-/** Decides at each line boundary whether a line plays (false: it is skipped, e.g. an instruction that is stale now). */
-export type LineFilter = (line: DialogueLine, index: number) => boolean;
+/**
+ * Decides at each line boundary whether a line plays (false: it is skipped, e.g. an instruction that is stale now). `lines`
+ * is the whole dialogue (P2-129: a question is judged with its answer).
+ */
+export type LineFilter = (line: DialogueLine, index: number, lines: readonly DialogueLine[]) => boolean;
 
 export interface DialogueCallbacks {
   /** A line starts. */
@@ -56,6 +59,8 @@ export class DialogueRunner {
   private def: DialogueDef | null = null;
   private index = -1;
   private left = 0;
+  /** The part of `left` that is the pause after the line (the gap, or a voice file's tail): `dropGap` skips it. */
+  private gap = 0;
 
   constructor(private readonly cb: DialogueCallbacks) {}
 
@@ -86,7 +91,20 @@ export class DialogueRunner {
 
   /** The voice file for the current line is `seconds` long: the line stays up that long (plus a short tail). */
   setVoiceDuration(seconds: number): void {
-    if (this.current) this.left = seconds + 0.25;
+    if (!this.current) return;
+    const tail = this.gap === 0 ? 0 : 0.25; // no tail when the gap was dropped already
+    this.left = seconds + tail;
+    this.gap = tail;
+  }
+
+  /**
+   * The line on screen ends at its read time, without the pause after it (P2-129: a dialogue is waiting to take over at
+   * this line end, so the next beat's instruction does not wait for a gap). The line is never cut short.
+   */
+  dropGap(): void {
+    if (!this.current || this.gap === 0) return;
+    this.left = Math.max(0, this.left - this.gap);
+    this.gap = 0;
   }
 
   tick(dt: number): void {
@@ -102,6 +120,7 @@ export class DialogueRunner {
   endCurrentSoon(sec: number): boolean {
     if (!this.current) return false;
     this.left = Math.min(this.left, Math.max(0, sec));
+    this.gap = 0;
     return true;
   }
 
@@ -120,7 +139,7 @@ export class DialogueRunner {
     if (!def) return;
     if (this.index >= 0 && this.cb.boundary?.()) return;
     this.index++;
-    while (this.filter && def.lines[this.index] && !this.filter(def.lines[this.index] as DialogueLine, this.index)) this.index++;
+    while (this.filter && def.lines[this.index] && !this.filter(def.lines[this.index] as DialogueLine, this.index, def.lines)) this.index++;
     const line = def.lines[this.index];
     if (!line) {
       this.def = null;
@@ -129,6 +148,7 @@ export class DialogueRunner {
       return;
     }
     this.left = lineSeconds(line) + LINE_GAP_SEC;
+    this.gap = LINE_GAP_SEC;
     this.cb.onLine(line, this.index, def.lines.length);
   }
 }

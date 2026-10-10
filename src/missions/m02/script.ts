@@ -1,7 +1,8 @@
 import m02Dialogue from '../../data/dialogue/M02.json';
 import type { Vec3Tuple } from '../../core/events';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
-import { DialogueQueue, instructionAllowed, lineAllowed } from '../../narrative/queue';
+import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
+import { GoalEta } from '../runtime/eta';
 import type { Interactable } from '../../systems/interact';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
@@ -45,14 +46,7 @@ export const M02_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M02_210: [M02.last, M02.drop],
 };
 
-/**
- * P2-116 attempt 3: dialogues that jump ahead of leftover flavour of an earlier beat (they take over at the end of the line
- * on screen). The clang means hide now, so Ginko's "The fridge. Hide under it. Now." (first line of M02_search) never waits
- * behind the scraps chatter.
- */
-export const M02_URGENT: ReadonlySet<string> = new Set(['M02_search']);
-
-/** Seconds a line about the end of the hide beat waits while the rat is still tucked in. */
+/** Seconds a line about the end of the hide beat waits at most while the rat stays tucked in (it plays as soon as the rat comes out). */
 const HIDDEN_LINE_DELAY = 6.5;
 /** Seconds from the moment the lid is let go (the cook stands at the west end) until it is knocked off. */
 const LID_DELAY = 0.2;
@@ -74,12 +68,15 @@ export const INGREDIENT_HOOK = 'ingredient';
 export function createM02Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m02Dialogue);
   const known = new Set(defsFromFile(m02Dialogue).map((d) => d.id));
-  const queue = new DialogueQueue(
-    host.dialogue,
-    lineAllowed(M02_LINE_OBJECTIVES, () => host.current()),
-    instructionAllowed(M02_INSTRUCTIONS, () => host.current()),
-    (id) => M02_URGENT.has(id),
-  );
+  // P2-129: a dialogue with the current objective's instruction plays first; leftover lines of earlier beats finish only the
+  // line on screen. This is what makes "The fridge. Hide under it. Now." (M02_search) cut in over the scraps chatter.
+  const leads = leadsNow(instructionDialogues(defsFromFile(m02Dialogue), M02_INSTRUCTIONS), () => host.current());
+  // A long story line does not start just before the rat reaches the goal (it would hold the next beat's instruction back).
+  const eta = new GoalEta();
+  const instrOk = instructionAllowed(M02_INSTRUCTIONS, () => host.current());
+  const clear = beatClear(M02_INSTRUCTIONS, () => host.current(), () => eta.seconds());
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines);
+  const queue = new DialogueQueue(host.dialogue, lineAllowed(M02_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
   let cur: string | null = null;
   let enteredAt = host.elapsed();
   const idleFired = new Set<string>();
@@ -106,18 +103,28 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
   let hideStarted = 0;
   /** The hide objective is active and the lid has not been let go yet. */
   let armed = false;
-  const timers: Array<{ at: number; fn: () => void }> = [];
   let mopT = 0;
 
-  const later = (seconds: number, fn: () => void): void => void timers.push({ at: host.elapsed() + seconds, fn });
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) if (known.has(id)) queue.say(id, beat);
   };
-  /** Like `fire`, but a rat in its hiding place gets the line a few seconds later (the end of the search is shown by the tracker first). */
+  /** Lines held while the rat is tucked in, in the order they were fired. */
+  const held: Array<{ at: number; trigger: string; beat: number }> = [];
+  /**
+   * Like `fire`, but a rat in its hiding place gets the line when it comes out, or HIDDEN_LINE_DELAY later if it stays (the
+   * end of the search is shown by the tracker first). P2-129: released at once on coming out, so "He gave up. Back to the
+   * drain." arrives within the pace limit of the last scrap's objective.
+   */
   const fireAfterHide = (trigger: string, beat: number): void => {
-    if (hiddenNow) later(HIDDEN_LINE_DELAY, () => fire(trigger, beat));
+    if (hiddenNow) held.push({ at: host.elapsed() + HIDDEN_LINE_DELAY, trigger, beat });
     else fire(trigger, beat);
+  };
+  const releaseHeld = (now: number): void => {
+    while (held.length && (!hiddenNow || (held[0]?.at ?? Infinity) <= now)) {
+      const h = held.shift();
+      if (h) fire(h.trigger, h.beat);
+    }
   };
 
   const teardownKitchen = (): void => {
@@ -208,10 +215,25 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
     }
   };
 
+  /** Runs `enter` for a new objective (from the objective_start event, and every step as a fallback). */
+  const syncObjective = (): void => {
+    const c = host.current();
+    if (c === cur) return;
+    const prev = cur;
+    cur = c;
+    enteredAt = host.elapsed();
+    idleFired.clear();
+    eta.update(null, enteredAt); // a new goal: no prediction until the rat is seen closing in on it
+    if (c) enter(c, prev);
+  };
+
   const offs = [
-    // The objective changed: cut a stale line at once, before the dialogue system shows its next line (P2-116).
+    // The objective changed: enter the new beat at once, in the step it changed (P2-129), so its instruction is waiting before
+    // the dialogue system reaches the end of the line on screen; a stale line is cut at once (P2-116).
     host.bus.on('mission:event', (e) => {
-      if (e.type === 'objective_start') queue.prune();
+      if (e.type !== 'objective_start') return;
+      syncObjective();
+      queue.step();
     }),
     host.bus.on('region:loaded', () => {
       regionDirty = true;
@@ -246,9 +268,10 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
         searching = false;
         if (cur !== M02.hide) return;
         if (hiddenNow) {
-          // He gave up while the rat was tucked in: the beat is done.
+          // He gave up while the rat was tucked in: the beat is done. "Back to the drain" (the last scrap's beat) goes first: the
+          // new objective's own lines are queued in this same call (P2-129 enters the beat on objective_start).
+          fireAfterHide('event:cook_gave_up', BEAT_OF[M02.last] ?? 5);
           host.complete(M02.hide);
-          fireAfterHide('event:cook_gave_up', BEAT_OF[M02.last] ?? 5); // "Back to the drain": the last scrap's beat
         } else {
           // Not hidden and not seen: he goes back to his lane and searches the area again on his next pass.
           tipAt = host.elapsed() + RESEARCH_DELAY;
@@ -322,21 +345,9 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
   return {
     step(dt: number): void {
       const now = host.elapsed();
-      const c = host.current();
-      if (c !== cur) {
-        const prev = cur;
-        cur = c;
-        enteredAt = now;
-        idleFired.clear();
-        if (c) enter(c, prev);
-      }
-      for (let i = timers.length - 1; i >= 0; i--) {
-        const tm = timers[i];
-        if (tm && now >= tm.at) {
-          timers.splice(i, 1);
-          tm.fn();
-        }
-      }
+      syncObjective();
+      eta.update(host.goalGap?.() ?? null, now);
+      releaseHeld(now);
       // The kitchen: set up when it is the current region (and again after every load of it).
       const region = host.region();
       if (region === KITCHEN_ID && (regionDirty || !kitchenReady) && host.feet()) {

@@ -49,6 +49,14 @@ export function triggersOf(file: unknown): Record<string, string[]> {
   return out;
 }
 
+/**
+ * A dialogue that is loaded already, synchronously (null: not loaded yet). P2-129: a dialogue waiting for the end of the
+ * line on screen must register before the next sim step can reach that line end, so `play` must not wait a microtask.
+ */
+export function loadedDialogue(id: string): DialogueDef | null {
+  return registered.get(id) ?? null;
+}
+
 /** Finds a dialogue by id; null when there is none (a mission can reference a line the writer has not delivered yet). */
 export async function loadDialogue(id: string): Promise<DialogueDef | null> {
   const hit = registered.get(id);

@@ -75,6 +75,11 @@ export interface MissionScriptHost {
   checkpointAnchor(): string;
   /** Id of the objective the tracker shows, or null. */
   current(): string | null;
+  /**
+   * Meters between the rat and the spot of the current `reach` objective (0 inside it; null when the current objective is
+   * not a reach in this region). P2-129: a director predicts the beat's end from it (`GoalEta`).
+   */
+  goalGap?(): number | null;
   elapsed(): number;
   /** Reports a mission event (`type`, `data`) on the bus like the runtime does. */
   emit(type: string, data?: Record<string, unknown>): void;

@@ -188,6 +188,41 @@ describe('MissionRuntime stale instructions (P2-116 attempt 3)', () => {
   });
 });
 
+describe('MissionRuntime line pace and cuts (P2-129)', () => {
+  const def: MissionDef = { ...TEST_MISSION, lines: { TEST_story: ['reach_lane', 'talk'] }, instructions: { L_course: ['reach_course'], L_talk: ['talk'] } };
+  const lines = (mr: MissionRuntime) => mr.command('lines') as { violations: string[]; paceTable: string[]; pace: Array<{ objective: string; delay: number | null }> };
+  const line = (host: FakeHost, dialogue: string, id: string | null, seconds: number): void =>
+    host.bus.emit('dialogue:line', { speaker: 'ginko', text: `line ${id}`, index: 0, total: 1, dialogue, line: id, seconds });
+
+  it('logs a story line replaced before its read time; a line that ran its time is fine', async () => {
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    line(host, 'TEST_story', 'S_1', 2);
+    host.tick(2.05);
+    line(host, 'TEST_story', 'S_2', 2);
+    host.tick(1);
+    expect(lines(mr).violations).toEqual([]);
+    line(host, 'TEST_other', 'O_1', 1);
+    expect(lines(mr).violations[0]).toMatch(/cut: TEST_story S_2 "line S_2" up 1\.0\d s of 2\.00 s, replaced by TEST_other O_1/);
+  });
+
+  it('keeps a pace table: the first instruction of each objective and its delay; a late one is a violation', async () => {
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    host.stand('lane_step');
+    host.tick(1 / 60);
+    expect(mr.facts().objective?.id).toBe('talk');
+    host.tick(1);
+    line(host, 'TEST_x', 'L_talk', 3);
+    const t = lines(mr);
+    expect(t.pace.map((r) => r.objective)).toEqual(['talk']);
+    expect(t.pace[0]?.delay).toBeGreaterThan(0.9);
+    expect(t.pace[0]?.delay).toBeLessThan(1.1);
+    expect(t.paceTable[0]).toMatch(/^talk .* L_talk/);
+    expect(t.violations).toEqual([]);
+  });
+});
+
 describe('MissionRuntime (TEST mission)', () => {
   it('rejects an unknown mission id', async () => {
     await expect(rig().mr.start('M99')).rejects.toThrow(/unknown mission/);

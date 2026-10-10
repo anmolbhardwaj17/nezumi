@@ -1,7 +1,7 @@
 import type { AudioBus } from '../audio/audioBus';
 import type { EventBus, GameEvents } from '../core/events';
 import { DialogueRunner, lineSeconds, type DialogueDef, type DialogueLine, type LineFilter } from './dialogue';
-import { loadDialogue } from './dialogueData';
+import { loadDialogue, loadedDialogue } from './dialogueData';
 
 /** Where subtitles are drawn. The DOM implementation lives in src/ui/dialogue. */
 export interface SubtitleSink {
@@ -77,11 +77,14 @@ export class DialogueSystem {
    * end of the current line and then replaces the rest, so no sentence is cut.
    */
   async play(id: string, filter?: LineFilter, opts: PlayOptions = {}): Promise<boolean> {
-    const def = await loadDialogue(id);
+    // Loaded already: go on in this step (a dialogue waiting at the line end must be registered before that line ends).
+    const def = loadedDialogue(id) ?? (await loadDialogue(id));
     if (!def) return false;
     if (opts.stillOk && !opts.stillOk()) return true;
     if (opts.atLineEnd && this.runner.active) {
       this.pending?.resolve(true);
+      // The line on screen still shows its full read time; only the pause after it is skipped (P2-129).
+      this.runner.dropGap();
       return new Promise<boolean>((resolve) => {
         this.pending = { def, filter: filter ?? null, resolve };
       });

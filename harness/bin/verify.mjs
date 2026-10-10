@@ -369,6 +369,8 @@ async function runMission(browser, base, id) {
       const lc = await debugCall(page, 'mission', ['lines'], 5000);
       if (lc.ok && lc.value) {
         res.linesChecked = lc.value.shown ?? 0;
+        // P2-129: when each objective got its first instruction line (the runtime's pace table; its misses are violations).
+        if (Array.isArray(lc.value.paceTable)) res.pace = lc.value.paceTable;
         const bad = lc.value.violations ?? [];
         if (bad.length) { res.lineViolations = bad; if (res.ok) { res.ok = false; res.reason = `line outside its objective: ${bad[0]}`; } }
       }

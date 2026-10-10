@@ -1,7 +1,8 @@
 import m01Dialogue from '../../data/dialogue/M01.json';
 import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
-import { DialogueQueue, instructionAllowed, lineAllowed } from '../../narrative/queue';
+import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
+import { GoalEta } from '../runtime/eta';
 import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { FloodCycle, FloodSound, type FloodCue } from './flood';
@@ -93,7 +94,14 @@ const COOLDOWN = { stir: 20, woke: 30, fell: 25, bark: 22 } as const;
 export function createM01Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m01Dialogue);
   const known = new Set(defsFromFile(m01Dialogue).map((d) => d.id));
-  const queue = new DialogueQueue(host.dialogue, lineAllowed(M01_LINE_OBJECTIVES, () => host.current()), instructionAllowed(M01_INSTRUCTIONS, () => host.current()));
+  // P2-129: a dialogue with the current objective's instruction plays first; leftover lines of earlier beats finish only the line on screen.
+  const leads = leadsNow(instructionDialogues(defsFromFile(m01Dialogue), M01_INSTRUCTIONS), () => host.current());
+  // A long story line does not start just before the rat reaches the goal (it would hold the next beat's instruction back).
+  const eta = new GoalEta();
+  const instrOk = instructionAllowed(M01_INSTRUCTIONS, () => host.current());
+  const clear = beatClear(M01_INSTRUCTIONS, () => host.current(), () => eta.seconds());
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines);
+  const queue = new DialogueQueue(host.dialogue, lineAllowed(M01_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
   const flood = new FloodCycle();
   const floodSound = new FloodSound();
   let floodOn = false;
@@ -176,9 +184,24 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     sendFlood(0, false, true);
   };
 
-  // The objective changed: cut a stale line at once, before the dialogue system shows its next line (P2-116).
+  /** Runs `enter` for a new objective (from the objective_start event, and every step as a fallback). */
+  const syncObjective = (): void => {
+    const c = host.current();
+    if (c === cur) return;
+    const prev = cur;
+    cur = c;
+    enteredAt = host.elapsed();
+    idleFired.clear();
+    eta.update(null, enteredAt); // a new goal: no prediction until the rat is seen closing in on it
+    if (c) enter(c, prev);
+  };
+
+  // The objective changed: enter the new beat at once, in the step it changed (P2-129), so its instruction is waiting before
+  // the dialogue system reaches the end of the line on screen; a stale line is cut at once (P2-116).
   const offObjective = host.bus.on('mission:event', (e) => {
-    if (e.type === 'objective_start') queue.prune();
+    if (e.type !== 'objective_start') return;
+    syncObjective();
+    queue.step();
   });
 
   const offPups = host.bus.on('pup:state', (e) => {
@@ -202,14 +225,8 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   return {
     step(dt: number): void {
       const now = host.elapsed();
-      const c = host.current();
-      if (c !== cur) {
-        const prev = cur;
-        cur = c;
-        enteredAt = now;
-        idleFired.clear();
-        if (c) enter(c, prev);
-      }
+      syncObjective();
+      eta.update(host.goalGap?.() ?? null, now);
       queue.step();
       const feet = host.feet();
       if (floodOn && feet) {

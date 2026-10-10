@@ -10,6 +10,7 @@ import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
+import { BeatPace } from './pace';
 import { buildResults, type MissionResults } from './results';
 import { cheeseInReach, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
@@ -129,6 +130,10 @@ interface Run {
   actors: (() => void) | null;
   /** A marker position the script set (wins over the objective's own target while it is in the current region). */
   markerOverride?: Vec3Tuple | null;
+  /** When each objective got its first instruction line (P2-129). */
+  pace: BeatPace;
+  /** The next objective start is the opening of a fresh run (not judged by the pace check). */
+  paceOpening: boolean;
 }
 
 /**
@@ -148,6 +153,10 @@ export class MissionRuntime {
   private lineCheck: { shown: number; violations: string[] } = { shown: 0, violations: [] };
   /** Lines shown so far (tells two showings of the same line apart). */
   private lineSeq = 0;
+  /** Seconds the dialogue system has ticked (the cut check's clock: it runs on while a region loads, the mission clock does not). */
+  private dialogueClock = 0;
+  /** The last story line of this mission shown (P2-129 cut check: the next line must not come before its read time). */
+  private lastStory: { dialogue: string; line: string | null; text: string; at: number; seconds: number; token: number } | null = null;
   /** The instruction on screen whose objective is over: when it went stale and whether it was logged (P2-116). */
   private stale: { key: string; since: number; reported: boolean } | null = null;
 
@@ -159,7 +168,7 @@ export class MissionRuntime {
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
-      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index)),
+      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0)),
     );
   }
 
@@ -196,6 +205,7 @@ export class MissionRuntime {
     this.status = 'running';
     this.bindRegion(run);
     this.startScript(run, !cp);
+    run.paceOpening = !cp;
     if (cp) run.graph.startFrom(cp.done);
     else run.graph.start();
     this.emit('start', { id });
@@ -228,6 +238,7 @@ export class MissionRuntime {
       run.graph.restore(saved.state.graph);
     } else {
       this.startScript(run, true);
+      run.paceOpening = true;
       run.graph.start();
     }
     this.emit('restart', { checkpoint: saved?.def.id ?? null });
@@ -331,7 +342,7 @@ export class MissionRuntime {
         this.abandon();
         return true;
       case 'lines':
-        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {} };
+        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {}, pace: run ? [...run.pace.rows] : [], paceTable: run ? run.pace.table() : [] };
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
@@ -375,6 +386,8 @@ export class MissionRuntime {
       loading: false,
       script: null,
       actors: null,
+      pace: new BeatPace(def.instructions ?? {}),
+      paceOpening: false,
     };
     return run;
   }
@@ -525,6 +538,10 @@ export class MissionRuntime {
     if (!run || run.token !== token) return;
     switch (e.type) {
       case 'objective_start': {
+        // Before the event: a director that hears it may start the new beat's line in this same step (P2-129).
+        run.pace.objectiveStart(e.id, run.elapsed, run.paceOpening);
+        run.paceOpening = false;
+        this.flushPace(run);
         this.emit('objective_start', { id: e.id });
         // While the region is still loading, bindRegion places the node afterwards.
         if (this.status === 'running' && !run.loading) {
@@ -567,6 +584,7 @@ export class MissionRuntime {
       placePlayer: (a) => host.placePlayer?.(a) ?? false,
       checkpointAnchor: () => run.tracker.latest()?.def.anchor ?? run.def.start.anchor,
       current: () => run.graph.current()?.id ?? null,
+      goalGap: () => this.goalGap(run),
       elapsed: () => run.elapsed,
       emit: (type, data = {}) => this.emit(type, data),
       region: () => host.regionId(),
@@ -582,6 +600,18 @@ export class MissionRuntime {
         run.markerOverride = pos;
       },
     });
+  }
+
+  /** Meters from the rat to the current reach objective's spot (horizontal past its radius plus height past 0.3 m), or null. */
+  private goalGap(run: Run): number | null {
+    const n = run.graph.current();
+    const { host } = this.deps;
+    if (!n || n.type !== 'reach' || (n.region !== undefined && n.region !== host.regionId())) return null;
+    const pos = host.anchor(n.anchor);
+    const feet = host.playerFeet();
+    if (!pos || !feet) return null;
+    const flat = Math.max(0, Math.hypot(feet[0] - pos[0], feet[2] - pos[2]) - (n.radius ?? DEFAULT_REACH_RADIUS));
+    return flat + Math.max(0, Math.abs(feet[1] - pos[1]) - 0.3);
   }
 
   private stopScript(run: Run): void {
@@ -603,6 +633,8 @@ export class MissionRuntime {
   }
 
   private finish(run: Run, outcome: 'complete' | 'failed'): void {
+    run.pace.objectiveEnd(run.elapsed);
+    this.flushPace(run);
     this.status = outcome;
     this.stopScript(run);
     this.deps.dialogue.stop();
@@ -671,14 +703,17 @@ export class MissionRuntime {
    * line of a listed dialogue shown outside the objectives during which it may start. Flavour lines of a dialogue that
    * started in time may finish under a later objective.
    */
-  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number): void {
+  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number, seconds: number): void {
     const run = this.run;
     const prev = this.lastLine;
     this.lastLine = { dialogue, index };
     this.lineSeq++;
     if (!run || this.status !== 'running' || dialogue === null) return;
+    run.pace.line(lineId, run.elapsed, seconds, run.graph.current()?.id ?? null);
+    this.flushPace(run);
     const span = run.def.lines?.[dialogue];
     const instr = lineId ? run.def.instructions?.[lineId] : undefined;
+    this.checkCut(run, dialogue, lineId, text, seconds, span !== undefined && !instr);
     if (!span && !instr) return;
     this.lineCheck.shown++;
     const cur = run.graph.current()?.id ?? null;
@@ -686,6 +721,24 @@ export class MissionRuntime {
     const rule = instr ?? (starts ? span : undefined);
     if (!rule || (cur !== null && rule.includes(cur))) return;
     if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${dialogue}${lineId ? ` ${lineId}` : ''} "${text}" during ${cur ?? 'no objective'}`);
+  }
+
+  /**
+   * P2-129: no story line of the mission is cut mid sentence. A line of a listed dialogue that is not an instruction must
+   * stay up its read time before any next line shows (an instruction may end early: its objective is over).
+   */
+  private checkCut(run: Run, dialogue: string, lineId: string | null, text: string, seconds: number, story: boolean): void {
+    const last = this.lastStory;
+    const now = this.dialogueClock;
+    if (last && last.token === run.token && now - last.at < last.seconds - 0.05 && this.lineCheck.violations.length < 20) {
+      this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s cut: ${last.dialogue}${last.line ? ` ${last.line}` : ''} "${last.text}" up ${(now - last.at).toFixed(2)} s of ${last.seconds.toFixed(2)} s, replaced by ${dialogue}${lineId ? ` ${lineId}` : ''}`);
+    }
+    this.lastStory = story ? { dialogue, line: lineId, text, at: now, seconds, token: run.token } : null;
+  }
+
+  /** Pace violations (P2-129) join the line violations: a verify mission run fails on any. */
+  private flushPace(run: Run): void {
+    for (const v of run.pace.violations.splice(0)) if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s pace: ${v}`);
   }
 
   private step(dt: number): void {
@@ -724,6 +777,7 @@ export class MissionRuntime {
   private stepRun(dt: number): void {
     const run = this.run;
     this.deps.dialogue.tick(dt);
+    this.dialogueClock += dt;
     if (!run || this.status !== 'running' || run.loading) return;
     run.elapsed += dt;
     run.graph.tick(dt);

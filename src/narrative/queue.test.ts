@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DialogueQueue, instructionAllowed, lineAllowed, type QueuePlayer } from './queue';
+import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadsNow, lineAllowed, type QueuePlayer } from './queue';
 
 function fake(): QueuePlayer & { ends: Array<() => void>; log: string[]; active: boolean } {
   const f = {
@@ -133,10 +133,10 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     q.say('a', 1);
     expect(q.waiting).toEqual([]);
   });
-  it('an urgent dialogue takes over a stale one at the end of the line on screen (attempt 3: M02_search)', () => {
+  it('an instruction dialogue takes over a stale one at the end of the line on screen (M02_search, P2-129 rule)', () => {
     let cur: string | null = 'obj1';
     const p = tracked();
-    const q = new DialogueQueue(p, lineAllowed(table, () => cur), undefined, (id) => id === 'b');
+    const q = new DialogueQueue(p, lineAllowed(table, () => cur), undefined, { leads: (id) => id === 'b' && cur === 'obj2' });
     q.say('a', 1);
     q.step();
     q.say('both', 1);
@@ -145,13 +145,56 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     cur = 'obj2';
     q.prune();
     q.step();
-    expect(p.log).toEqual(['a']); // 'both' is not urgent: it waits for the stale 'a' to finish
+    expect(p.log).toEqual(['a']); // 'both' has no instruction for obj2: it waits for the stale 'a' to finish
     q.say('b', 2);
     q.dropBefore(2);
     q.step();
-    expect(p.log).toEqual(['a', 'b']); // urgent: it takes over at the end of the line on screen, nothing is cut
+    expect(p.log).toEqual(['a', 'b']); // leads: it takes over at the end of the line on screen, nothing is cut
     expect(p.opts[1]?.atLineEnd).toBe(true);
     expect(p.stopped).toBe(0);
+  });
+  it('P2-129: a beat instruction takes over leftover flavour of an earlier beat that is still allowed', () => {
+    let cur: string | null = 'o1';
+    const spans = { wake: ['o1', 'o2'], ladder: ['o2'], ladder_flavour: ['o2'] };
+    const instrOf = instructionDialogues(
+      [
+        { id: 'wake', lines: [{ id: 'w1' }, { id: 'w4' }] },
+        { id: 'ladder', lines: [{ id: 'l1' }, { id: 'l2' }] },
+        { id: 'ladder_flavour', lines: [{ id: 'f1' }] },
+      ],
+      { w4: ['o1'], l1: ['o2'] },
+    );
+    expect(instrOf).toEqual({ wake: ['o1'], ladder: ['o2'] });
+    const p = tracked();
+    const q = new DialogueQueue(p, lineAllowed(spans, () => cur), undefined, { leads: leadsNow(instrOf, () => cur) });
+    q.say('wake', 1);
+    q.step();
+    expect(p.log).toEqual(['wake']);
+    cur = 'o2'; // the wake dialogue is still allowed, but it is beat 1 flavour now
+    q.say('ladder_flavour', 2);
+    q.say('ladder', 2);
+    q.step();
+    expect(p.log).toEqual(['wake', 'ladder']); // the instruction goes first, ahead of same beat flavour
+    expect(p.opts[1]?.atLineEnd).toBe(true); // the wake line on screen finishes; its other lines are dropped
+    expect(p.stopped).toBe(0);
+    expect(q.waiting).toEqual(['ladder_flavour']);
+  });
+  it('P2-129: a dialogue on screen that still has an instruction for now keeps the stage; same beat flavour is not cut', () => {
+    const cur: string | null = 'o2';
+    const p = tracked();
+    const q = new DialogueQueue(p, undefined, undefined, { leads: leadsNow({ a: ['o2'], b: ['o2'] }, () => cur) });
+    q.say('a', 2);
+    q.step();
+    q.say('b', 2);
+    q.step();
+    expect(p.log).toEqual(['a']); // 'a' leads too: 'b' waits
+    const pr = tracked();
+    const r = new DialogueQueue(pr, undefined, undefined, { leads: leadsNow({ b: ['o2'] }, () => cur) });
+    r.say('flavour', 2);
+    r.step();
+    r.say('b', 2);
+    r.step();
+    expect(pr.log).toEqual(['flavour']); // same beat flavour on screen: the instruction waits for it
   });
   it('drops a dialogue whose objective ended while it loaded (the start race, attempt 3)', () => {
     let cur: string | null = 'obj1';
@@ -192,5 +235,29 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
   it('lineAllowed refuses listed dialogues when no objective is current', () => {
     expect(lineAllowed(table, () => null)('a')).toBe(false);
     expect(lineAllowed(table, () => null)('free')).toBe(true);
+  });
+  it('P2-129 beatClear: a long story line does not start just before the goal; instructions and short lines do', () => {
+    let eta = Infinity;
+    const ok = beatClear({ I: ['o1'] }, () => 'o1', () => eta);
+    const long = { id: 'S', text: 'Haru. Hatch. Now. The rain will not wait, and neither will I.' }; // about 5.2 s
+    expect(ok(long)).toBe(true);
+    eta = 0.2; // the rat is a step from the ladder
+    expect(ok(long)).toBe(false);
+    expect(ok({ id: 'S2', text: 'Ow.' })).toBe(true); // shorter than the slack
+    expect(ok({ id: 'I', text: long.text })).toBe(false); // the current instruction would only flash: done in 0.2 s
+    eta = 1.5;
+    expect(ok({ id: 'I', text: long.text })).toBe(true); // it plays unless the player is about to finish
+    expect(ok(long)).toBe(false);
+    eta = 3;
+    expect(ok(long)).toBe(true);
+    // A question counts with its answer: "And the glow at the edge of my eye?" plus Ginko's 5 s answer is not started 3 s out.
+    const q = [
+      { id: 'Q', speaker: 'haru', text: 'And the glow at the edge of my eye?' },
+      { id: 'A', speaker: 'ginko', text: 'Bright means seen. Dim means safe. Counters throw shadow. Use them.' },
+    ];
+    expect(ok(q[0] as (typeof q)[0], 0, q)).toBe(false);
+    expect(ok(q[0] as (typeof q)[0])).toBe(true); // alone it is short enough
+    eta = 7;
+    expect(ok(q[0] as (typeof q)[0], 0, q)).toBe(true);
   });
 });

@@ -159,15 +159,36 @@ describe('DialogueSystem', () => {
     expect(await t).toBe(true);
   });
 
+  it('a dialogue waiting at the line end takes over at the read time, without the gap after the line (P2-129)', async () => {
+    const { sys } = rig();
+    void sys.playDef({ id: 'A', lines: [{ speaker: 'x', text: 'a1', duration: 1 }, { speaker: 'x', text: 'a2', duration: 1 }] });
+    registerDialogue({ id: 'NEXT_n', lines: [{ speaker: 'y', text: 'n1', duration: 1 }] });
+    void sys.play('NEXT_n', undefined, { atLineEnd: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    sys.tick(0.98);
+    expect(sys.currentId).toBe('A'); // a1 shows its full read time
+    sys.tick(0.04);
+    expect(sys.currentId).toBe('NEXT_n'); // and no LINE_GAP_SEC after it
+  });
+
   it('stillOk is asked after the data loads: false drops the dialogue before its first line (P2-116)', async () => {
     const { sys, shown } = rig();
-    registerDialogue({ id: 'RACE_r', lines: [{ speaker: 'x', text: 'r1', duration: 1 }] });
     let ok = true;
-    const p = sys.play('RACE_r', undefined, { stillOk: () => ok });
+    // M40.json is not loaded yet: its data arrives after this step, when the objective may be over.
+    const p = sys.play('M40_open', undefined, { stillOk: () => ok });
     ok = false; // the objective ended in the same step
     expect(await p).toBe(true);
     expect(sys.active).toBe(false);
     expect(shown).toEqual([]);
+  });
+
+  it('a loaded dialogue starts in the same step, so stillOk is asked at once (P2-129)', () => {
+    const { sys, shown } = rig();
+    registerDialogue({ id: 'SYNC_s', lines: [{ speaker: 'x', text: 's1', duration: 1 }] });
+    void sys.play('SYNC_s');
+    expect(sys.currentId).toBe('SYNC_s');
+    expect(shown).toEqual(['s1']);
   });
 
   it('endLine ends the line on screen with a short fade; the dialogue goes on with its next line (P2-116)', async () => {
