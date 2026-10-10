@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T05:33:41.178Z",
+  "updated": "2026-10-10T05:54:05.543Z",
   "phases": [
     {
       "id": "P0",
@@ -1880,20 +1880,21 @@
         "npm run typecheck && npm test && verify --quick pass"
       ],
       "deps": [
-        "P2-106",
         "P2-110"
       ],
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays.",
-        "From P2-110: the results screen shows Quit to title in place of Next when no built next mission exists; switch it to Back to den when the hub exists."
+        "From P2-110: the results screen shows Quit to title in place of Next when no built next mission exists; switch it to Back to den when the hub exists.",
+        "Lane 2 task: may run in .worktrees/lane2; spawn the clan with existing actor classes and rat variants only (no changes in src/actors); den region edits limited to hub spots and anchors."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-10-10T05:54:05.542Z"
     },
     {
       "id": "P2-027",
@@ -5248,11 +5249,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T05:33:41.134Z",
-      "started": "2026-10-10T05:33:41.177Z"
+      "started": "2026-10-10T05:33:41.177Z",
+      "done": "2026-10-10T05:53:48.515Z",
+      "summary": "The fade is timed on the overlay's CSS transition clock and fade.to resolves when that transition ends; catch to control stays a strict 2 s wall-clock check. Self-check: flakecheck 10 runs under load, m02_caught_flow and caught_flow_reasons 10/10; negative control (retryfade=900) fails both; quick OK (FRESH for the lane tree).",
+      "commit": "d709d85"
     }
   ]
 }

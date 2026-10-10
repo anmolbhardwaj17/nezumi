@@ -615,3 +615,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 10:21 [P2-106] start (attempt 1): Weighty becomes the default: retune the autopilot and verify scripts, re-verify M01, M02, TEST, test_course, stealth labs and the kitchen route
 - 2026-10-10 11:03 [P2-139] added: Flake: m02_caught_flow 'the fade took 784 ms' under load
 - 2026-10-10 11:03 [P2-139] start (attempt 1): Flake: m02_caught_flow 'the fade took 784 ms' under load
+- 2026-10-10 11:23 [P2-139] done: The fade is timed on the overlay's CSS transition clock and fade.to resolves when that transition ends; catch to control stays a strict 2 s wall-clock check. Self-check: flakecheck 10 runs under load, m02_caught_flow and caught_flow_reasons 10/10; negative control (retryfade=900) fails both; quick OK (FRESH for the lane tree).
+- 2026-10-10 11:24 [P2-026] deps now: P2-110
+- 2026-10-10 11:24 [P2-026] start (attempt 1): Den hub between missions: Ginko briefing, mission select, Miso, wardrobe spot, rank
