@@ -562,3 +562,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 05:40 added 1 tasks: P2-129
 - 2026-10-10 05:55 [P2-114] start (attempt 2): M01 opening shot and the den nest: match the painted title, never hide the rat
 - 2026-10-10 05:55 [P2-128] start (attempt 1): Den look: floor and wall blotches read as stains and burns; faceted pebbles; plain rat fur at play distance
+- 2026-10-10 06:08 [P2-104] done: Weighty air: accel 31% of ground, air brake 2.55 m/s2, air turn 0.35; reverse 0.435 s from walk, 1.0 s from sprint; coyote, buffer, heights and ranges unchanged. Verifier on snapshot 6a32382: rows enforced, sequences Read, own Weighty gap jumps: a mid-air reverse costs about 0.2 m and still clears a 1 m gap; M01 and M02 OK.
+- 2026-10-10 06:08 [P2-127] done: Tail in the air trails up and back in a soft curve and lowers into the landing; tail_fall_angle 36 deg (was about 90), enforced under 60. Verifier: side and play-camera falls Read, rat_tail_* OK.

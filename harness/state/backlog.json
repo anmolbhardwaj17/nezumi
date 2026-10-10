@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T00:25:07.312Z",
+  "updated": "2026-10-10T00:38:30.344Z",
   "phases": [
     {
       "id": "P0",
@@ -3649,7 +3649,8 @@
         "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only.",
         "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up).",
         "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5.",
-        "From the P2-116 verifier: the cook's first spoken reaction (investigating bark at the clang) is never seen, because barks drop while a story line is up; consider letting it win over leftover flavour at the hide beat. M02_search reads order then reason; fine but slightly backwards."
+        "From the P2-116 verifier: the cook's first spoken reaction (investigating bark at the clang) is never seen, because barks drop while a story line is up; consider letting it win over leftover flavour at the hide beat. M02_search reads order then reason; fine but slightly backwards.",
+        "POLISH from the P2-104 verifier: seq_w_jump_fall_close_side_1..3 camera too low for the apex (raise the pose or start later); while rising the tail tip hooks back down in the side close-up."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4232,13 +4233,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
       "created": "2026-10-09T17:52:13.640Z",
-      "started": "2026-10-09T23:47:34.009Z"
+      "started": "2026-10-09T23:47:34.009Z",
+      "done": "2026-10-10T00:38:30.026Z",
+      "summary": "Weighty air: accel 31% of ground, air brake 2.55 m/s2, air turn 0.35; reverse 0.435 s from walk, 1.0 s from sprint; coyote, buffer, heights and ranges unchanged. Verifier on snapshot 6a32382: rows enforced, sequences Read, own Weighty gap jumps: a mid-air reverse costs about 0.2 m and still clears a 1 m gap; M01 and M02 OK.",
+      "commit": "950ffb2"
     },
     {
       "id": "P2-105",
@@ -4261,7 +4265,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
+        "From the P2-104 verifier: the follow camera does not rise in a jump; in full sprint jumps the rat flies near the top edge and the tail is cut off (seq_w_jump_fall_follow_1..2, seq_w_air_reverse_follow_4..5, vrf104_gap100_5 in .worktrees/verify at 6a32382); the low close camera looks up at the belly. Add framing headroom or a small upward pitch at the apex while cam_jump_height and cam_jump_horizon stay at 0."
       ],
       "created": "2026-10-09T17:52:13.640Z"
     },
@@ -4920,11 +4925,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T23:35:59.104Z",
-      "started": "2026-10-09T23:47:34.067Z"
+      "started": "2026-10-09T23:47:34.067Z",
+      "done": "2026-10-10T00:38:30.137Z",
+      "summary": "Tail in the air trails up and back in a soft curve and lowers into the landing; tail_fall_angle 36 deg (was about 90), enforced under 60. Verifier: side and play-camera falls Read, rat_tail_* OK.",
+      "commit": "950ffb2"
     },
     {
       "id": "P2-128",
