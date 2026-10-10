@@ -1,0 +1,195 @@
+import missionsJson from '../../harness/data/missions.json';
+import { MISSION_ORDER, nextMission } from '../meta/progress';
+import type { Grade, SaveData } from '../meta/save';
+
+/**
+ * The den hub between missions (P2-026), pure rules: the clan rank, what Continue opens, the briefing card's words, the
+ * mission select list and Tetsu's line by rank. No DOM, no three: unit tested in denHubLogic.test.ts.
+ */
+
+/** The look of the den between missions: night, clear (GAME.md core loop). */
+export const HUB_VARIANT = { time: 'night', weather: 'clear', era: 'present' } as const;
+
+/** Story rank titles (GAME.md "Progression and economy"), lowest first. */
+export const RANKS = [
+  { id: 'pup', title: 'Pup' },
+  { id: 'runner', title: 'Runner' },
+  { id: 'courier', title: 'Courier' },
+  { id: 'made_rat', title: 'Made Rat' },
+  { id: 'wakagashira', title: 'Wakagashira' },
+] as const;
+export type RankId = (typeof RANKS)[number]['id'];
+
+interface RawMission {
+  id: string;
+  chapter?: number;
+  title: string;
+  summary?: string;
+  reward?: { rank?: string };
+}
+const RAW = missionsJson.missions as RawMission[];
+const rawOf = (id: string): RawMission | undefined => RAW.find((m) => m.id === id);
+
+const rankIndex = (id: string): number => RANKS.findIndex((r) => r.id === id);
+
+/** The highest rank any completed mission gave (missions.json `reward.rank`); Pup on a fresh save. */
+export function rankOf(save: Pick<SaveData, 'missions'>): { id: RankId; title: string } {
+  let best = 0;
+  for (const m of RAW) {
+    const r = m.reward?.rank;
+    if (!r || save.missions[m.id]?.completed !== true) continue;
+    best = Math.max(best, rankIndex(r));
+  }
+  const rank = RANKS[best] ?? RANKS[0];
+  return { id: rank.id, title: rank.title };
+}
+
+/**
+ * Tetsu's line in the den by rank (CH1_den_tetsu_<rank>), then the ranks below it: Chapter 1 writes lines for Pup,
+ * Runner and Courier only, so a Made Rat hears the Courier line until a later chapter adds its own.
+ */
+export function tetsuLineCandidates(rank: RankId): string[] {
+  const i = Math.max(0, rankIndex(rank));
+  return RANKS.slice(0, i + 1)
+    .reverse()
+    .map((r) => `CH1_den_tetsu_${r.id}`);
+}
+
+/** Obaa Miso's line at her stove until cooking (P2-017) and her shop (P2-027) give her more to say. */
+export const MISO_STOVE_LINE = 'CH1_den_miso_stove';
+
+/**
+ * What the title's Continue opens: the mission the player left unfinished (it was started and not completed, and it is
+ * built), else the den hub. A save between missions always goes to the den.
+ */
+export function continueTarget(save: Pick<SaveData, 'missions' | 'lastMission'>, isBuilt: (id: string) => boolean): { kind: 'mission'; id: string } | { kind: 'den' } {
+  const last = save.lastMission;
+  if (last && isBuilt(last) && save.missions[last]?.completed !== true) return { kind: 'mission', id: last };
+  return { kind: 'den' };
+}
+
+/** One row of the mission select: a finished story mission (story order), with its best grade. */
+export interface FinishedMission {
+  id: string;
+  title: string;
+  chapter: number | null;
+  bestGrade: Grade | null;
+  /** Its def exists, so it can be replayed. */
+  built: boolean;
+}
+
+/** Story missions the save has completed, in story order (never TEST or other debug missions). */
+export function finishedMissions(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): FinishedMission[] {
+  return MISSION_ORDER.filter((id) => save.missions[id]?.completed === true).map((id) => {
+    const raw = rawOf(id);
+    return { id, title: raw?.title ?? id, chapter: raw?.chapter ?? null, bestGrade: save.missions[id]?.bestGrade ?? null, built: isBuilt(id) };
+  });
+}
+
+/** The briefing card Ginko gives for the next job. */
+export interface Briefing {
+  /** The next unfinished story mission, or null when the story is done. */
+  id: string | null;
+  title: string;
+  chapter: number | null;
+  /** missions.json `summary`. */
+  summary: string;
+  /** The mission's first objective, word for word (the HUD shows the same text when it starts). */
+  firstObjective: string | null;
+  /** Ginko's first line of the mission's opening dialogue, word for word (P2-116 rule: card, objective and Ginko agree). */
+  ginko: string | null;
+  /** The mission has a def: Start works. False shows "Coming soon". */
+  built: boolean;
+}
+
+/** Ginko's first line in a dialogue file's opening (the dialogues its `triggers` map plays on `start`), or null. */
+export function firstGinkoLine(file: unknown): string | null {
+  const f = file as { triggers?: Record<string, string>; dialogues?: Record<string, { lines?: Array<{ speaker?: string; text?: string }> }> } | null;
+  if (!f?.dialogues) return null;
+  const opening = Object.entries(f.triggers ?? {})
+    .filter(([, trig]) => trig === 'start')
+    .map(([id]) => id);
+  for (const id of opening) {
+    for (const line of f.dialogues[id]?.lines ?? []) if (line.speaker === 'ginko' && typeof line.text === 'string') return line.text;
+  }
+  return null;
+}
+
+/**
+ * The briefing for the next unfinished mission (`nextMission`). `firstObjective` comes from the mission's def (null when
+ * it is not built), `ginkoLine` from its dialogue file (`firstGinkoLine`).
+ */
+export function briefingFor(save: Pick<SaveData, 'missions'>, info: (id: string) => { firstObjective: string | null; built: boolean; ginkoLine: string | null }): Briefing {
+  const id = nextMission(save);
+  if (!id) {
+    return { id: null, title: 'No new job', chapter: null, summary: 'Ginko has nothing new tonight. Replay a finished job from Mission select.', firstObjective: null, ginko: null, built: false };
+  }
+  const raw = rawOf(id);
+  const i = info(id);
+  return { id, title: raw?.title ?? id, chapter: raw?.chapter ?? null, summary: raw?.summary ?? '', firstObjective: i.firstObjective, ginko: i.ginkoLine, built: i.built };
+}
+
+/** A camera pose for the talk two-shot (world meters, vertical fov in degrees). */
+export interface ShotPose {
+  pos: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}
+
+export const TWO_SHOT = {
+  fov: 50,
+  /** Camera to the side of the line from Haru to the speaker (m), a little behind Haru, this high over the higher floor. */
+  side: 0.6,
+  back: 0.2,
+  height: 0.2,
+  /** The look point over the pair's middle (m). */
+  lookUp: 0.05,
+} as const;
+
+/**
+ * The talk two-shot (P2-026): the follow camera sits right behind Haru, so a clan member he talks to is hidden by his body.
+ * While a hub line plays (or Ginko's card is open) the camera stands to one side of the pair, a little behind Haru, and
+ * looks at their middle; `screenX` puts the pair left of centre (0.5 centre) so the briefing card on the right leaves them
+ * in view. Both sides are returned (left first); the caller keeps the first one the world does not block.
+ */
+export function twoShotPoses(haru: readonly number[], npc: readonly number[], o: { aspect: number; screenX?: number; side?: number; back?: number }): ShotPose[] {
+  const [hx = 0, hy = 0, hz = 0] = haru;
+  const [nx = 0, ny = 0, nz = 0] = npc;
+  let ux = nx - hx;
+  let uz = nz - hz;
+  const len = Math.hypot(ux, uz) || 1;
+  ux /= len;
+  uz /= len;
+  const mx = (hx + nx) / 2;
+  const mz = (hz + nz) / 2;
+  const floor = Math.max(hy, ny);
+  const tanHalf = Math.tan(((TWO_SHOT.fov / 2) * Math.PI) / 180);
+  const sideM = o.side ?? TWO_SHOT.side;
+  // How far back along the line toward Haru the camera stands (0: level with the pair's middle).
+  const back = o.back === 0 ? 0 : (len / 2 + (o.back ?? TWO_SHOT.back)) * 0.5;
+  const out: ShotPose[] = [];
+  for (const side of [1, -1]) {
+    // Left of the line Haru -> speaker is (-uz, ux).
+    const px = mx - uz * side * sideM - ux * back;
+    const pz = mz + ux * side * sideM - uz * back;
+    const py = floor + TWO_SHOT.height;
+    let tx = mx;
+    const ty = floor + TWO_SHOT.lookUp;
+    let tz = mz;
+    const sx = o.screenX ?? 0.5;
+    if (sx !== 0.5) {
+      // Look to the right of the pair by the angle that puts them at `screenX` (camera right = forward x up).
+      const fx = tx - px;
+      const fz = tz - pz;
+      const d = Math.hypot(fx, ty - py, fz);
+      const rl = Math.hypot(fx, fz) || 1;
+      const rx = -fz / rl;
+      const rz = fx / rl;
+      const shift = (0.5 - sx) * 2 * tanHalf * o.aspect * d;
+      tx += rx * shift;
+      tz += rz * shift;
+    }
+    out.push({ pos: [px, py, pz], target: [tx, ty, tz], fov: TWO_SHOT.fov });
+  }
+  return out;
+}

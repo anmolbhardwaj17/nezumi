@@ -24,6 +24,7 @@
     "CH1_den_tetsu_pup": "event:den_tetsu_pup",
     "CH1_den_tetsu_runner": "event:den_tetsu_runner",
     "CH1_den_tetsu_courier": "event:den_tetsu_courier",
+    "CH1_den_miso_stove": "event:den_miso_stove",
     "CH1_intro_s1": "event:intro_s1",
     "CH1_intro_s2": "event:intro_s2",
     "CH1_intro_s3": "event:intro_s3",
@@ -330,6 +331,19 @@
           "trigger": "event:den_tetsu_courier",
           "voice": "vo_CH1_230",
           "note": "slow, low, a dry smile in it"
+        }
+      ]
+    },
+    "CH1_den_miso_stove": {
+      "lines": [
+        {
+          "id": "CH1_240",
+          "speaker": "miso",
+          "text": "Paws off my stove, little thief! Supper comes after work. Go see Ginko.",
+          "emotion": "scolding",
+          "trigger": "event:den_miso_stove",
+          "voice": "vo_CH1_240",
+          "note": "raspy, loud, scolding, then a quick laugh"
         }
       ]
     },

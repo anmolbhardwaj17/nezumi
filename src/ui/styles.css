@@ -61,10 +61,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   padding: 0 clamp(24px, 8vw, 140px); background: var(--ink); animation: title-in 700ms ease-out both;
 }
 .menu-shell.variant-title.leaving { animation: title-out 380ms ease-in both; pointer-events: none; }
-.menu-shell.variant-pause, .menu-shell.variant-results {
+.menu-shell.variant-pause, .menu-shell.variant-results, .menu-shell.variant-brief {
   justify-content: center; padding: 16px; background: rgba(5, 7, 11, 0.4); animation: title-in 180ms ease-out both;
 }
 .menu-shell.variant-results { background: rgba(5, 7, 11, 0.62); }
+/* Ginko's briefing card (P2-026): the den stays visible behind it, a little darker; the card sits right of centre so Ginko shows. */
+.menu-shell.variant-brief { background: linear-gradient(90deg, rgba(5, 7, 11, 0.25) 0%, rgba(5, 7, 11, 0.7) 55%); justify-content: flex-end; padding: 16px clamp(16px, 6vw, 96px); }
 
 /* ---------- Key art view (title, chapter cards; src/ui/keyart.ts, P2-080) ----------
    Full bleed <img> with object-fit cover (sharp at any DPR and aspect), a very slow drift, a vignette and light grain.
@@ -136,6 +138,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 0 0 1px rgba(46, 230, 214, 0.15), 0 0 28px rgba(46, 230, 214, 0.18), inset 0 0 40px rgba(0, 0, 0, 0.5);
 }
 .variant-results .menu-panel { width: min(600px, calc(100vw - 32px)); }
+.variant-brief .menu-panel { width: min(560px, calc(100vw - 32px)); }
 .menu-panel::before, .menu-panel::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--lantern-red); }
 .menu-panel::before { top: -5px; left: -5px; border-right: none; border-bottom: none; }
 .menu-panel::after { bottom: -5px; right: -5px; border-left: none; border-top: none; }
@@ -206,6 +209,35 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 }
 .menu-capture[hidden] { display: none; }
 
+/* Ginko's briefing card (P2-026) */
+.brief-head .menu-title { margin-bottom: 10px; }
+.brief-summary { margin: 0 0 12px; font-size: 19px; line-height: 1.4; letter-spacing: 0.02em; color: var(--bone); }
+.brief-first { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding: 7px 10px; border-left: 2px solid var(--neon-cyan); background: rgba(46, 230, 214, 0.07); font-size: 18px; line-height: 1.35; }
+.brief-label { flex: none; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--neon-cyan); }
+.brief-text { min-width: 0; color: var(--bone); font-weight: 600; letter-spacing: 0.02em; }
+.brief-quote { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid rgba(255, 158, 61, 0.35); background: rgba(31, 37, 51, 0.55); }
+.brief-portrait { flex: none; width: 56px; height: 56px; object-fit: cover; border: 1px solid rgba(255, 158, 61, 0.6); background: var(--ink); }
+.brief-quote-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brief-speaker { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sodium); }
+.brief-line { font-size: 18px; line-height: 1.35; font-style: italic; color: var(--bone); quotes: '\201C' '\201D'; }
+
+/* Den hub corner (P2-026): rank and cheese, top left (the objective tracker's place in a mission). */
+.den-hud {
+  position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); box-sizing: border-box;
+  min-width: 190px; max-width: min(300px, calc(100vw - 32px)); padding: 9px 14px 10px; display: flex; flex-direction: column; gap: 3px;
+  background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); font-family: var(--font-ui); color: var(--bone);
+}
+.den-hud[hidden] { display: none; }
+.den-hud::before { content: ''; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
+.den-hud-kicker { margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--sodium); }
+.den-hud-row { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; }
+.den-hud-label { color: var(--muted); font-size: 15px; letter-spacing: 0.16em; }
+.den-hud-rank { font-weight: 700; color: var(--neon-cyan); }
+.den-hud-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--sodium); }
+.den-hud-purse img { display: block; }
+.den-hud-hint { margin: 4px 0 0; padding-top: 5px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 16px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.3; color: var(--bone); }
+.den-hud-hint[hidden] { display: none; }
+
 /* Results */
 .results-head .menu-title { margin-bottom: 12px; }
 .results-body { display: flex; gap: 22px; align-items: center; margin-bottom: 4px; }
@@ -234,7 +266,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @media (prefers-reduced-motion: reduce) {
   /* Same specificity as the variant rules above, or the 700 ms title fade still ran under reduced motion (P2-085). */
   .menu-shell, .menu-shell.leaving, .menu-shell.variant-title, .menu-shell.variant-title.leaving,
-  .menu-shell.variant-pause, .menu-shell.variant-results { animation: none; }
+  .menu-shell.variant-pause, .menu-shell.variant-results, .menu-shell.variant-brief { animation: none; }
   .menu-row, .hud-prompt-slot, .hud-chip.fade, .hud-marker { transition: none; }
   .hud-tracker.flash, .hud-marker img { animation: none; }
 }
@@ -268,6 +300,13 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .results-body { flex-direction: column; align-items: stretch; }
   .results-grade { width: 76px; height: 76px; font-size: 60px; align-self: flex-start; }
   .results-row { font-size: 16px; }
+  .menu-shell.variant-brief { justify-content: center; padding: 12px; background: rgba(5, 7, 11, 0.6); }
+  .brief-summary { font-size: 17px; margin-bottom: 10px; }
+  .brief-first, .brief-line { font-size: 16px; }
+  .brief-portrait { width: 44px; height: 44px; }
+  .den-hud { left: 12px; top: 12px; min-width: 160px; padding: 7px 11px 8px; }
+  .den-hud-row { font-size: 16px; }
+  .den-hud-hint { font-size: 14px; }
 }
 @media (max-height: 520px) {
   .menu-panel { padding: 14px 20px 12px; gap: 6px; }

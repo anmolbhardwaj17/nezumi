@@ -6361,6 +6361,58 @@
    "_note": "P2-110 input only after debug completing M01 on a fresh save: Next reads 'Next: Kitchen After Close' and is focused; Enter starts M02 (a start event with id M02). Shot results_next_m01."
   },
   {
+   "name": "den_hub_flow",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_flow.js",
+     "timeout": 120000
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_continue.js",
+     "data": "harness/data/missions.json",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-026: debug complete M01, then input only: results Back to den loads the den hub (night, clear, clan at their spots, rank corner); after a reload the title's Continue returns to the hub; Haru walks to Ginko (steered every frame), Talk opens the briefing card (M02 title, missions.json summary, first objective, Ginko's first line); Mission select lists only M01 and replays it; Start begins M02 at the kitchen pipe. Shots den_hub_ginko, den_hub_briefing."
+  },
+  {
+   "name": "den_hub_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_shots.js",
+     "timeout": 120000
+    },
+    {
+     "viewport": [
+      390,
+      800
+     ]
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_phone.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-026 shots: den_hub_miso (Obaa Miso's stove line), den_hub_rank (Tetsu's Pup line and the rank corner) at 1280 x 720, den_hub_phone (the briefing card at 390 x 800, no overflow)."
+  },
+  {
    "name": "loading_screen",
    "lockstep": true,
    "steps": [

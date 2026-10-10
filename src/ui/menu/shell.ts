@@ -5,7 +5,8 @@ import { el } from './dom';
 import { createKeyartView, TITLE_KEYART_FOCUS } from '../keyart';
 import { MenuStack, type MenuItem, type MenuPage, type PageFactory, type SliderItem } from './model';
 
-export type MenuVariant = 'title' | 'pause' | 'results';
+/** `brief`: Ginko's briefing card in the den hub (P2-026). */
+export type MenuVariant = 'title' | 'pause' | 'results' | 'brief';
 
 /** The part of InputManager a menu needs (the art bench passes a stub for the title panel). */
 export type MenuInput = Pick<InputManager, 'onPress' | 'lastDevice' | 'captureNext'> & {

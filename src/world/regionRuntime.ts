@@ -14,6 +14,7 @@ import type { Interactable } from '../systems/interact';
 import type { Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
+import type { ColliderDesc } from '../physics/colliders';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
@@ -198,6 +199,18 @@ export class RegionRuntime {
     scene?.add(o);
     return () => {
       o.removeFromParent();
+    };
+  }
+
+  /**
+   * Hub hook (P2-026): adds static colliders to the current region's physics world, all under one tag. Returns the
+   * remover (safe after the region changed: that world is gone with its colliders).
+   */
+  addColliders(descs: readonly ColliderDesc[], tag: string): () => void {
+    const physics = this.physics;
+    physics?.addStatics(descs.map((d) => ({ ...d, tag })));
+    return () => {
+      if (physics && physics === this.physics) physics.removeStatics(tag);
     };
   }
 

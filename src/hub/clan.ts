@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import type { Vec3Tuple } from '../core/events';
+import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, type Cosmetic, type RatParams, type SocketName } from '../actors/rat';
+import type { ColliderDesc } from '../physics/colliders';
+import { DEN_HUB } from '../world/regions/den/layout';
+
+/** Who stands where in the den hub (P2-026). */
+export type ClanId = 'ginko' | 'miso' | 'tetsu';
+
+/**
+ * Obaa Miso has no variant of her own yet: round and old (STORY.md cast), built from Haru's base params with a warm grey
+ * coat, a flour pale belly and face, a heavy build and a short snout, pale brows. Only data: the rat builder is shared. No
+ * cosmetic: the bandana is cut for Haru's skull and floats as a flat stripe on her rounder head.
+ */
+const MISO_LOOK: Partial<RatParams> = {
+  id: 'miso',
+  fur: 0x6f6258,
+  belly: 0xc9bfb2,
+  skin: 0xd9a3a0,
+  tail: 0xcca6a2,
+  build: 1.22,
+  scale: 0.96,
+  earSize: 0.98,
+  snout: 0.86,
+  haunch: 1.1,
+  browSize: 1.2,
+  browColor: 0xe2dccf,
+  seed: 71,
+};
+
+export interface ClanSpec {
+  id: ClanId;
+  name: string;
+  look: keyof typeof RAT_VARIANTS | Partial<RatParams>;
+  cosmetics: Array<[SocketName, () => Cosmetic]>;
+  /** Feet position (world meters) and facing (yaw 0 faces +z). */
+  pos: Vec3Tuple;
+  yaw: number;
+  /** Talk reach from Haru's feet (m). */
+  talkRadius: number;
+  /** Reared up on the hind legs (the rear_up clip; nobody uses it yet: on a still rat it lifts the paws oddly). */
+  rear?: boolean;
+}
+
+/** The clan at their den spots (anchors `hub_ginko`, `hub_miso`, `hub_tetsu` in den/layout.ts). */
+export const CLAN: readonly ClanSpec[] = [
+  { id: 'ginko', name: 'Ginko', look: 'ginko', cosmetics: [['earL', COSMETIC_MAKERS.earring]], pos: [DEN_HUB.ginko.x, DEN_HUB.ginko.y, DEN_HUB.ginko.z], yaw: DEN_HUB.ginko.yaw, talkRadius: 0.55 },
+  { id: 'miso', name: 'Obaa Miso', look: MISO_LOOK, cosmetics: [], pos: [DEN_HUB.miso.x, DEN_HUB.miso.y, DEN_HUB.miso.z], yaw: DEN_HUB.miso.yaw, talkRadius: 0.5 },
+  { id: 'tetsu', name: 'Tetsu', look: 'tetsu', cosmetics: [['body', COSMETIC_MAKERS.haori]], pos: [DEN_HUB.tetsu.x, DEN_HUB.tetsu.y, DEN_HUB.tetsu.z], yaw: DEN_HUB.tetsu.yaw, talkRadius: 0.5 },
+];
+
+/** Haru within this distance (m) gets looked at. */
+const LOOK_RANGE = 1.3;
+
+/**
+ * One clan member standing in the den: the shared rat model and animator (idle, blinking, sniffing), a head that turns to
+ * Haru when he comes close, and a solid box so Haru walks round the body instead of through it.
+ */
+export class ClanMember {
+  readonly model: RatModel;
+  readonly anim: RatAnimator;
+  readonly object: THREE.Object3D;
+  private readonly look = new THREE.Vector3();
+  private looking = false;
+
+  constructor(readonly spec: ClanSpec) {
+    this.model = new RatModel(typeof spec.look === 'string' ? spec.look : { ...spec.look });
+    this.anim = new RatAnimator(this.model, spec.pos[0] * 3.1 + spec.pos[2]);
+    for (const [slot, make] of spec.cosmetics) this.model.setCosmetic(slot, make());
+    this.object = this.model.object;
+    this.object.name = `clan_${spec.id}`;
+    this.object.position.set(...spec.pos);
+    this.object.rotation.y = spec.yaw;
+    // Small actors in a candle lit room: no shadow casting (as the pups), so a rat never darkens a whole nest.
+    this.object.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) m.castShadow = false;
+    });
+    this.object.updateMatrixWorld(true);
+    // Settle into the idle pose (feet planted, tail down) before the first frame is drawn.
+    for (let i = 0; i < 60; i++) this.anim.update(1 / 60, { speed: 0, forced: 'idle', rear: spec.rear === true });
+  }
+
+  /**
+   * Where the Talk prompt sits: about head high, so the pill floats over the head. The interact reach also measures height
+   * from Haru's feet to this point (`INTERACT.heightReach`, 0.2 m), so it stays low enough for Tetsu up on his mat.
+   */
+  talkPoint(): Vec3Tuple {
+    const s = this.model.params.scale;
+    return [this.spec.pos[0], this.spec.pos[1] + 0.09 * s, this.spec.pos[2]];
+  }
+
+  /** A box round the body (feet to back, nose to rump), turned with the rat. */
+  collider(): ColliderDesc {
+    const s = this.model.params.scale;
+    const b = this.model.params.build;
+    const [x, y, z] = this.spec.pos;
+    const half: [number, number, number] = [0.04 * s * b, 0.045 * s, 0.1 * s];
+    return { shape: 'box', pos: [x, y + half[1], z], half, yaw: this.spec.yaw, tag: 'hub_clan', surface: 'cloth' };
+  }
+
+  /** One sim step: idle life, and the head turns to Haru while he is close. */
+  step(dt: number, haru: Vec3Tuple | null): void {
+    const [x, , z] = this.spec.pos;
+    const near = haru !== null && Math.hypot(haru[0] - x, haru[2] - z) < LOOK_RANGE;
+    if (near && haru) {
+      this.look.set(haru[0], haru[1] + 0.05, haru[2]);
+      this.anim.look.target = this.look;
+    } else if (this.looking) this.anim.look.target = null;
+    this.looking = near;
+    this.anim.update(dt, { speed: 0, forced: 'idle', rear: this.spec.rear === true });
+  }
+
+  dispose(): void {
+    this.object.removeFromParent();
+    this.model.dispose();
+  }
+}
