@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T04:51:28.917Z",
+  "updated": "2026-10-10T05:33:41.178Z",
   "phases": [
     {
       "id": "P0",
@@ -5233,6 +5233,26 @@
       "notes": [],
       "created": "2026-10-10T04:24:04.957Z",
       "started": "2026-10-10T04:24:22.688Z"
+    },
+    {
+      "id": "P2-139",
+      "phase": "P2",
+      "title": "Flake: m02_caught_flow 'the fade took 784 ms' under load",
+      "desc": "From the P2-138 lane 2 builder: m02_caught_flow failed in --quick ('the fade took 784 ms, not 300 to 600') and passed twice alone with no code change. It measures the fade on the wall clock while four pages run at once. Measure the fade from the flow's own phase timestamps (the retry flow's wall marks per phase) or the overlay's own animation clock, and keep the 2.0 s catch-to-control number as a separate real-time measure with a tolerance that is honest about load (or measure it only when the page is alone). Lane 2 task.",
+      "accept": [
+        "flakecheck --runs 10 --jobs 2 --load 2 m02_caught_flow: 10 of 10",
+        "the fade check still fails when the fade is really longer (negative control)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-10T05:33:41.134Z",
+      "started": "2026-10-10T05:33:41.177Z"
     }
   ]
 }
