@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, VARIANT_OUTFITS, FACE_PRESETS, isFacePreset, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
 import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
-import { buildGaitCourse, LAB_SURFACES, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
+import { buildGaitCourse, LAB_SURFACES, LAB_WIRE, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
+import { balanceHalf } from '../../systems/balance';
 import { CORNER_NAMES, cornerDef, cornerFrame, cornerMeshes, isCornerName, type CornerDef, type CornerName } from '../../actors/rat/lab/cornerCourse';
 import { CornerRun, type CornerFrameStats } from '../../actors/rat/lab/cornerProbe';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
@@ -750,7 +751,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       }
       if (phaseLock !== null) r.anim.phase = phaseLock;
       const climb = climbKind ? { kind: climbKind, surface: CLIMB_POSE.surface * r.model.params.scale, lift: CLIMB_POSE.lift * r.model.params.scale } : null;
-      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean, climb });
+      // P2-061: on the wire lane the hero balances (feet closed in on the wire, tail held out against the lean).
+      const balance = lane === 'wire' ? { on: 1, half: balanceHalf(LAB_WIRE.radius, r.model.params.scale) } : null;
+      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean, climb, balance });
       r.model.object.updateMatrixWorld(true);
       r.model.object.getWorldPosition(heroPos);
       r.model.object.getWorldQuaternion(heroQuat);

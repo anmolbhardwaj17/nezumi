@@ -7,7 +7,8 @@
  *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
  *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
  *
- * Stations whose move does not exist yet (balance, pole, cord, slide, launcher, wall kick, look up) are plain geometry.
+ * Stations whose move does not exist yet (pole, cord, slide, launcher, wall kick, look up) are plain geometry; the balance
+ * lines (P2-061) are `BuiltRegion.balanceLines`.
  */
 
 export type Vec3 = [number, number, number];
@@ -91,15 +92,57 @@ export const LEDGES = { z0: 4.0, z1: 4.4, half: 0.3, blocks: [
 export const CHIMNEY = { inner: [-1.5, -1.05] as [number, number], thick: 0.1, z0: 4.0, z1: 4.6, h: 1.2 } as const;
 export const SINGLE_WALL = { x0: 0.1, x1: 1.1, z0: 4.4, z1: 4.5, h: 1.5 } as const;
 
-/** Balance lines along +x from a 0.25 m start platform: wire 4 m at 0.6 m, slack rope 3 m, chopstick bridge, pipe. */
+/**
+ * Balance lines (P2-061) along +x, each 4 m end to end between a 0.25 m start platform and an end platform at the line's
+ * top: a wire at 0.6 m, a slack rope at 0.6 m (sagging 4 cm, swaying up to 3 cm under the rat), a chopstick bridge at
+ * 0.25 m (0.4 m chopsticks end to end on narrow rests) and a pipe at 0.4 m on brackets. `y` is the platform top (the
+ * wire, rope and chopstick lie on it; the pipe's centre is at `y`, its top at `y + radius`). The rat starts a balance
+ * measurement on the line itself (`on_<id>`, `onLine`) or walks on from the platform (`s_<id>`).
+ */
 export const BALANCE = {
   startX: -5.6,
   wire: { z: 6.2, y: 0.6, length: 4.0, radius: 0.002 },
-  rope: { z: 6.9, y: 0.6, length: 3.0, radius: 0.006, sag: 0.04 },
-  chopstick: { z: 7.6, y: 0.25, length: 0.3, radius: 0.004 },
-  pipe: { z: 8.3, y: 0.4, length: 2.0, radius: 0.03 },
+  rope: { z: 6.9, y: 0.6, length: 4.0, radius: 0.006, sag: 0.04, slack: 0.03 },
+  chopstick: { z: 7.6, y: 0.25, length: 4.0, radius: 0.004, piece: 0.4, rest: 0.034 },
+  pipe: { z: 8.3, y: 0.4, length: 4.0, radius: 0.03 },
   platform: 0.25,
+  /** The `on_<id>` anchors stand this far along the line from its start. */
+  onLine: 0.06,
 } as const;
+
+/** The balance line ids (stations and `BuiltRegion.balanceLines`). */
+export const BALANCE_LINES = ['wire', 'rope', 'chopstick', 'pipe'] as const;
+export type BalanceLineId = (typeof BALANCE_LINES)[number];
+
+/** Centre polyline of a course balance line (world m): the rope a sagging parabola, the chopstick bridge one point per joint. */
+export function balancePoints(id: BalanceLineId): Vec3[] {
+  const B = BALANCE;
+  if (id === 'wire') return [[B.startX - 0.01, B.wire.y + B.wire.radius, B.wire.z], [B.startX + B.wire.length + 0.01, B.wire.y + B.wire.radius, B.wire.z]];
+  if (id === 'pipe') return [[B.startX, B.pipe.y, B.pipe.z], [B.startX + B.pipe.length, B.pipe.y, B.pipe.z]];
+  if (id === 'chopstick') {
+    const C = B.chopstick;
+    const n = Math.round(C.length / C.piece);
+    return Array.from({ length: n + 1 }, (_, i) => [B.startX - 0.01 + (i * (C.length + 0.02)) / n, C.y + C.radius, C.z] as Vec3);
+  }
+  const R = B.rope;
+  const out: Vec3[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16;
+    out.push([B.startX - 0.01 + u * (R.length + 0.02), R.y + R.radius - R.sag * 4 * u * (1 - u), R.z]);
+  }
+  return out;
+}
+
+/** Top of a course balance line at its start (where `on_<id>` stands, `BALANCE.onLine` along it). */
+export function balanceTop(id: BalanceLineId): number {
+  const B = BALANCE;
+  if (id === 'pipe') return B.pipe.y + B.pipe.radius;
+  const r = id === 'wire' ? B.wire.radius : id === 'rope' ? B.rope.radius : B.chopstick.radius;
+  const y = id === 'wire' ? B.wire.y : id === 'rope' ? B.rope.y : B.chopstick.y;
+  // The rope sags along its parabola: about 0.06 m in, it is this much lower than at the platform.
+  const sag = id === 'rope' ? B.rope.sag * 4 * ((B.onLine + 0.01) / (B.rope.length + 0.02)) * (1 - (B.onLine + 0.01) / (B.rope.length + 0.02)) : 0;
+  return y + 2 * r - sag;
+}
 
 export const POLE = { x: -0.2, z: 6.6, h: 1.2, radius: 0.012 } as const;
 /** A broom leaning on a cabinet: handle from the floor to 1.35 m against the cabinet face. */
@@ -270,6 +313,9 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   follow_right_reverse_side: pose([FOLLOW.right.pos[0] + 2.55, 0.2, FOLLOW.right.pos[2] - 0.95], [FOLLOW.right.pos[0] + 2.55, 0.05, FOLLOW.right.pos[2]]),
   run_lane_stop_side: pose([RUN_LANE.x + 0.85, 0.19, 2.5], [RUN_LANE.x, 0.05, 2.5]),
   step_050_beside_side: pose([STEP_BOXES[0].x, 0.3, STEP_Z.z0 - 1.0], [STEP_BOXES[0].x, 0.33, STEP_Z.z0 - 0.25]),
+  // P2-061 balance wire: side on and a low front three quarter where the rat steps on and walks the first 0.5 m.
+  wire_close_side: pose([BALANCE.startX + 0.36, BALANCE.wire.y + 0.08, BALANCE.wire.z - 0.52], [BALANCE.startX + 0.36, BALANCE.wire.y + 0.025, BALANCE.wire.z]),
+  wire_close_three_quarter: pose([BALANCE.startX + 1.05, BALANCE.wire.y + 0.16, BALANCE.wire.z - 0.42], [BALANCE.startX + 0.3, BALANCE.wire.y + 0.025, BALANCE.wire.z]),
   // P2-089 snag lane: from above and south of each obstacle, so the slide round it reads (the rat runs left to right).
   ...Object.fromEntries(SNAG.items.map((it) => [`${it.id}_close`, pose([it.x - 0.05, 0.42, SNAG.z - 0.42], [it.x, 0.02, SNAG.z])])),
 };
@@ -310,9 +356,9 @@ export const STATIONS: Station[] = [
     three_quarter: pose([1.3, 0.5, 3.35], [0.6, 0.4, 4.2]),
   },
   balance('wire', 'balance wire 4 m at 0.6 m', B.wire.z, B.wire.y),
-  balance('rope', 'slack rope 3 m at 0.6 m', B.rope.z, B.rope.y),
-  balance('chopstick', 'chopstick bridge', B.chopstick.z, B.chopstick.y),
-  balance('pipe', 'pipe 2 m at 0.43 m', B.pipe.z, B.pipe.y + B.pipe.radius),
+  balance('rope', 'slack rope 4 m at 0.6 m', B.rope.z, B.rope.y),
+  balance('chopstick', 'chopstick bridge 4 m at 0.25 m', B.chopstick.z, B.chopstick.y),
+  balance('pipe', 'pipe 4 m at 0.43 m', B.pipe.z, B.pipe.y + B.pipe.radius),
   {
     id: 'pole',
     what: 'pole 1.2 m',

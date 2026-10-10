@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GroundFn, GroundHit } from '../feet';
+import { lineGround, type BalanceLine } from '../../../systems/balance';
 
 /**
  * The gait course of `rat_lab` (P2-054): a 20 degree ramp (up, a short top, down) and a field of 2 cm steps, beside the
@@ -8,8 +9,8 @@ import type { GroundFn, GroundHit } from '../feet';
  * surface has a straight lane the hero walks along +z.
  */
 
-export type LabSurface = 'flat' | 'ramp' | 'steps';
-export const LAB_SURFACES: readonly LabSurface[] = ['flat', 'ramp', 'steps'];
+export type LabSurface = 'flat' | 'ramp' | 'steps' | 'wire';
+export const LAB_SURFACES: readonly LabSurface[] = ['flat', 'ramp', 'steps', 'wire'];
 
 const RAMP_ANGLE = (20 * Math.PI) / 180;
 export const GAIT_COURSE = {
@@ -21,8 +22,11 @@ export const GAIT_COURSE = {
    * a 2 cm step every 14 cm (longer than the spread of its feet, so it never straddles a whole tile).
    */
   steps: { x0: -1.24, x1: -0.96, z0: -1.6, z1: 1.6, tile: 0.14, step: 0.02 },
+  /** P2-061: a balance wire (2 mm) at 0.25 m on two posts, west of the step field; the hero walks along its top. */
+  wire: { x: -1.6, y: 0.25, radius: 0.002, z0: -1.7, z1: 1.7 },
   /** Lanes the hero walks (x, start z, end z) and the part of each that counts for the probes (z from, to). */
   lanes: {
+    wire: { x: -1.6, z0: -1.6, z1: 1.6, count: [-1.4, 1.4] as const },
     flat: { x: 0, z0: -1.6, z1: 1.6, count: [-1.4, 1.4] as const },
     ramp: { x: 1.0, z0: -2.1, z1: 2.1, count: [-1.6, 1.7] as const },
     steps: { x: -1.03, z0: -1.8, z1: 1.8, count: [-1.5, 1.5] as const },
@@ -44,13 +48,26 @@ export function onSlope(x: number, z: number): boolean {
   return (z > r.z[0] && z < r.z[1]) || (z > r.z[2] && z < r.z[3]);
 }
 
-/** Ground of the whole lab: the ramp lane, the step field, else the floor at 0. */
+/** The lab's balance wire as a balance line (P2-061). */
+export const LAB_WIRE: BalanceLine = {
+  id: 'lab_wire',
+  points: [
+    [GAIT_COURSE.wire.x, GAIT_COURSE.wire.y + GAIT_COURSE.wire.radius, GAIT_COURSE.wire.z0],
+    [GAIT_COURSE.wire.x, GAIT_COURSE.wire.y + GAIT_COURSE.wire.radius, GAIT_COURSE.wire.z1],
+  ],
+  radius: GAIT_COURSE.wire.radius,
+  surface: 'metal',
+};
+
+/** Ground of the whole lab: the balance wire (for feet over it), the ramp lane, the step field, else the floor at 0. */
 export function labGround(): GroundFn {
   const r = GAIT_COURSE.ramp;
   const s = GAIT_COURSE.steps;
   const t = Math.tan(r.angle);
   const nUp = { ny: Math.cos(r.angle), nz: -Math.sin(r.angle) };
   return (x, z, yRef) => {
+    const w = lineGround(LAB_WIRE, x, z, yRef);
+    if (w) return w;
     const hit: GroundHit = { y: 0, nx: 0, ny: 1, nz: 0 };
     if (Math.abs(x - r.x) <= r.half && z > r.z[0] && z < r.z[3]) {
       if (z < r.z[1]) {
@@ -152,6 +169,33 @@ export function buildGaitCourse(rampMat: THREE.Material, stepMat: THREE.Material
     m.castShadow = true;
     m.receiveShadow = true;
     group.add(m);
+  }
+  // P2-061 balance wire on two posts (steel, dark iron posts).
+  {
+    const w = GAIT_COURSE.wire;
+    const len = w.z1 - w.z0;
+    const wire = new THREE.CylinderGeometry(w.radius, w.radius, len, 6, 1);
+    wire.rotateX(Math.PI / 2);
+    wire.translate(w.x, w.y + w.radius, (w.z0 + w.z1) / 2);
+    const posts = mergeGeometries(
+      [w.z0 - 0.02, w.z1 + 0.02].map((z) => {
+        const b = new THREE.BoxGeometry(0.03, w.y + 0.01, 0.03);
+        b.translate(w.x, (w.y + 0.01) / 2, z);
+        return b;
+      }),
+      false,
+    );
+    geos.push(wire);
+    const wm = new THREE.Mesh(wire, stepMat);
+    wm.castShadow = true;
+    group.add(wm);
+    if (posts) {
+      geos.push(posts);
+      const pm = new THREE.Mesh(posts, rampMat);
+      pm.castShadow = true;
+      pm.receiveShadow = true;
+      group.add(pm);
+    }
   }
   return { group, geos };
 }

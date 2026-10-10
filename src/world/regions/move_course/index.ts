@@ -3,12 +3,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { Climbable } from '../../../systems/climb';
+import type { BalanceLine } from '../../../systems/balance';
 import type { Practical } from '../../../render/materials';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../../prefabs/geom';
 import { createRng, hashSeed, rngInt, rngRange } from '../../../core/rng';
 import {
   BALANCE,
+  BALANCE_LINES,
+  balancePoints,
+  balanceTop,
   BROOM,
   CHIMNEY,
   CLOSE_POSES,
@@ -106,7 +110,7 @@ class CourseBuilder {
   }
 
   /** A round bar from `a` to `b` (wire, rope, pipe, pole, broom handle, rail); `collide` adds a cylinder collider. */
-  bar(a: Vec3, b: Vec3, r: number, mat: THREE.Material, o: { surface?: Surface; tag?: string; collide?: boolean; segments?: number } = {}): void {
+  bar(a: Vec3, b: Vec3, r: number, mat: THREE.Material, o: { surface?: Surface; tag?: string; collide?: boolean; segments?: number; draw?: boolean } = {}): void {
     const va = new THREE.Vector3(...a);
     const vb = new THREE.Vector3(...b);
     const d = vb.clone().sub(va);
@@ -116,6 +120,7 @@ class CourseBuilder {
     if (o.collide !== false) {
       this.colliders.push({ shape: 'cylinder', pos: [mid.x, mid.y, mid.z], halfHeight: len / 2, radius: r, rot: [q.x, q.y, q.z, q.w], surface: o.surface ?? 'metal', ...(o.tag ? { tag: o.tag } : {}) });
     }
+    if (o.draw === false) return;
     const g = new THREE.CylinderGeometry(r, r, len, o.segments ?? (r < 0.01 ? 6 : 14), 1);
     g.applyQuaternion(q);
     g.translate(mid.x, mid.y, mid.z);
@@ -366,7 +371,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   b.box([S.x0, 0, S.z0], [S.x1, S.h, S.z1], plate, { tag: 'single_wall' });
   b.heightMarks((S.x0 + S.x1) / 2 - 0.08, S.z0, [0, -1], S.h);
 
-  // ---- Balance lines from 0.25 m start platforms: wire, slack rope, chopstick bridge, pipe.
+  // ---- Balance lines (P2-061), each 4 m from a 0.25 m start platform to an end platform at its top: wire, slack rope,
+  // chopstick bridge, pipe. `balanceLines` carries their centre lines; the rope's drawn tube sways with the line.
   const B = BALANCE;
   const P = B.platform;
   const platform = (x0: number, z: number, top: number, tag: string): void => {
@@ -375,28 +381,73 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   };
   platform(B.startX - P, B.wire.z, B.wire.y, 'wire_start');
   platform(B.startX + B.wire.length, B.wire.z, B.wire.y, 'wire_end');
-  b.bar([B.startX - 0.01, B.wire.y + B.wire.radius, B.wire.z], [B.startX + B.wire.length + 0.01, B.wire.y + B.wire.radius, B.wire.z], B.wire.radius, wire, { tag: 'wire' });
+  {
+    const [w0, w1] = balancePoints('wire') as [Vec3, Vec3];
+    b.bar(w0, w1, B.wire.radius, wire, { tag: 'wire' });
+  }
   b.heightMarks(B.startX - P + 0.01, B.wire.z - P / 2, [0, -1], B.wire.y);
   platform(B.startX - P, B.rope.z, B.rope.y, 'rope_start');
   platform(B.startX + B.rope.length, B.rope.z, B.rope.y, 'rope_end');
+  const ropePts = balancePoints('rope');
+  // The rope's colliders: four straight pieces along its parabola (they do not sway; the sway is 3 cm at most).
+  for (let i = 0; i < 4; i++) b.bar(ropePts[i * 4] as Vec3, ropePts[i * 4 + 4] as Vec3, B.rope.radius, rope, { tag: 'rope', surface: 'cloth', draw: false });
+  // Chopstick bridge: 0.4 m chopsticks end to end, alternately red lacquer and plain wood, each joint on a narrow rest.
   {
-    // A slack rope: four segments along a shallow parabola.
-    const pts: Vec3[] = [];
-    for (let i = 0; i <= 4; i++) {
-      const u = i / 4;
-      pts.push([B.startX - 0.01 + u * (B.rope.length + 0.02), B.rope.y + B.rope.radius - B.rope.sag * 4 * u * (1 - u), B.rope.z]);
+    const C = B.chopstick;
+    const pts = balancePoints('chopstick');
+    b.box([B.startX - P, 0, C.z - P / 2], [B.startX, C.y, C.z + P / 2], painted, { tag: 'chopstick_start' });
+    b.box([B.startX + C.length, 0, C.z - P / 2], [B.startX + C.length + P, C.y, C.z + P / 2], painted, { tag: 'chopstick_end' });
+    for (let i = 1; i < pts.length - 1; i++) {
+      const x = (pts[i] as Vec3)[0];
+      b.box([x - C.rest / 2, 0, C.z - C.rest / 2], [x + C.rest / 2, C.y, C.z + C.rest / 2], lacquer, { tag: 'chopstick_rest', surface: 'wood' });
     }
-    for (let i = 0; i < 4; i++) b.bar(pts[i] as Vec3, pts[i + 1] as Vec3, B.rope.radius, rope, { tag: 'rope', surface: 'cloth' });
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a0 = pts[i] as Vec3;
+      const a1 = pts[i + 1] as Vec3;
+      // A hair short at each end so the butted chopsticks read as separate pieces.
+      b.bar([a0[0] + 0.003, a0[1], a0[2]], [a1[0] - 0.003, a1[1], a1[2]], C.radius, i % 2 === 0 ? wood : lacquer, { tag: 'chopstick', surface: 'wood' });
+    }
   }
-  // Chopstick bridge between two spice tins (0.12 m square, 0.25 m tall).
-  b.box([B.startX - 0.12, 0, B.chopstick.z - 0.06], [B.startX, B.chopstick.y, B.chopstick.z + 0.06], lacquer, { tag: 'tin_a', surface: 'metal' });
-  b.box([B.startX + B.chopstick.length, 0, B.chopstick.z - 0.06], [B.startX + B.chopstick.length + 0.12, B.chopstick.y, B.chopstick.z + 0.06], lacquer, { tag: 'tin_b', surface: 'metal' });
-  b.box([B.startX - P, 0, B.chopstick.z - P / 2], [B.startX - 0.12, B.chopstick.y, B.chopstick.z + P / 2], painted, { tag: 'chopstick_start' });
-  b.bar([B.startX - 0.04, B.chopstick.y + B.chopstick.radius, B.chopstick.z], [B.startX + B.chopstick.length + 0.04, B.chopstick.y + B.chopstick.radius, B.chopstick.z], B.chopstick.radius, wood, { tag: 'chopstick', surface: 'wood' });
-  // Pipe on two brackets.
+  // Pipe on brackets, from its start platform to its end platform.
   platform(B.startX - P, B.pipe.z, B.pipe.y + B.pipe.radius, 'pipe_start');
-  b.bar([B.startX, B.pipe.y, B.pipe.z], [B.startX + B.pipe.length, B.pipe.y, B.pipe.z], B.pipe.radius, steel, { tag: 'pipe' });
-  for (const x of [B.startX + 0.6, B.startX + B.pipe.length - 0.1]) b.box([x - 0.02, 0, B.pipe.z - 0.02], [x + 0.02, B.pipe.y - B.pipe.radius, B.pipe.z + 0.02], iron, { tag: 'pipe_bracket' });
+  platform(B.startX + B.pipe.length, B.pipe.z, B.pipe.y + B.pipe.radius, 'pipe_end');
+  {
+    const [p0, p1] = balancePoints('pipe') as [Vec3, Vec3];
+    b.bar(p0, p1, B.pipe.radius, steel, { tag: 'pipe' });
+  }
+  for (const x of [B.startX + 0.7, B.startX + 2.0, B.startX + 3.3]) b.box([x - 0.02, 0, B.pipe.z - 0.02], [x + 0.02, B.pipe.y - B.pipe.radius, B.pipe.z + 0.02], iron, { tag: 'pipe_bracket' });
+  const balanceLines: BalanceLine[] = [
+    { id: 'wire', points: balancePoints('wire'), radius: B.wire.radius, surface: 'metal' },
+    { id: 'rope', points: ropePts, radius: B.rope.radius, surface: 'cloth', slack: B.rope.slack, sway: { amp: 0, phase: 0 } },
+    { id: 'chopstick', points: balancePoints('chopstick'), radius: B.chopstick.radius, surface: 'wood' },
+    { id: 'pipe', points: balancePoints('pipe'), radius: B.pipe.radius, surface: 'metal' },
+  ];
+  const ropeLine = balanceLines[1] as BalanceLine;
+  // The drawn rope: a tube along the parabola whose vertices follow the line's sway (`update`).
+  const ropeTube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ropePts.map((q) => new THREE.Vector3(...q))), 96, B.rope.radius, 6, false);
+  b.owned.push(ropeTube);
+  const ropeRest = Float32Array.from((ropeTube.getAttribute('position') as THREE.BufferAttribute).array as ArrayLike<number>);
+  const ropeMesh = new THREE.Mesh(ropeTube, rope);
+  ropeMesh.castShadow = true;
+  ropeMesh.receiveShadow = true;
+  ropeMesh.name = 'balance_rope';
+  b.root.add(ropeMesh);
+  let ropeDrawn = 0;
+  const drawRope = (): void => {
+    const off = ropeLine.sway ? ropeLine.sway.amp * Math.sin(ropeLine.sway.phase) : 0;
+    if (Math.abs(off - ropeDrawn) < 1e-5) return;
+    ropeDrawn = off;
+    const pos = ropeTube.getAttribute('position') as THREE.BufferAttribute;
+    const arr = pos.array as Float32Array;
+    const x0 = (ropePts[0] as Vec3)[0];
+    const span = (ropePts[ropePts.length - 1] as Vec3)[0] - x0;
+    for (let i = 0; i < pos.count; i++) {
+      const u = Math.max(0, Math.min(1, ((ropeRest[i * 3] as number) - x0) / span));
+      // Left of the rope's +x tangent is -z: the same sideways offset the player stands on (`swayOffset`).
+      arr[i * 3 + 2] = (ropeRest[i * 3 + 2] as number) - off * Math.sin(Math.PI * u);
+    }
+    pos.needsUpdate = true;
+  };
 
   // ---- Slalom (P2-107): four steel posts with a yellow band and a dark foot ring, a dashed dark line on the floor along
   // the post line so the weave reads against it from above.
@@ -632,6 +683,11 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     ...CLOSE_POSES,
   };
   for (const [name, a] of Object.entries({ ...PROOF_ANCHORS, ...SNAG_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw };
+  // P2-061: standing on each balance line, `BALANCE.onLine` m along it, facing along it.
+  for (const id of BALANCE_LINES) {
+    const z = BALANCE[id].z;
+    anchors[`on_${id}`] = { pos: new THREE.Vector3(BALANCE.startX + BALANCE.onLine, balanceTop(id), z), yaw: Math.PI / 2 };
+  }
   for (const st of STATIONS) {
     anchors[`s_${st.id}`] = { pos: new THREE.Vector3(...st.anchor.pos), yaw: st.anchor.yaw };
     cameraPoses[`${st.id}_side`] = st.side;
@@ -651,12 +707,15 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     anchors,
     cameraPoses,
     climbables,
+    balanceLines,
     practicals: b.practicals,
     indoor: true,
     env: 'interior',
     shadow: { center: new THREE.Vector3(0, 0, 6), halfSize: 5, follow: true },
     groundY: 0,
     debugCommand: (cmd) => (cmd === 'courseInfo' ? courseInfo() : undefined),
+    // The rope's sway is stepped by the player on the sim clock; the drawn tube follows it each frame.
+    update: () => drawRope(),
     dispose: () => {
       for (const g of b.owned) g.dispose();
       kit.dispose();

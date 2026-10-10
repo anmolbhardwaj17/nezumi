@@ -6,6 +6,7 @@ import type { RatState } from '../gait';
 import { SlideMeter } from '../locomotion';
 import { type RatVariantId } from '../params';
 import { RatModel } from '../ratModel';
+import { balanceHalf } from '../../../systems/balance';
 import { GAIT_COURSE, labGround, lanePose, laneLead, onSlope, type LabSurface } from './gaitCourse';
 
 /**
@@ -580,21 +581,23 @@ export interface TailReport {
   lean: number;
   leanSide: number;
   straightSide: number;
+  /** P2-061: the same lean balancing along the lab wire (feet closed in, the balance pose, the tail held out): tail side (deg, + left). */
+  wireSide: number;
 }
 
 /** The tail lifting at a jump apex and countering a lean. */
 export function measureTail(o: { variant?: RatVariantId; lean?: number } = {}): TailReport {
   const leanDeg = o.lean ?? 5;
-  const run = (motion: (t: number) => RatMotion, height: (t: number) => number, seconds: number, measure: (m: RatModel) => number): number => {
+  const run = (motion: (t: number) => RatMotion, height: (t: number) => number, seconds: number, measure: (m: RatModel) => number, at: [number, number] = [0, 0]): number => {
     const rig = makeRig(o.variant ?? 'haru');
     const { model: m, anim } = rig;
-    let z = 0;
+    let z = at[1];
     let acc = 0;
     let n = 0;
     for (let t = 0; t < seconds; t += DT) {
       const mo = motion(t);
       z += mo.speed * DT;
-      m.object.position.set(0, height(t), z);
+      m.object.position.set(at[0], height(t), z);
       m.object.updateMatrixWorld(true);
       anim.update(DT, mo);
       if (t > seconds - 0.25) {
@@ -617,7 +620,10 @@ export function measureTail(o: { variant?: RatVariantId; lean?: number } = {}): 
   const lean = (leanDeg * Math.PI) / 180;
   const leanSide = run(() => ({ speed: 0.8, lean }), () => 0, 2, (m) => tailAngles(m, 6).side);
   const straightSide = run(() => ({ speed: 0.8 }), () => 0, 2, (m) => tailAngles(m, 6).side);
-  return { measure: 'tail', jumpRise: r1(jumpRise * DEG), groundRise: r1(groundRise * DEG), lean: leanDeg, leanSide: r1(leanSide * DEG), straightSide: r1(straightSide * DEG) };
+  // P2-061: along the lab wire, balancing (the player's balance motion: feet closed in on the wire, the tail held out).
+  const w = GAIT_COURSE.wire;
+  const wireSide = run(() => ({ speed: 0.8, lean, balance: { on: 1, half: balanceHalf(w.radius, 1) } }), () => w.y + 2 * w.radius, 2, (m) => tailAngles(m, 6).side, [w.x, w.z0 + 0.2]);
+  return { measure: 'tail', jumpRise: r1(jumpRise * DEG), groundRise: r1(groundRise * DEG), lean: leanDeg, leanSide: r1(leanSide * DEG), straightSide: r1(straightSide * DEG), wireSide: r1(wireSide * DEG) };
 }
 
 /** One still of a lab rat (the hero): state, gait cycle, which feet are down, limbs in the torso and the lowest paw over the ground. */

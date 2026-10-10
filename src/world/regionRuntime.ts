@@ -384,6 +384,7 @@ export class RegionRuntime {
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
+      balanceLines: built.balanceLines ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
       gnawables: built.gnawables ?? [],
       interactables: this.liveInteractables,
@@ -514,6 +515,10 @@ export class RegionRuntime {
       preset: movePresetName(),
       ...this.bodySample(p),
     };
+    if (snap.mode === 'balance') {
+      const bi = p.balanceInfo();
+      if (bi.line) Object.assign(sample, { line: bi.line, roll: bi.lean, tailSide: bi.tailSide });
+    }
     this.moveRec.push(sample);
   }
 
@@ -1209,6 +1214,8 @@ export class RegionRuntime {
     if (cmd === 'ratRay') return this.ratRay();
     // Read only (P2-150): the nose stop (hold back and target, m) and how deep the drawn snout is in a wall (m).
     if (cmd === 'noseStop') return this.player?.noseStop() ?? null;
+    // Read only (P2-061): the balance line the rat is on, where along it, its speed, lean and the tail's side angle.
+    if (cmd === 'balanceInfo') return this.player?.balanceInfo() ?? null;
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
@@ -1238,7 +1245,10 @@ export class RegionRuntime {
       x = drawn.x;
       z = drawn.z;
     }
-    const hit = this.physics?.raycastWorld({ x, y: y + 0.02, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
+    // P2-061: on a balance line the ring is on the floor under the line (like a jump: it fades with the height over it),
+    // never on the wire itself: the ray starts under the line.
+    const under = this.player?.mode === 'balance' ? 2 * (this.player.lineRadius() ?? 0) + 0.004 : -0.02;
+    const hit = this.physics?.raycastWorld({ x, y: y - under, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
     const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
     this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null });
   }

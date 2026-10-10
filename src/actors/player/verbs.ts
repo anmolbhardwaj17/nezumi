@@ -1,4 +1,5 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { BalanceLine } from '../../systems/balance';
 import type { Climbable } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
@@ -10,6 +11,8 @@ import type { SqueezeGap } from '../../systems/squeeze';
 export interface VerbContext {
   bus: EventBus<GameEvents>;
   climbables: readonly Climbable[];
+  /** Balance lines (P2-061): the player steps their sway and runs along them. */
+  balanceLines?: readonly BalanceLine[];
   squeezeGaps: readonly SqueezeGap[];
   gnawables: readonly Gnawable[];
   /** Fixed interactables from the region (levers, delivery spots). Pickups come from `props`. */

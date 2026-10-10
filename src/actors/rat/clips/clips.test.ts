@@ -18,6 +18,8 @@ const MAX_STEP = 0.15;
  */
 const FIXED_FADE_FROM: Record<string, readonly string[]> = { flip: ['air'], land_roll: ['air', 'walk', 'run'], crouch_land: ['air', 'idle', 'walk', 'sneak'], hard_land: ['air', 'idle', 'walk'] };
 const FIXED_FADE_STEP = 0.6;
+/** Held additive clips the animator drives by weight (never played): P2-061 balance. */
+const DRIVEN: ReadonlySet<string> = new Set(['balance']);
 
 const RIGS = {
   haru: rigInfo(buildRatSkeleton(resolveRatParams('haru'))),
@@ -76,6 +78,15 @@ describe('rat pose clips (P2-053)', () => {
           expect(f).toBeGreaterThanOrEqual(0.06);
           expect(f).toBeLessThanOrEqual(0.2);
         }
+      } else if (DRIVEN.has(name)) {
+        // A held, driven additive (P2-061 balance): a loop that ends where it starts; the animator fades it by weight.
+        expect(d.end, name).toBe('loop');
+        const c = bindClip(d, RIGS.haru);
+        const a = new BonePose(RIGS.haru);
+        const b = new BonePose(RIGS.haru);
+        sampleClip(c, 0, a);
+        sampleClip(c, c.duration, b);
+        expect(maxBoneStep(a, b).d, `${name} loops`).toBeLessThan(1e-6);
       } else {
         const c = bindClip(d, RIGS.haru);
         const id = new BonePose(RIGS.haru);
@@ -160,17 +171,17 @@ describe('rat pose clips (P2-053)', () => {
             }
             prev.copy(out);
           };
-          if (name === 'crawl') {
+          if (name === 'crawl' || DRIVEN.has(name)) {
             // Driven layer: the animator moves the crawl weight with driveToward (limited by its fade and the distance).
             for (let i = 0; i < 90; i++) {
-              player.driveToward('crawl', 1, 0, FRAME, base);
+              player.driveToward(name, 1, 0, FRAME, base);
               frame();
             }
             for (let i = 0; i < 90; i++) {
-              player.driveToward('crawl', 0, 0, FRAME, base);
+              player.driveToward(name, 0, 0, FRAME, base);
               frame();
             }
-            expect(player.info().length, 'crawl gone').toBe(0);
+            expect(player.info().length, `${name} gone`).toBe(0);
           } else {
             player.play(name);
             const d = CLIPS[name];

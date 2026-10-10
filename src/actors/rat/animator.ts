@@ -25,6 +25,12 @@ export interface RatMotion {
   crawl?: number;
   /** Sideways lean (rad, + leans to the rat's left), on a balance line: the body rolls, the tail counters it (P2-055). */
   lean?: number;
+  /**
+   * On a balance line (P2-061): `on` 0..1 (eased here), the paws close in to `half` m either side of the body's middle
+   * line (the line under it), the `balance` pose (crouched, head level on the line) and the tail held out behind on
+   * `TAIL_BALANCE_LINE`, countering the lean. Null or left out: off.
+   */
+  balance?: { on: number; half: number } | null;
   /** Reared up on the hind legs (P2-056): the rear_up clip holds while true, and the nose twitches. */
   rear?: boolean;
   /** Climbing (P2-056): the surface the rat is on, or null. The body turns onto it (`CLIMB_POSE`). */
@@ -123,6 +129,13 @@ export const SPINE_TURN: { k: Partial<Record<RatState, number>>; max: number } =
 export const TAIL_BALANCE = { turn: 0.35, lean: 5, hold: 2.5 } as const;
 
 /**
+ * Tail on a balance line (P2-061): the rest curve blends to a line held out behind (pitch `base` rad at the rump to
+ * `tip` at the tip, + up, hips frame), no floor under it, held `hold` times stiffer; the balance weight eases in and out
+ * with `tau` s. Its swing against the lean is `TAIL_BALANCE.lean`.
+ */
+export const TAIL_BALANCE_LINE = { base: 0.12, tip: 0.02, hold: 1.5, tau: 0.08 } as const;
+
+/**
  * Tail in a jump (P2-127): in the air the tail's rest curve blends (time constant `tau` s) to a soft line, up and back
  * from the rump with the tip trailing flatter: pitch `rise.base` at the rump to `rise.tip` at the tip (rad, + up, hips
  * frame) while the rat goes up, easing to `fall` as it comes down at `fallSpeed` m/s (smoothstep), so the tail lowers
@@ -216,6 +229,8 @@ export class RatAnimator {
   /** The tail's jump line weight and its last line in the air (P2-127, `TAIL_AIR`): it blends out on the line it had. */
   private tailAirW = 0;
   private readonly tailAirNow = { base: TAIL_AIR.rise.base, tip: TAIL_AIR.rise.tip };
+  /** P2-061: the balance line weight 0..1 (eased with `TAIL_BALANCE_LINE.tau`). */
+  balanceW = 0;
   private sinceChange = 0;
   private rearOn = false;
   /** Seconds standing idle, and when the next sniff is due (idle seconds). */
@@ -297,6 +312,7 @@ export class RatAnimator {
     this.first = true;
     this.first2 = true;
     this.state0 = null;
+    this.balanceW = 0;
     this.sinceChange = STATE_FADE;
     this.turnS = 0;
     this.leanNow = 0;
@@ -489,7 +505,19 @@ export class RatAnimator {
     // In a jump the tail takes its soft line up and back (P2-127), lowering as the rat comes down.
     this.tailAirW += ((state === 'air' ? 1 : 0) - this.tailAirW) * (this.first ? 1 : 1 - Math.exp(-h / TAIL_AIR.tau));
     if (state === 'air') Object.assign(this.tailAirNow, tailAirLine(m.vy));
-    this.model.setTailAir(this.tailAirW, this.tailAirNow.base, this.tailAirNow.tip, TAIL_AIR.curl);
+    // On a balance line (P2-061) the tail is held out behind on its own line; in a jump off it the air line takes over.
+    const bal = m.balance ?? null;
+    this.balanceW += ((bal ? Math.min(1, Math.max(0, bal.on)) : 0) - this.balanceW) * (this.first ? 1 : 1 - Math.exp(-h / TAIL_BALANCE_LINE.tau));
+    if (this.balanceW < 1e-4) this.balanceW = 0;
+    const bw = this.balanceW * (1 - this.tailAirW);
+    const tw = this.tailAirW + bw;
+    if (bw > 0) {
+      const base = (this.tailAirW * this.tailAirNow.base + bw * TAIL_BALANCE_LINE.base) / tw;
+      const tip = (this.tailAirW * this.tailAirNow.tip + bw * TAIL_BALANCE_LINE.tip) / tw;
+      this.model.setTailAir(tw, base, tip, (TAIL_AIR.curl * this.tailAirW) / tw);
+    } else this.model.setTailAir(this.tailAirW, this.tailAirNow.base, this.tailAirNow.tip, TAIL_AIR.curl);
+    this.loco.narrow = this.balanceW;
+    if (bal) this.loco.narrowHalf = bal.half;
     // Leaving the ground upward: the back bunches for the push (an additive pose, the jump itself is not delayed).
     if (state === 'air' && this.state0 !== 'air' && this.state0 !== null && this.loco.vel.y > 0.25) this.clips.play('bunch');
     this.state0 = state;
@@ -501,7 +529,7 @@ export class RatAnimator {
     this.leanNow += (lean - this.leanNow) * k;
     this.base.root[2] -= this.leanNow;
     // An active tail: it holds its swing out of a turn, against a lean and up in a jump instead of trailing loose.
-    this.base.tail.stiffness *= 1 + TAIL_BALANCE.hold * Math.min(1, Math.abs(turn) / 3 + Math.abs(this.leanNow) * 6 + (state === 'air' ? 1 : 0));
+    this.base.tail.stiffness *= (1 + TAIL_BALANCE.hold * Math.min(1, Math.abs(turn) / 3 + Math.abs(this.leanNow) * 6 + (state === 'air' ? 1 : 0))) * (1 + TAIL_BALANCE_LINE.hold * this.balanceW);
     // P2-081: the surface follow moves its lead and chain first; a bent body takes the feet off the walking IK.
     const snapS = this.first2 || (this.surfaceSnap && !!m.surface);
     if (this.surfaceDrop && !m.surface) {
@@ -535,6 +563,8 @@ export class RatAnimator {
       this.skidW = this.first2 ? skid : this.skidW + Math.max(-rate, Math.min(rate, skid - this.skidW));
       this.clips.drive('skid', this.skidW, 0);
     }
+    // P2-061: the balance pose (an additive clip on the gait), driven by the balance weight on the gait clock.
+    if (this.balanceW > 0 || this.clips.weightOf('balance') > 0) this.clips.drive('balance', this.balanceW, ct);
     // Climbing: the wall or pole clip, driven with the same clock; it fades out when the rat leaves the surface. On a
     // surface transition (P2-081) the climb pose comes in as the body bends onto the wall, before the climb starts.
     const bentWant = this.surface.bent;
@@ -587,6 +617,8 @@ export class RatAnimator {
       this.out.tail.floor *= 1 - sw;
       this.out.tail.stiffness *= 1 + SURFACE_TAIL_HOLD * sw;
     }
+    // On a balance line nothing is under the tail: it is held out, not laid on the floor far below (P2-061).
+    if (this.balanceW > 0) this.out.tail.floor *= 1 - this.balanceW;
     this.rearWeight = this.clips.weightOf('rear_up');
     this.twitch = 0;
     if (this.rearWeight > 1e-3) {

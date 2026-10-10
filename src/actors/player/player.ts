@@ -13,6 +13,7 @@ import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, STAMINA, stepStamina, type StaminaState } from '../../systems/stamina';
+import { balanceHalf, lineAt, lineGround, lineTop, resetSway, stepSway, type BalanceLine } from '../../systems/balance';
 import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
@@ -20,7 +21,7 @@ import { CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
-import type { GroundFn } from '../rat/feet';
+import type { GroundFn, GroundHit } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
 import { hangFeet, ledgeClimbable, ledgeTangent, senseLedge, senseLedgeAhead, slideLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
@@ -32,6 +33,7 @@ import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts,
 import { DustPuffs } from './dust';
 import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
+import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
 export const PLAYER_SPEED = MOVE.speed;
@@ -299,6 +301,10 @@ export class PlayerSystem {
   private hangCamN: [number, number] = [0, 0];
   private readonly camFeet = new THREE.Vector3();
   private squeezing: { entry: SqueezeEntry; p: SqueezeProgress } | null = null;
+  /** P2-061: on a balance line (the line, where along it, speed, lean), the last step's way off it, and the re-snap lock (s). */
+  private balancing: BalanceState | null = null;
+  private balanceStep: BalanceStep = { off: 0, end: false, turn: 0 };
+  private balanceLock = 0;
   private gnawing: Gnawable | null = null;
   private readonly gnawProgress = new Map<string, GnawProgress>();
   private carried: Prop | null = null;
@@ -343,7 +349,8 @@ export class PlayerSystem {
     this.model.tailCollide = makeTailCollide(physics);
     // P2-054: feet plant on (and the tail lies on) the real colliders, found by short rays down.
     this.ratGround = makeRatGround(physics);
-    this.animator.setGround(this.ratGround);
+    // P2-061: on a balance line the feet stand on the line itself (its round top), not on the floor far under it.
+    this.animator.setGround((x, z, y) => this.footGround(x, z, y));
     this.surfaceDriver = new ClimbSurfaceDriver(this.animator.surface, this.model.params.scale);
     this.listen(ctx);
     this.object.add(this.model.object);
@@ -400,7 +407,7 @@ export class PlayerSystem {
   private chooseLook(dt: number): void {
     this.lookClock += dt;
     const look = this.animator.look;
-    if (this.mode !== 'ground' && this.mode !== 'air') {
+    if (this.mode !== 'ground' && this.mode !== 'air' && this.mode !== 'balance') {
       look.target = null;
       return;
     }
@@ -423,6 +430,16 @@ export class PlayerSystem {
   private lookClock = 0;
   private readonly lookTmp = new THREE.Vector3();
   private readonly lookTarget = new THREE.Vector3();
+
+  /** The ground the feet and the tail stand on: the balance line under them while balancing, else the colliders. */
+  private footGround(x: number, z: number, y: number): GroundHit | null {
+    const b = this.balancing;
+    if (b && this.mode === 'balance') {
+      const h = lineGround(b.line, x, z, y);
+      if (h) return h;
+    }
+    return this.ratGround(x, z, y);
+  }
 
   // ---------------------------------------------------------------------------------------------------------------
   // Events
@@ -452,6 +469,7 @@ export class PlayerSystem {
     this.squeakCooldown = Math.max(0, this.squeakCooldown - dt);
     this.climbLock = Math.max(0, this.climbLock - dt);
     this.ledgeLock = Math.max(0, this.ledgeLock - dt);
+    this.balanceLock = Math.max(0, this.balanceLock - dt);
 
     if (!this.input.pressed('interact')) this.interactFresh = true;
     this.interactSpent = false;
@@ -480,11 +498,12 @@ export class PlayerSystem {
     if (stunned) this.bufferT = 0;
 
     // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
-    const wantsSprint = this.input.down('sprint') && !this.sneakWanted && len > 0.1 && this.mode === 'ground';
+    const footed = this.mode === 'ground' || this.mode === 'balance';
+    const wantsSprint = this.input.down('sprint') && !this.sneakWanted && len > 0.1 && footed;
     const wasExhausted = this.stamina.exhausted;
     const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul });
     if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
-    this.sneaking = this.sneakWanted && this.mode === 'ground';
+    this.sneaking = this.sneakWanted && footed;
     this.sprinting = sprintActive;
 
     // Coyote time: the ground mode and the jump survive a few frames after leaving a ledge.
@@ -496,7 +515,7 @@ export class PlayerSystem {
     // ---- Sense, then decide.
     const sense = noSense();
     const buffered = this.bufferT > 0 && !stunned;
-    sense.jumpPressed = this.mode === 'ground' ? buffered : jumpPressed;
+    sense.jumpPressed = footed ? buffered : jumpPressed;
     sense.airJump = this.mode === 'air' && buffered && this.airJumps > 0 && this.airT >= MOVE.double.minAir;
     sense.grounded = this.mode === 'ground' ? this.controller.grounded || this.coyote > 0 : this.controller.grounded;
     sense.carrying = this.carried !== null;
@@ -526,6 +545,20 @@ export class PlayerSystem {
       }
     }
     this.blockedTimer = Math.max(0, this.blockedTimer - dt);
+    // P2-061: balance lines. A slack rope sways under the rat on it and settles when nobody is; a line catches the feet
+    // walked onto along it or landed on (falling); on a line the last step said whether the rat steps off or ran off an end.
+    const lines = world?.balanceLines ?? [];
+    for (const l of lines) stepSway(l, dt, this.mode === 'balance' && this.balancing?.line === l ? { speed: this.balancing.v, walk: MOVE.balance.walk } : null);
+    let balanceHit: BalanceHit | null = null;
+    if (lines.length > 0 && this.balanceLock <= 0 && !stunned) {
+      if (this.mode === 'ground') balanceHit = findBalance(lines, feet, { kind: 'walk', dir: len > 0.3 ? moveDir : null });
+      else if (this.mode === 'air' && this.controller.verticalSpeed <= 0) balanceHit = findBalance(lines, feet, { kind: 'land', vyStep: this.controller.verticalSpeed * dt });
+      sense.balanceEntry = balanceHit !== null;
+    }
+    if (this.mode === 'balance') {
+      sense.balanceOff = this.balanceStep.off !== 0;
+      sense.balanceEnd = this.balanceStep.end;
+    }
     const facingVec = forwardOf(this.facing);
     if (this.mode === 'air' && this.ledgeLock <= 0 && world && len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5) {
       ledge = senseLedge(this.physics, feet, facingVec);
@@ -571,18 +604,20 @@ export class PlayerSystem {
 
     if (stunned) {
       // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it).
-      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = false;
+      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = false;
     }
     if (this.gatherN > 0) sense.jumpPressed = false;
     let r = nextMode(this.mode, sense);
     r = this.gather(r, jumpPressed, stunned, dt);
-    if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
-    // Jump buffer: a press kept from the air jumps on the landing frame itself.
-    if (r.reason === 'land' && this.mode === 'ground' && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
+    if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet, balanceHit });
+    // Jump buffer: a press kept from the air jumps on the landing frame itself (on the floor or on a balance line).
+    const landed = (r.reason === 'land' && this.mode === 'ground') || (r.reason === 'balance_on' && this.mode === 'balance');
+    if (landed && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
       sense.jumpPressed = true;
       sense.grounded = true;
-      const again = nextMode('ground', sense);
-      if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, squeezeEntry, ledge, feet });
+      sense.balanceEntry = sense.balanceOff = sense.balanceEnd = false;
+      const again = nextMode(this.mode, sense);
+      if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, squeezeEntry, ledge, feet, balanceHit: null });
     }
     // Variable jump: letting go while still rising cuts the jump (a tap is a 0.2 m hop).
     // The height counts from the press (P2-103): a gathered jump plays the button as it was held from the press, shifted by
@@ -632,6 +667,9 @@ export class PlayerSystem {
         break;
       case 'hide':
         this.runHide(dt);
+        break;
+      case 'balance':
+        this.runBalance(dt, held ? null : moveDir[0] !== 0 || moveDir[1] !== 0 ? moveDir : null, held ? 0 : mag, sprintActive);
         break;
     }
 
@@ -802,14 +840,23 @@ export class PlayerSystem {
     this.ctx?.bus.emit('player:knockout', { height, cause, pos: this.pos3() });
   }
 
-  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple }): void {
+  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null }): void {
     const from = this.mode;
     const bus = this.ctx?.bus;
     const reach = this.reachLedge;
     // Leaving a mode.
     if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
-    // A landing is classed by its fall height (P2-058): the event carries `land_roll`, `land_hard` ... for the others.
+    // Off a balance line (P2-061): the run along it carries into the next mode (a jump, a step off, the floor at its end).
+    const bal = from === 'balance' ? this.balancing : null;
+    const offSide = this.balanceStep.off;
+    if (bal) {
+      const at = lineAt(bal.line, bal.s);
+      this.vel = [at.dir[0] * bal.v, at.dir[1] * bal.v];
+    }
+    // A landing is classed by its fall height (P2-058): the event carries `land_roll`, `land_hard` ... for the others. A
+    // landing on a balance line is always a normal one (its noise, its squash): the line catches the rat.
+    if (from === 'air' && r.mode === 'balance') this.landOnLine(s.balanceHit?.line ?? null);
     const reason = from === 'air' && r.mode === 'ground' ? this.land() : r.reason;
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
@@ -821,7 +868,11 @@ export class PlayerSystem {
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
     // The double jump comes back with support: landing, a ledge grab, a climb (not a jump off a wall).
-    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle') this.airJumps = 1;
+    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance') this.airJumps = 1;
+    if (r.mode !== 'balance') {
+      this.balancing = null;
+      this.balanceStep = { off: 0, end: false, turn: 0 };
+    }
     if (r.mode !== 'air') {
       this.jumpKind = 'none';
       this.jumpCut = false;
@@ -996,9 +1047,117 @@ export class PlayerSystem {
       case 'hide_out':
         this.leaveHide();
         break;
+      case 'balance_on':
+        // P2-061: onto the line where it caught the feet (the snap eases out), the speed along it carried on.
+        if (s.balanceHit) {
+          const b = newBalance(s.balanceHit, s.feet, this.facing);
+          const at = lineAt(b.line, b.s);
+          const along = this.vel[0] * at.dir[0] + this.vel[1] * at.dir[1];
+          const cap = MOVE.balance.sprint * this.tuning.speedMul;
+          b.v = Math.max(-cap, Math.min(cap, along));
+          this.balancing = b;
+          this.surface = b.line.surface;
+          this.balanceStep = { off: 0, end: false, turn: 0 };
+        }
+        this.fallSpeed = 0;
+        this.coyote = COYOTE;
+        this.jumpKind = 'none';
+        this.rollT = this.crouchT = 0;
+        break;
+      case 'balance_end':
+        // Off an end of the line onto whatever is there (a platform at its height, or nothing: then a fall).
+        this.balanceLock = MOVE.balance.lock;
+        this.controller.setVerticalSpeed(0);
+        this.coyote = COYOTE;
+        break;
+      case 'balance_off': {
+        // The stick held across the line: a little hop off to that side (P2-061), the line locked for a moment.
+        const side = offSide || 1;
+        const at = bal ? lineAt(bal.line, bal.s) : null;
+        const left: [number, number] = at ? [at.dir[1], -at.dir[0]] : rightOf(this.facing).map((x) => -x) as [number, number];
+        const B = MOVE.balance;
+        this.vel = [this.vel[0] + left[0] * side * B.stepOut, this.vel[1] + left[1] * side * B.stepOut];
+        this.controller.setVerticalSpeed(B.stepUp);
+        this.balanceLock = B.lock;
+        this.jumpKind = 'none';
+        this.coyote = 0;
+        this.bufferT = 0;
+        this.fallSpeed = 0;
+        this.airSprint = false;
+        this.takeoffY = s.feet[1];
+        this.takeoffSpeed = Math.hypot(this.vel[0], this.vel[1]);
+        break;
+      }
       default:
         break;
     }
+  }
+
+  /**
+   * A landing on a balance line (P2-061): the line catches the rat whatever the fall, so it is a normal landing (its noise
+   * on the line's surface, its squash), recorded like any other landing.
+   */
+  private landOnLine(line: BalanceLine | null): void {
+    const v = this.fallSpeed;
+    const feet = this.pos3();
+    if (line) this.surface = line.surface;
+    const height = Math.max(0, this.peakY - feet[1]);
+    const speed = Math.hypot(this.vel[0], this.vel[1]);
+    const soft = this.sneakWanted;
+    this.lastLanding = { height: Math.round(height * 10000) / 10000, kind: 'normal', speed: Math.round(speed * 10000) / 10000, soft };
+    this.peakY = feet[1];
+    this.kick = [0, 0];
+    this.flipT = 0;
+    if (v > 0.8) {
+      this.sfx('sfx_rat_land');
+      this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul) * landingNoiseMul('normal', soft));
+    }
+    if (v > 1.0) {
+      const gain = squashGain(height, activeMove());
+      this.animator.clips.play('land_squash', { gain });
+      this.squashMm = Math.round(BODY.squash.depthMm * gain * this.model.params.scale * 1000) / 1000;
+    }
+  }
+
+  /**
+   * On a balance line (P2-061): the stick along the line (within 70 degrees of it) runs the rat along it at the balance
+   * speeds, across it for 0.5 s steps off (next step's mode change); the body is driven onto the line's top (no gravity).
+   */
+  private runBalance(dt: number, dir: [number, number] | null, mag: number, sprintActive: boolean): void {
+    const b = this.balancing;
+    if (!b) {
+      this.controller.step(dt, 0, 0);
+      return;
+    }
+    this.style = sprintActive ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
+    const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
+    this.balanceStep = stepBalance(b, { dir, mag, style: this.style, speedMul: mul }, dt);
+    this.facing = b.facing;
+    this.turnRate = this.balanceStep.turn;
+    const top = lineTop(b.line, b.s);
+    this.controller.driveTo(top[0] + b.snap[0], top[1] + b.snap[1], top[2] + b.snap[2]);
+    this.surface = b.line.surface;
+  }
+
+  /** The radius of the balance line the rat is on (m), or null when it is on none (P2-061). */
+  lineRadius(): number | null {
+    return this.mode === 'balance' && this.balancing ? this.balancing.line.radius : null;
+  }
+
+  /** Debug read (P2-061): the balance line the rat is on, where along it, its speed, the lean and the drawn tail's side angle (deg). */
+  balanceInfo(): { line: string | null; s: number; v: number; lean: number; tailSide: number; sway: number } {
+    const b = this.balancing;
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    // The drawn tail from its base to the 7th point, in the body frame (deg, + left), like the lab's tail probe.
+    const t = this.model.tail;
+    const a = t.point(0);
+    const p = t.point(Math.min(6, t.n - 1));
+    const dx = p.x - a.x;
+    const dz = p.z - a.z;
+    const left = dx * Math.cos(this.facing) - dz * Math.sin(this.facing);
+    const back = -(dx * Math.sin(this.facing) + dz * Math.cos(this.facing));
+    const sway = b?.line.sway ? b.line.sway.amp * Math.sin(b.line.sway.phase) : 0;
+    return { line: b?.line.id ?? null, s: r(b?.s ?? 0), v: r(b?.v ?? 0), lean: r(((b?.lean ?? 0) * 180) / Math.PI), tailSide: r((Math.atan2(left, back) * 180) / Math.PI), sway: r(sway) };
   }
 
   /**
@@ -1331,25 +1490,34 @@ export class PlayerSystem {
     // Speed effect: 0 to 1 over 1.4 to 2.2 m/s on the ground, held in the air, eased.
     const fxWant = this.mode === 'ground' ? Math.min(1, Math.max(0, (this.velocity - MOVE.speedFx.from) / (MOVE.speedFx.full - MOVE.speedFx.from))) : this.mode === 'air' ? this.speedFx : 0;
     this.speedFx += (fxWant - this.speedFx) * (1 - Math.exp(-dt / MOVE.speedFx.tau));
-    if (this.mode === 'ground' && this.controller.grounded && this.ctx) {
+    const onLine = this.mode === 'balance' && this.balancing !== null;
+    if (((this.mode === 'ground' && this.controller.grounded) || onLine) && this.ctx) {
       const n = this.steps.advance(moved, this.style);
       if (n > 0) {
-        this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
+        // On a balance line the steps sound on the line and are half a footstep (P2-061, TECH.md "Stealth balance").
+        if (!onLine) this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
+        const k = onLine ? MOVE.balance.noise : 1;
         for (let i = 0; i < n; i++) {
-          this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul));
+          this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul) * k);
           this.sfx(SURFACE_INFO[this.surface].step);
         }
       }
-    } else if (this.mode !== 'ground') {
+    } else if (this.mode !== 'ground' && this.mode !== 'balance') {
       this.steps.reset();
     }
     // Body weight (P2-103) on the sim clock: what the probe reads is what the next frames draw.
-    const onGround = this.mode === 'ground' && this.controller.grounded;
+    const onGround = (this.mode === 'ground' && this.controller.grounded) || onLine;
     const turning = this.turnKindNow === 'skid' || this.turnKindNow === 'pivot';
+    const lineVel: V2 = [0, 0];
+    if (onLine && this.balancing) {
+      const at = lineAt(this.balancing.line, this.balancing.s);
+      lineVel[0] = at.dir[0] * this.balancing.v;
+      lineVel[1] = at.dir[1] * this.balancing.v;
+    }
     // The body swings round over its feet in a pivot or skid-turn: a foot it leaves out of reach steps at once, through the
     // turn and its push off, instead of pulling the body down into it (FootPlanner.eager).
     if (turning) this.animator.loco.planner.eager = 0.3;
-    stepBodyWeight(this.body, { vel: free ? this.vel : [0, 0], facing: this.facing, yawRate: this.turnRate, ground: onGround, stick: this.stickNow, turning, sprint: this.sprinting }, dt, activeMove());
+    stepBodyWeight(this.body, { vel: free ? this.vel : lineVel, facing: this.facing, yawRate: this.turnRate, ground: onGround, stick: this.stickNow, turning, sprint: this.sprinting }, dt, activeMove());
     // P2-151: the hang framing (see `hangCam`): full while hanging, back to the feet over the pull up.
     {
       const l = this.hanging?.ledge ?? this.mantleLedge;
@@ -1473,8 +1641,11 @@ export class PlayerSystem {
         surface: this.surfaceDrive(h),
         crest: this.surfaceDriver.crest,
         // P2-103: the body weight drawn on the pose, the gait's life (not in a crawl or on a wall) and the skid pose.
-        body: this.mode === 'ground' || this.mode === 'air' ? this.body : null,
-        life: this.mode === 'ground' || this.mode === 'air' ? 1 - Math.max(this.flatten, this.tuck) : 0,
+        body: this.mode === 'ground' || this.mode === 'air' || this.mode === 'balance' ? this.body : null,
+        life: this.mode === 'ground' || this.mode === 'air' || this.mode === 'balance' ? 1 - Math.max(this.flatten, this.tuck) : 0,
+        // P2-061: on a balance line the feet close in on it, the balance pose and the tail held out against the lean.
+        balance: this.mode === 'balance' && this.balancing ? { on: 1, half: balanceHalf(this.balancing.line.radius, this.model.params.scale) } : null,
+        lean: this.mode === 'balance' && this.balancing ? this.balancing.lean : 0,
         skid: this.mode === 'ground' && this.turnKindNow === 'skid' ? 1 : 0,
         // P2-127: the tail in a jump lifts on the way up, lowers into the landing and falls with the body.
         vy: this.controller.verticalSpeed,
@@ -1566,12 +1737,13 @@ export class PlayerSystem {
     const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
     // The rat's motion over the last step (zero when settling after a teleport).
     const k = dt > 0 ? 1 / dt : 0;
-    const free = this.mode === 'ground' || this.mode === 'air';
+    // A balance line is walked like the floor (P2-061): the camera follows it as it does the ground.
+    const free = this.mode === 'ground' || this.mode === 'air' || this.mode === 'balance';
     const motion = {
       vx: (this.cur.x - this.prev.x) * k,
       vy: (this.cur.y - this.prev.y) * k,
       vz: (this.cur.z - this.prev.z) * k,
-      supported: this.controller.grounded || !free,
+      supported: this.controller.grounded || !free || this.mode === 'balance',
       free,
     };
     // P2-136: the drawn tail tip relative to the drawn feet (the pose is from the last render frame), for the framing guard.
@@ -1621,7 +1793,9 @@ export class PlayerSystem {
    * verbs (climb, hang, mantle, squeeze, hide), which place the body themselves.
    */
   private noseTarget(feet: readonly [number, number, number]): number {
-    const on = this.mode === 'ground' || this.mode === 'gnaw' || (this.mode === 'air' && this.reachLedge === null);
+    // P2-061: on a balance line too, so a line that runs up to a wall never puts the snout in it (its own end posts and
+    // platforms sit under the snout's rays).
+    const on = this.mode === 'ground' || this.mode === 'gnaw' || this.mode === 'balance' || (this.mode === 'air' && this.reachLedge === null);
     if (!on) return 0;
     return noseStopTarget((o, d, m, solid) => this.physics.raycastWorld(o, d, m, solid), feet, this.facing, this.model.params.scale, this.tipLocal, this.turnRate);
   }
@@ -1712,6 +1886,9 @@ export class PlayerSystem {
     this.mode = 'ground';
     this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
+    this.balancing = null;
+    this.balanceStep = { off: 0, end: false, turn: 0 };
+    this.balanceLock = 0;
     this.mantleClimb = null;
     this.mantleLedge = null;
     this.reachLedge = null;
@@ -1727,6 +1904,19 @@ export class PlayerSystem {
       this.squeezing = { entry: inGap.entry, p: { s: inGap.s, done: null } };
       this.facing = Math.atan2(inGap.entry.dir[0], inGap.entry.dir[1]);
       feet = squeezePoint(inGap.entry, inGap.s);
+    }
+    // P2-061: placed on a balance line (within a couple of cm of its top), the rat is balancing on it; every line rests.
+    const lines = this.ctx?.balanceLines ?? [];
+    resetSway(lines);
+    if (this.mode === 'ground' && lines.length > 0) {
+      const hit = findBalance(lines, feet, { kind: 'land', vyStep: 0 });
+      if (hit && Math.abs(hit.side) <= 0.02 && Math.abs(hit.dy) <= 0.02) {
+        this.mode = 'balance';
+        this.balancing = newBalance(hit, feet, yaw);
+        this.balancing.snap = [0, 0, 0];
+        feet = lineTop(hit.line, hit.s);
+        this.surface = hit.line.surface;
+      }
     }
     this.controller.setLow(this.mode === 'squeeze');
     this.controller.setFeet(...feet);
@@ -1803,7 +1993,8 @@ export class PlayerSystem {
     return {
       pos: f,
       yaw: this.facing,
-      grounded: this.controller.grounded,
+      // On a balance line the rat stands on it (the body is driven, so the controller does not report it).
+      grounded: this.controller.grounded || this.mode === 'balance',
       ratState: this.animator.state,
       mode: this.mode,
       stamina: this.stamina.value,

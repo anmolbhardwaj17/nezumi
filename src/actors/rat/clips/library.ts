@@ -561,6 +561,32 @@ const pushOff: ClipDef = {
   ],
 };
 
+/**
+ * Balance (P2-061): on a wire, rope, chopstick or pipe. Additive over the walk or trot on the line: the body sits a
+ * little lower with the back slightly hunched, the head level and the nose on the line ahead, ears half back, whiskers
+ * forward. The foot IK closes the paws in onto the line (`RatLocomotion.narrow`); the tail is held out behind on its own
+ * line and swings against the lean in the procedural tail layer (`TAIL_BALANCE_LINE`, `TAIL_BALANCE.lean`). Driven by
+ * the balance weight, one clip second per gait cycle; a slow sway of the hips over the cycle. A held, driven additive
+ * (like `crawl`, never played): it does not start and end at no change (clips.test.ts `DRIVEN`).
+ */
+const BALANCE_POSE = (roll: number): PoseDef => ({
+  bones: merge({ hips: [0, 0, roll], lumbar: [0.07, 0, 0], chest: [-0.03, 0, 0], head: [0.05, 0, 0] }, EARS_BACK(0.25)),
+  offset: [0, -0.005, 0],
+  tail: { lift: 0.1 },
+  whisker: 0.25,
+});
+const balance: ClipDef = {
+  name: 'balance',
+  mode: 'additive',
+  end: 'loop',
+  fadeIn: 0,
+  fadeOut: 0,
+  // On a line, not the floor: the paws are the foot IK's, closed in onto the line (the crouch sinks them in a still).
+  grounded: false,
+  note: 'additive balance on a line: crouched, back a little hunched, head level on the line, ears half back (driven by the balance weight)',
+  keys: [key(0, BALANCE_POSE(0.02)), key(0.5, BALANCE_POSE(-0.02)), key(1, BALANCE_POSE(0.02))],
+};
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -581,6 +607,7 @@ export const CLIPS = {
   crest,
   skid,
   push_off: pushOff,
+  balance,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

@@ -87,6 +87,13 @@ export interface MoveSample {
   tailYaw?: number;
   tailPitch?: number;
   ear?: number;
+  /**
+   * P2-061 (optional, on a balance line only): the line's id, the sideways lean (deg, + left) and the drawn tail's side
+   * angle from its base to its 7th point in the body frame (deg, + left; the lab's tail probe).
+   */
+  line?: string;
+  roll?: number;
+  tailSide?: number;
 }
 
 export interface MoveNoise {

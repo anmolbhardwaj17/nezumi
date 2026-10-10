@@ -7619,6 +7619,103 @@
     }
    ],
    "_note": "P2-150: the rat walks and sprints head on into walls (move_course west wall, the single wall, the west wall at 45 degrees, the den's east wall) on Weighty, Balanced and Snappy. FAILS when the drawn snout (region('noseStop').depth: its front vertices inside a world collider) goes more than 5 mm into the wall on any frame, or a run never reaches the wall. Frames nose_<wall>_<gait>.png (Weighty, game camera, rat stopped at the wall) and side on stills nose_side_1 and nose_side_2 (west wall)."
+  },
+  {
+   "name": "move_seq_balance_wire",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "balance_wire",
+     "station": "wire",
+     "frames": 6,
+     "every": 150,
+     "start": 350,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 550,
+       "input": "move",
+       "value": [
+        0.7071,
+        0.7071
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-061 balance wire: from the start platform the rat walks onto the 4 m wire at 0.6 m (stick ahead, then 45 degrees right of it from 0.55 s): 6 frames every 150 ms of sim from 350 ms, close side and close three quarter (seq_balance_wire_close_side_<n>.png, seq_balance_wire_close_three_quarter_<n>.png): the paws close in on the wire, the body sits a little lower and leans into the stick, the tail is held out behind and swings against the lean; nothing through the wire (HUD hidden)."
+  },
+  {
+   "name": "rat_seq_wire_balance",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"wire_balance\", \"hero\": {\"state\": \"walk\", \"surface\": \"wire\", \"speed\": 0.8, \"lean\": 5, \"at\": 1.0}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}]}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-061 balance on the lab wire (2 mm at 0.25 m): Haru trots along it at 0.8 m/s leaning 5 degrees left, one gait cycle in 6 frames, side and three_quarter (rat_seq_wire_balance_<view>_<n>): the paws close in on the wire, the tail is held out behind and swings right against the lean; fails a limb 3 mm into the torso or a paw 2 mm under the wire."
   }
  ]
 }

@@ -191,6 +191,12 @@ export class RatLocomotion {
   surge = 0;
   /** The gallop's girdle lift times this (P2-103 gait life sets it; 1 is the plain gait). */
   liftMul = 1;
+  /**
+   * P2-061 balance line: 0..1 how far the feet close in from their normal stance to `narrowHalf` m either side of the
+   * body's middle line (the paws grip the line under the body).
+   */
+  narrow = 0;
+  narrowHalf = 0.006;
   private homes: Vec3[] | null = null;
   /** Girdle joints (upper arm, thigh heads) in the body frame: standing, and as posed last frame (a bent spine moves them). */
   private girdleRest: Vec3[] = [];
@@ -301,6 +307,7 @@ export class RatLocomotion {
       const g = this.girdle[i] as Vec3;
       const r = this.girdleRest[i] as Vec3;
       o.x = h.x + (this.girdleValid ? g.x - r.x : 0);
+      if (this.narrow > 0) o.x += (Math.sign(h.x) * this.narrowHalf - o.x) * Math.min(1, this.narrow);
       o.y = h.y;
       // Along the body only what the bend moved (a pelvis turned out of a turn carries the outer hip forward); the gallop's
       // surge is left out, it is back to nothing at the middle of each stance, where the foot is aimed.

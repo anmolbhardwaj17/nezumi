@@ -574,6 +574,102 @@ await measure('ledges', async () => {
   det[DEFAULT_PRESET].rows = { ledge_grab_010: V.ledge_grab_010, ledge_grab_014: V.ledge_grab_014, ledge_grab_018: V.ledge_grab_018, pull_up_time: r4(V.pull_up_time), shimmy_speed: r4(V.shimmy_speed) };
 });
 
+// ---- Balance lines (P2-061, TECH.md "Traversal", Balance line): the wire, the slack rope, the chopstick bridge and the
+// pipe on move_course, each 4 m. Built and tuned on Weighty (the default, its numbers are the rows); Balanced and Snappy
+// run the same and are reported in detail.balance (every traversal number is the same in every preset). Runs start on the
+// line itself (`on_<id>`: a respawn there is balancing), except the walk on from the start platform (`s_wire`).
+const LINE_IDS = ['wire', 'rope', 'chopstick', 'pipe'];
+/** SURFACE_INFO loudness of the wire's metal (src/systems/noise.ts): a footstep there is 1.4 x the tile one. */
+const METAL_LOUD = 1.4;
+/** Mean speed along +x (the lines run east) of the balance samples in [t0 + a, t0 + b] (m/s). */
+function lineSpeed(r, a, b) {
+  const w = r.samples.filter((s) => s.mode === 'balance' && s.t >= r.t0 + a - 1e-6 && s.t <= r.t0 + b + 1e-6);
+  const p = w[0];
+  const q = w[w.length - 1];
+  return p && q && q.t > p.t ? (q.feet[0] - p.feet[0]) / (q.t - p.t) : null;
+}
+async function balanceRows(O, det, o = {}) {
+  const diag = () => D.input('move', [Math.SQRT1_2, Math.SQRT1_2]);
+  // 4 m end to end on every line, the stick held 45 degrees right of it: never off the line until its far end.
+  let all = true;
+  det.lines = {};
+  for (const id of LINE_IDS) {
+    const r = await run(`on_${id}`, [ev(0, diag)], 6.5, o);
+    const s0 = r.samples[0];
+    const on = r.samples.filter((s) => s.mode === 'balance');
+    const last = on[on.length - 1];
+    const end = r.modes.find((m) => m.reason === 'balance_end');
+    const off = r.modes.find((m) => m.from === 'balance' && m.reason !== 'balance_end');
+    const dist = last && s0 ? last.feet[0] - s0.feet[0] : 0;
+    const low = on.length > 0 ? Math.min(...on.map((s) => s.feet[1] - s0.feet[1])) : null;
+    const ok = !!s0 && s0.mode === 'balance' && !off && !!end && dist >= 3.9;
+    all = all && ok;
+    det.lines[id] = { ok, dist: r4(dist), end: !!end, off: off ? off.reason : null, low: r4(low), speed: r4(lineSpeed(r, 1.0, 3.0)) };
+  }
+  O.balance_no_fall = all;
+  // Speeds along the wire, the stick straight along it (mean over 1.0 to 2.5 s, past the speed up).
+  const walk = await run('on_wire', [ev(0, fwd())], 2.6, o);
+  O.balance_walk_speed = lineSpeed(walk, 1.0, 2.5);
+  const sprint = await run('on_wire', [ev(0, sprintFwd())], 2.6, { ...o, rest: true });
+  O.balance_sprint_speed = lineSpeed(sprint, 1.0, 2.5);
+  const sneak = await run('on_wire', [ev(0, both(() => D.input('sneak', true), fwd()))], 2.6, o);
+  O.balance_sneak_speed = lineSpeed(sneak, 1.0, 2.5);
+  // Steps on the wire: half a footstep (on metal, against the run lane's walking step on tile).
+  const steps = walk.noises.filter((e) => e.kind === 'step');
+  const tileStep = typeof V.step_noise_walk === 'number' && V.step_noise_walk > 0 ? V.step_noise_walk : 1.4;
+  O.balance_step_noise = steps.length > 0 ? steps.reduce((a, e) => a + e.radius, 0) / steps.length / (tileStep * METAL_LOUD) : null;
+  // Walked on from the start platform, the stick along the wire.
+  const on = await run('s_wire', [ev(0, fwd())], 1.5, o);
+  O.balance_walk_on = on.modes.some((m) => m.from === 'ground' && m.to === 'balance') && on.samples[on.samples.length - 1].mode === 'balance';
+  // The stick 90 degrees across (right, +z) after 1 s on the wire: off to the right within 0.6 s, a landing that does no harm.
+  const st = await run('on_wire', [ev(0, fwd()), ev(1.0, () => D.input('move', [1, 0])), ev(1.65, stop())], 2.8, { ...o, camera: false });
+  const offAt = st.modes.find((m) => m.reason === 'balance_off');
+  const landing = st.summary.landings[st.summary.landings.length - 1] || null;
+  const endS = st.samples[st.samples.length - 1];
+  const wireZ = st.samples[0].feet[2];
+  const offFor = offAt ? offAt.t - (st.t0 + 1.0) : null;
+  O.balance_step_off = !!offAt && offFor <= 0.6 + DT / 2 && !!landing && !['hard', 'knockout'].includes(landing.kind) && !(endS.stun > 0) && endS.feet[2] > wireZ + 0.05 && endS.mode === 'ground';
+  det.stepOff = { after: r4(offFor), side: r4(endS.feet[2] - wireZ), landing: landing ? landing.kind : null, fall: landing ? r4(landing.fall) : null, stun: endS.stun, modes: st.modes.map((m) => `${r4(m.t - st.t0)} ${m.to}:${m.reason}`) };
+  // A full jump from the wire while walking along it lands back on it.
+  const j = await run('on_wire', [ev(0, fwd()), ev(0.8, jump(true)), ev(1.1, jump(false))], 2.2, o);
+  const back = j.modes.findIndex((m) => m.reason === 'jump' && m.from === 'balance');
+  O.balance_jump = back >= 0 && j.modes.slice(back + 1).some((m) => m.reason === 'balance_on') && !j.modes.some((m) => m.to === 'ground');
+  det.jump = { apex: r4(j.summary.apex), modes: j.modes.map((m) => `${r4(m.t - j.t0)} ${m.to}:${m.reason}`) };
+  // The slack rope sways sideways under the rat, 3 cm at most (the feet off the rope's still line).
+  const rp = await run('on_rope', [ev(0, fwd())], 4.5, o);
+  const rz = rp.samples[0].feet[2];
+  const sw = rp.samples.filter((s) => s.mode === 'balance').map((s) => Math.abs(s.feet[2] - rz));
+  O.balance_rope_sway = sw.length > 0 ? Math.max(...sw) : null;
+  // The lean and the tail against it on the wire, the stick 45 degrees right (mean over 1.5 to 3.0 s).
+  const ln = await run('on_wire', [ev(0, diag)], 3.0, o);
+  const w = ln.samples.filter((s) => s.mode === 'balance' && s.t >= ln.t0 + 1.5 - 1e-6 && typeof s.roll === 'number');
+  const roll = w.length > 0 ? w.reduce((a, s) => a + s.roll, 0) / w.length : null;
+  const tail = w.length > 0 ? w.reduce((a, s) => a + s.tailSide, 0) / w.length : null;
+  O.balance_lean = roll === null ? null : Math.abs(roll);
+  // Opposite sides: + when the tail swings away from the lean (tail side deg, + left; lean deg, + left).
+  O.balance_tail_counter = roll === null || tail === null ? null : -Math.sign(roll) * tail;
+  det.lean = { roll: r4(roll), tail: r4(tail), samples: w.length };
+}
+await measure('balance', async () => {
+  const det = (detail.balance = { [DEFAULT_PRESET]: {} });
+  await balanceRows(V, det[DEFAULT_PRESET]);
+  const keys = ['balance_no_fall', 'balance_walk_speed', 'balance_sprint_speed', 'balance_sneak_speed', 'balance_step_noise', 'balance_walk_on', 'balance_step_off', 'balance_jump', 'balance_rope_sway', 'balance_lean', 'balance_tail_counter'];
+  const rows = (O) => Object.fromEntries(keys.map((k) => [k, r4(O[k])]));
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    if (name === DEFAULT_PRESET) continue;
+    if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+    const O = {};
+    det[name] = {};
+    try {
+      await balanceRows(O, det[name], { camera: false });
+    } finally {
+      D.region('movePreset', { name: DEFAULT_PRESET });
+    }
+    det[name].rows = rows(O);
+  }
+  det[DEFAULT_PRESET].rows = rows(V);
+});
+
 // ---- Sniff: standing still, the rat sniffs now and then with its back arched.
 await measure('sniff', async () => {
   const r = await run('s_run_lane', [], 4.5, { scale: 2 });

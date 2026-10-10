@@ -470,6 +470,19 @@
    "enforced": true
   },
   {
+   "id": "tail_lean_counter_wire",
+   "section": "Rat anatomy",
+   "line": "Tail balance",
+   "target": "on the balance wire, counters a 5 degree lean: opposite side, 10 degrees or more (P2-061)",
+   "measure": "tail_lean_counter_wire",
+   "unit": "deg",
+   "range": [
+    10,
+    90
+   ],
+   "enforced": true
+  },
+  {
    "id": "look_yaw_max",
    "section": "Rat anatomy",
    "line": "Head",

@@ -78,7 +78,9 @@ try {
   const tail = A({ measure: 'tail', lean: 5 });
   V.tail_jump_rise = tail.jumpRise;
   V.tail_lean_counter = Math.sign(tail.lean) === -Math.sign(tail.leanSide) ? Math.abs(tail.leanSide) : -Math.abs(tail.leanSide);
-  note(`tail: ${tail.jumpRise} deg up at the jump apex (${tail.groundRise} walking); ${tail.leanSide} deg side for a ${tail.lean} deg lean`);
+  // P2-061: the same lean balancing along the lab wire (the balance pose, feet closed in, the tail held out).
+  V.tail_lean_counter_wire = Math.sign(tail.lean) === -Math.sign(tail.wireSide) ? Math.abs(tail.wireSide) : -Math.abs(tail.wireSide);
+  note(`tail: ${tail.jumpRise} deg up at the jump apex (${tail.groundRise} walking); ${tail.leanSide} deg side for a ${tail.lean} deg lean; ${tail.wireSide} deg on the wire`);
 
   const ly = A({ measure: 'look', yaw: 90, pitch: 0 });
   const lp = A({ measure: 'look', yaw: 0, pitch: -60 });

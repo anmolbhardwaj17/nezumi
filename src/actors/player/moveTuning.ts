@@ -60,6 +60,36 @@ export const MOVE = {
    * a jump with the stick held away from the wall kicks back off it (`kickOut` m/s away, `kickUp` m/s up, about 0.15 m).
    */
   ledge: { catch: 0.08, pull: 0.34, autoPull: 0.18, shimmy: 0.3, kickOut: 1.0, kickUp: 1.8 },
+  /**
+   * Balance lines (P2-061, TECH.md "Traversal", Balance line; the same in every preset). Snap onto a line landing within
+   * `snapSide` m sideways and `snapUp` m above its top (walking onto it, up to `snapDown` below); speeds along it (m/s,
+   * `accel` up and `brake` down, m/s2); the stick moves the rat while it is within `along` rad of the line, more than
+   * that across for `across` s steps it off to that side (`stepOut` m/s out, `stepUp` m/s up) and the line is locked for
+   * `lock` s; turning round on it at `turn` rad/s. Steps are `noise` of a footstep. The lean (rad, + left) follows the
+   * stick across the line (`leanStick` per unit of stick across: 5 degrees at 45 degrees off), plus a `wobble` (rad) at
+   * `wobbleHz`, eased with `leanTau` s.
+   */
+  balance: {
+    snapSide: 0.07,
+    snapUp: 0.05,
+    snapDown: 0.02,
+    walk: 0.8,
+    sprint: 1.4,
+    sneak: 0.35,
+    accel: 3.2,
+    brake: 5.0,
+    along: (70 * Math.PI) / 180,
+    across: 0.5,
+    stepOut: 0.7,
+    stepUp: 0.9,
+    lock: 0.35,
+    turn: 9,
+    noise: 0.5,
+    leanStick: (5 * Math.PI) / 180 / Math.SQRT1_2,
+    wobble: (1 * Math.PI) / 180,
+    wobbleHz: 0.9,
+    leanTau: 0.15,
+  },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
 } as const;

@@ -803,32 +803,164 @@
    "enforced": false
   },
   {
-   "id": "balance_walk_speed",
    "preset": "all",
    "section": "Traversal",
    "line": "Balance line",
-   "target": "walk 0.8 m/s on the wire",
+   "id": "balance_walk_speed",
+   "target": "walk 0.8 m/s (+-0.08) along the wire",
    "station": "wire",
-   "measure": null,
+   "measure": "balance_walk_speed",
    "unit": "m/s",
    "range": [
-    0.75,
-    0.85
+    0.72,
+    0.88
    ],
-   "note": "needs balance lines",
-   "enforced": false
+   "note": "P2-061: on_wire, the stick along it, mean over 1.0 to 2.5 s; the same in every preset (Balanced and Snappy in detail.balance)",
+   "enforced": true
   },
   {
-   "id": "balance_no_fall",
    "preset": "all",
    "section": "Traversal",
    "line": "Balance line",
-   "target": "4 m end to end with the stick held 45 degrees off the line, no fall",
-   "station": "wire",
-   "measure": null,
+   "id": "balance_no_fall",
+   "target": "4 m end to end on the wire, the rope, the chopstick bridge and the pipe with the stick held 45 degrees off the line, no fall",
+   "station": "balance",
+   "measure": "balance_no_fall",
    "expect": true,
-   "note": "needs balance lines",
-   "enforced": false
+   "note": "P2-061: from on_<id> (0.06 m in) to the far end, never off the line until balance_end; per line in detail.balance.<preset>.lines",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_sprint_speed",
+   "target": "sprint 1.4 m/s (+-0.08) along the wire",
+   "station": "wire",
+   "measure": "balance_sprint_speed",
+   "unit": "m/s",
+   "range": [
+    1.32,
+    1.48
+   ],
+   "note": "P2-061: mean over 1.0 to 2.5 s",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_sneak_speed",
+   "target": "sneak 0.35 m/s (+-0.08) along the wire",
+   "station": "wire",
+   "measure": "balance_sneak_speed",
+   "unit": "m/s",
+   "range": [
+    0.27,
+    0.43
+   ],
+   "note": "P2-061: mean over 1.0 to 2.5 s",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_walk_on",
+   "target": "walking onto the wire from its platform along it snaps onto the line",
+   "station": "wire",
+   "measure": "balance_walk_on",
+   "expect": true,
+   "note": "P2-061: s_wire, stick ahead",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_step_off",
+   "target": "the stick more than 70 degrees across for 0.5 s steps off to that side: 90 degrees for 0.6 s steps off, no fall damage",
+   "station": "wire",
+   "measure": "balance_step_off",
+   "expect": true,
+   "note": "P2-061: after 1 s on the wire the stick right (+z): balance_off within 0.6 s, lands right of the wire, not hard, no stun",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_jump",
+   "target": "a normal jump works from the line (a full jump while walking the wire lands back on it, snapping within 0.07 m sideways and 0.05 m over its top)",
+   "station": "wire",
+   "measure": "balance_jump",
+   "expect": true,
+   "note": "P2-061",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_rope_sway",
+   "target": "a slack rope sways up to 0.03 m",
+   "station": "rope",
+   "measure": "balance_rope_sway",
+   "unit": "m",
+   "range": [
+    0.005,
+    0.03
+   ],
+   "note": "P2-061: the feet off the rope still line over a 4.5 s walk (it sways, at most 3 cm)",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_lean",
+   "target": "the stick 45 degrees off the wire leans the rat about 5 degrees",
+   "station": "wire",
+   "measure": "balance_lean",
+   "unit": "deg",
+   "range": [
+    4,
+    6
+   ],
+   "note": "P2-061: mean lean over 1.5 to 3.0 s (the tail row is for this lean)",
+   "enforced": true
+  },
+  {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_tail_counter",
+   "target": "the tail counters the lean on the wire: opposite side, 10 degrees or more for a 5 degree lean (GAME.md Rat anatomy, Tail balance)",
+   "station": "wire",
+   "measure": "balance_tail_counter",
+   "unit": "deg",
+   "range": [
+    10,
+    90
+   ],
+   "note": "P2-061: the drawn tail base to its 7th point in the body frame, + away from the lean, mean over 1.5 to 3.0 s",
+   "enforced": true
+  },
+  {
+   "id": "balance_step_noise",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "balance line steps x0.5 of a footstep",
+   "station": "wire",
+   "measure": "balance_step_noise",
+   "unit": "x footstep",
+   "range": [
+    0.45,
+    0.55
+   ],
+   "note": "P2-061: mean step radius walking the wire over the run lane walk step times the metal loudness (1.4)",
+   "enforced": true
   },
   {
    "id": "pole_climb_time",
