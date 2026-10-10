@@ -20,7 +20,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - GAME: "Player verbs", "Movement feel (mentor, 2026-10-08)".
 - VERIFY: "Movement feel and rat anatomy (mentor, 2026-10-08)", "Debug API contract (`window.__nezumi`)".
 - STYLE: "Scale and camera".
-- Source: `src/actors/player/moveTuning.ts`, `motion.ts`, `player.ts`, `verbs.ts`, `playerMode.ts`, `ledge.ts`, `rear.ts`, `cameraRig.ts`, `cameraFollow.ts`, `src/render/occluderDither.ts`, `src/debug/moveMetrics.ts`, `src/world/regions/move_course/layout.ts`; targets `harness/verify/move_targets.json`; scripts `move_feel.js`, `camera_walls.js`, `camera_walkoff.js`, `teleport_pose.js`, `tight_spaces.js`.
+- Source: `src/actors/player/moveTuning.ts`, `motion.ts`, `player.ts`, `verbs.ts`, `playerMode.ts`, `ledge.ts`, `rear.ts`, `cameraRig.ts`, `cameraFollow.ts`, `src/render/occluderDither.ts`, `src/debug/moveMetrics.ts`, `src/world/regions/move_course/layout.ts`; targets `harness/verify/move_targets.json`; scripts `move_feel.js`, `camera_walls.js`, `camera_walkoff.js`, `camera_chest.js`, `teleport_pose.js`, `tight_spaces.js`.
 
 ## Physics and squeeze
 - ARCH: the `src/physics/` rows and "Physics wiring" paragraph of "Source map", "Player verbs (P1-004)", "Tight spaces: camera, see-through occluders, crawl pose (P2-071, P2-072)".

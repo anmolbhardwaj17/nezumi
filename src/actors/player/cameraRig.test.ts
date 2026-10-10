@@ -401,6 +401,75 @@ describe('tight spaces (P2-071, VERIFY.md rubric 13 and 14)', () => {
   });
 });
 
+describe('squeeze gap entered with the camera off the heading (P2-157)', () => {
+  /** A 0.3 m thick, 1.3 m long, 0.47 m tall chest (x -0.15 to 0.15) with a 9 cm by 12 cm slot through it at z 0. */
+  function chestWorld(): PhysicsWorld {
+    const w = new PhysicsWorld();
+    w.addStatics([
+      boxFromBounds([-3, -0.3, -3], [3, 0, 3]),
+      boxFromBounds([-0.15, 0, -0.65], [0.15, 0.47, -0.06]),
+      boxFromBounds([-0.15, 0, 0.06], [0.15, 0.47, 0.65]),
+      boxFromBounds([-0.15, 0.09, -0.06], [0.15, 0.47, 0.06]),
+    ]);
+    w.step();
+    return w;
+  }
+
+  for (const off of [-1.2, -0.6, 0, 0.6, 1.2]) {
+    it(`camera yaw ${off} rad off: never inside the chest, never collapses onto the rat, no arm snaps, ends behind the rat`, () => {
+      const w = chestWorld();
+      const heading = -Math.PI / 2; // crawling toward -x
+      const rig = new CameraRig(w, heading + off);
+      rig.settle({ feet: feetAt(0.45, 0) });
+      const arms: number[] = [];
+      let x = 0.45;
+      for (let i = 0; i < 300 && x > -0.45; i++) {
+        const inGap = x < 0.19 && x > -0.19;
+        x -= (inGap ? 0.22 : 0.4) / 60;
+        const s = rig.update(1 / 60, { feet: { x, y: 0, z: 0 }, squeeze: inGap ? 1 : 0, facing: heading });
+        expect(w.sphereTouchesWorld(s.position, 0.01), `inside at x ${x.toFixed(3)}`).toBe(false);
+        if (inGap && x < 0.1) expect(s.length, `arm at x ${x.toFixed(3)}`).toBeGreaterThanOrEqual(CAMERA.minArm - 0.01);
+        arms.push(s.length);
+        if (arms.length > 3) expect(Math.abs(s.length - (arms[arms.length - 4] as number)), `arm jump at x ${x.toFixed(3)}`).toBeLessThan(0.1);
+      }
+      expect(Math.abs(Math.atan2(Math.sin(rig.camYaw - heading), Math.cos(rig.camYaw - heading)))).toBeLessThan(0.05);
+    });
+  }
+
+  it('a rat standing just out of a door slot keeps a steady tunnel framing (no arm limit cycle)', () => {
+    // The test_course door: 20 cm thick, 1 m tall, a 9 cm by 12 cm gap at x 0; the rat walks +z and stops 6.4 cm out.
+    const w = new PhysicsWorld();
+    w.addStatics([
+      boxFromBounds([-3, -0.3, 4], [3, 0, 10]),
+      boxFromBounds([-1, 0, 7.0], [-0.06, 1, 7.2]),
+      boxFromBounds([0.06, 0, 7.0], [1, 1, 7.2]),
+      boxFromBounds([-0.06, 0.09, 7.0], [0.06, 1, 7.2]),
+    ]);
+    w.step();
+    for (const off of [0, -0.19]) {
+      const rig = new CameraRig(w, off);
+      let z = 6.6;
+      rig.settle({ feet: { x: 0, y: 0, z } });
+      let prev = z;
+      while (z < 7.264) {
+        const inGap = z > 6.96 && z < 7.24;
+        z = Math.min(7.264, z + (inGap ? 0.22 : 0.4) / 60);
+        rig.update(1 / 60, { feet: { x: 0, y: 0, z }, squeeze: inGap ? 1 : 0, facing: 0, motion: { vx: 0, vy: 0, vz: (z - prev) * 60, supported: true, free: !inGap } });
+        prev = z;
+      }
+      const arms: number[] = [];
+      for (let i = 0; i < 120; i++) {
+        const s = rig.update(1 / 60, { feet: { x: 0, y: 0, z }, squeeze: 0, facing: 0, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true } });
+        expect(w.sphereTouchesWorld(s.position, 0.01)).toBe(false);
+        if (i >= 30) arms.push(s.length);
+      }
+      // It cycled 0.05 to 0.31 m every 0.4 s.
+      expect(Math.max(...arms) - Math.min(...arms), `camera yaw ${off}`).toBeLessThan(0.02);
+      expect(Math.min(...arms)).toBeGreaterThan(CAMERA.minArm - 0.01);
+    }
+  });
+});
+
 describe('platformer follow in the rig (P2-059)', () => {
   /** A 20 m floor and one wall across +z at z = 3. */
   const hall = (): PhysicsWorld => {

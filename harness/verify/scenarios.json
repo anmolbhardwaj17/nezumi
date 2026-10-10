@@ -4790,6 +4790,41 @@
    "_note": "P2-142: the follow camera in the den drain trench (10 cm deep): on Weighty and Snappy the den hub's straight walk from its spawn toward Miso drops into the trench and presses against its west wall, then north along the channel wall and up the ramp, then south along the wall toward the pipe. Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered, the arm 0.25 m or more. Shots camchan_<preset>_<n>, _wall, _still. P2-144: then into the wet pipe along the trench (x 0.65) from the north and the south, each with the camera ahead of the rat and behind it; the pipe blocks the trench (the rat stops against it), the arm 0.3 m or more there. Shots campipe_<preset>_<n>."
   },
   {
+   "name": "camera_chest",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/camera_chest.js",
+     "timeout": 300000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P2-157: the follow camera at the den drawer chest squeeze, entered with the camera turned off the heading (Weighty). From both mouths, camera yaw offsets -1.2, -0.8, -0.4, 0, 0.4, 0.8 and 1.2 rad at a walk and -1.0 and 1.0 at a sprint: the rat walks through the slot with debug.input. Every frame: cameraInfo.clear, the near plane not cutting into a drawn mesh (cameraInfo.nearCut, unless dithered), the drawn rat on screen at 3 to 60% of the frame height, the rat seen or dithered, and the arm changing at most 0.1 m in 50 ms. Shots camchest_<mouth>[_sprint]_<m|p><offset x10>_<n>, sheets sheet_camchest_east and sheet_camchest_west."
+  },
+  {
    "name": "camera_m01_jump",
    "lockstep": true,
    "steps": [

@@ -66,4 +66,19 @@ describe('DrawnOccluders', () => {
     }
     expect(hits).toBeGreaterThan(20);
   });
+
+  it('P2-157: sphereTouches finds drawn triangles within the radius only', () => {
+    const { root, rat } = scene();
+    const idx = DrawnOccluders.build(root, [rat]);
+    // The box is 0.2 x 0.1 x 0.05 at (0, 0.45, -1.85): its +z face is at z -1.825.
+    expect(idx.sphereTouches({ x: 0, y: 0.45, z: -1.815 }, 0.012)).toBe(true);
+    expect(idx.sphereTouches({ x: 0, y: 0.45, z: -1.8 }, 0.012)).toBe(false);
+    // Off a corner: the closest point is the corner, 1 cm away on the diagonal.
+    const c = { x: 0.1 + 0.006, y: 0.5 + 0.006, z: -1.825 + 0.006 };
+    expect(idx.sphereTouches(c, 0.0105)).toBe(true);
+    expect(idx.sphereTouches(c, 0.0102)).toBe(false);
+    // The floor plane at y 0 and a point inside the box (5 cm from its faces) far from every face.
+    expect(idx.sphereTouches({ x: 1, y: 0.01, z: 0 }, 0.012)).toBe(true);
+    expect(idx.sphereTouches({ x: 0, y: 0.45, z: -1.85 }, 0.012)).toBe(false);
+  });
 });

@@ -1454,6 +1454,8 @@ export class RegionRuntime {
       ditherOn: occluderState.target > 0,
       /** P2-108: a drawn mesh without a collider blocks the line to the rat's back or head (it is dithered), the index size and build time. */
       drawn: { blocked: p.drawnBlocked, triangles: p.drawnOccluders?.triangles ?? 0, buildMs: Number(this.drawnIndexMs.toFixed(1)) },
+      /** P2-157: the drawn mesh with a triangle within 1.5 near planes of the camera (about the near plane's corner: the view cuts into it), or null. */
+      nearCut: p.drawnOccluders?.touchedBy(c, w.camera.near * 1.5) ?? null,
       inside,
       lineBlocked: lineHit !== null,
       // A blocked line is fine while the rig keeps the camera beyond it and the occluder is dithered away (P2-071).
