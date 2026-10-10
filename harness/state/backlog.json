@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T16:18:25.862Z",
+  "updated": "2026-10-10T16:34:54.960Z",
   "phases": [
     {
       "id": "P0",
@@ -3689,7 +3689,8 @@
         "POLISH from the P2-017/141 verifier: grade card should list cheese earned and the buff gained (and the chip its strength); Miso's apron skirt is a rigid card that folds into the body at 3/4 and sinks in the run pose (lab only); bib edge-on sliver in pure side view; Miso faces the wall at the stove while Haru stands at the Cook spot.",
         "From P2-148: approaching Ginko from the north-west the card shot is robust but not stable; the phone portrait two-shot was not reworked for clutter; the wall probe answered differently for feet 1e-7 m apart (check if reused).",
         "From P2-109: shimmy has no hand-over-hand clip (the climb gait cycles instead).",
-        "POLISH from the P2-027 verifier: Haru's wardrobe line is not reset when the eyes slot changes; the shop shows a CHANGE hint with no choice rows; Miso's line does not change after buying a pantry good; later-chapter shop lists scroll with no cue that more rows are below."
+        "POLISH from the P2-027 verifier: Haru's wardrobe line is not reset when the eyes slot changes; the shop shows a CHANGE hint with no choice rows; Miso's line does not change after buying a pantry good; later-chapter shop lists scroll with no cue that more rows are below.",
+        "POLISH from the P2-109/151 verifier: the tail hangs straight down an edge like a string (add a slight curl or sway); towel top ends with a hunched back near the edge in side debug frames."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4450,14 +4451,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: numbers, sequences of the move itself, kick off, sneak drop, missions all pass, and accidental grabs act as a fair auto-mantle. Fails on the end state: after a pull up with the stick released the rat stays draped over the edge (front on top, hips, hind legs and tail down the face), still so 3.8 s later (feet 5.8 cm past the face), visible at play distance when orbiting (my_I_orbit1/2.png, my_G_rest_side.png in .worktrees/verify at d4001b6); the towel climb top ends flat (my_H_towel_rest_3q.png). Fix: settle fully on top after mantle_done (pullForward 0.055 m is under half a body length; or step the hind feet up like the towel top), release any climbable look or hind-foot fit that keeps the back bent, and add a move_seq_pull_up frame about 1 s after mantle_done with the stick released showing the whole rat on top."
       ],
       "created": "2026-10-09T19:00:22.121Z",
       "order": 60,
-      "started": "2026-10-10T14:29:02.094Z"
+      "started": "2026-10-10T14:29:02.094Z",
+      "done": "2026-10-10T16:34:54.822Z",
+      "summary": "Automatic ledge grab (+0.10 and +0.14 m yes, +0.18 no), pull up 0.35 s landing 0.11 m in and settling flat on top (follow release, tail drape), shimmy 0.30 m/s, sneak drop, back plus jump kick off. Verifier on snapshot bff0ab2: ledge_pull_up 6 cases, own grab, hang, pull up, 4 s wait and play-camera orbits show the whole rat on top, sequences Read, missions OK.",
+      "commit": "78f680f"
     },
     {
       "id": "P2-110",
@@ -5565,13 +5569,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Widened by the P2-109 verifier: the play camera frames the rat at the bottom edge with its rear cut off for the whole ledge hang (seconds) and while idle after a pull up (my_A4_hang.png, my_B1_hang.png, my_E7_top34.png in .worktrees/verify at d4001b6), not just 0.3 s."
       ],
       "created": "2026-10-10T13:58:16.263Z",
-      "started": "2026-10-10T14:29:02.133Z"
+      "started": "2026-10-10T14:29:02.133Z",
+      "done": "2026-10-10T16:34:54.895Z",
+      "summary": "Hang camera (HANG_CAM) keeps the whole rat framed during hang and pull up; respawn resets camera, face clocks, foot planner, head mean, stamina and float drift so a respawn is bit-identical. Verifier: ledge_pull_up framing every frame (middle 0.26 to 0.80), move_feel_twice 0 rows differ, respawn unit test.",
+      "commit": "78f680f"
     },
     {
       "id": "P2-152",

@@ -167,3 +167,5 @@ At the end of every `verify.mjs` run, each screenshot taken by scenarios and mis
 - WARN (mean below 0.09 or more than 55% near-black) prints `WARN too dim:` and does not fail. Verifiers should still look at WARN shots and report them.
 - Run it alone on the latest report: `node harness/bin/lightcheck.mjs` (prints `LIGHTCHECK: OK` or `FAIL`), or on files: `node harness/bin/lightcheck.mjs a.png b.png`.
 - Numbers and the lighting rules behind them: STYLE_BIBLE.md, "Readability floor".
+
+- Framing rule (2026-10-10, P2-151 verifier): "rat inside the central 70%" means the rat box middle stays within 0.15 to 0.85 of the screen height and no edge cuts the body (move_feel cam_framing uses the same rule).
