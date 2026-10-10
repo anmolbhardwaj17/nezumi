@@ -674,7 +674,8 @@ export class PlayerSystem {
     }
 
     this.bufferT = Math.max(0, this.bufferT - dt);
-    if (this.mode === 'ground' && !held) this.interactAndSqueak(feet);
+    // On a balance line too (P2-158): squeak (its noise sounds on the line's surface) and interact, but no hide prompt.
+    if ((this.mode === 'ground' || this.mode === 'balance') && !held) this.interactAndSqueak(feet);
     else if (this.mode === 'hide' && this.hiding && this.hiding.t >= HIDE.tuck) {
       // Tucked in: the only prompt is the way out (interact leaves, see `runHide`).
       const i = this.hideSpotPrompt(this.hiding.spot);
@@ -1333,12 +1334,13 @@ export class PlayerSystem {
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Interact, carry, squeak (ground only)
+  // Interact, carry, squeak (on the ground and on a balance line)
 
   private interactables(): Interactable[] {
     const w = this.ctx;
     if (!w) return [];
-    const hide = w.hideAvailable ? w.hideAvailable() : true;
+    // A hide spot is tucked into from the ground only (the mode machine drops a hide request anywhere else).
+    const hide = this.mode !== 'balance' && (w.hideAvailable ? w.hideAvailable() : true);
     return [...w.interactables, ...(w.props?.interactables() ?? []), ...(hide ? (w.hideSpots ?? []).map((h) => this.hideSpotPrompt(h)) : [])];
   }
 

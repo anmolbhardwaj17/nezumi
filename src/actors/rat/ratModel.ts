@@ -176,6 +176,11 @@ export class RatModel {
   private tailAirBase = 0;
   private tailAirTip = 0;
   private tailAirCurl = 0;
+  /**
+   * P2-061: 0..1, how much of the soft line is held level in the body's frame instead of the hips' (a balance line: the
+   * gallop pitches the hips, and a stiff tail on the hips' frame whipped 50 degrees up and down at a sprint).
+   */
+  private tailAirLevel = 0;
   /** Tail rest curve in hips space (m, unscaled), recomputed per step. */
   private readonly tailRest: THREE.Vector3[] = [];
   private readonly tailTargets: THREE.Vector3[] = [];
@@ -693,6 +698,14 @@ export class RatModel {
     const yawIn = Math.max(-1.2, Math.min(1.2, this.tailYaw));
     // The root bends too (P2-055): a swing out of a turn starts at the rump, not only further down the tail.
     let heading = yawIn * TAIL_ROOT_BEND;
+    // A level line (P2-061): the hips' pitch against the body (+ the rump's back end up) comes off the soft line.
+    let hipsUp = 0;
+    if (this.tailAirLevel > 0 && this.tailAirW > 0) {
+      const hq = this.bone('hips').getWorldQuaternion(this.tmpQ2);
+      const oq = this.object.getWorldQuaternion(this.tmpQ).invert();
+      const back = this.tmpV.set(0, 0, -1).applyQuaternion(hq).applyQuaternion(oq);
+      hipsUp = Math.atan2(back.y, Math.hypot(back.x, back.z)) * this.tailAirLevel;
+    }
     this.tailRest[0]?.set(x, y, z);
     for (let i = 0; i < TAIL_SEGS; i++) {
       // Position of this segment on the old 8 segment curve.
@@ -702,7 +715,7 @@ export class RatModel {
       // Yaw accumulates along the tail, so a swing curls it instead of just shearing it sideways.
       heading += yawIn * 0.22 * (0.4 + (0.6 * i) / (TAIL_SEGS - 1)) * k + this.tailCurlYaw + this.tailAirCurl * this.tailAirW;
       // In the air the curve blends to the jump's soft line (P2-127), never curling past it.
-      const pAir = this.tailAirBase + ((this.tailAirTip - this.tailAirBase) * i) / (TAIL_SEGS - 1);
+      const pAir = this.tailAirBase + ((this.tailAirTip - this.tailAirBase) * i) / (TAIL_SEGS - 1) - hipsUp;
       const pUse = pitch + (pAir - pitch) * this.tailAirW;
       const cp = Math.cos(pUse);
       x += Math.sin(heading) * cp * seg;
@@ -715,10 +728,12 @@ export class RatModel {
   /**
    * The tail's jump shape (P2-127): blend weight 0..1 and the pitch (rad, + up and back, hips frame) at the rump and at
    * the tip of the soft line the rest curve takes in the air, and its side curl (rad per segment, + toward the rat's
-   * left). Weight 0 is the normal rest curve.
+   * left). Weight 0 is the normal rest curve. `level` 0..1 holds that much of the line level in the body's frame, not the
+   * hips' (P2-061, a balance line).
    */
-  setTailAir(weight: number, base: number, tip: number, curl = 0): void {
+  setTailAir(weight: number, base: number, tip: number, curl = 0, level = 0): void {
     this.tailAirW = Math.min(1, Math.max(0, weight));
+    this.tailAirLevel = Math.min(1, Math.max(0, level));
     this.tailAirBase = base;
     this.tailAirTip = tip;
     this.tailAirCurl = curl;

@@ -1362,6 +1362,19 @@
       ],
       "priority": 2,
       "created": "2026-10-10T06:51:03.739Z"
+    },
+    {
+      "id": "sfx_small_bell_ring",
+      "desc": "a tiny brass bell rung once by a small paw, bright short ting with a short shimmer, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "move_course"
+      ],
+      "priority": 2,
+      "created": "2026-10-10T22:19:48.365Z"
     }
   ]
 }

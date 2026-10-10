@@ -612,6 +612,11 @@ async function balanceRows(O, det, o = {}) {
   O.balance_walk_speed = lineSpeed(walk, 1.0, 2.5);
   const sprint = await run('on_wire', [ev(0, sprintFwd())], 2.6, { ...o, rest: true });
   O.balance_sprint_speed = lineSpeed(sprint, 1.0, 2.5);
+  // P2-061 attempt 2: galloping on the wire the tail trails out behind and low (it whipped up like a pole): the largest
+  // |pitch| of the drawn tail, base to tip in the body frame, over 1.0 to 2.5 s.
+  const sp = sprint.samples.filter((s) => s.mode === 'balance' && s.t >= sprint.t0 + 1.0 - 1e-6 && s.t <= sprint.t0 + 2.5 + 1e-6 && typeof s.tailPitch === 'number');
+  O.balance_sprint_tail_pitch = sp.length > 0 ? Math.max(...sp.map((s) => Math.abs(s.tailPitch))) : null;
+  det.sprintTail = sp.length > 0 ? { max: r4(O.balance_sprint_tail_pitch), mean: r4(sp.reduce((a, s) => a + s.tailPitch, 0) / sp.length), samples: sp.length } : null;
   const sneak = await run('on_wire', [ev(0, both(() => D.input('sneak', true), fwd()))], 2.6, o);
   O.balance_sneak_speed = lineSpeed(sneak, 1.0, 2.5);
   // Steps on the wire: half a footstep (on metal, against the run lane's walking step on tile).
@@ -653,7 +658,7 @@ async function balanceRows(O, det, o = {}) {
 await measure('balance', async () => {
   const det = (detail.balance = { [DEFAULT_PRESET]: {} });
   await balanceRows(V, det[DEFAULT_PRESET]);
-  const keys = ['balance_no_fall', 'balance_walk_speed', 'balance_sprint_speed', 'balance_sneak_speed', 'balance_step_noise', 'balance_walk_on', 'balance_step_off', 'balance_jump', 'balance_rope_sway', 'balance_lean', 'balance_tail_counter'];
+  const keys = ['balance_no_fall', 'balance_walk_speed', 'balance_sprint_speed', 'balance_sneak_speed', 'balance_step_noise', 'balance_walk_on', 'balance_step_off', 'balance_jump', 'balance_rope_sway', 'balance_lean', 'balance_tail_counter', 'balance_sprint_tail_pitch'];
   const rows = (O) => Object.fromEntries(keys.map((k) => [k, r4(O[k])]));
   for (const name of ['weighty', 'balanced', 'snappy']) {
     if (name === DEFAULT_PRESET) continue;

@@ -5,7 +5,8 @@ import type { Surface } from '../../../systems/noise';
 import type { Climbable } from '../../../systems/climb';
 import type { BalanceLine } from '../../../systems/balance';
 import type { Practical } from '../../../render/materials';
-import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi } from '../../region';
+import type { Interactable } from '../../../systems/interact';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../../prefabs/geom';
 import { createRng, hashSeed, rngInt, rngRange } from '../../../core/rng';
 import {
@@ -40,6 +41,7 @@ import {
   REAR_CRATE,
   TIGHT,
   STEP_Z,
+  WIRE_BELL,
   type Vec3,
 } from './layout';
 
@@ -386,6 +388,67 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     b.bar(w0, w1, B.wire.radius, wire, { tag: 'wire' });
   }
   b.heightMarks(B.startX - P + 0.01, B.wire.z - P / 2, [0, -1], B.wire.y);
+  // P2-158: a brass bell beside the wire's far end, rung from the wire (interact while balancing).
+  const WB = WIRE_BELL;
+  const brass = kit.surface({ color: 0xc9a443, roughness: 0.35, metalness: 0.75 });
+  b.bar([WB.x, B.wire.y, WB.z], [WB.x, B.wire.y + WB.post, WB.z], 0.0025, iron, { tag: 'wire_bell_post' });
+  const bell = new THREE.Group();
+  bell.name = 'wire_bell';
+  bell.position.set(WB.x, B.wire.y + WB.post, WB.z);
+  {
+    // A cup open at the bottom (a lathe profile), a knob on top and a clapper bead under the rim.
+    const prof = [
+      [0.0, WB.r * 0.95],
+      [WB.r * 0.45, WB.r * 0.9],
+      [WB.r * 0.8, WB.r * 0.45],
+      [WB.r * 0.95, -WB.r * 0.25],
+      [WB.r * 1.15, -WB.r * 0.7],
+      [WB.r * 1.05, -WB.r * 0.75],
+    ].map(([x, y]) => new THREE.Vector2(x, (y as number) - WB.r * 0.95));
+    const cup = new THREE.LatheGeometry(prof, 20);
+    const knob = new THREE.SphereGeometry(WB.r * 0.3, 10, 8);
+    const clapper = new THREE.SphereGeometry(WB.r * 0.28, 10, 8);
+    b.owned.push(cup, knob, clapper);
+    const cupMesh = new THREE.Mesh(cup, brass);
+    cupMesh.material.side = THREE.DoubleSide;
+    const knobMesh = new THREE.Mesh(knob, brass);
+    knobMesh.position.y = WB.r * 0.15;
+    const clapMesh = new THREE.Mesh(clapper, iron);
+    clapMesh.position.y = -WB.r * 1.55;
+    for (const m of [cupMesh, knobMesh, clapMesh]) {
+      m.castShadow = true;
+      bell.add(m);
+    }
+    // The bell hangs from the post's top (pivot at the knob).
+    bell.position.y += WB.r * 1.9;
+  }
+  b.root.add(bell);
+  let bellRings = 0;
+  let bellRing = -1;
+  let bellAsk = false;
+  let api: RegionPhysicsApi | null = null;
+  const interactables: Interactable[] = [
+    {
+      id: 'wire_bell',
+      kind: 'generic',
+      pos: [WB.x, B.wire.y + WB.post, WB.z],
+      radius: WB.reach,
+      prompt: 'Ring',
+      use: () => {
+        bellRings++;
+        bellAsk = true;
+        api?.bus.emit('sfx:play', { id: 'sfx_small_bell_ring', pos: [WB.x, B.wire.y + WB.post, WB.z] });
+      },
+    },
+  ];
+  const swingBell = (simTime: number): void => {
+    if (bellAsk) {
+      bellAsk = false;
+      bellRing = simTime;
+    }
+    const t = bellRing < 0 ? Infinity : simTime - bellRing;
+    bell.rotation.x = t < WB.swing ? 0.45 * Math.exp(-3 * t) * Math.sin(t * 22) : 0;
+  };
   platform(B.startX - P, B.rope.z, B.rope.y, 'rope_start');
   platform(B.startX + B.rope.length, B.rope.z, B.rope.y, 'rope_end');
   const ropePts = balancePoints('rope');
@@ -697,7 +760,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP },
+    numbers: { SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL },
+    bellRings,
   });
 
   return {
@@ -708,6 +772,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     cameraPoses,
     climbables,
     balanceLines,
+    interactables,
+    onPhysics: (a) => {
+      api = a;
+    },
     practicals: b.practicals,
     indoor: true,
     env: 'interior',
@@ -715,7 +783,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     groundY: 0,
     debugCommand: (cmd) => (cmd === 'courseInfo' ? courseInfo() : undefined),
     // The rope's sway is stepped by the player on the sim clock; the drawn tube follows it each frame.
-    update: () => drawRope(),
+    update: (simTime) => {
+      drawRope();
+      swingBell(simTime);
+    },
     dispose: () => {
       for (const g of b.owned) g.dispose();
       kit.dispose();

@@ -7788,14 +7788,46 @@
      "settle": 0.8
     },
     {
-     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"wire_balance\", \"hero\": {\"state\": \"walk\", \"surface\": \"wire\", \"speed\": 0.8, \"lean\": 5, \"at\": 1.0}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}]}"
+     "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"wire_balance\", \"hero\": {\"state\": \"walk\", \"surface\": \"wire\", \"speed\": 0.8, \"lean\": 5, \"at\": 1.0}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"wire_sprint\", \"hero\": {\"state\": \"run\", \"surface\": \"wire\", \"speed\": 1.4, \"lean\": 5, \"at\": 0.5}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 4, \"every\": 0.04}]}"
     },
     {
      "script": "harness/verify/scripts/rat_gait_seq.js",
      "timeout": 180000
     }
    ],
-   "_note": "P2-061 balance on the lab wire (2 mm at 0.25 m): Haru trots along it at 0.8 m/s leaning 5 degrees left, one gait cycle in 6 frames, side and three_quarter (rat_seq_wire_balance_<view>_<n>): the paws close in on the wire, the tail is held out behind and swings right against the lean; fails a limb 3 mm into the torso or a paw 2 mm under the wire."
+   "_note": "P2-061 balance on the lab wire (2 mm at 0.25 m): Haru trots along it at 0.8 m/s leaning 5 degrees left, one gait cycle in 6 frames, side and three_quarter (rat_seq_wire_balance_<view>_<n>): the paws close in on the wire, the tail is held out behind and swings right against the lean; fails a limb 3 mm into the torso or a paw 2 mm under the wire. P2-061 attempt 2: wire_sprint, the same wire galloped at 1.4 m/s (4 frames, rat_seq_wire_sprint_<view>_<n>): the tail trails out behind and low, never held up like a pole."
+  },
+  {
+   "name": "balance_verbs",
+   "lockstep": true,
+   "_note": "P2-158: squeak and interact on a balance line. On move_course the rat walks the wire (on_wire) until the brass bell beside its far end (WIRE_BELL) is the interact focus, squeaks and rings it. Fails unless the focus is the bell while balancing, the squeak emits one player squeak noise on metal and starts the cooldown, the ring emits interact:use wire_bell plus an interact noise and courseInfo.bellRings counts it, and the rat never leaves the wire. Shots balance_verbs_follow (game camera) and balance_verbs_side.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/balance_verbs.js",
+     "timeout": 90000
+    }
+   ]
   }
  ]
 }

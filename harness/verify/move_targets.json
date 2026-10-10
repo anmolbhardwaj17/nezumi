@@ -947,6 +947,22 @@
    "enforced": true
   },
   {
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Balance line",
+   "id": "balance_sprint_tail_pitch",
+   "target": "sprinting on the wire the tail trails out behind and low like a ground sprint, never held up like a pole: its pitch stays under 35 degrees",
+   "station": "wire",
+   "measure": "balance_sprint_tail_pitch",
+   "unit": "deg",
+   "range": [
+    0,
+    35
+   ],
+   "note": "P2-061 attempt 2: the largest |pitch| of the drawn tail (base to tip, body frame, + up) over 1.0 to 2.5 s of the wire sprint; the balance line holds its tail line level against the gallop's hip pitch (RatModel.setTailAir level)",
+   "enforced": true
+  },
+  {
    "id": "balance_step_noise",
    "preset": "all",
    "section": "Stealth balance",

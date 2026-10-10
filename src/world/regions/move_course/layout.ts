@@ -112,6 +112,12 @@ export const BALANCE = {
 
 /** The balance line ids (stations and `BuiltRegion.balanceLines`). */
 export const BALANCE_LINES = ['wire', 'rope', 'chopstick', 'pipe'] as const;
+
+/**
+ * A brass bell on a short iron post on the wire's end platform, beside the line (P2-158: interact works on a balance
+ * line). In reach (`reach`, horizontal) from the last ~15 cm of the wire; ringing it swings the bell for `swing` s.
+ */
+export const WIRE_BELL = { x: BALANCE.startX + BALANCE.wire.length + 0.04, z: BALANCE.wire.z + 0.08, post: 0.05, r: 0.012, reach: 0.2, swing: 1.2 } as const;
 export type BalanceLineId = (typeof BALANCE_LINES)[number];
 
 /** Centre polyline of a course balance line (world m): the rope a sagging parabola, the chopstick bridge one point per joint. */

@@ -514,7 +514,7 @@ export class RatAnimator {
     if (bw > 0) {
       const base = (this.tailAirW * this.tailAirNow.base + bw * TAIL_BALANCE_LINE.base) / tw;
       const tip = (this.tailAirW * this.tailAirNow.tip + bw * TAIL_BALANCE_LINE.tip) / tw;
-      this.model.setTailAir(tw, base, tip, (TAIL_AIR.curl * this.tailAirW) / tw);
+      this.model.setTailAir(tw, base, tip, (TAIL_AIR.curl * this.tailAirW) / tw, bw / tw);
     } else this.model.setTailAir(this.tailAirW, this.tailAirNow.base, this.tailAirNow.tip, TAIL_AIR.curl);
     this.loco.narrow = this.balanceW;
     if (bal) this.loco.narrowHalf = bal.half;

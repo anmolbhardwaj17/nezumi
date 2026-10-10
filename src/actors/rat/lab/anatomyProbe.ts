@@ -583,6 +583,12 @@ export interface TailReport {
   straightSide: number;
   /** P2-061: the same lean balancing along the lab wire (feet closed in, the balance pose, the tail held out): tail side (deg, + left). */
   wireSide: number;
+  /**
+   * P2-061 attempt 2: galloping (sprint, 1.4 m/s) along the lab wire with the gait's life, the drawn tail's base to tip
+   * pitch in the body frame (deg, + up): the largest |pitch| and the mean over the run (a pole was 50 to 80 degrees).
+   */
+  wireSprintPitchMax: number;
+  wireSprintPitchMean: number;
 }
 
 /** The tail lifting at a jump apex and countering a lean. */
@@ -623,7 +629,40 @@ export function measureTail(o: { variant?: RatVariantId; lean?: number } = {}): 
   // P2-061: along the lab wire, balancing (the player's balance motion: feet closed in on the wire, the tail held out).
   const w = GAIT_COURSE.wire;
   const wireSide = run(() => ({ speed: 0.8, lean, balance: { on: 1, half: balanceHalf(w.radius, 1) } }), () => w.y + 2 * w.radius, 2, (m) => tailAngles(m, 6).side, [w.x, w.z0 + 0.2]);
-  return { measure: 'tail', jumpRise: r1(jumpRise * DEG), groundRise: r1(groundRise * DEG), lean: leanDeg, leanSide: r1(leanSide * DEG), straightSide: r1(straightSide * DEG), wireSide: r1(wireSide * DEG) };
+  // P2-061 attempt 2: a sprint along the wire (one pass, 0.05 m from its start to 0.2 m short of its end; from 1 s in).
+  let pMax = 0;
+  let pSum = 0;
+  let pN = 0;
+  {
+    const rig = makeRig(o.variant ?? 'haru');
+    const { model: m, anim } = rig;
+    const v = 1.4;
+    let z = w.z0 + 0.05;
+    for (let t = 0; z < w.z1 - 0.2; t += DT) {
+      z += v * DT;
+      m.object.position.set(w.x, w.y + 2 * w.radius, z);
+      m.object.updateMatrixWorld(true);
+      anim.update(DT, { speed: v, sprint: true, life: 1, lean, balance: { on: 1, half: balanceHalf(w.radius, 1) } });
+      if (t >= 1) {
+        const p = m.tailTipAngles().pitch;
+        pMax = Math.max(pMax, Math.abs(p));
+        pSum += p;
+        pN++;
+      }
+    }
+    rig.dispose();
+  }
+  return {
+    measure: 'tail',
+    jumpRise: r1(jumpRise * DEG),
+    groundRise: r1(groundRise * DEG),
+    lean: leanDeg,
+    leanSide: r1(leanSide * DEG),
+    straightSide: r1(straightSide * DEG),
+    wireSide: r1(wireSide * DEG),
+    wireSprintPitchMax: r1(pMax),
+    wireSprintPitchMean: r1(pSum / Math.max(1, pN)),
+  };
 }
 
 /** One still of a lab rat (the hero): state, gait cycle, which feet are down, limbs in the torso and the lowest paw over the ground. */

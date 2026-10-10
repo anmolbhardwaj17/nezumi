@@ -148,6 +148,9 @@ describe('gallop, spine, tail and head (P2-055, GAME.md Rat anatomy)', () => {
     expect(t.jumpRise).toBeGreaterThanOrEqual(15);
     expect(Math.sign(t.leanSide)).toBe(-1);
     expect(Math.abs(t.leanSide)).toBeGreaterThanOrEqual(10);
+    // P2-061 attempt 2: a sprint on the wire trails the tail out behind and low, never a pole (it whipped to 50 to 80 deg).
+    expect(t.wireSprintPitchMax).toBeLessThan(35);
+    expect(Math.abs(t.wireSprintPitchMean)).toBeLessThan(15);
   });
 
   it('the head turns up to 75 degrees yaw and 40 pitch, 90% of the way in 0.3 s, the body keeps its course', () => {
