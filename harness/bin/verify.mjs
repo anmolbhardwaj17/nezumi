@@ -129,6 +129,10 @@ const TEXTURE_BUDGET_MB = 256;
 // Negative control: NEZUMI_SLOW_FRAME_MS=25 loads every perf scenario with `slowframe=25` (a 25 ms busy loop inside each
 // frame's update), so the gate must fail and say the control was on.
 const SLOW_FRAME_MS = Math.max(0, Number(process.env.NEZUMI_SLOW_FRAME_MS) || 0);
+// Negative controls for scenario checks (P2-139): NEZUMI_QUERY='retryfade=900' adds those URL params to every scenario page
+// (a 900 ms caught flow fade, so m02_caught_flow and caught_flow_reasons must fail). Printed at the start when set.
+const EXTRA_QUERY = String(process.env.NEZUMI_QUERY || '').replace(/^[?&]+/, '');
+if (EXTRA_QUERY) console.log(`verify: NEZUMI_QUERY negative control on: every scenario page gets ?${EXTRA_QUERY}`);
 // NEZUMI_PERF_STRICT=1: the GPU timer p95 over 22 ms fails on its own (default: only when frames really drop, see perfgate.mjs).
 const PERF_STRICT = process.env.NEZUMI_PERF_STRICT === '1';
 /** One perf window with the machine load around it: the larger 1 minute load average of before and after, and the cores. */
@@ -176,7 +180,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
-  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : ''].filter(Boolean).join('&') });
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : '', EXTRA_QUERY].filter(Boolean).join('&') });
   const ctx = { page, shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done

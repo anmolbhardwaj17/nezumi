@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RETRY_TIMING, retryInfo } from '../missions/runtime/retry';
+import type { FadeRun } from './fade';
 import { RetryFlow } from './retryFlow';
 
 /** A fake clock: `wait` and the fade advance it, so every mark is exact. */
@@ -57,6 +58,71 @@ describe('RetryFlow (P2-113)', () => {
     expect(calls.at(-1)).toBe(`fade 0 ${RETRY_TIMING.fadeInMs}`);
     expect(flow.last!.error).toBe('mission gone');
     expect(flow.last!.startAt).toBe(flow.last!.fadeStartAt); // no hold
+  });
+
+  it('records the fade to black on the overlay clock (P2-139), not the wall time of the phase', async () => {
+    let t = 0;
+    const runs: FadeRun[] = [];
+    const flow = new RetryFlow({
+      fade: {
+        to: async (o, ms) => {
+          // A loaded page: the phase takes 330 ms longer on the wall clock, the transition still runs ms on its own clock.
+          const start = t + 40;
+          t += ms + 330;
+          runs.push({ target: o, ms, requestedAt: start - 40, settledAt: t, clockMs: ms, startTime: start, endTime: start + ms, state: 'finished' });
+        },
+        lastRun: () => runs.at(-1) ?? null,
+      },
+      mute: () => undefined,
+      toast: () => undefined,
+      now: () => t,
+      wait: async (ms) => {
+        t += ms;
+      },
+    });
+    await flow.run(retryInfo('caught'), async () => undefined);
+    const r = flow.last!;
+    expect(r.fadeMs).toBe(RETRY_TIMING.fadeOutMs + 330);
+    expect(r.fadeClockMs).toBe(RETRY_TIMING.fadeOutMs);
+    expect(r.fadeState).toBe('finished');
+    expect(r.fadeEndClock).toBeLessThanOrEqual(r.loadStartAt!);
+    // Negative control: a debug fade of 900 ms shows as 900 on the overlay clock.
+    flow.setDebugFadeMs(900);
+    await flow.run(retryInfo('caught'), async () => undefined);
+    expect(flow.last!.fadeClockMs).toBe(900);
+    flow.setDebugFadeMs(null);
+    await flow.run(retryInfo('caught'), async () => undefined);
+    expect(flow.last!.fadeClockMs).toBe(RETRY_TIMING.fadeOutMs);
+  });
+
+  it('a midfade hold sums the two half fades on the overlay clock; no fade record leaves the clock fields empty', async () => {
+    let t = 0;
+    const runs: FadeRun[] = [];
+    const flow = new RetryFlow({
+      fade: {
+        to: async (o, ms) => {
+          runs.push({ target: o, ms, requestedAt: t, settledAt: t + ms, clockMs: ms, startTime: t, endTime: t + ms, state: 'finished' });
+          t += ms;
+        },
+        lastRun: () => runs.at(-1) ?? null,
+      },
+      mute: () => undefined,
+      toast: () => undefined,
+      now: () => t,
+      wait: async (ms) => {
+        t += ms;
+      },
+    });
+    flow.setDebugHold('midfade');
+    const p = flow.run(retryInfo('caught'), async () => undefined);
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    flow.setDebugHold(null);
+    await p;
+    expect(flow.last!.fadeClockMs).toBe(RETRY_TIMING.fadeOutMs);
+    const plain = rig();
+    await plain.flow.run(retryInfo('caught'), plain.reload);
+    expect(plain.flow.last!.fadeClockMs).toBeNull();
+    expect(plain.flow.last!.fadeState).toBeNull();
   });
 
   it('a debug hold stops at the end of a phase and is reported apart', async () => {

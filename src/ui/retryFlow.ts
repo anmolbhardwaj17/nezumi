@@ -1,4 +1,5 @@
 import { RETRY_TIMING, type RetryInfo } from '../missions/runtime/retry';
+import type { FadeRun } from './fade';
 
 /**
  * The caught flow timeline (P2-113): hold the catch pose, fade to black, reload at the checkpoint under the black, give the
@@ -28,14 +29,23 @@ export interface RetryRecord {
   heldMs: number;
   /** controlFrameAt - startAt. */
   toControlMs: number | null;
+  /** Wall ms of the fade phase (fadeEndAt - fadeStartAt - heldMs): grows on a loaded page, so verify only logs it. */
   fadeMs: number | null;
+  /**
+   * P2-139: the fade to black on the overlay's own animation clock (the CSS transition's duration, summed over the half
+   * fades of a midfade hold): the fade the player sees, which a loaded page does not stretch. Null without a fade record.
+   */
+  fadeClockMs: number | null;
+  /** How the last fade to black ended (`FadeRun.state`: 'finished' is black on its own clock) and its timeline end time. */
+  fadeState: FadeRun['state'] | null;
+  fadeEndClock: number | null;
   loadMs: number | null;
   error?: string;
 }
 
 export interface RetryFlowDeps {
-  /** The black overlay (src/ui/fade.ts). */
-  fade: { to(opacity: number, ms: number): Promise<void> };
+  /** The black overlay (src/ui/fade.ts); `lastRun` reads its own animation clock for the record. */
+  fade: { to(opacity: number, ms: number): Promise<void>; lastRun?(): FadeRun | null };
   /** Mutes the player's gameplay input (InputManager.setGameplayMuted). */
   mute(on: boolean): void;
   toast(text: string, ms: number): void;
@@ -53,6 +63,8 @@ export class RetryFlow {
   /** Debug (shots): stop at the end of this phase until released. */
   private holdAt: RetryHoldPoint | null = null;
   private holdGate: { release: () => void; wait: Promise<void> } | null = null;
+  /** Debug (negative control, P2-139): the fade to black lasts this many ms instead of RETRY_TIMING.fadeOutMs. */
+  private debugFadeMs: number | null = null;
 
   constructor(private readonly deps: RetryFlowDeps) {}
 
@@ -81,6 +93,9 @@ export class RetryFlow {
       heldMs: 0,
       toControlMs: null,
       fadeMs: null,
+      fadeClockMs: null,
+      fadeState: null,
+      fadeEndClock: null,
       loadMs: null,
     };
     this.last = rec;
@@ -93,13 +108,21 @@ export class RetryFlow {
       await this.debugStop('hold', rec);
       this.phase = 'fade';
       rec.fadeStartAt = deps.now();
-      const fadeMs = reduced ? 0 : RETRY_TIMING.fadeOutMs;
+      const fadeMs = reduced ? 0 : (this.debugFadeMs ?? RETRY_TIMING.fadeOutMs);
+      const fadeTo = async (opacity: number, ms: number): Promise<void> => {
+        await deps.fade.to(opacity, ms);
+        const run = deps.fade.lastRun?.();
+        if (!run) return;
+        rec.fadeClockMs = (rec.fadeClockMs ?? 0) + run.clockMs;
+        rec.fadeState = run.state;
+        rec.fadeEndClock = run.endTime;
+      };
       if (this.holdAt === 'midfade') {
         // Debug still (shots only): half way to black, stop, then the rest.
-        await deps.fade.to(0.5, fadeMs / 2);
+        await fadeTo(0.5, fadeMs / 2);
         await this.debugStop('midfade', rec);
-        await deps.fade.to(1, fadeMs / 2);
-      } else await deps.fade.to(1, fadeMs);
+        await fadeTo(1, fadeMs / 2);
+      } else await fadeTo(1, fadeMs);
       rec.fadeEndAt = deps.now();
       rec.fadeMs = rec.fadeEndAt - rec.fadeStartAt - rec.heldMs;
       await this.debugStop('fade', rec);
@@ -133,6 +156,11 @@ export class RetryFlow {
     this.last.toControlMs = now - this.last.startAt - this.last.heldMs;
   }
 
+  /** Debug (negative control): fade to black over `ms` instead of the real timing; null restores it. */
+  setDebugFadeMs(ms: number | null): void {
+    this.debugFadeMs = ms !== null && Number.isFinite(ms) && ms >= 0 ? ms : null;
+  }
+
   /** Debug: stop the next flow at the end of `phase` (a still for a shot) until called with null. */
   setDebugHold(phase: RetryHoldPoint | null): void {
     if (phase) {
@@ -157,7 +185,7 @@ export class RetryFlow {
   }
 
   describe(): Record<string, unknown> {
-    return { phase: this.phase, active: this.active, holdAt: this.holdAt, last: this.last ? roundRec(this.last) : null, count: this.log.length };
+    return { phase: this.phase, active: this.active, holdAt: this.holdAt, debugFadeMs: this.debugFadeMs, last: this.last ? roundRec(this.last) : null, count: this.log.length };
   }
 }
 

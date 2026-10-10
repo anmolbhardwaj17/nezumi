@@ -3,6 +3,8 @@
 // the same caught flow as a catch: the fade to black, the checkpoint reload, no results page (debug.ui state checked every
 // render frame), and a toast with their own text. Staging: the cook's sighting is staged with region('aiAlert') and the kill
 // volume with region('killVolume') (flow checks, never the autopilot); the rat walks into the volume with debug.input.
+// P2-139: the fade is judged on the overlay's own animation clock (`retry.last.fadeClockMs`, the CSS transition that reached
+// black before the reload), never on rAF samples or the fade phase's wall ms, which a loaded page stretches (logged only).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -33,11 +35,12 @@ async function flowFor(label, e0, toastText) {
   const toasts = [...new Set(seen.map((f) => f.toast).filter(Boolean))];
   const maxFade = Math.max(...seen.map((f) => f.fade));
   const rec = ui().retry.last;
-  const out = { reason: ev.data.reason, text: ev.data.text, toasts, maxFade, fadeMs: rec.fadeMs, loadMs: rec.loadMs, toControlMs: rec.toControlMs, resultsFrames: frames.filter((f) => f.results || f.screen === 'results').length };
+  const out = { reason: ev.data.reason, text: ev.data.text, toasts, maxFade, fadeClockMs: rec.fadeClockMs, fadeState: rec.fadeState, fadePhaseWallMs: rec.fadeMs, loadMs: rec.loadMs, toControlMs: rec.toControlMs, resultsFrames: frames.filter((f) => f.results || f.screen === 'results').length };
   note(`${label}: ${JSON.stringify(out)}`);
   if (out.resultsFrames) throw new Error(`${label}: the results page opened`);
-  if (maxFade < 0.98) throw new Error(`${label}: no fade to black (max opacity ${maxFade})`);
-  if (!(rec.fadeMs >= 300 && rec.fadeMs <= 600)) throw new Error(`${label}: fade ${rec.fadeMs} ms`);
+  if (rec.fadeState !== 'finished' || typeof rec.fadeEndClock !== 'number') throw new Error(`${label}: the overlay did not reach black on its own clock (${rec.fadeState})`);
+  if (!(rec.fadeEndClock <= rec.loadStartAt + 1)) throw new Error(`${label}: the reload started at ${rec.loadStartAt} before the overlay was black at ${rec.fadeEndClock}`);
+  if (!(rec.fadeClockMs >= 300 && rec.fadeClockMs <= 600)) throw new Error(`${label}: the fade took ${rec.fadeClockMs} ms on the overlay's clock, not 300 to 600`);
   if (ev.data.text !== toastText || !toasts.includes(toastText)) throw new Error(`${label}: toast ${JSON.stringify(toasts)}, event text ${ev.data.text}, want ${toastText}`);
   return out;
 }
