@@ -580,3 +580,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 07:54 [P2-128] start (attempt 2): Den look: floor and wall blotches read as stains and burns; faceted pebbles; plain rat fur at play distance
 - 2026-10-10 08:07 [P2-129] start (attempt 2): Beat instructions arrive on time: the previous beat's flavour finishes only its line on screen
 - 2026-10-10 08:07 [P2-131] start (attempt 1): Noise ring draws in mid-air under a jumping rat
+- 2026-10-10 08:10 [P2-119] start (attempt 1): Den on High back near the budget: fewer draw calls and triangles, with frame times

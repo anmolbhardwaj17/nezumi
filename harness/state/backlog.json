@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T02:37:29.401Z",
+  "updated": "2026-10-10T02:40:04.917Z",
   "phases": [
     {
       "id": "P0",
@@ -4668,13 +4668,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task. From P2-118: den_high_dpr2 now fails the ms gate under load (gpu p95 26.5 ms loaded, 16.4 calm) and sits at the 16.6 warn line when calm; phase gates and sweeps fail on it until this lands. Use the frame time table to prove the gain (calm machine)."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-10-10T02:40:04.917Z"
     },
     {
       "id": "P2-120",
