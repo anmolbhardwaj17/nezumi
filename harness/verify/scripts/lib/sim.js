@@ -70,6 +70,20 @@
     await holdAt(h.t);
     return true;
   }
+  /**
+   * A fresh start for a lockstep script (P2-155). The steps a scenario runs before its script (a waitFor polled every 200
+   * ms, the start shot) are wall clock, and an idle rat creeps 0.1 mm a step for seconds after a spawn, so a script that
+   * starts where the scenario left the rat starts from a different state on every run, and a tumbling prop turns that
+   * into a different course (test_course_run: knock radius 4.2 to 7.1 m, then a missed climb). This holds on a step,
+   * respawns the rat on `anchor` (which resets the camera and every eased value, P2-151), lets `settle` s of sim pass on
+   * exact holds and lets the sim run on: from here every run steps the same states. Clear the inputs before calling it.
+   */
+  async function freshStart(anchor = 'start', settle = 0.5) {
+    const t = await holdAt(hold().t + 1 / 60);
+    if (!D.respawn(anchor)) throw new Error(`freshStart: no anchor ${anchor}`);
+    await holdAt(t + settle);
+    release();
+  }
   /** Holds `action` for exactly `sec` of sim (from the next step), after `lead` s of sim with the current inputs. */
   async function simPress(action, sec, lead = 0) {
     try {
@@ -144,5 +158,5 @@
     }
   }
 
-  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where };
+  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where };
 })()

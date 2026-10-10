@@ -371,7 +371,9 @@ describe('player verbs (headless, real physics)', () => {
   });
 
   it('sprint drains stamina until exhausted, then falls back to walking speed', () => {
-    const r = makeRig({ statics: [{ ...floor(), half: [20, 0.15, 20], pos: [0, -0.15, 0] } as ColliderDesc] });
+    // Off the rig's cloth line (x 0, z 3): a sprint straight through the wall-less strip starts a climb whenever a step
+    // lands in its reach band, which depends on the exact start height (P2-155 primed the floor queries).
+    const r = makeRig({ statics: [{ ...floor(), half: [20, 0.15, 20], pos: [0, -0.15, 0] } as ColliderDesc], start: [1, 0, 0] });
     r.input.inject('sprint', true);
     r.input.inject('move', [0, 1]);
     r.tick(60);

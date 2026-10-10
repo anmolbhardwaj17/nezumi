@@ -44,6 +44,22 @@ describe('rat character controller (real Rapier)', () => {
     expect(r.rat.grounded).toBe(true);
   });
 
+  it('stands on a floor from the first step after the statics were added (P2-155)', () => {
+    // Rapier fills its scene query tree in `world.step()`: without the priming step in `addStatics` the first move fell
+    // 11 mm into the floor (one step of gravity) and the controller climbed back out 0.1 mm a step for 1.85 s.
+    const phys = new PhysicsWorld();
+    phys.addStatics([floor()]);
+    const rat = phys.createRat([0, 0, 0]);
+    const ys: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      rat.step(FIXED_DT, 0, 0);
+      phys.step();
+      ys.push(rat.feetPosition()[1]);
+    }
+    expect(Math.min(...ys)).toBeGreaterThan(-0.001);
+    expect(rat.grounded).toBe(true);
+  });
+
   it('climbs a 1.5 cm step', () => {
     const step = boxFromBounds([0.5, 0, -1], [4, 0.015, 1], { tag: 'step_1_5cm' });
     const r = walk([step], { seconds: 1.4 });

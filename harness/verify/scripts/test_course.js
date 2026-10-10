@@ -1,6 +1,7 @@
 // Scripted run of the test_course region (P1-004). Page-side: the body of an async function.
 // Rules (VERIFY.md autopilot): it drives the game ONLY through window.__nezumi.debug.input and reads state and events.
-// No respawn, no camera hacks, no teleports. It asserts progress through the course checkpoints and the verb events.
+// No camera hacks, no teleports; the one respawn is the fresh start on the spawn anchor before the run (P2-155, S.freshStart).
+// It asserts progress through the course checkpoints and the verb events.
 // Returns { ok, reason?, log[], checkpoints[] }.
 // Timing (P2-093): the scenario runs in lockstep (a fixed slice of sim per render frame), the script steers once per frame
 // and every wait is a game condition with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js), so a
@@ -17,10 +18,10 @@ const fail = (reason) => ({ ok: false, reason, log, checkpoints: checkpoints() }
 const checkpoints = () => events().filter((e) => e.type === 'mission:event' && e.data && e.data.type === 'checkpoint').map((e) => e.data.data.id);
 const hasCp = (id) => checkpoints().includes(id);
 
-// The camera yaw never changes in this run (no look input), so world directions map to the move axis once.
-const yaw = D.region('cameraInfo').yaw;
-const FWD = [Math.sin(yaw), Math.cos(yaw)];
-const RIGHT = [-Math.cos(yaw), Math.sin(yaw)];
+// The camera yaw never changes in this run (no look input), so world directions map to the move axis once (read after
+// the fresh start below, which resets the camera).
+let FWD = [0, 1];
+let RIGHT = [-1, 0];
 const move = (dx, dz) => {
   const len = Math.hypot(dx, dz);
   if (len < 1e-6) return D.input('move', [0, 0]);
@@ -88,6 +89,13 @@ try {
   D.timeScale(SCALE);
   await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 16);
   if (D.state().region !== 'test_course') return fail('region is not test_course');
+  // P2-155: start from the same physics state on every run. The steps the scenario idled before this script are wall clock
+  // and the idle rat still creeps 0.1 mm a step, which the can's tumble in step 4 turned into knock radii of 4.2 to 7.1 m
+  // and, when the can rolled to the foot of the burlap strip, a missed climb.
+  await S.freshStart('start', 0.5);
+  const yaw = D.region('cameraInfo').yaw;
+  FWD = [Math.sin(yaw), Math.cos(yaw)];
+  RIGHT = [-Math.cos(yaw), Math.sin(yaw)];
   note('start');
 
   // ---- 1. Sneak, walk, sprint: noise radius rises, stamina drains.
@@ -153,8 +161,15 @@ try {
 
   // ---- 5. Climb the burlap strip on the shelf, mantle, walk off the far end.
   await goto(0, 4.8, { tol: 0.02, slow: true });
+  // Steer at the strip every frame until the climb starts (never open loop: a nudge from the can or the follow camera
+  // would slide the rat along the shelf face past the 14 cm strip), then hold up the strip.
+  await until('climb', () => {
+    if (player().mode === 'climb') return true;
+    const p = pos();
+    move(0 - p[0], 5.05 - p[2]);
+    return false;
+  }, 6);
   move(0, 1);
-  await until('climb', () => player().mode === 'climb', 6);
   await S.waitSim(0.5);
   await shot('course_climb');
   await until('mantle over the top', () => player().mode === 'mantle', 12);

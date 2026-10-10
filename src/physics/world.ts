@@ -70,7 +70,19 @@ export class PhysicsWorld {
       }
     }
     this.statics.push(...out);
+    this.primeQueries();
     return out;
+  }
+
+  /**
+   * P2-155: Rapier fills its scene query tree only in `world.step()`, so a rat's first move after a region load did not see
+   * the floor: it fell one step of gravity (11 mm) into it and the controller climbed back out 0.1 mm a step for 1.85 s,
+   * and a script starting in that window started from a load time dependent height. While the world holds no bodies (a
+   * region being built), one empty step makes the new statics visible at once; it moves nothing. Later additions (a mission
+   * adding statics with props and rats about) keep the usual rule: queries see them after the next step.
+   */
+  private primeQueries(): void {
+    if (this.world.bodies.len() === 0) this.world.step();
   }
 
   /** Rapier description for one of our shapes (null for a degenerate convex or trimesh, which is skipped). */
@@ -114,6 +126,7 @@ export class PhysicsWorld {
       this.statics.push(col);
       out.push(col);
     }
+    this.primeQueries();
     return out;
   }
 
