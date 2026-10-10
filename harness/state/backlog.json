@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T03:59:04.069Z",
+  "updated": "2026-10-10T04:18:13.411Z",
   "phases": [
     {
       "id": "P0",
@@ -5186,11 +5186,14 @@
       "agent": "content-writer",
       "priority": 3,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T03:58:52.613Z",
-      "started": "2026-10-10T03:59:04.068Z"
+      "started": "2026-10-10T03:59:04.068Z",
+      "done": "2026-10-10T04:18:13.387Z",
+      "summary": "M01_155 Haru 'Squelchy toes!' at the start of the pups beat, M01_170 reworded without a second 'Sneak'. Self-check: JSON parses, no em dashes, dialogue_pace in lane 2: Haru line heard at x1 with a 4 s pause, M01_160 still 2.32 s after its objective, 0 violations in every run (Ginko's 'Not bad. Slippery.' gives way at x1).",
+      "commit": "a033afe"
     }
   ]
 }

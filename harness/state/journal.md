@@ -603,3 +603,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 09:28 [P2-136] added: Follow camera drops to floor level at a jump peak near the M01 nest
 - 2026-10-10 09:28 [P2-137] added: M01 middle is all Ginko: one short Haru reaction on the pipe, vary the second 'Sneak'
 - 2026-10-10 09:29 [P2-137] start (attempt 1): M01 middle is all Ginko: one short Haru reaction on the pipe, vary the second 'Sneak'
+- 2026-10-10 09:48 [P2-137] done: M01_155 Haru 'Squelchy toes!' at the start of the pups beat, M01_170 reworded without a second 'Sneak'. Self-check: JSON parses, no em dashes, dialogue_pace in lane 2: Haru line heard at x1 with a 4 s pause, M01_160 still 2.32 s after its objective, 0 violations in every run (Ginko's 'Not bad. Slippery.' gives way at x1).
