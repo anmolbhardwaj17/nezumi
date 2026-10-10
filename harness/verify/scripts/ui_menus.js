@@ -89,6 +89,16 @@ try {
   await key('Enter');
   if (page() !== 'settings_controls') return fail(`expected controls, got ${page()}`);
   rowsOk(['rumble', 'rumble_strength', 'camera_follow', 'movement_feel']);
+  // P2-106: at 1280x720 every row, BACK included, is in view when the page opens (help shows only for the focused row).
+  {
+    const feelRow = document.querySelector('.menu-row[data-id="movement_feel"]');
+    const list = feelRow && feelRow.closest('.menu-list');
+    const backRow = list && list.querySelector('.menu-row[data-id="back"]');
+    const lr = list && list.getBoundingClientRect();
+    const br = backRow && backRow.getBoundingClientRect();
+    if (!lr || !br || br.bottom > lr.bottom + 1 || br.bottom > window.innerHeight) return fail(`Controls: BACK is not in view on open (row bottom ${br && br.bottom}, list bottom ${lr && lr.bottom}, ${window.innerWidth}x${window.innerHeight})`);
+    log.push(`controls open: BACK bottom ${Math.round(br.bottom)} inside the list (${Math.round(lr.bottom)}) at ${window.innerWidth}x${window.innerHeight}`);
+  }
   await key('ArrowDown');
   await key('Enter'); // Invert Y
   if (item('invert_y').value !== true) return fail('Invert Y did not toggle');
@@ -124,6 +134,10 @@ try {
   await S.frames(2);
   if (item('movement_feel').value !== feel0 || preset() !== feel0) return fail(`a click on the Movement feel arrow should give ${feel0}, got row ${item('movement_feel').value}, game ${preset()}`);
   log.push(`movement feel click ${feel1} -> ${feel0}`);
+  // Its help line shows while it has focus.
+  const help = document.querySelector('.menu-row[data-id="movement_feel"]').closest('.menu-shell').querySelector('.menu-note-line');
+  if (!help || help.hidden || !/Weighty/.test(help.textContent || '')) return fail(`no Movement feel help under the list: ${help && help.textContent}`);
+  await uiShot('ui_settings_controls_feel');
   if (!(await moveTo('toggle_sneak'))) return fail('could not focus Toggle sneak');
   await key('Enter'); // Toggle sneak
   if (item('toggle_sneak').value !== true) return fail('Toggle sneak did not toggle');

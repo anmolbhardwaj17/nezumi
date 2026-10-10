@@ -18,10 +18,10 @@
 export type MovePresetName = 'weighty' | 'balanced' | 'snappy';
 export const MOVE_PRESET_NAMES: readonly MovePresetName[] = ['weighty', 'balanced', 'snappy'];
 /**
- * The preset a new player gets. Snappy in code during the weighty movement block (P2-101 to P2-105) so missions, the
- * autopilot and the verify scripts stay green; the "Weighty becomes the default" task (P2-106) flips it.
+ * The preset a new player gets: Weighty since P2-106 (it was Snappy in code while the weighty movement block was built).
+ * A settings file that never picked a feel follows it (`movementFeelPicked`, settings.ts).
  */
-export const DEFAULT_MOVE_PRESET: MovePresetName = 'snappy';
+export const DEFAULT_MOVE_PRESET: MovePresetName = 'weighty';
 
 export interface MovePreset {
   ground: {

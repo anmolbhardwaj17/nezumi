@@ -84,7 +84,7 @@ describe('full settings', () => {
     const s = normalizeSettings({ version: 1, camera: { sensitivity: 2, invertX: true, invertY: false } });
     expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false, follow: 'strong' });
     expect(s.audio).toEqual(defaultSettings().audio);
-    expect(s.version).toBe(2);
+    expect(s.version).toBe(3);
   });
 
   it('every block persists across a reload and reset restores defaults', () => {
@@ -123,11 +123,38 @@ describe('full settings', () => {
     expect(bad.controls).toEqual(d.controls);
     expect(bad.display).toEqual(d.display);
     // An old save without the new fields keeps working.
-    expect(normalizeSettings({ version: 2, controls: { toggleSneak: true } }).controls).toEqual({ toggleSneak: true, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET });
+    expect(normalizeSettings({ version: 2, controls: { toggleSneak: true } }).controls).toEqual({ toggleSneak: true, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false });
   });
   it('P2-101: movement feel defaults to the code default, keeps a known preset and drops an unknown one', () => {
     expect(defaultSettings().controls.movementFeel).toBe(DEFAULT_MOVE_PRESET);
-    for (const n of ['weighty', 'balanced', 'snappy'] as const) expect(normalizeSettings({ controls: { movementFeel: n } }).controls.movementFeel).toBe(n);
-    expect(normalizeSettings({ controls: { movementFeel: 'floaty' } }).controls.movementFeel).toBe(DEFAULT_MOVE_PRESET);
+    for (const n of ['weighty', 'balanced', 'snappy'] as const) expect(normalizeSettings({ version: 3, controls: { movementFeel: n, movementFeelPicked: true } }).controls.movementFeel).toBe(n);
+    expect(normalizeSettings({ version: 3, controls: { movementFeel: 'floaty', movementFeelPicked: true } }).controls.movementFeel).toBe(DEFAULT_MOVE_PRESET);
+  });
+  it('P2-106: Weighty is the default; a file that never picked a feel gets it, a picked one is kept', () => {
+    expect(DEFAULT_MOVE_PRESET).toBe('weighty');
+    const fresh = defaultSettings().controls;
+    expect(fresh.movementFeel).toBe('weighty');
+    expect(fresh.movementFeelPicked).toBe(false);
+    // Old files without the key.
+    expect(normalizeSettings({ version: 2, controls: { toggleSneak: true } }).controls.movementFeel).toBe('weighty');
+    expect(normalizeSettings({ version: 1, camera: { sensitivity: 1 } }).controls.movementFeel).toBe('weighty');
+    // Version 2 wrote the old Snappy default on every save, so its 'snappy' was never a pick; Weighty and Balanced were.
+    expect(normalizeSettings({ version: 2, controls: { movementFeel: 'snappy' } }).controls).toMatchObject({ movementFeel: 'weighty', movementFeelPicked: false });
+    expect(normalizeSettings({ version: 2, controls: { movementFeel: 'balanced' } }).controls).toMatchObject({ movementFeel: 'balanced', movementFeelPicked: true });
+    // Version 3: only a picked feel is kept, Snappy included.
+    expect(normalizeSettings({ version: 3, controls: { movementFeel: 'snappy', movementFeelPicked: true } }).controls).toMatchObject({ movementFeel: 'snappy', movementFeelPicked: true });
+    expect(normalizeSettings({ version: 3, controls: { movementFeel: 'snappy', movementFeelPicked: false } }).controls.movementFeel).toBe('weighty');
+  });
+  it('P2-106: saving another setting never pins the feel; picking Snappy survives a reload', () => {
+    const storage = mem();
+    const a = new SettingsStore(storage);
+    a.setAudio({ music: 0.2 });
+    a.setControls({ toggleSneak: true });
+    const saved = JSON.parse(storage.getItem(SETTINGS_KEY) ?? '{}') as { controls: { movementFeelPicked: boolean } };
+    expect(saved.controls.movementFeelPicked).toBe(false);
+    expect(new SettingsStore(storage).load().controls.movementFeel).toBe('weighty');
+    a.setControls({ movementFeel: 'snappy' });
+    const b = new SettingsStore(storage).load();
+    expect(b.controls).toMatchObject({ movementFeel: 'snappy', movementFeelPicked: true });
   });
 });

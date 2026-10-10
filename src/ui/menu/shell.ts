@@ -175,6 +175,10 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
 
   const updateFocus = (): void => {
     const idx = stack.focusIndex;
+    // The focused row's help replaces the page footnote while it has focus (P2-106: the Controls page keeps BACK in view).
+    const help = stack.page.items[idx]?.help ?? stack.page.footnote ?? '';
+    if (note.textContent !== help) note.textContent = help;
+    note.hidden = !help;
     for (const li of list.children) {
       const on = (li as HTMLElement).dataset['index'] === String(idx);
       li.classList.toggle('focus', on);
@@ -195,8 +199,6 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
     }
     list.replaceChildren(...page.items.map(rowFor));
     list.scrollTop = scroll;
-    note.textContent = page.footnote ?? '';
-    note.hidden = !page.footnote;
     root.dataset['page'] = page.id;
     updateFocus();
   };

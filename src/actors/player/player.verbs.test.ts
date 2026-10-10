@@ -103,10 +103,11 @@ describe('player verbs (headless, real physics)', () => {
   });
 
   it('a 6 cm hop is just a jump (no grab)', () => {
-    const r = makeRig({ statics: [floor(), boxFromBounds([-1, 0, 1], [1, 0.06, 1.2])], start: [0, 0, 0.5] });
+    const r = makeRig({ statics: [floor(), boxFromBounds([-1, 0, 1], [1, 0.06, 1.2])], start: [0, 0, 0] });
     r.input.inject('sprint', true);
     r.input.inject('move', [0, 1]);
-    r.tick(10);
+    // Run up to the take off point (any preset's speed up: Weighty's is slower since P2-102).
+    for (let i = 0; i < 120 && r.player.snapshot().pos[2] < 0.75; i++) r.tick(1);
     press(r, 'jump');
     r.tick(60);
     expect(r.modes()).not.toContain('hang:grab_ledge');
@@ -210,10 +211,11 @@ describe('player verbs (headless, real physics)', () => {
     r.input.inject('move', [0, 0]);
     r.tick(60);
     // Drop it with nothing in reach would put it down; here the spot is in reach so it is delivered.
+    // Walk on until the spot is close, release and let the slide settle (Weighty slides about 0.1 m from a walk).
     r.input.inject('move', [0, 1]);
-    r.tick(22);
+    for (let i = 0; i < 120 && r.player.snapshot().pos[2] < 0.55; i++) r.tick(1);
     r.input.inject('move', [0, 0]);
-    r.tick(5);
+    r.tick(30);
     expect(r.player.snapshot().focus).toBe('spot');
     press(r, 'interact');
     expect(r.events.some((e) => e.type === 'item:deliver')).toBe(true);

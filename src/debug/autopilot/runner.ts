@@ -1,5 +1,6 @@
 import type { GuardInfo } from '../../actors/ai/guard';
-import { dist2d, moveAxis, StuckWatch } from './nav';
+import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
+import { dist2d, gotoTick, moveAxis, StuckWatch } from './nav';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
@@ -23,7 +24,7 @@ const TICK_MS = 20;
 const TAP_TICK_MS = 5;
 const TAP_WALL_MAX = 1500;
 /** The interact creep: wait this long (sim s) for the prompt, then creep back toward the goto spot when within `from` m, until `close` m or `max` s. */
-const NUDGE = { wait: 0.5, max: 2, from: 0.4, close: 0.015 } as const;
+const NUDGE = { wait: 0.5, max: 2.5, from: 0.6, close: 0.015 } as const;
 /** A goto with `holdWhile` gives up after standing this long (mission clock seconds), so a bot never waits for ever. */
 const HOLD_MAX = 120;
 const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch'];
@@ -326,6 +327,10 @@ export class Pilot {
       let limit = this.simNow() + (s.timeout ?? 40);
       let lastHeld = -1;
       let heldTotal = 0;
+      // The rat's ground velocity from its last two positions on the mission clock (P2-106: the stop is planned with it).
+      let prev: { t: number; x: number; z: number } | null = null;
+      let vel: [number, number] = [0, 0];
+      let tickDt = 0.04;
       for (;;) {
         await this.pause();
         const st = this.d.state();
@@ -341,7 +346,15 @@ export class Pilot {
           continue;
         }
         const d = dist2d(p, tx, tz);
-        if (d <= tol) {
+        const now = this.simNow();
+        if (prev && now - prev.t > 1e-4) {
+          const dt = now - prev.t;
+          vel = [(p[0] - prev.x) / dt, (p[2] - prev.z) / dt];
+          tickDt = Math.min(0.2, dt);
+        }
+        if (!prev || now - prev.t > 1e-4) prev = { t: now, x: p[0], z: p[2] };
+        const plan = gotoTick({ p: [p[0], p[2]], v: vel, target: [tx, tz], tol, last, sneak: mode === 'sneak', preset: this.preset(), dt: tickDt });
+        if (plan.arrived) {
           if (last) this.lastTarget = [tx, tz];
           break;
         }
@@ -365,8 +378,12 @@ export class Pilot {
         if (this.simNow() > limit) throw new PilotFail(`goto timed out ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')}`);
         if (stuck.update(d, this.simNow())) throw new PilotFail(`stuck ${d.toFixed(2)} m from the target at ${p.map((n) => n.toFixed(2)).join(',')} (mode ${st.player?.mode})`);
         this.d.input('sneak', mode === 'sneak');
-        this.d.input('sprint', mode === 'sprint' && d > 0.15);
-        this.d.input('move', moveAxis(tx - p[0], tz - p[2], this.yaw()));
+        this.d.input('sprint', mode === 'sprint' && d > 0.15 && !plan.release);
+        if (plan.release) this.d.input('move', [0, 0]);
+        else {
+          const [mx, my] = moveAxis(tx - p[0], tz - p[2], this.yaw());
+          this.d.input('move', [mx * plan.mag, my * plan.mag]);
+        }
         await this.deps.sleep(TICK_MS);
       }
     }
@@ -436,6 +453,12 @@ export class Pilot {
   private steer(t: [number, number]): void {
     const p = this.d.state().player?.pos;
     if (p) this.d.input('move', moveAxis(t[0] - p[0], t[1] - p[2], this.yaw()));
+  }
+
+  /** The active movement preset's numbers (P2-106): the goto plans its stops and arcs with them, so any preset passes. */
+  private preset(): Readonly<MovePreset> {
+    const n = this.d.state().player?.movePreset;
+    return MOVE_PRESETS[isMovePresetName(n) ? n : DEFAULT_MOVE_PRESET];
   }
 
   private yaw(): number {

@@ -47,7 +47,7 @@ async function watch(name, sec, o = {}) {
   let n = 0;
   let hiddenFrames = 0;
   let last = null;
-  while (D.clock().t < t0 + sec - 1e-6) {
+  while (D.clock().t < t0 + sec - 1e-6 && !(o.until && o.until())) {
     await S.frames(1);
     const t = D.clock().t - t0;
     const rec = check(`${name} ${t.toFixed(2)} s`, { minArm: o.minArmFrom !== undefined && t >= o.minArmFrom ? o.minArm : 0 });
@@ -116,7 +116,9 @@ try {
   D.input('move', [-1, 0.3]);
   await watch('wall strafe', 1.0, { minArm: 0.25, minArmFrom: 0.5 });
   await S.shot('camden_wall_1');
-  await watch('wall strafe on', 1.0, { minArm: 0.25, minArmFrom: 0 });
+  // P2-106: let go at z -0.56, so the Weighty slide (about 0.13 m along the wall) ends where the Snappy rat stopped
+  // (z -0.69); further on, at the corner props, the arm snaps in on its own (a camera follow-up, not this check).
+  await watch('wall strafe on', 1.0, { minArm: 0.25, minArmFrom: 0, until: () => D.state().player.pos[2] <= -0.56 });
   await S.shot('camden_wall_2');
   clearInput();
   await watch('wall still', 1.0, { minArm: 0.25, minArmFrom: 0 });

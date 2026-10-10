@@ -6,6 +6,7 @@
 //   node harness/bin/verify.mjs --only a,b*        typecheck + tests + build + boot + only the named scenarios (prefix* allowed); for iterating on one feature
 // Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
 //   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
+//   --query "move=balanced" (extra page URL params for the mission pages, e.g. another movement preset; P2-106)
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,7 +20,7 @@ import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadTex
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 9).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
+  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
   console.log(head);
   process.exit(0);
 }
@@ -324,7 +325,8 @@ async function settleFade(page, what = 'shot') {
 
 async function runMission(browser, base, id) {
   const t0 = Date.now();
-  const { page, log, ready } = await freshPage(browser, base);
+  // --query (P2-106): extra URL params for the mission page, for example move=snappy (the autopilot reads the active preset).
+  const { page, log, ready } = await freshPage(browser, base, undefined, 1, { query: typeof args.query === 'string' ? args.query : '' });
   const ctx = { page, shotsDir, shots: [], perf: null };
   const res = { ok: false, ms: 0, reason: null, detections: null, shots: ctx.shots, consoleErrors: 0 };
   try {
@@ -334,6 +336,8 @@ async function runMission(browser, base, id) {
     ctx.shotExposed = true;
     const st = await debugCall(page, 'startMission', [id], 90000);
     if (!st.ok) throw new Error(`startMission: ${st.error}`);
+    const pre = await debugCall(page, 'state', [], 5000);
+    res.movePreset = pre.ok ? pre.value?.player?.movePreset ?? null : null;
     await page.waitForTimeout(1200);
     await settleFade(page, `${id}_start`);
     await runStep(ctx, { shot: `${id}_start` });
@@ -402,7 +406,7 @@ async function runMission(browser, base, id) {
   res.ms = Date.now() - t0;
   report.missions[id] = res;
   if (!res.ok) fail(`mission ${id}: ${res.reason}`);
-  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'}, objective lines ${res.linesChecked ?? '-'})`);
+  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${res.movePreset ?? '?'}, ${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'}, objective lines ${res.linesChecked ?? '-'})`);
   await page.close();
 }
 

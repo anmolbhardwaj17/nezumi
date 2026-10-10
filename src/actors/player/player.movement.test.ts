@@ -4,7 +4,7 @@ import { InputManager } from '../../core/input';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
-import { LANDING, MOVE } from './moveTuning';
+import { activeMove, LANDING, MOVE } from './moveTuning';
 import { PlayerSystem } from './player';
 import type { KillVolume, VerbContext } from './verbs';
 
@@ -158,7 +158,8 @@ describe('coyote time and jump buffer (P2-057, real physics)', () => {
     r.input.inject('jump', true);
     r.tick(2);
     r.input.inject('jump', false);
-    r.tick(1);
+    // The ground jump's gather (P2-103: Weighty takes off 3 steps after the press) comes before the air time.
+    r.tick(1 + activeMove().body.gatherSteps);
     // 3 steps of air: too early; it is kept in the buffer and fires once 0.10 s of air have passed.
     r.input.inject('jump', true);
     r.tick(2);

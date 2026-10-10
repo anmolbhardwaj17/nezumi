@@ -120,6 +120,8 @@ export interface NezumiDebugState {
     knockedOut?: boolean;
     /** Double jumps left in this air time (P2-057). */
     airJumps?: number;
+    /** The active movement preset (P2-101): weighty, balanced or snappy. The autopilot plans its stops with it (P2-106). */
+    movePreset?: string;
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;

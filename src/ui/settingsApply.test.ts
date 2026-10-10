@@ -67,9 +67,9 @@ describe('applySettings', () => {
     expect(moves).toEqual([store.controls.movementFeel]);
     store.setAudio({ sfx: 0.2 });
     expect(moves).toHaveLength(1);
-    store.setControls({ movementFeel: 'weighty' });
+    store.setControls({ movementFeel: 'snappy' });
     store.setControls({ rumble: false });
-    expect(moves).toEqual([moves[0], 'weighty']);
+    expect(moves).toEqual([moves[0], 'snappy']);
     off();
   });
 });

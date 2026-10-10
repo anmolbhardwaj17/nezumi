@@ -62,6 +62,24 @@ const goto = async (x, z, o = {}) => {
   if (settle > 0) await S.waitSim(settle);
 };
 
+// Sneaks toward (x, z) until `fn` holds (a prompt shows): what a player does when the rat stopped facing past the prop
+// (P2-106: the Weighty rat runs where it faces, so a sideways goto ends facing sideways).
+const approach = async (what, x, z, fn, simSec = 4) => {
+  const t0 = S.clock().t;
+  try {
+    while (!fn()) {
+      if (S.clock().t - t0 > simSec) throw new Error(`timeout waiting for ${what} after ${simSec} s of sim (rat ${JSON.stringify(pos().map((n) => +n.toFixed(3)))} mode ${player().mode})`);
+      const p = pos();
+      D.input('sneak', true);
+      move(x - p[0], z - p[2]);
+      await S.frames(1);
+    }
+  } finally {
+    stop();
+    D.input('sneak', false);
+  }
+};
+
 const stepRadii = (from, to) => events().slice(from, to).filter((e) => e.type === 'noise:emit' && e.data.kind === 'step').map((e) => e.data.radius);
 const avg = (a) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
 const modes = () => events().filter((e) => e.type === 'player:mode').map((e) => `${e.data.from}>${e.data.to}:${e.data.reason}`);
@@ -168,7 +186,7 @@ try {
 
   // ---- 7. Carry the bulky matchbox to the squeeze gap: refused. Drop it.
   await goto(0.3, 6.5, { tol: 0.03, slow: true });
-  await until('matchbox in reach', () => player().focus === 'matchbox', 4);
+  await approach('matchbox in reach', 0.3, 6.62, () => player().focus === 'matchbox', 4);
   await press('interact');
   await until('carrying the matchbox', () => player().carrying === 'matchbox' && player().carryingBulky === true, 4);
   // e0 before the walk (P2-090): the goto ends within 4 cm of the mouth (entry radius 0.1 m) still pushing, so the one

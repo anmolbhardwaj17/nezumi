@@ -8,6 +8,8 @@ export interface MenuItemBase {
   label: string;
   /** Short grey text on the right ("Soon", "No save"). */
   tag?: string;
+  /** Help shown under the list only while this row has focus (in place of the page footnote), so a long page keeps its last row in view. */
+  help?: string;
 }
 
 export interface ButtonItem extends MenuItemBase {

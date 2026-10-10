@@ -159,6 +159,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         options: CAMERA_FOLLOW_MODES.map((v) => ({ value: v, label: cap(v) })),
         get: () => s.camera.follow,
         set: (v) => void s.setCamera({ follow: v as CameraFollowMode }),
+        help: 'The view turns behind the rat while it walks or runs, once you leave the mouse or right stick alone for a moment.',
       },
       {
         // P2-101 (Anmol 2026-10-09): how heavy the rat feels: momentum, stops, turns, air control and camera weight.
@@ -168,6 +169,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         options: MOVE_PRESET_NAMES.map((v) => ({ value: v, label: cap(v) })),
         get: () => s.controls.movementFeel,
         set: (v) => void s.setControls({ movementFeel: v as MovePresetName }),
+        help: 'Weighty has momentum and wide turns. Snappy stops and turns at once.',
       },
       { kind: 'toggle', id: 'toggle_sneak', label: 'Toggle sneak', get: () => s.controls.toggleSneak, set: (v) => void s.setControls({ toggleSneak: v }) },
       { kind: 'toggle', id: 'rumble', label: 'Controller rumble', get: () => s.controls.rumble, set: (v) => void s.setControls({ rumble: v }) },
@@ -185,7 +187,6 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       open('bindings', 'Key bindings', bindings),
       back,
     ],
-    footnote: 'Camera follow turns the view behind the rat while it walks or runs, once you leave the mouse or right stick alone for a moment. Movement feel: Weighty has momentum and wide turns, Snappy stops and turns at once.',
   });
 
   const access: PageFactory = () => ({

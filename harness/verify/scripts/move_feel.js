@@ -100,6 +100,13 @@ D.timeScale(4);
 // preset; every preset's own rows (w_, b_, s_) run below with region('movePreset') switched first (setup, like a respawn).
 const DEFAULT_PRESET = D.region('movePreset').default;
 D.region('movePreset', { name: DEFAULT_PRESET });
+/** A number of the active preset (`group.key`), read at call time. */
+const presetVal = (k) => {
+  const v = D.region('movePreset', { get: true });
+  return v && v.values ? v.values[k] : undefined;
+};
+/** The active preset's jump gather (P2-103): take off this long after the press, so a press-timed apex moves by it. */
+const gatherT = () => (presetVal('body.gatherSteps') || 0) * DT;
 
 // ---- Run lane: sneak, walk, sprint, stop, reverse, stamina, step noise, camera at speed.
 await measure('sneak', async () => {
@@ -224,7 +231,7 @@ await measure('full jump', async () => {
 });
 const tApex = () => (typeof V.full_jump_time_to_apex === 'number' && V.full_jump_time_to_apex > 0.08 ? V.full_jump_time_to_apex : 0.2);
 /** Full jump pressed at `t`, held up to 0.25 s (released before the apex), and a second press at its apex. */
-const doubleJump = (t, ta = tApex()) => {
+const doubleJump = (t, ta = tApex() + gatherT()) => {
   const up = Math.min(0.25, ta - 2 * DT);
   return [ev(t, jump(true)), ev(t + up, jump(false)), ev(t + ta, jump(true)), ev(t + ta + 0.1, jump(false))];
 };
@@ -239,7 +246,7 @@ await measure('partial holds', async () => {
 });
 await measure('double jump', async () => {
   const r = await run('s_jump_wall', doubleJump(0), 1.4);
-  const tPress = r.t0 + tApex();
+  const tPress = r.t0 + tApex() + gatherT();
   const at = r.samples.filter((s) => s.t <= tPress + 1e-6).pop();
   const after = r.samples.filter((s) => s.t > tPress && !s.grounded);
   const top = after.reduce((m, s) => Math.max(m, s.feet[1]), at ? at.feet[1] : 0);
@@ -255,7 +262,7 @@ await measure('double jump', async () => {
 
 await measure('double jump restore', async () => {
   // Landing gives the double jump back: two jump plus double jump in a row, both doubles happen.
-  const ta = tApex();
+  const ta = tApex() + gatherT();
   const r = await run('s_jump_wall', [...doubleJump(0), ...doubleJump(1.2)], 2.6);
   const landing = r.modes.filter((m) => m.reason === 'double_jump').length === 2;
   // A ledge grab gives it back: at the 0.86 m step box, a full jump and the double jump (spent) end in a ledge grab; the
@@ -275,7 +282,7 @@ await measure('double jump restore', async () => {
 
 // ---- Step boxes: can the rat get on top of 0.86 and 0.9 from the floor (jump, double jump at apex, forward held)?
 /** Walk at the box, full jump at `tj`, double jump at the apex (or `dLate` s later), forward held: on top of it? */
-const reach = async (anchor, h, k = 1, dLate = 0, ta = tApex()) => {
+const reach = async (anchor, h, k = 1, dLate = 0, ta = tApex() + gatherT()) => {
   const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 0.9;
   const tj = Math.max(0.05, ((0.55 - 0.25) / walk) * k);
   const up = Math.min(0.25, ta - 2 * DT);
@@ -283,9 +290,16 @@ const reach = async (anchor, h, k = 1, dLate = 0, ta = tApex()) => {
   return { on: r.samples.some((s) => s.grounded && s.feet[1] >= h - 0.01), grab: r.modes.some((m) => m.to === 'hang'), top: r4(Math.max(...r.samples.map((s) => s.feet[1]))) };
 };
 await measure('reach 0.86', async () => {
-  const a = await reach('s_step_086', 0.86);
-  V.reach_box_086 = a.on;
-  detail.box086 = a;
+  // One timing on Snappy; a facing preset builds walk speed slower, so a few timings are tried (as in 'weighty reach').
+  const grid = presetVal('ground.facing') > 0 ? [[1, 0], [1.25, 0], [1.5, 0], [1.25, 0.04], [1.5, -0.015]] : [[1, 0]];
+  const tries = [];
+  for (const [k, late] of grid) {
+    const a = await reach('s_step_086', 0.86, k, late);
+    tries.push(a);
+    if (a.on) break;
+  }
+  V.reach_box_086 = tries.some((a) => a.on);
+  detail.box086 = tries;
 });
 await measure('reach 0.90', async () => {
   // Five tries with different timings (the jump earlier and later, the double jump just before, at and after the apex): never on top.
@@ -599,7 +613,8 @@ await measure('follow forward then right', async () => {
   const r = await run('s_follow_right', [ev(0, fwd()), ev(2.0, () => D.input('move', [1, 0])), ev(5.0, stop())], 5.2);
   const end = r.samples.filter((s) => s.t <= r.t0 + 5.0 + 1e-6).pop();
   V.cam_follow_right_end = offsetDeg(end);
-  V.cam_follow_right_jitter = settledJitter(r, 2.0, 5.0);
+  // A facing preset arcs round the right turn first (Weighty about 0.3 s): the settled window starts after it (as on 'weighty follow').
+  V.cam_follow_right_jitter = settledJitter(r, presetVal('ground.facing') > 0 ? 2.5 : 2.0, 5.0);
   const legs = [headingRange(r, 0.3, 2.0), headingRange(r, 2.5, 5.0)];
   V.cam_follow_right_path = legs.every((x) => typeof x === 'number') ? Math.max(...legs) : null;
   detail.followRight = { legs: legs.map(r4), trace: trace(r) };

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accelTau, classifyLanding, landingNoiseMul, releaseCut, restGround, simulateJump, stepGround, stepVelocity, type GroundMotion, type V2 } from './motion';
-import { LANDING, MOVE } from './moveTuning';
-import { MOVE_PRESET_NAMES, MOVE_PRESETS, type MovePreset } from './movePresets';
+import { LANDING, MOVE, setMovePreset } from './moveTuning';
+import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES, MOVE_PRESETS, type MovePreset } from './movePresets';
 
 const DT = 1 / 60;
 const len = (v: V2): number => Math.hypot(v[0], v[1]);
@@ -17,6 +17,9 @@ function timeTo(frac: number, target: V2, o: { air?: boolean } = {}): number {
 }
 
 describe('ground momentum (P2-057, TECH.md Run and momentum)', () => {
+  // The old rows are Snappy's since P2-106 made Weighty the default (`stepVelocity` reads the active preset).
+  beforeAll(() => void setMovePreset('snappy'));
+  afterAll(() => void setMovePreset(DEFAULT_MOVE_PRESET));
   it('reaches 90% of a walk in about 0.12 s and of a gallop in about 0.30 s', () => {
     expect(timeTo(0.9, [0, MOVE.speed.walk])).toBeGreaterThanOrEqual(0.08);
     expect(timeTo(0.9, [0, MOVE.speed.walk])).toBeLessThanOrEqual(0.16);

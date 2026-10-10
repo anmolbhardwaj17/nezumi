@@ -52,6 +52,11 @@ export interface ControlSettings {
   rumbleStrength: number;
   /** Movement feel (P2-101, TECH.md "Movement presets"): Weighty, Balanced or Snappy, live on the next sim step. */
   movementFeel: MovePresetName;
+  /**
+   * True once the player picked a movement feel on the Controls page (P2-106). A file that never picked one follows the
+   * code default (Weighty), so changing any other setting never pins the default of the day.
+   */
+  movementFeelPicked: boolean;
 }
 
 export interface DisplaySettings {
@@ -60,7 +65,8 @@ export interface DisplaySettings {
 }
 
 export interface Settings {
-  version: 2;
+  /** 3 (P2-106): `controls.movementFeelPicked`. */
+  version: 3;
   camera: CameraSettings;
   audio: AudioSettings;
   graphics: { quality: QualityName };
@@ -76,12 +82,12 @@ export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['small', 'medium', 'larg
 export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
 export const defaultSettings = (): Settings => ({
-  version: 2,
+  version: 3,
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
-  controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET },
+  controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
 });
 
@@ -122,7 +128,17 @@ export function normalizeSettings(raw: unknown): Settings {
   if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];
   if (ctl && typeof ctl['rumble'] === 'boolean') d.controls.rumble = ctl['rumble'];
   if (ctl) d.controls.rumbleStrength = vol(ctl['rumbleStrength'], d.controls.rumbleStrength);
-  if (ctl && isMovePresetName(ctl['movementFeel'])) d.controls.movementFeel = ctl['movementFeel'];
+  if (ctl && isMovePresetName(ctl['movementFeel'])) {
+    // P2-106: only a picked feel is kept. Version 3 files say so (`movementFeelPicked`). Older files wrote the Snappy
+    // default of the time whenever any setting was saved, so there 'snappy' counts as never picked and gets the new
+    // default; a Weighty or Balanced value could only come from the Controls page and is kept.
+    const ver = (raw as { version?: unknown }).version;
+    const picked = typeof ver === 'number' && ver >= 3 ? ctl['movementFeelPicked'] === true : ctl['movementFeel'] !== 'snappy';
+    if (picked) {
+      d.controls.movementFeel = ctl['movementFeel'];
+      d.controls.movementFeelPicked = true;
+    }
+  }
   const disp = rec((raw as { display?: unknown }).display);
   if (disp && typeof disp['fullscreen'] === 'boolean') d.display.fullscreen = disp['fullscreen'];
   return d;
@@ -213,8 +229,9 @@ export class SettingsStore {
     return this.update((d) => Object.assign(d.access, patch));
   }
 
+  /** Setting `movementFeel` counts as the player's pick (P2-106: kept over later default changes). */
   setControls(patch: Partial<ControlSettings>): Settings {
-    return this.update((d) => Object.assign(d.controls, patch));
+    return this.update((d) => Object.assign(d.controls, patch, patch.movementFeel !== undefined ? { movementFeelPicked: true } : {}));
   }
 
   setDisplay(patch: Partial<DisplaySettings>): Settings {

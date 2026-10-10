@@ -1,6 +1,6 @@
 {
  "_doc": "Movement feel targets: one row per target line in harness/design/TECH.md 'Movement feel' (copied ranges). Scenario move_feel (harness/verify/scripts/move_feel.js) measures every row whose `measure` key it knows and writes the value to scenarios.move_feel.metrics; a row with enforced true FAILS the scenario when its value is outside `range` (or differs from `expect`). Rows with measure null, or whose move does not exist yet, are listed as pending. Change a number in TECH.md, moveTuning.ts and here in the same commit, with a decisions.md line. Movement tasks set enforced true on the rows they deliver.",
- "_presets_doc": "Movement presets (TECH.md \"Movement presets\", decisions.md 2026-10-09 \"Weighty movement presets\"). Every row has a preset field: all (the same number in every preset, measured once on the default preset), weighty, balanced or snappy. Preset rows have ids w_ Weighty, b_ Balanced, s_ Snappy and the same line names as the TECH.md presets tables; move_feel switches preset with region('movePreset') before each preset's rows (P2-101). Weighty rows are enforced by the task in enforce_by (ground P2-102, body P2-103, air P2-104, camera P2-105; all of them by P2-106); Balanced and Snappy rows are measured and reported, never enforced. Rows with preset snappy and replaced_by are the old 2026-10-08 snappy targets: kept, measured under Snappy.",
+ "_presets_doc": "Movement presets (TECH.md \"Movement presets\", decisions.md 2026-10-09 \"Weighty movement presets\"). Every row has a preset field: all (the same number in every preset, measured once on the default preset), weighty, balanced or snappy. Preset rows have ids w_ Weighty, b_ Balanced, s_ Snappy and the same line names as the TECH.md presets tables; move_feel switches preset with region('movePreset') before each preset's rows (P2-101). Every Weighty row is enforced (Weighty is the default since P2-106; enforce_by names the task that built it); Balanced and Snappy rows are measured and reported, never enforced. Rows with preset snappy and replaced_by are the old 2026-10-08 snappy targets: kept and measured under Snappy, not enforced since P2-106.",
  "rows": [
   {
    "id": "sneak_speed",
@@ -59,7 +59,7 @@
     0.08,
     0.16
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_walk_time_to_90",
@@ -79,7 +79,7 @@
     0.24,
     0.36
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_sprint_time_to_90",
@@ -99,7 +99,7 @@
     0,
     0.2
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_sprint_stop_time",
@@ -119,7 +119,7 @@
     0.08,
     0.2
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_sprint_stop_dist",
@@ -139,7 +139,7 @@
     0,
     0.25
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_sprint_reverse_time",
@@ -396,7 +396,7 @@
     0,
     0.25
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_air_reverse_walk",
@@ -416,7 +416,7 @@
     0,
     0.4
    ],
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_air_reverse_sprint",
@@ -437,7 +437,7 @@
     10
    ],
    "note": "time to half a walk on the ground over the time to half a walk in the air",
-   "enforced": true,
+   "enforced": false,
    "preset": "snappy",
    "replaced_by": [
     "w_air_accel_ratio",

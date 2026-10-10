@@ -1,0 +1,128 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { EventBus, type GameEvents } from '../../core/events';
+import { InputManager } from '../../core/input';
+import { boxFromBounds } from '../../physics/colliders';
+import { initRapier } from '../../physics/rapier';
+import { PhysicsWorld } from '../../physics/world';
+import { PlayerSystem } from '../../actors/player/player';
+import { setMovePreset } from '../../actors/player/moveTuning';
+import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES, MOVE_PRESETS, type MovePresetName } from '../../actors/player/movePresets';
+import type { MissionFacts } from '../../missions/runtime/mission';
+import type { VerbContext } from '../../actors/player/verbs';
+import { Pilot, type PilotDeps } from './runner';
+import { stopDistance } from './nav';
+import { goto, hold, wait, waitUntil } from './steps';
+import type { AutopilotDebug, Step } from './types';
+
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
+beforeAll(async () => {
+  await initRapier();
+});
+afterAll(() => void setMovePreset(DEFAULT_MOVE_PRESET));
+
+/**
+ * P2-106: the real Pilot driving the real player (controller, input layer, Rapier) on each movement preset. Each control
+ * tick waits whole 60 Hz frames of two sim steps (the bot's time scale 2), the mission clock is the sim time.
+ */
+const DT = 1 / 60;
+
+function rig(preset: MovePresetName) {
+  setMovePreset(preset);
+  const phys = new PhysicsWorld();
+  phys.addStatics([boxFromBounds([-6, -0.3, -6], [6, 0, 6], { tag: 'floor', surface: 'tile' })]);
+  phys.step(DT);
+  const input = new InputManager();
+  const bus = new EventBus<GameEvents>();
+  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props: null, hideSpots: [], killVolumes: [] };
+  const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
+  let t = 0;
+  let top = 0;
+  const step = (): void => {
+    input.poll(DT);
+    player.preStep(DT);
+    phys.step(DT);
+    player.postStep(DT);
+    input.endStep();
+    t += DT;
+    top = Math.max(top, player.snapshot().pos[1]);
+  };
+  for (let i = 0; i < 30; i++) step();
+  t = 0;
+  top = 0;
+  let done = false;
+  const facts = (): MissionFacts => ({ id: 'X', title: 'X', status: done ? 'complete' : 'running', objective: { id: 'o', text: '', type: 'reach', region: null }, active: [], done: [], counts: { done: 0, total: 1 }, elapsed: t, detections: 0, timesCaught: 0, retries: 0, lastFail: null, cheese: { found: [], total: 0 }, checkpoint: null, dialogue: null, results: null }) as MissionFacts;
+  const dbg: AutopilotDebug = {
+    input: (a, v) => {
+      if (a === 'move' || a === 'look') {
+        const xy = Array.isArray(v) ? v : [0, 0];
+        input.inject(a, [xy[0] ?? 0, xy[1] ?? 0]);
+      } else input.inject(a, v === true || (typeof v === 'number' && v > 0));
+    },
+    state: () => {
+      const s = player.snapshot();
+      return { scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: preset } };
+    },
+    events: () => [],
+    region: (cmd) => (cmd === 'cameraYaw' ? (player.rig.moveRef.locked ?? player.rig.yaw) : cmd === 'aiState' ? [] : null),
+    mission: () => facts(),
+    timeScale: () => undefined,
+    startMission: async () => undefined,
+  };
+  const deps: PilotDeps = {
+    wall: () => t * 500,
+    sleep: async (ms) => {
+      const frames = Math.max(1, Math.round((ms * 60) / 1000));
+      for (let f = 0; f < frames * 2; f++) step();
+    },
+  };
+  const run = async (steps: Step[]) => {
+    top = 0;
+    const r = await new Pilot(dbg, { timeScale: 2 }, deps).run('X', { steps: [...steps, waitUntil('the end', () => (done = true))] });
+    done = false;
+    return r;
+  };
+  return { run, pos: () => player.snapshot().pos, top: () => top, t: () => t };
+}
+
+describe('autopilot goto plans its stop and its arcs with the active preset (P2-106)', () => {
+  it('the stop distance follows each preset (Weighty walk about 0.1 m, sprint 0.3 to 0.5 m; Snappy short)', () => {
+    const w = MOVE_PRESETS.weighty;
+    expect(stopDistance(w, 1.1, false)).toBeGreaterThan(0.08);
+    expect(stopDistance(w, 1.1, false)).toBeLessThan(0.16);
+    expect(stopDistance(w, 2.6, false)).toBeGreaterThan(0.3);
+    expect(stopDistance(w, 2.6, false)).toBeLessThan(0.5);
+    expect(stopDistance(w, 0.45, true)).toBeLessThan(0.03);
+    expect(stopDistance(MOVE_PRESETS.snappy, 1.1, false)).toBeLessThan(0.05);
+  });
+
+  for (const preset of MOVE_PRESET_NAMES) {
+    it(`${preset}: walks and sprints to a point and comes to rest inside the tolerance, and reaches a point beside it without orbiting`, async () => {
+      const r = rig(preset);
+      const a = await r.run([goto([0, 1.5], { tol: 0.1 }), wait(1)]);
+      expect(a.ok, a.reason).toBe(true);
+      expect(Math.hypot(r.pos()[0], r.pos()[2] - 1.5)).toBeLessThan(0.1);
+      const b = await r.run([goto([0, 4], { tol: 0.1, mode: 'sprint' }), wait(1)]);
+      expect(b.ok, b.reason).toBe(true);
+      expect(Math.hypot(r.pos()[0], r.pos()[2] - 4)).toBeLessThan(0.1);
+      // A walk that turns hard onto a close point to the side: the rat would circle it at full stick.
+      const t0 = r.t();
+      const c = await r.run([goto([0, 2.5], { tol: 0.1, via: [[0.25, 3.2]] }), goto([-0.3, 2.6], { tol: 0.06 }), wait(1)]);
+      expect(c.ok, c.reason).toBe(true);
+      expect(Math.hypot(r.pos()[0] + 0.3, r.pos()[2] - 2.6)).toBeLessThan(0.06);
+      expect(r.t() - t0).toBeLessThan(8);
+    });
+
+    it(`${preset}: a 0.06 s tap and a 0.30 s hold of jump on the mission clock give a 0.2 m hop and a 0.5 m jump`, async () => {
+      const r = rig(preset);
+      await r.run([wait(0.3), hold('jump', { seconds: 0.06 }), wait(1)]);
+      const tap = r.top();
+      await r.run([wait(0.3), hold('jump', { seconds: 0.3 }), wait(1)]);
+      const full = r.top();
+      expect(tap).toBeGreaterThanOrEqual(0.17);
+      expect(tap).toBeLessThanOrEqual(0.23);
+      expect(full).toBeGreaterThanOrEqual(0.46);
+      expect(full).toBeLessThanOrEqual(0.54);
+    });
+  }
+});
