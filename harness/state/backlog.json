@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T00:38:30.344Z",
+  "updated": "2026-10-10T00:43:26.531Z",
   "phases": [
     {
       "id": "P0",
@@ -4707,7 +4707,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P2-120 writer: shot 1 uses place.image = keyart_chapter1 (a painted still with a slow pan); CH1_end.json has no image field, so the sequencer must support it."
+        "From the P2-120 writer: shot 1 uses place.image = keyart_chapter1 (a painted still with a slow pan); CH1_end.json has no image field, so the sequencer must support it.",
+        "From P2-032: cutscenes have only the player rat as an actor; NPC actors (Tetsu, Ginko, Miso spawned and posed) are needed before the intro; shotengai and kitchen shots need region loads outside a mission (wired, untested on real regions)."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 300
@@ -4971,12 +4972,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "When this passes, skip P2-116 (blocked) with the reason 'superseded by P2-129' so it does not hold the P2 gate."
       ],
-      "created": "2026-10-10T00:10:39.150Z"
+      "created": "2026-10-10T00:10:39.150Z",
+      "started": "2026-10-10T00:43:26.530Z"
     }
   ]
 }
