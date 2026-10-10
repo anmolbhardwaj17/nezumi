@@ -690,3 +690,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-11 02:41 [P2-023] start (attempt 1): Sleeping alley cat
 - 2026-10-11 02:59 [P2-061] failed attempt 1: Verifier: all five criteria met (11 balance rows enforced and in range, own weave, step off, jump and lines on Weighty fair and readable). Fails on a play-distance visual: sprinting on any balance line holds the tail almost vertical like a pole (behind p061_wsprint_1..3.png, side p061_wsprint_side.png in .worktrees/verify at 38f406e), while a ground sprint trails it low. The balance tail blend (src/actors/rat/animator.ts:510-519, TAIL_BALANCE_LINE line 136) probably adds to the gallop tail lift. Fix: in balance mode at sprint let the balance tail win or cap tail pitch on a line at 25 to 30 deg, and add a wire sprint frame plus a probe row (tail pitch at sprint on a line under 35 deg).
 - 2026-10-11 02:59 [P2-158] added: Squeak and interact on a balance line
+- 2026-10-11 03:44 [P2-061] start (attempt 2): Balance lines: wires, ropes, chopsticks and pipes
+- 2026-10-11 03:44 [P2-158] start (attempt 1): Squeak and interact on a balance line

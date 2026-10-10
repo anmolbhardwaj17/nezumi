@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T21:29:37.289Z",
+  "updated": "2026-10-10T22:14:28.846Z",
   "phases": [
     {
       "id": "P0",
@@ -2928,15 +2928,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too.",
         "attempt 1 failed: Verifier: all five criteria met (11 balance rows enforced and in range, own weave, step off, jump and lines on Weighty fair and readable). Fails on a play-distance visual: sprinting on any balance line holds the tail almost vertical like a pole (behind p061_wsprint_1..3.png, side p061_wsprint_side.png in .worktrees/verify at 38f406e), while a ground sprint trails it low. The balance tail blend (src/actors/rat/animator.ts:510-519, TAIL_BALANCE_LINE line 136) probably adds to the gallop tail lift. Fix: in balance mode at sprint let the balance tail win or cap tail pitch on a line at 25 to 30 deg, and add a wire sprint frame plus a probe row (tail pitch at sprint on a line under 35 deg)."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 70,
-      "started": "2026-10-10T20:20:46.910Z"
+      "started": "2026-10-10T22:14:28.808Z"
     },
     {
       "id": "P2-062",
@@ -5737,10 +5737,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-10T21:29:37.289Z"
+      "created": "2026-10-10T21:29:37.289Z",
+      "started": "2026-10-10T22:14:28.846Z"
     }
   ]
 }
