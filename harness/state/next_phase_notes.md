@@ -42,3 +42,6 @@ Build each move just before the first mission that needs it, and tie it to that 
 - P7: P2-068 test_street routes at priority 5 (no mission uses test_street; its launch point needs P2-064 first).
 - When each move lands, wire its noise radius (wall kick, cord creak, slide pulses, launcher) into src/systems/noise.ts per the TECH.md stealth table and set its move_feel rows to enforced; P2-065 and P2-069 in Chapter 1 left them enforced false.
 - Planner warning: P3 already holds carry-over tasks (P3-001, P3-002, P2-063), so `task.mjs next` will not print PHASE_NEEDS_PLANNING P3 when P3 becomes active (it only checks for an empty phase). The orchestrator must spawn PLAN_PHASE P3 by hand at that point; the same holds for P4 (P2-064) and P7.
+
+## P2B note from P2-119 (2026-10-10)
+GPU headroom on den High is small (gpu p95 about 18.6 ms at load 6.8, warn). The planar reflection pass is still a full scene render (about 85 calls on High): restrict it with layers or culling to props near the puddles before adding lighting cost. Measure den_high_dpr2 on a calm machine (load under 2) with NEZUMI_PERF_STRICT=1 first.

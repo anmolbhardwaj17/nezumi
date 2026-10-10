@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T03:04:13.346Z",
+  "updated": "2026-10-10T03:17:28.298Z",
   "phases": [
     {
       "id": "P0",
@@ -4679,14 +4679,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task. From P2-118: den_high_dpr2 now fails the ms gate under load (gpu p95 26.5 ms loaded, 16.4 calm) and sits at the 16.6 warn line when calm; phase gates and sweeps fail on it until this lands. Use the frame time table to prove the gain (calm machine)."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 30,
-      "started": "2026-10-10T02:40:04.917Z"
+      "started": "2026-10-10T02:40:04.917Z",
+      "done": "2026-10-10T03:17:28.274Z",
+      "summary": "Den static meshes merged by material, puddles in one 512 px reflection set: den High 450 to 209 calls and 884k to 622k tris, medium 180 to 124 calls; CPU p95 6.1 to 4.4 ms, GPU same or better at matched load. Verifier on snapshot d8dc429: own before and after pairs Read (identical at rat height, reflection convincing at play distance), interactive pieces not merged, quick and M01 OK.",
+      "commit": "38e5225"
     },
     {
       "id": "P2-120",
