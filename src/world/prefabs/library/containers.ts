@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { def, type PrefabDef } from './types';
-import { flat, hashNoise, pointsOf, type V3 } from '../parts';
+import { hashNoise, pointsOf, smoothBlob, type V3 } from '../parts';
 
 const HALF_PI = Math.PI / 2;
 
@@ -15,8 +15,8 @@ function bagGeometry(): THREE.BufferGeometry {
     const squeeze = y > 0.1 ? 1 - (y - 0.1) * 1.4 : 1;
     pos.setXYZ(i, x * k * squeeze * 1.05, Math.max(-0.2, y * k * 0.9) + 0.2, z * k * squeeze);
   }
-  g.computeVertexNormals();
-  return g;
+  // P2-128: weld before shading; the non indexed icosahedron shaded per face and the bag read as a faceted rock.
+  return smoothBlob(g);
 }
 
 export const CONTAINER_PREFABS: PrefabDef[] = [
@@ -148,7 +148,7 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     usedBy: ['back_alley', 'shotengai', 'konbini', 'gadoshita'],
     surface: 'cloth',
     build(b) {
-      b.add('bag', 0x4a505e, flat(bagGeometry()));
+      b.add('bag', 0x4a505e, bagGeometry());
       b.cyl('bag', 0x3a3f4a, 0.012, 0.035, 0.07, { at: [0, 0.4, 0] }, 7);
       b.cyl('bag', 0x3a3f4a, 0.003, 0.02, 0.08, { at: [0.03, 0.46, 0.01], rot: [0.3, 0, -0.6] }, 5);
       b.cyl('bag', 0x3a3f4a, 0.003, 0.02, 0.07, { at: [-0.03, 0.45, -0.02], rot: [-0.4, 0, 0.7] }, 5);

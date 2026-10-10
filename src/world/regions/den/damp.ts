@@ -80,7 +80,8 @@ export function dampTexture(size = 128): THREE.DataTexture {
 export function buildDampPatches(patches: readonly DampPatch[]): { mesh: THREE.InstancedMesh; dispose(): void } {
   const tex = dampTexture();
   // Wet concrete: darker (multiplied by the alpha blend toward a deep cool grey) and glossier, so the candles glint on it.
-  const mat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.38, metalness: 0, transparent: true, opacity: 0.62, alphaMap: tex, depthWrite: false });
+  // P2-128 attempt 2: 0.62 opacity and roughness 0.38 barely showed; the floor still read clean.
+  const mat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.72, alphaMap: tex, depthWrite: false });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -1;
   mat.polygonOffsetUnits = -1;

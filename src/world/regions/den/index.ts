@@ -493,15 +493,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const wallDecal = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', ...(roll ? { roll } : {}) });
   // Soot rises: the smear's streaks (diagonal in the art) are turned upright.
   const SOOT_UP = -1.05;
+  // P2-128 attempt 2: the orange drips with their droplets read as blood running down the red brick at play distance.
+  // Toned down to a dark brown water and rust stain, half see through, so they sit in the brick instead of on it.
+  const STAIN = { tint: 0x6e5444, opacity: 0.5 } as const;
+  const stain = (p: DecalPlacement): DecalPlacement => ({ ...p, ...STAIN });
   decals.addAll([
-    wallDecal('decal_rust_streak', KITCHEN_PIPE.x + 0.14, 0.7, DEN.z0 + 0.004, 0, 1.5),
-    wallDecal('decal_rust_streak', STOVE.cx - 0.12, 1.2, DEN.z0 + 0.004, 0, 1.3),
+    stain(wallDecal('decal_rust_streak', KITCHEN_PIPE.x + 0.14, 0.7, DEN.z0 + 0.004, 0, 1.5)),
+    stain(wallDecal('decal_rust_streak', STOVE.cx - 0.12, 1.2, DEN.z0 + 0.004, 0, 1.3)),
     // P2-128: soot from the candles and the stove on the walls (the grime splat read as a burn mark on brick).
     wallDecal('decal_soot_smear', -1.2, 1.2, DEN.z0 + 0.004, 0, 0.8, SOOT_UP),
     wallDecal('decal_soot_smear', PIER.x0 - 0.004, 1.0, -1.0, -HALF_PI, 0.7, SOOT_UP),
     wallDecal('decal_soot_smear', PIER.x0 - 0.004, 0.45, -0.1, -HALF_PI, 0.55, SOOT_UP),
-    wallDecal('decal_rust_streak', PIER.x0 - 0.004, 1.2, -1.55, -HALF_PI, 1.4),
-    wallDecal('decal_rust_streak', PIER.x1 + 0.004, 1.1, -0.7, HALF_PI, 1.3),
+    stain(wallDecal('decal_rust_streak', PIER.x0 - 0.004, 1.2, -1.55, -HALF_PI, 1.4)),
+    stain(wallDecal('decal_rust_streak', PIER.x1 + 0.004, 1.1, -0.7, HALF_PI, 1.3)),
     wallDecal('decal_soot_smear', 0.5, 0.6, DEN.z1 - 0.004, Math.PI, 0.75, SOOT_UP),
     wallDecal('decal_soot_smear', DEN.x0 + 0.004, 0.9, 0.9, HALF_PI, 0.7, SOOT_UP),
   ]);
@@ -520,6 +524,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       { x: -2.2, z: DEN.z0 + 0.16, rx: 0.45, rz: 0.13, yaw: 0.05 },
       { x: 1.2, z: DEN.z1 - 0.15, rx: 0.4, rz: 0.12, yaw: -0.08 },
       { x: DEN.x1 - 0.15, z: 1.0, rx: 0.12, rz: 0.38, yaw: 0.06 },
+      // P2-128 attempt 2: wet slab in the candle pools, so the flames glint on it and the floor reads damp, not clean.
+      { x: STOVE.cx + 0.15, z: STOVE.cz + 0.55, rx: 0.34, rz: 0.22, yaw: 0.3 },
+      { x: SHRINE.cx + 0.45, z: SHRINE.cz + 0.75, rx: 0.3, rz: 0.2, yaw: 1.7 },
+      { x: NEST_CANDLE.x + 0.3, z: NEST_CANDLE.z - 0.35, rx: 0.26, rz: 0.18, yaw: 0.9 },
       ...scatterGrime.map((it, i) => ({ x: it.pos[0], z: it.pos[2], rx: 0.14 * (it.scale ?? 1), rz: 0.1 * (it.scale ?? 1), yaw: it.yaw + i })),
     ]);
     root.add(damp.mesh);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PROP_MATS, type PropMatDef, type PropMatId } from './propMats';
 import { tileMeters } from '../../data/materials';
 
@@ -122,6 +122,19 @@ export function flat(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose(); // the indexed original is a temporary once the flat copy exists
   g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Smooth shades a polyhedron (icosahedron, dodecahedron) after its vertices were pushed around. Those come non indexed,
+ * so computeVertexNormals alone gives one normal per face and a faceted pebble look; this welds the shared corners first.
+ */
+export function smoothBlob(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  geo.deleteAttribute('normal');
+  geo.deleteAttribute('uv');
+  const g = mergeVertices(geo);
+  if (g !== geo) geo.dispose();
   g.computeVertexNormals();
   return g;
 }

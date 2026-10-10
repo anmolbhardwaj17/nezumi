@@ -15,6 +15,10 @@ export interface DecalPlacement {
   orient?: 'ground' | 'wall';
   /** Wall decals only: turn in the wall's plane (rad, counter clockwise seen from the front), e.g. a streak made vertical. */
   roll?: number;
+  /** Multiplies the art's colour instead of the table brightness (0xRRGGBB), e.g. a rust drip toned down to a dark water stain. */
+  tint?: number;
+  /** 0..1, fades the whole decal. Placements with their own tint or opacity batch separately. */
+  opacity?: number;
 }
 
 /**
@@ -57,7 +61,8 @@ export class DecalBatch {
     let geo: THREE.PlaneGeometry | null = null;
     const byKey = new Map<string, DecalPlacement[]>();
     for (const p of this.items) {
-      const k = `${p.id}|${Math.floor((p.pos[0] - this.origin[0]) / this.cell)},${Math.floor((p.pos[2] - this.origin[1]) / this.cell)}`;
+      const look = p.tint === undefined && p.opacity === undefined ? '' : `${p.tint ?? ''}/${p.opacity ?? ''}`;
+      const k = `${p.id}|${look}|${Math.floor((p.pos[0] - this.origin[0]) / this.cell)},${Math.floor((p.pos[2] - this.origin[1]) / this.cell)}`;
       const list = byKey.get(k) ?? [];
       list.push(p);
       byKey.set(k, list);
@@ -69,11 +74,16 @@ export class DecalBatch {
     let meshes = 0;
     for (const [key, list] of byKey) {
       const id = key.slice(0, key.indexOf('|'));
-      let mat = texMats.get(id);
+      const look = key.slice(id.length + 1, key.lastIndexOf('|'));
+      const matKey = `${id}|${look}`;
+      let mat = texMats.get(matKey);
       if (!mat) {
         mat = makeDecalMaterial(id, getTexture(id as ImageId));
         mat.name = `decal_${id}`;
-        texMats.set(id, mat);
+        const first = list[0] as DecalPlacement;
+        if (first.tint !== undefined) mat.color.setHex(first.tint);
+        if (first.opacity !== undefined) mat.opacity = first.opacity;
+        texMats.set(matKey, mat);
         mats.push(mat);
         ids.push(id);
       }

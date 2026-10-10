@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { flat, hashNoise, type PartBuilder, type V3 } from '../parts';
+import { flat, hashNoise, smoothBlob, type PartBuilder, type V3 } from '../parts';
 import type { PropMatId } from '../propMats';
 import { archOutline, areaOf, circleOutline, insidePolygon, noise1, rectOutline, type ArchSpec, type Pt } from './outline';
 
@@ -342,7 +342,7 @@ export function dustBunny(b: PartBuilder, x: number, z: number, r: number, seed:
     }
     const dx = (rnd(k, seed) - 0.5) * r * 1.4;
     const dz = (rnd(k + 5, seed) - 0.5) * r * 1.2;
-    b.add('cloth', k === 1 ? 0x9a958c : 0x86817a, flat(g), { at: [x + dx, y0 + r * 0.32, z + dz], scale: [1.2, 0.55, 1] });
+    b.add('cloth', k === 1 ? 0x9a958c : 0x86817a, smoothBlob(g), { at: [x + dx, y0 + r * 0.32, z + dz], scale: [1.2, 0.55, 1] });
   }
   // Lint threads trailing off.
   for (let k = 0; k < 2; k++) {
@@ -1014,7 +1014,7 @@ export function pipeGap(b: PartBuilder, s: { r: number; gap: number; cy: number;
       const f = 1 + 0.3 * hashNoise(p.getX(i) * 400, p.getY(i) * 400, p.getZ(i) * 400, seed + k);
       p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
     }
-    b.add('cloth', k % 2 ? 0x4a4236 : 0x5a5040, flat(g), { at: [Math.cos(a) * rr, s.cy + Math.sin(a) * rr, -0.004 + 0.006 * rnd(k + 230, seed)], scale: [1.3, 1, 0.9] });
+    b.add('cloth', k % 2 ? 0x4a4236 : 0x5a5040, smoothBlob(g), { at: [Math.cos(a) * rr, s.cy + Math.sin(a) * rr, -0.004 + 0.006 * rnd(k + 230, seed)], scale: [1.3, 1, 0.9] });
   }
   for (let k = 0; k < 3; k++) {
     const a = Math.PI * (1.25 + 0.12 * k);
