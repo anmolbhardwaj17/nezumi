@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T16:34:54.960Z",
+  "updated": "2026-10-10T16:35:02.370Z",
   "phases": [
     {
       "id": "P0",
@@ -5462,11 +5462,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T08:53:44.757Z",
-      "started": "2026-10-10T16:18:25.825Z"
+      "started": "2026-10-10T16:18:25.825Z",
+      "done": "2026-10-10T16:35:02.206Z",
+      "summary": "StuckWatch progress is min(5 cm, half the gap above tol); gotos with tol under 5 cm play their last 0.4 m at time scale 1. Self-check: tol 0.03 goto on a loaded page converges on every preset (negative control fails with the fix off), StuckWatch unit test, missions OK, quick OK.",
+      "commit": "e92e511"
     },
     {
       "id": "P2-147",
@@ -5550,10 +5553,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-10T13:58:16.262Z"
+      "created": "2026-10-10T13:58:16.262Z",
+      "started": "2026-10-10T16:35:02.369Z"
     },
     {
       "id": "P2-151",
@@ -5592,11 +5596,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T14:13:30.231Z",
-      "started": "2026-10-10T16:18:25.861Z"
+      "started": "2026-10-10T16:18:25.861Z",
+      "done": "2026-10-10T16:35:02.270Z",
+      "summary": "One airAccelRatio computation for the default and per-preset rows; move_feel has no ERROR lines and the air rows measure (Snappy 0.75, Weighty 0.31, Balanced 0.45). Self-check: move_feel and quick OK.",
+      "commit": "e92e511"
     },
     {
       "id": "P2-153",
@@ -5630,10 +5637,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-10T14:43:26.186Z"
+      "created": "2026-10-10T14:43:26.186Z",
+      "started": "2026-10-10T16:35:02.329Z"
     }
   ]
 }
