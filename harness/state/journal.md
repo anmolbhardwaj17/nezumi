@@ -591,3 +591,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 08:30 [P2-135] added: Den shop puddle reads as tar or blood at play distance
 - 2026-10-10 08:34 [P2-132] start (attempt 1): Camera pitch pops when the drop follow lets go after a high landing
 - 2026-10-10 08:47 [P2-119] done: Den static meshes merged by material, puddles in one 512 px reflection set: den High 450 to 209 calls and 884k to 622k tris, medium 180 to 124 calls; CPU p95 6.1 to 4.4 ms, GPU same or better at matched load. Verifier on snapshot d8dc429: own before and after pairs Read (identical at rat height, reflection convincing at play distance), interactive pieces not merged, quick and M01 OK.
+- 2026-10-10 09:03 [P2-134] start (attempt 1): Speaker portraits load late: the first bark of a session shows an empty portrait box
+- 2026-10-10 09:03 [P2-133] start (attempt 1): Checkpoint spawns face a wall: face into the room or toward the next goal
