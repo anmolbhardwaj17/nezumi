@@ -645,3 +645,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 14:23 [P2-145] start (attempt 1): beat_overlap fails: m01_squeeze did not end while a story line was on screen
 - 2026-10-10 15:03 [P2-145] done: Bisected to d9e1ce5 (P2-106): the Weighty bot reaches the drawer 0.7 s after M01_090 ends, so the squeeze beat's story lines were skipped as about to be done and the overlap hold waited forever. Debug-only fix: under a forced overlap goalGap is null from the held objective's first instruction on, so P2-138's guarantee is still exercised. Self-check: quick FRESH, beat_overlap 3 of 3, dialogue_pace and M01, M02 on Weighty OK, new overlap unit test.
 - 2026-10-10 15:03 [P2-147] added: M01 squeeze beat: its story lines are never heard on Weighty
+- 2026-10-10 15:03 [P2-089] start (attempt 1): Rat snags head-on on thin posts and legs: slide along them
+- 2026-10-10 15:03 [P2-147] start (attempt 1): M01 squeeze beat: its story lines are never heard on Weighty
