@@ -180,3 +180,69 @@ describe('rat character controller (real Rapier)', () => {
     }
   });
 });
+
+/**
+ * Thin obstacle slide (P2-089): head on into a post or a leg the rat slides round it; walls, wall corners and a post
+ * hard against a wall still stop it. Obstacles stand at x = 0.5; the rat starts at x 0.2 (0.3 m run up).
+ */
+describe('thin obstacle slide (P2-089)', () => {
+  const post = (): ColliderDesc => ({ shape: 'cylinder', pos: [0.5, 0.16, 0], halfHeight: 0.16, radius: 0.015, tag: 'post_3cm' });
+  const shelfLeg = (): ColliderDesc => boxFromBounds([0.484, 0, -0.016], [0.516, 0.9, 0.016], { tag: 'shelf_leg' });
+  const tableLeg = (): ColliderDesc => boxFromBounds([0.475, 0, -0.025], [0.525, 0.7, 0.025], { tag: 'table_leg' });
+
+  /** Walks at `speed` toward +x from (0.2, z0) and returns the time (s) until the feet are 0.1 m past x 0.5, or null. */
+  function pass(descs: ColliderDesc[], speed: number, z0: number, seconds = 1.2): { t: number | null; x: number; z: number } {
+    const phys = new PhysicsWorld();
+    phys.addStatics([floor(), ...descs]);
+    const rat = phys.createRat([0.2, 0, z0]);
+    for (let i = 0; i < 20; i++) {
+      rat.step(FIXED_DT, 0, 0);
+      phys.step();
+    }
+    const n = Math.round(seconds / FIXED_DT);
+    for (let i = 0; i < n; i++) {
+      rat.step(FIXED_DT, speed, 0);
+      phys.step();
+      const [x, , z] = rat.feetPosition();
+      if (x > 0.6) return { t: (i + 1) * FIXED_DT, x, z };
+    }
+    const [x, , z] = rat.feetPosition();
+    return { t: null, x, z };
+  }
+
+  for (const [name, mk] of [['3 cm round post', post], ['3.2 cm shelf leg', shelfLeg], ['5 cm table leg', tableLeg]] as const) {
+    for (const speed of [1.1, 2.6]) {
+      it(`slides past a ${name} at ${speed} m/s within 0.3 s of the free run time`, () => {
+        for (const z0 of [0, 0.004, -0.004, 0.012, -0.02]) {
+          const r = pass([mk()], speed, z0);
+          // The free run takes 0.4 m / speed; the snag may cost at most 0.3 s.
+          expect(r.t, `${name} z0 ${z0}: stuck at x ${r.x.toFixed(3)}`).not.toBeNull();
+          expect(r.t as number).toBeLessThan(0.4 / speed + 0.3);
+        }
+      });
+    }
+  }
+
+  it('a wall, a wall corner and a post against a wall still stop it', () => {
+    const wall = boxFromBounds([0.5, 0, -1], [0.6, 0.5, 1], { tag: 'wall' });
+    const cornerA = boxFromBounds([0.5, 0, -1], [0.6, 0.5, 0.05], { tag: 'corner_a' });
+    const cornerB = boxFromBounds([0.2, 0, 0.05], [0.6, 0.5, 0.15], { tag: 'corner_b' });
+    // A 3 cm post 3 cm from a wall on its +z side: no way round it on that side, and the wall is wide.
+    const postA = boxFromBounds([0.484, 0, -0.016], [0.516, 0.5, 0.016]);
+    const wallBeside = boxFromBounds([0.3, 0, 0.046], [0.9, 0.5, 0.2]);
+    const wallBehind = boxFromBounds([0.53, 0, -1], [0.6, 0.5, 1]);
+    // The end of a wall 2 cm past the rat's middle line (a one sided way round is taken only up to the body radius).
+    const wallEnd = boxFromBounds([0.5, 0, -1], [0.6, 0.5, 0.02]);
+    // An 8 cm box is wider than SNAG.maxWidth.
+    const box8 = boxFromBounds([0.46, 0, -0.04], [0.54, 0.5, 0.04]);
+    const sets = [['wall', [wall]], ['corner', [cornerA, cornerB]], ['post by a wall', [postA, wallBeside]], ['post on a wall', [postA, wallBehind]], ['wall end', [wallEnd]], ['8 cm box', [box8]]] as const;
+    for (const [name, set] of sets) {
+      for (const speed of [1.1, 2.6]) {
+        const r = pass([...set], speed, 0, 0.8);
+        expect(r.t, `${name} at ${speed}`).toBeNull();
+        expect(r.x, name).toBeLessThan(0.5 - RAT_BODY.radius);
+        expect(Math.abs(r.z), `${name} drifted sideways`).toBeLessThan(0.03);
+      }
+    }
+  });
+});

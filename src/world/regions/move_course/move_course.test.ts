@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { QUALITY_PRESETS } from '../../../render/quality';
 import type { BoxColliderDesc } from '../../../physics/colliders';
 import { moveCourse } from './index';
-import { PROOF_ANCHORS, SLALOM, STATIONS, STATION_GROUPS, type Vec3 } from './layout';
+import { PROOF_ANCHORS, SLALOM, SNAG, SNAG_ANCHORS, STATIONS, STATION_GROUPS, type Vec3 } from './layout';
 
 // Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
@@ -68,6 +68,16 @@ describe('move_course', () => {
         expect(built.anchors[name], name).toBeDefined();
         const blocked = boxes.find((c) => c.tag !== 'floor' && inside([a.pos[0], a.pos[1] + 0.05, a.pos[2]], c, 0.1));
         expect(blocked?.tag ?? null, `${name} is within 0.1 m of ${blocked?.tag}`).toBeNull();
+      }
+      // P2-089 snag lane: one collider per obstacle (round is a cylinder), each start anchor `runup` m west on the lane with
+      // nothing solid on the run line between it and the obstacle.
+      for (const it of SNAG.items) {
+        const c = built.colliders.filter((d) => d.tag === it.id);
+        expect(c.map((d) => d.shape), it.id).toEqual([it.shape === 'round' ? 'cylinder' : 'box']);
+        expect(built.anchors[`s_${it.id}`], it.id).toBeDefined();
+        const a = SNAG_ANCHORS[`s_${it.id}`]!;
+        const onLine = boxes.filter((b) => b.tag !== 'floor' && b.tag !== it.id && b.pos[1] + b.half[1] > 0.001 && b.pos[0] + b.half[0] > a.pos[0] - 0.1 && b.pos[0] - b.half[0] < it.x + 0.8 && Math.abs(b.pos[2] - SNAG.z) < b.half[2] + 0.15);
+        expect(onLine.map((b) => b.tag ?? 'untagged'), it.id).toEqual([]);
       }
       const info = built.debugCommand?.('courseInfo', {}) as { stations: unknown[] };
       expect(info.stations.length).toBe(STATIONS.length);

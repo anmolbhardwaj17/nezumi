@@ -4844,6 +4844,45 @@
    "_note": "P2-105: camera_walkoff on the Weighty preset: the same ledge walk offs and every step check, frames walkoffw_<case>_<n>.png."
   },
   {
+   "name": "move_snag",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "script": "harness/verify/scripts/move_snag.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-089: head on into the move_course snag lane (a 3 cm round post, a 3.2 cm square shelf leg, a 5 cm square table leg) at a walk and a sprint on Weighty, Balanced and Snappy, steered at a point past each obstacle on the lane line. FAILS a run whose feet are not past the obstacle's far face within 0.3 s of touching its near face. Frames snag_snag_shelf_<n> and snag_snag_table_<n> (Weighty walk, game camera, 0, 0.1, 0.2, 0.4 s after contact): the rat slides round the leg, nothing passes through it."
+  },
+  {
    "name": "move_seq_double_jump",
    "steps": [
     {

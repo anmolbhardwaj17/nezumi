@@ -30,6 +30,29 @@ export const RAT_BODY = {
   low: { radius: 0.025, halfCylinder: 0 },
 } as const;
 
+/**
+ * Thin obstacle slide (P2-089). A walk that meets a post, a leg or a bracket nearly head on is turned along its side
+ * instead of stopping (Rapier slides only when the contact normal has a sideways part, a box face met square on has none).
+ * Probes sweep a capsule lifted by the auto-step height (floor bumps the rat steps over do not count).
+ */
+export const SNAG = {
+  /** A step counts as snagged when the horizontal move is under this share of the wanted move. */
+  blocked: 0.5,
+  /** Widest obstacle the rat slides round (m): a 5 cm table leg yes, a 10 cm box no. */
+  maxWidth: 0.065,
+  /**
+   * A side shift up to this is taken even when the other side is closed (m): the body's middle line already clears the
+   * edge (a wall end, a bracket on the wall the rat runs along). Rapier alone creeps round such an edge for 0.2 s.
+   */
+  oneSided: RAT_BODY.radius,
+  /** Sideways probe spacing (m). */
+  probeStep: 0.01,
+  /** Forward look of a probe (m): this much free run past the obstacle's side, or it is not a way round. */
+  look: 0.06,
+  /** The deflected move turns this far (rad) from the wanted direction toward the free side, at the wanted speed. */
+  turn: (60 * Math.PI) / 180,
+} as const;
+
 export interface RatStepResult {
   grounded: boolean;
   /** Actual displacement this step (m). */
@@ -49,6 +72,11 @@ export class RatController {
   private lowNow = false;
   /** Move query filter: the player's groups, plus the squeeze mouth blockers while a bulky carry is held (P2-091). */
   private moveFilter: number;
+  /** Thin obstacle slide (P2-089) probe shape and the last decision (reused while the rat stays put on the same heading). */
+  private readonly snagShape: RAPIERNS.Capsule;
+  private snagLast: { x: number; z: number; dx: number; dz: number; side: number } | null = null;
+  /** Side (+1 left of the move, -1 right, 0 none) the last step slid round a thin obstacle; for probes and tests. */
+  snagSide = 0;
 
   constructor(
     private readonly R: Rapier,
@@ -72,6 +100,7 @@ export class RatController {
     this.kcc.enableSnapToGround(RAT_BODY.snapDistance);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
     this.kcc.setCharacterMass(RAT_BODY.mass);
+    this.snagShape = new R.Capsule(RAT_BODY.halfCylinder - RAT_BODY.stepHeight / 2, RAT_BODY.radius);
   }
 
   get grounded(): boolean {
@@ -178,6 +207,25 @@ export class RatController {
       const h = this.kcc.computedMovement();
       if (Math.hypot(h.x, h.z) > Math.hypot(m.x, m.z)) m = { x: h.x, y: h.y, z: h.z };
     }
+    // Thin obstacle slide (P2-089): snagged head on, on something narrow with a way round, turn the move along its side.
+    this.snagSide = 0;
+    if (!this.lowNow && want > 1e-5 && Math.hypot(m.x, m.z) < want * SNAG.blocked) {
+      const dx = desired.x / want;
+      const dz = desired.z / want;
+      const side = this.thinSide(dx, dz);
+      if (side !== 0) {
+        const c = Math.cos(SNAG.turn);
+        const s = Math.sin(SNAG.turn) * side;
+        // Left of (dx, dz) is (dz, -dx) in this frame (y up): the same sign convention as `thinSide`.
+        const turned = { x: (dx * c + dz * s) * want, y: desired.y, z: (dz * c - dx * s) * want };
+        this.kcc.computeColliderMovement(this.collider, turned, this.R.QueryFilterFlags.EXCLUDE_SENSORS, this.moveFilter);
+        const h = this.kcc.computedMovement();
+        if (Math.hypot(h.x, h.z) > Math.hypot(m.x, m.z)) {
+          m = { x: h.x, y: h.y, z: h.z };
+          this.snagSide = side;
+        }
+      }
+    }
     // Rapier's computedGrounded() reports true up to about 5 cm above a surface, far too generous for a 9 cm rat.
     // Grounded here means the vertical move was changed by the world: blocked by a floor or ceiling, snapped onto
     // the ground, or lifted by an auto-step.
@@ -190,6 +238,56 @@ export class RatController {
     const t = this.body.translation();
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
     return { grounded, moved: [m.x, m.y, m.z] };
+  }
+
+  /**
+   * Which way round the obstacle in front (unit heading `dx`, `dz`): +1 toward (dz, -dx), -1 the other way, 0 when there
+   * is nothing to slide round. Thin means a free run exists on both sides within `SNAG.maxWidth` plus the body width, or
+   * on one side within `SNAG.oneSided`. Walls, inside corners and dynamic props (pushed, never dodged) give 0.
+   */
+  private thinSide(dx: number, dz: number): number {
+    const t = this.body.translation();
+    const last = this.snagLast;
+    if (last && Math.hypot(t.x - last.x, t.z - last.z) < 1e-3 && dx * last.dx + dz * last.dz > 0.9986) return last.side;
+    const side = this.probeThin(t, dx, dz);
+    this.snagLast = { x: t.x, z: t.z, dx, dz, side };
+    return side;
+  }
+
+  private probeThin(t: { x: number; y: number; z: number }, dx: number, dz: number): number {
+    const { R } = this;
+    const rot = { x: 0, y: 0, z: 0, w: 1 };
+    const y = t.y + RAT_BODY.stepHeight / 2;
+    const cast = (x: number, z: number, vx: number, vz: number, dist: number): RAPIERNS.ColliderShapeCastHit | null =>
+      this.world.castShape({ x, y, z }, rot, { x: vx, y: 0, z: vz }, this.snagShape, 0, dist, false, R.QueryFilterFlags.EXCLUDE_SENSORS, this.moveFilter, this.collider, this.body);
+    const ahead = cast(t.x, t.z, dx, dz, SNAG.look);
+    if (!ahead) return 0; // blocked by a slope or a step, not by something in front
+    const parent = ahead.collider.parent();
+    if (parent && parent.isDynamic()) return 0;
+    const span = SNAG.maxWidth + 2 * RAT_BODY.radius;
+    const px = dz;
+    const pz = -dx;
+    // How far the body can shift to each side before something stops it, then the first shift with a free run ahead.
+    const room = [1, -1].map((s) => {
+      const hit = cast(t.x, t.z, px * s, pz * s, span);
+      return hit ? hit.time_of_impact - 1e-3 : span;
+    });
+    // free[k]: the smallest shift to side k (0: +1, 1: -1) with a free run ahead; Infinity when none within reach.
+    const free = [Infinity, Infinity];
+    for (let o = SNAG.probeStep; o <= span + 1e-9; o += SNAG.probeStep) {
+      for (const k of [0, 1]) {
+        if (free[k] !== Infinity || o > (room[k] as number)) continue;
+        const s = k === 0 ? 1 : -1;
+        if (!cast(t.x + px * s * o, t.z + pz * s * o, dx, dz, SNAG.look)) free[k] = o;
+      }
+      const near = Math.min(free[0] as number, free[1] as number);
+      // A small shift is always taken; otherwise the far side must open within the span (thin) or it is a wall end.
+      if (near <= SNAG.oneSided || (free[0] !== Infinity && free[1] !== Infinity) || (near !== Infinity && o >= span - near)) break;
+    }
+    const [a, b] = free as [number, number];
+    const near = Math.min(a, b);
+    if (near <= SNAG.oneSided || a + b <= span + 1e-9) return a <= b ? 1 : -1;
+    return 0;
   }
 
   dispose(): void {

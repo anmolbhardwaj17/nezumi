@@ -141,9 +141,9 @@ export const M02_SOLUTION: Solution = {
     ...walk([-1.0, 1.15], [0, 1.15]),
     waitUntil('the clang (the hide objective)', objective('m02_hide'), { timeout: 40 }),
     shot('m02_beat4_clang'),
-    // x 2.0, not 2.1: the east shelf's 3 cm legs stand at x 2.10 to 2.13 (z 0.62 and -0.22); the faster P2-057 rat met them
-    // head on and stuck (no slide) about 1 run in 3.
-    ...walk([1.0, 1.15], [2.0, 1.0], [2.0, -0.6], at('under_fridge')),
+    // x 2.1 runs head on into the east shelf's 3.2 cm legs (x 2.10 to 2.13, z 0.62 and -0.22): the rat slides round them
+    // (P2-089, RatController thin obstacle slide; before it the faster P2-057 rat stuck there about 1 run in 3).
+    ...walk([1.0, 1.15], [2.1, 1.0], [2.1, -0.6], at('under_fridge')),
     shot('m02_beat4_slot'),
     retry(
       [

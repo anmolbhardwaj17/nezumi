@@ -155,6 +155,25 @@ export const REAR_CRATE = { x: -1.9, z: 2.2, crate: { z0: 2.37, z1: 2.52, half: 
 export const SLALOM = { z: -1.6, start: [-6.0, 0, -1.76] as Vec3, posts: [-3.46, -1.96, -0.45, 1.05], r: 0.015, h: 0.32 } as const;
 
 /**
+ * Snag lane (P2-089, scenario move_snag): three thin obstacles on one line along +x on the open floor south of the slalom,
+ * each met head on from its start anchor (`s_<id>`, `runup` m west of it, facing east): a 3 cm round post (a chair leg),
+ * a 3.2 cm square shelf leg (the kitchen's `shelf_metal` post) and a 5 cm square table leg. 1.5 m apart, so a sprint's
+ * skid past one never reaches the next. Nothing else runs here (the follow runs stay at z -4.5 and -5.5).
+ */
+export const SNAG = {
+  z: -2.6,
+  runup: 0.9,
+  items: [
+    { id: 'snag_post', what: '3 cm round post', shape: 'round', x: 3.4, half: 0.015, h: 0.32 },
+    { id: 'snag_shelf', what: '3.2 cm square shelf leg', shape: 'square', x: 4.9, half: 0.016, h: 0.6 },
+    { id: 'snag_table', what: '5 cm square table leg', shape: 'square', x: 6.4, half: 0.025, h: 0.7 },
+  ],
+} as const;
+
+/** The snag lane starts (P2-089): `s_snag_post`, `s_snag_shelf`, `s_snag_table`. */
+export const SNAG_ANCHORS: Record<string, CourseAnchor> = Object.fromEntries(SNAG.items.map((it) => [`s_${it.id}`, { pos: [it.x - SNAG.runup, 0, SNAG.z] as Vec3, yaw: E }]));
+
+/**
  * Proof starts (P2-107, move_proof): the full jump beside the 0.5 m step box (0.25 m south of its face, facing east, so
  * the side view has the box top behind the rat as a 0.5 m mark).
  */
@@ -249,6 +268,8 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   follow_right_reverse_side: pose([FOLLOW.right.pos[0] + 2.55, 0.2, FOLLOW.right.pos[2] - 0.95], [FOLLOW.right.pos[0] + 2.55, 0.05, FOLLOW.right.pos[2]]),
   run_lane_stop_side: pose([RUN_LANE.x + 0.85, 0.19, 2.5], [RUN_LANE.x, 0.05, 2.5]),
   step_050_beside_side: pose([STEP_BOXES[0].x, 0.3, STEP_Z.z0 - 1.0], [STEP_BOXES[0].x, 0.33, STEP_Z.z0 - 0.25]),
+  // P2-089 snag lane: from above and south of each obstacle, so the slide round it reads (the rat runs left to right).
+  ...Object.fromEntries(SNAG.items.map((it) => [`${it.id}_close`, pose([it.x - 0.05, 0.42, SNAG.z - 0.42], [it.x, 0.02, SNAG.z])])),
 };
 
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */

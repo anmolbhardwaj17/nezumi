@@ -28,6 +28,8 @@ import {
   SLIDES,
   SPOON,
   PROOF_ANCHORS,
+  SNAG,
+  SNAG_ANCHORS,
   STATIONS,
   STATION_GROUPS,
   STEP_BOXES,
@@ -206,6 +208,8 @@ function details(b: CourseBuilder, kit: SurfaceKit): void {
     if (x > DROP_TOWER.x1 && x < DROP_TOWER.x1 + 1.6 && z > -0.7 && z < 5.9) return false;
     // And the slalom strip (P2-107), so the weave reads on plain tile.
     if (x > SLALOM.start[0] - 0.3 && x < (SLALOM.posts[SLALOM.posts.length - 1] as number) + 2.5 && Math.abs(z - SLALOM.z) < 0.75) return false;
+    // And the snag lane (P2-089): nothing but the three obstacles on the run line.
+    if (x > (SNAG.items[0].x as number) - SNAG.runup - 0.3 && x < (SNAG.items[SNAG.items.length - 1]?.x ?? 0) + 1.2 && Math.abs(z - SNAG.z) < 0.3) return false;
     if (x < ROOM.x0 + 0.1 || x > ROOM.x1 - 0.1 || z < ROOM.z0 + 0.1 || z > ROOM.z1 - 0.1) return false;
     return !b.solids.some(([x0, z0, x1, z1, top]) => top > 0.004 && x > x0 - 0.04 && x < x1 + 0.04 && z > z0 - 0.04 && z < z1 + 0.04);
   });
@@ -402,6 +406,21 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     b.bar([x, 0, SLALOM.z], [x, 0.006, SLALOM.z], 0.035, iron, { collide: false });
   }
   for (let x = SLALOM.start[0] + 0.4; x < (SLALOM.posts[SLALOM.posts.length - 1] as number) + 1.6; x += 0.3) b.mark([x, 0.0012, SLALOM.z], [0.15, 0.0024, 0.012], 'dark');
+
+  // ---- Snag lane (P2-089): a round steel post, a square steel shelf leg and a wooden table leg, each with a yellow band,
+  // and a dashed dark line on the run line.
+  for (const it of SNAG.items) {
+    const tag = it.id;
+    if (it.shape === 'round') {
+      b.bar([it.x, 0, SNAG.z], [it.x, it.h, SNAG.z], it.half, steel, { tag });
+      b.bar([it.x, it.h - 0.05, SNAG.z], [it.x, it.h - 0.02, SNAG.z], it.half + 0.0015, paints.yellow, { collide: false });
+    } else {
+      const mat = it.id === 'snag_table' ? wood : steel;
+      b.box([it.x - it.half, 0, SNAG.z - it.half], [it.x + it.half, it.h, SNAG.z + it.half], mat, { tag });
+      b.box([it.x - it.half - 0.0015, it.h - 0.05, SNAG.z - it.half - 0.0015], [it.x + it.half + 0.0015, it.h - 0.02, SNAG.z + it.half + 0.0015], paints.yellow, { collide: false });
+    }
+  }
+  for (let x = (SNAG.items[0].x as number) - SNAG.runup; x < (SNAG.items[SNAG.items.length - 1]?.x ?? 0) + 0.9; x += 0.3) b.mark([x, 0.0012, SNAG.z], [0.15, 0.0024, 0.012], 'dark');
 
   // ---- Pole (1.2 m steel) on a base plate, and a broom leaning on a cabinet.
   b.bar([POLE.x, 0, POLE.z], [POLE.x, POLE.h, POLE.z], POLE.radius, steel, { tag: 'pole' });
@@ -612,7 +631,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     overview_east: { pos: [8.6, 3.2, -1.6], target: [1.0, 0.4, 6.0] },
     ...CLOSE_POSES,
   };
-  for (const [name, a] of Object.entries(PROOF_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw };
+  for (const [name, a] of Object.entries({ ...PROOF_ANCHORS, ...SNAG_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw };
   for (const st of STATIONS) {
     anchors[`s_${st.id}`] = { pos: new THREE.Vector3(...st.anchor.pos), yaw: st.anchor.yaw };
     cameraPoses[`${st.id}_side`] = st.side;
@@ -622,7 +641,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SLALOM, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP },
+    numbers: { SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP },
   });
 
   return {
