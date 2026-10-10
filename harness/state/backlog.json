@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T21:11:38.351Z",
+  "updated": "2026-10-10T21:11:53.330Z",
   "phases": [
     {
       "id": "P0",
@@ -1811,13 +1811,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 180
+      "order": 180,
+      "started": "2026-10-10T21:11:53.329Z"
     },
     {
       "id": "P2-024",

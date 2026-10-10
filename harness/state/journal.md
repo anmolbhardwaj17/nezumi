@@ -687,3 +687,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-11 00:52 [P2-157] start (attempt 1): Camera goes inside the drawer chest when the rat enters the den squeeze from a side angle
 - 2026-10-11 01:50 [P2-157] done: squeezeSwing turns the camera yaw to the gap axis when the arm has no room; tunnel framing sweeps from its first step with the P2-140 rate cap; tunnel hold along the arm (also fixed a camera limit cycle at the test_course door). Self-check: camera_chest both mouths, 7 walk and 2 sprint yaw offsets, clear and rat visible every frame, max arm change 0.027 m per 50 ms; east contact sheet Read (rat in view in every frame, camera behind it in the slot); rig tests fail on the old rig; quick OK.
 - 2026-10-11 01:50 [P2-061] start (attempt 1): Balance lines: wires, ropes, chopsticks and pipes
+- 2026-10-11 02:41 [P2-023] start (attempt 1): Sleeping alley cat
