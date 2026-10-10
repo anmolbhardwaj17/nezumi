@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T22:27:08.423Z",
+  "updated": "2026-10-10T22:41:16.307Z",
   "phases": [
     {
       "id": "P0",
@@ -1811,15 +1811,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
         "attempt 1 failed: Verifier: shots, vitest, budget, scripted stealth_lab_cat and missions pass; the cat reads as a cute grey tabby with yellow-green eyes. Fails on playability: (1) an awake cat on its crate never sees or pounces on a rat on the floor 0.5 to 0.85 m in front: the clear-line ray (src/actors/cat/cat.ts:195-198) starts at feet + 0.12 m about 0.25 m back from the crate edge and the 0.3 m crate top cuts it, as does the sight ray from 0.18 m eyes; walking toward an awake cat cancels its pounce (v_west_close_no_pounce.png). (2) A crouch cancelled 0.1 to 0.4 s later still sends detected and turns the HUD eye red, costing grade for nothing. (3) From the front the 0.5 s crouch barely changes the body (v_crouch_face_2.png); the warning is only the HUD eye. (4) The pounce seen head-on stands upright with a pale dangling shape and a blue belly patch (v_pounce_face_1/2.png). Fix: sight and pounce rays from the head leant to the edge or test the leap arc; send detected only on a committed crouch; a readable front crouch (head and chest down, ears flat, rear up, wiggle, narrow pupils); fix the pounce pose; add a scenario case with the rat 0.5 m in front of the crate expecting crouch, pounce and caught."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 180,
-      "started": "2026-10-10T21:11:53.329Z"
+      "started": "2026-10-10T22:41:16.306Z"
     },
     {
       "id": "P2-024",
@@ -2929,7 +2929,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too.",
@@ -2937,7 +2937,10 @@
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 70,
-      "started": "2026-10-10T22:14:28.808Z"
+      "started": "2026-10-10T22:14:28.808Z",
+      "done": "2026-10-10T22:41:16.140Z",
+      "summary": "Balance lines (wire, rope, chopstick, pipe): snap, walk 0.80, sprint 1.40, sneak 0.35 m/s, no fall within 70 deg, step off across, rope sway, jumps, tail counterbalance (16.9 deg for a 5 deg lean); attempt 2 holds the tail level in the body frame on a line so sprint has no pole. Verifier passed everything but the sprint tail on attempt 1; attempt 2 self-check: new enforced row balance_sprint_tail_pitch 9.9 deg (limit 35), realtime max 25.6, unit test fails before the fix, follow-camera sprint frame Read (tail trails low), quick OK.",
+      "commit": "024b352"
     },
     {
       "id": "P2-062",
@@ -3697,7 +3700,8 @@
         "POLISH from the P2-109/151 verifier: the tail hangs straight down an edge like a string (add a slight curl or sway); towel top ends with a hunched back near the edge in side debug frames.",
         "POLISH from the P2-154/150 verifier: whiskers reach a few mm into walls; sunglasses bridge does not read at 1x play distance (only lens and ring); turning away from a wall the drawn body glides the 13 cm hold back in 0.13 s (shrink the hold back with the turn rate).",
         "From P2-157: test_course.js maps world directions to the stick once, but auto follow changes camera yaw (read cameraYaw every frame like tight_spaces.js); drawer label plates burn near white under the follow fill near the slot mouth.",
-        "From P2-061: the 2 mm wire is hard to see from the follow camera at play distance (sheen or a thicker drawn radius); squeak and interact do not work on a line."
+        "From P2-061: the 2 mm wire is hard to see from the follow camera at play distance (sheen or a thicker drawn radius); squeak and interact do not work on a line.",
+        "From P2-061: the 2 mm wire still reads only as a thin grey line at play distance (1.5 px minimum width or brighter specular)."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5738,11 +5742,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T21:29:37.289Z",
-      "started": "2026-10-10T22:14:28.846Z"
+      "started": "2026-10-10T22:14:28.846Z",
+      "done": "2026-10-10T22:41:16.204Z",
+      "summary": "Squeak and interact work in balance mode (hide spots excluded on a line); a wire bell on move_course. Self-check: balance_verbs scenario: squeak noise with cooldown, interact and bell ring, never off the wire.",
+      "commit": "024b352"
     }
   ]
 }
