@@ -49,6 +49,13 @@ export interface MoveSample {
   /** View pitch of the camera (rad, + looks up) and the framing guard tilt in it (rad). */
   camPitch?: number;
   camGuard?: number;
+  /**
+   * P2-105 camera weight (optional): the pivot's goal without the lag (world m), the lens the speed pull back eases toward
+   * (deg) and the angle the camera shake turns the view this step (deg, 0 when none).
+   */
+  pivotGoal?: V3;
+  fovGoal?: number;
+  camShake?: number;
   heading?: number | null;
   /** Auto follow swing rate (rad/s) this step and seconds since the last look input (null: none since the spawn). */
   followRate?: number;

@@ -32,6 +32,7 @@ import type { RenderSystem } from '../render/renderSystem';
 import type { QualityLevel } from '../render/quality';
 import { assets } from '../assets/registry';
 import { clearOccluder, installOccluderDither, occluderState } from '../render/occluderDither';
+import { DrawnOccluders } from '../render/drawnOccluders';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
@@ -282,6 +283,8 @@ export class RegionRuntime {
   }
 
   private world: World | null = null;
+  /** How long the drawn occluder index of this region took to build (ms, debug). */
+  private drawnIndexMs = 0;
   /** Frames until the next occluder dither sweep (patches materials added after the load: spawned props, actors). */
   private occluderSweep = 0;
   private sceneSetup: Parameters<RenderSystem['setScene']>[2] = null;
@@ -348,6 +351,11 @@ export class RegionRuntime {
       const pos = 'pos' in start ? start.pos : start;
       const yaw = 'pos' in start ? start.yaw : 0;
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
+      // P2-108: the drawn meshes without colliders (a shrine's torii and plate, a nest rim) can hide the rat too; the camera
+      // asks this index every frame and dithers them like a collider in the way.
+      const t0 = performance.now();
+      player.drawnOccluders = DrawnOccluders.build(built.root);
+      this.drawnIndexMs = performance.now() - t0;
       scene.add(player.object);
       scene.add(player.dust.object);
       // P2-115: the noise ring is a depth tested ring on the floor (it never draws over the rat), and the HUD measures the
@@ -420,6 +428,9 @@ export class RegionRuntime {
       camTarget: p.rig.yaw,
       camPitch: Math.asin(Math.max(-1, Math.min(1, this.probeFwd.set(0, 0, -1).applyQuaternion(p.rig.last.quaternion).y))),
       camGuard: p.rig.last.guard,
+      pivotGoal: [p.rig.last.goal.x, p.rig.last.goal.y, p.rig.last.goal.z],
+      fovGoal: p.rig.last.fovGoal,
+      camShake: p.rig.shakeDeg,
       heading: Math.hypot(vel[0], vel[2]) > 0.05 ? Math.atan2(vel[0], vel[2]) : null,
       followRate: p.rig.follow.rate,
       lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? p.rig.follow.lookIdle : null,
@@ -1036,7 +1047,16 @@ export class RegionRuntime {
       if (typeof a['invertX'] === 'boolean') patch.invertX = a['invertX'];
       if (typeof a['invertY'] === 'boolean') patch.invertY = a['invertY'];
       if (a['follow'] === 'off' || a['follow'] === 'gentle' || a['follow'] === 'strong') patch.follow = a['follow'];
-      return Object.keys(patch).length > 0 ? settings.setCamera(patch).camera : { ...settings.camera };
+      // P2-105: `shake` sets the Accessibility "Camera shake" setting (the reply carries it as `shake`).
+      if (typeof a['shake'] === 'boolean') settings.setAccess({ cameraShake: a['shake'] });
+      const cam = Object.keys(patch).length > 0 ? settings.setCamera(patch).camera : { ...settings.camera };
+      return { ...cam, shake: settings.access.cameraShake };
+    }
+    if (cmd === 'cameraImpact' && this.player) {
+      // Debug (P2-105): an impact at `at` (world m; default the rat's feet), as a stomp's contact would be felt: the camera
+      // shakes by distance and preset (off with the Camera shake setting). Nothing else in the game reacts. Returns the strength.
+      const at = Array.isArray(a['at']) ? (a['at'] as Vec3Tuple) : this.player.snapshot().pos;
+      return { strength: this.player.feelImpact([Number(at[0]), Number(at[1]), Number(at[2])]) };
     }
     if (cmd === 'cameraPlace' && this.player && this.world) {
       // Debug: puts the rat at `feet` facing `yaw`, sets the camera pitch and lets the spring arm settle (stills and clip checks).
@@ -1088,7 +1108,9 @@ export class RegionRuntime {
       const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
       const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
       const r = this.player.model.drawnScreen(this.world.camera, W, H);
-      return { ...r, frac: +((r.y1 - r.y0) / H).toFixed(4) };
+      // P2-105: where the tail tip is on screen (CSS px), for the jump headroom checks.
+      const tip = new THREE.Vector3(...this.player.model.poseBounds().tailTip).project(this.world.camera);
+      return { ...r, frac: +((r.y1 - r.y0) / H).toFixed(4), tail: [+((tip.x * 0.5 + 0.5) * W).toFixed(1), +((-tip.y * 0.5 + 0.5) * H).toFixed(1)] };
     }
     if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
     if (cmd === 'ratRay') return this.ratRay();
@@ -1314,8 +1336,11 @@ export class RegionRuntime {
       toRat: Math.hypot(c.x - p.object.position.x, c.y - p.object.position.y - 0.04, c.z - p.object.position.z),
       tunnel: st.tunnel,
       through: st.through,
-      /** The see-through dither strength right now (0 off, up to OCCLUDER.maxFade). */
+      /** The see-through dither strength right now (0 off, up to OCCLUDER.maxFade) and whether it is fading in. */
       dither: Number(occluderState.on.toFixed(3)),
+      ditherOn: occluderState.target > 0,
+      /** P2-108: a drawn mesh without a collider blocks the line to the rat's back or head (it is dithered), the index size and build time. */
+      drawn: { blocked: p.drawnBlocked, triangles: p.drawnOccluders?.triangles ?? 0, buildMs: Number(this.drawnIndexMs.toFixed(1)) },
       inside,
       lineBlocked: lineHit !== null,
       // A blocked line is fine while the rig keeps the camera beyond it and the occluder is dithered away (P2-071).

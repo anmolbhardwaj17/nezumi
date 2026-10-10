@@ -49,7 +49,7 @@ async function walkOff(c) {
     if (cam && cam.clear === false) note(`${c.name}: camera not clear at frame ${i}`);
     if (window.__shot) {
       await S.frames(1);
-      await window.__shot(`walkoff_${c.name}_${i + 1}`);
+      await window.__shot(`${window.__walkoffPrefix || 'walkoff'}_${c.name}_${i + 1}`);
     }
   }
   const r = D.region('moveMetrics', { stop: true });

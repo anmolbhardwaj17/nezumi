@@ -48,6 +48,8 @@ export const CAMERA = {
    * so the player still sees the room ahead rather than a wall with a hole in it.
    */
   thinOccluder: 0.06,
+  /** P2-108: a thin thing that would pull the arm under this share of the wanted length is dithered instead (final sweep). */
+  thinHold: 0.6,
   /**
    * Tunnel framing (squeeze gaps, a low ceiling over the rat): orbit elevation (a little above level), pivot shifted to
    * the view's right so the rat sits left of centre (behind the shoulder), blended in and out with `tau`.
@@ -63,10 +65,33 @@ export const CAMERA = {
   drop: { arm: 0.45, maxElev: 1.05, band: 0.45, tauLift: 0.025, tauIn: 0.03, tauOut: 0.35, tauPos: 0.04, gravity: MOVE.jump.fall, path: [0.35, 0.7, 1] },
   /**
    * Jump apex headroom (P2-092): in the air above the deadzone base the pivot slides back along the arm (level) by `perM`
-   * m per m of height, at most `max`, so the raised tail tip stays in frame at a full jump's top. Only the camera's
-   * distance changes: its height and view pitch stay put (cam_jump_height, cam_jump_horizon).
+   * m per m of height, at most `max` and never past `maxReach` m of arm plus slide (STYLE_BIBLE 0.6 to 1.2 m), and the lens widens by `fovPerM` degrees per m (never past the 68 degree cap), so the
+   * raised tail tip stays in frame with room at a full jump's top (P2-105: the tail curled up off the top edge at 0.19 m
+   * per m). Both ease back with `tauOut` after the touch down. Only the camera's distance and lens change: its height and view pitch stay put (cam_jump_height, cam_jump_horizon).
    */
-  apexBack: { perM: 0.19, max: 0.15 },
+  apexBack: { perM: 0.62, max: 0.36, maxReach: 1.2, fovPerM: 12, tauOut: 0.1 },
+  /**
+   * Camera weight lag (P2-105, TECH.md "Camera weight"): the pivot's horizontal position follows its goal (the feet plus
+   * the lookahead) through a smoothed velocity of the feet (the lookahead keeps its own ease). Speed-ups and turns ease in with the preset's `cam.lag` time constant,
+   * slow downs follow at once (so a stop never carries the camera past the rat), and the trail this leaves is closed
+   * with `k` (1/s) once the smoothed velocity is within `tol` m/s of the goal's (gated, so the catch up comes after the
+   * speed change, not during it). `max` caps the trail (m); with the lag off or not allowed (hide, squeeze, tunnel,
+   * climb, cutscene, rear up, a ledge drop) the trail eases out with `tauOff`. A goal move of more than `jump` m in one
+   * step is a teleport: the lag restarts there. Horizontal only; the vertical deadzone, framing guard and collision
+   * sweep act on the lagged pivot as before, and look input is never lagged.
+   */
+  lag: { k: 3.5, tol: 0.1, max: 0.45, tauOff: 0.08, jump: 0.5 },
+  /**
+   * Wall hugging framing (P2-108): in the open (no hide, squeeze, tunnel, cutscene, rear up; a ledge drop only once
+   * landed), when the arm behind the rat is blocked so that the best lift leaves less than `below` m of arm, or only a
+   * lift of `steep` rad or more opens it (a rat pressed against a wall with the camera on the wall side: top down, its back
+   * filling the screen), the yaw turns to the nearest direction (in `steps` of PI/8) with `clear` of `ahead` times the
+   * wanted arm free at the normal pitch, judged from where the rat will be in `predict` s (else from here, else just the
+   * arm itself). At least `minRate` and at most `rate` rad/s, eased with
+   * `tau`, never a snap; a new target only while the rat moves faster than `minSpeed` m/s; only `idle` s after look input,
+   * never with Camera follow Off (see `wallSwing`).
+   */
+  wallSwing: { below: 0.4, steep: 0.45, clear: 0.85, ahead: 1.4, predict: 0.35, minSpeed: 0.3, steps: 8, tau: 0.18, minRate: 2.5, rate: 5, idle: 1.0 },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -135,6 +160,8 @@ export const CAMERA = {
   subtitleCut: 0.5,
   /** Lens (P2-071, decisions.md 2026-10-08): 62 degrees, narrowing to 58 as the arm shortens from `closeFrom` to `closeAt`, 68 at a sprint. */
   fov: { base: 62, close: 58, sprint: 68, closeFrom: 0.55, closeAt: 0.34 },
+  /** Shake angle under this (deg) counts as none (`shakeDeg`). */
+  shakeFloor: 1e-4,
   /** Smoothing time constants in seconds. */
   tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25, subtitle: 0.22 },
 } as const;
@@ -195,6 +222,9 @@ export interface CameraFrameState {
   tunnel: number;
   /** Framing guard tilt this step (rad, + looks up; 0 while the rat sits inside the band). */
   guard: number;
+  /** P2-105: the pivot without the camera weight lag (world m) and the lens the speed pull back eases toward (deg). */
+  goal: THREE.Vector3;
+  fovGoal: number;
 }
 
 /**
@@ -278,6 +308,8 @@ export class CameraRig {
     through: false,
     tunnel: 0,
     guard: 0,
+    goal: new THREE.Vector3(),
+    fovGoal: CAMERA.fov.base,
   };
   private readonly aimQ = new THREE.Quaternion();
   private readonly aimM = new THREE.Matrix4();
@@ -311,6 +343,19 @@ export class CameraRig {
   private prevPivotOk = false;
   private readonly dropV = new THREE.Vector3();
   private readonly dropD = new THREE.Vector3();
+  /**
+   * Camera weight lag (CAMERA.lag): the trail (goal minus lagged pivot, world x z), the smoothed velocity, the goal of the
+   * last step and whether that is set.
+   */
+  readonly lagD = { x: 0, z: 0 };
+  private readonly lagV = { x: 0, z: 0 };
+  private readonly lagPrev = { x: 0, z: 0 };
+  private lagInit = false;
+  /** Jump headroom (CAMERA.apexBack) in use: the slide back (m) and the extra lens (deg). */
+  private apexS = 0;
+  private apexFovS = 0;
+  /** Wall hugging framing: the yaw the camera is turning to (null when none, see `wallSwing`). */
+  private swingTo: number | null = null;
 
   constructor(
     private readonly probe: CameraProbe,
@@ -356,6 +401,7 @@ export class CameraRig {
 
   /** Sets the target yaw and pitch without snapping the smoothed state (debug: a camera offset the follow then closes). */
   aim(yaw?: number, pitch?: number): void {
+    this.swingTo = null;
     if (yaw !== undefined) this.yaw = wrapAngle(yaw);
     if (pitch !== undefined) this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, pitch));
   }
@@ -385,7 +431,75 @@ export class CameraRig {
     this.dropS = 0;
     this.prevPivotOk = false;
     this.sinceSnap = 0;
+    this.lagReset();
+    this.swingTo = null;
+    this.apexS = this.apexFovS = 0;
+    this.shakeAge = 9;
     this.fresh = true;
+  }
+
+  private lagReset(): void {
+    this.lagD.x = this.lagD.z = 0;
+    this.lagV.x = this.lagV.z = 0;
+    this.lagInit = false;
+  }
+
+  /**
+   * One step of the camera weight lag (CAMERA.lag) after the feet at (gx, gz); updates `lagD`. `allowed` false or a preset
+   * without lag eases the trail out.
+   */
+  private lagStep(step: number, gx: number, gz: number, allowed: boolean): void {
+    if (step <= 0) return;
+    const L = CAMERA.lag;
+    if (!this.lagInit || Math.hypot(gx - this.lagPrev.x, gz - this.lagPrev.z) > L.jump) {
+      this.lagReset();
+      this.lagInit = true;
+      this.lagPrev.x = gx;
+      this.lagPrev.z = gz;
+      return;
+    }
+    const vx = (gx - this.lagPrev.x) / step;
+    const vz = (gz - this.lagPrev.z) / step;
+    this.lagPrev.x = gx;
+    this.lagPrev.z = gz;
+    const tau = activeMove().cam.lag;
+    const V = this.lagV;
+    const D = this.lagD;
+    if (!(tau > 0) || !allowed) {
+      V.x = vx;
+      V.z = vz;
+      const k = Math.exp(-step / L.tauOff);
+      D.x *= k;
+      D.z *= k;
+      return;
+    }
+    // Slow downs at once: the part of the change that brakes along the smoothed velocity.
+    let dx = vx - V.x;
+    let dz = vz - V.z;
+    const sp = Math.hypot(V.x, V.z);
+    if (sp > 1e-4) {
+      const along = (dx * V.x + dz * V.z) / sp;
+      if (along < 0) {
+        V.x += (along * V.x) / sp;
+        V.z += (along * V.z) / sp;
+        dx = vx - V.x;
+        dz = vz - V.z;
+      }
+    }
+    const e = 1 - Math.exp(-step / tau);
+    V.x += dx * e;
+    V.z += dz * e;
+    const off = Math.hypot(vx - V.x, vz - V.z);
+    const gate = Math.max(0, 1 - off / L.tol) ** 2;
+    const cx = V.x + L.k * gate * D.x;
+    const cz = V.z + L.k * gate * D.z;
+    D.x += (vx - cx) * step;
+    D.z += (vz - cz) * step;
+    const len = Math.hypot(D.x, D.z);
+    if (len > L.max) {
+      D.x *= L.max / len;
+      D.z *= L.max / len;
+    }
   }
 
   /** A subtitle box is (true) or is not (false) covering the bottom of the screen: the view eases down so the rat stays clear of it. Returns whether it changed. */
@@ -508,21 +622,50 @@ export class CameraRig {
         this.lead.z *= k;
       }
     }
+    // Camera weight lag (CAMERA.lag): the pivot trails its goal (feet plus lookahead) on the rat's speed and direction
+    // changes (the feet are lagged, the lookahead keeps its own ease, so its shrinking at a stop never reads as a reversal).
+    // The lagged point is kept on the free side of anything between it and the goal (it never cuts a corner into a wall).
+    const gx = input.feet.x + this.lead.x;
+    const gz = input.feet.z + this.lead.z;
+    this.lagStep(step, input.feet.x, input.feet.z, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 && this.dropS < 0.5);
+    const lagLen = Math.hypot(this.lagD.x, this.lagD.z);
+    if (lagLen > 1e-4) {
+      this.pivot.set(gx, py, gz);
+      const hit = this.probe.castSphere(this.pivot, { x: -this.lagD.x / lagLen, y: 0, z: -this.lagD.z / lagLen }, lagLen, CAMERA.pivotFree);
+      if (hit !== null) {
+        const k = Math.max(0, hit - 0.005) / lagLen;
+        this.lagD.x *= k;
+        this.lagD.z *= k;
+      }
+    }
+    const lx = gx - this.lagD.x;
+    const lz = gz - this.lagD.z;
     // Apex headroom: in the air above the base the pivot slides back level along the arm (cut short by anything behind).
     let back = 0;
-    if (m && !m.supported && m.free && !this.shot && hide < 0.02 && sq < 0.05) back = Math.min(CAMERA.apexBack.max, Math.max(0, input.feet.y - baseY) * CAMERA.apexBack.perM);
+    let apexH = 0;
+    if (m && !m.supported && m.free && !this.shot && hide < 0.02 && sq < 0.05) {
+      apexH = Math.max(0, input.feet.y - baseY);
+      back = Math.min(CAMERA.apexBack.max, apexH * CAMERA.apexBack.perM, Math.max(0, CAMERA.apexBack.maxReach - this.length));
+    }
+    // Rising it follows the height; going out (the touch down) it eases back in, so a landing never jolts the camera.
+    if (back >= this.apexS || this.shot || hide >= 0.02 || sq >= 0.05) this.apexS = back;
+    else this.apexS = approach(this.apexS, back, step, CAMERA.apexBack.tauOut);
+    back = this.apexS;
+    if (apexH * CAMERA.apexBack.fovPerM >= this.apexFovS || this.shot || hide >= 0.02 || sq >= 0.05) this.apexFovS = apexH * CAMERA.apexBack.fovPerM;
+    else this.apexFovS = approach(this.apexFovS, apexH * CAMERA.apexBack.fovPerM, step, CAMERA.apexBack.tauOut);
     if (back > 1e-4) {
       const bx = -Math.sin(this.sYaw);
       const bz = -Math.cos(this.sYaw);
-      this.pivot.set(input.feet.x + this.lead.x, py, input.feet.z + this.lead.z);
+      this.pivot.set(lx, py, lz);
       const hit = this.probe.castSphere(this.pivot, { x: bx, y: 0, z: bz }, back, CAMERA.probeRadius);
       if (hit !== null) back = Math.max(0, hit - 0.005);
     }
     this.pivot.set(
-      input.feet.x + this.lead.x + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh - Math.sin(this.sYaw) * back,
+      lx + (off?.[0] ?? 0) - Math.cos(this.sYaw) * sh - Math.sin(this.sYaw) * back,
       py + (off?.[1] ?? 0),
-      input.feet.z + this.lead.z + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh - Math.cos(this.sYaw) * back,
+      lz + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh - Math.cos(this.sYaw) * back,
     );
+    this.state.goal.set(this.pivot.x + this.lagD.x, this.pivot.y, this.pivot.z + this.lagD.z);
 
     if (tight > 0.5 && hide > 0.3 && !this.shot) {
       // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
@@ -582,6 +725,9 @@ export class CameraRig {
       return { lift: best, len: bestLen };
     };
     const minWant = Math.min(desired, CAMERA.minArm);
+    // Wall hugging framing (CAMERA.wallSwing): set below when the arm has no room where it points.
+    let cramped = false;
+    let swingArm = desired;
     let liftTarget = 0;
     let radius: number = CAMERA.probeRadius;
     let throughWanted = false;
@@ -659,6 +805,12 @@ export class CameraRig {
         this.pivot.copy(this.keepPivot);
       }
       liftTarget = lift;
+      // Landed in a pocket (P2-108: the alley between the shrine dais and the pier): when even the drop framing finds less
+      // than the minimum arm, the wall hugging swing turns the camera to open space, which also lets the drop framing go.
+      if (m.supported && this.clearLength(this.sYaw, elev(lift), desired, radius) < minWant - 1e-3) {
+        cramped = true;
+        swingArm = desired0;
+      }
     } else if (blocked) {
       const tun = tunnelArm();
       let r = tun ?? search(radius);
@@ -683,7 +835,11 @@ export class CameraRig {
         }
       }
       liftTarget = r.lift;
+      if (!tun && !throughWanted && (r.len < CAMERA.wallSwing.below || r.lift >= CAMERA.wallSwing.steep)) cramped = true;
     }
+    this.wallSwing(step, swingArm, cramped, hide, sq, m, input.follow ?? 'off');
+    // Held out past a thin thing last step (see the final sweep): no lift while it passes, it is dithered.
+    if (this.state.through && !throughWanted && !this.dropOn) liftTarget = Math.min(liftTarget, this.lift);
     this.lift = approach(this.lift, liftTarget, step, liftTarget > this.lift ? (this.dropOn ? CAMERA.drop.tauLift : CAMERA.tau.liftUp) : CAMERA.tau.liftDown);
 
     const elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
@@ -701,11 +857,22 @@ export class CameraRig {
         }
       }
     }
+    // P2-108: a thin thing (a rack post, a table leg, a cord) that comes between the camera and the rat would pull the arm
+    // in to a close up of the rat's back for a few frames: when the camera stands free where it is and the obstacle is thin
+    // along the arm, it stays out there and the thing is dithered (`through`), as in tight spaces.
+    if (!through && clear < Math.max(minWant, desired * CAMERA.thinHold) - 1e-3 && this.length > clear + 0.05 && sq < 0.05 && hide < 0.02 && !this.shot && this.probe.sphereTouchesWorld) {
+      const L = Math.min(this.length, desired);
+      if (this.freeAt(this.sYaw, elevation, clear + 2 * radius + CAMERA.thinOccluder, radius) && this.freeAt(this.sYaw, elevation, L, radius)) {
+        this.length = L;
+        through = true;
+      }
+    }
     if (!through) this.length = clear < this.length ? clear : Math.min(clear, approach(this.length, desired, step, CAMERA.tau.distOut));
 
     // Lens: 62, narrowing as the arm closes in, widening to 68 with the fast run pull back.
     this.lensS = approach(this.lensS, lensFor(this.length), step, CAMERA.tau.fov);
-    this.fov = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * this.pullK);
+    this.fov = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * this.pullK + this.apexFovS);
+    this.state.fovGoal = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * kWant);
 
     const s = this.state;
     armDirection(this.sYaw, elevation, this.dir);
@@ -750,8 +917,9 @@ export class CameraRig {
       // A ledge drop frames the rat from behind and above on purpose: the ring nearest the camera is right under it there,
       // and anchoring it would tip the view straight down (the framing guard still keeps the rat's box in the band).
       const want = (below > target ? Math.min(a.maxTilt, below - target) : 0) * (1 - this.dropS);
-      // In the air the tilt only grows (a fall past an edge), it never eases out: a jump on flat ground leaves the horizon still.
-      if (!(m && !m.supported && want < this.anchorS && this.dropS < 0.5)) this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
+      // In the air (and while the jump headroom eases back after the touch down) the tilt only grows (a fall past an edge), it
+      // never eases out: a jump on flat ground leaves the horizon still.
+      if (!(m && (!m.supported || this.apexS > 1e-4) && want < this.anchorS && this.dropS < 0.5)) this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);
       if (this.anchorS > 1e-4) {
         this.euler.x -= this.anchorS;
         s.quaternion.setFromEuler(this.euler);
@@ -892,6 +1060,55 @@ export class CameraRig {
     return (lo + hi) / 2;
   }
 
+  /**
+   * Wall hugging framing (CAMERA.wallSwing, P2-108). `cramped`: the best lift left the arm short or steep this step (a rat
+   * pressed against a wall with the camera on the wall side), or a landed ledge drop has no room. Then, while the rat
+   * moves, a target yaw is picked once (the nearest direction, in steps of PI/8, whose arm is clear `ahead` times further than wanted at the
+   * normal pitch, so it stays clear while the rat goes on toward the wall; else just clear) and the yaw turns to it at
+   * `minRate` to `rate` rad/s, eased with `tau`, never a snap. Never in a hide spot, squeeze, tunnel, cutscene or rear up,
+   * with Camera follow Off, or within `idle` s of look input (look input always wins and drops the target); in a ledge drop
+   * only once the rat has landed.
+   */
+  private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode): void {
+    const W = CAMERA.wallSwing;
+    if (step <= 0) return;
+    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle) {
+      this.swingTo = null;
+      return;
+    }
+    // A new target only while the rat moves (like auto follow, the camera keeps still for a rat standing by a wall).
+    const sp = m ? Math.hypot(m.vx, m.vz) : 0;
+    if (this.swingTo === null && cramped && sp > W.minSpeed) {
+      const pick = (len: number): number | null => {
+        for (let k = 1; k <= W.steps; k++) {
+          for (const sgn of [1, -1]) {
+            const y = wrapAngle(this.sYaw + (sgn * k * Math.PI) / 8);
+            if (this.clearLength(y, this.sPitch, len, CAMERA.probeRadius) >= len * W.clear) return y;
+          }
+        }
+        return null;
+      };
+      // Judged from where the rat will be in `predict` s (it is usually still walking into the wall), then from here.
+      this.keepPivot.copy(this.pivot);
+      let ahead: number | null = null;
+      if (sp > 0.2) {
+        const want = sp * W.predict;
+        const hit = this.probe.castSphere(this.pivot, { x: (m?.vx ?? 0) / sp, y: 0, z: (m?.vz ?? 0) / sp }, want, CAMERA.probeRadius);
+        const go = hit === null ? want : Math.max(0, hit - 0.005);
+        this.pivot.x += ((m?.vx ?? 0) / sp) * go;
+        this.pivot.z += ((m?.vz ?? 0) / sp) * go;
+        ahead = pick(arm * W.ahead);
+        this.pivot.copy(this.keepPivot);
+      }
+      this.swingTo = ahead ?? pick(arm * W.ahead) ?? pick(arm);
+    }
+    if (this.swingTo === null) return;
+    const diff = wrapAngle(this.swingTo - this.yaw);
+    const d = Math.min(Math.abs(diff), Math.max(W.minRate * step, Math.abs(diff) * (1 - Math.exp(-step / W.tau))), W.rate * step);
+    this.yaw = wrapAngle(this.yaw + Math.sign(diff) * d);
+    if (Math.abs(diff) - d < 1e-3) this.swingTo = null;
+  }
+
   /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */
   private freeAt(yaw: number, elevation: number, len: number, radius: number): boolean {
     armDirection(yaw, elevation, this.dir);
@@ -910,19 +1127,41 @@ export class CameraRig {
   }
 
   /**
-   * A short camera shake (hard landing, P2-058): `strength` 0 to 1 is about 1.2 degrees of jitter at most, gone in 0.35 s.
-   * The caller checks the camera shake setting.
+   * A short camera shake (landings P2-058 and P2-105, impacts P2-105): `strength` 0 to 1 is about 1.2 degrees of jitter at
+   * most, gone in 0.35 s. The caller checks the camera shake setting.
    */
   shake(strength: number): void {
-    this.shakeK = Math.max(0, Math.min(1, strength));
+    const k = Math.max(0, Math.min(1, strength));
+    // A weaker shake never cuts a stronger one that is still going short.
+    if (this.shakeAngle >= k * CAMERA.shake.amp) return;
+    this.shakeK = k;
     this.shakeAge = 0;
   }
 
-  /** The shake's current angle (rad): 0 when none. */
+  /** The shake's current envelope (rad): 0 when none. */
   get shakeAngle(): number {
     const a = this.shakeAge;
     if (a >= CAMERA.shake.time) return 0;
     return this.shakeK * CAMERA.shake.amp * (1 - a / CAMERA.shake.time) ** 2;
+  }
+
+  /** The shake rotation at the current age into `out` (identity when none); returns its angle (rad). */
+  private shakeRotation(out: THREE.Quaternion): number {
+    const amp = this.shakeAngle;
+    if (!(amp > 0)) {
+      out.identity();
+      return 0;
+    }
+    const w = Math.PI * 2 * CAMERA.shake.hz * this.shakeAge;
+    this.shakeE.set(amp * Math.sin(w), amp * 0.6 * Math.sin(w * 1.37 + 1.1), amp * 0.4 * Math.sin(w * 0.73 + 2.3));
+    out.setFromEuler(this.shakeE);
+    return 2 * Math.acos(Math.min(1, Math.abs(out.w)));
+  }
+
+  /** The angle (deg) the shake turns the view this step (the movement probe's `camShake`): 0 when none. */
+  get shakeDeg(): number {
+    const a = (this.shakeRotation(this.shakeQ) * 180) / Math.PI;
+    return a < CAMERA.shakeFloor ? 0 : a;
   }
 
   /**
@@ -934,12 +1173,7 @@ export class CameraRig {
     camera.position.lerpVectors(this.prev.position, this.state.position, a);
     camera.quaternion.slerpQuaternions(this.prev.quaternion, this.state.quaternion, a);
     const fov = this.prev.fov + (this.state.fov - this.prev.fov) * a;
-    const amp = this.shakeAngle;
-    if (amp > 0) {
-      const w = Math.PI * 2 * CAMERA.shake.hz * this.shakeAge;
-      this.shakeE.set(amp * Math.sin(w), amp * 0.6 * Math.sin(w * 1.37 + 1.1), amp * 0.4 * Math.sin(w * 0.73 + 2.3));
-      camera.quaternion.multiply(this.shakeQ.setFromEuler(this.shakeE));
-    }
+    if (this.shakeRotation(this.shakeQ) > 0) camera.quaternion.multiply(this.shakeQ);
     if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== this.state.near) {
       camera.fov = fov;
       camera.near = this.state.near;

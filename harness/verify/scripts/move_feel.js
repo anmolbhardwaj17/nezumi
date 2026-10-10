@@ -65,12 +65,13 @@ async function run(anchor, events, end, o = {}) {
   }
   await holdAt(t0 + end);
   const cam = D.region('cameraInfo');
-  if (cam) camClear.push(cam.clear !== false);
+  if (cam) (o.clearSink || camClear).push(cam.clear !== false);
   const r = D.region('moveMetrics', { stop: true });
   clearInput();
   release();
-  // Framing over every station run (the knock out restart teleports the rat: those samples are left out).
-  if (o.camera !== false) for (const x of r.samples) if (!(x.stun > 0 && x.speed > 3)) camSamples.push({ ...x, anchor });
+  // Framing over every station run (the knock out restart teleports the rat: those samples are left out). `o.sink` keeps a
+  // preset's own framing apart (P2-105: the camera rows on Weighty).
+  if (o.camera !== false) for (const x of r.samples) if (!(x.stun > 0 && x.speed > 3)) (o.sink || camSamples).push({ ...x, anchor });
   return r;
 }
 
@@ -789,6 +790,101 @@ async function measurePreset(name) {
     det.airReverse = { walk: fw, sprint: fs };
   });
   await bodyRows(name, P, det);
+  await cameraWeightRows(name, P, det);
+}
+
+// ---- Camera weight (P2-105, TECH.md "Movement presets", "Camera weight"): lag, FOV ease and shake, per preset.
+// Lag: on a sprint start from rest the camera pivot's horizontal speed reaches 90% of the rat's top speed this long after
+// its goal (the pivot without the lag: feet plus lookahead) does; trail: the steady sprint distance from the pivot to its
+// goal; overshoot: after the stop, how far the pivot passes its goal along the run. FOV ease: the lens follows its goal
+// (62 + 6 x the speed pull back) with one time constant per step; the row is that ease as 90% of a step change (tau x
+// ln 10), measured on every step of the sprint start where the lens is still 0.3 degrees or more short of its goal.
+// Shake: the angle the shake turns the view (probe camShake, degrees) on the drop tower and at the look up station.
+const hdist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const peakShake = (r, t) => Math.max(0, ...r.samples.filter((s) => s.t >= t - 1e-6 && typeof s.camShake === 'number').map((s) => s.camShake));
+async function cameraWeightRows(name, P, det) {
+  const cw = (det.camera = {});
+  await measure(`${name} camera lag and lens`, async () => {
+    const tStop = 3.4;
+    const r = await run('s_run_lane', [ev(0, sprintFwd()), ev(tStop, both(stop(), () => D.input('sprint', false)))], tStop + 1.6, { rest: true, camera: false });
+    const xs = r.samples;
+    if (!xs.every((s) => Array.isArray(s.pivotGoal) && typeof s.fovGoal === 'number')) throw new Error('the probe has no pivotGoal or fovGoal');
+    const top = r.summary.topSpeed;
+    let tg = null;
+    let tc = null;
+    for (let i = 1; i < xs.length && (tg === null || tc === null); i++) {
+      if (tg === null && hdist2(xs[i].pivotGoal, xs[i - 1].pivotGoal) / DT >= 0.9 * top) tg = xs[i].t;
+      if (tc === null && hdist2(xs[i].pivot, xs[i - 1].pivot) / DT >= 0.9 * top) tc = xs[i].t;
+    }
+    P.cam_lag_start = tg !== null && tc !== null ? tc - tg : null;
+    const steady = xs.filter((s) => s.t > r.t0 + tStop - 0.8 + 1e-6 && s.t <= r.t0 + tStop + 1e-6);
+    P.cam_trail_sprint = steady.length > 0 ? Math.max(...steady.map((s) => hdist2(s.pivot, s.pivotGoal))) : null;
+    const last = steady[steady.length - 1];
+    const v0 = last ? Math.hypot(last.vel[0], last.vel[2]) : 0;
+    const after = xs.filter((s) => s.t > r.t0 + tStop + 1e-6);
+    if (v0 > 0.5 && after.length > 0) {
+      const dir = [last.vel[0] / v0, last.vel[2] / v0];
+      P.cam_stop_overshoot = Math.max(0, ...after.map((s) => (s.pivot[0] - s.pivotGoal[0]) * dir[0] + (s.pivot[2] - s.pivotGoal[2]) * dir[1]));
+    }
+    const ease = (from, to, up) => {
+      const taus = [];
+      for (let i = 1; i < xs.length; i++) {
+        if (xs[i].t <= from + 1e-6 || xs[i].t > to + 1e-6) continue;
+        const gap = (xs[i].fovGoal - xs[i - 1].fov) * (up ? 1 : -1);
+        const d = (xs[i].fov - xs[i - 1].fov) * (up ? 1 : -1);
+        if (gap > 0.3 && d > 0 && d < gap) taus.push(-DT / Math.log(1 - d / gap));
+      }
+      taus.sort((a, b) => a - b);
+      return taus.length >= 5 ? { t90: (taus[Math.floor(taus.length / 2)] ?? 0) * Math.LN10, steps: taus.length, spread: r4(((taus[taus.length - 1] ?? 0) - (taus[0] ?? 0)) * Math.LN10) } : null;
+    };
+    const fin = ease(r.t0, r.t0 + tStop, true);
+    const fout = ease(r.t0 + tStop, r.t0 + tStop + 1.6, false);
+    P.cam_fov_ease = fin ? fin.t90 : null;
+    const fov0 = xs[0].fov;
+    const fovTop = Math.max(...xs.map((s) => s.fov));
+    const f90 = xs.find((s) => s.fov >= fov0 + 0.9 * (fovTop - fov0));
+    const arm0 = xs[0].arm;
+    const armTop = Math.max(...xs.map((s) => s.arm));
+    const a90 = xs.find((s) => s.arm >= arm0 + 0.9 * (armTop - arm0));
+    cw.lag = { goal90: tg === null ? null : r4(tg - r.t0), cam90: tc === null ? null : r4(tc - r.t0), top: r4(top), maxTrail: r4(Math.max(...xs.map((s) => hdist2(s.pivot, s.pivotGoal)))) };
+    cw.lens = { easeIn: fin, easeOut: fout ? { ...fout, t90: r4(fout.t90) } : null, fovTop: r4(fovTop), fov90FromPress: f90 ? r4(f90.t - r.t0) : null, arm90FromPress: a90 ? r4(a90.t - r.t0) : null };
+  });
+  await measure(`${name} camera shake`, async () => {
+    const landAt = async (anchor, k = 1) => {
+      const r = await dropRun(anchor, k, [], { camera: false });
+      const L = mainLanding(r);
+      if (!L) throw new Error(`${anchor}: no landing`);
+      return { r, L, tl: r.t0 + L.t };
+    };
+    const hard = await landAt('s_drop_300');
+    P.cam_shake_hard = peakShake(hard.r, hard.tl);
+    const loud = hard.r.samples.filter((s) => s.t >= hard.tl - 1e-6 && s.camShake >= 0.1);
+    P.cam_shake_hard_decay = loud.length > 0 ? loud[loud.length - 1].t + DT - hard.tl : 0;
+    const roll = await landAt('s_drop_250');
+    P.cam_shake_roll = peakShake(roll.r, roll.tl);
+    const small = [];
+    for (const a of ['s_drop_050', 's_drop_100']) {
+      const x = await landAt(a);
+      small.push({ anchor: a, kind: x.L.kind, fall: r4(x.L.fall), peak: r4(peakShake(x.r, x.tl)) });
+    }
+    P.cam_shake_small = Math.max(...small.map((x) => x.peak));
+    try {
+      D.region('cameraSettings', { shake: false });
+      const off = await landAt('s_drop_300');
+      P.cam_shake_off = peakShake(off.r, off.tl);
+    } finally {
+      D.region('cameraSettings', { shake: true });
+    }
+    // An impact (a stomp's contact 0.6 m from the rat) at the guard look up station: the debug impact (setup), then the peak.
+    let tImp = null;
+    const imp = await run('s_look_up', [ev(0.2, () => {
+      const f = D.state().player.pos;
+      tImp = hold().t;
+      D.region('cameraImpact', { at: [f[0] + 0.6, f[1], f[2]] });
+    })], 1.0, { camera: false });
+    P.cam_shake_impact = tImp === null ? null : peakShake(imp, tImp);
+    cw.shake = { hard: { kind: hard.L.kind, fall: r4(hard.L.fall) }, roll: { kind: roll.L.kind, fall: r4(roll.L.fall), speed: r4(roll.L.speed) }, small };
+  });
 }
 
 // ---- Body weight (P2-103, TECH.md "Movement presets", "Body weight"): bank, lean, gathers, landing recovery, tail and
@@ -1117,6 +1213,66 @@ await measure('weighty follow', async () => {
   W.cam_follow_back_oneway = rev * DEG <= 0.5 && Math.abs(total * DEG) > 150;
   detail.weightyFollow = { legs: legs.map(r4), swing: r4(total * DEG), reversed: r4(rev * DEG), traceRight: trace(rr), traceBack: trace(rb) };
 });
+// P2-105: every other camera row holds on Weighty too (lag, slower lens ease and the apex headroom included): walk and
+// sprint (arm, lens, lookahead), the full jump (deadzone, no horizon bob), auto follow and look input, collision after
+// every run and framing over these runs plus a sprint jump, a double jump and two drops.
+await measure('weighty camera', async () => {
+  const W = (VP.weighty_cam = {});
+  const sink = [];
+  const clearSink = [];
+  const o = { sink, clearSink };
+  const w = await run('s_run_lane', [ev(0, fwd()), ev(2.5, stop())], 3.2, { ...o, scale: 1, settle: 1.0 });
+  W.cam_arm_walk = w.summary.armAtTop;
+  W.cam_fov_walk = w.summary.fovAtTop;
+  W.cam_lookahead_walk = w.summary.lookaheadAtTop;
+  const sp = await run('s_run_lane', [ev(0, sprintFwd()), ev(2.6, both(stop(), () => D.input('sprint', false)))], 3.4, { ...o, scale: 1, settle: 1.0, rest: true });
+  W.cam_arm_sprint = sp.summary.armAtTop;
+  W.cam_fov_sprint = sp.summary.fovAtTop;
+  W.cam_lookahead_sprint = sp.summary.lookaheadAtTop;
+  const j = await run('s_jump_wall', [ev(0, jump(true)), ev(0.3, jump(false))], 1.0, { ...o, scale: 1, settle: 1.0 });
+  W.cam_jump_pivot_rise = j.summary.pivotRangeInAir;
+  const pitches = j.samples.map((x) => x.camPitch * 57.29578);
+  W.cam_jump_horizon = pitches.length > 0 ? Math.max(...pitches) - Math.min(...pitches) : null;
+  const camYs = j.samples.map((x) => x.cam[1]);
+  W.cam_jump_height = camYs.length > 0 ? Math.max(...camYs) - Math.min(...camYs) : null;
+  await run('s_run_lane', [ev(0, sprintFwd()), ev(1.2, jump(true)), ev(1.5, jump(false)), ev(2.2, both(stop(), () => D.input('sprint', false)))], 2.6, { ...o, rest: true });
+  await run('s_jump_wall', doubleJump(0, tApex() + 3 * DT), 1.6, o);
+  await dropRun('s_drop_100', 1, [], o);
+  await dropRun('s_drop_300', 1, [], o);
+  try {
+    for (const mode of ['strong', 'gentle', 'off']) {
+      setFollow(mode);
+      const r = await run('s_follow_right', [ev(0, sprintFwd()), ev(1.6, aimBy(-Math.PI / 2))], 4.2, { ...o, rest: true, camera: false });
+      const tAim = r.t0 + 1.6;
+      const after = r.samples.filter((x) => x.t > tAim + 1e-6);
+      const hit = after.find((x) => targetOffsetDeg(x) !== null && targetOffsetDeg(x) <= 9 && offsetDeg(x) <= 9);
+      const t = hit ? hit.t - tAim : null;
+      if (mode === 'strong') W.cam_auto_follow = t;
+      if (mode === 'gentle') W.cam_follow_gentle = typeof t === 'number' && typeof W.cam_auto_follow === 'number' && W.cam_auto_follow > 0 ? t / W.cam_auto_follow : null;
+      if (mode === 'off') {
+        const ys = after.filter((x) => x.t > tAim + 0.3).map((x) => x.camYaw);
+        W.cam_follow_off = ys.length > 10 ? Math.max(...ys.map((y) => Math.abs(wrap(y - ys[0])) * DEG)) : null;
+      }
+    }
+  } finally {
+    setFollow('strong');
+  }
+  const lw = await run('s_follow_right', [ev(0, sprintFwd()), ev(1.6, aimBy(-Math.PI / 2)), ev(2.0, () => D.input('look', [0.02, 0])), ev(2.1, () => D.input('look', [0, 0]))], 4.4, { ...o, rest: true, camera: false });
+  const looked = lw.samples.filter((x) => typeof x.lookIdle === 'number' && x.lookIdle < 0.02);
+  if (looked.length > 0) {
+    const last = looked[looked.length - 1];
+    W.cam_follow_look_wins = looked.every((x) => Math.abs(x.followRate) < 1e-9);
+    const resume = lw.samples.find((x) => x.t > last.t + 1e-6 && Math.abs(x.followRate) > 1e-4);
+    W.cam_follow_look_wait = resume ? resume.t - last.t + DT : null;
+  }
+  const idle = await run('s_follow_right', [ev(0.2, aimBy(-Math.PI / 2))], 2.6, { ...o, camera: false });
+  const iy = idle.samples.filter((x) => x.t > idle.t0 + 0.8).map((x) => x.camYaw);
+  W.cam_follow_idle_still = iy.length > 10 ? Math.max(...iy.map((y) => Math.abs(wrap(y - iy[0])) * DEG)) : null;
+  const ys = sink.filter((x) => typeof x.screenY === 'number');
+  W.cam_framing = ys.length > 0 ? ys.filter((x) => x.screenY >= 0.15 && x.screenY <= 0.85).length / ys.length : null;
+  W.cam_collision_clear = clearSink.length > 0 ? clearSink.every(Boolean) : null;
+  detail.weightyCamera = { screenY: ys.length > 0 ? [r4(Math.min(...ys.map((x) => x.screenY))), r4(Math.max(...ys.map((x) => x.screenY)))] : null, runs: clearSink.length };
+});
 D.region('movePreset', { name: DEFAULT_PRESET });
 
 // ---- Camera: framing over every station run (projected per step with that step's camera), collision after every run.
@@ -1170,6 +1326,14 @@ for (const row of T.rows) {
   const wo = VP.weighty_old;
   if (row.enforced && wo && row.measure in wo && DEFAULT_PRESET !== 'weighty' && (row.preset || 'all') === 'all') {
     const wv = wo[row.measure];
+    const wok = row.range ? typeof wv === 'number' && wv >= row.range[0] - 1e-9 && wv <= row.range[1] + 1e-9 : wv === row.expect;
+    metrics[row.id].weighty = r4(wv);
+    if (!wok) failures.push(`${row.id} on Weighty = ${JSON.stringify(r4(wv))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
+  }
+  // Every other camera row holds on Weighty too (P2-105).
+  const wc = VP.weighty_cam;
+  if (row.enforced && wc && row.measure in wc && DEFAULT_PRESET !== 'weighty' && (row.preset || 'all') === 'all') {
+    const wv = wc[row.measure];
     const wok = row.range ? typeof wv === 'number' && wv >= row.range[0] - 1e-9 && wv <= row.range[1] + 1e-9 : wv === row.expect;
     metrics[row.id].weighty = r4(wv);
     if (!wok) failures.push(`${row.id} on Weighty = ${JSON.stringify(r4(wv))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);

@@ -3,7 +3,7 @@
 // wall, inside the chimney) and two in the den (toward the south wall by the stove, toward the east wall by the hatch).
 // Moves through debug.input only; the rat is put on each pose with cameraPlace (setup). region('simHold') steps the sim
 // every 2 steps and `cameraInfo.clear` must hold on every check (the camera sphere free, the line to the rat free or
-// dithered). One shot per pose at the top of the jump: camwall_<n>.png.
+// dithered). One shot per pose at the top of the jump: camwall_<n>.png (camwallw_<n> on Weighty).
 // Timing (P2-122): exact sim holds and sim time (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -18,6 +18,9 @@ const clearInput = () => {
 };
 const grounded = () => S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10).catch(() => null);
 const P = Math.PI;
+// P2-105: `window.__camWalls = {prefix, preset}` runs the same poses on a movement preset (camera_walls_w: Weighty, shots camwallw_<n>).
+const OPT = window.__camWalls || {};
+const PREFIX = OPT.prefix || 'camwall';
 const POSES = [
   { region: 'move_course', name: 'west_wall', feet: [-8.25, 0, 4.0], yaw: -0.5, move: [0, 1] },
   { region: 'move_course', name: 'corner', feet: [-7.6, 0, -6.2], yaw: -2.4, move: [0, 1] },
@@ -37,6 +40,7 @@ try {
       await grounded();
       region = pose.region;
       D.hud(false);
+      if (OPT.preset) D.region('movePreset', { name: OPT.preset });
     }
     release();
     clearInput();
@@ -66,7 +70,7 @@ try {
       if (!shot && t >= 0.8 - 1e-6) {
         shot = true;
         await S.frames(2); // the held step drawn
-        await window.__shot(`camwall_${n}`);
+        await window.__shot(`${PREFIX}_${n}`);
       }
     }
     const p = D.state().player;

@@ -14,6 +14,7 @@ import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type M
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, stepStamina, type StaminaState } from '../../systems/stamina';
 import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
+import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
 import { makeTailCollide } from './tailCollide';
@@ -26,7 +27,7 @@ import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } 
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
 import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
-import { activeMove, LANDING, MOVE, type LandingKind } from './moveTuning';
+import { activeMove, impactShake, LANDING, landingShake, MOVE, SHAKE, type LandingKind } from './moveTuning';
 import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, type JumpKind, type TurnKind, type V2 } from './motion';
 import { DustPuffs } from './dust';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
@@ -50,6 +51,14 @@ const SQUEAK_COOLDOWN = 1.6;
 const CLIMB_REACH = 0.08;
 /** 60 Hz pose frames run at once on the first pose at a new place (P2-123): the verlet tail is at rest after about 0.2 s. */
 const SETTLE_FRAMES = 12;
+/**
+ * Drawn occluders (P2-108): the camera checks the line to the rat's back top (this high over the feet, m at scale 1) and
+ * to its eyes, leaving the last `DRAWN_CLEAR` m out (what the rat stands in or brushes past is not in the way), and keeps
+ * the dither on `DRAWN_HOLD` s after the last blocked frame.
+ */
+const DRAWN_BACK = 0.065;
+const DRAWN_CLEAR = 0.03;
+const DRAWN_HOLD = 0.25;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -296,15 +305,42 @@ export class PlayerSystem {
     this.listen(ctx);
   }
 
-  /** P2-055: the head turns toward noises the rat hears (not its own). */
+  /**
+   * P2-055: the head turns toward noises the rat hears (not its own). P2-105: impacts shake the camera: a stomp's contact
+   * or a heavy prop knock within `SHAKE.range` of the rat, a hit on the rat.
+   */
   private listen(ctx: VerbContext | null): void {
     this.unlisten?.();
-    this.unlisten = ctx
-      ? ctx.bus.on('noise:emit', (e) => {
-          if (e.source === 'player') return;
-          this.looks.hear({ x: e.pos[0], y: e.pos[1], z: e.pos[2] }, this.lookClock);
-        })
-      : null;
+    if (!ctx) {
+      this.unlisten = null;
+      return;
+    }
+    const offs = [
+      ctx.bus.on('noise:emit', (e) => {
+        if (e.source === 'player') return;
+        this.looks.hear({ x: e.pos[0], y: e.pos[1], z: e.pos[2] }, this.lookClock);
+        if (e.kind === 'knock' && e.radius >= SHAKE.knockRadius && !(e.source ?? '').startsWith('human:')) this.feelImpact(e.pos);
+      }),
+      ctx.bus.on('ai:attack', (e) => {
+        if (e.phase !== 'contact') return;
+        if (e.hit) this.feelImpact(this.pos3());
+        else if (e.spot) this.feelImpact(e.spot);
+      }),
+    ];
+    this.unlisten = () => offs.forEach((off) => off());
+  }
+
+  /** Camera shake for an impact at `at` (world m): a stomp, a hit, a heavy prop landing near (P2-105, `impactShake`). */
+  feelImpact(at: Vec3Tuple): number {
+    const f = this.pos3();
+    const k = impactShake(Math.hypot(at[0] - f[0], at[2] - f[2]), activeMove().cam);
+    this.shakeCamera(k);
+    return k;
+  }
+
+  /** Starts a camera shake of `strength` unless it is 0 or the Camera shake setting is off (it never cuts a stronger shake short). */
+  private shakeCamera(strength: number): void {
+    if (strength > 0 && settings.access.cameraShake !== false) this.rig.shake(strength);
   }
 
   /** Picks what the head looks at this frame: a fresh sound, a guard, an interactable close by (P2-055). */
@@ -888,6 +924,8 @@ export class PlayerSystem {
       this.sfx(kind === 'hard' ? 'sfx_rat_land_hard' : kind === 'roll' ? 'sfx_rat_land_roll' : 'sfx_rat_land');
       this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
     }
+    // Camera shake by preset (P2-105): hard landings, rolls and crouches from over 1 m; off with the Camera shake setting.
+    this.shakeCamera(landingShake(kind, height, activeMove().cam));
     switch (kind) {
       case 'normal': {
         // The squash: the hips drop and the legs fold for a moment, an additive pose (rubric 15: never a mesh scale), deeper
@@ -914,7 +952,6 @@ export class PlayerSystem {
         this.stunT = LANDING.stun;
         this.vel = [0, 0];
         this.animator.clips.play('hard_land');
-        if (settings.access.cameraShake !== false) this.rig.shake(activeMove().cam.shakeHard);
         return 'land_hard';
       case 'knockout':
         this.knockOut(height, 'fall');
@@ -1317,6 +1354,12 @@ export class PlayerSystem {
       this.occDir.multiplyScalar(1 / dist);
       blocked = this.physics.castSphere(this.occCenter, this.occDir, dist - 0.03, 0.006) !== null;
     }
+    // P2-108: drawn things without a collider (the shrine's torii, plate and omamori, a cloth, a nest rim) on the line to
+    // the rat's back or head: dithered the same way, held a moment so the fade does not flicker on thin parts.
+    this.drawnBlocked = !blocked && dist > 0.12 && this.drawnLineBlocked(camera.position, feet);
+    if (this.drawnBlocked) this.drawnHold = DRAWN_HOLD;
+    else this.drawnHold = Math.max(0, this.drawnHold - dt);
+    if (this.drawnHold > 0) blocked = true;
     // In a tunnel a thin cone is always on, for things on the line that have no collider (glow strips, slot cheeks).
     const tunnel = !blocked && st.tunnel > 0.5;
     updateOccluder(camera.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius);
@@ -1354,6 +1397,28 @@ export class PlayerSystem {
 
   private readonly occCenter = new THREE.Vector3();
   private readonly occDir = new THREE.Vector3();
+  /** P2-108: the region's drawn occluder index (set by RegionRuntime), this frame's answer and the hold left (s). */
+  drawnOccluders: DrawnOccluders | null = null;
+  drawnBlocked = false;
+  private drawnHold = 0;
+  private readonly drawnA = new THREE.Vector3();
+  private readonly drawnB = new THREE.Vector3();
+
+  /** True when a drawn mesh lies on the line from the camera to the rat's back top or its eyes (the last 3 cm left out). */
+  private drawnLineBlocked(cam: THREE.Vector3, feet: THREE.Vector3): boolean {
+    const idx = this.drawnOccluders;
+    if (!idx) return false;
+    const short = (to: THREE.Vector3): boolean => {
+      const d = this.drawnB.copy(to).sub(cam);
+      const len = d.length();
+      if (len < 0.08) return false;
+      d.multiplyScalar((len - DRAWN_CLEAR) / len).add(cam);
+      return idx.segmentHit(cam, d) !== null;
+    };
+    const sc = this.tuning.scale;
+    if (short(this.drawnA.set(feet.x, feet.y + DRAWN_BACK * sc, feet.z))) return true;
+    return short(this.model.socketWorld('eyes', this.drawnA));
+  }
 
   /**
    * Respawn, checkpoint or teleport: moves the rat and its camera without interpolation, and shows it posed for the new

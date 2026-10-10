@@ -89,6 +89,29 @@ export const LANDING = {
 export type LandingKind = 'normal' | 'roll' | 'crouch' | 'hard' | 'knockout';
 
 /**
+ * Camera shake (P2-105, TECH.md "Camera weight"): rotation only, strengths 0 to 1 (about 1.2 degrees at 1, `CAMERA.shake`),
+ * per preset in `cam`. Landings: hard gets `shakeHard`; a roll or crouch landing gets `shakeRoll`, eased in from no shake
+ * at `from` m of fall to all of it at the hard edge (so landings under 1.0 m never shake). Impacts (a stomp's contact, a
+ * hit on the rat, a heavy knock from a prop) within `range` m get `shakeImpact`, `edge` less at the edge of the range; a
+ * prop knock counts from `knockRadius` m of noise radius (a heavy prop, not a tipped cup).
+ */
+export const SHAKE = { from: 1.0, range: 1.0, edge: 0.3, knockRadius: 4 } as const;
+
+/** Shake strength (0 to 1) for a landing of `kind` from `height` m with the preset's camera numbers. */
+export function landingShake(kind: LandingKind, height: number, cam: { shakeHard: number; shakeRoll: number }): number {
+  if (kind === 'hard') return cam.shakeHard;
+  if (kind !== 'roll' && kind !== 'crouch') return 0;
+  const t = Math.min(1, Math.max(0, (height - SHAKE.from) / (LANDING.hard - SHAKE.from)));
+  return cam.shakeRoll * t * t * (3 - 2 * t);
+}
+
+/** Shake strength (0 to 1) for an impact `dist` m from the rat (0 out of range). */
+export function impactShake(dist: number, cam: { shakeImpact: number }): number {
+  if (!(dist <= SHAKE.range)) return 0;
+  return cam.shakeImpact * (1 - SHAKE.edge * Math.max(0, dist) / SHAKE.range);
+}
+
+/**
  * Platformer follow camera (TECH.md "Camera (platformer follow)", P2-059; Anmol 2026-10-09 "Camera follow"; lens from the
  * 2026-10-08 "Tight spaces" decision). Read by `cameraFollow.ts` and `CameraRig`; the target ranges are the `cam_*` rows
  * of `harness/verify/move_targets.json`. The camera steps on the fixed sim step, so every number is the same at any

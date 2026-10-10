@@ -4594,6 +4594,37 @@
    "_note": "P2-059: the platformer follow camera stays clear of geometry (cameraInfo.clear every 2 steps) while the rat sprints and jumps next to walls: move_course west wall, south west corner, along the jump wall, inside the chimney; den toward the south wall by the stove and the east wall by the hatch. camwall_<n>.png at the top of each jump."
   },
   {
+   "name": "camera_walls_w",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__camWalls = { prefix: 'camwallw', preset: 'weighty' }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/camera_walls.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-105: camera_walls on the Weighty preset (camera lag, slower lens ease, apex headroom): the same six poses, cameraInfo.clear every 2 steps, shots camwallw_<n>.png."
+  },
+  {
+   "name": "camera_den",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_den.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-108: the den follow camera never loses the rat: (a) up the chopstick ladder and along the back of the dais behind the bottle-cap shrine (no colliders there: the drawn occluder index turns the see-through dither on), (b) from the M01 spawn move -1, 0.3 for 2 s against the west wall (the wall hugging framing swings the camera off the wall). Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered; (b) the arm at 0.25 m or more. Shots camden_shrine_<n>, camden_wall_<n>."
+  },
+  {
    "name": "camera_walkoff",
    "lockstep": true,
    "steps": [
@@ -4631,6 +4662,48 @@
     }
    ],
    "_note": "P2-092: the game follow camera on a ledge walk off: walk and sprint off the 1.0 m drop tower pillar, walk off the 0.9 m counter. Every step: orbit elevation under 1.07 rad and view pitch above -1.15 rad (no top down look, the old rig looked straight down for 0.3 s), the rat on screen (0.1 to 0.9 of the height), the camera clear of geometry. Frames walkoff_<case>_<n>.png every 60 ms of sim from the step the rat leaves the edge: no ledge top filling the screen, the rat in frame every frame (HUD hidden)."
+  },
+  {
+   "name": "camera_walkoff_w",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "eval": "(() => { window.__nezumi.debug.region('movePreset', { name: 'weighty' }); window.__walkoffPrefix = 'walkoffw'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/camera_walkoff.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-105: camera_walkoff on the Weighty preset: the same ledge walk offs and every step check, frames walkoffw_<case>_<n>.png."
   },
   {
    "name": "move_seq_double_jump",
@@ -4974,6 +5047,74 @@
     }
    ],
    "_note": "P2-071 (VERIFY.md rubric 13 to 15): the rat walks into, through and out of the den matchbox drawer slot (Anmol's spot), the move_course drain pipe and the 12 cm floor gap, plus an open floor shot per region. Each shot logs the camera arm (>= 0.3 m), fov (56 to 68), near plane, dither and the rat's world scale (uniform); the script fails on any of them. Shots tight_<space>_entering|inside|leaving, tight_<region>_open."
+  },
+  {
+   "name": "tight_spaces_w",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__nezumi.debug.region('movePreset', { name: 'weighty' }); window.__tight = { prefix: 'tightw', spaces: ['den_drawers'], open: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/tight_spaces.js",
+     "timeout": 90000
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__nezumi.debug.region('movePreset', { name: 'weighty' }); window.__tight = { prefix: 'tightw', spaces: ['pipe', 'floor_gap'], open: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/tight_spaces.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-105: tight_spaces on the Weighty preset (the den drawer slot, the move_course pipe and floor gap), shots tightw_<space>_*."
   },
   {
    "name": "region_openings",
@@ -6274,6 +6415,127 @@
     }
    ],
    "_note": "P2-127 tail in the fall of a full jump on Weighty (take off 50 ms after the press, apex at about 0.35 s, landing at about 0.52 s): 6 frames every 50 ms of sim from 0.33 s (seq_w_jump_fall_<pose>_<n>), close side, the station side and the game's follow camera (the play distance view where the tail stood up like a pole). The tail trails up and back in a soft curve at the apex and lowers into the landing, never vertical."
+  },
+  {
+   "name": "move_seq_w_camera_start",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_camera_start",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 70,
+     "start": 0,
+     "poses": [
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-105 camera weight on Weighty, the game follow camera: a sprint start from rest on the run lane, 8 frames every 70 ms of sim from the press (seq_w_camera_start_follow_<n>): the rat moves ahead in frame for a few frames, then the camera catches up smoothly, no jitter."
+  },
+  {
+   "name": "move_seq_w_camera_land",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_camera_land",
+     "station": "drop_300",
+     "frames": 6,
+     "every": 66.6667,
+     "start": 800,
+     "poses": [
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-105 hard landing shake on Weighty, the game follow camera: a walk off the 3.0 m drop tower (touch down about 0.8 s after the stick), 6 frames every 4 sim steps from the touch down (seq_w_camera_land_follow_<n>): the horizon tilts slightly (under 1.5 degrees) and settles within 0.4 s."
   },
   {
    "name": "results_next",
