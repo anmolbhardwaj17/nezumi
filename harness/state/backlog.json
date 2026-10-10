@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T20:20:46.911Z",
+  "updated": "2026-10-10T21:11:38.351Z",
   "phases": [
     {
       "id": "P0",
@@ -3693,7 +3693,8 @@
         "POLISH from the P2-027 verifier: Haru's wardrobe line is not reset when the eyes slot changes; the shop shows a CHANGE hint with no choice rows; Miso's line does not change after buying a pantry good; later-chapter shop lists scroll with no cue that more rows are below.",
         "POLISH from the P2-109/151 verifier: the tail hangs straight down an edge like a string (add a slight curl or sway); towel top ends with a hunched back near the edge in side debug frames.",
         "POLISH from the P2-154/150 verifier: whiskers reach a few mm into walls; sunglasses bridge does not read at 1x play distance (only lens and ring); turning away from a wall the drawn body glides the 13 cm hold back in 0.13 s (shrink the hold back with the turn rate).",
-        "From P2-157: test_course.js maps world directions to the stick once, but auto follow changes camera yaw (read cameraYaw every frame like tight_spaces.js); drawer label plates burn near white under the follow fill near the slot mouth."
+        "From P2-157: test_course.js maps world directions to the stick once, but auto follow changes camera yaw (read cameraYaw every frame like tight_spaces.js); drawer label plates burn near white under the follow fill near the slot mouth.",
+        "From P2-061: the 2 mm wire is hard to see from the follow camera at play distance (sheen or a thicker drawn radius); squeak and interact do not work on a line."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
