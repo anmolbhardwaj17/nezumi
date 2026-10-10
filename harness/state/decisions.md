@@ -199,3 +199,6 @@ Why: the experience audit (docs/EXPERIENCE_AUDIT.md) showed a game with good mov
 
 ## 2026-10-10 P2-136 follow camera at a jump peak by the M01 nest
 - The camera height never dropped (probe: 0.353 m before take off, lowest 0.354 m in the air on Snappy; 0.319 and 0.321 on Weighty). What the P2-129 verifier saw is the design: the follow camera stays put in a full jump (0.5 m apex) and sits under the apex, and from the steep M01 opening pitch with a subtitle up the framing guard tips the view up about 12 degrees. Kept, since moving the camera height or pitch in a jump breaks the no horizon bob rows. Fixed only what was wrong: the curled tail tip left the top edge by 4 px, so in the air the guard also keeps the tail tip under 0.9 of the half height (`CAMERA.guard.tailEdge`, tail tip passed in `CameraFrameInput.tail`). Guard scenario `camera_m01_jump`.
+
+## 2026-10-10 Camera stays level in jumps (P2-136)
+- Decision: the follow camera keeps its height through a jump, so a full 0.5 m jump apex is seen from slightly below; the framing guard keeps the whole rat and tail tip in frame. Why: Anmol camera follow rules (vertical deadzone, small hops never bob the camera) and the enforced cam_jump_height and cam_jump_horizon rows. Revisit only if Anmol asks for a rising jump camera.

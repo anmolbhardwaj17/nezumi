@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T04:40:08.853Z",
+  "updated": "2026-10-10T04:50:38.637Z",
   "phases": [
     {
       "id": "P0",
@@ -5183,11 +5183,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T03:58:52.568Z",
-      "started": "2026-10-10T04:27:53.983Z"
+      "started": "2026-10-10T04:27:53.983Z",
+      "done": "2026-10-10T04:50:38.617Z",
+      "summary": "Reproduced on main: the camera height never drops in a jump (ratio 1.004 Snappy, 1.008 Weighty); the real defect was the tail tip leaving the top edge by 4 px from the steep M01 opening pitch with a subtitle up; the guard now keeps it 14 to 16 px inside. Self-check: quick FRESH, camera_m01_jump guard scenario on both presets, unit test fails without the fix, cam_jump rows unchanged, M01 OK.",
+      "commit": "303cc50"
     },
     {
       "id": "P2-137",
