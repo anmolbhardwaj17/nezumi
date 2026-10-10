@@ -636,3 +636,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 13:43 [P2-140] done: Arm changes capped at 1.2 m/s with hold or dither for thin occluders, moveFree keeps the camera on its own side of walls. Self-check: camera_den corner worst 0.06 m per 50 ms on all presets (was a 0.5 m snap), slalom 0.07/0.03/0.05 m (was 0.14/0.28), all camera and tight_spaces scenarios OK, quick 84 OK.
 - 2026-10-10 13:43 [P2-142] done: CAMERA.channel raises the pivot in the den trench and a drop into it is not a ledge drop; a can that blocked the wall walk moved. Self-check: camera_channel, arm never under 0.44 m and the rat visible every frame; camera scenarios OK.
 - 2026-10-10 13:43 added 2 tasks: P2-143, P2-144
+- 2026-10-10 13:43 [P2-143] start (attempt 1): Flake: M01 bot falls off the wet pipe ('stuck 0.98 m from the target')
+- 2026-10-10 13:43 [P2-144] start (attempt 1): Den trench under the wet pipe: camera arm collapses to 0; rat hidden in trench water
