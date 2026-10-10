@@ -29,6 +29,7 @@ import { navReady } from './nav/recast';
 import type { VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
+import { captureDrawStats } from '../debug/drawStats';
 import type { QualityLevel } from '../render/quality';
 import { assets } from '../assets/registry';
 import { clearOccluder, installOccluderDither, occluderState } from '../render/occluderDither';
@@ -1094,6 +1095,10 @@ export class RegionRuntime {
       const at = (name: 'skull' | 'spine2' | 'hips'): number[] => p.model.bone(name).getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4));
       const mid = at('spine2');
       return { feet: b.feet, head: at('skull'), back: [mid[0] ?? 0, +(b.feet[1] + b.bodyTop).toFixed(4), mid[2] ?? 0], hips: at('hips'), bodyTop: b.bodyTop };
+    }
+    if (cmd === 'drawStats' && this.world) {
+      // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
+      return captureDrawStats(this.world.scene, this.world.camera);
     }
     if (cmd === 'drawnTop') {
       // Read only (P2-114): the highest drawn opaque surface of the region (the rat and see-through films excluded) under

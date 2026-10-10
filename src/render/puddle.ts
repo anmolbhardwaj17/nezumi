@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeWettable } from './materials';
 import type { QualityPreset } from './quality';
 
@@ -79,13 +80,45 @@ const REFLECT_SHADER = {
  * sparingly); other presets use a dark physical material on the neon PMREM environment with its specular clamped,
  * so a point light (vending machine, signs) cannot blow out into a flat white or pink smear.
  */
-export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: number; seed: number; y?: number; yaw?: number; /** Water colour of the env puddle (default near black; a pale tile floor wants a lighter grey blue). */ tint?: number }): THREE.Mesh {
-  const geo = puddleGeometry(opts.rx, opts.rz, opts.seed, opts.yaw ?? 0);
+export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: number; seed: number; y?: number; yaw?: number; /** Water colour of the env puddle (default near black; a pale tile floor wants a lighter grey blue). */ tint?: number; /** Planar reflection target edge in px (default 1024). */ resolution?: number }): THREE.Mesh {
+  return puddleMesh(quality, puddleGeometry(opts.rx, opts.rz, opts.seed, opts.yaw ?? 0), opts);
+}
+
+/** One puddle of a `createPuddleSet`: centre (x, z) on the shared ground plane. */
+export interface PuddleSpot {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  seed: number;
+  yaw?: number;
+}
+
+/**
+ * Several puddles on one ground plane as ONE mesh (P2-119): on High one planar reflection pass serves them all (a
+ * Reflector renders the whole scene once per frame, so two separate hero puddles cost two extra scene renders), and one
+ * draw call. The mesh sits at the world origin's x and z; each spot is baked into the geometry.
+ */
+export function createPuddleSet(quality: QualityPreset, spots: readonly PuddleSpot[], opts: { y?: number; tint?: number; resolution?: number } = {}): THREE.Mesh {
+  const parts = spots.map((p) => {
+    const g = puddleGeometry(p.rx, p.rz, p.seed, p.yaw ?? 0);
+    // Local XY before the mesh is laid flat (rotation.x = -PI/2): local +y is world -z.
+    g.translate(p.x, -p.z, 0);
+    return g;
+  });
+  const geo = parts.length === 1 ? (parts[0] as THREE.BufferGeometry) : mergeGeometries(parts, false);
+  if (parts.length > 1) for (const g of parts) g.dispose();
+  if (!geo) throw new Error('createPuddleSet: puddle geometries did not merge');
+  return puddleMesh(quality, geo, opts);
+}
+
+function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: { y?: number; tint?: number; resolution?: number }): THREE.Mesh {
   const y = opts.y ?? 0.004;
   if (quality.planarPuddles) {
+    const res = opts.resolution ?? 1024;
     const refl = new Reflector(geo, {
-      textureWidth: 1024,
-      textureHeight: 1024,
+      textureWidth: res,
+      textureHeight: res,
       clipBias: 0.0005,
       color: new THREE.Color(0x9aa6b4),
       multisample: 0,

@@ -3,10 +3,11 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
-import { createPuddle } from '../../../render/puddle';
+import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
+import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { SurfaceKit, tileForMaterial, tileOf, tiledBox } from '../../prefabs/geom';
 import { wallSconce } from '../../prefabs/lamp';
 import { PartBuilder, projectUV, type V3 } from '../../prefabs/parts';
@@ -59,6 +60,8 @@ import { buildDampPatches } from './damp';
  */
 
 const HALF_PI = Math.PI / 2;
+/** Edge of the den's planar puddle reflection target on High (P2-119: 1024 before). */
+const DEN_REFLECTION_PX = 512;
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
 /** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
 const PIER_ARCH_RISE = 0.35;
@@ -119,7 +122,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   water.opacity = 0.9;
   water.depthWrite = false;
 
-  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3 } = {}): THREE.Mesh => {
+  // P2-119: every hand built mesh that never moves is merged by material at the end of the build (`mergeStaticMeshes`):
+  // about 80 draw calls became about 15. Pass `dynamic: true` for a mesh that moves, blinks or changes later.
+  const statics: THREE.Mesh[] = [];
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3; dynamic?: boolean } = {}): THREE.Mesh => {
     geos.push(geo);
     const m = new THREE.Mesh(geo, mat);
     m.position.set(...pos);
@@ -127,6 +133,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     m.castShadow = opts.cast ?? false;
     m.receiveShadow = opts.receive ?? true;
     root.add(m);
+    if (!opts.dynamic) statics.push(m);
     return m;
   };
 
@@ -163,7 +170,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     mesh(tiledBox(w, thick, len, tileOf('tex_concrete_wet')), concrete, [(TRENCH.x0 + TRENCH.x1) / 2, cy, cz], { rot: [ang, 0, 0] });
   }
   // Water in the trench, 4 cm deep over the bed.
-  const waterPlane = mesh(new THREE.PlaneGeometry(TRENCH.x1 - TRENCH.x0, DEN.z1 - DEN.z0 - 0.02), water, [(TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth + 0.04, 0], { rot: [-HALF_PI, 0, 0], receive: false });
+  const waterPlane = mesh(new THREE.PlaneGeometry(TRENCH.x1 - TRENCH.x0, DEN.z1 - DEN.z0 - 0.02), water, [(TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth + 0.04, 0], { rot: [-HALF_PI, 0, 0], receive: false, dynamic: true });
   waterPlane.renderOrder = 1;
   // The south end of the trench runs out through a brick culvert (drain_exit): the prefab `open_culvert` (P2-048) sits in a real
   // arched hole cut through the south wall, with the trench water running in under broken bars.
@@ -324,7 +331,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const len = BRIDGE.x1 - BRIDGE.x0 - 0.04;
     const g = new THREE.CylinderGeometry(BRIDGE.radius + 0.005, BRIDGE.radius + 0.005, len, 18, 1, true, 0, Math.PI);
     g.rotateZ(HALF_PI);
-    const m = mesh(g, floodSheetMat, [(BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], { receive: false });
+    const m = mesh(g, floodSheetMat, [(BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], { receive: false, dynamic: true });
     m.renderOrder = 2;
     m.visible = false;
     return m;
@@ -341,8 +348,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     branch.rotateX(HALF_PI);
     // Outside only (P2-048 attempt 3): the liner below is the inside now, and a double sided branch showed its top through
     // the elbow where the pipe turns up.
-    const hollow = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
-    mesh(branch, hollow, [x, 0.085, z0 + 0.11], { cast: true });
+    // P2-119: the same surface as `rust` (it was a second identical material), so it merges with the other rusty pipes.
+    mesh(branch, rust, [x, 0.085, z0 + 0.11], { cast: true });
     // Inside the mouth (P2-048): a rusty liner darkening toward the elbow, a damp line on the bottom and a warm glint where
     // the riser turns up toward the kitchen, instead of a flat black disc.
     {
@@ -535,23 +542,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // ---- Puddles: under the pipe drip on the trench side, by the stove, and (past) a wide fresh flood film.
-  const puddles: THREE.Mesh[] = [];
-  const addPuddle = (x: number, z: number, rx: number, rz: number, seed: number): void => {
-    const p = createPuddle(ctx.quality, { rx, rz, seed, y: 0.003 });
-    p.position.x = x;
-    p.position.z = z;
+  // P2-119: all on one plane in one mesh, so High renders ONE planar reflection for them (each separate Reflector re-rendered
+  // the whole den: 135 draw calls and 262k triangles a puddle), at 512 px (the puddles are small and the water is dark).
+  const puddleSpots: PuddleSpot[] = [
+    { x: TETSU.cx + 0.5, z: TETSU.cz + 0.58, rx: 0.18, rz: 0.12, seed: 2.1 },
+    { x: 0.05, z: 0.9, rx: 0.2, rz: 0.14, seed: 4.4 },
+  ];
+  if (past) puddleSpots.push({ x: -1.8, z: -0.2, rx: 0.5, rz: 0.3, seed: 1.2 }, { x: 1.8, z: -0.35, rx: 0.45, rz: 0.25, seed: 7.2 });
+  {
+    const p = createPuddleSet(ctx.quality, puddleSpots, { y: 0.003, resolution: DEN_REFLECTION_PX });
     root.add(p);
-    puddles.push(p);
-    p.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) geos.push(m.geometry);
-    });
-  };
-  addPuddle(TETSU.cx + 0.5, TETSU.cz + 0.58, 0.18, 0.12, 2.1);
-  addPuddle(0.05, 0.9, 0.2, 0.14, 4.4);
-  if (past) {
-    addPuddle(-1.8, -0.2, 0.5, 0.3, 1.2);
-    addPuddle(1.8, -0.35, 0.45, 0.25, 7.2);
+    geos.push(p.geometry);
+    const r = p as THREE.Mesh & { dispose?: () => void };
+    if (typeof r.dispose === 'function') disposers.push(() => r.dispose?.());
   }
 
   // ---- Grate in the vault over Tetsu's mat: a cold panel behind iron bars, a cold light, a drip into the catch bowl.
@@ -587,6 +590,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     geos.push(bar.geometry);
   }
   root.add(grate);
+  for (const c of grate.children) statics.push(c as THREE.Mesh);
   const coldLight = new THREE.PointLight(0xaecbff, 1.6, 4.5, 1.7);
   coldLight.position.set(GRATE.x, gy - 0.35, gz - 0.2);
   root.add(coldLight);
@@ -624,6 +628,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wm.position.set(bowlPos.x, TETSU.top + 0.019, bowlPos.z);
     geos.push(wm.geometry);
     root.add(wm);
+    statics.push(wm);
     bowlPos.y = TETSU.top + 0.02;
     drips[0]?.ring.position.copy(bowlPos);
   }
@@ -673,6 +678,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     addSign({ style: 'wood', lines: ['本部'], orientation: 'h', width: 0.34, height: 0.15, color: '#efe6cf', seed: 31 }, [DEN.x1 - 0.03, 0.56, HATCH.z], -HALF_PI);
     addSign({ style: 'plate', lines: ['厨房'], orientation: 'h', width: 0.3, height: 0.11, color: '#d9d4c8', seed: 32 }, [KITCHEN_PIPE.x - 0.3, 0.8, DEN.z0 + 0.004], 0);
     addSign({ style: 'plate', lines: ['鼠', '組'], orientation: 'h', width: 0.22, height: 0.22, color: '#8f2a22', ground: '#8f2a22', ink: '#e8e0d0', seed: 33 }, [SHRINE.cx, 0.95, DEN.z0 + 0.004], 0);
+  }
+
+  // P2-119: merge the static hand built meshes by material (walls, ribs, pipes, rings, bolts, straps, cords, grate, bowl).
+  {
+    const merged = mergeStaticMeshes(root, statics, 'den_static');
+    geos.push(...merged.geos);
   }
 
   // ---- Anchors, camera poses, verbs.
