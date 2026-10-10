@@ -654,3 +654,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 17:30 added 2 tasks: P2-148, P2-149
 - 2026-10-10 17:30 [P2-148] start (attempt 1): Flake: den_hub_flow 'nest or pup in the foreground of the briefing two-shot'
 - 2026-10-10 17:30 [P2-149] start (attempt 1): Flake: stealth_lab_escape 'caught on the way into the slot'
+- 2026-10-10 17:42 [P2-017] done: Save v3 pantry, M02 rind delivered to it, stove Cook spot and picker in the den hub, first-sight tips, grade-scaled buff and cheese, buff chip, staminaMax and detection hooks, cook graph node, Leave the stove. Verifier on snapshot cf79d5d: den_cook full loop, tip once, own playthrough (C buff 1.075 stamina, used up on completion, kept on abandon), chip clear of the rat.
+- 2026-10-10 17:42 [P2-141] done: Miso variant: round pear shape, flour-dusted crown and muzzle, cream napkin apron with red ties, gold spectacles, red bow, dark glossy eyes; 50k tris, 3 calls. Verifier: lineup, close-ups and den two-shots Read: clearly Miso, cute, easy to tell from Haru.
