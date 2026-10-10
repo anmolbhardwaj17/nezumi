@@ -3,9 +3,61 @@
   "dialogues": {
     "TEST_chat": {
       "lines": [
-        { "speaker": "ginko", "text": "You made it to the first lane. Good.", "voice": "vo_TEST_001" },
-        { "speaker": "haru", "text": "Was there ever a doubt?", "voice": "vo_TEST_002" },
-        { "speaker": "ginko", "text": "Go find the next marker. Keep your nose down." }
+        {
+          "speaker": "ginko",
+          "text": "You made it to the first lane. Good.",
+          "voice": "vo_TEST_001"
+        },
+        {
+          "speaker": "haru",
+          "text": "Was there ever a doubt?",
+          "voice": "vo_TEST_002"
+        },
+        {
+          "speaker": "ginko",
+          "text": "Go find the next marker. Keep your nose down."
+        }
+      ]
+    },
+    "TEST_cut_s1": {
+      "lines": [
+        {
+          "id": "TEST_cut_010",
+          "speaker": "ginko",
+          "text": "Up you get, Haru. The clan has work tonight."
+        },
+        {
+          "id": "TEST_cut_020",
+          "speaker": "haru",
+          "text": "Five more minutes."
+        }
+      ]
+    },
+    "TEST_cut_s2": {
+      "lines": [
+        {
+          "id": "TEST_cut_030",
+          "speaker": "haru",
+          "text": "Somebody left the shrine candle burning again."
+        }
+      ]
+    },
+    "TEST_cut_s3": {
+      "lines": [
+        {
+          "id": "TEST_cut_040",
+          "speaker": "ginko",
+          "text": "Nice bandana. Now go earn it."
+        }
+      ]
+    },
+    "TEST_still_s1": {
+      "lines": [
+        {
+          "id": "TEST_still_010",
+          "speaker": "tetsu",
+          "text": "Kurohama never sleeps. Neither do its rats."
+        }
       ]
     }
   }

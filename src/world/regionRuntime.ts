@@ -37,6 +37,8 @@ import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
 import type { BuiltRegion, RegionAnchor } from './region';
 import type { TestScene as World } from './testScene';
+import { NoiseRingFx, type NoiseRingState } from '../ui/hud/noiseRing3d';
+import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -76,6 +78,9 @@ export class RegionRuntime {
   private shadowFollowing = false;
   private physics: PhysicsWorld | null = null;
   private player: PlayerSystem | null = null;
+  /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
+  private noiseFx: NoiseRingFx | null = null;
+  private ratBox: RatBodyBox | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
   private props: PropWorld | null = null;
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
@@ -268,7 +273,7 @@ export class RegionRuntime {
     const ratModel = this.player?.model;
     // See-through occluders (P2-071): patch the region's materials before the warm up compiles them; the rat is left alone.
     clearOccluder();
-    installOccluderDither(scene, [this.player?.object]);
+    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object]);
     this.occluderSweep = 0;
     ratModel?.setFade(0.5);
     this.render.warm();
@@ -327,7 +332,8 @@ export class RegionRuntime {
       hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
       humans: () => this.guards?.positions() ?? [],
       killVolumes: built.killVolumes ?? [],
-      objective: () => this.objectiveSource?.() ?? null,
+      // A cutscene's look at (P2-032) wins over the objective glance.
+      objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -344,6 +350,11 @@ export class RegionRuntime {
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
       scene.add(player.object);
       scene.add(player.dust.object);
+      // P2-115: the noise ring is a depth tested ring on the floor (it never draws over the rat), and the HUD measures the
+      // rat's real screen box from its skinned body.
+      this.noiseFx = new NoiseRingFx();
+      scene.add(this.noiseFx.object);
+      this.ratBox = new RatBodyBox(player.model.mesh);
       if ('pos' in start) this.openingCamera(player, start);
       this.player = player;
       this.appliedCosmetics = {};
@@ -593,6 +604,84 @@ export class RegionRuntime {
   onKnockout: (() => boolean) | null = null;
   /** Set by the game: where the current objective is (the head glances at it when close). */
   objectiveSource: (() => Vec3Tuple | null) | null = null;
+  /** P2-032: a cutscene's look at point for the player's head (null: the usual picks). */
+  lookOverride: Vec3Tuple | null = null;
+  /** P2-032: the cutscene camera's aim point while a cutscene owns the camera (cameraInfo checks the line from it). */
+  private cutsceneAim: THREE.Vector3 | null = null;
+
+  /** An anchor of the current region with its yaw (cutscene framing). */
+  anchorPose(name: string): { pos: Vec3Tuple; yaw: number } | null {
+    const a = this.built?.anchors[name];
+    if (!a) return null;
+    const pos = 'pos' in a ? a.pos : a;
+    return { pos: [pos.x, pos.y, pos.z], yaw: 'pos' in a ? a.yaw : 0 };
+  }
+
+  /**
+   * P2-032: is a camera at `pos` aiming at `target` clear of the world? `inside`: a 3 cm sphere at the camera touches a
+   * collider; `lineBlocked`: a thin sweep from the target to the camera hits one first. No physics: reported clear.
+   */
+  cameraProbe(pos: Vec3Tuple, target: Vec3Tuple): { inside: boolean; lineBlocked: boolean; hit: number | null } {
+    const ph = this.physics;
+    if (!ph) return { inside: false, lineBlocked: false, hit: null };
+    const c = { x: pos[0], y: pos[1], z: pos[2] };
+    const inside = ph.sphereTouchesWorld(c, 0.03);
+    const dx = pos[0] - target[0];
+    const dy = pos[1] - target[1];
+    const dz = pos[2] - target[2];
+    const len = Math.hypot(dx, dy, dz);
+    const hit = len > 0.02 ? ph.castSphere({ x: target[0], y: target[1], z: target[2] }, { x: dx / len, y: dy / len, z: dz / len }, len, 0.008) : null;
+    return { inside, lineBlocked: hit !== null, hit };
+  }
+
+  /** P2-032: the cutscene owns the camera (pose and lens), or hands it back to the follow rig (null). */
+  setCutsceneCamera(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null): void {
+    const w = this.world;
+    if (!w) return;
+    if (!pose) {
+      if (this.cutsceneAim) {
+        this.cutsceneAim = null;
+        w.manualCamera = false;
+        if (this.player) {
+          // Back to play: the follow camera starts from where it was, on the rat (no swoop from the cutscene pose).
+          this.player.rig.settle({ feet: this.player.sync(1, 0) }, 40);
+          this.player.rig.applyTo(w.camera);
+        }
+      }
+      return;
+    }
+    w.manualCamera = true;
+    this.cutsceneAim = (this.cutsceneAim ?? new THREE.Vector3()).set(...pose.target);
+    w.camera.position.set(...pose.pos);
+    w.camera.up.set(0, 1, 0);
+    w.camera.lookAt(this.cutsceneAim);
+    if (Math.abs(w.camera.fov - pose.fov) > 1e-3 || w.camera.near !== 0.02) {
+      w.camera.fov = pose.fov;
+      w.camera.near = 0.02;
+      w.camera.updateProjectionMatrix();
+    }
+    w.camera.updateMatrixWorld();
+  }
+
+  /** P2-032 cutscene actor actions on the player rat: a forced pose state (null: back to normal) and a cosmetic. */
+  setPlayerPose(state: string | null): boolean {
+    if (!this.player) return false;
+    if (state !== null && !(RAT_STATES as readonly string[]).includes(state)) return false;
+    this.player.forcedState = state as RatState | null;
+    return true;
+  }
+
+  equipPlayer(slot: string, id: string | null): boolean {
+    if (!this.player || !(SOCKET_NAMES as readonly string[]).includes(slot)) return false;
+    if (id !== null && !(id in COSMETIC_MAKERS)) return false;
+    this.player.model.setCosmetic(slot as SocketName, id ? COSMETIC_MAKERS[id as CosmeticId]() : null);
+    return true;
+  }
+
+  /** The move reference yaw of the follow rig (move input is relative to it). */
+  moveYaw(): number | null {
+    return this.player ? (this.player.rig.moveRef.locked ?? this.player.rig.yaw) : null;
+  }
 
   /** Emits `mission:event` checkpoint once per zone the player enters. */
   private checkCheckpoints(built: BuiltRegion): void {
@@ -610,6 +699,7 @@ export class RegionRuntime {
   }
 
   private teardownPhysics(): void {
+    this.cutsceneAim = null;
     this.hideNavHelper();
     this.guards?.dispose();
     this.guards = null;
@@ -618,6 +708,9 @@ export class RegionRuntime {
     this.stopStep = null;
     this.player?.dispose();
     this.player = null;
+    this.noiseFx?.dispose();
+    this.noiseFx = null;
+    this.ratBox = null;
     this.props?.dispose();
     this.props = null;
     this.debugDraw?.dispose();
@@ -656,7 +749,7 @@ export class RegionRuntime {
       } else clearOccluder();
       if (--this.occluderSweep <= 0) {
         this.occluderSweep = 90;
-        installOccluderDither(world.scene, [p.object]);
+        installOccluderDither(world.scene, [p.object, this.noiseFx?.object]);
       }
       this.followShadow(world.manualCamera ? null : feet);
       this.focusScratch.set(feet.x, feet.y, feet.z);
@@ -997,6 +1090,7 @@ export class RegionRuntime {
       const r = this.player.model.drawnScreen(this.world.camera, W, H);
       return { ...r, frac: +((r.y1 - r.y0) / H).toFixed(4) };
     }
+    if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
     if (cmd === 'ratRay') return this.ratRay();
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {
@@ -1007,6 +1101,33 @@ export class RegionRuntime {
       return { ok: true };
     }
     return undefined;
+  }
+
+  /** P2-115: the HUD draws the noise ring through this (null hides it). */
+  setNoiseRing(s: NoiseRingState | null): void {
+    this.noiseFx?.set(s);
+  }
+
+  /** What the floor noise ring shows now (debug and the HUD's describe). */
+  noiseRingInfo(): NoiseRingFx['last'] | null {
+    return this.noiseFx ? { ...this.noiseFx.last } : null;
+  }
+
+  /**
+   * P2-115: the rat's screen box in CSS px for the live camera, from points of its skinned body (tail excluded), with the
+   * canvas size. The HUD keeps every element off it; verify checks it on every shot. Null without a player or a camera.
+   */
+  ratBodyScreen(): (RatScreenRect & { w: number; h: number }) | null {
+    const p = this.player;
+    const w = this.world;
+    if (!p || !w || !this.ratBox) return null;
+    if (!p.object.visible || p.model.fadeValue < 0.05) return null;
+    const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+    const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+    this.ratBox.refresh(p.object);
+    w.camera.updateMatrixWorld();
+    const r = this.ratBox.screenRect(w.camera, W, H);
+    return r ? { ...r, w: W, h: H } : null;
   }
 
   /**
@@ -1159,8 +1280,15 @@ export class RegionRuntime {
     const dz = c.z - pivot.z;
     const len = Math.hypot(dx, dy, dz);
     // The camera sphere (2 cm, the near plane is at 2 cm) must be free, and so must the line from the rat to the camera.
+    // A cutscene camera (P2-032) is checked on the line from its own aim point instead.
     const inside = this.physics.sphereTouchesWorld(c, 0.02);
-    const lineHit = len > 0.01 ? this.physics.castSphere(pivot, { x: dx / len, y: dy / len, z: dz / len }, len, 0.005) : null;
+    const aim = this.cutsceneAim;
+    const from = aim ? { x: aim.x, y: aim.y, z: aim.z } : pivot;
+    const ax = c.x - from.x;
+    const ay = c.y - from.y;
+    const az = c.z - from.z;
+    const alen = Math.hypot(ax, ay, az);
+    const lineHit = alen > 0.01 ? this.physics.castSphere(from, { x: ax / alen, y: ay / alen, z: az / alen }, alen, 0.005) : null;
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(w.camera.quaternion);
     return {
       pos: [c.x, c.y, c.z],
@@ -1191,8 +1319,9 @@ export class RegionRuntime {
       inside,
       lineBlocked: lineHit !== null,
       // A blocked line is fine while the rig keeps the camera beyond it and the occluder is dithered away (P2-071).
-      clear: !inside && (lineHit === null || st.through),
+      clear: !inside && (lineHit === null || (!aim && st.through)),
       manual: w.manualCamera,
+      cutscene: aim ? { aim: [aim.x, aim.y, aim.z] } : null,
     };
   }
 

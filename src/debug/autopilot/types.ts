@@ -55,7 +55,8 @@ export type Step =
   | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
   | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
   | { kind: 'squeak' }
-  | { kind: 'shot'; name: string };
+  | { kind: 'shot'; name: string }
+  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number };
 
 /** A mission solution: an ordered list of steps. */
 export interface Solution {

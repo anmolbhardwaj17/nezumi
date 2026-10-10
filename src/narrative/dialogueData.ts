@@ -1,4 +1,4 @@
-import type { DialogueDef, DialogueFile } from './dialogue';
+import type { DialogueDef, DialogueFile, DialogueLine } from './dialogue';
 
 /** Dialogue files are bundled lazily: `src/data/dialogue/<mission>.json` (M01, M07, TEST ...). */
 const FILES = import.meta.glob<DialogueFile>('../data/dialogue/*.json', { import: 'default' });
@@ -62,3 +62,31 @@ export async function loadDialogue(id: string): Promise<DialogueDef | null> {
   }
   return registered.get(id) ?? null;
 }
+
+/**
+ * The lines with these ids, in the order asked (P2-032 cutscene shots name lines by id). Loads each id's file by its
+ * prefix (`M10_180` is in M10.json); an id that is not found is left out.
+ */
+export async function findLines(ids: readonly string[]): Promise<DialogueLine[]> {
+  const out: DialogueLine[] = [];
+  for (const lid of ids) {
+    const loader = FILES[`../data/dialogue/${dialogueFileFor(lid)}.json`];
+    if (loader && !loadedFiles.has(lid.split('_')[0] ?? lid)) {
+      try {
+        for (const d of defsFromFile(await loader())) if (!registered.has(d.id)) registered.set(d.id, d);
+        loadedFiles.add(lid.split('_')[0] ?? lid);
+      } catch {
+        /* a broken file: the line is left out */
+      }
+    }
+    let found: DialogueLine | undefined;
+    for (const d of registered.values()) {
+      found = d.lines.find((l) => l.id === lid);
+      if (found) break;
+    }
+    if (found) out.push(found);
+  }
+  return out;
+}
+
+const loadedFiles = new Set<string>();

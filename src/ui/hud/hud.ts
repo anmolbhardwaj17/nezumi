@@ -11,7 +11,8 @@ import type { SaveStore } from '../../meta/save';
 import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
-import { arcDash, clampToEdge, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, noiseRingPx, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, clampToEdge, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import type { NoiseRingState } from './noiseRing3d';
 import { hudChip, promptPill } from './parts';
 
 /** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
@@ -35,6 +36,13 @@ export interface HudSource {
   lightLevel?(): number | null;
   /** The AI humans of the region (id, state, meter, position): one detection eye per one within 12 m. */
   ais?(): readonly EyeSource[];
+  /**
+   * P2-115: the rat's screen box in CSS px for the playing camera, from its skinned body (tail excluded), or null. Every
+   * HUD element keeps off it.
+   */
+  ratBox?(): Rect | null;
+  /** P2-115: draws the noise ring on the floor under the rat (a depth tested ring in the world), null hides it. */
+  noiseRing?(s: NoiseRingState | null): void;
 }
 
 export interface HudPlayer {
@@ -72,6 +80,10 @@ export interface Hud {
   setDemoAis(list: EyeSource[] | null): void;
   /** Snapshot for `debug.ui('state')`. */
   describe(): Record<string, unknown>;
+  /** P2-115: screen rectangles of every HUD element drawn now (the overlap check). */
+  items(): HudItemRect[];
+  /** P2-115: the rat's screen box of the last update, or null. */
+  ratRect(): Rect | null;
   destroy(): void;
 }
 
@@ -82,8 +94,15 @@ const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
   return e;
 };
 
-const RING_R = 58; // stamina arc radius in px around the rat
+/** Stamina gauge beside the rat (P2-115): arc radius and the box it takes on screen (px). */
+const GAUGE_R = 17;
+const GAUGE_BOX = 46;
+const GAUGE_ICON = 24;
+/** Gap between the rat's box and anything placed beside or above it (px). */
+const RAT_GAP = 10;
 const CHEESE_SHOW_MS = 3200;
+/** Screen box of one detection eye with its pointer (px). */
+const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
 
@@ -128,15 +147,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const prompt = el('div', 'hud-prompt-slot');
   prompt.hidden = true;
 
+  // The noise ring is drawn in the world (src.noiseRing, a depth tested ring on the floor); this layer keeps the stamina gauge.
   const world = svgEl('svg', { class: 'hud-rings', width: '100%', height: '100%' });
-  const noiseRing = svgEl('ellipse', { class: 'hud-noise', cx: '0', cy: '0', rx: '24', ry: '10' });
-  const noisePulse = svgEl('ellipse', { class: 'hud-noise-pulse', cx: '0', cy: '0', rx: '24', ry: '10' });
   const staminaGroup = svgEl('g', { class: 'hud-stamina' });
-  const staminaTrack = svgEl('circle', { class: 'track', r: String(RING_R), cx: '0', cy: '0' });
-  const staminaArc = svgEl('circle', { class: 'arc', r: String(RING_R), cx: '0', cy: '0', transform: 'rotate(-90)' });
-  staminaGroup.append(staminaTrack, staminaArc);
-  world.append(noiseRing, noisePulse, staminaGroup);
-  const staminaIcon = iconImg(src.imageUrl('icon_stamina'), 34, '');
+  const staminaBack = svgEl('circle', { class: 'back', r: String(GAUGE_R + 5), cx: '0', cy: '0' });
+  const staminaTrack = svgEl('circle', { class: 'track', r: String(GAUGE_R), cx: '0', cy: '0' });
+  const staminaArc = svgEl('circle', { class: 'arc', r: String(GAUGE_R), cx: '0', cy: '0', transform: 'rotate(-90)' });
+  staminaGroup.append(staminaBack, staminaTrack, staminaArc);
+  world.append(staminaGroup);
+  const staminaIcon = iconImg(src.imageUrl('icon_stamina'), GAUGE_ICON, '');
   if (staminaIcon) {
     staminaIcon.className = 'hud-stamina-icon';
     staminaIcon.hidden = true;
@@ -172,6 +191,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let gemStepNow = 1;
   let noiseLevel = 0;
   let noiseEmit: number | null = null;
+  let noiseShown: { ring: boolean; level: number; pulse: number | null } = { ring: false, level: 0, pulse: null };
+  /** The rat's screen box this frame (P2-115) and the side the stamina gauge sits on. */
+  let ratRect: Rect | null = null;
+  let gaugeSide: RatSide = 'right';
+  let gaugeAt: { x: number; y: number; side: string } | null = null;
+  let promptLifted = false;
+  let toastLowered = false;
   let pulse = { r: 0, age: 9 };
   let focus: { id: string; verb: string; pos: Vec3Tuple } | null = null;
   let cheeseUntil = 0;
@@ -334,6 +360,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const kind = eyeKind(ai.state, ai.meter);
       const angle = angles[i] ?? raw[i] ?? 0;
       const at = ringPoint(angle, w, h);
+      // P2-115: an eye that would sit on the rat moves out along its direction from the screen centre until it is clear.
+      if (ratRect) {
+        const d = pushClear(rectAt(at.x, at.y, EYE_BOX[0], EYE_BOX[1]), ratRect, { x: Math.cos(angle), y: Math.sin(angle) });
+        at.x = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
+        at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
+      }
       const shown = kind !== 'unaware';
       widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown });
       return { id: ai.id, kind, fill: Number(ai.meter.toFixed(2)), state: ai.state, dist: Number(dist.toFixed(1)), shown, angle: Number(angle.toFixed(2)), shape: eyeShape(kind, cb), color: eyeColor(kind, cb), x: Math.round(at.x), y: Math.round(at.y) };
@@ -345,10 +377,47 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
   }
 
+  /**
+   * Screen rectangles of every HUD element that is drawn right now (P2-115 overlap rule): panels, chips, the light gem,
+   * the prompt pill, the marker (not while faded), the stamina gauge and icon, the eyes and the toast.
+   */
+  function itemRects(): HudItemRect[] {
+    const out: HudItemRect[] = [];
+    const add = (name: string, e: Element | null | undefined): void => {
+      if (!e || !e.isConnected) return;
+      const he = e as HTMLElement;
+      if (he.hidden || he.closest('[hidden]')) return;
+      const cs = getComputedStyle(he);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) return;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push({ name, rect: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } });
+    };
+    if (!active || root.classList.contains('hud-off') || root.closest('#hud-root.hud-hidden')) return out;
+    add('tracker', tracker);
+    for (const c of Array.from(status.children)) {
+      if (c.classList.contains('fade') && !c.classList.contains('show')) continue;
+      for (const chip of c.classList.contains('hud-chip') ? [c] : Array.from(c.children)) add(`chip:${chip.className}`, chip);
+    }
+    add('gem', gem);
+    add('hiding', hideChip);
+    add('toast', toast);
+    if (!prompt.hidden) add('prompt', prompt.firstElementChild);
+    if (!marker.hidden && !markerFaded) add('marker', marker);
+    if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
+    if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
+    for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
+    return out;
+  }
+
   function update(dt: number): void {
     frame++;
     toast.hidden = performance.now() >= toastUntil;
-    if (!active) return;
+    // The floor noise ring lives in the world: it goes with the HUD (menus, results, debug.hud(false) for sequences).
+    if (!active || root.closest('#hud-root.hud-hidden')) {
+      src.noiseRing?.(null);
+      noiseShown = { ring: false, level: 0, pulse: null };
+      if (!active) return;
+    }
     const cam = src.camera();
     const p = src.player();
     const w = root.clientWidth || window.innerWidth;
@@ -366,6 +435,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     hideChip.hidden = !visible || (p as HudPlayer).hidden !== true;
     world.style.display = visible ? '' : 'none';
     if (!visible) {
+      src.noiseRing?.(null);
+      noiseShown = { ring: false, level: 0, pulse: null };
+      ratRect = null;
       hideChip.hidden = true;
       marker.hidden = true;
       prompt.hidden = true;
@@ -379,7 +451,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     camera.updateMatrixWorld();
     const feet = (p as HudPlayer).pos;
     const centre = projectToScreen(camera, [feet[0], feet[1] + 0.05, feet[2]], w, h);
-    const ground = projectToScreen(camera, feet, w, h);
+    // P2-115: the rat's real screen box; nothing of the HUD may cover it. Without one (a faded rat) a small box round the centre.
+    const box = src.ratBox?.() ?? null;
+    ratRect = box ?? (centre.onScreen ? rectAt(centre.x, centre.y, 70, 60) : null);
 
     // Light gem: four steps from the player's light sample (hysteresis keeps it from flickering at an edge).
     const light = lightOverride ?? src.lightLevel?.() ?? 0.5;
@@ -392,46 +466,38 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       pips.forEach((p, i) => p.classList.toggle('on', i <= gemStepNow));
     }
 
-    // Noise ring at the rat's feet: standing level plus a pulse for loud sounds.
+    // Noise ring on the floor under the rat (drawn in the world, depth tested): standing level plus a pulse for loud sounds.
     noiseLevel = decayNoise(noiseLevel, noiseEmit, dt);
     noiseEmit = null;
-    const showNoise = noiseLevel > 0.12 && ground.onScreen;
-    noiseRing.style.display = showNoise ? '' : 'none';
-    if (showNoise) {
-      const rx = noiseRingPx(noiseLevel);
-      noiseRing.setAttribute('cx', ground.x.toFixed(1));
-      noiseRing.setAttribute('cy', ground.y.toFixed(1));
-      noiseRing.setAttribute('rx', rx.toFixed(1));
-      noiseRing.setAttribute('ry', (rx * 0.38).toFixed(1));
-      noiseRing.style.opacity = String(Math.min(0.95, 0.25 + noiseLevel * 0.3));
-    }
     pulse.age += dt;
-    const pulseOn = pulse.age < 0.45 && ground.onScreen;
-    noisePulse.style.display = pulseOn ? '' : 'none';
-    if (pulseOn) {
-      const k = pulse.age / 0.45;
-      const rx = noiseRingPx(pulse.r) * (0.7 + 0.5 * k);
-      noisePulse.setAttribute('cx', ground.x.toFixed(1));
-      noisePulse.setAttribute('cy', ground.y.toFixed(1));
-      noisePulse.setAttribute('rx', rx.toFixed(1));
-      noisePulse.setAttribute('ry', (rx * 0.38).toFixed(1));
-      noisePulse.style.opacity = String(0.7 * (1 - k));
-    }
+    const showNoise = noiseLevel > 0.12;
+    const pulseOn = pulse.age < 0.45;
+    noiseShown = { ring: showNoise, level: noiseLevel, pulse: pulseOn ? pulse.r : null };
+    src.noiseRing?.(
+      showNoise || pulseOn
+        ? { pos: feet, level: noiseLevel, opacity: showNoise ? Math.min(1, 0.3 + noiseLevel * 0.35) : 0, pulse: pulseOn ? { meters: pulse.r, k: pulse.age / 0.45 } : null }
+        : null,
+    );
 
     // Stamina arc around the rat while it is not full.
     const target = (p as HudPlayer).stamina ?? 1;
     stamina += (target - stamina) * Math.min(1, dt * 14);
     exhaustedFlash = Math.max(0, exhaustedFlash - dt * 1.6);
-    const showStamina = (stamina < 0.995 || (p as HudPlayer).exhausted === true) && centre.onScreen;
+    const showStamina = (stamina < 0.995 || (p as HudPlayer).exhausted === true) && !!ratRect;
     staminaGroup.style.display = showStamina ? '' : 'none';
     if (staminaIcon) staminaIcon.hidden = !showStamina;
-    if (showStamina) {
-      staminaGroup.setAttribute('transform', `translate(${centre.x.toFixed(1)} ${centre.y.toFixed(1)})`);
-      const { dasharray } = arcDash(RING_R, stamina);
+    gaugeAt = null;
+    if (showStamina && ratRect) {
+      // P2-115: a small gauge BESIDE the rat, on the side away from the screen's centre line (kept while the rat is near
+      // the middle), clamped on screen; it moves to the other side or above when the edge pushes it onto the rat.
+      gaugeSide = awaySide(ratRect, w, gaugeSide);
+      gaugeAt = besideRat(ratRect, GAUGE_BOX, GAUGE_BOX, w, h, gaugeSide, RAT_GAP);
+      staminaGroup.setAttribute('transform', `translate(${gaugeAt.x.toFixed(1)} ${gaugeAt.y.toFixed(1)})`);
+      const { dasharray } = arcDash(GAUGE_R, stamina);
       staminaArc.setAttribute('stroke-dasharray', dasharray);
       staminaGroup.classList.toggle('exhausted', (p as HudPlayer).exhausted === true);
       staminaGroup.classList.toggle('low', stamina < 0.3);
-      if (staminaIcon) place(staminaIcon, centre.x + RING_R + 8, centre.y - 17);
+      if (staminaIcon) place(staminaIcon, gaugeAt.x - GAUGE_ICON / 2, gaugeAt.y - GAUGE_ICON / 2);
     }
 
     // Interact prompt in world space, above the focused spot; "Drop" over the rat while carrying with nothing else in reach.
@@ -442,8 +508,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);
       if (pt.onScreen) promptAt = pt;
       verb = focus.verb;
-    } else if (carrying && centre.onScreen) {
-      promptAt = { x: centre.x, y: centre.y - 62 };
+    } else if (carrying && ratRect) {
+      // "Drop" sits just above the rat's box, never on it.
+      promptAt = { x: (ratRect.x0 + ratRect.x1) / 2, y: ratRect.y0 - RAT_GAP };
       verb = 'Drop';
     }
     prompt.hidden = !promptAt;
@@ -456,6 +523,18 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         promptLabel = `${promptGlyph.label} ${verb}`;
         promptSerial = src.inputSerial?.() ?? -1;
         prompt.replaceChildren(promptPill(promptGlyph, verb));
+      }
+      // P2-115: a prompt whose spot is on the rat (a hide spot the rat stands in) is lifted above the rat's box, or put
+      // under it when there is no room above.
+      promptLifted = false;
+      const pill = prompt.firstElementChild as HTMLElement | null;
+      const pw = pill?.offsetWidth ?? 150;
+      const ph = pill?.offsetHeight ?? 42;
+      const pillRect = (x: number, y: number): Rect => ({ x0: x - pw / 2, y0: y - 6 - ph, x1: x + pw / 2, y1: y - 6 });
+      if (ratRect && ratOverlaps(ratRect, [{ name: 'prompt', rect: pillRect(promptAt.x, promptAt.y) }]).length > 0) {
+        promptLifted = true;
+        const up = ratRect.y0 - RAT_GAP + 6;
+        promptAt = up - ph > 8 ? { x: promptAt.x, y: up } : { x: promptAt.x, y: ratRect.y1 + RAT_GAP + ph + 6 };
       }
       place(prompt, promptAt.x, promptAt.y);
     }
@@ -476,7 +555,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // Never over a HUD panel (objective panel, chips, light gem, prompt, subtitle box). An on screen marker fades while its
       // rectangle touches one; an edge marker slides along the border to the nearest free spot and keeps pointing at the target.
       if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
-      const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90, y0: promptAt.y - 50, x1: promptAt.x + 90, y1: promptAt.y }] : panelRects;
+      const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90, y0: promptAt.y - 50, x1: promptAt.x + 90, y1: promptAt.y }] : [...panelRects];
+      // P2-115: the rat counts as a panel too (an on screen marker over the rat fades, an edge marker slides past it).
+      if (ratRect) rects.push(ratRect);
       if (m.clamped) {
         const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44);
         if (slid) {
@@ -495,6 +576,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
     updateEyes(camera, feet, w, h);
 
+    // The short message sits high in the middle; when the rat is up there it moves to the very top.
+    if (!toast.hidden && ratRect) {
+      toast.classList.remove('high');
+      const r = toast.getBoundingClientRect();
+      toastLowered = ratOverlaps(ratRect, [{ name: 'toast', rect: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } }]).length > 0;
+      toast.classList.toggle('high', toastLowered);
+    }
+
     // Cheese counter fades after a pickup.
     const showCheese = performance.now() < cheeseUntil;
     cheeseChip.classList.toggle('show', showCheese);
@@ -511,6 +600,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     update,
     setActive(on) {
       active = on;
+      if (!on) src.noiseRing?.(null);
       root.classList.toggle('hud-off', !on);
       if (on) facts = null;
     },
@@ -525,6 +615,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     setDemoAis(list) {
       demoAis = list;
     },
+    items: () => itemRects(),
+    ratRect: () => ratRect,
     describe() {
       return {
         active,
@@ -549,7 +641,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         stamina: Number(stamina.toFixed(3)),
         staminaArc: staminaGroup.style.display !== 'none',
         noise: Number(noiseLevel.toFixed(2)),
-        noiseRing: noiseRing.style.display !== 'none',
+        // P2-115: the ring is drawn on the floor in the world now (`noiseRingWorld` says what the region drew).
+        noiseRing: noiseShown.ring,
+        noisePulse: noiseShown.pulse,
+        staminaAt: gaugeAt ? { x: Math.round(gaugeAt.x), y: Math.round(gaugeAt.y), side: gaugeAt.side } : null,
+        promptLifted,
+        toastHigh: toastLowered,
+        // The rat's screen box this frame and every visible HUD element on it (must stay empty).
+        ratBox: ratRect ? [ratRect.x0, ratRect.y0, ratRect.x1, ratRect.y1].map((v) => Math.round(v)) : null,
+        ratOverlap: active ? ratOverlaps(ratRect, itemRects()) : [],
         cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
         carry: carryChip.textContent,
         light: gem.dataset['light'] ?? null,

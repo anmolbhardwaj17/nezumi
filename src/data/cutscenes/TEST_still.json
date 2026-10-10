@@ -1,0 +1,19 @@
+{
+  "id": "TEST_still",
+  "note": "Test cutscene for the sequencer (P2-032): one painted still with a slow pan (the CH1_intro shot 1 form), then the in-game chapter card. Not story.",
+  "letterbox": true,
+  "shots": [
+    {
+      "id": "TEST_still_s1",
+      "place": { "image": "keyart_chapter1" },
+      "framing": "Slow pan across the painted chapter key art.",
+      "pan": { "from": [0.25, 0.5, 1.12], "to": [0.75, 0.45, 1.18], "ease": "linear" },
+      "duration": 6,
+      "dialogue": "TEST_still_s1"
+    },
+    {
+      "id": "TEST_still_card",
+      "card": { "chapter": 1, "kind": "start" }
+    }
+  ]
+}

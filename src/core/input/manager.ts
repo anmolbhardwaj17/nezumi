@@ -59,6 +59,14 @@ export class InputManager {
   /** Poll serial at which `promptDevice` last changed, and a counter that moves on every change of device or bindings. */
   private deviceChangedAt = 0;
   private promptVersion = 0;
+  /**
+   * P2-032 cutscenes: while muted, gameplay actions (everything but `pause` and the `ui_*` actions) read only the scripted
+   * values (`script`), never a device. A button still held when the mute ends stays up until it is released, so the
+   * confirm press that skipped a cutscene never turns into a jump.
+   */
+  private muted = false;
+  private scripted = new Map<ActionId, number | Vec2>();
+  private heldAtUnmute = new Set<ActionId>();
 
   constructor(bindings: BindingMap = defaultBindings()) {
     this.bindings = bindings;
@@ -186,7 +194,17 @@ export class InputManager {
     }
 
     for (const a of BUTTON_ACTIONS) {
-      const r = resolveButton([...this.bindings[a], injectedBinding(a)], frame);
+      let r = resolveButton([...this.bindings[a], injectedBinding(a)], frame);
+      if (isGameplayAction(a)) {
+        if (this.muted) {
+          const v = this.scripted.get(a);
+          const n = typeof v === 'number' ? v : 0;
+          r = { down: n > 0.5, value: n };
+        } else if (this.heldAtUnmute.has(a)) {
+          if (r.down) r = { down: false, value: 0 };
+          else this.heldAtUnmute.delete(a);
+        }
+      }
       const was = this.downNow.get(a) ?? false;
       this.downNow.set(a, r.down);
       this.value.set(a, r.value);
@@ -201,7 +219,11 @@ export class InputManager {
 
     for (const a of AXIS_ACTIONS) {
       const mode = ACTION_DEFS[a].mode;
-      const v = resolveAxis2([...this.bindings[a], injectedBinding(a)], frame, dtSec, mode === 'level');
+      let v = resolveAxis2([...this.bindings[a], injectedBinding(a)], frame, dtSec, mode === 'level');
+      if (this.muted) {
+        const sv = this.scripted.get(a);
+        v = sv !== undefined && typeof sv !== 'number' ? { x: sv.x, y: sv.y } : { x: 0, y: 0 };
+      }
       const cur = this.axes.get(a) ?? { x: 0, y: 0 };
       if (mode === 'level') this.axes.set(a, v);
       else this.axes.set(a, { x: cur.x + v.x, y: cur.y + v.y });
@@ -215,6 +237,28 @@ export class InputManager {
     for (const a of AXIS_ACTIONS) {
       if (ACTION_DEFS[a].mode === 'accumulate') this.axes.set(a, { x: 0, y: 0 });
     }
+  }
+
+  /** P2-032: mutes the player's gameplay input (devices and debug injection) while a cutscene runs; see `muted`. */
+  setGameplayMuted(on: boolean): void {
+    if (on === this.muted) return;
+    this.muted = on;
+    if (!on) {
+      this.scripted.clear();
+      // Whatever a device still holds stays up until released.
+      this.heldAtUnmute.clear();
+      for (const a of BUTTON_ACTIONS) if (isGameplayAction(a)) this.heldAtUnmute.add(a);
+    }
+  }
+
+  get gameplayMuted(): boolean {
+    return this.muted;
+  }
+
+  /** P2-032: a scripted value for a gameplay action while muted (a cutscene walks the rat); null clears it. */
+  script(a: ActionId, value: number | Vec2 | null): void {
+    if (value === null) this.scripted.delete(a);
+    else this.scripted.set(a, value);
   }
 
   down(a: ButtonActionId): boolean {
@@ -261,4 +305,9 @@ export class InputManager {
     this.devices = [];
     this.listeners.clear();
   }
+}
+
+/** Gameplay actions are muted during a cutscene; `pause` and the `ui_*` actions never are. */
+export function isGameplayAction(a: ActionId): boolean {
+  return a !== 'pause' && !a.startsWith('ui_');
 }

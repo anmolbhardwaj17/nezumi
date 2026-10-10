@@ -89,20 +89,93 @@ export function markerOpacity(marker: Rect, panels: readonly Rect[], pad = 6): n
   return panels.some((p) => rectsOverlap(marker, p, pad)) ? 0 : 1;
 }
 
+// ---- HUD off the rat (P2-115) ----------------------------------------------------------------------------------------
+
+/** A HUD element's screen rectangle, by name (`tracker`, `prompt`, `eye:cook` ...), for the rat overlap check. */
+export interface HudItemRect {
+  name: string;
+  rect: Rect;
+}
+
+/** Rectangle of a box `bw` x `bh` px centred at (cx, cy). */
+export const rectAt = (cx: number, cy: number, bw: number, bh: number): Rect => ({ x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2 });
+
+/**
+ * The rule of P2-115: no HUD element may cover the rat. Returns the names of the items whose rectangle overlaps the rat's
+ * projected screen box (`rat`, from its skinned body, tail excluded) by more than `pad` px (pad 0: touching edges do not
+ * count). An empty list means the rat is clear. Verify runs this on every shot and the hud_off_rat scenario on every frame.
+ */
+export function ratOverlaps(rat: Rect | null, items: readonly HudItemRect[], pad = 0): string[] {
+  if (!rat) return [];
+  return items.filter((it) => it.rect.x1 - it.rect.x0 > 0 && it.rect.y1 - it.rect.y0 > 0 && it.rect.x0 < rat.x1 - pad && it.rect.x1 > rat.x0 + pad && it.rect.y0 < rat.y1 - pad && it.rect.y1 > rat.y0 + pad).map((it) => it.name);
+}
+
+export type RatSide = 'left' | 'right';
+
+/**
+ * The side of the rat a widget goes on: the one away from the screen's vertical centre line (a rat left of the middle
+ * gets it on its left, where there is more room to the edge of the view the camera leaves). `hyst` (fraction of the width)
+ * keeps the previous side while the rat sits near the middle, so the widget does not jump from side to side.
+ */
+export function awaySide(rat: Rect, w: number, prev: RatSide, hyst = 0.06): RatSide {
+  const off = ((rat.x0 + rat.x1) / 2 - w / 2) / Math.max(1, w);
+  if (off < -hyst) return 'left';
+  if (off > hyst) return 'right';
+  return prev;
+}
+
+/**
+ * Centre of a `bw` x `bh` widget placed beside the rat box on `side`, `gap` px off its edge, level with the upper part of
+ * the body and clamped inside the screen (`margin`). When the clamp pushes it back onto the rat, the other side is tried,
+ * then the space above the rat, then below. Returns the centre and the side it ended on (`above`/`below` for the fallbacks).
+ */
+export function besideRat(rat: Rect, bw: number, bh: number, w: number, h: number, side: RatSide, gap = 10, margin = 12): { x: number; y: number; side: RatSide | 'above' | 'below' } {
+  const clampX = (x: number): number => Math.min(w - margin - bw / 2, Math.max(margin + bw / 2, x));
+  const clampY = (y: number): number => Math.min(h - margin - bh / 2, Math.max(margin + bh / 2, y));
+  const midY = clampY(rat.y0 + (rat.y1 - rat.y0) * 0.4);
+  const at = (s: RatSide): { x: number; y: number } => ({ x: clampX(s === 'left' ? rat.x0 - gap - bw / 2 : rat.x1 + gap + bw / 2), y: midY });
+  const clear = (p: { x: number; y: number }): boolean => ratOverlaps(rat, [{ name: 'w', rect: rectAt(p.x, p.y, bw, bh) }]).length === 0;
+  for (const s of [side, side === 'left' ? 'right' : 'left'] as RatSide[]) {
+    const p = at(s);
+    if (clear(p)) return { ...p, side: s };
+  }
+  const cx = clampX((rat.x0 + rat.x1) / 2);
+  const above = { x: cx, y: clampY(rat.y0 - gap - bh / 2) };
+  if (clear(above)) return { ...above, side: 'above' };
+  return { x: cx, y: clampY(rat.y1 + gap + bh / 2), side: 'below' };
+}
+
+/**
+ * Moves a rectangle along `dir` (screen px, any length) in `step` px steps until it is clear of the rat box, at most `max`
+ * px. Returns the offset to add (0, 0 when it was already clear; the last tried offset when it never clears).
+ */
+export function pushClear(rect: Rect, rat: Rect | null, dir: { x: number; y: number }, step = 6, max = 420): { dx: number; dy: number } {
+  if (!rat) return { dx: 0, dy: 0 };
+  const len = Math.hypot(dir.x, dir.y) || 1;
+  const ux = dir.x / len;
+  const uy = dir.y / len;
+  for (let s = 0; s <= max; s += step) {
+    const r = { x0: rect.x0 + ux * s, y0: rect.y0 + uy * s, x1: rect.x1 + ux * s, y1: rect.y1 + uy * s };
+    if (ratOverlaps(rat, [{ name: 'r', rect: r }]).length === 0) return { dx: ux * s, dy: uy * s };
+  }
+  return { dx: ux * max, dy: uy * max };
+}
+
+/**
+ * Noise ring radius on the floor in meters for a noise that carries `meters` (P2-115: the ring is a depth tested decal under
+ * the rat, so it never draws over the body). Not true to scale (a 1.4 m step would fill the view): it starts at the edge of
+ * the rat's own footprint (0.1 m, the body is about 0.2 m long) and grows with the square root to 0.2 m for a squeak (5 m).
+ */
+export function noiseRingMeters(meters: number): number {
+  const m = Math.min(5, Math.max(0, meters));
+  return 0.1 + 0.1 * Math.sqrt(m / 5);
+}
+
 /** Stroke dash for a ring of `radius` px that shows `frac` (0..1) of its circumference. */
 export function arcDash(radius: number, frac: number): { dasharray: string; circumference: number } {
   const c = 2 * Math.PI * radius;
   const f = Math.min(1, Math.max(0, frac));
   return { dasharray: `${(c * f).toFixed(2)} ${(c * (1 - f) + 0.01).toFixed(2)}`, circumference: c };
-}
-
-/**
- * On screen radius (px) of the noise ring for a noise that carries `meters`. Not true to scale (at a rat's camera
- * distance 1.4 m would fill the screen): a square root curve from the rat's own size (24 px) to a squeak (5 m, 154 px).
- */
-export function noiseRingPx(meters: number): number {
-  const m = Math.min(5, Math.max(0, meters));
-  return 24 + 130 * Math.sqrt(m / 5);
 }
 
 /** Exponential decay of the standing noise level: it jumps up to a new step's radius and fades with this half life. */

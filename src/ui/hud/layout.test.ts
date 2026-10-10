@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, noiseRingPx, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, noiseRingMeters, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -53,12 +53,6 @@ describe('ring, noise and gem helpers', () => {
     expect(Number(dasharray.split(' ')[0])).toBeCloseTo(circumference * 0.25, 1);
     expect(Number(arcDash(40, 3).dasharray.split(' ')[0])).toBeCloseTo(circumference, 1);
     expect(Number(arcDash(40, -1).dasharray.split(' ')[0])).toBe(0);
-  });
-  it('noise ring grows with loudness and stays bounded', () => {
-    expect(noiseRingPx(0)).toBe(24);
-    expect(noiseRingPx(0.35)).toBeLessThan(noiseRingPx(1.4));
-    expect(noiseRingPx(1.4)).toBeLessThan(noiseRingPx(2.8));
-    expect(noiseRingPx(99)).toBeCloseTo(154);
   });
   it('standing noise jumps to a louder step and halves over the half life', () => {
     expect(decayNoise(0.3, 1.4, 0, 0.5)).toBeCloseTo(1.4);
@@ -150,5 +144,56 @@ describe('edge marker slides along the border (P2-012, from the P2-002 verifier)
       expect(q.y).toBeCloseTo(p.y, 5);
     }
     expect(borderLength(W, H, M)).toBe(2 * (W - 2 * M + H - 2 * M));
+  });
+});
+
+describe('HUD off the rat (P2-115)', () => {
+  const rat: Rect = { x0: 600, y0: 380, x1: 690, y1: 470 };
+  it('ratOverlaps names every item on the rat and none beside it', () => {
+    const items = [
+      { name: 'stamina', rect: rectAt(640, 420, 46, 46) },
+      { name: 'eye', rect: rectAt(700, 400, 70, 66) },
+      { name: 'beside', rect: rectAt(720, 420, 46, 46) },
+      { name: 'touching', rect: { x0: 690, y0: 400, x1: 730, y1: 440 } },
+      { name: 'empty', rect: { x0: 620, y0: 400, x1: 620, y1: 440 } },
+    ];
+    expect(ratOverlaps(rat, items)).toEqual(['stamina', 'eye']);
+    expect(ratOverlaps(null, items)).toEqual([]);
+    // A pad lets small grazes pass.
+    expect(ratOverlaps(rat, [{ name: 'graze', rect: { x0: 686, y0: 400, x1: 720, y1: 440 } }], 6)).toEqual([]);
+  });
+  it('awaySide picks the side away from the centre line and keeps it near the middle', () => {
+    expect(awaySide({ x0: 300, y0: 0, x1: 380, y1: 10 }, 1280, 'right')).toBe('left');
+    expect(awaySide({ x0: 900, y0: 0, x1: 980, y1: 10 }, 1280, 'left')).toBe('right');
+    expect(awaySide({ x0: 610, y0: 0, x1: 690, y1: 10 }, 1280, 'left')).toBe('left');
+    expect(awaySide({ x0: 610, y0: 0, x1: 690, y1: 10 }, 1280, 'right')).toBe('right');
+  });
+  it('besideRat puts the widget next to the rat and never on it, also at the screen edge', () => {
+    const r = besideRat(rat, 46, 46, 1280, 720, 'right');
+    expect(r.side).toBe('right');
+    expect(r.x - 23).toBeGreaterThanOrEqual(rat.x1 + 10 - 1e-6);
+    expect(ratOverlaps(rat, [{ name: 'w', rect: rectAt(r.x, r.y, 46, 46) }])).toEqual([]);
+    // Rat against the right edge: the right side is clamped onto it, so the widget goes left.
+    const edge: Rect = { x0: 1200, y0: 380, x1: 1275, y1: 470 };
+    const e = besideRat(edge, 46, 46, 1280, 720, 'right');
+    expect(e.side).toBe('left');
+    expect(ratOverlaps(edge, [{ name: 'w', rect: rectAt(e.x, e.y, 46, 46) }])).toEqual([]);
+    // A rat as wide as the screen: above it.
+    const wide: Rect = { x0: 5, y0: 380, x1: 1275, y1: 470 };
+    const a = besideRat(wide, 46, 46, 1280, 720, 'left');
+    expect(a.side).toBe('above');
+    expect(a.y + 23).toBeLessThanOrEqual(wide.y0);
+  });
+  it('pushClear moves a rect out along a direction until it clears the rat', () => {
+    const d = pushClear(rectAt(645, 460, 70, 66), rat, { x: 0, y: 1 });
+    expect(d.dx).toBe(0);
+    expect(460 + d.dy - 33).toBeGreaterThanOrEqual(rat.y1);
+    expect(pushClear(rectAt(100, 100, 70, 66), rat, { x: 1, y: 0 })).toEqual({ dx: 0, dy: 0 });
+  });
+  it('noise ring radius starts outside the rat footprint and grows to a squeak', () => {
+    expect(noiseRingMeters(0)).toBeCloseTo(0.1);
+    expect(noiseRingMeters(1.4)).toBeGreaterThan(noiseRingMeters(0.35));
+    expect(noiseRingMeters(5)).toBeCloseTo(0.2);
+    expect(noiseRingMeters(50)).toBeCloseTo(0.2);
   });
 });

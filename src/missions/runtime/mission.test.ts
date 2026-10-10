@@ -31,6 +31,8 @@ class FakeHost implements MissionHost {
   preloaded: string[] = [];
   loads: string[] = [];
   spawnActors?: MissionHost['spawnActors'];
+  playCutscene?: MissionHost['playCutscene'];
+  stopCutscene?: MissionHost['stopCutscene'];
   addSystem(fn: (dt: number) => void): () => void {
     this.systems.push(fn);
     return () => {
@@ -482,5 +484,68 @@ describe('MissionDef.actors', () => {
     };
     await mr.start('TEST');
     expect(asked).toBe(0);
+  });
+});
+
+describe('MissionRuntime cutscene objectives (P2-032)', () => {
+  const def: MissionDef = {
+    ...TEST_MISSION,
+    id: 'CUTT',
+    objectives: [
+      { id: 'cut', type: 'cutscene', text: 'Watch', cutscene: 'TEST_cut', region: 'test_room' },
+      { id: 'walk', type: 'reach', text: 'Walk to the lane', anchor: 'lane_step', region: 'test_room', after: ['cut'] },
+    ],
+    checkpoints: [],
+  };
+  const withCutscenes = () => {
+    const r = rig(def);
+    const calls: string[] = [];
+    let end: ((v: { skipped: boolean }) => void) | null = null;
+    let stopped = 0;
+    r.host.playCutscene = (id: string) => {
+      calls.push(id);
+      return new Promise((res) => (end = res));
+    };
+    r.host.stopCutscene = () => {
+      stopped++;
+      end?.({ skipped: true });
+    };
+    return { ...r, calls, end: (skipped: boolean) => end?.({ skipped }), stopped: () => stopped };
+  };
+
+  it('completes when the cutscene plays to its end', async () => {
+    const { host, mr, calls, end } = withCutscenes();
+    const ev: Array<{ type: string; data?: unknown }> = [];
+    host.bus.on('mission:event', (e) => ev.push(e));
+    await mr.start('CUTT');
+    expect(calls).toEqual(['TEST_cut']);
+    host.tick(2);
+    expect(mr.facts().objective?.id).toBe('cut'); // the cutscene holds the objective
+    end(false);
+    await flush();
+    expect(mr.facts().objective?.id).toBe('walk');
+    expect(ev.find((e) => e.type === 'cutscene_end')?.data).toMatchObject({ id: 'TEST_cut', skipped: false });
+  });
+
+  it('completes when the cutscene is skipped', async () => {
+    const { mr, end } = withCutscenes();
+    await mr.start('CUTT');
+    end(true);
+    await flush();
+    expect(mr.facts().objective?.id).toBe('walk');
+  });
+
+  it('a restart stops the running cutscene and plays it again; a missing cutscene falls back to a short beat', async () => {
+    const { host, mr, calls, stopped } = withCutscenes();
+    await mr.start('CUTT');
+    await mr.restart();
+    await flush();
+    expect(stopped()).toBe(1);
+    expect(calls).toEqual(['TEST_cut', 'TEST_cut']);
+    // No sequencer answer (no such file): the old one second beat completes it.
+    host.playCutscene = () => null;
+    await mr.start('CUTT');
+    host.tick(1.2);
+    expect(mr.facts().objective?.id).toBe('walk');
   });
 });

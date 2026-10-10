@@ -15,6 +15,7 @@ import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
 import { settings } from './core/settings';
 import { createHud } from './ui/hud/hud';
+import { ratOverlaps } from './ui/hud/layout';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
@@ -42,6 +43,10 @@ import { LoadingDirector } from './ui/loading/director';
 import { prefersReducedMotion } from './ui/loading/inkScreen';
 import { createLoadingView } from './ui/loading/loadingScreen';
 import { TipPicker } from './ui/loading/tips';
+import { createCutsceneView } from './ui/cutscene/cutsceneView';
+import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
+import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
+import { findLines, loadDialogue } from './narrative/dialogueData';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -182,6 +187,9 @@ async function boot(): Promise<void> {
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),
       setNeeded: (ids) => regions.manager.setNeeded(ids),
       preload: (id) => regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())),
+      // P2-032: cutscene objectives play on the sequencer when a cutscene file exists.
+      playCutscene: (id) => (hasCutscene(id) ? playCutscene(id) : null),
+      stopCutscene: () => cutscenes.skip(),
     },
     dialogue,
     save,
@@ -209,8 +217,78 @@ async function boot(): Promise<void> {
     glyphs: input,
     inputSerial: () => input.pollSerial,
     imageUrl: (id) => assets.getImageUrl(id),
+    // P2-115: the rat's real screen box (skinned body, tail excluded) and the floor noise ring.
+    ratBox: () => {
+      const r = regions.ratBodyScreen();
+      return r && r.visible ? r : null;
+    },
+    noiseRing: (s) => regions.setNoiseRing(s),
   });
   const imageUrl = (id: string): string | null => assets.getImageUrl(id);
+
+  // ---- Cutscenes (P2-032) ------------------------------------------------------------------------------------------
+  const cutsceneView = createCutsceneView(uiRoot, { input });
+  const cutscenes = new CutscenePlayer({
+    bus: game.bus,
+    regionId: () => regions.regionId,
+    // Another region only outside a mission (a mission owns its regions); otherwise the shot falls back to a painted still.
+    loadRegion: async (id) => {
+      if (missions.facts().status === 'running' || !regions.manager.has(id)) return false;
+      await regions.load(id, { ...regions.currentVariant() } as unknown as Record<string, string>);
+      world.resize(window.innerWidth, window.innerHeight);
+      return true;
+    },
+    regionExists: (id) => regions.manager.has(id),
+    anchor: (name) => regions.anchorPose(name),
+    probe: (pos, target) => regions.cameraProbe(pos, target),
+    setCamera: (pose) => regions.setCutsceneCamera(pose),
+    player: {
+      feet: () => regions.playerFeet(),
+      place: (anchor) => regions.respawn(anchor),
+      pose: (state) => regions.setPlayerPose(state),
+      lookAt: (p) => {
+        regions.lookOverride = p;
+      },
+      equip: (slot, id) => regions.equipPlayer(slot, id),
+      moveYaw: () => regions.moveYaw(),
+    },
+    input: {
+      mute: (on) => input.setGameplayMuted(on),
+      script: (action, value) => input.script(action, value),
+      // The hold to skip counts only while nothing is over the cutscene (pause menu, chapter card, loading screen).
+      confirmDown: () => input.down('ui_confirm') && !pause.visible && !chapterCards.visible && !loading.visible,
+    },
+    dialogue: {
+      play: (id, filter) => dialogue.play(id, filter ? (line) => filter(line) : undefined),
+      playLines: (id, lines) => dialogue.playDef({ id, lines }),
+      stop: () => dialogue.stop(),
+      get active() {
+        return dialogue.active;
+      },
+      get currentId() {
+        return dialogue.currentId;
+      },
+    },
+    linesFor: async (shot) => {
+      if (shot.dialogue) {
+        const d = await loadDialogue(shot.dialogue);
+        const lines = d?.lines ?? [];
+        return shot.lines ? lines.filter((l) => l.id !== undefined && shot.lines?.includes(l.id)) : lines;
+      }
+      return shot.lines ? findLines(shot.lines) : [];
+    },
+    chapterCard: (n, kind) => chapterCards.show(n, { kind }),
+    view: cutsceneView,
+    hud: () => undefined, // the frame loop hides the HUD while `cutscenes.playing`
+    imageUrl: (id) => assets.getImageUrl(id),
+  });
+  game.addSystem((dt) => cutscenes.step(dt));
+  /** Plays a cutscene by id; resolves at its end or skip (at once with `missing` when there is no such file). */
+  const playCutscene = async (id: string): Promise<CutsceneResult> => {
+    const def = await loadCutscene(id);
+    if (!def) return { id, skipped: false, missing: true };
+    return cutscenes.play(def);
+  };
   const shellCapture = (get: () => MenuShell | null) => (text: string, done: (source: string | null) => void): void => get()?.capture(text, done);
   const hasProgress = (): boolean => {
     const s = save.get();
@@ -300,7 +378,11 @@ async function boot(): Promise<void> {
     facts: () => {
       const f = missions.facts();
       const running = f.status === 'running' || f.status === 'starting';
-      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, canRestart: running };
+      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, canRestart: running, cutscene: cutscenes.playing };
+    },
+    onSkipCutscene: () => {
+      closePause();
+      cutscenes.skip();
     },
     onResume: () => closePause(),
     onRestart: () => {
@@ -327,6 +409,7 @@ async function boot(): Promise<void> {
     input.endStep(); // a confirm press must not become a jump
   }
   function quitToTitle(): void {
+    cutscenes.skip();
     pause.hide();
     leaveResults();
     missions.abandon();
@@ -389,7 +472,10 @@ async function boot(): Promise<void> {
     const { alpha } = game.loop.advance(dtMs / 1000);
     slowFrameWork();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
-    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible;
+    // Cutscenes (P2-032): the camera on its rail, bars, still pan, fades and the skip hold; the HUD is hidden meanwhile.
+    if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
+    cutsceneView.tick();
+    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing;
     if (hudOn !== hudWasOn) {
       hud.setActive(hudOn);
       hudWasOn = hudOn;
@@ -501,7 +587,7 @@ async function boot(): Promise<void> {
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
                 results: describeShell(resultsScreen.shell),
-                hud: hud.describe(),
+                hud: { ...hud.describe(), noiseRingWorld: regions.noiseRingInfo() },
                 settings: settings.get(),
                 bindings: JSON.parse(serializeBindings(input.getBindings())),
                 device: input.lastDevice,
@@ -527,6 +613,7 @@ async function boot(): Promise<void> {
                 loadingLast: loading.last,
                 loadingLog: loading.log,
                 chapterCard: chapterCards.describe(),
+                cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted },
                 save: { cardsSeen: save.get().cardsSeen },
               };
             }
@@ -590,6 +677,23 @@ async function boot(): Promise<void> {
               );
               return true;
             }
+            case 'cutscene': {
+              // Debug (P2-032): play a cutscene by id ({id}); resolves at once, the cutscene runs on its own. {skip: true} skips.
+              if (args['skip'] === true) {
+                cutscenes.skip();
+                return true;
+              }
+              const id = String(args['id'] ?? '');
+              if (!hasCutscene(id)) return false;
+              void playCutscene(id);
+              return true;
+            }
+            case 'hudOverlap': {
+              // P2-115: the rat's screen box and the HUD elements on it (verify checks this on every shot; it must be empty).
+              const rat = hud.ratRect();
+              const items = hud.items();
+              return { rat: rat ? [rat.x0, rat.y0, rat.x1, rat.y1].map((v) => Math.round(v)) : null, overlap: ratOverlaps(rat, items), items: items.map((i) => ({ name: i.name, rect: [i.rect.x0, i.rect.y0, i.rect.x1, i.rect.y1].map((v) => Math.round(v)) })) };
+            }
             case 'light':
               hud.setLight(args['v'] === null || args['v'] === undefined ? null : Number(args['v']));
               return true;
@@ -597,6 +701,7 @@ async function boot(): Promise<void> {
               return undefined;
           }
         },
+        cutsceneFacts: () => (cutscenes.playing ? { id: cutscenes.id ?? '', shot: (cutscenes.describe()['shot'] as string | null) ?? null, t: Number(cutscenes.describe()['t'] ?? 0) } : null),
         missionFacts: () => {
           const f = missions.facts();
           return { id: f.id, status: f.status, objective: f.objective ? `${f.objective.id}: ${f.objective.text}` : null };

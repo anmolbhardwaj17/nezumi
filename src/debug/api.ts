@@ -51,6 +51,8 @@ export interface DebugHost {
   uiCommand(cmd: string, args?: Record<string, unknown>): unknown;
   /** Current mission id, status and objective for `state()`. */
   missionFacts(): { id: string | null; status: string; objective: string | null };
+  /** P2-032: the cutscene playing (id, shot, seconds in), or null. */
+  cutsceneFacts?(): { id: string; shot: string | null; t: number } | null;
 }
 
 /** What the player system tells the debug API (a subset of PlayerSnapshot). */
@@ -125,6 +127,8 @@ export interface NezumiDebugState {
   fps: number;
   /** Actions currently down or non-zero (from the action layer). */
   input?: string[];
+  /** P2-032: a cutscene is playing (the autopilot waits for it or holds confirm to skip). */
+  cutscene?: { id: string; shot: string | null; t: number };
 }
 
 /** The sim clock as scripts see it (`debug.clock()`, `debug.frames(n)`). */
@@ -286,6 +290,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
           input: host.activeActions(),
           colliders: host.colliderDebug(),
           colliderCount: host.colliderCount(),
+          ...(host.cutsceneFacts?.() ? { cutscene: host.cutsceneFacts() as { id: string; shot: string | null; t: number } } : {}),
           ...(p
             ? {
                 player: {
