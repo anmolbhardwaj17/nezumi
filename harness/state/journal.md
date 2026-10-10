@@ -602,3 +602,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 09:28 [P2-116] skipped: Superseded by P2-129 (verified): its stale fade, start race fix, portraits, period fix and the general instruction rule all landed there.
 - 2026-10-10 09:28 [P2-136] added: Follow camera drops to floor level at a jump peak near the M01 nest
 - 2026-10-10 09:28 [P2-137] added: M01 middle is all Ginko: one short Haru reaction on the pipe, vary the second 'Sneak'
+- 2026-10-10 09:29 [P2-137] start (attempt 1): M01 middle is all Ginko: one short Haru reaction on the pipe, vary the second 'Sneak'
