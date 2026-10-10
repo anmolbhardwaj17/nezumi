@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T02:20:36.858Z",
+  "updated": "2026-10-10T02:24:24.295Z",
   "phases": [
     {
       "id": "P0",
@@ -4967,13 +4967,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: floor splats and wall soot fixed, fur hint reads at play distance, 3 calls. Still failing: (1) a faceted trash bag sits on the spare nest next to Haru's spawn (rat_follow_den.png): containers.ts:9-18 bagGeometry runs computeVertexNormals on non-indexed icosahedron geometry; weld it (delete normal and uv, mergeVertices, computeVertexNormals) like the paper ball; placed at den/index.ts:420. (2) The rust streak decals under the kitchen pipe read as blood dripping on the brick at play distance (den_night_stove.png, den_night_bench.png; den/index.ts about lines 497-503): make them darker brown-orange at lower opacity, or soot or water streaks. (3) Damp patches barely show; raise opacity a little or add gloss near the candles. Then reshoot den_night_views and rat_front_night_den."
       ],
       "created": "2026-10-09T23:55:24.127Z",
-      "started": "2026-10-10T00:25:07.312Z"
+      "started": "2026-10-10T02:24:24.295Z"
     },
     {
       "id": "P2-129",
@@ -5020,6 +5020,25 @@
       ],
       "created": "2026-10-10T02:02:58.182Z",
       "started": "2026-10-10T02:03:11.575Z"
+    },
+    {
+      "id": "P2-131",
+      "phase": "P2",
+      "title": "Noise ring draws in mid-air under a jumping rat",
+      "desc": "From the P2-105 builder: the P2-115 world noise ring (NoiseRingFx) floats in mid-air under the rat during jumps (camwall and seq jump shots in harness/reports/shots). Keep it on the ground under the rat (ray down to the floor) or fade it while airborne. Lane 2 task.",
+      "accept": [
+        "jump sequence shots Read: no ring in the air; the ring sits on the floor or fades while airborne",
+        "hud_off_rat still 0 overlapping frames",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T02:24:24.256Z"
     }
   ]
 }
