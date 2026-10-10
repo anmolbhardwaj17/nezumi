@@ -7,8 +7,10 @@
 // scale is not uniform, or the camera ends inside geometry. Spaces with `across` also shoot <prefix>_<space>_across: the
 // camera turned 90 degrees inside the space, so its wall is between camera and rat and must be dithered.
 // Config: window.__tight = { prefix: 'tight', spaces: ['den_drawers'] | ['pipe', 'floor_gap'], open: true }.
+// Timing (P2-122): the rat steers once per render frame and every wait is sim time or a game condition (window.__sim);
+// shots hold the sim on one step. No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 // The log is kept on the page across the region loads of one scenario, so the report shows every space.
 const log = (window.__tightLog = window.__tightLog || []);
 const note = (s) => log.push(s);
@@ -27,15 +29,7 @@ const move = (dx, dz) => {
   D.input('move', [wx * right[0] + wz * right[1], wx * fwd[0] + wz * fwd[1]]);
 };
 const stop = () => D.input('move', [0, 0]);
-const until = async (what, fn, timeoutMs = 10000, every = 20) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < timeoutMs) {
-    const v = fn();
-    if (v) return v;
-    await sleep(every);
-  }
-  throw new Error(`timeout waiting for ${what} (pos ${JSON.stringify(pos().map((n) => +n.toFixed(3)))}, mode ${player().mode})`);
-};
+const until = (what, fn, simSec = 10) => S.until(what, fn, simSec, { ctx: () => `pos ${JSON.stringify(pos().map((n) => +n.toFixed(3)))}, mode ${player().mode}` });
 
 // The spaces, per region. `from` is where the rat starts (feet), `dir` the world direction it walks (x, z), `enter`,
 // `inside` and `leave` are distances along `dir` from `from` at which the shots are taken.
@@ -81,14 +75,14 @@ const check = (name, rec) => {
 };
 const shoot = async (name) => {
   stop();
-  await sleep(700);
+  await S.waitSim(0.7);
   const rec = record(name);
   check(name, rec);
-  if (typeof window.__shot === 'function') await window.__shot(name);
+  await S.shot(name);
 };
 
 try {
-  await until('player on the ground', () => player() && player().grounded, 8000);
+  await until('player on the ground', () => player() && player().grounded, 8);
   const region = D.state().region;
   const names = cfg.spaces ?? Object.keys(SPACES).filter((k) => SPACES[k].region === region);
   for (const key of names) {
@@ -105,13 +99,13 @@ try {
     }
     const yaw = Math.atan2(dir[0], dir[1]);
     D.region('cameraPlace', { feet: from, yaw, pitch: s.pitch });
-    await sleep(600);
+    await S.waitSim(0.6);
     const along = () => (pos()[0] - from[0]) * dir[0] + (pos()[2] - from[2]) * dir[1];
     for (const [stage, at] of [['entering', s.enter], ['inside', s.inside], ['leaving', s.leave]]) {
       D.input('sneak', false);
       for (let i = 0; i < 600 && along() < at; i++) {
         move(dir[0], dir[1]);
-        await sleep(16);
+        await S.frames(1);
       }
       await shoot(`${cfg.prefix}_${key}_${stage}`);
       if (stage === 'inside' && s.across) {
@@ -119,13 +113,13 @@ try {
         // the arm beyond that wall and dither it (rubric 13), not collapse onto the rat.
         const y0 = D.region('cameraYaw');
         D.region('cameraAim', { yaw: y0 + Math.PI / 2 });
-        await sleep(300);
+        await S.waitSim(0.3);
         const name = `${cfg.prefix}_${key}_across`;
         await shoot(name);
         const rec = results[name];
         if (cfg.strict && !(rec && rec.dither > 0.3)) problems.push(`${name}: nothing dithered between the camera and the rat (dither ${rec && rec.dither})`);
         D.region('cameraAim', { yaw: y0 });
-        await sleep(400);
+        await S.waitSim(0.4);
       }
     }
     stop();
@@ -133,7 +127,7 @@ try {
   if (cfg.open && OPEN[region]) {
     const o = OPEN[region];
     D.region('cameraPlace', { feet: o.feet, yaw: o.yaw, pitch: 0.16 });
-    await sleep(800);
+    await S.waitSim(0.8);
     await shoot(`${cfg.prefix}_${region}_open`);
   }
   if (problems.length) return { ok: false, reason: problems.join('; '), log, results };

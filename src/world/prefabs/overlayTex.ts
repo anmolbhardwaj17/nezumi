@@ -187,3 +187,104 @@ export function clayBrickTextures(size = 256): { map: THREE.DataTexture; normal:
   };
   return { map: mk(col, 'clay_brick', true), normal: mk(nrm, 'clay_brick_n', false) };
 }
+
+/**
+ * Shredded receipt paper (the `shreds` prop surface, P2-114): a seamless tile of thin curled paper strips piled at random
+ * angles, each with a soft shadow on the strips under it, faint till print on a few and dark gaps between them. Light
+ * cream on average (the part's vertex colour tints it warm), with a normal map from the pile height so every strip edge
+ * catches the candle light. Procedural like the painted metal: no asset needed for a pile of strips.
+ */
+export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+  let seed = 977;
+  const rnd = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const n = size * size;
+  const height = new Float32Array(n);
+  const lum = new Float32Array(n).fill(0.42);
+  const tint = new Float32Array(n * 3).fill(1);
+  const wrap = (v: number): number => ((Math.round(v) % size) + size) % size;
+  const strips = Math.round((size * size) / 650);
+  for (let s = 0; s < strips; s++) {
+    const layer = (s + 1) / strips;
+    const w = size * (0.024 + rnd() * 0.016);
+    const len = size * (0.45 + rnd() * 0.5);
+    let x = rnd() * size;
+    let y = rnd() * size;
+    let th = rnd() * Math.PI * 2;
+    const bend = (rnd() - 0.5) * (3 / size);
+    const bright = 0.72 + rnd() * 0.28;
+    // Mostly white till rolls, a few pink and blue carbon copies.
+    const kind = rnd();
+    const tr = kind < 0.08 ? 1.0 : kind < 0.14 ? 0.86 : 1.0;
+    const tg = kind < 0.08 ? 0.88 : kind < 0.14 ? 0.93 : 0.98;
+    const tb = kind < 0.08 ? 0.86 : kind < 0.14 ? 1.0 : 0.92;
+    const printed = rnd() < 0.35;
+    const steps = Math.ceil(len * 2);
+    for (let k = 0; k < steps; k++) {
+      const dx = Math.cos(th);
+      const dy = Math.sin(th);
+      const along = k / steps;
+      for (let t = -w / 2 - 2; t <= w / 2 + 2; t += 0.5) {
+        const px = wrap(x - dy * t);
+        const py = wrap(y + dx * t);
+        const o = py * size + px;
+        const edge = Math.abs(t) - w / 2;
+        if (edge > 0) {
+          // A soft shadow round the strip on what lies under it.
+          if ((height[o] as number) < layer) lum[o] = (lum[o] as number) * (0.86 + 0.05 * edge);
+          continue;
+        }
+        if ((height[o] as number) > layer) continue;
+        // Flat paper (a rounded strip read as noodles): one tone, a thin darker cut edge, print as short grey dashes.
+        const across = 1 - (2 * Math.abs(t)) / w;
+        let l = bright * (w / 2 - Math.abs(t) < 1 ? 0.8 : 1);
+        if (printed && Math.abs(t) < w * 0.3 && Math.floor(along * 40 + (t > 0 ? 0.5 : 0)) % 3 === 0 && Math.floor(along * 40 * 3) % 2 === 0) l *= 0.72;
+        height[o] = layer + 0.02 * across;
+        lum[o] = l;
+        tint[o * 3] = tr;
+        tint[o * 3 + 1] = tg;
+        tint[o * 3 + 2] = tb;
+      }
+      x += dx * 0.5;
+      y += dy * 0.5;
+      th += bend * 0.5;
+    }
+  }
+  const col = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const l = lum[i] as number;
+    col[i * 4] = Math.round(255 * Math.min(1, l * (tint[i * 3] as number)));
+    col[i * 4 + 1] = Math.round(255 * Math.min(1, l * (tint[i * 3 + 1] as number)));
+    col[i * 4 + 2] = Math.round(255 * Math.min(1, l * (tint[i * 3 + 2] as number)));
+    col[i * 4 + 3] = 255;
+  }
+  const nrm = new Uint8Array(n * 4);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const hx = (height[j * size + ((i + 1) % size)] as number) - (height[j * size + ((i - 1 + size) % size)] as number);
+      const hy = (height[((j + 1) % size) * size + i] as number) - (height[((j - 1 + size) % size) * size + i] as number);
+      const nx = -hx * 3, ny = -hy * 3, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      const o = (j * size + i) * 4;
+      nrm[o] = Math.round(((nx / l) * 0.5 + 0.5) * 255);
+      nrm[o + 1] = Math.round(((ny / l) * 0.5 + 0.5) * 255);
+      nrm[o + 2] = Math.round(((nz / l) * 0.5 + 0.5) * 255);
+      nrm[o + 3] = 255;
+    }
+  }
+  const mk = (data: Uint8Array, name: string, srgb: boolean): THREE.DataTexture => {
+    const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    t.name = name;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { map: mk(col, 'shredded_paper', true), normal: mk(nrm, 'shredded_paper_n', false) };
+}

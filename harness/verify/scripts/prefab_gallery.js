@@ -1,12 +1,14 @@
 // prefab_gallery (P1-005): every prefab at real scale, rat for scale, draw call budget, scatter. Page-side script
 // (async function body). Uses window.__nezumi.debug only; takes the review shots with await window.__shot(name).
+// Timing (P2-122): a shot first lets `wait` ms worth of sim pass (the camera move settles), then holds the sim for the
+// shot (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const R = (cmd, args) => D.region(cmd, args);
 const log = [];
 const problems = [];
 const need = (cond, msg) => { if (!cond) problems.push(msg); };
-const shot = async (name, wait = 350) => { await sleep(wait); await window.__shot(name); };
+const shot = async (name, wait = 350) => { await S.waitSim(wait / 1000); await S.shot(name); };
 
 try {
   const info = await R('info');

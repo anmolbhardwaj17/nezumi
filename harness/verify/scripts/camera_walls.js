@@ -4,37 +4,19 @@
 // Moves through debug.input only; the rat is put on each pose with cameraPlace (setup). region('simHold') steps the sim
 // every 2 steps and `cameraInfo.clear` must hold on every check (the camera sphere free, the line to the rat free or
 // dithered). One shot per pose at the top of the jump: camwall_<n>.png.
+// Timing (P2-122): exact sim holds and sim time (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const problems = [];
-const hold = () => D.region('simHold');
-const waitFor = async (what, fn, ms = 20000) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < ms) {
-    if (fn()) return;
-    await sleep(4);
-  }
-  throw new Error(`timeout waiting for ${what}`);
-};
-const holdAt = async (t) => {
-  const h = hold();
-  if (h.paused && t <= h.t + 1e-6) return;
-  D.region('simHold', { at: t });
-  D.region('simHold', { release: true });
-  await waitFor(`sim ${t.toFixed(3)}`, () => {
-    const x = hold();
-    return x.paused && x.t >= t - 1e-6;
-  });
-};
-const release = () => D.region('simHold', { cancel: true, release: true });
+const hold = S.hold;
+const holdAt = S.holdAt;
+const release = S.release;
 const clearInput = () => {
   D.input('move', [0, 0]);
   for (const b of ['jump', 'sprint']) D.input(b, false);
 };
-const grounded = async () => {
-  for (let i = 0; i < 160 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
-};
+const grounded = () => S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10).catch(() => null);
 const P = Math.PI;
 const POSES = [
   { region: 'move_course', name: 'west_wall', feet: [-8.25, 0, 4.0], yaw: -0.5, move: [0, 1] },
@@ -60,7 +42,7 @@ try {
     clearInput();
     D.timeScale(1);
     D.region('cameraPlace', { feet: pose.feet, yaw: pose.yaw, pitch: 0.16 });
-    await sleep(200);
+    await S.waitSim(0.2);
     const t0 = hold().t;
     let checks = 0;
     let bad = 0;
@@ -83,7 +65,7 @@ try {
       }
       if (!shot && t >= 0.8 - 1e-6) {
         shot = true;
-        await sleep(60);
+        await S.frames(2); // the held step drawn
         await window.__shot(`camwall_${n}`);
       }
     }

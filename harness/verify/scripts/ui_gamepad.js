@@ -1,8 +1,10 @@
 // Gamepad navigation (P1-008). Page-side script. Replaces navigator.getGamepads with a fake standard pad, so the real
 // GamepadDevice -> bindings -> ui_* path is exercised: D-pad moves, A selects, B goes back, Start pauses and resumes,
 // and a pad button can be captured as a rebind.
+// Timing (P2-122): a tap holds the button for whole render frames (the pad is polled once per frame); menu shots wait for
+// the CSS animations to finish (S.uiIdle), play waits are game conditions with sim second timeouts. No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
 // An Xbox id (P2-075): the prompts draw Xbox glyphs for it (another pad would get numbered buttons).
@@ -10,9 +12,9 @@ const pad = { connected: true, id: 'Xbox Wireless Controller (STANDARD GAMEPAD V
 navigator.getGamepads = () => [pad];
 const tap = async (b) => {
   pad.buttons[b] = { pressed: true, value: 1 };
-  await sleep(100);
+  await S.frames(3);
   pad.buttons[b] = { pressed: false, value: 0 };
-  await sleep(100);
+  await S.frames(3);
 };
 const A = 0, B = 1, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15, LT = 6;
 const ui = () => D.ui('state');
@@ -32,12 +34,12 @@ try {
   await tap(B);
   if (cur().page !== 'title') return fail(`B should go back to the title, got ${cur().page}`);
   if (ui().device !== 'gamepad') return fail(`device should be gamepad, got ${ui().device}`);
-  await sleep(150);
+  await S.uiIdle('the title to settle');
   await window.__shot('ui_title_pad');
 
   // In game: Start pauses.
   await D.loadRegion('den', { time: 'night', weather: 'rain' });
-  for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+  await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
   await tap(START);
   if (ui().screen !== 'pause') return fail(`Start should pause, got ${ui().screen}`);
   await tap(DOWN);
@@ -83,6 +85,7 @@ try {
   const row = ui().pause.items.find((i) => i.id === 'bind_gnaw');
   log.push(`gnaw bound to key ${row.key} pad ${row.pad}`);
   if (row.pad !== 'LT' || row.key !== 'F') return fail(`gnaw should be F and LT, got ${row.key} and ${row.pad}`);
+  await S.uiIdle('the bindings page to settle');
   await window.__shot('ui_bindings_pad');
   // Back out with B, Start from the root resumes.
   await tap(B);
@@ -94,15 +97,15 @@ try {
 
   // Prompt glyphs follow the device: with the pad in use the Talk prompt shows the pad's interact button (X), not E.
   await D.startMission('TEST');
-  for (let i = 0; i < 120 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+  await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
   await D.mission('complete', { id: 'reach_lane' });
   D.respawn('talk_spot');
   await tap(4); // LB, a harmless pad press that makes the pad the active device
-  for (let i = 0; i < 60 && !(ui().hud.prompt && ui().hud.prompt.includes('Talk')); i++) await sleep(60);
+  await S.until('the Talk prompt', () => ui().hud.prompt && ui().hud.prompt.includes('Talk'), 4).catch(() => null);
   log.push(`pad prompt ${ui().hud.prompt}`);
   if (!ui().hud.prompt || !ui().hud.prompt.startsWith('X')) return fail(`pad prompt should start with X, got ${ui().hud.prompt}`);
-  await sleep(250);
-  await window.__shot('hud_prompt_pad');
+  await S.waitSim(0.25);
+  await S.shot('hud_prompt_pad');
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));

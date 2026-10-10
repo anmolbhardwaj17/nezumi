@@ -168,7 +168,7 @@ export async function runStep(ctx, step) {
 }
 
 // Every key that makes a step an action; anything else (timeout, args, ms, value, data, ...) is a modifier of one.
-const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot']);
+const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot']);
 
 // One action of a step (no wait handling here: runStep waits after it). Actions that need a settle of their own (viewport,
 // emulate) only take their default one when the step gives no explicit wait.
@@ -182,6 +182,27 @@ async function runAction(ctx, step) {
   if (step.waitFor) {
     try { await page.waitForFunction(step.waitFor, null, { timeout: step.timeout || 20000, polling: 200 }); return { ok: true }; }
     catch { return { ok: false, error: `waitFor timed out: ${step.waitFor}` }; }
+  }
+  if (step.settle !== undefined) {
+    // `{settle: s}` (P2-122): lets s seconds of SIM pass, polled once per render frame (debug.frames), instead of a wall
+    // clock `{wait: ms}`: a loaded page runs less game in the same ms. The wall cap only catches a sim that stopped.
+    const sec = Number(step.settle);
+    try {
+      const why = await page.evaluate(async (sec) => {
+        const D = window.__nezumi && window.__nezumi.debug;
+        if (!D || typeof D.clock !== 'function') return 'no debug clock';
+        const c0 = D.clock();
+        const t = c0.t + sec - 1e-9;
+        const cap = 15000 + (sec / Math.max(0.25, c0.scale)) * 8000;
+        const w0 = performance.now();
+        while (D.clock().t < t) {
+          if (performance.now() - w0 > cap) return `settle ${sec} s of sim: the sim moved ${(D.clock().t - c0.t).toFixed(2)} s in ${Math.round(cap / 1000)} s of wall time (paused ${D.clock().paused})`;
+          await D.frames(1);
+        }
+        return null;
+      }, sec);
+      return why ? { ok: false, error: why } : { ok: true };
+    } catch (e) { return { ok: false, error: String(e.message || e).split('\n')[0] }; }
   }
   if (step.key) { await page.keyboard.press(step.key); return { ok: true }; }
   if (step.hold) { await page.keyboard.down(step.hold); await page.waitForTimeout(step.ms || 500); await page.keyboard.up(step.hold); return { ok: true }; }

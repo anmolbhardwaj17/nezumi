@@ -2,8 +2,9 @@
 // ramen_kitchen and the stealth lab, shot twice: the real follow camera behind the rat (`cameraPlace`) and a close up of the
 // opening itself (`setCamera`). Page-side script (async function body).
 // Config: window.__openings = { prefix: 'open', regions: ['den', ...], only: [view names], time: 'night' }.
+// Timing (P2-122): waits are sim time, render frames or game conditions (window.__sim); shots hold the sim. No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 // shoot.mjs runs a script before any --eval, so ad hoc runs pass config in the URL hash: #prefix=x&regions=den,test_street&time=day&only=a,b
 const hash = new URLSearchParams(location.hash.slice(1));
 const fromHash = {};
@@ -48,22 +49,22 @@ try {
     const views = (REGIONS[region] || []).filter((v) => !cfg.only || cfg.only.includes(v.name));
     if (!views.length) continue;
     await D.loadRegion(region, { time: cfg.time, weather: region === 'test_street' ? 'rain' : 'clear' });
-    for (let i = 0; i < 80 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
+    await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10).catch(() => null);
     for (const v of views) {
       const info = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
       // About 1.2 s for the rat's pose and the follow camera to settle after the teleport (P2-086).
-      await sleep(1200);
+      await S.waitSim(1.2);
       const ci = D.region('cameraInfo') || {};
       log.push(`${region}/${v.name}: arm ${ci.arm != null ? Number(ci.arm).toFixed(2) : '?'} clear ${ci.clear}`);
       if (ci.clear === false) problems.push(`${region}/${v.name}: camera not clear`);
-      await window.__shot(`${cfg.prefix}_${region}_${v.name}`);
+      await S.shot(`${cfg.prefix}_${region}_${v.name}`);
       void info;
     }
     for (const v of views) {
       if (!v.close) continue;
       D.setCamera(v.close);
-      await sleep(350);
-      await window.__shot(`${cfg.prefix}_${region}_${v.name}_close`);
+      await S.waitSim(0.35);
+      await S.shot(`${cfg.prefix}_${region}_${v.name}_close`);
     }
   }
   return { ok: problems.length === 0, reason: problems.join('; '), log };

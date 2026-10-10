@@ -7,8 +7,9 @@
 // the ground or the tail more than 1 mm into it (the lab's own ground, so the ramp and the steps count; P2-054 attempt 3:
 // walking down the ramp the tail sank into the slope). A climbing hero (P2-056, `climb: 'wall' | 'pole'`) also FAILS when
 // its fur is more than 8 mm off the surface or 2 mm into it, or a paw or foot 3 mm into it (debug.region('climbProbe')).
+// Timing (P2-122): the lab holds the pose (hold: true); a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const cfg = window.__gaitSeq || {};
 const log = [];
 const problems = [];
@@ -22,7 +23,7 @@ try {
     for (const view of views) {
       for (let n = 0; n < frames; n++) {
         D.region('hero', { ...mv.hero, view, steps: mv.steps || 90, extra: n * every, hold: true });
-        await sleep(120);
+        await S.frames(3);
         const p = D.region('heroProbe') || {};
         log.push(`${mv.name} ${view} ${n}: ${p.state} cycle ${p.cycle} feet ${p.feet} torso ${p.torsoDepth} paw ${p.pawMin} tail ${p.tailMin}`);
         if (p.torsoDepth > 0.003) problems.push(`${mv.name} ${view} ${n}: ${p.worst} ${(p.torsoDepth * 1000).toFixed(1)} mm into the torso`);

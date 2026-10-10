@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { CLIPS } from './clips/library';
 import { HeadLook } from './clips/lookAt';
 import { ClipPlayer } from './clips/player';
-import { BonePose } from './clips/rig';
+import { BonePose, HEAD_SHARES } from './clips/rig';
 import { FOOT_GAITS, type GroundFn } from './feet';
-import { lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, solveGait, STRIDE } from './gait';
+import { GALLOP_FLEX, lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, solveGait, STRIDE } from './gait';
 import { RatLocomotion } from './locomotion';
+import { DEFAULT_TAIL_STEP } from './tail';
 import type { RatModel } from './ratModel';
 import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
 import { SurfaceFollow, type SurfaceDrive } from './spine/surfaceFollow';
@@ -35,7 +36,51 @@ export interface RatMotion {
   surface?: SurfaceDrive | null;
   /** 0..1 progress over an edge (P2-081): drives the `crest` clip (the pull up's limbs) while the body arches over. */
   crest?: number | null;
+  /**
+   * Body weight (P2-103): bank, lean, gathers and follow-through, stepped on the owner's sim clock (the player's
+   * `bodyWeight.ts`) and drawn here on the gait. Null or left out: none (labs, NPC rats).
+   */
+  body?: BodyPoseIn | null;
+  /** Gait life 0..1 (P2-103, `GAIT_LIFE`): the stride's rise and fall, step roll and steadied head. 0 or left out: the plain gait (labs). */
+  life?: number;
+  /** Skid pose weight 0..1 (P2-103): the skid-turn slides on the braced legs (the `skid` clip) instead of galloping. */
+  skid?: number;
+  /**
+   * In the air (P2-127): the body's vertical speed (m/s, + up) and its downward acceleration (m/s2, the jump's gravity of
+   * this step), from the owner's sim. The tail lifts on the way up and lowers into the landing with the vertical speed,
+   * and falls with the body (no lag from the fall itself). Left out: the tail held up as on the way up, falling slowly.
+   */
+  vy?: number;
+  fall?: number;
 }
+
+/** What the animator reads of the owner's body weight (P2-103, `BodyWeight` in src/actors/player/bodyWeight.ts). */
+export interface BodyPoseIn {
+  /** Shoulder and hips bank (rad, + left side down). */
+  bankS: number;
+  bankH: number;
+  /** Lean (rad, + nose down), hips drop (m, + down), head dip (rad, + nose down). */
+  lean: number;
+  drop: number;
+  headDip: number;
+  /** Tail flick (rad, + up) and ear flick (rad, + forward). */
+  tail: number;
+  ear: number;
+  /** Jump crouch 0..1: the back bunches and the pelvis tucks for the push. */
+  bunch: number;
+}
+
+/**
+ * Gait life (P2-103, Anmol 2026-10-10 "feels too flat"): on top of the solved gait, for rats whose owner asks for it
+ * (`RatMotion.life`). At a walk or trot the body rises and falls `walkBob` m more with each step (twice a cycle, highest
+ * mid stance) and the shoulders and hips roll `walkRoll` rad against each other with the diagonal pairs; in the gallop
+ * the girdles rise `gallopLift` times higher in each flight (the foot IK's see-saw), the body rides `gallopRaise` m
+ * higher (less crouched), lifts up to `gallopExt` m more in the extended flight and rolls `gallopRoll`. The head is steadied against the bob: the neck takes back `headSteady`
+ * of the front's rise and fall (the skull stays level) and `headRoll` of the shoulders' roll. `leanPivot` is how far ahead
+ * of the hips (m at scale 1) a lean turns the body, so the middle of the back stays put. In a jump gather the back
+ * bunches `gatherBunch` rad (summed over the spine) and the pelvis tucks `gatherTuck` rad at the full crouch.
+ */
+export const GAIT_LIFE = { walkBob: 0.0035, walkRoll: 0.075, gallopLift: 0.9, gallopRaise: 0.0045, gallopExt: 0.007, gallopRoll: 0.03, headSteady: 0.65, neck: 0.032, headRoll: 0.6, leanPivot: 0.035, tailFlick: 2.4, gatherBunch: 0.32, gatherTuck: 0.12 } as const;
 
 /** What the rat climbs: a flat wall or a pole, with where its surface is in the feet frame. */
 export interface ClimbSurface {
@@ -73,15 +118,43 @@ export const SPINE_TURN: { k: Partial<Record<RatState, number>>; max: number } =
 };
 /**
  * Tail balance (P2-055): it swings `turn` rad per rad/s to the outside of a turn, `lean` rad per rad of lean to the side
- * opposite a lean, and lifts `air` in a jump; while it balances it is up to `hold` times stiffer (held, not dragged).
+ * opposite a lean (in a jump: `TAIL_AIR`); while it balances it is up to `hold` times stiffer (held, not dragged).
  */
-export const TAIL_BALANCE = { turn: 0.35, lean: 5, air: 1.5, hold: 2.5 } as const;
+export const TAIL_BALANCE = { turn: 0.35, lean: 5, hold: 2.5 } as const;
+
+/**
+ * Tail in a jump (P2-127): in the air the tail's rest curve blends (time constant `tau` s) to a soft line, up and back
+ * from the rump with the tip trailing flatter: pitch `rise.base` at the rump to `rise.tip` at the tip (rad, + up, hips
+ * frame) while the rat goes up, easing to `fall` as it comes down at `fallSpeed` m/s (smoothstep), so the tail lowers
+ * into the landing. It also curls `curl` rad per segment to one side, so seen from behind (the follow camera) it reads as
+ * a curve, not a straight line. The old air lift curled the whole rest curve past vertical, and the falling body left
+ * the light tail behind: a pole. In the air the tail's gravity is its own plus the body's (`RatMotion.fall`): it falls with the body.
+ */
+export const TAIL_AIR = { rise: { base: 0.7, tip: -0.05 }, fall: { base: 0.2, tip: -0.2 }, fallSpeed: 2.2, curl: 0.08, tau: 0.06 } as const;
+
+/** The tail's jump line at vertical speed `vy` (m/s, + up; undefined: on the way up): rump and tip pitch (rad). */
+export function tailAirLine(vy: number | undefined): { base: number; tip: number } {
+  const k0 = vy === undefined || vy >= 0 ? 0 : Math.min(1, -vy / TAIL_AIR.fallSpeed);
+  const k = k0 * k0 * (3 - 2 * k0);
+  const R = TAIL_AIR.rise;
+  const F = TAIL_AIR.fall;
+  return { base: R.base + (F.base - R.base) * k, tip: R.tip + (F.tip - R.tip) * k };
+}
 
 /**
  * Idle sniff (P2-057, GAME.md "Spine in moves": the back arches when sniffing): standing still this long (s) the rat
  * sniffs (the additive `sniff` clip), then again every `every` s while it stays idle.
  */
 export const SNIFF = { first: 2.2, every: 4.5 } as const;
+
+/** The idle tail sway starts this long (s) after the rat stops and fades in over `fade` s (P2-103 follow-through). */
+export const IDLE_SWAY = { after: 0.8, fade: 1.2 } as const;
+
+/** Speed (m/s) from which the walk and run gaits' tail wave is at full size (P2-103: below it, it shrinks to nothing). */
+export const TAIL_WAVE_FULL = 1.0;
+
+/** Skid pose fade in and out (s, linear in weight; 6 frames in is under the clips' 0.15 rad per frame rule). */
+export const SKID_FADE = { in: 0.1, out: 0.18 } as const;
 
 /** Tail stiffness multiplier while it follows a surface (P2-081). */
 const SURFACE_TAIL_HOLD = 30;
@@ -136,6 +209,9 @@ export class RatAnimator {
   private state0: RatState | null = null;
   private leanNow = 0;
   private turnS = 0;
+  /** The tail's jump line weight and its last line in the air (P2-127, `TAIL_AIR`): it blends out on the line it had. */
+  private tailAirW = 0;
+  private readonly tailAirNow = { base: TAIL_AIR.rise.base, tip: TAIL_AIR.rise.tip };
   private sinceChange = 0;
   private rearOn = false;
   /** Seconds standing idle, and when the next sniff is due (idle seconds). */
@@ -205,10 +281,12 @@ export class RatAnimator {
     this.leanNow = 0;
     this.rearOn = false;
     this.idleT = 0;
+    this.stillT = 0;
     this.nextSniff = SNIFF.first;
     this.rearWeight = 0;
     this.climbClip = null;
     this.climbWeight = 0;
+    this.skidW = 0;
     this.twitch = 0;
     this.clips.clear();
     this.look.reset();
@@ -242,6 +320,97 @@ export class RatAnimator {
     out.tail.floor *= 1 - w;
   }
 
+  /** The skid clip's weight (P2-103, faded by `SKID_FADE`). */
+  private skidW = 0;
+  /** Seconds standing idle in a row (the idle tail sway fades in after `IDLE_SWAY.after`). */
+  private stillT = 0;
+  /** Running mean of the front's height over the gait (m), the level the steadied head keeps (P2-103). */
+  private frontMean = 0;
+
+  /**
+   * Gait life (P2-103, `GAIT_LIFE`): the stride's rise and fall and the step roll on the base pose, and the head steadied
+   * against both. Only for moving ground gaits with the foot IK on; `life` 0 leaves the pose as it was.
+   */
+  private applyLife(base: BonePose, state: RatState, life: number, h: number): void {
+    const L = GAIT_LIFE;
+    const sc = this.model.params.scale;
+    const ri = this.model.rigInfo;
+    const ik = this.loco.weight;
+    const trot = state === 'walk' || state === 'carry' || state === 'sneak';
+    const k = life * ik * (trot || state === 'run' ? 1 : 0);
+    // The front's height this frame (m): the gait's own bob and the gallop's front lift, plus what life adds.
+    let rise = 0;
+    let rollS = 0;
+    let rollH = 0;
+    if (k > 1e-4) {
+      const a = this.phase;
+      if (trot) {
+        // Twice a cycle, zero mean (|sin| averages 2 / PI): highest in mid stance like the gait's own bob.
+        const slow = Math.min(1, this.loco.vel.length() / 0.45);
+        rise = L.walkBob * sc * k * slow * (Math.abs(Math.sin(a)) - 2 / Math.PI) * (state === 'sneak' ? 0.4 : 1);
+        rollS = L.walkRoll * k * slow * Math.sin(a) * (state === 'sneak' ? 0.5 : 1);
+        rollH = -rollS;
+      } else {
+        // Rides higher, and the whole body lifts in the extended flight (the back stretched out, both pairs off the floor).
+        const ext = Math.max(0, -Math.cos(Math.PI * 2 * (a / (Math.PI * 2) - GALLOP_FLEX.at)));
+        // Full from a run of 1.4 m/s (a sprint starting from a stand gallops in place at first: no bounce there).
+        const fast = Math.min(1, this.loco.vel.length() / 1.4);
+        rise = (L.gallopRaise + L.gallopExt * ext) * sc * k * fast;
+        rollS = L.gallopRoll * k * Math.sin(a);
+        rollH = -rollS * 0.6;
+      }
+      base.offset[1] += rise / sc;
+      base.root[2] -= rollH;
+      const nS = ri.spine.length;
+      for (const b of ri.spine) base.e[b * 3 + 2] = (base.e[b * 3 + 2] as number) - (rollS - rollH) / nS;
+    }
+    // Steady the head: the neck takes back part of the front's rise and fall about its running mean (the skull stays level).
+    const front = this.pose.bob * sc + this.loco.gaitF + rise;
+    this.frontMean = this.first ? front : this.frontMean + (front - this.frontMean) * (1 - Math.exp(-h / 0.25));
+    if (life > 1e-4) {
+      const dev = (front - this.frontMean) * life;
+      const nod = Math.max(-0.3, Math.min(0.3, (L.headSteady * dev) / (L.neck * sc)));
+      const neck = ri.head[0];
+      const skull = ri.head[ri.head.length - 1];
+      if (neck !== undefined && skull !== undefined && neck !== skull) {
+        base.e[neck * 3] = (base.e[neck * 3] as number) + nod;
+        base.e[skull * 3] = (base.e[skull * 3] as number) - nod;
+      }
+      if (skull !== undefined) base.e[skull * 3 + 2] = (base.e[skull * 3 + 2] as number) + L.headRoll * rollS;
+    }
+  }
+
+  /** The owner's body weight on the base pose (P2-103): bank (hips, then the spine twist to the shoulders), lean, drops, flicks. */
+  private applyBody(base: BonePose, b: BodyPoseIn): void {
+    const ri = this.model.rigInfo;
+    const sc = this.model.params.scale;
+    const nS = ri.spine.length;
+    // Bank: the whole body rolls with the hips, the spine twists the shoulders on to their own (leading) bank; the head
+    // keeps half of it level.
+    base.root[2] -= b.bankH;
+    for (const s of ri.spine) base.e[s * 3 + 2] = (base.e[s * 3 + 2] as number) - (b.bankS - b.bankH) / nS;
+    const skull = ri.head[ri.head.length - 1];
+    if (skull !== undefined) base.e[skull * 3 + 2] = (base.e[skull * 3 + 2] as number) + 0.5 * b.bankS;
+    // Lean about a point `leanPivot` ahead of the hips (the middle of the back stays put), then the drops.
+    base.root[0] += b.lean;
+    base.offset[1] += b.lean * GAIT_LIFE.leanPivot - b.drop / sc;
+    ri.head.forEach((i, k) => {
+      base.e[i * 3] = (base.e[i * 3] as number) + (b.headDip - b.lean) * (HEAD_SHARES[k] ?? 0);
+    });
+    // The jump crouch: the back bunches over the folded legs, the pelvis tucks, the tail lifts a little for the push.
+    if (b.bunch > 1e-4) {
+      for (const s of ri.spine) base.e[s * 3] = (base.e[s * 3] as number) + (GAIT_LIFE.gatherBunch * b.bunch) / nS;
+      base.e[ri.hips * 3] = (base.e[ri.hips * 3] as number) - GAIT_LIFE.gatherTuck * b.bunch;
+      base.tail.lift += 0.3 * b.bunch;
+    }
+    // Follow-through: the tail flicks up, the ears tip forward.
+    base.tail.lift += b.tail * GAIT_LIFE.tailFlick;
+    for (const n of ['earL', 'earR']) {
+      const i = ri.index[n];
+      if (i !== undefined) base.e[i * 3] = (base.e[i * 3] as number) + b.ear;
+    }
+  }
+
   /** Eyes on a world point (or ahead), then the face frame drawn on the model. */
   private aimEyes(target: THREE.Vector3 | null, h: number): void {
     const f = this.face;
@@ -268,6 +437,15 @@ export class RatAnimator {
     // On a climbed surface the clip owns the body; under it the gait is a sneak (a near pose, so the crossfades stay short).
     const cl = m.climb ?? null;
     solveGait(state === 'climb' && cl ? 'sneak' : state, this.phase, this.time, this.target);
+    // P2-103: the idle tail sway comes in only after the rat has stood a moment (`IDLE_SWAY`), so a stop's follow-through
+    // settles on a still rest instead of a moving one.
+    // The gait's tail wave fades with the speed, so a stop does not freeze the tail out to one side of a wave.
+    if (state === 'run' || state === 'walk' || state === 'carry') this.target.tailYaw *= Math.min(1, Math.max(0, m.speed) / TAIL_WAVE_FULL);
+    this.stillT = state === 'idle' ? this.stillT + h : 0;
+    if (state === 'idle') {
+      const k = Math.min(1, Math.max(0, (this.stillT - IDLE_SWAY.after) / IDLE_SWAY.fade));
+      this.target.tailYaw *= k * k * (3 - 2 * k);
+    }
     // The turn rate is smoothed (it comes from fixed steps and jumps), everything it drives eases with it.
     const k = this.first ? 1 : 1 - Math.exp(-BLEND_RATE * h);
     this.turnS += (Math.max(-6, Math.min(6, m.turn ?? 0)) - this.turnS) * k;
@@ -281,7 +459,10 @@ export class RatAnimator {
     // The tail swings to the outside of a turn and against a lean; the loose verlet chain then lags further out and whips back.
     const lean = Math.max(-0.6, Math.min(0.6, m.lean ?? 0));
     this.target.tailYaw -= turn * TAIL_BALANCE.turn + lean * TAIL_BALANCE.lean;
-    if (state === 'air') this.target.tailLift = Math.max(this.target.tailLift, TAIL_BALANCE.air);
+    // In a jump the tail takes its soft line up and back (P2-127), lowering as the rat comes down.
+    this.tailAirW += ((state === 'air' ? 1 : 0) - this.tailAirW) * (this.first ? 1 : 1 - Math.exp(-h / TAIL_AIR.tau));
+    if (state === 'air') Object.assign(this.tailAirNow, tailAirLine(m.vy));
+    this.model.setTailAir(this.tailAirW, this.tailAirNow.base, this.tailAirNow.tip, TAIL_AIR.curl);
     // Leaving the ground upward: the back bunches for the push (an additive pose, the jump itself is not delayed).
     if (state === 'air' && this.state0 !== 'air' && this.state0 !== null && this.loco.vel.y > 0.25) this.clips.play('bunch');
     this.state0 = state;
@@ -297,12 +478,27 @@ export class RatAnimator {
     // P2-081: the surface follow moves its lead and chain first; a bent body takes the feet off the walking IK.
     this.surface.drive(m.surface ?? null, this.first2 ? 0 : h);
     // Feet: planted world points, the body follows them (ramps, steps); the IK gives way to clips that own the body.
+    // The gait's life rests while the skid pose takes the body.
+    const life = Math.min(1, Math.max(0, m.life ?? 0)) * (1 - this.skidW);
+    this.loco.liftMul = 1 + GAIT_LIFE.gallopLift * life * Math.min(1, this.loco.vel.length() / 1.4);
     this.loco.plan(h, state, this.phase / (Math.PI * 2), Math.max(0, m.speed), (1 - this.clips.bodyWeight()) * (1 - this.surface.bent));
     this.loco.adaptBody(this.base);
+    // P2-103: the body weight and the gait's life on the pose (before the clips, so landings and flips layer on top).
+    this.applyLife(this.base, state, life, h);
+    if (m.body) this.applyBody(this.base, m.body);
     // The squeeze crawl and hide tuck follow the crawl amount, in step with the gait (one clip second per gait cycle).
     const ct = this.phase / (Math.PI * 2);
     if (this.first2) this.clips.drive('crawl', m.crawl ?? 0, ct);
     else this.clips.driveToward('crawl', m.crawl ?? 0, ct, h, this.base);
+    // The skid (P2-103): braced legs while a skid-turn slides on, faded in and out by the owner's amount.
+    // Its own quick fade (`SKID_FADE`): the distance limited crossfade took a quarter second from the gallop, so the first
+    // half of a skid still galloped.
+    const skid = Math.min(1, Math.max(0, m.skid ?? 0));
+    if (skid > 0 || this.skidW > 0) {
+      const rate = h / (skid > this.skidW ? SKID_FADE.in : SKID_FADE.out);
+      this.skidW = this.first2 ? skid : this.skidW + Math.max(-rate, Math.min(rate, skid - this.skidW));
+      this.clips.drive('skid', this.skidW, 0);
+    }
     // Climbing: the wall or pole clip, driven with the same clock; it fades out when the rat leaves the surface. On a
     // surface transition (P2-081) the climb pose comes in as the body bends onto the wall, before the climb starts.
     const bentWant = this.surface.bent;
@@ -390,7 +586,8 @@ export class RatAnimator {
     this.tailFollow.targets = this.surface.tailTargets;
     this.tailFollow.weight = this.surface.tailWeight;
     this.model.tailFollow = this.surface.tailWeight > 1e-4 ? this.tailFollow : null;
-    this.model.updateTail(h);
+    // In the air the tail falls with the body (P2-127): the fall itself never swings it up.
+    this.model.updateTail(h, state === 'air' && m.fall !== undefined ? { gravity: DEFAULT_TAIL_STEP.gravity + Math.max(0, m.fall) } : {});
     return state;
   }
 }

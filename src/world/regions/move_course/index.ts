@@ -201,7 +201,7 @@ function details(b: CourseBuilder, kit: SurfaceKit): void {
     if (Math.abs(x - RUN_LANE.x) < RUN_LANE.halfWidth + 0.08) return false;
     // Keep the landing pads and the drop tower's landing strip clean so landings read.
     if (x > PADS.deck.x0 - 0.05 && x < PADS.deck.x1 + 0.05 && z > PADS.z0 - 0.05 && z < PADS.z1 + 0.05) return false;
-    if (x > DROP_TOWER.x1 && x < DROP_TOWER.x1 + 1.6 && z > 0.3 && z < 5.9) return false;
+    if (x > DROP_TOWER.x1 && x < DROP_TOWER.x1 + 1.6 && z > -0.7 && z < 5.9) return false;
     if (x < ROOM.x0 + 0.1 || x > ROOM.x1 - 0.1 || z < ROOM.z0 + 0.1 || z > ROOM.z1 - 0.1) return false;
     return !b.solids.some(([x0, z0, x1, z1, top]) => top > 0.004 && x > x0 - 0.04 && x < x1 + 0.04 && z > z0 - 0.04 && z < z1 + 0.04);
   });

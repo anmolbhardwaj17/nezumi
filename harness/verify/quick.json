@@ -8,7 +8,7 @@
   ],
   "areas": [
     { "path": "src/actors/player/movePresets.ts", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_seq_w_*", "ui_menus", "ui_settings_persist", "ui_gamepad"] },
-    { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups"] },
+    { "path": "src/actors/rat/", "scenarios": ["rat_*", "player_rat_gait", "tight_spaces", "teleport_pose", "m01_pups", "move_seq_w_*"] },
     { "path": "src/actors/player/", "scenarios": ["move_*", "camera_*", "rat_seq_climb", "rear_crate", "teleport_pose", "bulky_squeeze", "test_course_*", "tight_spaces", "stealth_lab_hide", "m01_subtitles"] },
     { "path": "src/physics/", "scenarios": ["test_course_*", "bulky_squeeze", "move_feel", "tight_spaces", "region_travel", "rat_gait", "teleport_pose"] },
     { "path": "src/systems/", "scenarios": ["test_course_*", "bulky_squeeze", "tight_spaces", "stealth_lab_*", "den_verbs", "region_openings"] },
@@ -37,7 +37,7 @@
     { "path": "harness/bin/browser.mjs", "scenarios": ["hud_off_rat", "m01_subtitles", "ui_hud_mission"] },
     { "path": "src/core/input", "scenarios": ["ui_*", "camera_settings"] },
     { "path": "src/core/loop", "scenarios": ["move_seq_*", "move_feel", "camera_walkoff", "camera_settings", "test_course_run", "stealth_lab_alert", "m02_caught", "rat_seq_*"] },
-    { "path": "harness/verify/scripts/lib/", "scenarios": ["test_course_run", "camera_settings", "stealth_lab_alert", "move_feel", "m02_caught", "camera_walkoff"] },
+    { "path": "harness/verify/scripts/lib/", "scenarios": ["test_course_run", "camera_settings", "stealth_lab_alert", "move_feel", "m02_caught", "camera_walkoff", "ui_menus", "ui_hud_mission", "hud_eyes", "m01_pups", "ui_prompts"] },
     { "path": "src/core/", "scenarios": ["test_room_*", "ui_settings_persist", "move_presets"] },
     { "path": "src/render/", "scenarios": ["test_street_night_rain", "test_street_day", "den_night_views", "ramen_kitchen_night_views", "den_light_gem", "rat_front_night_den", "region_openings", "ui_quality_switch"] },
     { "path": "src/missions/", "scenarios": ["m01_*", "m02_*", "mission_test", "results_next*", "dialogue_pace"] },

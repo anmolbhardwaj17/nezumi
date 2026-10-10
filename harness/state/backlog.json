@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-09T21:38:16.976Z",
+  "updated": "2026-10-10T00:38:30.344Z",
   "phases": [
     {
       "id": "P0",
@@ -1889,7 +1889,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays."
+        "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays.",
+        "From P2-110: the results screen shows Quit to title in place of Next when no built next mission exists; switch it to Back to den when the hub exists."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 80
@@ -2065,14 +2066,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): the sequencer is needed by the Chapter 1 intro (P2-120 script, P2-121 build), M09 and the finale. Support painted still shots (an image id with a slow pan) besides in-engine shots, and a call to the in-game chapter card (P2-111).",
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 70
+      "order": 70,
+      "started": "2026-10-09T23:57:08.183Z"
     },
     {
       "id": "P2-033",
@@ -3145,7 +3147,8 @@
         "From the P2-056 verifier: the rear up head points steeply up (about 50 degrees) rather than level over the crate; level it a little.",
         "POLISH from the P2-092 verifier: slow or sneaking walk-off from the 1.0 m pillar holds a high camera (about 58 degrees down, no horizon) for 0.4 to 0.5 s around the landing; the ramen counter diagonal walk-off shows the counter board over half the screen for one frame; the jump apex tail has only about 35 px headroom.",
         "Weighty movement (2026-10-09): the audit covers all three presets (Weighty enforced, Balanced and Snappy reported) and the P2-107 proof sheets.",
-        "Scope after Anmol's just-in-time rule (2026-10-10): audit only what is built in P2 (ground movement presets, jumps, landings, ledge grab and pull up, balance lines, poles and towels, stealth noise, rear up, squeeze). Swing, slides, launchers, wall kick and chimney rows stay enforced false until P3-002, P2-063 and P2-064; their sequences are not required here. Runs near the end of Chapter 1, after M10, and confirms every built Chapter 1 mission (M01 to M10) still passes, not only M01 and M02."
+        "Scope after Anmol's just-in-time rule (2026-10-10): audit only what is built in P2 (ground movement presets, jumps, landings, ledge grab and pull up, balance lines, poles and towels, stealth noise, rear up, squeeze). Swing, slides, launchers, wall kick and chimney rows stay enforced false until P3-002, P2-063 and P2-064; their sequences are not required here. Runs near the end of Chapter 1, after M10, and confirms every built Chapter 1 mission (M01 to M10) still passes, not only M01 and M02.",
+        "From P2-103: a walk-off under about 0.25 m lands inside coyote time, so no land(), squash or landing noise (land_noise_020 unmeasurable); pivot push-off reads long and low (steady Weighty walk eye height 0.052 m); Balanced ear and tail rows slightly over; tail stands straight up in mid-air in the 0.4 m drop; stop tail flick arcs well above the back for 0.1 s."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 280
@@ -3644,7 +3647,10 @@
       "notes": [
         "POLISH from the P2-073 verifier: eye glances under 30 degrees hard to see with near-black eyes (lighter iris ring or a catchlight that shifts with gaze); Tetsu and Gonzo snout scars render as a bright glowing white stitched line (tone to a pale fur seam); Tetsu's cloudy eye reads as a grey glass marble (let a faint pupil show through); sleepy lid a domed shell with a hard seam at 3/4; pups show a neutral face with no blinks (they do not run the animator).",
         "Art bench label bug: mission key art cards show 'M 19_FESTIVAL' (art_bench.ts label inserts a space before the first digit and keeps the underscore). Bench only.",
-        "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up)."
+        "POLISH from the P2-081 verifier (rat spine): tail bridges 4 to 6 cm above the top face after a head-first climb down and curls away from the pillar at the end of an outside corner (let it lie on the faces); rump hangs past the counter edge about 0.3 s after climb_top (catch up faster); whiskers go into the surface when sniffing an edge (bend on contact); faint teal tint on belly or haunch in the wall-to-top arch (close-up).",
+        "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5.",
+        "From the P2-116 verifier: the cook's first spoken reaction (investigating bark at the clang) is never seen, because barks drop while a story line is up; consider letting it win over leftover flavour at the hide beat. M02_search reads order then reason; fine but slightly backwards.",
+        "POLISH from the P2-104 verifier: seq_w_jump_fall_close_side_1..3 camera too low for the apex (raise the pose or start later); while rising the tail tip hooks back down in the side close-up."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4195,15 +4201,19 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
         "Anmol 2026-10-10: the rat's movement 'feels too flat'. Besides lean, bank, gather and landing recovery, give the gait visible life on the spine chain: a body rise and fall with each stride (bigger at gallop, small at walk), the spine flexing and extending in the gallop, the head steadied against the bob, and shoulders and hips rolling a little with each step. Show it in side and play-camera sequences at walk, run and sprint, before and after.",
         "From the P2-102 builder: during the Weighty sprint skid-turn the body plays gallop frames while sliding sideways (seq_w_reverse_follow_2); give it a skid or lean pose here.",
         "From the P2-101/102 verifier: (1) the first step after a start or stop shows no visible change (first walk step moves 1 mm); w_next_step_response must pass here with a lean or weight shift on step 1. (2) Mid skid-turn ratState is idle for about 0.1 s with a low tilted stretch pose (vrf_w_rev_4). (3) Push-off after a pivot or reversal sits very flat to the floor (seq_w_pivot_close_side_5-6). (4) Gallop frames while sliding in the skid."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-09T21:51:48.742Z",
+      "done": "2026-10-09T23:35:58.962Z",
+      "summary": "Body weight on the sim clock: bank 19.8/9.9 deg with 0.05 s hip lag, lean 6.8/8.9, run gather 3.5 mm, jump gather 50 ms with heights unchanged, landing recovery, tail and ear follow-through, 12/12 next-step; skid and push-off poses; gait life (bob, roll, gallop rise, steady head). Verifier on snapshot 186805b: all rows, sequences Read, own before and after play-camera comparison in the kitchen: the difference shows in sprint, turns, stop and jump.",
+      "commit": "498e0ed"
     },
     {
       "id": "P2-104",
@@ -4223,12 +4233,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-09T23:47:34.009Z",
+      "done": "2026-10-10T00:38:30.026Z",
+      "summary": "Weighty air: accel 31% of ground, air brake 2.55 m/s2, air turn 0.35; reverse 0.435 s from walk, 1.0 s from sprint; coyote, buffer, heights and ranges unchanged. Verifier on snapshot 6a32382: rows enforced, sequences Read, own Weighty gap jumps: a mid-air reverse costs about 0.2 m and still clears a 1 m gap; M01 and M02 OK.",
+      "commit": "950ffb2"
     },
     {
       "id": "P2-105",
@@ -4251,7 +4265,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full."
+        "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
+        "From the P2-104 verifier: the follow camera does not rise in a jump; in full sprint jumps the rat flies near the top edge and the tail is cut off (seq_w_jump_fall_follow_1..2, seq_w_air_reverse_follow_4..5, vrf104_gap100_5 in .worktrees/verify at 6a32382); the low close camera looks up at the belly. Add framing headroom or a small upward pitch at the apex while cam_jump_height and cam_jump_horizon stay at 0."
       ],
       "created": "2026-10-09T17:52:13.640Z"
     },
@@ -4395,13 +4410,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-09T21:38:23.045Z",
+      "done": "2026-10-09T22:21:01.606Z",
+      "summary": "pickNextMission (pure, 6 tests) picks the first unfinished built mission after the one played; no Next and Quit to title focused when none. Verifier on snapshot 2bc0e07 (lane 2): results_next and results_next_m01 pass, shots Read, quick FRESH by tree hash. Merges to main with lane 2.",
+      "commit": "4834cc6"
     },
     {
       "id": "P2-111",
@@ -4419,13 +4438,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 90
+      "order": 90,
+      "started": "2026-10-09T22:03:41.059Z",
+      "done": "2026-10-09T23:08:13.418Z",
+      "summary": "Chapter card over key art with real Japanese titles, once per save (save v2 cardsSeen with migration), skip in 160 ms, reduced motion plain cut, complete and Chapter 2 cards. Verifier on snapshot 40c3582: shots at three sizes Read, v1 save migration probed.",
+      "commit": "29adad0"
     },
     {
       "id": "P2-112",
@@ -4442,14 +4465,18 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-10-10: going from M01 to M02 shows a plain black screen. The loading screen must cover every region and mission change (results Next, mission select, region travel, retry after a reload): fade out, then the loading screen with a tip and a key art or region still, then fade in. Never more than a few frames of plain black. Measure the longest plain black gap in an M01 to M02 scenario (target: 0.2 s or less) and show a frame sequence of the change.",
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 100
+      "order": 100,
+      "started": "2026-10-09T22:03:41.023Z",
+      "done": "2026-10-09T23:08:13.345Z",
+      "summary": "Loading screen before predicted slow loads, tip from tips.json, progress bar over key art, crossfades; M01 to M02 plain black 0 ms (was 568 ms on the pipe walk); warm loads show nothing. Verifier on snapshot 40c3582 (lane 2): FRESH quick by tree, 12 scenarios, shots and sequences Read.",
+      "commit": "29adad0"
     },
     {
       "id": "P2-113",
@@ -4487,17 +4514,18 @@
         "Lightcheck passes for the opening shots; den perf scenarios show draw calls within +5 and triangles within +20k of the previous report (quote both)",
         "`verify --mission M01` passes; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
-      "deps": [
-        "P2-106"
-      ],
+      "deps": [],
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
+      "status": "doing",
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Verifier: (1) the opening rat is about 9 to 10% of the frame height, not 15 to 25% (M01_start.png 68 px of 720, phone 9.6%); the probe measured ratScreen's 12 x 23 cm proxy box, which roughly doubles the height from a high angle. (2) The nest dominates: bright cream, about 26% of the height, reads as noodles or straw, so Haru is not the clear subject; the palette is warm but muddy brown, not the title's lantern orange against deep blue. (3) The opening frames the rat smaller than normal follow play (about 20%). Fix: closer, lower three-quarter opening (about 25 to 35 degrees pitch) with the drawn rat at 15 to 25% and never smaller than in follow play; measure from ratPoints (head, back, feet; tail excluded) not the proxy; calm the nest (darker, lower contrast receipt strips with faint print, smaller footprint) and put warm candle rim light on Haru so he is the brightest subject; keep den_high_dpr2 on a fixed view that includes the east den. Soft nest, rim below the back, M01 and perf budget passed."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-10-10T00:25:07.272Z"
     },
     {
       "id": "P2-115",
@@ -4514,13 +4542,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-10-09T23:57:08.140Z"
     },
     {
       "id": "P2-116",
@@ -4538,13 +4567,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "blocked",
+      "attempts": 3,
       "notes": [
-        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
+        "attempt 1 failed: Verifier: the per-dialogue objective gate overshoots. (1) M02_brief is cut 0.4 to 0.9 s in, so the scraps line that says what the mission is gets lost. (2) The reworded hide line M02_170 never shows: BarkSystem's own DialogueQueue (src/main.ts) cuts a mission story line it thinks is its own bark. (3) At human pace M01_wake, M01_ladder and M01_pipe lines are cut mid-sentence; the first impression of Haru and Ginko is lost. Fix: gate instruction lines, not whole dialogues (tag lines or split flavour and instruction); let flavour finish at a line boundary and never cut mid-sentence; let briefs span the next objective; bark queue stops only its own id; add a human-pace check (4 s start pause) asserting M01_wake lines 1 to 2, the M02 scraps line and M02_170 each show for their read time. Probes in scratchpad/v116/. Portraits, the period fix and the action-word test passed.",
+        "attempt 2 failed: Attempt 2, verifier: (1) a stale instruction outlives its objective: M01_120 'Sprint across before the drip floods it' stays about 1 s into m01_pups (m01_beat5_pups.png shows it), because lines are filtered only at their start and the check only looks at line starts; (2) start race: a dialogue starts in the same step its objective completes and the first line shows after the objective changed (await loadDialogue), making --mission M01 flaky 1 in 3 ('M01_060 during m01_squeeze'); (3) M02_170 arrives 4 to 8 s late behind leftover flavour. Fix: end an instruction line for a completed objective with a short fade, story lines still finish; fail the check when an instruction stays over 0.3 s past its objective; recheck allowed(id) after loadDialogue or run queue.step after objective handling; let M02_170 jump ahead. Human-pace lines all pass now; keep that.",
+        "attempt 3 failed: Attempt 3, verifier: stale fade, the stillOk start-race fix and M02_170 all work, missions 3/3 with 0 violations, human-pace wake and scraps lines seen. Still failing: the M01 pups instruction M01_160 starts 6.6 s into the 7 s beat, behind M01_pipe flavour, and blinks 0.6 s after the rat has passed the pups; M01_170 'Sneak. Soft paws. Watch your noise ring' never shows; M01_090 shrine instruction on screen 0.23 s; M01_ladder and M01_squeeze never play in fast runs. Fix direction: urgent takeover for M01 (pups, shrine, ladder) or in general the previous beat's flavour finishes only the line on screen; a pace assert that each beat's first instruction starts within about 3 s of its objective at bot pace and with a 4 s pause."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-10-09T23:08:13.740Z"
     },
     {
       "id": "P2-117",
@@ -4587,13 +4620,18 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 2,
       "notes": [
-        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files."
+        "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
+        "attempt 1 failed: Verifier: the frame time gate gives false fails under load. den_high_dpr2 failed at gpu p95 26.5 and 40.2 while rAF p95 held 17.4 to 17.7 ms (60 fps), and only warned at 18.0 in a calmer run. The ANGLE Metal GPU timer measures GPU timeline time, which Apple tile overlap and other GPU users inflate. Fix: GPU timer alone only warns ('gpu timer over budget but 60 fps held'); fail on the GPU side only when frames really drop (rAF p95 over 22 ms or average fps under 45); CPU p95 stays a hard fail; store os.loadavg and core count in each perf block, table and sweep summary, and downgrade frame time fails to 'not judged: machine loaded' above about 1 load per core; a strict GPU limit only with NEZUMI_PERF_STRICT or a calm sweep; perfgate unit tests for the downgrade paths; rerun den_high_dpr2 under load several times without a fail. Dashboard phone layout cuts the table after the GPU column (put Gate right after the scene name). Everything else passed (tests, timer, slow frame control, TECH.md ms budgets). teleport_pose fails in the lane snapshot only because lane 2 lacks main's P2-123 fix."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 120
+      "order": 120,
+      "started": "2026-10-09T23:47:00.745Z",
+      "done": "2026-10-09T23:57:08.071Z",
+      "summary": "CPU and GPU frame time (EXT_disjoint_timer_query) p50/p95/max in reports, sweep and dashboard; gate: CPU p95 over 22 ms fails, GPU timer alone warns unless frames drop or strict mode, loaded machines not judged. Attempt 1 verifier passed everything but false GPU fails; attempt 2 self-check: 17 perfgate tests, den_high_dpr2 3 runs at load 17 to 20 all warn (gpu overlap) with rAF p95 17.6 ms, slow frame control still fails, phone dashboard Read, quick OK.",
+      "commit": "0a7a700"
     },
     {
       "id": "P2-119",
@@ -4611,11 +4649,13 @@
         "P2-118"
       ],
       "agent": "builder",
-      "priority": 2,
+      "priority": 1,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task. From P2-118: den_high_dpr2 now fails the ms gate under load (gpu p95 26.5 ms loaded, 16.4 calm) and sits at the 16.6 warn line when calm; phase gates and sweeps fail on it until this lands. Use the frame time table to prove the gain (calm machine)."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 30
     },
@@ -4769,11 +4809,174 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-09T19:36:49.010Z",
-      "started": "2026-10-09T20:34:44.426Z"
+      "started": "2026-10-09T20:34:44.426Z",
+      "done": "2026-10-09T21:51:44.266Z",
+      "summary": "62 of 63 scripts on window.__sim (S.until, waitSim, holdAt, simPress, uiIdle), settle steps in scenarios.json, lockstep on 25 scenarios. Self-check: flakecheck 5 runs under load, 85 of 85 scenarios 5/5; typecheck; 1070 tests; quick --full passes except teleport_pose (a pre-existing flake that needs a game fix, filed as P2-123); M01 and M02 OK.",
+      "commit": "6cf2dff"
+    },
+    {
+      "id": "P2-123",
+      "phase": "P2",
+      "title": "Flake: teleport_pose, the rat pose after a teleport or checkpoint restart depends on frame timing",
+      "desc": "From P2-122. The rat's pose updates once per render frame over that frame's sim time, so its pose 0.1 s after a teleport or load depends on how sim steps fall into frames. In lockstep it repeats, and it shows a real bug: 0.1 s after an M02 checkpoint restart the tail still points up (a burst of steps on the long load frame hides this today). Fix in src/actors: settle the pose (tail chain, spine, feet) at once on a teleport or load so it does not depend on frame timing; then convert harness/verify/scripts/teleport_pose.js to window.__sim and set lockstep on the scenario. teleport_pose is in the quick core set, so it makes --quick fail at random until fixed.",
+      "accept": [
+        "teleport_pose converted to window.__sim with lockstep, flakecheck --runs 10 --jobs 2 --load 2: 10 of 10",
+        "shot after an M02 checkpoint restart at 0.1 s Read: tail down on the floor, feet planted",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "done",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T21:51:44.329Z",
+      "started": "2026-10-09T21:51:48.697Z",
+      "done": "2026-10-09T23:35:59.034Z",
+      "summary": "Full coyote at spawn and a settled first pose at any new place; teleport_pose on lockstep. Verifier: M02 restart pose at 0.1 s tail down and feet planted; flakecheck 10 of 10.",
+      "commit": "498e0ed"
+    },
+    {
+      "id": "P2-124",
+      "phase": "P2",
+      "title": "Flake: m01_pups 'timeout waiting for pup1 to wake' under load",
+      "desc": "Seen by the P2-118 lane 2 builder in verify --quick under heavy load: all pups asleep, meter 0, then a timeout. It passed on an --only rerun with no code change. Find the root cause (a wall clock wait, frame-dependent noise accumulation or a race in the wake meter), fix it at the root and move the script to lockstep. Lane 2 task: may run in .worktrees/lane2; never touch src/actors/** beyond the pup wake logic if that is the cause (say so).",
+      "accept": [
+        "root cause named",
+        "flakecheck --runs 10 --jobs 2 --load 2 m01_pups: 10 of 10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "done",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T23:04:01.503Z",
+      "started": "2026-10-09T23:04:13.242Z",
+      "done": "2026-10-10T00:10:38.865Z",
+      "summary": "Root cause: wall clock waits and blind camera-forward steering ran past pup1 into a wall. Now lockstep, steered at pup1 each frame; pup logic unchanged. Verifier on snapshot 8de5188: flakecheck 10/10 under load, pup1 wakes in the shot.",
+      "commit": "6d16f4a"
+    },
+    {
+      "id": "P2-125",
+      "phase": "P2",
+      "title": "Flake: loading_fast 'a 196 ms load showed the loading screen' under load",
+      "desc": "From P2-112 (lane 2): the warm-load check uses a wall clock threshold, so under load a warm load predicted quick runs long and shows the screen. Make the check robust: assert on the prediction and the policy decision (debug.ui state), not on wall time, or measure under lockstep. Lane 2 task.",
+      "accept": [
+        "flakecheck --runs 10 --jobs 2 --load 2 loading_fast: 10 of 10",
+        "the policy still shows no screen for a predicted quick load (unit test)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "done",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T23:04:01.504Z",
+      "started": "2026-10-09T23:04:13.285Z",
+      "done": "2026-10-10T00:10:38.962Z",
+      "summary": "loading_fast asserts the loading decision record (predictedQuick, late, rebuilt estimates), not wall ms; unit tests for the policy. Verifier on snapshot 8de5188: flakecheck 10/10 under load.",
+      "commit": "6d16f4a"
+    },
+    {
+      "id": "P2-126",
+      "phase": "P2",
+      "title": "Flake: player_rat_gait 'waitFor ratState === sneak timed out' under load",
+      "desc": "Seen by the P2-103 builder in verify --quick under heavy load; passed alone with no code change. It is a wall clock scenario in test_room, not lockstep. Move its script to window.__sim with lockstep and find the root cause.",
+      "accept": [
+        "root cause named",
+        "flakecheck --runs 10 --jobs 2 --load 2 player_rat_gait: 10 of 10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "done",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T23:05:16.964Z",
+      "started": "2026-10-09T23:05:38.565Z",
+      "done": "2026-10-09T23:55:24.003Z",
+      "summary": "Root cause: the wall-clock run sprinted into the east wall during a slow screenshot and read idle. Now lockstep with sim waits and a respawn per gait. Verifier on snapshot 6f04c55: flakecheck 5/5 under load (builder 10/10), gait shots Read.",
+      "commit": "bbc9436"
+    },
+    {
+      "id": "P2-127",
+      "phase": "P2",
+      "title": "Tail points straight up like a pole while falling from a full jump",
+      "desc": "P2-103 verifier, visible at play distance and already in the parent build: during the fall from a full jump the tail stands straight up (vw_new_24_jump_500ms.png in .worktrees/verify at 186805b; seq_w_land_040_close_side_2). The tail should trail up and back in a soft curve and lower into the landing.",
+      "accept": [
+        "seq of a full jump fall from the play camera and side Read: tail curves back, never vertical",
+        "a probe: tail tip angle from the body axis under 60 degrees during a fall",
+        "move_feel tail rows and rat_tail_* still pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "done",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T23:35:59.104Z",
+      "started": "2026-10-09T23:47:34.067Z",
+      "done": "2026-10-10T00:38:30.137Z",
+      "summary": "Tail in the air trails up and back in a soft curve and lowers into the landing; tail_fall_angle 36 deg (was about 90), enforced under 60. Verifier: side and play-camera falls Read, rat_tail_* OK.",
+      "commit": "950ffb2"
+    },
+    {
+      "id": "P2-128",
+      "phase": "P2",
+      "title": "Den look: floor and wall blotches read as stains and burns; faceted pebbles; plain rat fur at play distance",
+      "desc": "P2-114 verifier (first impression): den floor blotches look like dried stains or vomit and wall blotches like burns (v114_m01_move_1.png in .worktrees/verify at 6f04c55); faceted icosahedron pebbles near the pups' nest (m01_pups_asleep_close.png); the rat reads as a plain smooth brown with no fur texture and spiky white whiskers, far from the title rat. Make the den grime read as damp concrete and soot per STYLE_BIBLE, smooth or remove the pebbles, and give the rat a visible fur read at play distance (fur shading or texture, rim light) within the rat budget (3 draw calls).",
+      "accept": [
+        "den shots from the play camera Read next to title_keyart: grime reads as damp and soot, no vomit or burn look",
+        "no faceted pebbles in den shots",
+        "rat close and play-distance shots show a fur read; rat draw calls stay 3",
+        "lightcheck and den perf within budget; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-09T23:55:24.127Z",
+      "started": "2026-10-10T00:25:07.312Z"
+    },
+    {
+      "id": "P2-129",
+      "phase": "P2",
+      "title": "Beat instructions arrive on time: the previous beat's flavour finishes only its line on screen",
+      "desc": "Follow-up to P2-116 (blocked after 3 attempts; its stale fade, stillOk start-race fix, portraits, period fix and urgent M02_search are in lane 2 and work). Different approach: instead of per-mission urgent sets, make one general rule in the dialogue director: when an objective starts and it has an instruction dialogue, any leftover dialogue from earlier beats finishes only the line on screen, then the new beat's instruction plays at once; leftover flavour lines after that are dropped. Keep the M02 urgent behaviour as a special case of this rule. Targets from the P2-116 verifier: M01_160 'Pups ahead...' starts 6.6 s into a 7 s beat; M01_170 'Sneak. Soft paws. Watch your noise ring' never shows; M01_090 shrine instruction shows 0.23 s; M01_ladder and M01_squeeze never play at bot pace. Probes in /private/tmp/claude-501/-Users-apple-code-nezumi-game/f9153c2b-8510-4998-94e9-28d9e2a40434/scratchpad/v3/ (pups_spans.js and others). Lane 2 task.",
+      "accept": [
+        "A pace assert in dialogue_pace and the mission runtime: every beat's first instruction line starts within 3 s of its objective in M01 and M02, at bot pace and with a 4 s start pause (quote the table)",
+        "M01_170 'Sneak. Soft paws...' is shown for its read time during m01_pups (shot Read)",
+        "m01_beat5_pups.png taken while M01_160 is on screen: objective and subtitle say the same thing (Read)",
+        "No story line cut mid-sentence; 0 line violations in 3 mission runs; human-pace wake, scraps and M02_170 lines still seen",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "When this passes, skip P2-116 (blocked) with the reason 'superseded by P2-129' so it does not hold the P2 gate."
+      ],
+      "created": "2026-10-10T00:10:39.150Z"
     }
   ]
 }

@@ -8,8 +8,9 @@
 //    `rat_seq_corner_<move>_side_<n>.png`.
 // FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per 60 Hz step, anything more than 3 mm into the
 // surface, or fewer than 3 bent shot frames. Numbers in `metrics` (one row per move and number).
+// Timing (P2-122): the lab holds the pose (hold: true); a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const cfg = window.__cornerSeq || {};
 const LIMIT = { bend: 35, root: 4, depth: -0.003, bentShots: 3 };
 const log = [];
@@ -36,7 +37,7 @@ try {
     const dur = D.region('corner', { transition: mv, t: 0, hold: true }).duration;
     for (let n = 0; n < frames; n++) {
       D.region('corner', { transition: mv, t: (dur * n) / (frames - 1), hold: true });
-      await sleep(120);
+      await S.frames(3);
       if (typeof window.__shot === 'function') await window.__shot(`rat_seq_corner_${mv}_side_${n}`);
     }
   }

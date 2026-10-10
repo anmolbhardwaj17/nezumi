@@ -6,8 +6,9 @@
 // whiskers. Then it shoots tail close-up, side, three quarter, front, top and rear stills (idle) and a running side still:
 // `<prefix>_<variant>_<view>.png`, prefix `rat_anat` (window.__ratShotPrefix overrides it, e.g. for a before set;
 // window.__ratShotViews picks views).
+// Timing (P2-122): the lab holds the pose (hold: true); a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const prefix = window.__ratShotPrefix || 'rat_anat';
 const variants = window.__ratShotVariants || ['haru', 'tetsu', 'ginko', 'gonzo', 'kobu', 'dobu'];
 const log = [];
@@ -68,7 +69,7 @@ try {
     if (sh) log.push(`${v} shape: back ${sh.backHeight} belly(walk) ${sh.belly.walkMax} hips ${sh.hipWidth} shoulders ${sh.shoulderWidth} (${sh.hipToShoulder}x) ears ${sh.ear.whole} eye r ${sh.eyeRadius} whiskers ${sh.whiskers.perSide}/side ${sh.whiskers.minLength}-${sh.whiskers.maxLength} paw ${sh.frontPawLength} foot ${sh.hindFootLength} (${sh.footToPaw}x) foot tilt ${sh.hindFootTilt} deg crawl ${sh.crawlHeight} height ${sh.height}`);
     for (const s of shots) {
       D.region('hero', { variant: v, ...s.hero });
-      await sleep(250);
+      await S.frames(3);
       if (typeof window.__shot === 'function') await window.__shot(`${prefix}_${v}_${s.name}`);
     }
   }

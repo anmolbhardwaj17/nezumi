@@ -517,6 +517,50 @@ const crest: ClipDef = {
   ],
 };
 
+/**
+ * Skid (P2-103): the Weighty skid-turn slides on along the old line while the body swings round. Instead of galloping
+ * on the spot the rat brakes on braced legs: front paws planted out ahead, hind feet tucked forward under the haunches,
+ * the body sat back (pelvis nose up), the head up and looking where it is going, the tail out behind for balance. Driven
+ * by the player's skid amount (held while the skid lasts); the feet slide with the body.
+ */
+const SKID: PoseDef = {
+  bones: merge({ hips: [-0.16, 0, 0], lumbar: [0.06, 0, 0], chest: [-0.04, 0, 0], head: [-0.1, 0, 0], upperArm: [0, 0, 0.16], thigh: [0, 0, 0.14] }, EARS_BACK(0.55)),
+  offset: [0, -0.003, 0],
+  tail: { lift: 0.3 },
+  whisker: 0.45,
+  plant: { front: true, hind: true, reachFront: 0.016, reachHind: 0.01 },
+};
+const skid: ClipDef = {
+  name: 'skid',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.08,
+  fadeOut: 0.14,
+  grounded: true,
+  note: 'skid-turn brake: braced front legs, hind feet under, sat back, head up (driven by the skid amount)',
+  keys: [key(0, SKID), key(0.3, SKID)],
+};
+
+/**
+ * Push off (P2-103): played as a skid-turn or pivot ends with the stick held. Additive and short: the haunches rise and
+ * drive forward under an arched back, the head comes up, so the start out of the turn reads as a push from planted hind
+ * feet instead of a flat slide away (the foot IK keeps the paws where they are).
+ */
+const pushOff: ClipDef = {
+  name: 'push_off',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive push off out of a skid-turn or pivot: haunches up and forward, back arched, head up, 0.24 s',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.08, { bones: { hips: [-0.08, 0, 0], lumbar: [0.16, 0, 0], chest: [0.04, 0, 0], head: [-0.16, 0, 0] }, offset: [0, 0.005, 0.003], tail: { lift: 0.15 } }, 'out'),
+    key(0.24, { bones: {} }, 'inOut'),
+  ],
+};
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -535,6 +579,8 @@ export const CLIPS = {
   climb_wall: climbWall,
   climb_pole: climbPole,
   crest,
+  skid,
+  push_off: pushOff,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

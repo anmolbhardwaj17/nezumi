@@ -182,6 +182,17 @@ await measure('reverse', async () => {
   detail.reverse = { speedBefore: r4(v0) };
 });
 
+/** How far (deg) the tail's root to tip line points off straight back (the probe's tail yaw and pitch, body frame). */
+const tailOff = (s) => {
+  const d = 180 / Math.PI;
+  return Math.acos(Math.max(-1, Math.min(1, Math.cos(s.tailPitch / d) * Math.cos(s.tailYaw / d)))) * d;
+};
+/** P2-127: the most the tail points off the body axis while the rat falls (never a pole straight up). */
+const tailFallAngle = (r) => {
+  const xs = r.samples.filter((s) => !s.grounded && s.vel[1] < 0 && typeof s.tailPitch === 'number' && typeof s.tailYaw === 'number');
+  return xs.length > 0 ? Math.max(...xs.map(tailOff)) : null;
+};
+
 // ---- Jump wall: tap, full, partial holds, double jump, camera pivot.
 await measure('tap jump', async () => {
   const r = await run('s_jump_wall', [ev(0, jump(true)), ev(0.05, jump(false))], 1.0);
@@ -208,11 +219,11 @@ await measure('full jump', async () => {
   if (ia > 0) detail.spine.bunchJump = spineMax(r.samples[ia - 1].t, r.samples[ia - 1].t + 0.15);
   if (il > 0) detail.spine.bunchLand = spineMax(r.samples[il].t, r.samples[il].t + 0.15);
   detail.fullJumpAirTime = r.summary.landings[0] ? r4(r.summary.landings[0].t - (r.summary.takeoff?.t ?? 0)) : null;
+  V.tail_fall_angle = tailFallAngle(r);
 });
 const tApex = () => (typeof V.full_jump_time_to_apex === 'number' && V.full_jump_time_to_apex > 0.08 ? V.full_jump_time_to_apex : 0.2);
 /** Full jump pressed at `t`, held up to 0.25 s (released before the apex), and a second press at its apex. */
-const doubleJump = (t) => {
-  const ta = tApex();
+const doubleJump = (t, ta = tApex()) => {
   const up = Math.min(0.25, ta - 2 * DT);
   return [ev(t, jump(true)), ev(t + up, jump(false)), ev(t + ta, jump(true)), ev(t + ta + 0.1, jump(false))];
 };
@@ -263,10 +274,9 @@ await measure('double jump restore', async () => {
 
 // ---- Step boxes: can the rat get on top of 0.86 and 0.9 from the floor (jump, double jump at apex, forward held)?
 /** Walk at the box, full jump at `tj`, double jump at the apex (or `dLate` s later), forward held: on top of it? */
-const reach = async (anchor, h, k = 1, dLate = 0) => {
+const reach = async (anchor, h, k = 1, dLate = 0, ta = tApex()) => {
   const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 0.9;
   const tj = Math.max(0.05, ((0.55 - 0.25) / walk) * k);
-  const ta = tApex();
   const up = Math.min(0.25, ta - 2 * DT);
   const r = await run(anchor, [ev(0, fwd()), ev(tj, jump(true)), ev(tj + up, jump(false)), ev(tj + ta + dLate, jump(true)), ev(tj + ta + dLate + 0.1, jump(false))], 3.0);
   return { on: r.samples.some((s) => s.grounded && s.feet[1] >= h - 0.01), grab: r.modes.some((m) => m.to === 'hang'), top: r4(Math.max(...r.samples.map((s) => s.feet[1]))) };
@@ -317,6 +327,12 @@ await measure('jump buffer', async () => {
 });
 
 // ---- Air control and long jumps on the flat lane.
+/**
+ * Air reverse (P2-104): a run, a jump, then the stick straight back 0.08 s after the press. The time is from the reverse
+ * to the horizontal velocity changing sign in the air. A committed jump (Weighty: 0.40 to 0.55 s from a walk, 0.80 to
+ * 1.10 s from a sprint, longer than a 0.46 s jump) lands before it flips: then the time is the speed along the run at the
+ * reverse over the mean air braking measured from the reverse to the last step in the air (`extrapolated`).
+ */
 const airReverse = async (sprint) => {
   const tj = 0.8;
   const tr = tj + 0.08;
@@ -325,7 +341,18 @@ const airReverse = async (sprint) => {
   const last = r.samples.filter((s) => s.t <= tRev + 1e-6).pop();
   const sign = Math.sign(last.vel[2]);
   const flip = r.samples.find((s) => s.t > tRev && Math.sign(s.vel[2]) === -sign && Math.abs(s.vel[2]) > 0.02);
-  return flip ? { t: flip.t - tRev, air: !flip.grounded } : null;
+  if (flip && !flip.grounded) return { t: flip.t - tRev, air: true };
+  // Landed first: the air part after the reverse, up to the last step before touch down.
+  const after = r.samples.filter((s) => s.t > tRev + 1e-6);
+  const land = after.findIndex((s) => s.grounded);
+  const inAir = land < 0 ? after : after.slice(0, land);
+  const end = inAir[inAir.length - 1];
+  if (!last.grounded && end && end.t > tRev + 0.1) {
+    const along0 = last.vel[2] * sign;
+    const decel = (along0 - end.vel[2] * sign) / (end.t - tRev);
+    if (decel > 1e-3) return { t: along0 / decel, air: false, extrapolated: true, decel: r4(decel), airAfter: r4(end.t - tRev) };
+  }
+  return flip ? { t: flip.t - tRev, air: false } : null;
 };
 await measure('air reverse walk', async () => {
   const f = await airReverse(false);
@@ -337,46 +364,50 @@ await measure('air reverse sprint', async () => {
   V.air_reverse_sprint_time = f ? f.t : null;
   detail.airReverseSprintInAir = f ? f.air : null;
 });
-await measure('long jump', async () => {
-  const tj = 1.2;
-  const r = await run('s_run_lane', [ev(0, sprintFwd()), ev(tj, jump(true)), ev(tj + 0.3, jump(false))], 2.8, { rest: true });
-  const L = r.summary.landings[0];
-  V.long_jump_sprint = L ? L.distance : null;
-  const ia = firstAir(r);
-  const il = firstLandAfter(r, ia);
-  if (ia > 0 && il > ia) {
-    const take = r.samples[ia - 1].speed;
-    const air = r.samples.slice(ia, il).reduce((m, s) => Math.max(m, s.speed), 0);
-    const walk = typeof V.walk_top_speed === 'number' ? V.walk_top_speed : take;
-    V.air_top_speed_ratio = air / Math.max(walk, take);
-    detail.longJump = { takeoffSpeed: r4(take), airTop: r4(air), takeoffAt: r4(r.samples[ia].t - r.t0) };
-  }
-  const r2 = await run('s_run_lane', [ev(0, sprintFwd()), ...doubleJump(tj)], 3.0, { rest: true });
-  const L2 = r2.summary.landings[0];
-  V.long_jump_double = L2 ? L2.distance : null;
-  detail.longJumpDouble = { landing: L2 || null, modes: r2.modes.map((m) => [r4(m.t - r2.t0), m.reason]), air: r2.samples.filter((x, i) => !x.grounded && i % 3 === 0).map((x) => [r4(x.t - r2.t0), r4(x.speed), r4(x.move), x.sprint]) };
-});
-await measure('gap 1.0', async () => {
-  // A sprint and a full jump from the deck edge clear the 1.0 m gap.
-  const cal = await run('s_gap_100', [ev(0, sprintFwd())], 2.6, { rest: true });
-  const ia = firstAir(cal);
-  if (ia < 1) throw new Error('the rat never left the gap deck');
-  const tEdge = cal.samples[ia - 1].t - cal.t0;
-  const r = await run('s_gap_100', [ev(0, sprintFwd()), ev(Math.max(0.05, tEdge - 2 * DT), jump(true)), ev(tEdge + 0.3, jump(false))], tEdge + 1.6, { rest: true });
-  const farZ = 3.0 + 1.0;
-  V.gap_100_cleared = r.samples.some((s) => s.grounded && s.feet[1] >= 0.29 && s.feet[2] >= farZ - 0.02);
-  detail.gap100 = { edgeAt: r4(tEdge), maxZ: r4(Math.max(...r.samples.map((s) => s.feet[2]))) };
-});
-await measure('gap 2.2', async () => {
-  const cal = await run('s_gap_220', [ev(0, sprintFwd())], 2.6, { rest: true });
-  const ia = firstAir(cal);
-  if (ia < 1) throw new Error('the rat never left the gap deck');
-  const tEdge = cal.samples[ia - 1].t - cal.t0;
-  const r = await run('s_gap_220', [ev(0, sprintFwd()), ...doubleJump(Math.max(0.05, tEdge - 0.05))], tEdge + 2.0, { rest: true });
-  const farZ = 3.0 + 2.2;
-  V.gap_220_cleared = r.samples.some((s) => s.grounded && s.feet[1] >= 0.29 && s.feet[2] >= farZ - 0.02);
-  detail.gap220 = { edgeAt: r4(tEdge), maxZ: r4(Math.max(...r.samples.map((s) => s.feet[2]))) };
-});
+/** Long jumps and the gap set (preset 'all' rows), written into `O`; `det` gets the details. Run on the default preset and on Weighty. */
+async function longJumpRows(O, det, tag = '', ro = {}, ta = tApex()) {
+  await measure(`${tag}long jump`, async () => {
+    const tj = 1.2;
+    const r = await run('s_run_lane', [ev(0, sprintFwd()), ev(tj, jump(true)), ev(tj + 0.3, jump(false))], 2.8, { rest: true, ...ro });
+    const L = r.summary.landings[0];
+    O.long_jump_sprint = L ? L.distance : null;
+    const ia = firstAir(r);
+    const il = firstLandAfter(r, ia);
+    if (ia > 0 && il > ia) {
+      const take = r.samples[ia - 1].speed;
+      const air = r.samples.slice(ia, il).reduce((m, s) => Math.max(m, s.speed), 0);
+      const walk = typeof V.walk_top_speed === 'number' ? V.walk_top_speed : take;
+      O.air_top_speed_ratio = air / Math.max(walk, take);
+      det.longJump = { takeoffSpeed: r4(take), airTop: r4(air), takeoffAt: r4(r.samples[ia].t - r.t0) };
+    }
+    const r2 = await run('s_run_lane', [ev(0, sprintFwd()), ...doubleJump(tj, ta)], 3.0, { rest: true, ...ro });
+    const L2 = r2.summary.landings[0];
+    O.long_jump_double = L2 ? L2.distance : null;
+    det.longJumpDouble = { landing: L2 || null, modes: r2.modes.map((m) => [r4(m.t - r2.t0), m.reason]), air: r2.samples.filter((x, i) => !x.grounded && i % 3 === 0).map((x) => [r4(x.t - r2.t0), r4(x.speed), r4(x.move), x.sprint]) };
+  });
+  await measure(`${tag}gap 1.0`, async () => {
+    // A sprint and a full jump from the deck edge clear the 1.0 m gap.
+    const cal = await run('s_gap_100', [ev(0, sprintFwd())], 2.6, { rest: true, ...ro });
+    const ia = firstAir(cal);
+    if (ia < 1) throw new Error('the rat never left the gap deck');
+    const tEdge = cal.samples[ia - 1].t - cal.t0;
+    const r = await run('s_gap_100', [ev(0, sprintFwd()), ev(Math.max(0.05, tEdge - 2 * DT), jump(true)), ev(tEdge + 0.3, jump(false))], tEdge + 1.6, { rest: true, ...ro });
+    const farZ = 3.0 + 1.0;
+    O.gap_100_cleared = r.samples.some((s) => s.grounded && s.feet[1] >= 0.29 && s.feet[2] >= farZ - 0.02);
+    det.gap100 = { edgeAt: r4(tEdge), maxZ: r4(Math.max(...r.samples.map((s) => s.feet[2]))) };
+  });
+  await measure(`${tag}gap 2.2`, async () => {
+    const cal = await run('s_gap_220', [ev(0, sprintFwd())], 2.6, { rest: true, ...ro });
+    const ia = firstAir(cal);
+    if (ia < 1) throw new Error('the rat never left the gap deck');
+    const tEdge = cal.samples[ia - 1].t - cal.t0;
+    const r = await run('s_gap_220', [ev(0, sprintFwd()), ...doubleJump(Math.max(0.05, tEdge - 0.05), ta)], tEdge + 2.0, { rest: true, ...ro });
+    const farZ = 3.0 + 2.2;
+    O.gap_220_cleared = r.samples.some((s) => s.grounded && s.feet[1] >= 0.29 && s.feet[2] >= farZ - 0.02);
+    det.gap220 = { edgeAt: r4(tEdge), maxZ: r4(Math.max(...r.samples.map((s) => s.feet[2]))) };
+  });
+}
+await longJumpRows(V, detail);
 
 // ---- Drop tower: falls, landing kinds and noise, terminal speed.
 const dropRun = async (anchor, k = 1, extra = [], o = {}) => run(anchor, [ev(0, fwd(k)), ...extra], 2.4, o);
@@ -665,17 +696,22 @@ async function measurePreset(name) {
     const tT = sprint ? 1.3 : 1.2;
     const r = await run('s_follow_right', [ev(0, sprint ? sprintFwd() : fwd()), ev(tT, () => D.input('move', [1, 0]))], tT + 0.9, { rest: sprint, camera: false });
     const a = r.samples.filter((s) => s.t <= r.t0 + tT + 1e-6).pop();
-    return { rate: turnRate(r, r.t0 + tT), speed: a ? a.speed : null };
+    return { rate: turnRate(r, r.t0 + tT), speed: a ? a.speed : null, bank: bankOf(r, r.t0 + tT, r.t0 + tT + 0.7) };
   };
   await measure(`${name} turn walk`, async () => {
     const t = await runTurn(false);
     P.turn_rate_walk = t.rate;
+    P.bank_walk = t.bank.peak;
+    det.bankWalk = t.bank;
   });
   await measure(`${name} turn sprint`, async () => {
     const t = await runTurn(true);
     P.turn_rate_sprint = t.rate;
     P.sprint_turn_radius = t.rate && t.speed ? t.speed / (t.rate / DEG) : null;
     det.sprintTurn = { speed: r4(t.speed), rate: r4(t.rate) };
+    P.bank_sprint = t.bank.peak;
+    P.bank_lag = t.bank.lag;
+    det.bankSprint = t.bank;
   });
   // Reversals on the open floor: sprint (skid-turn) and walk (pivot), stick straight back at steady speed.
   const reversal = async (sprint) => {
@@ -734,14 +770,327 @@ async function measurePreset(name) {
     const a = await run('s_run_lane', [ev(0, jump(true)), ev(0.1, fwd()), ev(0.3, jump(false)), ev(0.6, stop())], 1.0, { camera: false });
     const a1 = a.samples.find((s) => s.t > a.t0 + 0.1 + 1e-6 && !s.grounded && s.speed >= 0.5 * walk);
     if (g0 && g1 && a1) P.air_accel_ratio = (g1.t - (g0.t - DT)) / (a1.t - (a.t0 + 0.1));
+    else if (g0 && g1) {
+      // P2-104: a committed jump lands before half a walk: the mean air acceleration from the stick to the last step in the
+      // air (stick still held) over the ground's mean acceleration to half a walk.
+      const air = a.samples.filter((s) => s.t > a.t0 + 0.1 + 1e-6 && s.t <= a.t0 + 0.6 + 1e-6);
+      const land = air.findIndex((s) => s.grounded);
+      const end = (land < 0 ? air : air.slice(0, land)).pop();
+      if (end && end.t > a.t0 + 0.2) {
+        const tg = g1.t - (g0.t - DT);
+        P.air_accel_ratio = (end.speed / (end.t - (a.t0 + 0.1))) / ((0.5 * walk) / tg);
+        det.airAccel = { ground: r4(tg), airSpeed: r4(end.speed), airFor: r4(end.t - (a.t0 + 0.1)), meanAccel: true };
+      }
+    }
     const fw = await airReverse(false);
     P.air_reverse_walk_time = fw ? fw.t : null;
     const fs = await airReverse(true);
     P.air_reverse_sprint_time = fs ? fs.t : null;
+    det.airReverse = { walk: fw, sprint: fs };
+  });
+  await bodyRows(name, P, det);
+}
+
+// ---- Body weight (P2-103, TECH.md "Movement presets", "Body weight"): bank, lean, gathers, landing recovery, tail and
+// ear follow-through and the next-frame rule, read from the probe's body fields (sim step values; the tail and ears are
+// the drawn pose, so their runs are at time scale 1, one sim step per rendered frame in lockstep).
+const angleBetween = (a, b) => {
+  const v = (y, p) => [Math.cos(p / DEG) * Math.sin(y / DEG), Math.sin(p / DEG), Math.cos(p / DEG) * Math.cos(y / DEG)];
+  const x = v(a.tailYaw, a.tailPitch);
+  const z = v(b.tailYaw, b.tailPitch);
+  return Math.acos(Math.max(-1, Math.min(1, x[0] * z[0] + x[1] * z[1] + x[2] * z[2]))) * DEG;
+};
+/** Peak shoulder bank in [from, to] (deg, absolute) and the hips' lag: when each reaches 63% of its own peak. */
+function bankOf(r, from, to) {
+  const xs = r.samples.filter((s) => s.t > from + 1e-6 && s.t <= to + 1e-6 && typeof s.bank === 'number');
+  if (xs.length === 0) return { peak: null, lag: null };
+  const pS = Math.max(...xs.map((s) => Math.abs(s.bank)));
+  const pH = Math.max(...xs.map((s) => Math.abs(s.bankH)));
+  const tS = xs.find((s) => Math.abs(s.bank) >= 0.63 * pS);
+  const tH = xs.find((s) => Math.abs(s.bankH) >= 0.63 * pH);
+  // No bank (Snappy): nothing lags.
+  return { peak: pS, peakH: r4(pH), lag: pS <= 0.5 ? 0 : tS && tH ? tH.t - tS.t : null };
+}
+/** First time (s after `t0`) from which `ok(sample)` holds to the end of `xs`, or null. */
+const settledFrom = (xs, ok, t0) => {
+  let i = xs.length;
+  while (i > 0 && ok(xs[i - 1])) i--;
+  return i < xs.length ? Math.max(0, xs[i].t - t0) : null;
+};
+async function bodyRows(name, P, det) {
+  const B = (det.body = {});
+  await measure(`${name} body sprint`, async () => {
+    // Sprint start, steady sprint, release: lean forward then back, the straight bank, the tail and ears after the stop.
+    const tRel = 1.8;
+    const r = await run('s_run_lane', [ev(0, sprintFwd()), ev(tRel, both(stop(), () => D.input('sprint', false)))], tRel + 1.6, { rest: true, camera: false, scale: 1 });
+    const at = (a, b) => r.samples.filter((s) => s.t > r.t0 + a + 1e-6 && s.t <= r.t0 + b + 1e-6);
+    P.lean_accel = Math.max(...at(0, 0.8).map((s) => s.lean));
+    P.bank_straight = Math.max(...at(0.8, tRel).map((s) => Math.abs(s.bank)));
+    P.ear_back_sprint = at(1.0, tRel).reduce((a, s) => a + s.ear, 0) / Math.max(1, at(1.0, tRel).length);
+    const after = at(tRel, tRel + 1.6);
+    P.lean_brake = -Math.min(...after.map((s) => s.lean));
+    const stopS = after.find((s) => s.speed < 0.02);
+    if (!stopS) throw new Error('the sprint never stopped');
+    const tStop = stopS.t;
+    const post = after.filter((s) => s.t >= tStop - 1e-6);
+    B.stopAfter = r4(tStop - (r.t0 + tRel));
+    B.leanLevel = settledFrom(post, (s) => Math.abs(s.lean) < 1, tStop);
+    // The tail: its line (root to tip, body frame) against where it comes to rest 0.85 s after the stop.
+    const rest = post.find((s) => s.t >= tStop + 0.85 - 1e-6) || post[post.length - 1];
+    const win = post.filter((s) => s.t <= tStop + 0.85 + 1e-6);
+    P.tail_swing_stop = Math.max(...win.filter((s) => s.t <= tStop + 0.5 + 1e-6).map((s) => angleBetween(s, rest)));
+    P.tail_settle_stop = settledFrom(win, (s) => angleBetween(s, rest) < 3, tStop);
+    const earEnd = rest.ear;
+    P.ear_settle_stop = settledFrom(win, (s) => Math.abs(s.ear - earEnd) < 2, tStop);
+    B.tail = post.filter((s, i) => i % 3 === 0 && s.t <= tStop + 0.9).map((s) => [r4(s.t - tStop), r4(s.tailYaw), r4(s.tailPitch), r4(s.ear), r4(s.lean)]);
+    B.sprintEar = r4(P.ear_back_sprint);
+  });
+  await measure(`${name} body walk start`, async () => {
+    // Run gather: the hips dip in the first 0.10 s of a walk start while the root already moves.
+    const r = await run('s_run_lane', [ev(0, fwd()), ev(0.6, stop())], 0.8, { camera: false });
+    const xs = r.samples.filter((s) => s.t <= r.t0 + 0.1 + 1e-6);
+    const best = xs.reduce((m, s) => (!m || s.drop > m.drop ? s : m), null);
+    P.run_gather_drop = best ? best.drop : null;
+    B.runGather = best ? { drop: r4(best.drop), at: r4(best.t - r.t0), speed: r4(best.speed) } : null;
+  });
+  await measure(`${name} body jump gather`, async () => {
+    const r = await run('s_jump_wall', [ev(0, jump(true)), ev(0.3, jump(false))], 1.0, { camera: false });
+    const press = r.samples.find((s) => s.jump);
+    const j = r.modes.find((m) => m.reason === 'jump');
+    if (!press || !j) throw new Error('no press or no jump');
+    P.jump_gather_delay = j.t - press.t;
+    const before = r.samples.filter((s) => s.t < j.t - 1e-6 && s.t >= press.t - 1e-6);
+    P.jump_gather_drop = before.length ? Math.max(...before.map((s) => s.drop)) : 0;
+    B.jumpGather = { steps: Math.round(P.jump_gather_delay / DT), drops: before.map((s) => r4(s.drop)) };
+  });
+  await measure(`${name} body gather edge`, async () => {
+    // Pressed on the step the rat walks off the 1.0 m pillar (still on it when the step starts): the gather is cut short by
+    // the edge, a ground jump on the next step.
+    const cal = await run('s_drop_100', [ev(0, fwd())], 1.4, { camera: false });
+    const ia = firstAir(cal);
+    if (ia < 1) throw new Error('the rat never left the 1.0 m pillar');
+    const tLeave = cal.samples[ia - 1].t - cal.t0;
+    const r = await run('s_drop_100', [ev(0, fwd()), ev(tLeave, jump(true)), ev(tLeave + 0.25, jump(false))], tLeave + 0.8, { camera: false });
+    const press = r.samples.find((s) => s.jump);
+    const j = r.modes.find((m) => m.reason === 'jump');
+    const prevS = j ? r.samples.filter((s) => s.t < j.t - 1e-6).pop() : null;
+    const n = activeGather();
+    // Snappy (no gather) takes off on the press step: nothing to cut short.
+    P.jump_gather_edge = !!j && j.from === 'ground' && !!press && (n === 0 ? j.t - press.t < DT / 2 : !!prevS && prevS.grounded === false && j.t - press.t < n * DT - 1e-6);
+    B.gatherEdge = { leave: r4(tLeave), jump: j ? r4(j.t - r.t0) : null, from: j ? j.from : null, press: press ? r4(press.t - r.t0) : null, steps: n };
+  });
+  await measure(`${name} body landings`, async () => {
+    const land = async (anchor) => {
+      const r = await run(anchor, [ev(0, fwd())], 1.6, { camera: false });
+      const L = mainLanding(r);
+      const rec = r.samples.filter((s) => s.recover > 0);
+      const top = rec.length ? Math.max(...rec.map((s) => s.speed)) : null;
+      return { fall: L ? L.fall : null, recover: rec.length * DT, capSpeed: top === null ? null : r4(top), squash: r.samples[r.samples.length - 1].squash };
+    };
+    // A walk off the 0.2 m pillar lands inside the coyote time (no air mode, no landing at all); the 0.2 m landing is the
+    // tap jump's (its apex is 0.2 m), the 0.5 m one the full jump's.
+    const jumpLand = async (hold) => {
+      const r = await run('s_jump_wall', [ev(0, jump(true)), ev(hold, jump(false))], 1.1, { camera: false });
+      const L = mainLanding(r);
+      const rec = r.samples.filter((s) => s.recover > 0);
+      return { fall: L ? L.fall : null, recover: rec.length * DT, squash: r.samples[r.samples.length - 1].squash };
+    };
+    const l020 = await land('s_drop_020');
+    const t020 = await jumpLand(0.05);
+    const l040 = await land('s_drop_040');
+    const t050 = await jumpLand(0.3);
+    P.land_recover_020 = Math.max(l020.recover, t020.recover);
+    P.land_recover_040 = l040.recover;
+    P.land_squash_ratio = t020.squash > 0 ? t050.squash / t020.squash : null;
+    B.landings = { l020, t020, l040, t050 };
+  });
+  await measure(`${name} next step`, async () => {
+    const x = await nextStepRows();
+    P.next_step_response = x.ok / x.n;
+    B.nextStep = x.rows;
+  });
+}
+const activeGather = () => {
+  const v = D.region('movePreset', { get: true });
+  const g = v && v.values ? v.values['body.gatherSteps'] : null;
+  return typeof g === 'number' ? Math.round(g) : 0;
+};
+
+/**
+ * Next-frame rule (TECH.md "Movement presets", Rules): 12 input changes on the open follow floor. On the first sim step
+ * that reads the new input the body yaw turns toward it, or the bank, lean (0.5 degrees) or hips height (1 mm) changes,
+ * and the root speed toward the stick grows (an in place turn shows its first yaw step instead; a jump press shows the
+ * gather or takes off).
+ */
+async function nextStepRows() {
+  const S30 = Math.sin(Math.PI / 6);
+  const C30 = Math.cos(Math.PI / 6);
+  const cases = [
+    { id: 'rest_walk', pre: [], stick: [0, 1] },
+    { id: 'rest_sprint', pre: [], stick: [0, 1], sprint: true },
+    { id: 'rest_right90', pre: [], stick: [1, 0] },
+    { id: 'rest_back', pre: [], stick: [0, -1] },
+    { id: 'walk_right30', pre: [ev(0, fwd())], at: 1.0, stick: [S30, C30] },
+    { id: 'walk_right90', pre: [ev(0, fwd())], at: 1.0, stick: [1, 0] },
+    { id: 'sprint_left30', pre: [ev(0, sprintFwd())], at: 1.2, stick: [-S30, C30], rest: true },
+    { id: 'sprint_left90', pre: [ev(0, sprintFwd())], at: 1.2, stick: [-1, 0], rest: true },
+    { id: 'walk_reverse', pre: [ev(0, fwd())], at: 1.0, stick: [0, -1] },
+    { id: 'sprint_reverse', pre: [ev(0, sprintFwd())], at: 1.2, stick: [0, -1], rest: true },
+    { id: 'rest_jump', pre: [], jump: true },
+    { id: 'walk_jump', pre: [ev(0, fwd())], at: 0.8, jump: true },
+  ];
+  const rows = [];
+  let ok = 0;
+  for (const c of cases) {
+    const at = c.at ?? 0.2;
+    let ref = null;
+    const change = c.jump
+      ? () => D.input('jump', true)
+      : () => {
+          if (c.sprint) D.input('sprint', true);
+          D.input('move', c.stick);
+        };
+    const r = await run('s_follow_right', [...c.pre, ev(at, change), ev(at + DT, () => (ref = D.region('cameraYaw')))], at + 0.2, { camera: false, rest: !!c.rest });
+    const tc = r.t0 + at;
+    const s0 = r.samples.filter((s) => s.t <= tc + 1e-6).pop();
+    const s1 = r.samples.find((s) => s.t > tc + 1e-6);
+    if (!s0 || !s1) {
+      rows.push({ id: c.id, ok: false, why: 'no samples' });
+      continue;
+    }
+    const dYaw = wrap(yawOf(s1) - yawOf(s0)) * DEG;
+    const dBank = Math.abs((s1.bank ?? 0) - (s0.bank ?? 0));
+    const dLean = Math.abs((s1.lean ?? 0) - (s0.lean ?? 0));
+    const dDrop = Math.abs((s1.drop ?? 0) - (s0.drop ?? 0));
+    let pass;
+    let why;
+    if (c.jump) {
+      const took = r.modes.some((m) => m.reason === 'jump' && Math.abs(m.t - s1.t) < 1e-6);
+      pass = took || dDrop >= 1;
+      why = { took, drop: r4(dDrop) };
+    } else {
+      const y = typeof ref === 'number' ? ref : 0;
+      const dir = [Math.sin(y) * c.stick[1] - Math.cos(y) * c.stick[0], Math.cos(y) * c.stick[1] + Math.sin(y) * c.stick[0]];
+      const want = Math.atan2(dir[0], dir[1]);
+      const off = wrap(want - yawOf(s0));
+      const yawToward = Math.abs(dYaw) >= 0.5 && (Math.abs(off) > 3.0 || Math.sign(dYaw) === Math.sign(off));
+      const visible = yawToward || dBank >= 0.5 || dLean >= 0.5 || dDrop >= 1;
+      const v0 = s0.vel[0] * dir[0] + s0.vel[2] * dir[1];
+      const v1 = s1.vel[0] * dir[0] + s1.vel[2] * dir[1];
+      const inPlace = s0.speed < 0.15 && Math.abs(off) * DEG > 60;
+      pass = visible && (v1 > v0 + 1e-4 || (inPlace && yawToward));
+      why = { yaw: r4(dYaw), bank: r4(dBank), lean: r4(dLean), drop: r4(dDrop), dv: r4(v1 - v0), inPlace, turn: s1.turn };
+    }
+    if (pass) ok++;
+    rows.push({ id: c.id, ok: pass, ...why });
+  }
+  return { ok, n: cases.length, rows };
+}
+
+/**
+ * The old jump and landing rows on Weighty (P2-103 acceptance): with the gather, the landing recovery and the deeper
+ * squash, the tap and full jump heights, coyote and buffer and every landing band still hold.
+ */
+async function oldRowsOnWeighty(O) {
+  await measure('weighty tap and full jump', async () => {
+    const t = await run('s_jump_wall', [ev(0, jump(true)), ev(0.05, jump(false))], 1.0, { camera: false });
+    O.tap_jump_apex = t.summary.apexAbove;
+    const f = await run('s_jump_wall', [ev(0, jump(true)), ev(0.3, jump(false))], 1.0, { camera: false });
+    O.full_jump_apex = f.summary.apexAbove;
+    O.full_jump_time_to_apex = f.summary.timeToApex;
+  });
+  await measure('weighty coyote and buffer', async () => {
+    const cal = await run('s_drop_100', [ev(0, fwd())], 1.4, { camera: false });
+    const ia = firstAir(cal);
+    if (ia < 1) throw new Error('the rat never left the 1.0 m pillar');
+    const tLeave = cal.samples[ia - 1].t - cal.t0;
+    for (const [key, dtj] of [['coyote_100ms_jumps', 0.1], ['coyote_160ms_ground_jump', 0.16]]) {
+      const r = await run('s_drop_100', [ev(0, fwd()), ev(tLeave + dtj, jump(true)), ev(tLeave + dtj + 0.05, jump(false))], tLeave + dtj + 0.6, { camera: false });
+      O[key] = groundJumpAfter(r, r.t0 + tLeave + dtj);
+    }
+    const seq = doubleJump(0);
+    const c2 = await run('s_jump_wall', seq, 1.6, { camera: false });
+    const id = c2.samples.findIndex((s) => s.t > c2.t0 + tApex() + 0.05 && s.grounded);
+    if (id < 0) throw new Error('the double jump never landed');
+    const tLand = c2.samples[id].t - c2.t0;
+    for (const [key, early] of [['jump_buffer_120ms', 0.12], ['jump_buffer_200ms', 0.2]]) {
+      const r = await run('s_jump_wall', [...seq, ev(tLand - early, jump(true)), ev(tLand - early + 0.05, jump(false))], tLand + 0.5, { camera: false });
+      O[key] = groundJumpAfter(r, r.t0 + tLand - 2 * DT);
+    }
+  });
+  await measure('weighty tail fall', async () => {
+    // P2-127: the tail in the fall of a full jump from standing and from a sprint, drawn pose at time scale 1.
+    const f = await run('s_jump_wall', [ev(0, jump(true)), ev(0.3, jump(false))], 1.0, { camera: false, scale: 1 });
+    const g = await run('s_run_lane', [ev(0, sprintFwd()), ev(1.2, jump(true)), ev(1.5, jump(false))], 2.0, { camera: false, scale: 1, rest: true });
+    const a = [tailFallAngle(f), tailFallAngle(g)];
+    O.tail_fall_angle = a.every((x) => typeof x === 'number') ? Math.max(...a) : null;
+    detail.weightyTailFall = a.map(r4);
+  });
+  // P2-104: the jump reach and long jump rows hold on Weighty (committed air control, the gather before take off).
+  await measure('weighty double jump', async () => {
+    // The double jump pressed at the Weighty apex (the gather puts it 3 steps after the press-timed one).
+    const ta = tApex() + 3 * DT;
+    const r = await run('s_jump_wall', doubleJump(0, ta), 1.4, { camera: false });
+    const tPress = r.t0 + ta;
+    const at = r.samples.filter((s) => s.t <= tPress + 1e-6).pop();
+    const after = r.samples.filter((s) => s.t > tPress && !s.grounded);
+    const top = after.reduce((m, s) => Math.max(m, s.feet[1]), at ? at.feet[1] : 0);
+    O.double_jump_gain = at ? top - at.feet[1] : null;
+    O.reach_double_apex = r.summary.apexAbove;
+  });
+  await measure('weighty reach', async () => {
+    // The same walk, jump and double jump at the step boxes; the Weighty walk builds speed slower, so the jump is tried
+    // at a few timings (as on 0.90 for every preset): 0.86 is reached by one of them, 0.90 by none.
+    const ta = tApex() + 3 * DT;
+    const grid = [[1, 0], [1.25, 0], [1.5, 0], [1.25, 0.04], [1.5, -0.015]];
+    const on086 = [];
+    for (const [k, late] of grid) {
+      const a = await reach('s_step_086', 0.86, k, late, ta);
+      on086.push(a);
+      if (a.on) break;
+    }
+    O.reach_box_086 = on086.some((a) => a.on);
+    const on090 = [];
+    for (const [k, late] of grid) on090.push(await reach('s_step_090', 0.9, k, late, ta));
+    O.reach_box_090 = on090.some((a) => a.on);
+    detail.weightyReach = { box086: on086, box090: on090 };
+  });
+  const wdet = (detail.weightyJumps = {});
+  // The double jumps at the Weighty apex (the gather puts it 3 steps after the press-timed one).
+  await longJumpRows(O, wdet, 'weighty ', { camera: false }, tApex() + 3 * DT);
+  await measure('weighty landings', async () => {
+    for (const [anchor, key] of [['s_drop_050', '050'], ['s_drop_100', '100'], ['s_drop_250', '250'], ['s_drop_300', '300'], ['s_drop_650', '650']]) {
+      const r = await dropRun(anchor, 1, [], { camera: false, ...(key === '050' ? { scale: 1 } : {}) });
+      const L = mainLanding(r);
+      if (!L) throw new Error(`${anchor}: no landing`);
+      O[`land_${key}_kind`] = L.kind;
+      const tl = r.t0 + L.t;
+      if (key === '100') {
+        O.land_100_fall_height = L.fall;
+        const after = r.samples.filter((s) => s.t > tl + 0.05 && s.t <= tl + 0.3);
+        O.land_roll_speed_keep = after.length > 0 && L.speed > 0.05 ? after.reduce((a, s) => a + s.speed, 0) / after.length / L.speed : null;
+      }
+      if (key === '050') {
+        const sq = r.samples.filter((s) => s.t >= tl - 1e-6 && s.clip === 'land_squash');
+        O.land_squash_time = sq.length > 0 ? sq[sq.length - 1].t - sq[0].t + DT : null;
+      }
+      if (key === '300') {
+        const moving = r.samples.find((s) => s.t > tl + DT / 2 && s.speed > 0.1);
+        O.land_hard_stun = moving ? moving.t - tl : null;
+      }
+    }
+    const slow = await dropRun('s_drop_100', 0.4, [], { camera: false });
+    const L = mainLanding(slow);
+    O.land_100_slow_kind = L ? L.kind : null;
   });
 }
 for (const name of ['weighty', 'balanced', 'snappy']) await measurePreset(name);
 D.region('movePreset', { name: 'weighty' });
+// P2-103: the old jump and landing rows on Weighty (compared below with the rows' own ranges).
+VP.weighty_old = {};
+await oldRowsOnWeighty(VP.weighty_old);
+// The knock out from 6.5 m restarts the rat; let it settle before the next run.
+release();
 // The camera follow rows hold on Weighty too (P2-102): the same two runs, checked against the cam_follow rows' ranges.
 await measure('weighty follow', async () => {
   const W = (VP.weighty_follow = {});
@@ -817,6 +1166,14 @@ for (const row of T.rows) {
   metrics[row.id] = { value: r4(v), ok, preset: row.preset || 'all', enforced: row.enforced, ...want, ...(row.unit ? { unit: row.unit } : {}) };
   if (!ok) outOfRange.push(row.id);
   if (row.enforced && !ok) failures.push(`${row.id} = ${JSON.stringify(r4(v))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
+  // The old jump and landing rows hold on Weighty too (P2-103).
+  const wo = VP.weighty_old;
+  if (row.enforced && wo && row.measure in wo && DEFAULT_PRESET !== 'weighty' && (row.preset || 'all') === 'all') {
+    const wv = wo[row.measure];
+    const wok = row.range ? typeof wv === 'number' && wv >= row.range[0] - 1e-9 && wv <= row.range[1] + 1e-9 : wv === row.expect;
+    metrics[row.id].weighty = r4(wv);
+    if (!wok) failures.push(`${row.id} on Weighty = ${JSON.stringify(r4(wv))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
+  }
   // The camera follow rows hold on Weighty too (P2-102).
   const wf = VP.weighty_follow;
   if (row.enforced && wf && row.measure in wf && DEFAULT_PRESET !== 'weighty') {

@@ -1263,7 +1263,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_anatomy_shots.js",
@@ -1294,7 +1294,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_tail_seq.js",
@@ -1325,7 +1325,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"flip\"}"
@@ -1359,7 +1359,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"land_squash\"}"
@@ -1393,7 +1393,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"sniff\"}"
@@ -1427,7 +1427,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"reach\"}"
@@ -1461,7 +1461,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"land_roll\"}"
@@ -1495,7 +1495,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"crouch_land\"}"
@@ -1529,7 +1529,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"hard_land\"}"
@@ -1563,7 +1563,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"pull_up\"}"
@@ -1597,7 +1597,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"ledge_hang\"}"
@@ -1631,7 +1631,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"wall_kick\"}"
@@ -1665,7 +1665,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"swing\"}"
@@ -1699,7 +1699,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"rear_up\",\"hold\":{\"frames\":6,\"every\":2},\"minEye\":0.15}"
@@ -1733,7 +1733,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__clipSeq = {\"name\":\"crawl\",\"views\":[\"side\",\"three_quarter\",\"top\"]}"
@@ -1767,7 +1767,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_clip_look.js",
@@ -1798,7 +1798,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_ear_seat.js",
@@ -1829,7 +1829,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_face.js",
@@ -1840,6 +1840,7 @@
   },
   {
    "name": "player_rat_gait",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -1860,89 +1861,14 @@
      "timeout": 10000
     },
     {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'idle'",
-     "timeout": 3000
+     "settle": 0.5
     },
     {
-     "input": "move",
-     "value": [
-      0,
-      1
-     ]
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'walk'",
-     "timeout": 3000
-    },
-    {
-     "wait": 150
-    },
-    {
-     "shot": "player_rat_walk"
-    },
-    {
-     "input": "sprint",
-     "value": true
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'run'",
-     "timeout": 3000
-    },
-    {
-     "wait": 150
-    },
-    {
-     "shot": "player_rat_run"
-    },
-    {
-     "input": "sprint",
-     "value": false
-    },
-    {
-     "input": "sneak",
-     "value": true
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'sneak'",
-     "timeout": 3000
-    },
-    {
-     "wait": 150
-    },
-    {
-     "shot": "player_rat_sneak"
-    },
-    {
-     "input": "sneak",
-     "value": false
-    },
-    {
-     "input": "move",
-     "value": [
-      0,
-      0
-     ]
-    },
-    {
-     "call": "region",
-     "args": [
-      "playerState",
-      {
-       "state": "gnaw"
-      }
-     ]
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player.ratState === 'gnaw'",
-     "timeout": 3000
-    },
-    {
-     "wait": 400
-    },
-    {
-     "shot": "player_rat_gnaw"
+     "script": "harness/verify/scripts/player_rat_gait.js",
+     "timeout": 60000
     }
-   ]
+   ],
+   "_note": "P2-126: sim timed script in lockstep; each gait starts from the start anchor (the old wall clock run reached the east wall under load and read idle instead of sneak)."
   },
   {
    "name": "camera_poses",
@@ -2290,7 +2216,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2310,6 +2236,7 @@
   },
   {
    "name": "bulky_squeeze",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2330,7 +2257,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2345,6 +2272,7 @@
   },
   {
    "name": "test_course_verbs",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2365,7 +2293,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2400,7 +2328,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: null, high: true }; return true; })()"
@@ -2434,7 +2362,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__kitchenShots = { only: null, high: true }; return true; })()"
@@ -2447,6 +2375,7 @@
   },
   {
    "name": "ramen_kitchen_route",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2467,7 +2396,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2501,7 +2430,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "script": "harness/verify/scripts/ramen_kitchen_nav.js",
@@ -2531,7 +2460,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: [\"spawn\", \"tetsu\", \"bridge\"], high: false }; return true; })()"
@@ -2564,7 +2493,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: [\"spawn\", \"stove\", \"hatch\"], high: true }; return true; })()"
@@ -2598,7 +2527,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__denShots = { only: null, high: true }; return true; })()"
@@ -2611,6 +2540,7 @@
   },
   {
    "name": "den_verbs",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2631,7 +2561,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -2690,6 +2620,7 @@
   },
   {
    "name": "region_travel",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2760,7 +2691,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/prefab_gallery.js",
@@ -2783,6 +2714,7 @@
   },
   {
    "name": "ui_hud_den",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -2798,7 +2730,7 @@
      ]
     },
     {
-     "wait": 600
+     "settle": 0.6
     },
     {
      "shot": "hud_den_mobile"
@@ -2831,6 +2763,7 @@
   },
   {
    "name": "ui_prompts",
+   "lockstep": true,
    "_note": "P2-075: device aware prompts. Stubbed navigator.getGamepads with an Xbox id and a DualSense id. The Hide prompt and a tutorial hint in the ramen kitchen for keyboard, Xbox and PlayStation at 1920x1080 and 1280x720 (prompts_<device>_<w>x<h>); one frame switch (prompt and hint redrawn on the poll the device changed); rumble on a real landing and on detection with the toggle on, none with it off (stubbed actuators, to the pad in use); pause menu key hints and the rebinding page per device (prompts_bindings_<device>).",
    "steps": [
     {
@@ -3013,6 +2946,7 @@
   },
   {
    "name": "ui_hud_mission",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3068,6 +3002,7 @@
   },
   {
    "name": "m01_flood",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3172,7 +3107,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "eval": "(() => { window.__kitchenShots = { only: ['drain', 'counter_edge', 'stove_top', 'back_door_gap'], high: true }; return true; })()"
@@ -3402,7 +3337,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/den_light.js",
@@ -3432,7 +3367,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/nav_test_room.js",
@@ -3477,7 +3412,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/human_lab.js",
@@ -3511,7 +3446,7 @@
      "eval": "(window.__humanLab = {glb: ['officer'], prefix: 'glb_'}, true)"
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/human_lab.js",
@@ -3524,6 +3459,7 @@
   },
   {
    "name": "stealth_lab_sight",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3544,7 +3480,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3559,6 +3495,7 @@
   },
   {
    "name": "stealth_lab_lure",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3579,7 +3516,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3594,6 +3531,7 @@
   },
   {
    "name": "stealth_lab_hide",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3614,7 +3552,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3629,6 +3567,7 @@
   },
   {
    "name": "stealth_lab_found",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3649,7 +3588,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3681,7 +3620,7 @@
      "timeout": 15000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3696,6 +3635,7 @@
   },
   {
    "name": "stealth_lab_escape",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3712,7 +3652,7 @@
      "timeout": 15000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3727,6 +3667,7 @@
   },
   {
    "name": "stealth_lab_dark_stomp",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3743,7 +3684,7 @@
      "timeout": 15000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3758,6 +3699,7 @@
   },
   {
    "name": "stealth_lab_shots",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -3778,7 +3720,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3813,7 +3755,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3890,7 +3832,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1200
+     "settle": 1.2
     },
     {
      "script": "harness/verify/scripts/human_lab_perf.js",
@@ -3915,6 +3857,7 @@
   },
   {
    "name": "m02_lid",
+   "lockstep": true,
    "steps": [
     {
      "wait": 300
@@ -3959,7 +3902,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -3968,7 +3911,7 @@
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 240000
+     "timeout": 300000
     }
    ],
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
@@ -3997,7 +3940,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4033,7 +3976,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4632,6 +4575,7 @@
   },
   {
    "name": "camera_walls",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -4666,7 +4610,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4944,7 +4888,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -4959,6 +4903,7 @@
   },
   {
    "name": "tight_spaces",
+   "lockstep": true,
    "steps": [
     {
      "wait": 500
@@ -4979,7 +4924,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5008,7 +4953,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5063,7 +5008,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5089,7 +5034,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5115,7 +5060,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5141,7 +5086,7 @@
      "timeout": 10000
     },
     {
-     "wait": 1500
+     "settle": 1.5
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -5176,7 +5121,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rat_gait.js",
@@ -5208,7 +5153,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_flat\", \"hero\": {\"state\": \"walk\", \"surface\": \"flat\", \"at\": 0.5}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"walk_steps\", \"hero\": {\"state\": \"walk\", \"surface\": \"steps\", \"at\": 0.2}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.05}]}"
@@ -5242,7 +5187,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"sneak_flat\", \"hero\": {\"state\": \"sneak\", \"surface\": \"flat\", \"at\": 1.0}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.042}, {\"name\": \"sneak_steps\", \"hero\": {\"state\": \"sneak\", \"surface\": \"steps\", \"at\": 0.9}, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.08}]}"
@@ -5276,7 +5221,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_ramp_up\", \"hero\": {\"state\": \"walk\", \"surface\": \"ramp\", \"at\": 0.3}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0213}, {\"name\": \"walk_ramp_down\", \"hero\": {\"state\": \"walk\", \"surface\": \"ramp\", \"at\": 2.2}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\", \"top\", \"rear_three_quarter\"], \"frames\": 6, \"every\": 0.0213}]}"
@@ -5310,7 +5255,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"sneak_ramp_up\", \"hero\": {\"state\": \"sneak\", \"surface\": \"ramp\", \"at\": 0.6}, \"steps\": 90, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.035}, {\"name\": \"sneak_ramp_down\", \"hero\": {\"state\": \"sneak\", \"surface\": \"ramp\", \"at\": 2.5}, \"steps\": 90, \"views\": [\"side\", \"three_quarter\", \"top\", \"rear_three_quarter\"], \"frames\": 6, \"every\": 0.035}]}"
@@ -5344,7 +5289,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"walk_step_up\", \"hero\": {\"state\": \"walk\", \"surface\": \"steps\", \"at\": 0.2}, \"steps\": 80, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0167}, {\"name\": \"sneak_step_up\", \"hero\": {\"state\": \"sneak\", \"surface\": \"steps\", \"at\": 0.9}, \"steps\": 82, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.0167}]}"
@@ -5378,7 +5323,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"run\", \"hero\": {\"state\": \"run\", \"surface\": \"flat\", \"at\": 0.1}, \"views\": [\"side\", \"three_quarter\", \"top\"], \"frames\": 6, \"every\": 0.0278}]}"
@@ -5412,7 +5357,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"run_turn\", \"hero\": {\"state\": \"run\", \"radius\": 0.6}, \"views\": [\"side\", \"three_quarter\", \"top_wide\"], \"frames\": 6, \"every\": 0.0278}]}"
@@ -5426,7 +5371,7 @@
   },
   {
    "name": "teleport_pose",
-   "_note": "P2-087: the rat walks in the open, is teleported into the kitchen fridge pocket, the den drawer slot (a squeeze), the move_course pipe and floor gap, and an M02 checkpoint restart; shots 0.1, 0.3 and 1.0 s after (tp_<spot>_<ms>). Fails a fur top through the ceiling, fur under the floor, a dragged tail, a wrong mode or a pose that is not the settled one.",
+   "_note": "P2-087: the rat walks in the open, is teleported into the kitchen fridge pocket, the den drawer slot (a squeeze), the move_course pipe and floor gap, and an M02 checkpoint restart; shots 0.1, 0.3 and 1.0 s after (tp_<spot>_<ms>). Fails a fur top through the ceiling, fur under the floor, a dragged tail, a wrong mode or a pose that is not the settled one. P2-123: sim timed (window.__sim) in lockstep; a teleport or load settles the pose at once (PlayerSystem.place), so the 0.1 s frame no longer depends on how steps fell into frames.",
    "steps": [
     {
      "wait": 500
@@ -5438,7 +5383,8 @@
      "script": "harness/verify/scripts/teleport_pose.js",
      "timeout": 180000
     }
-   ]
+   ],
+   "lockstep": true
   },
   {
    "name": "rat_seq_climb",
@@ -5462,7 +5408,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__gaitSeq = {\"moves\": [{\"name\": \"climb_wall\", \"hero\": {\"state\": \"climb\", \"climb\": \"wall\"}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.047}, {\"name\": \"climb_pole\", \"hero\": {\"state\": \"climb\", \"climb\": \"pole\"}, \"steps\": 60, \"views\": [\"side\", \"three_quarter\"], \"frames\": 6, \"every\": 0.047}]}"
@@ -5476,6 +5422,7 @@
   },
   {
    "name": "rear_crate",
+   "lockstep": true,
    "_note": "P2-056: rear up over a 0.12 m crate on move_course (station rear_crate). Standing, the follow camera does not see the painted floor mark behind the crate; reared it does (shots rear_crate_stand, rear_crate_up). Fails eyes under 0.15 m after 0.35 s, state().player.reared false while held, any player noise, or move input not dropping it within 0.2 s.",
    "steps": [
     {
@@ -5497,7 +5444,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "script": "harness/verify/scripts/rear_crate.js",
@@ -5635,7 +5582,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"floor_wall\"], \"frames\": 12}"
@@ -5669,7 +5616,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"wall_top\"], \"frames\": 12}"
@@ -5703,7 +5650,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"top_wall\"], \"frames\": 12}"
@@ -5737,7 +5684,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"outside\"], \"frames\": 12}"
@@ -5771,7 +5718,7 @@
      "timeout": 10000
     },
     {
-     "wait": 800
+     "settle": 0.8
     },
     {
      "eval": "window.__cornerSeq = {\"moves\": [\"pipe\"], \"frames\": 12}"
@@ -5782,6 +5729,545 @@
     }
    ],
    "_note": "P2-081 (VERIFY.md rubric 17): over a 3 cm radius pipe lying across the floor: up, over the top, down the far side. 12 side view frames rat_seq_corner_pipe_side_<n>.png; the probe over every 60 Hz step FAILS a spine or tail joint over 35 degrees, a root turn over 4 degrees per step, a body, paw or tail point more than 3 mm into the surface, or fewer than 3 shot frames bent across the corner (metrics pipe_*)."
+  },
+  {
+   "name": "move_seq_w_gait_walk",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_gait_walk",
+     "station": "run_lane",
+     "frames": 6,
+     "every": 33.3333,
+     "start": 1250,
+     "poses": [
+      "close_side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-103 gait life on Weighty, walk: a steady walk north on the run lane, 6 frames every 2 sim steps (about one trot cycle) from 1.25 s, side on where the rat passes (seq_w_gait_walk_close_side_<n>) and the game's follow camera: the body rises and falls with each step, shoulders and hips roll a little, the head stays steady."
+  },
+  {
+   "name": "move_seq_w_gait_run",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_gait_run",
+     "station": "run_lane",
+     "frames": 6,
+     "every": 33.3333,
+     "start": 300,
+     "poses": [
+      "gait_start_side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-103 gait life on Weighty, run: a sprint start from rest, 6 frames every 2 sim steps from 0.3 s (about 1.5 to 2 m/s, the gallop gathering speed), side on and the follow camera: lean forward, the back flexing and extending, the body rising and falling with each bound, the head steadied."
+  },
+  {
+   "name": "move_seq_w_gait_sprint",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_gait_sprint",
+     "station": "run_lane",
+     "frames": 6,
+     "every": 33.3333,
+     "start": 1620,
+     "poses": [
+      "gait_sprint_side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-103 gait life on Weighty, sprint: a steady 2.6 m/s gallop at z 3.6 on the run lane, 6 frames every 2 sim steps (one gallop stride) from 1.62 s, side on and the follow camera: spine flex and extension each stride, the body rising in the flight and dropping on the planted feet, ears back, tail trailing."
+  },
+  {
+   "name": "move_seq_w_bank",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_bank",
+     "station": "follow_right",
+     "frames": 6,
+     "every": 60,
+     "start": 1100,
+     "poses": [
+      "follow",
+      "bank_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 1000,
+       "input": "move",
+       "value": [
+        1,
+        1
+       ]
+      },
+      {
+       "at": 1250,
+       "input": "move",
+       "value": [
+        -1,
+        1
+       ]
+      },
+      {
+       "at": 1500,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-103 bank on Weighty: sprint east 1.0 s on the follow floor, then an S turn (stick 45 degrees right 0.25 s, 45 degrees left 0.25 s), 6 frames every 60 ms of sim from 1.1 s (seq_w_bank_<pose>_<n>), the follow camera and a low view from ahead of the turn: the body banks into each turn, the shoulders lead and the hips follow."
+  },
+  {
+   "name": "move_seq_w_jump_gather",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_jump_gather",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 16.6667,
+     "start": 16.6667,
+     "poses": [
+      "close_side",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-103 jump gather on Weighty: a full jump from standing at the jump wall, one frame per sim step from the first step after the press (seq_w_jump_gather_<pose>_<n>, close side and the station's side view): steps 1 and 2 crouch (hips down), step 3 takes off (50 ms), then the bunch and the climb."
+  },
+  {
+   "name": "move_seq_w_land_040",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_land_040",
+     "station": "drop_040",
+     "frames": 8,
+     "every": 33.3333,
+     "start": 450,
+     "poses": [
+      "close_side",
+      "side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-103 landing recovery on Weighty: walk off the 0.4 m pillar, 8 frames every 2 sim steps from 0.45 s (seq_w_land_040_<pose>_<n>): the squash on touch down, a short slowed recovery, then the walk on; tail and feet on the floor."
+  },
+  {
+   "name": "move_seq_w_air_reverse",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_air_reverse",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 70,
+     "start": 880,
+     "poses": [
+      "air_side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 800,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 880,
+       "input": "move",
+       "value": [
+        0,
+        -1
+       ]
+      },
+      {
+       "at": 1100,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-104 committed jump on Weighty: sprint north 0.8 s on the run lane, a full jump, the stick straight back 80 ms after the press (30 ms after take off): 8 frames every 70 ms of sim from the reverse (seq_w_air_reverse_<pose>_<n>), side on from far enough to frame the arc (run_lane_air_side) and the game's follow camera. The arc bends a little toward the stick but the rat flies on and lands past the jump's midpoint (committed), the body turns smoothly, no snap."
+  },
+  {
+   "name": "move_seq_w_jump_fall",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_jump_fall",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 50,
+     "start": 330,
+     "poses": [
+      "close_side",
+      "side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-127 tail in the fall of a full jump on Weighty (take off 50 ms after the press, apex at about 0.35 s, landing at about 0.52 s): 6 frames every 50 ms of sim from 0.33 s (seq_w_jump_fall_<pose>_<n>), close side, the station side and the game's follow camera (the play distance view where the tail stood up like a pole). The tail trails up and back in a soft curve at the apex and lowers into the landing, never vertical."
   },
   {
    "name": "results_next",

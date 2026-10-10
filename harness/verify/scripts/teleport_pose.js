@@ -6,34 +6,19 @@
 // (not dragged from the old spot), the mode right (a squeeze gap is a crawl at once) and the pose the same as at 1.0 s.
 // Shots: <prefix>_<spot>_<ms>.png. Config: window.__teleport = { prefix: 'tp', spots: [names] | null, mission: true }.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Timing (P2-093, P2-123): every wait is on the sim (window.__sim, harness/verify/scripts/lib/sim.js) and the scenario runs in
+// lockstep, so the frames 0.1, 0.3 and 1.0 s after a teleport are the same steps and the same render frames on every run.
+const S = window.__sim;
 const cfg = Object.assign({ prefix: 'tp', spots: null, mission: true }, window.__teleport || {});
 const log = [];
 const problems = [];
 const H = Math.PI / 2;
 const r3 = (n) => (typeof n === 'number' ? Math.round(n * 1000) / 1000 : n);
 
-const hold = () => D.region('simHold');
-const waitFor = async (what, fn, ms = 20000) => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < ms) {
-    if (fn()) return;
-    await sleep(8);
-  }
-  throw new Error(`timeout waiting for ${what}`);
-};
-const holdAt = async (t) => {
-  D.region('simHold', { at: t });
-  D.region('simHold', { release: true });
-  await waitFor(`sim ${t.toFixed(3)}`, () => {
-    const x = hold();
-    return x.paused && x.t >= t - 1e-6;
-  });
-};
-const release = () => D.region('simHold', { cancel: true, release: true });
-const grounded = async () => {
-  for (let i = 0; i < 100 && !(D.state().player && D.state().player.grounded); i++) await sleep(50);
-};
+const hold = S.hold;
+const holdAt = S.holdAt;
+const release = S.release;
+const grounded = () => S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 5);
 
 // `from`: an open spot the rat walks from (feet, yaw); `feet`, `yaw`, `pitch`: the low space; `mode`: the mode it must be in.
 const SPOTS = {
@@ -76,7 +61,7 @@ const shootSeries = async (name, t0, spot) => {
     await holdAt(t0 + dt);
     // A few rendered frames of the held step. The follow camera steps on the sim clock (P2-059), so the shot shows the
     // camera exactly as it is this long after the teleport.
-    await sleep(350);
+    await S.frames(3);
     const m = measure();
     const ms = Math.round(dt * 1000);
     frames.push({ ms, m });
@@ -100,7 +85,7 @@ try {
     release();
     // Walk in the open for a moment (a moving gait, planted feet, a trailing tail), then teleport mid stride.
     D.region('cameraPlace', { feet: spot.from.feet, yaw: spot.from.yaw, pitch: 0.2 });
-    await sleep(400);
+    await S.waitSim(0.4);
     D.input('move', [0, 1]);
     const tw = hold().t;
     await holdAt(tw + 0.6);
@@ -117,10 +102,9 @@ try {
     await grounded();
     D.mission('complete', { id: 'm02_lid' });
     D.mission('complete', { id: 'm02_hide' });
-    await sleep(200);
-    if (D.mission('state').checkpoint !== 'cp_hid') throw new Error(`no checkpoint saved: ${D.mission('state').checkpoint}`);
+    await S.until('the cp_hid checkpoint', () => D.mission('state').checkpoint === 'cp_hid', 2, { ctx: () => `checkpoint ${D.mission('state').checkpoint}` });
     D.input('move', [0, 1]);
-    await sleep(700);
+    await S.waitSim(0.7);
     D.input('move', [0, 0]);
     // Arm the hold before the restart: the first steps after the arrival are the ones that matter.
     const before = hold().t;

@@ -81,7 +81,7 @@ export const WARDROBE = { cx: -2.85, cz: -0.35 } as const;
 export const HATCH = { x: 3, z: -0.3 } as const;
 export const KITCHEN_PIPE = { x: 0, z: -2 } as const;
 export const NESTS = {
-  haru: { x: -2.3, z: 1.05 },
+  haru: { x: -2.1, z: 1.05 },
   extra: [
     { x: -2.65, z: 1.65 },
     { x: -1.65, z: 1.7 },
@@ -103,14 +103,15 @@ export const PUP_BELLY_Y = 0.026;
 /** The ceiling grate above Tetsu's mat. */
 export const GRATE = { x: TETSU.cx + 0.18, z: TETSU.cz + 0.2, w: 0.5, d: 0.34 } as const;
 
-type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
+type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number; camYaw?: number; arm?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 const HALF_PI = Math.PI / 2;
 
 /** Every anchor harness/data/regions.json lists for the den, plus helper anchors for screenshots and the verbs script. Yaw 0 faces +z. */
 export const DEN_ANCHORS: Record<string, Anchor> = {
-  // Pitch 0.45 (the default is 0.16): from the usual low camera the rim of the nest hides the sitting rat.
-  spawn_nest: A(-2.3, 0, 0.95, HALF_PI, 0.45),
+  // The M01 opening (P2-114): Haru on her nest seen three quarter from the front, the camera a little higher and further
+  // out than the follow arm, looking north east past her at the shrine, the ladder and the arch with the hatch light.
+  spawn_nest: { ...A(NESTS.haru.x, 0, NESTS.haru.z - 0.04, 5.0, 0.45), camYaw: 2.4, arm: 0.9 },
   hatch: A(HATCH.x - 0.2, 0, HATCH.z, HALF_PI),
   shrine: A(SHRINE.cx, SHRINE.h, SHRINE.cz + 0.02, Math.PI),
   stove: A(STOVE.cx, 0, -1.3, Math.PI),
@@ -165,4 +166,9 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [BENCH.cx - 0.6, -2], max: [BENCH.cx + 0.6, -1.4] },
   { min: [TETSU.cx - TETSU.hx - 0.4, TETSU.cz - TETSU.hz], max: [TETSU.cx + TETSU.hx, TETSU.cz + TETSU.hz] },
   { min: [HATCH.x - 0.2, HATCH.z - 0.2], max: [HATCH.x, HATCH.z + 0.2] },
+  // The receipt nests (P2-114): a hard crumpled receipt on the soft paper read as a faceted lump in the opening shot.
+  ...[NESTS.haru, ...NESTS.extra, ...NESTS.pups].map((n, i) => {
+    const r = i === 0 ? 0.27 : i < 3 ? 0.25 : 0.2;
+    return { min: [n.x - r, n.z - r] as [number, number], max: [n.x + r, n.z + r] as [number, number] };
+  }),
 ];

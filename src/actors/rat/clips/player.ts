@@ -33,6 +33,8 @@ interface Layer {
   rate: number;
   /** Fading out to be removed. */
   leaving: boolean;
+  /** Additive layers: scales the delta (PlayOpts.gain). */
+  gain?: number;
 }
 
 interface Driven {
@@ -47,6 +49,8 @@ export interface PlayOpts {
   speed?: number;
   /** Start time in the clip (s). */
   at?: number;
+  /** Additive clips: scales the whole delta (P2-103: a landing squash deeper from higher). Default 1. */
+  gain?: number;
 }
 
 export interface LayerInfo {
@@ -170,7 +174,7 @@ export class ClipPlayer {
     const speed = o.speed ?? 1;
     if (clip.additive) {
       const f = o.fade ?? clip.def.fadeIn;
-      this.adds.push({ clip, t, speed, w: f > 0 ? 0 : 1, rate: f > 0 ? 1 / f : 0, leaving: false });
+      this.adds.push({ clip, t, speed, w: f > 0 ? 0 : 1, rate: f > 0 ? 1 / f : 0, leaving: false, gain: o.gain ?? 1 });
       return;
     }
     const f = this.fadeFor(clip, t, this.lastOut, o.fade ?? clip.def.fadeIn, 1);
@@ -323,7 +327,7 @@ export class ClipPlayer {
     for (const l of this.adds) {
       if (l.w <= 0) continue;
       sampleClip(l.clip, l.t, this.sample);
-      out.add(this.sample, this.weights(l.clip.def, l.w));
+      out.add(this.sample, this.weights(l.clip.def, l.w * (l.gain ?? 1)));
     }
     this.lastOut.copy(out);
     this.haveLast = true;

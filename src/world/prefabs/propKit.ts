@@ -4,7 +4,7 @@ import type { PrefabDef } from './library/types';
 import { PartBuilder, boundsOf, triangleCount } from './parts';
 import { SurfaceKit } from './geom';
 import { castsShadow, propMatDef, type PropMatId } from './propMats';
-import { clayBrickTextures, dustAlphaTexture, paintedMetalTextures } from './overlayTex';
+import { clayBrickTextures, dustAlphaTexture, paintedMetalTextures, shreddedPaperTextures } from './overlayTex';
 import { getTexture, releaseTexture } from '../../assets/registry';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
@@ -28,6 +28,7 @@ export class PropKit {
   private dustAlpha: THREE.DataTexture | null = null;
   private paint: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
   private clay: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
+  private shreds: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
   private readonly decalIds: Array<'decal_scratch_marks'> = [];
 
   /** Adds region local prefab definitions. Ids must not clash with the library. */
@@ -62,8 +63,9 @@ export class PropKit {
       std.polygonOffsetFactor = -2;
       std.polygonOffsetUnits = -2;
       mat = this.surfaces.track(std);
-    } else if (d.procedural === 'paintedMetal' || d.procedural === 'clayBrick') {
-      const tex = d.procedural === 'clayBrick' ? (this.clay ??= clayBrickTextures()) : (this.paint ??= paintedMetalTextures());
+    } else if (d.procedural === 'paintedMetal' || d.procedural === 'clayBrick' || d.procedural === 'shreddedPaper') {
+      const tex =
+        d.procedural === 'clayBrick' ? (this.clay ??= clayBrickTextures()) : d.procedural === 'shreddedPaper' ? (this.shreds ??= shreddedPaperTextures()) : (this.paint ??= paintedMetalTextures());
       const std = this.surfaces.surface({ roughness: d.roughness ?? 0.45, metalness: d.metalness ?? 0.2, wet: false });
       std.map = tex.map;
       std.normalMap = tex.normal;
@@ -127,6 +129,9 @@ export class PropKit {
     this.clay?.map.dispose();
     this.clay?.normal.dispose();
     this.clay = null;
+    this.shreds?.map.dispose();
+    this.shreds?.normal.dispose();
+    this.shreds = null;
     for (const id of this.decalIds) releaseTexture(id);
     this.decalIds.length = 0;
   }

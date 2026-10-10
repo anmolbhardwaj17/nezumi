@@ -4,10 +4,11 @@
 // left and right (the head follows past 30 degrees): rat_face_glance_<dir>_<n>. `node harness/bin/facesheet.mjs` makes
 // one sheet per rat from them. FAILS when an ear base pulls off the head in any preset, sleepy or a shut blink frame
 // leaves a lid gap, a glance inside 30 degrees turns the head, or a far one does not.
+// Timing (P2-122): region('face') poses the face at once; a shot waits whole render frames for it (window.__sim). No sleeps.
 const D = window.__nezumi.debug;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = window.__sim;
 const shot = async (name) => {
-  await sleep(90);
+  await S.frames(3);
   if (typeof window.__shot === 'function') await window.__shot(name);
 };
 const log = [];

@@ -59,6 +59,18 @@ export interface RegionPhysicsApi {
   addStatics(descs: readonly ColliderDesc[]): void;
 }
 
+/** A named spot with a facing (yaw 0 faces +z). The camera fields only matter where the player is placed. */
+export interface RegionAnchor {
+  pos: THREE.Vector3;
+  yaw: number;
+  /** Camera orbit pitch (rad) to start with, higher shows more of a rat hidden behind low cover. */
+  pitch?: number;
+  /** Camera orbit yaw to start with (rad, the direction the camera looks), when it is not the rat's facing (a three quarter opening shot, P2-114). */
+  camYaw?: number;
+  /** Opening arm (m): the camera starts this far out and keeps it until the player looks or moves (P2-114). */
+  arm?: number;
+}
+
 /**
  * What a region hands the world. A subset of the TECH.md BuiltRegion (colliders, nav, hide spots and links arrive with
  * the systems that consume them); everything here is what the render baseline needs.
@@ -74,7 +86,7 @@ export interface BuiltRegion {
   navSources?: THREE.Mesh[];
   /** Static physics colliders (meters, world space). A region with colliders and a `start` anchor gets a player. */
   colliders: ColliderDesc[];
-  anchors: Record<string, THREE.Vector3 | { pos: THREE.Vector3; yaw: number; /** Camera orbit pitch (rad) to start with, higher shows more of a rat hidden behind low cover. */ pitch?: number }>;
+  anchors: Record<string, THREE.Vector3 | RegionAnchor>;
   /** Named camera poses for visual review (`debug.setCamera('name')`, `screenshotPoses()`). `default` is the start pose. */
   cameraPoses: Record<string, CameraPose>;
   /** Portals to other regions (streaming). Merged with the links in regions.json by the region manager. */

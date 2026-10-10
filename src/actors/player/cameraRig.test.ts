@@ -625,3 +625,32 @@ describe('ledge drops and jump headroom (P2-092)', () => {
     expect(((Math.max(...pitches) - Math.min(...pitches)) * 180) / Math.PI).toBeLessThan(0.1);
   });
 });
+
+describe('opening arm (P2-114)', () => {
+  const still = { vx: 0, vy: 0, vz: 0, supported: true, free: true };
+  it('holds the anchor arm while the rat stands still, and lets go on the first move or look', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, 0.45);
+    rig.setOpening(0.9);
+    const held = rig.settle({ feet: feetAt(-1.0, 0), motion: still }, 60);
+    expect(held.length).toBeCloseTo(0.9, 2);
+    expect(rig.opening).toBe(0.9);
+    rig.update(1 / 60, { feet: feetAt(-1.0, 0), motion: { ...still, vz: 0.4 } });
+    expect(rig.opening).toBe(0);
+    const after = rig.settle({ feet: feetAt(-1.0, 0), motion: still }, 120);
+    expect(after.length).toBeCloseTo(CAMERA.distance.walk, 2);
+
+    rig.snap(0, 0.45);
+    rig.setOpening(0.9);
+    rig.applyLook({ x: 0.01, y: 0 }, defaultSettings().camera);
+    expect(rig.opening).toBe(0);
+  });
+
+  it('a snap (teleport, respawn) drops it', () => {
+    const rig = new CameraRig(makeWorld(), 0);
+    rig.setOpening(0.9);
+    rig.snap(0, 0.3);
+    expect(rig.opening).toBe(0);
+  });
+});

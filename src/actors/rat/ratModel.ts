@@ -163,6 +163,14 @@ export class RatModel {
   private tailStiff = 1;
   /** 1 when the tail rests on the plane of the feet, 0 when it hangs free (a clip off the floor). */
   private tailFloor = 1;
+  /**
+   * In the air (P2-127, `setTailAir`): the rest curve blends by `tailAirW` to a soft line whose pitch (rad, + up and back,
+   * hips frame) runs from `tailAirBase` at the rump to `tailAirTip` at the tip: up and back, the tip trailing flatter.
+   */
+  private tailAirW = 0;
+  private tailAirBase = 0;
+  private tailAirTip = 0;
+  private tailAirCurl = 0;
   /** Tail rest curve in hips space (m, unscaled), recomputed per step. */
   private readonly tailRest: THREE.Vector3[] = [];
   private readonly tailTargets: THREE.Vector3[] = [];
@@ -671,13 +679,28 @@ export class RatModel {
       const droop = o < 3 ? -0.3 + Math.max(0, o) * 0.1 : 0.02;
       pitch += (droop + (o < 3.5 ? this.tailLift * 0.4 : this.tailLift * 0.15)) * k + this.tailCurlPitch;
       // Yaw accumulates along the tail, so a swing curls it instead of just shearing it sideways.
-      heading += yawIn * 0.22 * (0.4 + (0.6 * i) / (TAIL_SEGS - 1)) * k + this.tailCurlYaw;
-      const cp = Math.cos(pitch);
+      heading += yawIn * 0.22 * (0.4 + (0.6 * i) / (TAIL_SEGS - 1)) * k + this.tailCurlYaw + this.tailAirCurl * this.tailAirW;
+      // In the air the curve blends to the jump's soft line (P2-127), never curling past it.
+      const pAir = this.tailAirBase + ((this.tailAirTip - this.tailAirBase) * i) / (TAIL_SEGS - 1);
+      const pUse = pitch + (pAir - pitch) * this.tailAirW;
+      const cp = Math.cos(pUse);
       x += Math.sin(heading) * cp * seg;
-      y += Math.sin(pitch) * seg;
+      y += Math.sin(pUse) * seg;
       z -= Math.cos(heading) * cp * seg;
       this.tailRest[i + 1]?.set(x, y, z);
     }
+  }
+
+  /**
+   * The tail's jump shape (P2-127): blend weight 0..1 and the pitch (rad, + up and back, hips frame) at the rump and at
+   * the tip of the soft line the rest curve takes in the air, and its side curl (rad per segment, + toward the rat's
+   * left). Weight 0 is the normal rest curve.
+   */
+  setTailAir(weight: number, base: number, tip: number, curl = 0): void {
+    this.tailAirW = Math.min(1, Math.max(0, weight));
+    this.tailAirBase = base;
+    this.tailAirTip = tip;
+    this.tailAirCurl = curl;
   }
 
   /** Steps the verlet tail and writes the tail bone rotations. Call once per frame after `applyPose`. */
@@ -761,6 +784,19 @@ export class RatModel {
     const t = this.tailTargets[TAIL_SEGS] as THREE.Vector3;
     const p = this.tail.point(TAIL_SEGS);
     return Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z);
+  }
+
+  /**
+   * The tail's line from root to tip in the body frame (P2-103 follow-through probe): yaw (deg, + toward the rat's left)
+   * and pitch (deg, + up) of the tip as seen from the root, the tail pointing straight back being 0, 0.
+   */
+  tailTipAngles(): { yaw: number; pitch: number } {
+    const a = this.tail.point(0);
+    const b = this.tail.point(TAIL_SEGS);
+    const q = this.object.getWorldQuaternion(this.tmpQ).invert();
+    const v = this.tmpV.set(b.x - a.x, b.y - a.y, b.z - a.z).applyQuaternion(q);
+    const d = 180 / Math.PI;
+    return { yaw: Math.atan2(v.x, -v.z) * d, pitch: Math.atan2(v.y, Math.hypot(v.x, v.z)) * d };
   }
 
   private writeTailBones(): void {

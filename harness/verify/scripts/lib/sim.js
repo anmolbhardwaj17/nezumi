@@ -97,6 +97,22 @@
     window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
     await frames(2);
   }
+  /** The finite CSS animations and transitions running now (menus, the fade overlay and HUD chips run on the wall clock;
+   * infinite loops like the key art drift and the marker bob never count). */
+  const uiBusy = () =>
+    document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime ?? Infinity));
+  /**
+   * Waits until no finite CSS animation or transition runs (a menu has drawn in, a fade is done), then one more frame. For
+   * screens that pause the sim (title, results, pause): only a wall cap counts. Use it before a UI shot, never a fixed sleep.
+   */
+  async function uiIdle(what = 'the UI animations to finish', wallMs = 8000) {
+    await until(what, () => uiBusy().length === 0, 1, {
+      paused: true,
+      wallMs,
+      ctx: () => `still running: ${uiBusy().map((a) => a.animationName || a.transitionProperty || 'animation').join(', ')}`,
+    });
+    await frames(1);
+  }
   /** True while a subtitle box is up and covers the rat's screen box (the same test as the verify shot step). */
   function subtitleCovers() {
     const box = document.querySelector('.subtitle-box');
@@ -128,5 +144,5 @@
     }
   }
 
-  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, simPress, press, key, shot, subtitleCovers, where };
+  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where };
 })()

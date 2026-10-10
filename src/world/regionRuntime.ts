@@ -35,7 +35,7 @@ import { clearOccluder, installOccluderDither, occluderState } from '../render/o
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
-import type { BuiltRegion } from './region';
+import type { BuiltRegion, RegionAnchor } from './region';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, type NoiseRingState } from '../ui/hud/noiseRing3d';
 import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
@@ -355,7 +355,7 @@ export class RegionRuntime {
       this.noiseFx = new NoiseRingFx();
       scene.add(this.noiseFx.object);
       this.ratBox = new RatBodyBox(player.model.mesh);
-      if ('pos' in start && start.pitch !== undefined) player.rig.snap(yaw, start.pitch);
+      if ('pos' in start) this.openingCamera(player, start);
       this.player = player;
       this.appliedCosmetics = {};
       this.applyCosmetics();
@@ -428,8 +428,18 @@ export class RegionRuntime {
       lifts: p.animator.loco.planner.lifts,
       slide: p.animator.loco.meter?.openDrift ?? 0,
       preset: movePresetName(),
+      ...this.bodySample(p),
     };
     this.moveRec.push(sample);
+  }
+
+  /** P2-103: the body weight of this step and the drawn tail and ears (`MoveSample` body fields). */
+  private bodySample(p: PlayerSystem): Pick<MoveSample, 'bank' | 'bankH' | 'lean' | 'drop' | 'recover' | 'squash' | 'gather' | 'tailYaw' | 'tailPitch' | 'ear'> {
+    const b = p.bodyProbe();
+    const t = p.model.tailTipAngles();
+    const ear = p.model.rigInfo.index['earL'];
+    const earBack = ear === undefined ? 0 : (-(p.animator.out.e[ear * 3] as number) * 180) / Math.PI;
+    return { ...b, tailYaw: t.yaw, tailPitch: t.pitch, ear: earBack };
   }
 
   /** The rat as the guards' eyes see it: speed class, size and whether it sits in a hide spot. */
@@ -1056,6 +1066,20 @@ export class RegionRuntime {
       this.player.rig.setShot(a['clear'] ? null : (a as CameraShot));
       return { ok: true };
     }
+    if (cmd === 'ratPoints' && this.player) {
+      // Read only (P2-114): world points on the drawn rat (skull, the middle of the back at its top, the hips) for
+      // occlusion probes with `cameraSees`, plus the back height over the feet.
+      const p = this.player;
+      const b = p.model.poseBounds();
+      const at = (name: 'skull' | 'spine2' | 'hips'): number[] => p.model.bone(name).getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4));
+      const mid = at('spine2');
+      return { feet: b.feet, head: at('skull'), back: [mid[0] ?? 0, +(b.feet[1] + b.bodyTop).toFixed(4), mid[2] ?? 0], hips: at('hips'), bodyTop: b.bodyTop };
+    }
+    if (cmd === 'drawnTop') {
+      // Read only (P2-114): the highest drawn opaque surface of the region (the rat and see-through films excluded) under
+      // `n` points on a ring of radius `r` round (x, z), cast down from `from` m. Soft props without colliders (a nest rim).
+      return this.drawnTop(Number(a['x'] ?? 0), Number(a['z'] ?? 0), Number(a['r'] ?? 0), Math.max(1, Math.min(256, Number(a['n'] ?? 32))), Number(a['from'] ?? 0.4));
+    }
     if (cmd === 'cameraInfo') return this.cameraInfo();
     if (cmd === 'ratScreen') return this.ratScreen();
     if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
@@ -1185,6 +1209,37 @@ export class RegionRuntime {
     return r ? { inView, blocked: r.blocked, by: r.by, dist: r.dist } : undefined;
   }
 
+  /** Opaque drawn meshes a probe ray may stop on (no sprites, films or hidden things). */
+  private static drawnOpaque(h: THREE.Intersection): boolean {
+    const o = h.object as THREE.Mesh;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    return o.isMesh === true && o.visible && !!m && m.visible !== false && !m.transparent && m.opacity >= 0.99 && m.depthWrite !== false;
+  }
+
+  private drawnTop(x: number, z: number, r: number, n: number, from: number): { top: number; at: [number, number] | null; by: string | null } {
+    const root = this.built?.root;
+    let top = -Infinity;
+    let at: [number, number] | null = null;
+    let by: string | null = null;
+    if (!root) return { top, at, by };
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2;
+      const px = x + Math.cos(ang) * r;
+      const pz = z + Math.sin(ang) * r;
+      ray.set(new THREE.Vector3(px, from, pz), down);
+      ray.far = from + 1;
+      const hit = ray.intersectObject(root, true).find((h) => RegionRuntime.drawnOpaque(h));
+      if (hit && hit.point.y > top) {
+        top = hit.point.y;
+        at = [+px.toFixed(3), +pz.toFixed(3)];
+        by = `${hit.object.name || hit.object.type}/${hit.object.parent?.name ?? ''}`;
+      }
+    }
+    return { top: +top.toFixed(4), at, by };
+  }
+
   private cameraRay(target: THREE.Vector3): { blocked: boolean; dist: number; hitDist: number | null; by: string | null } | undefined {
     const w = this.world;
     const root = this.built?.root;
@@ -1289,8 +1344,15 @@ export class RegionRuntime {
     const pos = 'pos' in a ? a.pos : a;
     const yaw = 'pos' in a ? a.yaw : this.player.snapshot().yaw;
     this.player.place([pos.x, pos.y, pos.z], yaw, 'pos' in a ? a.pitch : undefined);
+    if ('pos' in a) this.openingCamera(this.player, a);
     this.world.manualCamera = false;
     return true;
+  }
+
+  /** An anchor's own camera (P2-114): its orbit pitch, an orbit yaw other than the rat's facing, and an opening arm. */
+  private openingCamera(player: PlayerSystem, a: RegionAnchor): void {
+    if (a.pitch !== undefined || a.camYaw !== undefined) player.rig.snap(a.camYaw ?? a.yaw, a.pitch);
+    if (a.arm !== undefined) player.rig.setOpening(a.arm);
   }
 
   private applyPose(world: World, name: string): boolean {
