@@ -74,4 +74,22 @@ describe('BeatPace (P2-129)', () => {
     expect(q.violations).toEqual([]);
     expect(q.table()).toHaveLength(2);
   });
+
+  it('a question on screen as the objective starts keeps its answer: the instruction after the pair is on time (P2-129)', () => {
+    const p = new BeatPace(table);
+    p.line('question', 9, 3.3, 'move');
+    p.objectiveStart('climb', 10);
+    p.line('answer', 12.6, 5.6, 'climb', true);
+    p.line('i_climb', 18.5, 4, 'climb');
+    expect(p.violations).toEqual([]);
+    expect(p.rows[0]?.note).toMatch(/question and its answer answer/);
+    // A flavour line that is not the answer still makes it late.
+    const q = new BeatPace(table);
+    q.line('question', 9, 3.3, 'move');
+    q.objectiveStart('climb', 10);
+    q.line('answer', 12.6, 5.6, 'climb', true);
+    q.line('flavour', 18.5, 2, 'climb');
+    q.line('i_climb', 21, 4, 'climb');
+    expect(q.violations).toHaveLength(1);
+  });
 });

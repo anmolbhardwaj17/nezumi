@@ -44,7 +44,7 @@ export interface GameEvents {
   /** A region finished loading and is now current (its scene, physics and player exist). */
   'region:loaded': { id: string };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
-  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number };
+  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number; /** P2-129: the line answers the question just before it (the pair is one block). */ answers?: boolean };
   'dialogue:end': { id: string };
   /** P2-032 cutscenes: start (shot count, planned seconds), each shot (a painted still, the camera fallback used, the pose clear), end (skipped or played out). */
   'cutscene:start': { id: string; shots: number; seconds: number };

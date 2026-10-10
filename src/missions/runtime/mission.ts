@@ -188,7 +188,7 @@ export class MissionRuntime {
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
-      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0)),
+      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true)),
     );
   }
 
@@ -765,13 +765,13 @@ export class MissionRuntime {
    * line of a listed dialogue shown outside the objectives during which it may start. Flavour lines of a dialogue that
    * started in time may finish under a later objective.
    */
-  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number, seconds: number): void {
+  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number, seconds: number, answers = false): void {
     const run = this.run;
     const prev = this.lastLine;
     this.lastLine = { dialogue, index };
     this.lineSeq++;
     if (!run || this.status !== 'running' || dialogue === null) return;
-    run.pace.line(lineId, run.elapsed, seconds, run.graph.current()?.id ?? null);
+    run.pace.line(lineId, run.elapsed, seconds, run.graph.current()?.id ?? null, answers);
     this.flushPace(run);
     const span = run.def.lines?.[dialogue];
     const instr = lineId ? run.def.instructions?.[lineId] : undefined;

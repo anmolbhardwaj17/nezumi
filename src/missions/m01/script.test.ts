@@ -109,7 +109,7 @@ describe('M01 director', () => {
     await a.run(0.2);
     expect(d.stops).toBe(0); // the sentence finishes
     expect(d.filter?.({ id: 'M01_130' }, 1)).toBe(false); // the stale stamina instruction is skipped
-    expect(d.filter?.({ id: 'M01_150' }, 3)).toBe(true); // "Not bad. Slippery, though." still plays
+    expect(d.filter?.({ id: 'M01_140' }, 2)).toBe(true); // "Whoa, whoa, whoa!" is not refused by the filter
     // P2-129: "Pups ahead... Sneak past" takes over at the end of the pipe line on screen; the pipe flavour after it is dropped.
     expect(a.played).toEqual(['M01_pipe', 'M01_pups']);
     expect(d.atLineEnd).toEqual([false, true]);

@@ -1,15 +1,19 @@
 // P2-116 human pace check: the bot plays M01 and M02 after a 4 s pause at the start (a player looking around first). Every
 // story line must stay on screen for at least its read time (the `seconds` of its dialogue:line event) unless the player
 // skipped it, and the lines Anmol's playtest lost must show in full: M01_wake lines 1 and 2 (M01_010 "Mmh... is that rain?",
-// M01_020 "Haru. Hatch. Now..."; since P2-129 the rest of the wake gives way to the climb instruction), the M02 scraps line
+// M01_020 "Haru. Hatch. Now."; since P2-129 the rest of the wake gives way to the climb instruction), the M02 scraps line
 // (M02_020) and the hide line (M02_170 "The fridge. Hide under it. Now."). The objective gate still holds: no instruction under a later objective and
 // no dialogue started outside its objectives (debug.mission('lines') violations), and (P2-116 attempt 3) no instruction
 // line stays on screen more than 0.3 s after its objective ended (it is ended with a 0.15 s fade): checked from the events
 // here and by the runtime.
 // P2-129 (beat instructions on time): every objective's first instruction line starts within 3 s of the objective (the
 // runtime's pace table, `debug.mission('lines').paceTable`, quoted in the log; its violations fail the gate below). Runs: M01
-// at bot pace (no pause) and with the 4 s pause, M02 with the 4 s pause to the end. In M01 Ginko's pups lines show during
-// m01_pups for their read time: M01_160 "Pups ahead..." and M01_170 "Sneak. Soft paws. Watch your noise ring...".
+// at bot pace (no pause) and with the 4 s pause, M02 with the 4 s pause to the end, all at timeScale 4; then (P2-129
+// attempt 2) M01 and M02 with the 4 s pause again at timeScale 1, real time, so 4x speed cannot hide a beat that is short
+// in real play (the climb). In M01 Ginko's pups lines show during m01_pups for their read time: M01_160 "Pups ahead..." and
+// M01_170 "Sneak. Soft paws. Watch your noise ring...". A question and its answer are one block: an answer never goes
+// missing after its question (M02_070 "And the glow at the edge of my eye?" keeps M02_080). Each run logs the story and
+// flavour lines heard (lines that are not instructions, before the mission's end beat).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -21,7 +25,8 @@ const MUST = { M01: ['M01_010', 'M01_020', 'M01_160', 'M01_170'], M02: ['M02_020
 const MUST_BOT = { M01: ['M01_010', 'M01_160', 'M01_170'] };
 // Lines that must show while this objective is current.
 const DURING = { M01_160: 'm01_pups', M01_170: 'm01_pups', M02_170: 'm02_hide' };
-const RUNS = [['M01', 0], ['M01', 4], ['M02', 4]];
+// [mission, start pause in seconds, autopilot timeScale]
+const RUNS = [['M01', 0, 4], ['M01', 4, 4], ['M02', 4, 4], ['M01', 4, 1], ['M02', 4, 1]];
 // The debug event log keeps only the last 600 events (a whole M02 run has more): collect the ones we need every frame.
 const KEEP = new Set(['dialogue:line', 'dialogue:end', 'objective_start']);
 const collector = () => {
@@ -48,7 +53,7 @@ const collector = () => {
   return { got, poll };
 };
 try {
-  for (const [mid, PAUSE] of RUNS) {
+  for (const [mid, PAUSE, SCALE] of RUNS) {
     D.mission('resetSave');
     const col = collector();
     col.poll();
@@ -57,11 +62,11 @@ try {
     await S.until(`${mid} running`, () => (col.poll(), ms().status === 'running'), 20);
     if (PAUSE) await S.until(`${PAUSE} s pause`, () => (col.poll(), ms().elapsed >= PAUSE), PAUSE + 5);
     // timeScale 4: the sim runs 4 steps per frame (lockstep); every time below is mission or sim seconds.
-    const bot = D.autopilot(mid, { timeScale: 4, timeoutMs: 600000 });
+    const bot = D.autopilot(mid, { timeScale: SCALE, timeoutMs: 600000 });
     await S.until(`${mid} to finish`, () => (col.poll(), ms().status === 'complete' || ms().status === 'failed'), 400, { wallMs: 600000 });
     const r = await bot;
     col.poll();
-    if (!r || !r.ok) return fail(`${mid} (pause ${PAUSE} s): the bot failed: ${r && r.reason}`);
+    if (!r || !r.ok) return fail(`${mid} (pause ${PAUSE} s, timeScale ${SCALE}): the bot failed: ${r && r.reason}`);
     const ev = col.got;
     const lines = ev.filter((e) => e.type === 'dialogue:line');
     const shown = new Map();
@@ -71,9 +76,15 @@ try {
       const next = ev.slice(i + 1).find((x) => x.type === 'dialogue:line' || x.type === 'dialogue:end');
       shown.set(e.data.line, { up: next ? next.t - e.t : null, need: e.data.seconds, text: e.data.text, dialogue: e.data.dialogue, t: e.t, cutBy: next && next.type === 'dialogue:line' && next.data.dialogue !== e.data.dialogue ? next.data.dialogue : null });
     }
-    const tag = `${mid} pause ${PAUSE} s`;
+    const tag = `${mid} pause ${PAUSE} s x${SCALE}`;
     note(`${tag}: ${lines.length} lines; objectives ${ev.filter((e) => e.type === 'objective_start').map((e) => `${e.data.id}@${e.t.toFixed(1)}`).join(' ')}`);
     for (const [id, s] of shown) note(`  ${s.t.toFixed(1)} ${id} up ${s.up === null ? 'still' : s.up.toFixed(2)} s (read ${s.need ? s.need.toFixed(2) : '?'}) ${s.dialogue}: ${s.text.slice(0, 50)}`);
+    {
+      const instrIds = D.mission('lines').instructions || {};
+      const endAt = ev.find((e) => e.type === 'objective_start' && /_end$/.test(e.data.id));
+      const heard = [...shown].filter(([id, s]) => id && !instrIds[id] && !/_bark_/.test(s.dialogue || '') && (!endAt || s.t < endAt.t));
+      note(`${tag} story and flavour lines heard before the end beat (${heard.length}): ${heard.map(([id, s]) => `${id} "${s.text}"`).join(' | ')}`);
+    }
     const objAt = (t) => {
       let o = null;
       for (const e of ev) if (e.type === 'objective_start' && e.t <= t + 1e-6) o = e.data.id;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadsNow, lineAllowed, type QueuePlayer } from './queue';
+import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, LEAD_IN_MAX_SEC, leadInFits, leadsNow, lineAllowed, type QueuePlayer } from './queue';
 
 function fake(): QueuePlayer & { ends: Array<() => void>; log: string[]; active: boolean } {
   const f = {
@@ -259,5 +259,29 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     expect(ok(q[0] as (typeof q)[0])).toBe(true); // alone it is short enough
     eta = 7;
     expect(ok(q[0] as (typeof q)[0], 0, q)).toBe(true);
+    // The answer to a question that showed always plays (attempt 2: M02_080 was dropped after M02_070).
+    eta = 0.2;
+    expect(ok(q[1] as (typeof q)[1], 1, q)).toBe(true);
+  });
+
+  it('P2-129 leadInFits: a flavour line before the beat instruction plays only when the instruction still starts in time', () => {
+    let since = 0.15;
+    let cur: string | null = 'pups';
+    const ok = leadInFits({ I160: ['pups'], I120: ['pipe'] }, () => cur, () => since);
+    const pups = [
+      { id: 'L150', speaker: 'ginko', text: 'Not bad. Slippery.' }, // about 2.1 s
+      { id: 'I160', speaker: 'ginko', text: 'Pups ahead, asleep. Sneak past them.' },
+      { id: 'L180', speaker: 'haru', text: 'Quieter than a cat. Got it.' },
+    ];
+    const lead = pups[0] as (typeof pups)[0];
+    expect(ok(lead, 0, pups)).toBe(true); // 0.15 + 2.09 + gap = 2.59 s
+    since = 0.5; // a leftover line held the stage longer
+    expect(ok(lead, 0, pups)).toBe(false);
+    expect(ok(pups[2] as (typeof pups)[2], 2, pups)).toBe(true); // after the instruction: not a lead-in
+    expect(ok(pups[1] as (typeof pups)[1], 1, pups)).toBe(true); // the instruction itself is judged elsewhere
+    cur = null; // the opening beat is not judged: its story comes first
+    since = 9;
+    expect(ok(lead, 0, pups)).toBe(true);
+    expect(LEAD_IN_MAX_SEC).toBeLessThan(3);
   });
 });

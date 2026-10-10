@@ -19,4 +19,14 @@ describe('GoalEta (P2-129)', () => {
     e.update(null, 2.1);
     expect(e.seconds()).toBe(Infinity);
   });
+  it('keeps the pace through a short pause (a ledge mount), then forgets it (attempt 2)', () => {
+    const e = new GoalEta();
+    for (let i = 0; i <= 60; i++) e.update(2 - i / 120, i / 60); // 0.5 m/s, gap 1.5 m at 1 s
+    for (let i = 1; i <= 60; i++) e.update(1.5, 1 + i / 60); // paused for 1 s
+    expect(e.seconds()).toBe(Infinity); // the pace now: standing still
+    expect(e.soon()).toBeGreaterThan(2);
+    expect(e.soon()).toBeLessThan(4); // about 1.5 m at 0.5 m/s, not Infinity
+    for (let i = 1; i <= 240; i++) e.update(1.5, 2 + i / 60); // 4 s more: a player who stopped to look around
+    expect(e.soon()).toBe(Infinity);
+  });
 });

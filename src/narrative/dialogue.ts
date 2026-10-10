@@ -33,6 +33,26 @@ export const LINE_GAP_SEC = 0.35;
 
 export const lineSeconds = (line: DialogueLine): number => line.duration ?? estimateSpeechSeconds(line.text);
 
+/** The shape the question rules need (a filter line may lack fields). */
+interface SpokenLine {
+  text?: string;
+  speaker?: string;
+}
+
+/**
+ * P2-129: line `index` is a question whose answer is the next line (spoken by someone else). A question and its answer are
+ * one block: once the question shows, its answer plays before any takeover, and a question that is skipped takes its answer
+ * with it (an answer is never heard without its question, a question is never left hanging).
+ */
+export function hasAnswer(lines: readonly SpokenLine[], index: number): boolean {
+  const q = lines[index];
+  const a = lines[index + 1];
+  return !!q && !!a && (q.text ?? '').trim().endsWith('?') && a.speaker !== q.speaker;
+}
+
+/** P2-129: line `index` answers the question just before it (see `hasAnswer`). */
+export const isAnswer = (lines: readonly SpokenLine[], index: number): boolean => index > 0 && hasAnswer(lines, index - 1);
+
 /**
  * Decides at each line boundary whether a line plays (false: it is skipped, e.g. an instruction that is stale now). `lines`
  * is the whole dialogue (P2-129: a question is judged with its answer).
@@ -74,6 +94,11 @@ export class DialogueRunner {
 
   get current(): DialogueLine | null {
     return this.def?.lines[this.index] ?? null;
+  }
+
+  /** The line on screen answers the question just before it (P2-129: the pair is one block). */
+  get answering(): boolean {
+    return this.def !== null && isAnswer(this.def.lines, this.index);
   }
 
   private filter: LineFilter | null = null;
@@ -134,12 +159,24 @@ export class DialogueRunner {
     this.index = -1;
   }
 
+  /** The line on screen is a question and its answer (accepted by the filter) comes next: the pair is one block (P2-129). */
+  private answerDue(): boolean {
+    const def = this.def;
+    if (!def || this.index < 0 || !hasAnswer(def.lines, this.index)) return false;
+    const a = def.lines[this.index + 1] as DialogueLine;
+    return !this.filter || this.filter(a, this.index + 1, def.lines);
+  }
+
   private next(): void {
     const def = this.def;
     if (!def) return;
-    if (this.index >= 0 && this.cb.boundary?.()) return;
+    // A dialogue waiting for this line end takes over, unless the line is a question: its answer plays first.
+    if (this.index >= 0 && !this.answerDue() && this.cb.boundary?.()) return;
     this.index++;
-    while (this.filter && def.lines[this.index] && !this.filter(def.lines[this.index] as DialogueLine, this.index, def.lines)) this.index++;
+    while (this.filter && def.lines[this.index] && !this.filter(def.lines[this.index] as DialogueLine, this.index, def.lines)) {
+      // A skipped question takes its answer with it.
+      this.index += hasAnswer(def.lines, this.index) ? 2 : 1;
+    }
     const line = def.lines[this.index];
     if (!line) {
       this.def = null;

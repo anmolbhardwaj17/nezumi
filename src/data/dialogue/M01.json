@@ -25,7 +25,7 @@
         {
           "id": "M01_010",
           "speaker": "haru",
-          "text": "Mmh... is that rain? Already?",
+          "text": "Mmh... is that rain? Already...",
           "emotion": "sleepy",
           "trigger": "start",
           "voice": "vo_M01_001",
@@ -34,7 +34,7 @@
         {
           "id": "M01_020",
           "speaker": "ginko",
-          "text": "Haru. Hatch. Now. The rain will not wait, and neither will I.",
+          "text": "Haru. Hatch. Now.",
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M01_002",
@@ -52,7 +52,7 @@
         {
           "id": "M01_040",
           "speaker": "ginko",
-          "text": "Look around. Move. The den is yours to learn.",
+          "text": "The rain will not wait. Neither will I. Look around, then move.",
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M01_004",
@@ -163,20 +163,20 @@
           "trigger": "beat:4",
           "voice": "vo_M01_014",
           "note": "fast, breathless, nervous laugh"
-        },
-        {
-          "id": "M01_150",
-          "speaker": "ginko",
-          "text": "Not bad. Slippery, though. It always is.",
-          "emotion": "dry",
-          "trigger": "beat:4",
-          "voice": "vo_M01_015",
-          "note": "dry, rare warmth"
         }
       ]
     },
     "M01_pups": {
       "lines": [
+        {
+          "id": "M01_150",
+          "speaker": "ginko",
+          "text": "Not bad. Slippery.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M01_015",
+          "note": "dry, rare warmth, low (the pups are near)"
+        },
         {
           "id": "M01_160",
           "speaker": "ginko",

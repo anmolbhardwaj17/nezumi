@@ -9,7 +9,8 @@
  * drain is right there." covers both the last scrap and the drop that follows it).
  *
  * A story line is never cut mid sentence, so a line already on screen as the objective starts is allowed to finish: an
- * instruction that is the very next line after it is on time even past PACE_MAX_SEC (the row notes the wait). Any other
+ * instruction that is the very next line after it is on time even past PACE_MAX_SEC (the row notes the wait). A question
+ * and its answer are one block: the answer to a question on screen as the objective started counts as that line. Any other
  * line shown before the instruction (leftover flavour, a bark) makes it late.
  */
 
@@ -86,14 +87,21 @@ export class BeatPace {
     }
   }
 
-  /** A line showed at `t` (`seconds` on screen) while `current` was the objective. Only instruction lines matter. */
-  line(line: string | null, t: number, seconds: number, current: string | null): void {
+  /**
+   * A line showed at `t` (`seconds` on screen) while `current` was the objective. Only instruction lines matter, and
+   * `answers` (the line answers the question just before it): a question and its answer are one block, so the answer to
+   * the question that was on screen as the objective started is part of what was on screen (it is never left hanging).
+   */
+  line(line: string | null, t: number, seconds: number, current: string | null, answers = false): void {
+    const prev = this.last;
     this.last = { line, at: t, seconds };
     const objs = line ? this.instructions[line] : undefined;
     const row = this.open();
+    const answersBehind = answers && row !== undefined && row.line === null && row.between === 0 && row.behind !== null && prev !== null && row.behind.line === prev.line;
+    if (answersBehind && row.behind) row.behind = { line: `${row.behind.line ?? 'a question'} and its answer ${line ?? ''}`.trim(), seconds: row.behind.seconds + seconds };
     if (!line || !objs) {
       this.onScreen = null;
-      if (row && row.line === null) row.between++;
+      if (row && row.line === null && !answersBehind) row.between++;
       return;
     }
     this.onScreen = { line, at: t, until: t + seconds };

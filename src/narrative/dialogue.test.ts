@@ -172,6 +172,46 @@ describe('DialogueSystem', () => {
     expect(sys.currentId).toBe('NEXT_n'); // and no LINE_GAP_SEC after it
   });
 
+  it('P2-129: a question on screen keeps its answer before a takeover; the takeover follows the answer with no gap', async () => {
+    const { sys, shown } = rig();
+    const cone = {
+      id: 'CONE',
+      lines: [
+        { speaker: 'haru', text: 'And the glow?', duration: 1 },
+        { speaker: 'ginko', text: 'Bright means seen.', duration: 1 },
+        { speaker: 'haru', text: 'Got it.', duration: 1 },
+      ],
+    };
+    void sys.playDef(cone);
+    registerDialogue({ id: 'SCRAPS_s', lines: [{ speaker: 'ginko', text: 'Chashu by the stove.', duration: 1 }] });
+    void sys.play('SCRAPS_s', undefined, { atLineEnd: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    sys.tick(1.02);
+    expect(sys.currentId).toBe('CONE'); // the answer plays: the question is not left hanging
+    expect(shown).toEqual(['And the glow?', 'Bright means seen.']);
+    sys.tick(1.02); // the answer's full read time, no gap after it
+    expect(sys.currentId).toBe('SCRAPS_s');
+    expect(shown).toEqual(['And the glow?', 'Bright means seen.', 'Chashu by the stove.']); // "Got it." is dropped
+  });
+
+  it('P2-129: a question the filter skips takes its answer with it', () => {
+    const log: string[] = [];
+    const r = new DialogueRunner({ onLine: (l) => log.push(l.text), onEnd: () => log.push('end') });
+    const lines = [
+      { speaker: 'ginko', text: 'See the cone?', duration: 1 },
+      { speaker: 'haru', text: 'Yes.', duration: 1 },
+      { speaker: 'ginko', text: 'And the glow?', duration: 1 },
+      { speaker: 'haru', text: 'Bright means seen.', duration: 1 },
+      { speaker: 'ginko', text: 'Go.', duration: 1 },
+    ];
+    r.start({ id: 'Q', lines }, (l) => l.text !== 'And the glow?');
+    r.tick(1.4);
+    expect(log).toEqual(['See the cone?', 'Yes.']);
+    r.tick(1.4);
+    expect(log).toEqual(['See the cone?', 'Yes.', 'Go.']); // never "Bright means seen." without its question
+  });
+
   it('stillOk is asked after the data loads: false drops the dialogue before its first line (P2-116)', async () => {
     const { sys, shown } = rig();
     let ok = true;

@@ -140,9 +140,12 @@ export class DialogueSystem {
 
   private onLine(line: DialogueLine, index: number, total: number): void {
     const token = ++this.lineToken;
+    // A dialogue is waiting for this line end (the answer to a question on screen played first, P2-129): no pause after it.
+    if (this.pending) this.runner.dropGap();
     if (this.subtitles) this.sink.show(line, index, total);
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
-    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line) });
+    const answers = this.runner.answering;
+    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}) });
     if (!line.voice) return;
     const v = this.audio.voice(line.voice);
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));

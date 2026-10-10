@@ -1,7 +1,7 @@
 import m01Dialogue from '../../data/dialogue/M01.json';
 import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
-import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
+import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
 import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
@@ -99,8 +99,11 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   // A long story line does not start just before the rat reaches the goal (it would hold the next beat's instruction back).
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M01_INSTRUCTIONS, () => host.current());
-  const clear = beatClear(M01_INSTRUCTIONS, () => host.current(), () => eta.seconds());
-  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines);
+  const clear = beatClear(M01_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon());
+  // A lead-in line before the beat's instruction plays only when the instruction still starts within the pace limit (the
+  // opening beat is not judged: the wake up story comes first there).
+  const leadIn = leadInFits(M01_INSTRUCTIONS, () => { const c = host.current(); return c === M01.move ? null : c; }, () => host.elapsed() - enteredAt);
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines);
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M01_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
   const flood = new FloodCycle();
   const floodSound = new FloodSound();

@@ -1,5 +1,5 @@
 import { estimateSpeechSeconds } from '../audio/blip';
-import { LINE_GAP_SEC } from './dialogue';
+import { hasAnswer, isAnswer, LINE_GAP_SEC } from './dialogue';
 
 /**
  * The `allowed` rule for a mission director's queue: a dialogue in `table` may start (or wait to start) only while one of
@@ -73,14 +73,46 @@ export const INSTRUCTION_MIN_ETA_SEC = 1;
  * counts with its answer (the next line, by another speaker): a question is never left hanging by the next beat.
  */
 export const beatClear =
-  (table: Readonly<Record<string, readonly string[]>>, current: () => string | null, etaSec: () => number, slack = BEAT_CLEAR_SLACK_SEC) =>
+  (
+    table: Readonly<Record<string, readonly string[]>>,
+    current: () => string | null,
+    etaSec: () => number,
+    slack = BEAT_CLEAR_SLACK_SEC,
+    /** The ETA that holds a story line back (`GoalEta.soon`: a short pause keeps the pace); default `etaSec`. */
+    storyEtaSec: () => number = etaSec,
+  ) =>
   (line: FilterLine, index = 0, lines: readonly FilterLine[] = []): boolean => {
     const c = current();
     if (line.id && c !== null && table[line.id]?.includes(c)) return etaSec() >= INSTRUCTION_MIN_ETA_SEC;
+    // The answer to a question that showed always plays (the pair was judged when the question started).
+    if (isAnswer(lines, index)) return true;
     let seconds = secondsOf(line);
     const answer = lines[index + 1];
-    if ((line.text ?? '').trim().endsWith('?') && answer && answer.speaker !== line.speaker) seconds += LINE_GAP_SEC + secondsOf(answer);
-    return seconds - slack <= etaSec();
+    if (answer && hasAnswer(lines, index)) seconds += LINE_GAP_SEC + secondsOf(answer);
+    return seconds - slack <= storyEtaSec();
+  };
+
+/** Seconds a lead-in keeps free under the 3 s beat pace limit (the instruction after it starts by 2.75 s at the latest). */
+export const LEAD_IN_MAX_SEC = 2.75;
+
+/**
+ * P2-129, flavour that fits: a story line placed before the current objective's first instruction in the same dialogue (a
+ * lead-in, Ginko's "Not bad. Slippery." before "Pups ahead...") plays only when that instruction still starts within
+ * `maxSec` of the objective start (`sinceStart`); otherwise it is skipped and the instruction plays at once. `current`
+ * returns null for an objective whose pace is not judged (a mission's opening, where the story comes first).
+ */
+export const leadInFits =
+  (table: Readonly<Record<string, readonly string[]>>, current: () => string | null, sinceStart: () => number, maxSec = LEAD_IN_MAX_SEC) =>
+  (line: FilterLine, index = 0, lines: readonly FilterLine[] = []): boolean => {
+    const c = current();
+    if (c === null || (line.id && table[line.id]) || isAnswer(lines, index)) return true;
+    let wait = 0;
+    for (let i = index; i < lines.length; i++) {
+      const l = lines[i] as FilterLine;
+      if (l.id && table[l.id]?.includes(c)) return sinceStart() + wait <= maxSec;
+      wait += secondsOf(l) + LINE_GAP_SEC;
+    }
+    return true;
   };
 
 /** Options of a mission director's queue (P2-129). */

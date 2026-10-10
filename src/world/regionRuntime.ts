@@ -37,7 +37,7 @@ import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
 import type { BuiltRegion, RegionAnchor } from './region';
 import type { TestScene as World } from './testScene';
-import { NoiseRingFx, type NoiseRingState } from '../ui/hud/noiseRing3d';
+import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
 import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -1106,9 +1106,19 @@ export class RegionRuntime {
     return undefined;
   }
 
-  /** P2-115: the HUD draws the noise ring through this (null hides it). */
+  /**
+   * P2-115: the HUD draws the noise ring through this (null hides it). P2-131: the ring lies on the floor under the rat (a
+   * ray down from the feet), fading as the rat rises over it, so it never floats in the air under a jump.
+   */
   setNoiseRing(s: NoiseRingState | null): void {
-    this.noiseFx?.set(s);
+    if (!s || !this.noiseFx) {
+      this.noiseFx?.set(s);
+      return;
+    }
+    const [x, y, z] = s.pos;
+    const hit = this.physics?.raycastWorld({ x, y: y + 0.02, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
+    const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
+    this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null });
   }
 
   /** What the floor noise ring shows now (debug and the HUD's describe). */
