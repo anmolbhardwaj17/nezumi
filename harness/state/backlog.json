@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T06:32:54.578Z",
+  "updated": "2026-10-10T06:53:29.056Z",
   "phases": [
     {
       "id": "P0",
@@ -1888,12 +1888,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays.",
         "From P2-110: the results screen shows Quit to title in place of Next when no built next mission exists; switch it to Back to den when the hub exists.",
-        "Lane 2 task: may run in .worktrees/lane2; spawn the clan with existing actor classes and rat variants only (no changes in src/actors); den region edits limited to hub spots and anchors."
+        "Lane 2 task: may run in .worktrees/lane2; spawn the clan with existing actor classes and rat variants only (no changes in src/actors); den region edits limited to hub spots and anchors.",
+        "attempt 1 failed: Verifier: (1) the hub talk prompt leaks into missions: after Mission select > Rain on Tin, 'E TALK TO GINKO' stays for all of M01 (the new player starts with focus null, Player.setFocus(null) returns early, no interact:focus null is sent, the HUD keeps the old focus); fix in DenHub.exit and on a card launch (emit interact:focus null, or clear HUD focus on region:loaded) and assert hud.prompt is null after a replay starts. (2) Den High in hub mode breaks the budget: 1.40 M triangles at hub_at_tetsu at DPR 2 (the clan is drawn again in the puddle reflection and shadows); leave the clan out of the reflection layer and/or shadows or use a lower-poly clan, and add a den_hub_high_dpr2 perf scenario. (3) The briefing two-shot is filled by a pup nest in the foreground; skip poses with a pup in front. The loop, Continue, mission select listing, phone layout and HUD rule passed."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 80,
@@ -3665,7 +3666,8 @@
         "From P2-132: slow and sneak walk-offs land about 0.1 m from the wall and the drop framing lifts the camera to about 83 deg elevation for 0.5 s (smooth, not a pop); a yaw side swing would be the real fix.",
         "POLISH from the P2-117/135 verifier: the den puddle is now very faint (a little more sheen or a brighter rim); the stall cloth skirt reads as square blue panels; the stove floor shows two stacked reflection spots; the cord climb paws barely move between frames (a paw-over-paw cycle with P2-062).",
         "POLISH from the P2-133 verifier: cp_shrine respawn shows half brick wall (yaw closer to the rat heading); M02 lid beat (cp_scraps) has no marker, only the face anchor.",
-        "From P2-138: before real voice files land, give a first instruction that is about to go stale a minimum on-screen time, or suppress its voice when the ETA is under 1 s, so the rare 0.15 s flash never cuts a spoken line."
+        "From P2-138: before real voice files land, give a first instruction that is about to go stale a minimum on-screen time, or suppress its voice when the ETA is under 1 s, so the rare 0.15 s flash never cuts a spoken line.",
+        "POLISH from the P2-026 verifier: Ginko looks tiny at the hatch from the follow camera; the pause menu in the hub shows a disabled 'Restart checkpoint: No mission' (use Back to den or hide it); debug-complete results show Time 0:00 NEW BEST."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5287,6 +5289,45 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-10T06:21:18.274Z"
+    },
+    {
+      "id": "P2-141",
+      "phase": "P2",
+      "title": "Obaa Miso's own look: round, old, flour-dusted, napkin apron and spectacles",
+      "desc": "P2-026 verifier: Miso is a params look over Haru's base and cannot be told apart from Haru in 3D (den_hub_miso.png). STORY.md describes her as round, old, flour-dusted, with a napkin apron and spectacles. Add a real Miso variant in src/actors/rat/params.ts (body shape, coat, apron and spectacles as cheap attachments within the rat draw call budget) and use it in src/hub/clan.ts. Keep the cute face rules (dark glossy eyes, never red or orange).",
+      "accept": [
+        "rat_lineup and a Miso close-up Read: clearly Miso, round, apron, spectacles, flour dust, cute",
+        "den hub two-shot with Haru and Miso Read: easy to tell apart at play distance",
+        "rat draw calls within budget (rat_anatomy)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T06:53:29.002Z"
+    },
+    {
+      "id": "P2-142",
+      "phase": "P2",
+      "title": "Den water channel: the follow camera loses the rat pressed against the channel wall",
+      "desc": "P2-026 verifier: the straight hub path from spawn to Miso drops Haru into the den water channel (y -0.10); pressed against the channel wall the follow camera loses the rat completely (v31_probe_end.png in .worktrees/verify2/harness/reports/shots/verifier_p2026). This is now on the main hub walk. Fix the camera in a channel (raise or pull in) and consider a lip or a step so the hub walk does not drop into it by accident.",
+      "accept": [
+        "a scenario walks spawn to Miso and along the channel wall: the rat visible every frame (camera_den style assert)",
+        "frames Read",
+        "camera rows pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T06:53:29.003Z"
     }
   ]
 }
