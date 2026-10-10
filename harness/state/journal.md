@@ -676,3 +676,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 22:05 [P2-152] done: One airAccelRatio computation for the default and per-preset rows; move_feel has no ERROR lines and the air rows measure (Snappy 0.75, Weighty 0.31, Balanced 0.45). Self-check: move_feel and quick OK.
 - 2026-10-10 22:05 [P2-154] start (attempt 1): Haru's sunglasses read as a black eye patch in close views: add a frame and bridge, lenses clear of the brow fur
 - 2026-10-10 22:05 [P2-150] start (attempt 1): Rat snout pokes into walls it walks into (sticks out 12 cm past the capsule)
+- 2026-10-10 23:36 added 2 tasks: P2-155, P2-156

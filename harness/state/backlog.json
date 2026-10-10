@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T16:35:02.370Z",
+  "updated": "2026-10-10T18:06:36.712Z",
   "phases": [
     {
       "id": "P0",
@@ -5642,6 +5642,43 @@
       "notes": [],
       "created": "2026-10-10T14:43:26.186Z",
       "started": "2026-10-10T16:35:02.329Z"
+    },
+    {
+      "id": "P2-155",
+      "phase": "P2",
+      "title": "Flake: test_course_run under parallel load (climb at the burlap strip never starts)",
+      "desc": "From P2-154/150: test_course_run fails under parallel load (2/3 and 1/3 in repeat batches, 3/3 alone): the climb at the burlap strip never starts and the rat slides east to [1.17,0,4.97], same spot each time; also failed 1/3 with the nose stop off. The step 4 can push is not deterministic in lockstep (knock radius 4.2 to 7.1 m between runs). Find the root cause (non-deterministic prop physics in lockstep, the climb trigger, the Weighty arc into the strip) and fix it at the root.",
+      "accept": [
+        "root cause named",
+        "flakecheck --runs 10 --jobs 2 --load 2 test_course_run: 10 of 10",
+        "the can push gives the same knock radius in every lockstep run",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T18:06:36.712Z"
+    },
+    {
+      "id": "P2-156",
+      "phase": "P2",
+      "title": "Redo icon_sunglasses to match the round gold wire frames",
+      "desc": "From P2-154: icon_sunglasses shows rectangular black frames, but the key art and the new 3D model are round gold wire sunglasses with dark lenses. Rewrite the icon prompt to match and put the card back as a redo on the dashboard.",
+      "accept": [
+        "harness/requests card for icon_sunglasses updated as a redo with the round gold wire description"
+      ],
+      "deps": [],
+      "agent": "art-director",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T18:06:36.712Z"
     }
   ]
 }
