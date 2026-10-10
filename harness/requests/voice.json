@@ -364,10 +364,14 @@
     {
       "id": "vo_M01_017",
       "speaker": "ginko",
-      "text": "Sneak. Soft paws. Watch your noise ring. Tile is loud, cardboard is your friend.",
+      "text": "Soft paws. Watch your noise ring. Tile is loud. Cardboard is quiet.",
       "direction": "whispered, precise, deadpan",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.694Z"
+      "updated": "2026-10-10T03:59:29.763Z",
+      "redo": {
+        "at": "2026-10-10T03:59:29.763Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_018",
@@ -12060,6 +12064,18 @@
       "direction": "slow, low, gentle",
       "mission": "CH1",
       "updated": "2026-10-09T19:03:45.629Z"
+    },
+    {
+      "id": "vo_M01_038",
+      "speaker": "haru",
+      "text": "Squelchy toes!",
+      "direction": "quick, giggly, cute",
+      "mission": "M01",
+      "updated": "2026-10-10T04:05:48.353Z",
+      "redo": {
+        "at": "2026-10-10T04:05:48.354Z",
+        "note": "line text changed"
+      }
     }
   ]
 }
