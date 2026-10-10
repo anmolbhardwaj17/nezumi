@@ -1,11 +1,12 @@
 // Stealth lab, alert (P2-012). Page-side: the body of an async function. Rules (VERIFY.md autopilot): the rat is driven ONLY
 // through window.__nezumi.debug.input (move, sneak, sprint, look); the script reads state, events, region('aiState') and the
-// HUD facts, and presses the results screen's Retry with the keyboard like a player. No respawn, no teleports, no AI edits.
+// HUD facts. No respawn, no teleports, no AI edits. The caught flow (P2-113) is held at the end of its catch hold for one
+// still (debug ui('retryHold')).
 // Mission LAB (the stealth lab with a reach objective, the checkpoint cp_crate and the night cook).
 //   A  reach the crate: objective done and the checkpoint is saved
 //   B  walk in lamp A's pool in front of the cook: suspicious (eyes shot), then sprint at him: alert (eyes shots, bark, stinger)
-//   C  stand still: he runs up, stops, winds the stomp up (foot shadow shot), the foot lands: caught, mission failed with reason caught
-//   D  Retry from the results screen: back at the checkpoint with the cook calm and the objective already done
+//   C  stand still: he runs up, stops, winds the stomp up (foot shadow shot), the foot lands: caught (fail reason caught)
+//   D  the caught flow, no results screen: back at the checkpoint with the cook calm, the objective already done, a 'Caught' toast
 // Timing (P2-093): the scenario runs in lockstep, the script steers once per render frame and every wait is a game
 // condition with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js). Shots hold the sim on a step.
 const D = window.__nezumi.debug;
@@ -204,6 +205,7 @@ try {
   let windupShot = false;
   let landShot = false;
   let failEvent = null;
+  D.ui('retryHold', { phase: 'hold' }); // the caught flow stops at the end of its catch hold for the still below
   const tC = S.clock().t;
   while (S.clock().t - tC < 15 && !failEvent) {
     const g = guard();
@@ -237,19 +239,18 @@ try {
   if (!failEvent) return fail(`the rat standing still was not caught (cook ${guard().state}, attack ${guard().attack})`);
   note(`fail event ${JSON.stringify(failEvent.data)}, mission ${missionState().status}`);
   if (failEvent.data.reason !== 'caught') return fail(`mission failed for ${failEvent.data.reason}, not caught`);
-  if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
+  if (!['retrying', 'starting'].includes(missionState().status)) return fail(`mission status ${missionState().status} (want the caught flow)`);
   if (Math.hypot(windupSpot[0] - guard().pos[0], windupSpot[2] - guard().pos[2]) > 0.5) return fail('the stomp spot is not in front of the cook');
-  if (!(await until('the results screen', () => ui().screen === 'results', 2, { paused: true }))) return fail(`results did not show, screen ${ui().screen}`);
-  if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);
-  // Let the results screen draw in (UI frames; the sim is paused under it).
-  await S.frames(18);
+  // The flow stops at the end of its catch hold: the stomp pose, never a results screen.
+  await until('the catch hold', () => ui().retry.phase === 'hold', 2, { paused: true });
   D.timeScale(SCALE);
   await shot('stealth_lab_caught');
+  if (ui().screen === 'results' || ui().results) return fail('the results screen opened');
+  D.ui('retryHold', { phase: null });
 
-  // ---- D. Retry: back at the checkpoint, the cook calm, the objective done.
-  if (ui().results.focus !== 'retry') return fail(`Retry is not focused: ${ui().results.focus}`);
-  await key('Enter');
-  if (!(await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 20, { paused: true }))) return fail(`retry did not resume play: ${ui().screen} ${missionState().status}`);
+  // ---- D. The caught flow: back at the checkpoint, the cook calm, the objective done.
+  if (!(await until('play after the caught flow', () => ui().retry.phase === 'idle' && ui().screen === 'play' && !ui().paused && missionState().status === 'running', 20, { paused: true }))) return fail(`the flow did not resume play: ${ui().screen} ${missionState().status}`);
+  if (ui().hud.toast !== 'Caught') return fail(`the toast reads ${JSON.stringify(ui().hud.toast)}`);
   await until('player on the ground', () => player() && player().grounded, 16);
   await S.waitSim(1.0);
   const p1 = pos();
@@ -262,6 +263,7 @@ try {
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
 } finally {
+  D.ui('retryHold', { phase: null });
   D.input('move', [0, 0]);
   D.input('look', [0, 0]);
   D.input('sneak', false);

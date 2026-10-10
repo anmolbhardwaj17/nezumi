@@ -26,7 +26,7 @@ import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLe
 import { collectRegionLights } from '../systems/lightSources';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
-import type { VerbContext } from '../actors/player/verbs';
+import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import type { QualityLevel } from '../render/quality';
@@ -331,7 +331,7 @@ export class RegionRuntime {
       // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
       hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
       humans: () => this.guards?.positions() ?? [],
-      killVolumes: built.killVolumes ?? [],
+      killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
     };
@@ -599,6 +599,8 @@ export class RegionRuntime {
   }
 
   private knockoutT = 0;
+  /** The current region's kill volumes (the VerbContext reads this array; debug `killVolume` adds to it). */
+  private liveKillVolumes: KillVolume[] = [];
   private arrivalAnchorName: string | null = null;
   /** Set by the game: restarts a running mission from its checkpoint after a knock out; returns false when no mission runs. */
   onKnockout: (() => boolean) | null = null;
@@ -870,6 +872,15 @@ export class RegionRuntime {
       if (!g || !p) return false;
       g.forceAlert(p);
       return true;
+    }
+    // Staging for flow checks only (never whitelisted for the autopilot, P2-113): adds a kill volume box {min, max} to the
+    // current region; a rat that walks into it is knocked out the normal way (P2-058).
+    if (cmd === 'killVolume') {
+      const min = a['min'] as Vec3Tuple | undefined;
+      const max = a['max'] as Vec3Tuple | undefined;
+      if (!Array.isArray(min) || !Array.isArray(max)) return false;
+      this.liveKillVolumes.push({ min, max });
+      return this.liveKillVolumes.length;
     }
     // Staging for review shots and region checks only (never whitelisted for the autopilot): puts one AI human into the current region.
     if (cmd === 'aiSpawn') {

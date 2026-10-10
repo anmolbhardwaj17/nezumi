@@ -33,6 +33,8 @@ class FakeHost implements MissionHost {
   spawnActors?: MissionHost['spawnActors'];
   playCutscene?: MissionHost['playCutscene'];
   stopCutscene?: MissionHost['stopCutscene'];
+  retryCover?: MissionHost['retryCover'];
+  quiet: boolean[] = [];
   addSystem(fn: (dt: number) => void): () => void {
     this.systems.push(fn);
     return () => {
@@ -43,7 +45,8 @@ class FakeHost implements MissionHost {
   regionId(): string | undefined {
     return this.region;
   }
-  async loadRegion(id: string, _variant: Record<string, string>, spawn?: string): Promise<void> {
+  async loadRegion(id: string, _variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean }): Promise<void> {
+    this.quiet.push(opts?.quiet === true);
     await Promise.resolve();
     this.region = id;
     this.interactables = [];
@@ -349,11 +352,6 @@ describe('MissionRuntime (TEST mission)', () => {
     host.tick(0.2); // reach_lane done -> cp1
     const elapsed = mr.facts().elapsed;
     host.tick(5);
-    mr.fail('caught');
-    expect(mr.status).toBe('failed');
-    expect(mr.results?.outcome).toBe('failed');
-    expect(mr.results?.optional?.done).toBe(false); // a failed run never earns the optional objective
-    expect(mr.results?.grade).not.toBe('S');
     await mr.restart();
     expect(host.loads.at(-1)).toBe('test_room@lane_step');
     const f = mr.facts();
@@ -423,8 +421,71 @@ describe('MissionRuntime (TEST mission)', () => {
     host.bus.emit('mission:event', { type: 'detected', data: { by: 'cat' } });
     expect(mr.facts().detections).toBe(1);
     host.tick(3.2);
-    expect(mr.status).toBe('failed');
-    expect(mr.results?.grade).toBe('B');
+    // P2-113: the timer fail goes back to the start (no checkpoint yet) through the caught flow, never the results screen.
+    expect(mr.status).toBe('starting'); // no host flow in this rig: the restart begins at once
+    expect(mr.facts().lastFail).toEqual({ reason: 'timer clock ran out', text: 'Out of time' });
+    expect(mr.facts().timesCaught).toBe(0); // out of time is not a catch
+    await flush();
+    expect(mr.status).toBe('running');
+    expect(mr.results).toBeNull();
+  });
+
+  it('P2-113: a catch restarts at the checkpoint with progress kept, counts Times caught and a detection for the grade', async () => {
+    const { host, mr, save } = rig();
+    const events: Array<{ type: string; data?: unknown }> = [];
+    host.bus.on('mission:event', (e) => events.push(e));
+    await mr.start('TEST');
+    host.stand('lane_step');
+    host.tick(0.2); // reach_lane done -> cp1
+    host.tick(2);
+    host.bus.emit('mission:event', { type: 'caught', data: { by: 'cook', how: 'stomp' } });
+    expect(mr.status).toBe('starting');
+    expect(mr.results).toBeNull();
+    const retry = events.find((e) => e.type === 'retry');
+    expect(retry?.data).toMatchObject({ reason: 'caught', text: 'Caught', caught: 1, checkpoint: 'cp1' });
+    // A second catch in the same moment does nothing more.
+    host.bus.emit('mission:event', { type: 'caught', data: { by: 'cook', how: 'grab' } });
+    await flush();
+    expect(mr.status).toBe('running');
+    expect(host.loads.at(-1)).toBe('test_room@lane_step');
+    const f = mr.facts();
+    expect(f.objective?.id).toBe('talk');
+    expect(f.timesCaught).toBe(1);
+    expect(f.detections).toBe(1);
+    expect(events.some((e) => e.type === 'failed')).toBe(false);
+    mr.command('complete', { id: 'talk' });
+    mr.command('complete', { id: 'reach_course' });
+    expect(mr.status).toBe('complete');
+    expect(mr.results?.timesCaught).toBe(1);
+    expect(mr.results?.detections).toBe(1);
+    expect(mr.results?.grade).toBe('B'); // the catch is a detection: no S or A
+    expect(save.get().missions['TEST']?.bestGrade).toBe('B');
+  });
+
+  it('P2-113: the host flow wraps the reload; a start at a checkpoint is a checkpoint the catch returns to', async () => {
+    const { host, mr } = rig();
+    const seen: Array<{ reason: string; text: string; holdMs: number }> = [];
+    let reload: (() => Promise<void>) | null = null;
+    host.retryCover = (info, r) => {
+      seen.push(info);
+      reload = r;
+      return Promise.resolve();
+    };
+    await mr.start('TEST', { checkpoint: 2 });
+    mr.fail('capsule_seen');
+    expect(seen).toEqual([{ reason: 'capsule_seen', text: 'Seen with the capsule', holdMs: 350 }]);
+    expect(mr.status).toBe('retrying');
+    expect(reload).not.toBeNull();
+    await reload!();
+    expect(host.loads.at(-1)).toBe('test_room@talk_spot');
+    expect(host.quiet.at(-1)).toBe(true); // under the black fade: no loading screen unless truly slow
+    expect(mr.facts().objective?.id).toBe('reach_course');
+    expect(mr.facts().timesCaught).toBe(1);
+    expect(mr.knockout()).toBe(true);
+    expect(seen.at(-1)).toEqual({ reason: 'knockout', text: 'Knocked out', holdMs: 0 });
+    await reload!();
+    expect(mr.facts().timesCaught).toBe(1); // a knock out is not a catch
+    expect(mr.facts().retries).toBe(2);
   });
 
   it('zone checkpoints from a region count', async () => {

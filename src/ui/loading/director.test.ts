@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LoadingDirector } from './director';
 import type { LoadingView } from './loadingScreen';
-import { LoadEstimator, SHOW_AFTER_MS } from './policy';
+import { LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS } from './policy';
 import { TipPicker } from './tips';
 
 /** A view that records what the director asked of it (no DOM). */
@@ -42,6 +42,26 @@ function director(estimator: LoadEstimator) {
 }
 
 describe('loading director decisions (P2-125)', () => {
+  it('P2-113: a quiet checkpoint reload under the caught flow black shows no screen unless truly slow', async () => {
+    const est = new LoadEstimator();
+    est.record('ramen_kitchen', 1600); // cold: the warm reload is predicted at 400 ms (a normal load would show the screen)
+    const { d, view } = director(est);
+    expect(d.wouldShow('ramen_kitchen')).toBe(true);
+    await d.run({ kind: 'mission', region: 'ramen_kitchen', title: 'K', chapter: null, quiet: true }, async (progress) => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < SHOW_AFTER_MS + 5) {
+        /* past the normal cut in, under the quiet one */
+      }
+      await progress(0.5, 'build');
+    });
+    expect(view.shows).toEqual([]);
+    expect(d.last).toMatchObject({ quiet: true, predictedQuick: true, upfront: false, late: false, shown: false });
+    // Predicted at the quiet limit or more (or never loaded) is truly slow: the screen goes up first.
+    est.record('ramen_kitchen', QUIET_SHOW_AFTER_MS);
+    await d.run({ kind: 'mission', region: 'ramen_kitchen', title: 'K', chapter: null, quiet: true }, async () => undefined);
+    expect(d.last).toMatchObject({ quiet: true, upfront: true, shown: true });
+  });
+
   it('shows no screen for a load predicted quick, whatever the load then reports', async () => {
     const est = new LoadEstimator();
     est.record('test_room', 600); // cold: the next load is predicted at 150 ms

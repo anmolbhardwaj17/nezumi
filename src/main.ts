@@ -33,6 +33,7 @@ import { initRapier } from './physics/rapier';
 import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
+import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
 import { buildTestScene, type TestScene } from './world/testScene';
@@ -77,9 +78,11 @@ async function boot(): Promise<void> {
   const automated = new URLSearchParams(location.search).has('debug') || navigator.webdriver === true;
   const loadingView = createLoadingView(uiRoot, { imageUrl: (id) => assets.getImageUrl(id), glyphs: input });
   const tips = new TipPicker(undefined, automated ? 0x7195 : Date.now() >>> 0);
+  // The plain black overlay: quick walks between regions and the caught flow (P2-113) share it.
+  const blackFade = createFade(uiRoot);
   const loading = new LoadingDirector({
     view: loadingView,
-    fade: createFade(uiRoot),
+    fade: blackFade,
     tips,
     reducedMotion: prefersReducedMotion,
     // A walk between regions names the region it goes to; the chapter is the running mission's.
@@ -166,10 +169,11 @@ async function boot(): Promise<void> {
       addSystem: (fn) => game.addSystem(fn),
       ensurePlaying: startGame,
       regionId: () => regions.regionId,
-      loadRegion: async (id, variant, spawn) => {
-        // P2-112: behind the loading screen when the load will take long (progress from the region loader).
+      loadRegion: async (id, variant, spawn, o) => {
+        // P2-112: behind the loading screen when the load will take long (progress from the region loader). A caught flow
+        // reload (P2-113, `quiet`) runs under its black fade: the screen only when the load is truly slow.
         const f = missions.facts();
-        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id) }, (progress) =>
+        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id), ...(o?.quiet ? { quiet: true } : {}) }, (progress) =>
           regions.load(id, variant, { ...(spawn ? { spawn } : {}), onProgress: progress }),
         );
         world.resize(window.innerWidth, window.innerHeight);
@@ -190,6 +194,8 @@ async function boot(): Promise<void> {
       // P2-032: cutscene objectives play on the sequencer when a cutscene file exists.
       playCutscene: (id) => (hasCutscene(id) ? playCutscene(id) : null),
       stopCutscene: () => cutscenes.skip(),
+      // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
+      retryCover: (info, reload) => retryFlow.run(info, reload),
     },
     dialogue,
     save,
@@ -223,6 +229,17 @@ async function boot(): Promise<void> {
       return r && r.visible ? r : null;
     },
     noiseRing: (s) => regions.setNoiseRing(s),
+    // P2-113: in a mission the caught flow names a knock out after its fade; free roam keeps the old message.
+    knockoutToast: () => missions.facts().id === null,
+  });
+  // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
+  const retryFlow = new RetryFlow({
+    fade: blackFade,
+    mute: (on) => input.setGameplayMuted(on || cutscenes.playing),
+    toast: (text, ms) => hud.toast(text, ms),
+    now: () => performance.now(),
+    wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+    reducedMotion: prefersReducedMotion,
   });
   const imageUrl = (id: string): string | null => assets.getImageUrl(id);
 
@@ -422,7 +439,7 @@ async function boot(): Promise<void> {
   const pauseOrBack = (opens: boolean): void => {
     const now = performance.now();
     if (now - lastBackAt < 60) return;
-    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.visible || chapterCards.visible) return;
+    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.visible || chapterCards.visible || retryFlow.active) return;
     if (!pause.visible) {
       if (!opens) return;
       lastBackAt = now;
@@ -443,7 +460,7 @@ async function boot(): Promise<void> {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement !== null;
-    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.visible && !game.loop.paused) openPause();
+    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.visible && !retryFlow.active && !game.loop.paused) openPause();
     wasLocked = locked;
   });
   game.bus.on('mission:results', (r) => {
@@ -467,6 +484,8 @@ async function boot(): Promise<void> {
     renderFrame++;
     frameStats.fps += (1000 / Math.max(1, dtMs) - frameStats.fps) * 0.1;
     // Lockstep (verify, P2-093): the frame is worth a fixed slice of sim, so injected look (a rate) adds the same each frame.
+    // P2-113: the first frame after the caught flow gave control back (its input poll below moves the rat).
+    retryFlow.frame(now);
     input.poll(game.loop.lockstep ? game.loop.lockFrameSec() : dtMs / 1000);
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
@@ -612,6 +631,9 @@ async function boot(): Promise<void> {
                 loading: ld,
                 loadingLast: loading.last,
                 loadingLog: loading.log,
+                // P2-113: the caught flow (phase, the last run's timings, quoted by m02_caught_flow).
+                retry: retryFlow.describe(),
+                fade: Number(getComputedStyle(document.getElementById('fade-overlay') ?? document.body).opacity),
                 chapterCard: chapterCards.describe(),
                 cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted },
                 save: { cardsSeen: save.get().cardsSeen },
@@ -624,6 +646,11 @@ async function boot(): Promise<void> {
               void chapterCards.show(n, { kind: args['kind'] === 'complete' ? 'complete' : 'start' });
               return true;
             }
+            case 'retryHold':
+              // Debug (shots): stop the next caught flow at the end of a phase or half way to black ({phase: 'midfade'}), then
+              // {phase: null} to go on. The held time is reported apart (`retry.last.heldMs`), never in the timed numbers.
+              retryFlow.setDebugHold(typeof args['phase'] === 'string' ? (args['phase'] as RetryHoldPoint) : null);
+              return true;
             case 'loadingHold':
               // Debug: keep the next finished load's screen up for a shot ({on: true}), then {on: false}.
               loading.setDebugHold(args['on'] === true);

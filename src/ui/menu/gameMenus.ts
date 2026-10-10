@@ -100,6 +100,8 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     list.append(row('Time', r.timeText, null, r.newBest && done ? 'best' : ''));
     if (r.newBest && done) list.lastElementChild?.append(el('em', 'results-best', 'New best'));
     list.append(row('Seen', r.detections === 0 ? 'Never' : `${r.detections} time${r.detections === 1 ? '' : 's'}`));
+    // P2-113: every catch restarted at a checkpoint; each one is also a detection above.
+    list.append(row('Times caught', String(r.timesCaught ?? 0), null, (r.timesCaught ?? 0) > 0 ? 'miss' : ''));
     list.append(row('Hidden cheese', `${r.cheese.found} of ${r.cheese.total}`, iconImg(opts.imageUrl('icon_cheese'), 22, '')));
     list.append(row('Objectives', `${r.objectives.done} of ${r.objectives.total}`, iconImg(opts.imageUrl('icon_objective'), 22, '')));
     if (r.optional) list.append(row(r.optional.text, r.optional.done ? 'Done' : 'Missed', null, r.optional.done ? 'ok' : 'miss'));

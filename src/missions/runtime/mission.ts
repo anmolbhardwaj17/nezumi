@@ -11,6 +11,7 @@ import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './c
 import type { MissionApi, MissionDef, MissionScript } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatPace } from './pace';
+import { countsAsCaught, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
 import { cheeseInReach, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
@@ -26,7 +27,8 @@ export interface MissionHost {
   /** Makes sure the game is in the playing scene (the title screen is dismissed). */
   ensurePlaying(): void;
   regionId(): string | undefined;
-  loadRegion(id: string, variant: Record<string, string>, spawn?: string): Promise<void>;
+  /** `opts.quiet`: a checkpoint reload under the caught flow's black fade (P2-113): no loading screen unless truly slow. */
+  loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean }): Promise<void>;
   playerFeet(): Vec3Tuple | null;
   /** Position of an anchor in the current region. */
   anchor(name: string): Vec3Tuple | null;
@@ -54,6 +56,11 @@ export interface MissionHost {
   playCutscene?(id: string): Promise<{ skipped: boolean }> | null;
   /** Ends a running cutscene at once (the run that started it is going). */
   stopCutscene?(): void;
+  /**
+   * P2-113: runs the caught flow around `reload` (the checkpoint restart): the catch hold, the fade to black, the reload,
+   * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
+   */
+  retryCover?(info: RetryInfo, reload: () => Promise<void>): Promise<void>;
 }
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
@@ -86,7 +93,8 @@ export interface MissionDeps {
   cheeseVisual?: () => Object3D;
 }
 
-export type MissionStatus = 'idle' | 'starting' | 'running' | 'complete' | 'failed';
+/** `retrying`: a fail is being turned into a checkpoint restart (P2-113 caught flow); nothing of the run steps meanwhile. */
+export type MissionStatus = 'idle' | 'starting' | 'running' | 'retrying' | 'complete' | 'failed';
 
 export interface MissionFacts {
   id: string | null;
@@ -98,7 +106,14 @@ export interface MissionFacts {
   done: string[];
   counts: { done: number; total: number };
   elapsed: number;
+  /** Detections for the grade: the run's own plus one per catch (P2-113). */
   detections: number;
+  /** Times a human caught the rat this mission (kept over checkpoint restarts). */
+  timesCaught: number;
+  /** Fail restarts this mission (catches, timers, knock outs). */
+  retries: number;
+  /** The last fail that restarted the mission, with its toast text. */
+  lastFail: { reason: string; text: string } | null;
   cheese: { found: string[]; total: number };
   checkpoint: string | null;
   dialogue: string | null;
@@ -114,6 +129,11 @@ interface Run {
   tracker: CheckpointTracker;
   elapsed: number;
   detections: number;
+  /** Catches so far (P2-113): carried over every restart, never stored in a checkpoint. */
+  caught: number;
+  /** Fail restarts so far (carried over every restart). */
+  retries: number;
+  lastFail: { reason: string; text: string } | null;
   cheeseFound: Set<string>;
   customDone: Set<string>;
   /** Talk and cutscene nodes whose dialogue already started (never replayed after a region change). */
@@ -206,25 +226,32 @@ export class MissionRuntime {
     this.bindRegion(run);
     this.startScript(run, !cp);
     run.paceOpening = !cp;
-    if (cp) run.graph.startFrom(cp.done);
-    else run.graph.start();
+    if (cp) {
+      run.graph.startFrom(cp.done);
+      // A start at a checkpoint is that checkpoint reached: a catch restarts here, not at the mission start (P2-113).
+      run.tracker.save(cp, { graph: run.graph.snapshot(), elapsed: 0, detections: 0, cheese: [] });
+    } else run.graph.start();
     this.emit('start', { id });
     this.updateNeeded(run);
   }
 
   /** Restarts from the latest checkpoint, or from the beginning when none was reached. Works after a fail or a complete too. */
-  async restart(): Promise<void> {
+  async restart(opts: { quiet?: boolean } = {}): Promise<void> {
     const old = this.run;
     if (!old) throw new Error('no mission to restart');
     const saved = old.tracker.latest();
     const def = old.def;
     this.abandonRun(old);
     const run = this.newRun(def);
+    // Catches and fail restarts count over the whole mission (Times caught, P2-113).
+    run.caught = old.caught;
+    run.retries = old.retries;
+    run.lastFail = old.lastFail;
     this.run = run;
     this.status = 'starting';
     this.results = null;
     const where = saved ? { region: saved.def.region, anchor: saved.def.anchor } : def.start;
-    await this.loadAt(run, where.region, where.anchor);
+    await this.loadAt(run, where.region, where.anchor, opts.quiet === true);
     if (this.run !== run) return;
     this.status = 'running';
     this.bindRegion(run);
@@ -251,10 +278,37 @@ export class MissionRuntime {
    * mission is running (the region runtime then puts the rat back itself).
    */
   knockout(): boolean {
-    if (!this.run || this.status !== 'running') return false;
+    const run = this.run;
+    if (!run) return false;
+    // Already on the way back (a second knock out timer while the flow fades): the flow puts the rat back.
+    if (this.status === 'retrying' || this.status === 'starting') return true;
+    if (this.status !== 'running') return false;
     this.emit('knockout', {});
-    void this.restart();
+    this.retryRun(run, KNOCKOUT);
     return true;
+  }
+
+  /**
+   * P2-113 caught flow: a fail (caught, seen with the capsule, out of time, knocked out) never opens the results screen. The
+   * run stops stepping (status `retrying`), the host's flow holds the catch, fades to black and calls the checkpoint restart
+   * (progress kept); a catch counts in Times caught and as a detection for the grade.
+   */
+  private retryRun(run: Run, reason: string): void {
+    if (this.run !== run || this.status !== 'running') return;
+    this.status = 'retrying';
+    run.failReason = reason;
+    if (countsAsCaught(reason)) run.caught++;
+    run.retries++;
+    const info = retryInfo(reason);
+    run.lastFail = { reason, text: info.text };
+    this.deps.dialogue.stop();
+    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null });
+    const reload = async (): Promise<void> => {
+      if (this.run !== run) return; // abandoned or replaced meanwhile
+      await this.restart({ quiet: true });
+    };
+    const cover = this.deps.host.retryCover;
+    void (cover ? cover(info, reload) : reload());
   }
 
   /** Leaves the mission without results (back to free roam). */
@@ -290,7 +344,10 @@ export class MissionRuntime {
       done: run?.graph.done() ?? [],
       counts: run?.graph.counts() ?? { done: 0, total: 0 },
       elapsed: run?.elapsed ?? 0,
-      detections: run?.detections ?? 0,
+      detections: run ? run.detections + run.caught : 0,
+      timesCaught: run?.caught ?? 0,
+      retries: run?.retries ?? 0,
+      lastFail: run?.lastFail ?? null,
       cheese: { found: [...(run?.cheeseFound ?? [])], total: run?.def.cheese.length ?? 0 },
       checkpoint: run?.tracker.latest()?.def.id ?? null,
       dialogue: this.deps.dialogue.currentId,
@@ -377,6 +434,9 @@ export class MissionRuntime {
       tracker: new CheckpointTracker(def.checkpoints),
       elapsed: 0,
       detections: 0,
+      caught: 0,
+      retries: 0,
+      lastFail: null,
       cheeseFound: new Set(),
       customDone: new Set(),
       played: new Set(),
@@ -407,11 +467,11 @@ export class MissionRuntime {
     return { ...design, ...(def.variant as Record<string, string> | undefined) };
   }
 
-  private async loadAt(run: Run, region: string, anchor: string): Promise<void> {
+  private async loadAt(run: Run, region: string, anchor: string, quiet = false): Promise<void> {
     this.deps.host.ensurePlaying();
     run.loading = true;
     try {
-      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor);
+      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor, quiet ? { quiet: true } : undefined);
     } finally {
       run.loading = false;
     }
@@ -562,9 +622,9 @@ export class MissionRuntime {
         this.finish(run, 'complete');
         break;
       case 'fail':
-        run.failReason = e.reason;
         this.emit('fail', { reason: e.reason });
-        this.finish(run, 'failed');
+        // P2-113: back to the last checkpoint through the caught flow, never the results screen.
+        this.retryRun(run, e.reason);
         break;
     }
   }
@@ -645,7 +705,9 @@ export class MissionRuntime {
       missionId: run.def.id,
       title: run.def.title,
       outcome,
-      stats: { timeSec: run.elapsed, detections: run.detections, customDone: [...run.customDone] },
+      // Each catch counts as a detection for the grade (P2-113).
+      stats: { timeSec: run.elapsed, detections: run.detections + run.caught, customDone: [...run.customDone] },
+      timesCaught: run.caught,
       cheeseFound: [...run.cheeseFound],
       cheeseTotal: run.def.cheese.length,
       pickupValue: CHEESE_PICKUP_VALUE,
@@ -659,7 +721,7 @@ export class MissionRuntime {
       const applied = applyRun(this.deps.save.get(), {
         missionId: run.def.id,
         timeSec: run.elapsed,
-        detections: run.detections,
+        detections: run.detections + run.caught,
         grade: results.grade,
         cheeseFound: [...run.cheeseFound],
         optionalDone: results.optional?.done ? [results.optional.id] : [],

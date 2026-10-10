@@ -36,7 +36,9 @@ try {
   if (r.items.some((it) => it.id === 'next')) return fail(`a Next button is offered after M02 with M03 not built: ${JSON.stringify(labels)}`);
   if (labels.some((l) => /Rain on Tin/i.test(l))) return fail(`the results offer M01: ${JSON.stringify(labels)}`);
   if (r.focus !== 'quit') return fail(`Quit to title is not focused: ${r.focus}`);
-  const optional = document.querySelector('.results-list .results-row:nth-child(5) dt');
+  // The optional row follows Objectives (rows by label, not by count: P2-113 added Times caught).
+  const dts = [...document.querySelectorAll('.results-list .results-row dt')];
+  const optional = dts[dts.findIndex((d) => d.textContent === 'Objectives') + 1] ?? null;
   note(`optional row label "${optional ? optional.textContent : 'none'}"`);
   if (!optional || optional.textContent !== 'Never fully detected') return fail(`optional row label is "${optional ? optional.textContent : 'none'}"`);
   await window.__shot('results_next_m02');

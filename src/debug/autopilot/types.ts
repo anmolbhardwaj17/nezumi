@@ -77,6 +77,8 @@ export interface AutopilotOptions {
   timeScale?: number;
   /** Stop (successfully) as soon as this objective is the one the tracker shows: a scenario plays a mission up to a beat with the real bot, then goes on by hand. */
   stopAtObjective?: string;
+  /** P2-113: go on with the running mission from the first step with this label (back at a checkpoint after a catch). */
+  resumeAt?: string;
   /** Wall clock limit in ms. */
   timeoutMs?: number;
 }
