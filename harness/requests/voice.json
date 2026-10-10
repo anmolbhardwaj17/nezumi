@@ -216,18 +216,26 @@
     {
       "id": "vo_M01_001",
       "speaker": "haru",
-      "text": "Mmh... is that rain? Already?",
-      "direction": "groggy, yawning, young male",
+      "text": "Mmh... is that rain? Already...",
+      "direction": "groggy, yawning, young male, trailing off",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.155Z"
+      "updated": "2026-10-10T03:10:28.315Z",
+      "redo": {
+        "at": "2026-10-10T03:10:28.316Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_002",
       "speaker": "ginko",
-      "text": "Haru. Hatch. Now. The rain will not wait, and neither will I.",
+      "text": "Haru. Hatch. Now.",
       "direction": "deadpan, calm, a little impatient",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.190Z"
+      "updated": "2026-10-10T03:10:28.359Z",
+      "redo": {
+        "at": "2026-10-10T03:10:28.360Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_003",
@@ -240,10 +248,14 @@
     {
       "id": "vo_M01_004",
       "speaker": "ginko",
-      "text": "Look around. Move. The den is yours to learn.",
+      "text": "The rain will not wait. Neither will I. Look around, then move.",
       "direction": "deadpan, instructive, quiet",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.255Z"
+      "updated": "2026-10-10T03:10:28.399Z",
+      "redo": {
+        "at": "2026-10-10T03:10:28.400Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_005",
@@ -328,10 +340,14 @@
     {
       "id": "vo_M01_015",
       "speaker": "ginko",
-      "text": "Not bad. Slippery, though. It always is.",
-      "direction": "dry, rare warmth",
+      "text": "Not bad. Slippery.",
+      "direction": "dry, rare warmth, low (the pups are near)",
       "mission": "M01",
-      "updated": "2026-10-06T21:35:01.624Z"
+      "updated": "2026-10-10T03:10:28.441Z",
+      "redo": {
+        "at": "2026-10-10T03:10:28.442Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M01_016",
