@@ -7,6 +7,13 @@
  * the rat waits at the goal, and the goal gap reads null so the director does not take the waiting rat for one about to
  * finish (its story lines go on). Once the spec's line is on screen with at most `left` seconds of its read time to go,
  * the objective completes and the next one starts. The line timings stay real: nothing is frozen or cut.
+ *
+ * P2-145: the rat is going to wait at a held goal, so from the moment the objective's first instruction has shown the goal
+ * gap reads null too (`waitsAt`), not only once the rat is there. Otherwise the director skips the beat's remaining story
+ * lines as "about to be done" while the rat closes in, and no line is left to overlap: P2-106's Weighty rat reached the
+ * drawer 0.7 s after "Squeeze through the drawer" ended, so "Omamori, please be kind tonight." was skipped and the squeeze
+ * hold waited 25 s for nothing. Before the first instruction the gap stays real, so the P2-138 case (that instruction must
+ * not be skipped while the rat runs for the goal) is still tested.
  */
 export interface OverlapSpec {
   /** Objective whose completion waits for the line. */
@@ -51,6 +58,8 @@ export class BeatOverlap {
   private readonly pending = new Map<string, Pending>();
   private readonly released = new Set<string>();
   private last: ShownLine | null = null;
+  /** Objectives whose instruction has shown (P2-145). */
+  private readonly instructed = new Set<string>();
   readonly results: OverlapResult[] = [];
 
   constructor(
@@ -65,6 +74,14 @@ export class BeatOverlap {
     return this.specs.has(id) && !this.released.has(id);
   }
 
+  /**
+   * The rat will wait at objective `id`'s goal (P2-145): it is held when done and its first instruction has shown, so the
+   * director must not take it for one about to finish (the mission's goal gap reads null).
+   */
+  waitsAt(id: string): boolean {
+    return this.holds(id) && this.instructed.has(id);
+  }
+
   private matches(spec: OverlapSpec, line: ShownLine): boolean {
     if (spec.line !== undefined) return line.id === spec.line;
     return line.id !== null && !(this.instructions[line.id]?.includes(spec.objective) ?? false);
@@ -74,6 +91,7 @@ export class BeatOverlap {
   line(id: string | null, at: number, seconds: number): void {
     const l = { id, at, seconds };
     this.last = l;
+    if (id !== null) for (const o of this.instructions[id] ?? []) this.instructed.add(o);
     for (const p of this.pending.values()) if (!p.seen && this.matches(p.spec, l)) p.seen = l;
   }
 

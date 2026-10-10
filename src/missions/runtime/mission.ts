@@ -694,8 +694,9 @@ export class MissionRuntime {
   /** Meters from the rat to the current reach objective's spot (horizontal past its radius plus height past 0.3 m), or null. */
   private goalGap(run: Run): number | null {
     const n = run.graph.current();
-    // A forced overlap holds the rat at a goal it reached (P2-138): no closing in to predict.
-    if (n && run.graph.heldIds().includes(n.id)) return null;
+    // A forced overlap holds the rat at a goal it reached (P2-138): no closing in to predict. From the objective's first
+    // instruction on, the rat is known to wait there, so its story lines are not skipped as "about to be done" (P2-145).
+    if (n && (run.graph.heldIds().includes(n.id) || this.overlap?.waitsAt(n.id))) return null;
     const { host } = this.deps;
     if (!n || n.type !== 'reach' || (n.region !== undefined && n.region !== host.regionId())) return null;
     const pos = host.anchor(n.anchor);

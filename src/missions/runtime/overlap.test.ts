@@ -29,6 +29,21 @@ describe('BeatOverlap (P2-138 forced beat overlap, debug)', () => {
     expect(p.results[0]?.left).toBeCloseTo(2, 6);
   });
 
+  it('the rat waits at a held goal from its first instruction on (P2-145): before that the goal gap stays real', () => {
+    const o = new BeatOverlap([{ objective: 'squeeze' }], { I90: ['squeeze'], I120: ['pipe'] });
+    expect(o.waitsAt('squeeze')).toBe(false);
+    o.line('S70', 0, 3.9); // a leftover story line of the beat before
+    expect(o.waitsAt('squeeze')).toBe(false);
+    o.line('I120', 4, 4); // another objective's instruction
+    expect(o.waitsAt('squeeze')).toBe(false);
+    o.line('I90', 8, 4.4);
+    expect(o.waitsAt('squeeze')).toBe(true);
+    expect(o.waitsAt('pipe')).toBe(false); // no spec: never held
+    o.line('S80', 13, 3.1);
+    expect(o.step(14, ['squeeze'])).toEqual(['squeeze']);
+    expect(o.waitsAt('squeeze')).toBe(false); // released: the gap is real again
+  });
+
   it('gives up after maxWait and says so', () => {
     const o = new BeatOverlap([{ objective: 'a', line: 'never', maxWait: 5 }]);
     expect(o.step(0, ['a'])).toEqual([]);
