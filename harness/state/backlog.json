@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T00:59:39.906Z",
+  "updated": "2026-10-10T01:09:31.040Z",
   "phases": [
     {
       "id": "P0",
@@ -3654,7 +3654,8 @@
         "POLISH from the P2-103 verifier: gallop gather tail base flicks straight up into a hook (GAIT_LIFE.tailFlick 2.4, animator.ts:75); gallop gather chin almost on the floor, hips high, hind legs hidden (nose dive); pivot push-off still belly flat with splayed legs in side close-up; walk bob and roll hard to see from the follow camera (a little more roll); no margin: Weighty hard stun 0.75 at the range top, tail settle 0.467 vs 0.5.",
         "From the P2-116 verifier: the cook's first spoken reaction (investigating bark at the clang) is never seen, because barks drop while a story line is up; consider letting it win over leftover flavour at the hide beat. M02_search reads order then reason; fine but slightly backwards.",
         "POLISH from the P2-104 verifier: seq_w_jump_fall_close_side_1..3 camera too low for the apex (raise the pose or start later); while rising the tail tip hooks back down in the side close-up.",
-        "POLISH from the P2-115 verifier: floor noise ring pale grey on pale stealth lab tiles (darker outline); stamina gauge can sit on the tail base when the away side is the tail (bias to the head side or add a gap); TALK prompt pill touches the whisker tips; in TEST_cut Ginko speaks with no actor on screen."
+        "POLISH from the P2-115 verifier: floor noise ring pale grey on pale stealth lab tiles (darker outline); stamina gauge can sit on the tail base when the away side is the tail (bias to the head side or add a gap); TALK prompt pill touches the whisker tips; in TEST_cut Ginko speaks with no actor on screen.",
+        "Two rat screen probes exist after the lane merge: region('ratDrawn') (P2-114, drawn fur and eye vertices) and region('ratBox') (P2-115, skinned hull). Unify them into one."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },

@@ -181,3 +181,7 @@ Why: the experience audit (docs/EXPERIENCE_AUDIT.md) showed a game with good mov
 - 2026-10-10 P2-125: LoadRecord gains predictedQuick and late; loading_fast asserts on them and on estimates rebuilt from loadingLog, not wall time.
 - 2026-10-10 P2-116 attempt 3: an instruction whose objective ended is cut with a 0.15 s fade (limit 0.3 s); takeover of a stale dialogue at line end is opt-in per mission (urgent; only M02_search) so a question keeps its answer; M02_search opens with M02_170 then M02_160.
 - 2026-10-10 P2-118: the ANGLE Metal GPU timer measures GPU timeline time (tile overlap and other GPU users inflate it), so it alone only warns; it fails only when frames drop or with NEZUMI_PERF_STRICT=1; CPU p95 over 22 ms and fps under 45 stay hard fails. Each perf block stores load {avg1, cores, before, after}; over 1 load per core frame time fails are 'not judged'; the slow frame control is never downgraded. Why: 60 fps held while the GPU timer read 26 to 40 ms under load.
+
+## 2026-10-10 Lane 2 merge 2: decisions from P2-115 and P2-032
+- 2026-10-10 P2-115: the noise ring is a depth tested world ring under the rat; the stamina gauge sits beside the rat away from the centre line. Why: nothing can draw over the body.
+- 2026-10-10 P2-032: cutscenes run on the sim clock (pure timeline plus CutscenePlayer); only the player rat is an actor for now; region changes only outside a mission; the skip hold uses real time. Why: deterministic in lockstep.
