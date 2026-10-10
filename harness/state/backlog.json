@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T04:50:38.637Z",
+  "updated": "2026-10-10T04:51:28.917Z",
   "phases": [
     {
       "id": "P0",
@@ -4306,14 +4306,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
         "Run the named scenarios explicitly (--only test_course_run,test_course_verbs,bulky_squeeze,den_verbs,stealth_lab_*,ramen_kitchen_route,camera_walkoff,tight_spaces,move_feel) twice, since the quick core set may not include them all. P2-093 (flake root fixes) may land first; build on its condition waits.",
         "From the P2-101/102 verifier: (1) saving any setting writes movementFeel 'snappy' even if the player never touched it, so mark it as never chosen or migrate when the default flips to Weighty. (2) Controls page at 1280x720: the new row plus two help lines push BACK below the visible list with no scroll cue; make BACK visible on open (one-line help, or show help only for the focused row)."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-10T04:51:28.916Z"
     },
     {
       "id": "P2-107",
