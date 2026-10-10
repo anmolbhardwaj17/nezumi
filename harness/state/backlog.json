@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T02:02:58.182Z",
+  "updated": "2026-10-10T02:03:11.576Z",
   "phases": [
     {
       "id": "P0",
@@ -4505,13 +4505,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task. From P2-129: verify --mission now fails on late instructions and story lines cut early; the caught flow must keep that."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 110
+      "order": 110,
+      "started": "2026-10-10T02:03:11.510Z"
     },
     {
       "id": "P2-114",
@@ -5011,10 +5012,11 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-10T02:02:58.182Z"
+      "created": "2026-10-10T02:02:58.182Z",
+      "started": "2026-10-10T02:03:11.575Z"
     }
   ]
 }
