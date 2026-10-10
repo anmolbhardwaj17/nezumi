@@ -5,7 +5,7 @@ import m03File from '../data/dialogue/M03.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
-import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates } from './denHubLogic';
+import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates, chooseTwoShot, slackPoints, twoShotParams, twoShotPose, TWO_SHOT_SLACK } from './denHubLogic';
 import { TALK_CLUTTER } from './clan';
 import { DEN_HUB } from '../world/regions/den/layout';
 
@@ -158,5 +158,71 @@ describe('den hub rules', () => {
     expect(screenOf(left, 16 / 9, [0.2, 0.05, 0])!.x).toBeCloseTo(0.3, 2);
     expect(pairInFrame(left, 16 / 9, haru, npc, 0.03, 0.49)).toBe(true);
     expect(pairInFrame(left, 16 / 9, haru, npc, 0.03, 0.25)).toBe(false);
+  });
+  it('P2-148: the briefing two-shot by Ginko stays clear for Haru stop points within 0.1 m', () => {
+    const ginko = [DEN_HUB.ginko.x, 0, DEN_HUB.ginko.z];
+    const aspect = 16 / 9;
+    const opts = { aspect, screenX: 0.27, side: 1, back: 0 };
+    const pick = { aspect, band: [0.03, 0.49] as const, clutter: TALK_CLUTTER };
+    const up = (q: readonly number[]): number[] => [q[0] ?? 0, (q[1] ?? 0) + 0.04, q[2] ?? 0];
+    const at = (deg: number, r: number): number[] => [ginko[0]! - Math.cos((deg * Math.PI) / 180) * r, 0, ginko[2]! + Math.sin((deg * Math.PI) / 180) * r];
+    // A denser disc than the chooser samples (rings of 12, turned off its own): every point within the slack.
+    const disc = (h: readonly number[]): number[][] => {
+      const out = [[...h]];
+      for (const r of [0.033, 0.066, TWO_SHOT_SLACK]) for (let i = 0; i < 12; i++) out.push([(h[0] ?? 0) + Math.cos((i / 12) * Math.PI * 2 + 0.13) * r, 0, (h[2] ?? 0) + Math.sin((i / 12) * Math.PI * 2 + 0.13) * r]);
+      return out;
+    };
+    // Stops on the walk from the hub spawn or Obaa Miso (west and south west of Ginko). den_hub_flow stops at (2.127, -0.384),
+    // where the old first-clear rule had one clear pose and none 2 cm away: stable there (same framing from any stop nearby).
+    const approach: number[][] = [[2.127, 0, -0.384]];
+    for (let deg = -90; deg <= 10; deg += 10) for (const r of [0.35, 0.45, 0.55]) approach.push(at(deg, r));
+    for (const h of approach) {
+      const c = chooseTwoShot(h, ginko, opts, pick)!;
+      expect(c.stable, `stop ${h}`).toBe(true);
+      const param = twoShotParams(opts)[c.index]!;
+      for (const q of disc(h)) {
+        // The same camera with Haru shuffled to q, and the same framing chosen from q: both clear, both rats framed.
+        for (const pose of [c.pose, twoShotPose(q, ginko, param)]) {
+          expect(foregroundHits(pose, aspect, [up(q), up(ginko)], TALK_CLUTTER), `stop ${h} shuffled to ${q}`).toBe(0);
+          expect(pairInFrame(pose, aspect, q, ginko, 0.03, 0.49), `stop ${h} shuffled to ${q}`).toBe(true);
+        }
+        expect(chooseTwoShot(q, ginko, opts, pick)!.clutter).toBe(0);
+      }
+    }
+    // From the north west (Tetsu's side, past a pup's nest) the camera chosen stays clear while Haru shuffles 0.1 m (stops
+    // whose 0.1 m disc reaches onto a nest are left out: there the nest is in front of him by definition).
+    let northWest = 0;
+    for (let deg = 20; deg <= 90; deg += 10) {
+      for (const r of [0.4, 0.47]) {
+        const h = at(deg, r);
+        if (TALK_CLUTTER.some((k) => Math.hypot(k.x - h[0]!, k.z - h[2]!) < k.r + TWO_SHOT_SLACK + 0.03)) continue;
+        northWest++;
+        const c = chooseTwoShot(h, ginko, opts, pick)!;
+        expect(c.robust, `stop ${h}`).toBe(true);
+        for (const q of disc(h)) {
+          expect(foregroundHits(c.pose, aspect, [up(q), up(ginko)], TALK_CLUTTER), `stop ${h} shuffled to ${q}`).toBe(0);
+          expect(pairInFrame(c.pose, aspect, q, ginko, 0.03, 0.49), `stop ${h} shuffled to ${q}`).toBe(true);
+        }
+      }
+    }
+    expect(northWest).toBeGreaterThanOrEqual(5);
+  });
+
+  it('P2-148: a pose the world blocks is skipped; with nothing clear the least cluttered one is kept', () => {
+    const ginko = [DEN_HUB.ginko.x, 0, DEN_HUB.ginko.z];
+    const haru = [2.127, 0, -0.384];
+    const aspect = 16 / 9;
+    const opts = { aspect, screenX: 0.27, side: 1, back: 0 };
+    const free = chooseTwoShot(haru, ginko, opts, { aspect, band: [0.03, 0.49], clutter: TALK_CLUTTER })!;
+    const blocked = chooseTwoShot(haru, ginko, opts, { aspect, band: [0.03, 0.49], clutter: TALK_CLUTTER, blocked: (p) => p === undefined || JSON.stringify(p) === JSON.stringify(free.pose) })!;
+    expect(blocked.index).not.toBe(free.index);
+    expect(blocked.stable).toBe(true);
+    // A nest right between every camera and the pair: no clear pose, the least cluttered one comes back flagged.
+    const walls = [0.3, 0.6, 0.9, 1.2].flatMap((r) => Array.from({ length: 16 }, (_, i) => ({ x: 2.34 + Math.cos((i / 16) * Math.PI * 2) * r, z: -0.35 + Math.sin((i / 16) * Math.PI * 2) * r, r: 0.12, h: 0.3 })));
+    const crowded = chooseTwoShot(haru, ginko, opts, { aspect, band: [0.03, 0.49], clutter: walls })!;
+    expect(crowded.clutter).toBeGreaterThan(0);
+    expect(crowded.robust).toBe(false);
+    expect(crowded.stable).toBe(false);
+    expect(slackPoints(haru)).toHaveLength(37);
   });
 });

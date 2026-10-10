@@ -86,6 +86,8 @@ try {
   note(`briefing two-shot ${JSON.stringify(tc)}`);
   if (!tc || tc.kind !== 'card' || tc.who !== 'ginko') return fail(`no briefing two-shot: ${JSON.stringify(tc)}`);
   if (tc.clutter !== 0) return fail(`a nest or pup is in the foreground of the briefing two-shot (${tc.clutter} points)`);
+  // P2-148: the shot stays clear for any stop within 0.1 m of Haru's feet, so a stop a few cm off never flips it.
+  if (!tc.robust) return fail(`the briefing two-shot is clear only at Haru's exact stop point (candidate ${tc.index}, stable ${tc.stable}, feet ${tc.feet})`);
   await window.__shot('den_hub_briefing');
 
   // ---- Mission select: only finished missions; replay M01.

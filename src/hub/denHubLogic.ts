@@ -322,17 +322,121 @@ export function pairInFrame(pose: ShotPose, aspect: number, haru: readonly numbe
   return true;
 }
 
+/** One two-shot candidate: the framing options and which side of the pair (0: left of the line Haru to speaker, 1: right). */
+export interface TwoShotParam {
+  opts: TwoShotOpts;
+  side: 0 | 1;
+}
+
+/** Candidate swings round the pair (radians). Past 0.8 the camera looks over Haru's shoulder, which keeps nests flanking the speaker behind the pair (P2-148). */
+const TURNS = [0, 0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 1.05, -1.05, 1.3, -1.3] as const;
+
 /**
  * The two-shot candidates in order of preference: the asked framing first, then swung round the pair, nearer, further and
  * higher (both sides each). The caller keeps the first one the world does not block and whose foreground is clear.
  */
-export function twoShotCandidates(haru: readonly number[], npc: readonly number[], o: TwoShotOpts): ShotPose[] {
+export function twoShotParams(o: TwoShotOpts): TwoShotParam[] {
   const side = o.side ?? TWO_SHOT.side;
-  const out: ShotPose[] = [];
+  const out: TwoShotParam[] = [];
   for (const height of [o.height ?? TWO_SHOT.height, 0.32]) {
     for (const k of [1, 0.75, 1.25, 0.6]) {
-      for (const turn of [0, 0.3, -0.3, 0.55, -0.55, 0.8, -0.8]) out.push(...twoShotPoses(haru, npc, { ...o, side: side * k, turn: (o.turn ?? 0) + turn, height }));
+      for (const turn of TURNS) {
+        const opts: TwoShotOpts = { ...o, side: side * k, turn: (o.turn ?? 0) + turn, height };
+        out.push({ opts, side: 0 }, { opts, side: 1 });
+      }
     }
   }
   return out;
+}
+
+/** The pose of one candidate for a given Haru stop point. */
+export function twoShotPose(haru: readonly number[], npc: readonly number[], p: TwoShotParam): ShotPose {
+  return twoShotPoses(haru, npc, p.opts)[p.side]!;
+}
+
+/** The candidate poses for one stop point, in `twoShotParams` order. */
+export function twoShotCandidates(haru: readonly number[], npc: readonly number[], o: TwoShotOpts): ShotPose[] {
+  return twoShotParams(o).map((p) => twoShotPose(haru, npc, p));
+}
+
+/** How far (m) Haru's stop point may be off for a chosen two-shot to stay clear (P2-148). */
+export const TWO_SHOT_SLACK = 0.1;
+
+/**
+ * Stop points round Haru's feet a robust shot is checked from: the feet, then rings of 12 at half, full and 1.25 times the
+ * slack (the outer ring covers the gaps between samples, so every point within the slack itself stays clear).
+ */
+export function slackPoints(haru: readonly number[], slack = TWO_SHOT_SLACK): number[][] {
+  const out: number[][] = [[...haru]];
+  for (const r of [slack / 2, slack, slack * 1.25]) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      out.push([(haru[0] ?? 0) + Math.cos(a) * r, haru[1] ?? 0, (haru[2] ?? 0) + Math.sin(a) * r]);
+    }
+  }
+  return out;
+}
+
+export interface TwoShotChoice {
+  pose: ShotPose;
+  /** Clutter points in the chosen pose's foreground (0: clear). */
+  clutter: number;
+  /** The same camera stays clear and keeps both rats framed with Haru anywhere within `TWO_SHOT_SLACK` of his feet. */
+  robust: boolean;
+  /** Robust, and the same framing chosen from any of those stop points is clear too (the choice does not hang on the stop). */
+  stable: boolean;
+  /** Index into `twoShotParams` (debug). */
+  index: number;
+}
+
+export interface TwoShotPick {
+  aspect: number;
+  /** Screen band both rats must stay inside (0..1 from the left). */
+  band: readonly [number, number];
+  clutter: readonly ShotClutter[];
+  /** Subject points are this high over the feet (m). */
+  subjectLift?: number;
+  /** True when the world blocks a pose (camera inside a wall or a wall on the line to the pair). */
+  blocked?: (pose: ShotPose) => boolean;
+}
+
+/**
+ * Picks the talk two-shot (P2-148). A candidate is clear when both rats are framed and no clutter is in its foreground. It
+ * is robust when the same camera stays clear with Haru anywhere within `TWO_SHOT_SLACK` of his feet (he shuffles after the
+ * cut), and stable when the framing re-aimed from each of those stop points is clear as well (a stop a few cm off picks
+ * the same framing). The first stable candidate the world leaves open wins; else the first robust one; else the first
+ * clear one; else the one with the least clutter.
+ * Why: the choice used to take the first pose clear at the exact stop point, and on the walk from the hub spawn to Ginko
+ * (nests either side of her) only one candidate was clear there, so a wall probe or a stop 2 cm off left a nest in the
+ * shot: den_hub_flow failed about 1 run in 3. The over the shoulder swings (`TURNS` past 0.8) give that walk stable shots.
+ */
+export function chooseTwoShot(haru: readonly number[], npc: readonly number[], o: TwoShotOpts, pick: TwoShotPick): TwoShotChoice | null {
+  const lift = pick.subjectLift ?? 0.04;
+  const up = (q: readonly number[]): number[] => [q[0] ?? 0, (q[1] ?? 0) + lift, q[2] ?? 0];
+  const [xMin, xMax] = pick.band;
+  const clearFor = (pose: ShotPose, h: readonly number[]): boolean =>
+    pairInFrame(pose, pick.aspect, h, npc, xMin, xMax) && foregroundHits(pose, pick.aspect, [up(h), up(npc)], pick.clutter) === 0;
+  const slack = slackPoints(haru).slice(1);
+  let robust: TwoShotChoice | null = null;
+  let clear: TwoShotChoice | null = null;
+  let least: TwoShotChoice | null = null;
+  const params = twoShotParams(o);
+  for (let i = 0; i < params.length; i++) {
+    const param = params[i]!;
+    const pose = twoShotPose(haru, npc, param);
+    if (!pairInFrame(pose, pick.aspect, haru, npc, xMin, xMax)) continue;
+    if (pick.blocked?.(pose)) continue;
+    const hits = foregroundHits(pose, pick.aspect, [up(haru), up(npc)], pick.clutter);
+    if (hits > 0) {
+      if (!least || hits < least.clutter) least = { pose, clutter: hits, robust: false, stable: false, index: i };
+      continue;
+    }
+    if (!slack.every((q) => clearFor(pose, q))) {
+      clear ??= { pose, clutter: 0, robust: false, stable: false, index: i };
+      continue;
+    }
+    if (slack.every((q) => clearFor(twoShotPose(q, npc, param), q))) return { pose, clutter: 0, robust: true, stable: true, index: i };
+    robust ??= { pose, clutter: 0, robust: true, stable: false, index: i };
+  }
+  return robust ?? clear ?? least;
 }

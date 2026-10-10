@@ -13,7 +13,7 @@ import { dishById, ingredientName } from '../systems/cooking/recipe';
 import { STOVE } from '../world/regions/den/layout';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
-import { briefingFor, finishedMissions, firstGinkoLine, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, foregroundHits, pairInFrame, twoShotCandidates, type Briefing, type ShotPose } from './denHubLogic';
+import { briefingFor, finishedMissions, firstGinkoLine, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, type Briefing, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -103,8 +103,8 @@ export class DenHub {
   private briefingOpened = false;
   private readonly talks: TalkRecord[] = [];
   private talkCam: TalkCam | null = null;
-  /** Clutter points in the foreground of the last talk two-shot (0: clear; debug `ui('den').talkCamera.clutter`). */
-  private shotClutter = 0;
+  /** The last talk two-shot (debug `ui('den').talkCamera`): clutter points in its foreground (0: clear), robust and stable over Haru's stop slack (denHubLogic `chooseTwoShot`), candidate index, camera and Haru's feet. */
+  private shot: { clutter: number; robust: boolean; stable: boolean; index: number; pos: Vec3Tuple; feet: Vec3Tuple } = { clutter: 0, robust: false, stable: false, index: -1, pos: [0, 0, 0], feet: [0, 0, 0] };
   readonly card: BriefingCard;
   readonly hud: DenHud;
   /** P2-017: the dish picker at Obaa Miso's stove. */
@@ -258,7 +258,7 @@ export class DenHub {
       card: this.card.describe(),
       corner: this.hud.describe(),
       marker: this.markerTarget(),
-      talkCamera: this.talkCam ? { kind: this.talkCam.kind, who: this.talkCam.who, clutter: this.shotClutter } : null,
+      talkCamera: this.talkCam ? { kind: this.talkCam.kind, who: this.talkCam.who, ...this.shot } : null,
       talks: this.talks.slice(-12),
       stove: { spot: STOVE_SPOT, radius: STOVE_RADIUS, picker: this.picker.describe(), cooking: this.cooking, lastCook: this.lastCook, dishes: stoveDishes(s), pantry: { ...s.ingredients }, buff: s.buff, tipsSeen: [...s.tipsSeen] },
     };
@@ -363,31 +363,21 @@ export class DenHub {
     const aspect = this.host.aspect();
     // The card covers the right half on wide screens: a wider shot with the pair left of it.
     const wide = kind === 'card' && aspect > 1.2;
-    const poses = twoShotCandidates(feet, c.spec.pos, wide ? { aspect, screenX: 0.27, side: 1, back: 0 } : { aspect });
-    // The first pose the walls leave open whose foreground has no nest or pup between the camera and the pair (else the one
-    // with the least clutter in front).
-    const subjects = [
-      [feet[0], feet[1] + 0.04, feet[2]],
-      [c.spec.pos[0], c.spec.pos[1] + 0.04, c.spec.pos[2]],
-    ];
-    let pose: ShotPose | null = null;
-    let least = Infinity;
+    // P2-148: the first pose the walls leave open that stays clear (no nest or pup between the camera and the pair, both rats
+    // framed) for any stop within 0.1 m of Haru's feet (`chooseTwoShot` tiers: stable, robust, clear, least clutter).
     // Both rats whole on screen; for the card, left of it (it starts at about half the width).
-    const [xMin, xMax] = wide ? [0.03, 0.49] : [0.06, 0.94];
-    for (const p of poses) {
-      if (!pairInFrame(p, aspect, feet, c.spec.pos, xMin, xMax)) continue;
-      const probe = this.host.cameraProbe(p.pos, p.target);
-      if (probe.inside || probe.lineBlocked) continue;
-      const hits = foregroundHits(p, aspect, subjects, TALK_CLUTTER);
-      if (hits < least) {
-        least = hits;
-        pose = p;
-      }
-      if (hits === 0) break;
-    }
-    if (!pose) return;
-    this.shotClutter = least;
-    this.host.setTalkCamera(pose);
+    const choice = chooseTwoShot(feet, c.spec.pos, wide ? { aspect, screenX: 0.27, side: 1, back: 0 } : { aspect }, {
+      aspect,
+      band: wide ? [0.03, 0.49] : [0.06, 0.94],
+      clutter: TALK_CLUTTER,
+      blocked: (p) => {
+        const probe = this.host.cameraProbe(p.pos, p.target);
+        return probe.inside || probe.lineBlocked;
+      },
+    });
+    if (!choice) return;
+    this.shot = { clutter: choice.clutter, robust: choice.robust, stable: choice.stable, index: choice.index, pos: choice.pose.pos, feet: [...feet] };
+    this.host.setTalkCamera(choice.pose);
     this.talkCam = { kind, who, from: [...feet], started: false, t: this.host.now() };
   }
 

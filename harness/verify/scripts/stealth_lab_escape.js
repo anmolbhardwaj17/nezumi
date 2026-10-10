@@ -122,44 +122,70 @@ try {
   stop();
   const eA = mark();
   const tw = now();
-  // Stand there and jiggle (a walking rat is what he sees) until he is alert.
+  // Stand there and walk to and fro (a walking rat is what he sees) until he is alert, then dive in at once.
+  // P2-149 root cause: the old wait swung 0.2 m either side of the slot on a 1 s clock and the dive first lined up on the
+  // slot's x within 2.5 cm, walking square across it. The cook walks up to the partition in front of the slot (0.25 m from
+  // the rat) and turns alert there; that is inside grab range (0.35 m) and the grab closes 0.45 s later. Caught whenever the
+  // alert found the rat at the far end of a swing (x 2.4): the line up took longer than the grab. Now the walk turns on
+  // position, never on a clock: on the slot's west side (seen best from where the cook comes) while he is far, and within
+  // the squeeze mouth's reach (a step either side of the slot) once he is close, so the dive enters the crawl on its first
+  // step and the lintel walls the rat off (no grab, no stomp) about 0.2 s later.
+  const a = [gap[0], 0, -1.96]; // the slot's north mouth (squeeze gap point a)
+  const wide = [gap[0] - 0.16, gap[0]];
+  const tight = [gap[0] - 0.07, gap[0] + 0.07];
+  let end = 0;
+  let tEnd = now();
   while (guard().state !== 'alert' && now() - tw < 120) {
     const p = pos();
-    // 1 s of sim each way.
-    const dx = (Math.floor(now() - tw) % 2 === 0 ? 1 : -1) * 0.2;
+    const ends = dist2(guard().pos, p) < 1.0 ? tight : wide;
+    if ((end === 0 ? p[0] <= ends[0] + 0.02 : p[0] >= ends[1] - 0.02) || now() - tEnd > 1) {
+      end = 1 - end;
+      tEnd = now();
+    }
     D.input('sneak', false);
-    move(mouth[0] + dx - p[0], mouth[1] - p[2]);
+    // Sideways with a small pull onto the mouth line (never enough south to start the crawl: that needs 60 degrees).
+    move(ends[end] - p[0] > 0 ? 1 : -1, Math.max(-0.3, Math.min(0.3, (mouth[1] - p[2]) * 8)));
     await S.frames(1);
   }
-  stop();
-  if (guard().state !== 'alert') return fail(`the cook never reached alert at the slot (state ${guard().state}, meter ${guard().meter})`);
+  if (guard().state !== 'alert') {
+    stop();
+    return fail(`the cook never reached alert at the slot (state ${guard().state}, meter ${guard().meter})`);
+  }
   const gA = guard();
   const tAlert = gA.age;
-  // The HUD draws once per render frame and can lag the state by one frame.
-  await until('the HUD alert eye', () => ui().hud.eyes[0]?.kind === 'alert', 2).catch(() => null);
-  note(`alert at the slot: cook ${JSON.stringify(gA.pos)}, ${dist2(gA.pos, pos()).toFixed(2)} m from the rat, eyes ${JSON.stringify(ui().hud.eyes)}`);
-  if (ui().hud.eyes[0]?.kind !== 'alert') return fail(`the HUD eye is not alert: ${JSON.stringify(ui().hud.eyes)}`);
+  const pA = pos();
+  note(`alert at the slot: cook ${JSON.stringify(gA.pos)}, ${dist2(gA.pos, pA).toFixed(2)} m from the rat at x ${pA[0].toFixed(2)} (${dist2(pA, a).toFixed(2)} m from the mouth)`);
 
-  // ---- B. Through the slot: face it, push south until squeezing, then to the far side.
+  // ---- B. Through the slot: straight into the mouth (the crawl snaps onto the slot's line), then to the far side.
   let squeezed = false;
+  let eyes = null;
+  let tCrawl = null;
   const tq = now();
   let minCookZ = 9;
   while (now() - tq < 24) {
     const g = guard();
     minCookZ = Math.min(minCookZ, g.pos[2]);
-    if (g.caught || since(eA).some((e) => e.type === 'fail')) return fail(`the rat was caught on the way into the slot (cook ${g.state}, attack ${g.attack})`);
+    // The HUD draws once per render frame and can lag the state by one frame: read the eye while diving.
+    if (eyes === null && ui().hud.eyes[0]?.kind === 'alert') eyes = JSON.stringify(ui().hud.eyes);
+    if (g.caught || since(eA).some((e) => e.type === 'fail')) {
+      note(`events: ${JSON.stringify(since(eA).filter((e) => !String(e.type).startsWith('noise')).slice(-14).map((e) => [+e.t.toFixed(2), e.type, e.data && (e.data.phase || e.data.to || e.data.reason || e.data.mode || '')]))}, rat ${pos().map((n) => +n.toFixed(3))} mode ${player().mode}`);
+      return fail(`the rat was caught on the way into the slot (cook ${g.state}, attack ${g.attack}, crawl after ${tCrawl === null ? 'never' : tCrawl.toFixed(2)} s)`);
+    }
     const p = pos();
+    if (tCrawl === null && player().mode === 'squeeze') tCrawl = now() - tq;
     if (p[2] < inn[2] + 0.25) {
       squeezed = true;
       break;
     }
-    // Line up on the slot's x, then push south.
-    const ax = out[0] - p[0];
-    // (the slot is 12 cm wide: steer onto its x first, then push south; the camera relative `move` takes a world direction)
-    move(Math.abs(ax) > 0.025 && p[2] > -2.0 ? Math.sign(ax) : ax * 6, Math.abs(ax) > 0.025 && p[2] > -2.0 ? 0 : -1);
+    // Out of the mouth's reach (a step and a half to the side): slide along the partition face to it; then push south (and
+    // keep pushing once the crawl has started: out of the far mouth the rat is on the ground again, far from this one).
+    if (tCrawl === null && dist2(p, a) > 0.08) move(a[0] - p[0], a[2] - 0.03 - p[2]);
+    else move(0, -1);
     D.input('sprint', false);
     await S.frames(1);
   }
+  note(`dive: crawl after ${tCrawl === null ? 'never' : tCrawl.toFixed(2)} s of sim, eyes ${eyes}`);
+  if (eyes === null) return fail(`the HUD eye never showed alert: ${JSON.stringify(ui().hud.eyes)}`);
   stop();
   if (!squeezed) return fail(`the rat did not get through the slot (rat ${pos().map((n) => +n.toFixed(2))}, mode ${player().mode})`);
   note(`in the pocket: rat ${pos().map((n) => +n.toFixed(2))}, cook ${guard().state} at ${JSON.stringify(guard().pos)}`);
