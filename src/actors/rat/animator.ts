@@ -6,6 +6,7 @@ import { BonePose, HEAD_SHARES } from './clips/rig';
 import { FOOT_GAITS, type GroundFn } from './feet';
 import { GALLOP_FLEX, lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, solveGait, STRIDE } from './gait';
 import { RatLocomotion } from './locomotion';
+import { DEFAULT_TAIL_STEP } from './tail';
 import type { RatModel } from './ratModel';
 import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
 import { SurfaceFollow, type SurfaceDrive } from './spine/surfaceFollow';
@@ -44,6 +45,13 @@ export interface RatMotion {
   life?: number;
   /** Skid pose weight 0..1 (P2-103): the skid-turn slides on the braced legs (the `skid` clip) instead of galloping. */
   skid?: number;
+  /**
+   * In the air (P2-127): the body's vertical speed (m/s, + up) and its downward acceleration (m/s2, the jump's gravity of
+   * this step), from the owner's sim. The tail lifts on the way up and lowers into the landing with the vertical speed,
+   * and falls with the body (no lag from the fall itself). Left out: the tail held up as on the way up, falling slowly.
+   */
+  vy?: number;
+  fall?: number;
 }
 
 /** What the animator reads of the owner's body weight (P2-103, `BodyWeight` in src/actors/player/bodyWeight.ts). */
@@ -110,9 +118,28 @@ export const SPINE_TURN: { k: Partial<Record<RatState, number>>; max: number } =
 };
 /**
  * Tail balance (P2-055): it swings `turn` rad per rad/s to the outside of a turn, `lean` rad per rad of lean to the side
- * opposite a lean, and lifts `air` in a jump; while it balances it is up to `hold` times stiffer (held, not dragged).
+ * opposite a lean (in a jump: `TAIL_AIR`); while it balances it is up to `hold` times stiffer (held, not dragged).
  */
-export const TAIL_BALANCE = { turn: 0.35, lean: 5, air: 1.5, hold: 2.5 } as const;
+export const TAIL_BALANCE = { turn: 0.35, lean: 5, hold: 2.5 } as const;
+
+/**
+ * Tail in a jump (P2-127): in the air the tail's rest curve blends (time constant `tau` s) to a soft line, up and back
+ * from the rump with the tip trailing flatter: pitch `rise.base` at the rump to `rise.tip` at the tip (rad, + up, hips
+ * frame) while the rat goes up, easing to `fall` as it comes down at `fallSpeed` m/s (smoothstep), so the tail lowers
+ * into the landing. It also curls `curl` rad per segment to one side, so seen from behind (the follow camera) it reads as
+ * a curve, not a straight line. The old air lift curled the whole rest curve past vertical, and the falling body left
+ * the light tail behind: a pole. In the air the tail's gravity is its own plus the body's (`RatMotion.fall`): it falls with the body.
+ */
+export const TAIL_AIR = { rise: { base: 0.7, tip: -0.05 }, fall: { base: 0.2, tip: -0.2 }, fallSpeed: 2.2, curl: 0.08, tau: 0.06 } as const;
+
+/** The tail's jump line at vertical speed `vy` (m/s, + up; undefined: on the way up): rump and tip pitch (rad). */
+export function tailAirLine(vy: number | undefined): { base: number; tip: number } {
+  const k0 = vy === undefined || vy >= 0 ? 0 : Math.min(1, -vy / TAIL_AIR.fallSpeed);
+  const k = k0 * k0 * (3 - 2 * k0);
+  const R = TAIL_AIR.rise;
+  const F = TAIL_AIR.fall;
+  return { base: R.base + (F.base - R.base) * k, tip: R.tip + (F.tip - R.tip) * k };
+}
 
 /**
  * Idle sniff (P2-057, GAME.md "Spine in moves": the back arches when sniffing): standing still this long (s) the rat
@@ -182,6 +209,9 @@ export class RatAnimator {
   private state0: RatState | null = null;
   private leanNow = 0;
   private turnS = 0;
+  /** The tail's jump line weight and its last line in the air (P2-127, `TAIL_AIR`): it blends out on the line it had. */
+  private tailAirW = 0;
+  private readonly tailAirNow = { base: TAIL_AIR.rise.base, tip: TAIL_AIR.rise.tip };
   private sinceChange = 0;
   private rearOn = false;
   /** Seconds standing idle, and when the next sniff is due (idle seconds). */
@@ -429,7 +459,10 @@ export class RatAnimator {
     // The tail swings to the outside of a turn and against a lean; the loose verlet chain then lags further out and whips back.
     const lean = Math.max(-0.6, Math.min(0.6, m.lean ?? 0));
     this.target.tailYaw -= turn * TAIL_BALANCE.turn + lean * TAIL_BALANCE.lean;
-    if (state === 'air') this.target.tailLift = Math.max(this.target.tailLift, TAIL_BALANCE.air);
+    // In a jump the tail takes its soft line up and back (P2-127), lowering as the rat comes down.
+    this.tailAirW += ((state === 'air' ? 1 : 0) - this.tailAirW) * (this.first ? 1 : 1 - Math.exp(-h / TAIL_AIR.tau));
+    if (state === 'air') Object.assign(this.tailAirNow, tailAirLine(m.vy));
+    this.model.setTailAir(this.tailAirW, this.tailAirNow.base, this.tailAirNow.tip, TAIL_AIR.curl);
     // Leaving the ground upward: the back bunches for the push (an additive pose, the jump itself is not delayed).
     if (state === 'air' && this.state0 !== 'air' && this.state0 !== null && this.loco.vel.y > 0.25) this.clips.play('bunch');
     this.state0 = state;
@@ -553,7 +586,8 @@ export class RatAnimator {
     this.tailFollow.targets = this.surface.tailTargets;
     this.tailFollow.weight = this.surface.tailWeight;
     this.model.tailFollow = this.surface.tailWeight > 1e-4 ? this.tailFollow : null;
-    this.model.updateTail(h);
+    // In the air the tail falls with the body (P2-127): the fall itself never swings it up.
+    this.model.updateTail(h, state === 'air' && m.fall !== undefined ? { gravity: DEFAULT_TAIL_STEP.gravity + Math.max(0, m.fall) } : {});
     return state;
   }
 }

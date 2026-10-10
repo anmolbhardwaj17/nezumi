@@ -165,6 +165,8 @@ export class PlayerSystem {
    */
   private coyote: number = COYOTE;
   private fallSpeed = 0;
+  /** The jump's gravity of the last free move step (m/s2, down): the animator lets the tail fall with the body (P2-127). */
+  private airGravity = 0;
   private airSprint = false;
   /** Horizontal momentum (m/s, world x and z): eased toward the stick, skids to a stop (P2-057, `stepVelocity`). */
   private vel: V2 = [0, 0];
@@ -663,6 +665,7 @@ export class PlayerSystem {
     this.kick[1] *= Math.exp(-3 * dt);
     if (air) this.fallSpeed = Math.max(this.fallSpeed, -this.controller.verticalSpeed);
     const g = jumpGravity(this.mode === 'air' ? this.jumpKind : 'none', this.controller.verticalSpeed, this.jumpCut);
+    this.airGravity = g;
     // A bulky carry runs into the squeeze mouth blockers (P2-091): the refusal is physical, not only the prompt.
     this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
     this.controller.step(dt, this.vel[0] + this.kick[0], this.vel[1] + this.kick[1], g, MOVE.jump.terminal);
@@ -1264,6 +1267,9 @@ export class PlayerSystem {
         body: this.mode === 'ground' || this.mode === 'air' ? this.body : null,
         life: this.mode === 'ground' || this.mode === 'air' ? 1 - Math.max(this.flatten, this.tuck) : 0,
         skid: this.mode === 'ground' && this.turnKindNow === 'skid' ? 1 : 0,
+        // P2-127: the tail in a jump lifts on the way up, lowers into the landing and falls with the body.
+        vy: this.controller.verticalSpeed,
+        fall: this.mode === 'air' ? this.airGravity : 0,
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no

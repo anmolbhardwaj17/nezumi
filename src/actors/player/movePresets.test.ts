@@ -60,6 +60,8 @@ describe('movement presets as data (P2-101)', () => {
     expect(S.ground.tauSprint).toBe(OLD.ground.tauSprint);
     expect(S.ground.brake).toBe(OLD.ground.brake);
     expect(S.air.control).toBe(OLD.air.control);
+    // The air brake was the ground brake times the air control (P2-104 made it its own number, the same for Snappy).
+    expect(S.air.brake).toBe(OLD.ground.brake * OLD.air.control);
     expect(MOVE.air.drag).toBe(OLD.air.drag);
     expect(S.cam.pullTauIn).toBe(OLD.pullBack.tauIn);
     expect(S.cam.pullTauOut).toBe(OLD.pullBack.tauOut);
@@ -88,10 +90,11 @@ describe('movement presets as data (P2-101)', () => {
     expect([B.turn.stand, B.turn.walk, B.turn.sprint]).toEqual([540, 480, 300]);
     expect(W.body.gatherSteps).toBe(3);
     expect(B.body.gatherSteps).toBe(2);
-    expect(W.air.control).toBeGreaterThanOrEqual(0.25);
-    expect(W.air.control).toBeLessThanOrEqual(0.35);
-    expect(B.air.control).toBeGreaterThanOrEqual(0.4);
-    expect(B.air.control).toBeLessThanOrEqual(0.5);
+    // Air (P2-104): the measured shares and reverse times are checked per preset in motion.test.ts; here the order.
+    expect(W.air.control).toBeLessThan(B.air.control);
+    expect(B.air.control).toBeLessThan(MOVE_PRESETS.snappy.air.control);
+    expect(W.air.brake).toBeLessThan(B.air.brake);
+    expect(B.air.brake).toBeLessThan(MOVE_PRESETS.snappy.air.brake);
     expect(W.turn.maxStep).toBeLessThanOrEqual(12);
     expect(B.turn.maxStep).toBeLessThanOrEqual(15);
     expect(W.ground.t90Walk).toBe(0.35);

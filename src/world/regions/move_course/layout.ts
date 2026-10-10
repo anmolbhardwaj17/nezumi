@@ -225,6 +225,8 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   run_lane_gait_sprint_side: pose([RUN_LANE.x + 0.62, 0.12, 3.6], [RUN_LANE.x, 0.05, 3.6]),
   follow_right_bank_three_quarter: pose([FOLLOW.right.pos[0] + 3.45, 0.13, FOLLOW.right.pos[2] + 0.12], [FOLLOW.right.pos[0] + 2.1, 0.04, FOLLOW.right.pos[2] + 0.2]),
   ...dropLand(DROP_TOWER.pillars[6] as (typeof DROP_TOWER.pillars)[number], 6.0),
+  // P2-104 committed jump: side on, far and high enough to frame a Weighty sprint jump's whole arc (about z 1.0 to 2.4).
+  run_lane_air_side: pose([RUN_LANE.x + 1.45, 0.3, 1.75], [RUN_LANE.x, 0.24, 1.75]),
 };
 
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */

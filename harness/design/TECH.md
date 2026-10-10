@@ -307,6 +307,8 @@ Body weight is built in `src/actors/player/bodyWeight.ts` (P2-103), stepped on t
 |---|---|---|---|---|
 | Air control by preset | air acceleration 25 to 35% of ground; a full reverse flips the horizontal velocity in 0.40 to 0.55 s from walk (a full jump is about 0.46 s in the air) and 0.80 to 1.10 s from sprint | 40 to 50%; 0.30 to 0.40 s; 0.55 to 0.75 s | at least 60%; within 0.25 s; within 0.40 s (old rows) | run lane |
 
+As built (P2-104, `movePresets.ts` `air`): `air.control` scales the air speed up (Weighty 0.21, Balanced 0.39, Snappy 0.65), `air.brake` is the air braking for a reversed stick in m/s2 (Weighty 2.55, Balanced 3.57, Snappy 14.3, its old ground brake times its air control), and `air.turn` is the share of the ground turn rate the body turns at in the air (Weighty 0.35, Balanced 0.6), so a committed jump keeps facing along its flight. A released stick keeps the momentum (air drag 1.2 m/s2 in every preset); coyote, buffer, air top speed, heights and long jumps are unchanged. Measuring: a Weighty jump lands before a reverse flips it or before half a walk is reached, so `move_feel` then takes the mean air braking (or acceleration) over the air steps and extrapolates (`airReverse`). Proof sequence `move_seq_w_air_reverse`. The tail in a jump (P2-127, `TAIL_AIR` in `animator.ts`): its rest curve blends to a soft line up and back (tip flatter, a little side curl) that lowers as the rat falls, and it falls with the body; row `tail_fall_angle` (under 60 degrees), sequence `move_seq_w_jump_fall`.
+
 ### Camera weight
 
 | Item | Weighty (default) | Balanced | Snappy (old tuning) | Measured by |

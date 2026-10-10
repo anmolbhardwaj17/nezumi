@@ -34,7 +34,7 @@ export interface MovePreset {
     /** Exponential speed up (s, time constant at walk and at sprint): Snappy's ground, and every preset's air. */
     tauWalk: number;
     tauSprint: number;
-    /** Straight line slow down (m/s2): Snappy's ground skid, and every preset's air brake (times `air.control`). */
+    /** Straight line slow down (m/s2): Snappy's ground skid (the air brake is `air.brake`). */
     brake: number;
     /** facing 1: S curve speed up, time to 90% of walk and of sprint speed from standstill (s). */
     t90Walk: number;
@@ -75,8 +75,24 @@ export interface MovePreset {
     inPlaceGo: number;
   };
   air: {
-    /** Air acceleration and braking as a share of the ground ones (`stepVelocity`). */
+    /**
+     * Air acceleration as a share of the ground one (`stepVelocity`: the speed up time constant is divided by it). The
+     * measured row (`air_accel_ratio`, time to half a walk on the ground over that in the air) is about 1.4x this on the
+     * facing presets, whose ground start is an S curve.
+     */
     control: number;
+    /**
+     * Air braking (m/s2): a stick turned more than 90 degrees off the flight (a reverse) moves the velocity toward it at
+     * this rate (P2-104 committed jumps: a full reverse from a walk flips in `1.1 / brake` s, from a sprint `2.6 / brake`).
+     * Snappy's is its ground brake times `control`, as it always was.
+     */
+    brake: number;
+    /**
+     * Facing presets: the body turns toward the stick in the air at this share of its ground rate for the speed
+     * (P2-104: a committed jump mostly keeps facing along its flight; the landing's pivot or skid-turn does the rest).
+     * Snappy turns at `turn.rate` everywhere (unused there).
+     */
+    turn: number;
   };
   /** Body weight (P2-103, `bodyWeight.ts`; the rules in TECH.md "Movement presets", "Body weight"). */
   body: {
@@ -138,7 +154,7 @@ const SNAPPY: MovePreset = {
     inPlace: 60,
     inPlaceGo: 45,
   },
-  air: { control: 0.65 },
+  air: { control: 0.65, brake: 22 * 0.65, turn: 1 },
   body: { gatherSteps: 0, jumpGatherMm: 0, runGatherMm: 0, bankSprint: 0, bankWalk: 0, bankLag: 0.02, leanAccel: 0, leanBrake: 0, landRecover: 0, squashRatio: 1, tailFlick: 0, earFlick: 0 },
   cam: { pullTauIn: 0.4 / LN10, pullTauOut: 0.6 / LN10, lag: 0, shakeHard: 0.5, shakeRoll: 0, shakeImpact: 0 },
 };
@@ -165,7 +181,7 @@ const WEIGHTY: MovePreset = {
     inPlace: 60,
     inPlaceGo: 45,
   },
-  air: { control: 0.3 },
+  air: { control: 0.21, brake: 2.55, turn: 0.35 },
   body: { gatherSteps: 3, jumpGatherMm: 5.5, runGatherMm: 3.5, bankSprint: 18, bankWalk: 9, bankLag: 0.06, leanAccel: 7.5, leanBrake: 9, landRecover: 0.076, squashRatio: 1.8, tailFlick: 13, earFlick: 8 },
   cam: { pullTauIn: 0.7 / LN10, pullTauOut: 0.8 / LN10, lag: 0.1, shakeHard: 0.95, shakeRoll: 0.37, shakeImpact: 0.45 },
 };
@@ -192,7 +208,7 @@ const BALANCED: MovePreset = {
     inPlace: 60,
     inPlaceGo: 45,
   },
-  air: { control: 0.45 },
+  air: { control: 0.39, brake: 3.57, turn: 0.6 },
   body: { gatherSteps: 2, jumpGatherMm: 2.5, runGatherMm: 2, bankSprint: 11, bankWalk: 5.5, bankLag: 0.035, leanAccel: 4.5, leanBrake: 5, landRecover: 0.045, squashRatio: 1.4, tailFlick: 9.5, earFlick: 5 },
   cam: { pullTauIn: 0.55 / LN10, pullTauOut: 0.7 / LN10, lag: 0.06, shakeHard: 0.75, shakeRoll: 0.25, shakeImpact: 0.33 },
 };

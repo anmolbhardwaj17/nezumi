@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { accelTau, classifyLanding, landingNoiseMul, releaseCut, simulateJump, stepVelocity, type V2 } from './motion';
+import { accelTau, classifyLanding, landingNoiseMul, releaseCut, restGround, simulateJump, stepGround, stepVelocity, type GroundMotion, type V2 } from './motion';
 import { LANDING, MOVE } from './moveTuning';
-import { MOVE_PRESETS } from './movePresets';
+import { MOVE_PRESET_NAMES, MOVE_PRESETS, type MovePreset } from './movePresets';
 
 const DT = 1 / 60;
 const len = (v: V2): number => Math.hypot(v[0], v[1]);
@@ -129,6 +129,98 @@ describe('jump arcs from the tuning table (P2-057, TECH.md Jump)', () => {
     expect(releaseCut(2, 0.1, 0.25)).toBeLessThanOrEqual(2);
     expect(releaseCut(2, MOVE.jump.holdFull, 0.4)).toBe(2);
     expect(releaseCut(-1, 0.05, 0.1)).toBe(-1);
+  });
+});
+
+/** Seconds from standing to half a walk on the ground: Snappy's stick rule, or the facing presets' S curve. */
+function groundHalfWalk(P: Readonly<MovePreset>): number {
+  const walk = MOVE.speed.walk;
+  let v: V2 = [0, 0];
+  let m: GroundMotion = restGround(0);
+  for (let k = 1; k < 400; k++) {
+    if (P.ground.facing >= 0.5) {
+      m = stepGround(m, { dir: [0, 1], speed: walk, sneak: false, speedMul: 1 }, DT, P);
+      v = m.vel;
+    } else v = stepVelocity(v, [0, walk], DT, { stick: true }, P);
+    if (len(v) >= 0.5 * walk) return k * DT;
+  }
+  return Infinity;
+}
+/** Seconds from standing to half a walk in the air (the stick held from the take off). */
+function airHalfWalk(P: Readonly<MovePreset>): number {
+  let v: V2 = [0, 0];
+  for (let k = 1; k < 400; k++) {
+    v = stepVelocity(v, [0, MOVE.speed.walk], DT, { air: true, stick: true }, P);
+    if (len(v) >= 0.5 * MOVE.speed.walk) return k * DT;
+  }
+  return Infinity;
+}
+/** Seconds for a full reverse in the air (the stick straight back) to flip the horizontal velocity from `from` m/s. */
+function airFlip(P: Readonly<MovePreset>, from: number): number {
+  let v: V2 = [0, from];
+  for (let k = 1; k < 400; k++) {
+    v = stepVelocity(v, [0, -Math.max(MOVE.speed.walk, from)], DT, { air: true, stick: true }, P);
+    if (v[1] < 0) return k * DT;
+  }
+  return Infinity;
+}
+
+/** TECH.md "Movement presets", Air: air acceleration share, reverse from walk and from sprint (s), per preset. */
+const AIR_TARGETS: Record<string, { ratio: [number, number]; walk: [number, number]; sprint: [number, number] }> = {
+  weighty: { ratio: [0.25, 0.35], walk: [0.4, 0.55], sprint: [0.8, 1.1] },
+  balanced: { ratio: [0.4, 0.5], walk: [0.3, 0.4], sprint: [0.55, 0.75] },
+  snappy: { ratio: [0.6, 10], walk: [0, 0.25], sprint: [0, 0.4] },
+};
+
+describe('committed jumps: air control per preset (P2-104, TECH.md Movement presets Air)', () => {
+  for (const name of MOVE_PRESET_NAMES) {
+    const P = MOVE_PRESETS[name];
+    const T = AIR_TARGETS[name] as (typeof AIR_TARGETS)[string];
+    it(`${name}: air acceleration share and reverse times from the tuning data`, () => {
+      const ratio = groundHalfWalk(P) / airHalfWalk(P);
+      expect(ratio, `${name} ratio`).toBeGreaterThanOrEqual(T.ratio[0]);
+      expect(ratio, `${name} ratio`).toBeLessThanOrEqual(T.ratio[1]);
+      const w = airFlip(P, MOVE.speed.walk);
+      expect(w, `${name} walk reverse`).toBeGreaterThanOrEqual(T.walk[0]);
+      expect(w, `${name} walk reverse`).toBeLessThanOrEqual(T.walk[1]);
+      const sp = airFlip(P, MOVE.speed.sprint);
+      expect(sp, `${name} sprint reverse`).toBeGreaterThanOrEqual(T.sprint[0]);
+      expect(sp, `${name} sprint reverse`).toBeLessThanOrEqual(T.sprint[1]);
+    });
+  }
+
+  it('simulateJump per preset: the stick held flies the same long jump in every preset, let go keeps the momentum', () => {
+    const snappy = simulateJump(0.3, { run: { speed: MOVE.speed.sprint, stick: 'hold', preset: MOVE_PRESETS.snappy } });
+    expect(snappy.distance).toBeGreaterThanOrEqual(1.0);
+    expect(snappy.distance).toBeLessThanOrEqual(1.3);
+    for (const name of MOVE_PRESET_NAMES) {
+      const P = MOVE_PRESETS[name];
+      const held = simulateJump(0.3, { run: { speed: MOVE.speed.sprint, stick: 'hold', preset: P } });
+      expect(held.distance, name).toBeCloseTo(snappy.distance, 9);
+      expect(held.apex, name).toBeCloseTo(snappy.apex, 9);
+      // Let go: only the air drag slows it, the same in every preset (momentum kept).
+      const loose = simulateJump(0.3, { run: { speed: MOVE.speed.sprint, stick: 'none', preset: P } });
+      expect(loose.distance / held.distance, name).toBeGreaterThan(0.85);
+      expect(loose.distance, name).toBeCloseTo(simulateJump(0.3, { run: { speed: MOVE.speed.sprint, stick: 'none', preset: MOVE_PRESETS.snappy } }).distance, 9);
+    }
+  });
+
+  it('simulateJump on Weighty: a reverse just after take off bends the arc but the rat lands past the midpoint (committed)', () => {
+    const W = MOVE_PRESETS.weighty;
+    const S = MOVE_PRESETS.snappy;
+    for (const speed of [MOVE.speed.walk, MOVE.speed.sprint]) {
+      const held = simulateJump(0.3, { run: { speed, stick: 'hold', preset: W } });
+      const rev = simulateJump(0.3, { run: { speed, stick: 'reverse', reverseAt: 0.03, preset: W } });
+      // Never turned round in the air before the last steps, still ahead of the take off.
+      expect(rev.flip === null || rev.flip >= 0.4, `flip ${rev.flip}`).toBe(true);
+      expect(rev.distance).toBeGreaterThan(0);
+      expect(rev.distance).toBeLessThan(held.distance);
+      if (speed === MOVE.speed.sprint) expect(rev.distance).toBeGreaterThan(0.5 * held.distance);
+      // Snappy turns round in the air and comes back.
+      const snap = simulateJump(0.3, { run: { speed, stick: 'reverse', reverseAt: 0.03, preset: S } });
+      expect(snap.flip).not.toBeNull();
+      expect(snap.distance).toBeLessThan(rev.distance);
+    }
   });
 });
 

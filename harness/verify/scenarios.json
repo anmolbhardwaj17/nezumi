@@ -3911,7 +3911,7 @@
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 240000
+     "timeout": 300000
     }
    ],
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
@@ -6124,6 +6124,150 @@
     }
    ],
    "_note": "P2-103 landing recovery on Weighty: walk off the 0.4 m pillar, 8 frames every 2 sim steps from 0.45 s (seq_w_land_040_<pose>_<n>): the squash on touch down, a short slowed recovery, then the walk on; tail and feet on the floor."
+  },
+  {
+   "name": "move_seq_w_air_reverse",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_air_reverse",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 70,
+     "start": 880,
+     "poses": [
+      "air_side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 800,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 880,
+       "input": "move",
+       "value": [
+        0,
+        -1
+       ]
+      },
+      {
+       "at": 1100,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-104 committed jump on Weighty: sprint north 0.8 s on the run lane, a full jump, the stick straight back 80 ms after the press (30 ms after take off): 8 frames every 70 ms of sim from the reverse (seq_w_air_reverse_<pose>_<n>), side on from far enough to frame the arc (run_lane_air_side) and the game's follow camera. The arc bends a little toward the stick but the rat flies on and lands past the jump's midpoint (committed), the body turns smoothly, no snap."
+  },
+  {
+   "name": "move_seq_w_jump_fall",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "w_jump_fall",
+     "station": "jump_wall",
+     "frames": 6,
+     "every": 50,
+     "start": 330,
+     "poses": [
+      "close_side",
+      "side",
+      "follow"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-127 tail in the fall of a full jump on Weighty (take off 50 ms after the press, apex at about 0.35 s, landing at about 0.52 s): 6 frames every 50 ms of sim from 0.33 s (seq_w_jump_fall_<pose>_<n>), close side, the station side and the game's follow camera (the play distance view where the tail stood up like a pole). The tail trails up and back in a soft curve at the apex and lowers into the landing, never vertical."
   }
  ]
 }

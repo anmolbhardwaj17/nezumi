@@ -20,8 +20,9 @@ export function accelTau(targetSpeed: number, speedMul = 1, P: Readonly<MovePres
 /**
  * One step of horizontal momentum. `target` is the stick velocity (m/s, world x and z). Speeding up within 90 degrees
  * of the current heading eases toward it (`accelTau`); slowing down, stopping or turning further moves the velocity
- * toward the target in a straight line at the brake rate (the skid). In the air both are scaled by the preset's
- * `air.control` and a released stick only slows the rat by the air drag (it keeps its momentum). Snappy's ground rule
+ * toward the target in a straight line at the brake rate (the skid). In the air the speed up is scaled by the preset's
+ * `air.control`, the slow down is the preset's `air.brake`, and a released stick only slows the rat by the air drag (it
+ * keeps its momentum). Snappy's ground rule
  * and every preset's air rule (`stepGround` is the facing driven ground rule of Weighty and Balanced).
  */
 export function stepVelocity(v: V2, target: V2, dt: number, o: { air?: boolean; stick?: boolean; speedMul?: number } = {}, P: Readonly<MovePreset> = activeMove()): V2 {
@@ -43,7 +44,9 @@ export function stepVelocity(v: V2, target: V2, dt: number, o: { air?: boolean; 
   const dx = target[0] - v[0];
   const dz = target[1] - v[1];
   const d = Math.hypot(dx, dz);
-  const step = P.ground.brake * k * dt;
+  // The brake: Snappy's ground skid, or the preset's air brake (P2-104: Snappy's is its ground brake times `air.control`,
+  // the same number as before; Weighty's is low, so a jump is committed).
+  const step = (air ? P.air.brake : P.ground.brake) * dt;
   if (d <= step) return [target[0], target[1]];
   return [v[0] + (dx / d) * step, v[1] + (dz / d) * step];
 }
@@ -207,10 +210,13 @@ export function stepGround(m: GroundMotion, inp: GroundIntent, dt: number, P: Re
   return { vel: [vx, vz], facing, acc, turn, side };
 }
 
-/** The body turn of the air (facing driven presets): toward the stick at the speed's rate, at most `turn.maxStep` a step. */
+/**
+ * The body turn of the air (facing driven presets): toward the stick at `air.turn` of the speed's ground rate, at most
+ * `turn.maxStep` a step.
+ */
 export function turnToward(facing: number, want: number, speed: number, dt: number, speedMul = 1, P: Readonly<MovePreset> = activeMove()): number {
   const d = wrapDelta(facing, want);
-  const most = Math.min(turnRateAt(speed, speedMul, P) * dt, P.turn.maxStep) * DEG;
+  const most = Math.min(turnRateAt(speed, speedMul, P) * P.air.turn * dt, P.turn.maxStep) * DEG;
   return facing + Math.sign(d) * Math.min(Math.abs(d), most);
 }
 
@@ -253,12 +259,30 @@ export function landingNoiseMul(kind: LandingKind, sneak: boolean): number {
   return LANDING.noise[kind] * (sneak ? LANDING.soft : 1);
 }
 
+/** The horizontal part of `simulateJump` (P2-104): take off speed along +z and what the stick does in the air. */
+export interface JumpRun {
+  /** Horizontal speed at take off (m/s, along +z). */
+  speed: number;
+  /** 'hold': the stick held forward (+z); 'none': let go; 'reverse': held forward, then straight back from `reverseAt`. */
+  stick?: 'hold' | 'none' | 'reverse';
+  /** Seconds after take off the stick is pulled straight back ('reverse'). */
+  reverseAt?: number;
+  /** The preset whose air rule flies it (default the active one). */
+  preset?: Readonly<MovePreset>;
+}
+
 /**
- * Vertical flight of a jump on flat ground, the same integration as the controller (gravity, then move), one 60 Hz step
- * at a time: for the tests and the docs. `hold` is how long the button is held (s); `double` presses the double jump
- * that many seconds after take off. Returns the apex above take off, the time to it and the whole air time.
+ * Flight of a jump on flat ground, the same integration as the controller (gravity, then move), one 60 Hz step at a
+ * time: for the tests and the docs. `hold` is how long the button is held (s); `double` presses the double jump that many
+ * seconds after take off; `run` adds the horizontal flight on the air rule of a preset (`stepVelocity`, the air top speed
+ * the take off speed or a walk, whichever is more). Returns the apex above take off, the time to it, the whole air time,
+ * and with `run` the distance flown (m along +z) and how long after the reverse the horizontal velocity changed sign
+ * (null if it never did in the air).
  */
-export function simulateJump(hold: number, o: { double?: number; dt?: number } = {}): { apex: number; timeToApex: number; air: number; doubleFrom: number | null } {
+export function simulateJump(
+  hold: number,
+  o: { double?: number; dt?: number; run?: JumpRun } = {},
+): { apex: number; timeToApex: number; air: number; doubleFrom: number | null; distance: number; flip: number | null } {
   const dt = o.dt ?? 1 / 60;
   let vy: number = MOVE.jump.v0;
   let y = 0;
@@ -268,6 +292,12 @@ export function simulateJump(hold: number, o: { double?: number; dt?: number } =
   let apex = 0;
   let tApex = 0;
   let doubleFrom: number | null = null;
+  const run = o.run;
+  const P = run?.preset ?? activeMove();
+  const top = run ? Math.max(MOVE.speed.walk, run.speed) : 0;
+  let v: V2 = [0, run ? run.speed : 0];
+  let z = 0;
+  let flip: number | null = null;
   for (let k = 1; k < 600; k++) {
     const t = k * dt;
     if (o.double !== undefined && kind !== 'double' && t >= o.double - 1e-9) {
@@ -284,11 +314,18 @@ export function simulateJump(hold: number, o: { double?: number; dt?: number } =
     }
     vy = Math.max(-MOVE.jump.terminal, vy - jumpGravity(kind, vy, cut) * dt);
     y += vy * dt;
+    if (run) {
+      const back = run.stick === 'reverse' && t > (run.reverseAt ?? 0) + 1e-9;
+      const stick = run.stick !== 'none';
+      v = stepVelocity(v, [0, stick ? (back ? -top : top) : 0], dt, { air: true, stick }, P);
+      z += v[1] * dt;
+      if (back && flip === null && v[1] < 0) flip = t - (run.reverseAt ?? 0);
+    }
     if (y > apex) {
       apex = y;
       tApex = t;
     }
-    if (y < 0) return { apex, timeToApex: tApex, air: t, doubleFrom };
+    if (y < 0) return { apex, timeToApex: tApex, air: t, doubleFrom, distance: z, flip };
   }
-  return { apex, timeToApex: tApex, air: 600 * dt, doubleFrom };
+  return { apex, timeToApex: tApex, air: 600 * dt, doubleFrom, distance: z, flip };
 }
