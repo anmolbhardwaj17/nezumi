@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T06:53:29.056Z",
+  "updated": "2026-10-10T07:12:18.647Z",
   "phases": [
     {
       "id": "P0",
@@ -1888,8 +1888,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "Game wrapper, priority 1 (Anmol 2026-10-10): runs right after the movement core, before cooking, so the dep on P2-017 is removed. Miso's spot shows a line and no Cook entry until P2-017 adds it; the shop and wardrobe entries appear with P2-027. The Ginko briefing card uses the same words as the mission's first objective and Ginko's first line (P2-116 rule). Results gain 'Back to den'; the Next picker from P2-110 stays.",
         "From P2-110: the results screen shows Quit to title in place of Next when no built next mission exists; switch it to Back to den when the hub exists.",
@@ -1898,7 +1898,7 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 80,
-      "started": "2026-10-10T05:54:05.542Z"
+      "started": "2026-10-10T07:12:18.647Z"
     },
     {
       "id": "P2-027",
