@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T18:33:14.872Z",
+  "updated": "2026-10-10T18:39:03.684Z",
   "phases": [
     {
       "id": "P0",
@@ -5665,13 +5665,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P2-154/150 verifier: the flake predates that commit (parent e92e511 also 4/6 pass); history shows test_course_run never failed before P2-146's fine-goto change: look at goto(0,4.8,{tol:0.02,slow:true}) in test_course.js:154."
       ],
       "created": "2026-10-10T18:06:36.712Z",
-      "started": "2026-10-10T18:06:49.108Z"
+      "started": "2026-10-10T18:06:49.108Z",
+      "done": "2026-10-10T18:39:03.665Z",
+      "summary": "Root cause: the sim was deterministic but the start was not: Rapier fills scene queries only in world.step, so the rat sank 11 mm after a region load and scripts started 2.3 to 2.6 mm deep depending on load; the can's tumble amplified it. Fix: addStatics primes the queries, S.freshStart, closed-loop climb approach. Self-check: flakecheck 10/10 under load, knock radius 6.65 in every run (was 4.2 to 7.1), new regression test, quick OK.",
+      "commit": "2067006"
     },
     {
       "id": "P2-156",
