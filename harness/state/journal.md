@@ -642,3 +642,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 14:23 [P2-144] done: Pipe collider reaches its underside (no walking under it); camera_channel adds four pipe legs, arm at least 0.47 m and the rat visible every frame; trench water 1.5 cm at 0.5 opacity; hub-only crate lid over the drain, walks to Miso never drop in (negative control fails without it). Self-check: scenarios OK, shots Read by the builder.
 - 2026-10-10 14:23 [P2-145] added: beat_overlap fails: m01_squeeze did not end while a story line was on screen
 - 2026-10-10 14:23 [P2-146] added: StuckWatch reports stuck for gotos with tolerance under 5 cm
+- 2026-10-10 14:23 [P2-145] start (attempt 1): beat_overlap fails: m01_squeeze did not end while a story line was on screen
