@@ -647,3 +647,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 15:03 [P2-147] added: M01 squeeze beat: its story lines are never heard on Weighty
 - 2026-10-10 15:03 [P2-089] start (attempt 1): Rat snags head-on on thin posts and legs: slide along them
 - 2026-10-10 15:03 [P2-147] start (attempt 1): M01 squeeze beat: its story lines are never heard on Weighty
+- 2026-10-10 15:10 [P2-147] done: Shortened M01_080, 090, 100 and 110 so they fit the pace rule's slack. Self-check: JSON parses, no em dashes, 4 voice requests updated, dialogue_pace and beat_overlap OK: all four squeeze lines heard with and without a 4 s pause, 0 violations, M01_090 0.15 s after its objective.

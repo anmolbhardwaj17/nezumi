@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T09:33:17.684Z",
+  "updated": "2026-10-10T09:40:24.068Z",
   "phases": [
     {
       "id": "P0",
@@ -5453,11 +5453,14 @@
       "agent": "content-writer",
       "priority": 3,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T09:33:12.826Z",
-      "started": "2026-10-10T09:33:17.684Z"
+      "started": "2026-10-10T09:33:17.684Z",
+      "done": "2026-10-10T09:40:24.048Z",
+      "summary": "Shortened M01_080, 090, 100 and 110 so they fit the pace rule's slack. Self-check: JSON parses, no em dashes, 4 voice requests updated, dialogue_pace and beat_overlap OK: all four squeeze lines heard with and without a 4 s pause, 0 violations, M01_090 0.15 s after its objective.",
+      "commit": "1d138b1"
     }
   ]
 }
