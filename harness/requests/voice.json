@@ -12076,6 +12076,14 @@
         "at": "2026-10-10T04:05:48.354Z",
         "note": "line text changed"
       }
+    },
+    {
+      "id": "vo_CH1_240",
+      "speaker": "miso",
+      "text": "Paws off my stove, little thief! Supper comes after work. Go see Ginko.",
+      "direction": "raspy, loud, scolding, then a quick laugh",
+      "mission": "CH1",
+      "updated": "2026-10-10T06:01:50.050Z"
     }
   ]
 }
