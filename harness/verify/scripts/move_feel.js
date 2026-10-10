@@ -495,25 +495,58 @@ await measure('pads', async () => {
   }
 });
 
-// ---- Ledges 0.10, 0.14, 0.18 m above the full jump apex: grab or not, and the pull up time.
-await measure('ledges', async () => {
+// ---- Ledges 0.10, 0.14, 0.18 m above the full jump apex: grab or not, the pull up time and the shimmy (P2-109).
+// Built and tuned on Weighty (the default, its numbers are the rows); Balanced and Snappy are measured the same way and
+// reported in detail.ledges (every traversal number is the same in every preset).
+/** One preset's ledge rows into `O`: walk at the ledge, full jump, forward held (grab, then the auto pull up). */
+async function ledgeRows(O, det, o = {}) {
   const walk = typeof V.walk_top_speed === 'number' && V.walk_top_speed > 0.2 ? V.walk_top_speed : 0.9;
   const tj = Math.max(0.05, (0.45 - 0.2) / walk);
+  const runUp = [ev(0, fwd()), ev(tj, jump(true)), ev(tj + 0.28, jump(false))];
+  let tGrab = null;
   for (const id of ['010', '014', '018']) {
-    const r = await run(`s_ledge_${id}`, [ev(0, fwd()), ev(tj, jump(true)), ev(tj + 0.28, jump(false))], 2.5);
-    V[`ledge_grab_${id}`] = r.modes.some((m) => m.to === 'hang');
+    const r = await run(`s_ledge_${id}`, runUp, 2.5, o);
+    O[`ledge_grab_${id}`] = r.modes.some((m) => m.to === 'hang');
     const grab = r.modes.find((m) => m.to === 'hang');
-    if (grab && V.reach_stretch === undefined) {
+    if (grab && id === '010') tGrab = grab.t - r.t0;
+    if (grab && O.reach_stretch === undefined) {
       // The back stretches as the paws catch the edge: the most extended summed spine pitch just after the grab (deg).
       const sp = r.samples.filter((s) => s.t >= grab.t - 1e-6 && s.t <= grab.t + 0.2 && typeof s.spine === 'number').map((s) => s.spine);
-      if (sp.length > 0) V.reach_stretch = -Math.min(...sp);
-      detail.spine = detail.spine || {};
-      detail.spine.reachStretch = V.reach_stretch;
+      if (sp.length > 0) O.reach_stretch = -Math.min(...sp);
     }
     const up = r.modes.find((m) => m.reason === 'pull_up');
     const done = up ? r.modes.find((m) => m.reason === 'mantle_done' && m.t > up.t) : null;
-    if (up && done && V.pull_up_time === undefined) V.pull_up_time = done.t - up.t;
+    if (up && done && O.pull_up_time === undefined) O.pull_up_time = done.t - up.t;
+    det[id] = { grab: !!grab, top: r4(Math.max(...r.samples.map((x) => x.feet[1]))), modes: r.modes.map((m) => `${r4(m.t - r.t0)} ${m.to}:${m.reason}`) };
   }
+  if (tGrab === null) return;
+  // Shimmy: the same grab at 0.10, the stick let go (no pull up), then held right: the hang's speed along the edge over
+  // 0.5 s once it is under way (the 0.6 m ledge leaves about 0.25 m each way).
+  const sh = await run('s_ledge_010', [...runUp, ev(tGrab + 0.03, stop()), ev(tGrab + 0.2, () => D.input('move', [1, 0]))], tGrab + 1.0, { camera: false });
+  const win = sh.samples.filter((x) => x.mode === 'hang' && x.t > sh.t0 + tGrab + 0.3 && x.t < sh.t0 + tGrab + 0.8);
+  const a = win[0];
+  const b = win[win.length - 1];
+  O.shimmy_speed = a && b && b.t > a.t ? Math.hypot(b.feet[0] - a.feet[0], b.feet[2] - a.feet[2]) / (b.t - a.t) : null;
+  det.shimmy = { samples: win.length, held: sh.modes.every((m) => m.to !== 'mantle' && m.reason !== 'let_go') };
+}
+await measure('ledges', async () => {
+  const det = (detail.ledges = { [DEFAULT_PRESET]: {} });
+  await ledgeRows(V, det[DEFAULT_PRESET]);
+  detail.spine = detail.spine || {};
+  detail.spine.reachStretch = V.reach_stretch;
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    if (name === DEFAULT_PRESET) continue;
+    if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+    const O = {};
+    det[name] = {};
+    try {
+      await ledgeRows(O, det[name], { camera: false });
+    } finally {
+      D.region('movePreset', { name: DEFAULT_PRESET });
+    }
+    det[name].rows = { ledge_grab_010: O.ledge_grab_010, ledge_grab_014: O.ledge_grab_014, ledge_grab_018: O.ledge_grab_018, pull_up_time: r4(O.pull_up_time), shimmy_speed: r4(O.shimmy_speed) };
+  }
+  det[DEFAULT_PRESET].rows = { ledge_grab_010: V.ledge_grab_010, ledge_grab_014: V.ledge_grab_014, ledge_grab_018: V.ledge_grab_018, pull_up_time: r4(V.pull_up_time), shimmy_speed: r4(V.shimmy_speed) };
 });
 
 // ---- Sniff: standing still, the rat sniffs now and then with its back arched.

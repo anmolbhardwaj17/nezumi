@@ -211,8 +211,10 @@ const ledge = (b: (typeof LEDGES.blocks)[number]): Station => ({
   id: b.id,
   what: `ledge ${b.h} m`,
   anchor: { pos: [b.x, 0, LEDGES.z0 - 0.45], yaw: N },
-  side: pose([b.x - 0.42, 0.5, 3.3], [b.x, 0.45, 3.95]),
-  three_quarter: pose([b.x - 0.35, 0.42, 2.8], [b.x, 0.4, 3.9]),
+  // P2-109: close on the edge, where the grab, hang, shimmy and pull up happen (top at b.h, the face at LEDGES.z0): side on
+  // from the west (the rat in profile against the face) and a high three quarter from the front right.
+  side: pose([b.x - 0.62, b.h + 0.02, LEDGES.z0 - 0.12], [b.x - 0.05, b.h - 0.06, LEDGES.z0 - 0.02]),
+  three_quarter: pose([b.x + 0.36, b.h + 0.14, LEDGES.z0 - 0.42], [b.x - 0.02, b.h - 0.05, LEDGES.z0]),
 });
 
 const pad = (p: (typeof PADS.list)[number]): Station => ({

@@ -102,6 +102,75 @@ describe('player verbs (headless, real physics)', () => {
     expect(s.pos[2]).toBeGreaterThan(1.0);
   });
 
+  // P2-109: hang, shimmy, drop and kick back off the 22 cm crate (a narrow one for the edge end).
+  const hangOn = (statics: ColliderDesc[]): Rig => {
+    const r = makeRig({ statics: [floor(), ...statics], start: [0, 0, 0.9] });
+    r.input.inject('move', [0, 1]);
+    r.tick(20);
+    press(r, 'jump');
+    for (let i = 0; i < 60 && r.player.snapshot().mode !== 'hang'; i++) r.tick(1);
+    r.input.inject('move', [0, 0]);
+    r.tick(15); // the catch eases the feet into the hang
+    expect(r.player.snapshot().mode).toBe('hang');
+    return r;
+  };
+
+  it('hanging: sideways shimmies along the edge at MOVE.ledge.shimmy, back alone holds, sneak lets go', () => {
+    const r = hangOn([crate()]);
+    const p0 = r.player.snapshot().pos;
+    expect(p0[1]).toBeCloseTo(0.22, 2); // the feet hang at the top, like a climb that reached it
+    r.input.inject('move', [1, 0]);
+    r.tick(30);
+    const p1 = r.player.snapshot().pos;
+    expect(r.player.snapshot().mode).toBe('hang');
+    // Stick right is the rat's right (-x facing +z): 0.5 s at 0.3 m/s, the first step reads the stick.
+    expect(p0[0] - p1[0]).toBeGreaterThan(MOVE.ledge.shimmy * 0.45);
+    expect(p0[0] - p1[0]).toBeLessThan(MOVE.ledge.shimmy * 0.52);
+    expect(Math.abs(p1[2] - p0[2])).toBeLessThan(0.002);
+    r.input.inject('move', [0, -1]);
+    r.tick(30);
+    expect(r.player.snapshot().mode).toBe('hang');
+    r.input.inject('move', [0, 0]);
+    r.input.inject('sneak', true);
+    r.tick(2);
+    r.input.inject('sneak', false);
+    expect(r.modes()).toContain('air:let_go');
+    r.tick(40);
+    expect(r.player.snapshot().mode).toBe('ground');
+    expect(r.player.snapshot().pos[1]).toBeLessThan(0.01);
+  });
+
+  it('hanging: the shimmy stops where the edge ends', () => {
+    const r = hangOn([boxFromBounds([-0.2, 0, 1], [0.2, 0.22, 1.7], { tag: 'crate' })]);
+    r.input.inject('move', [1, 0]);
+    r.tick(120);
+    const p = r.player.snapshot().pos;
+    expect(r.player.snapshot().mode).toBe('hang');
+    expect(p[0]).toBeGreaterThan(-0.2 + 0.04);
+    expect(p[0]).toBeLessThan(-0.2 + 0.06);
+  });
+
+  it('hanging: a jump with the stick held away kicks back off the wall; a plain jump pulls up', () => {
+    const r = hangOn([crate()]);
+    r.input.inject('move', [0, -1]);
+    r.tick(2);
+    press(r, 'jump');
+    expect(r.modes()).toContain('air:hang_jump');
+    const s = r.player.snapshot();
+    expect(Math.abs(s.yaw - Math.PI) % (Math.PI * 2)).toBeLessThan(0.01); // turned away from the wall
+    let top = 0;
+    for (let i = 0; i < 60 && r.player.snapshot().mode !== 'ground'; i++) {
+      r.tick(1);
+      top = Math.max(top, r.player.snapshot().pos[1]);
+    }
+    expect(r.player.snapshot().mode).toBe('ground');
+    expect(top).toBeGreaterThan(0.22 + 0.08);
+    expect(r.player.snapshot().pos[2]).toBeLessThan(1 - 0.3);
+    const p = hangOn([crate()]);
+    press(p, 'jump');
+    expect(p.modes()).toContain('mantle:pull_up');
+  });
+
   it('a 6 cm hop is just a jump (no grab)', () => {
     const r = makeRig({ statics: [floor(), boxFromBounds([-1, 0, 1], [1, 0.06, 1.2])], start: [0, 0, 0] });
     r.input.inject('sprint', true);

@@ -22,7 +22,7 @@ import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
-import { senseLedge, type LedgeHit } from './ledge';
+import { hangFeet, ledgeClimbable, ledgeTangent, senseLedge, senseLedgeAhead, slideLedge, type LedgeHit } from './ledge';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
@@ -43,9 +43,10 @@ const COYOTE = MOVE.coyote;
 /** Steps of grounded history a fall height is measured from (the movement probe's `SUPPORT_LOOKBACK`). */
 const SUPPORT_STEPS = 6;
 const LAND_CLIPS = ['land_squash', 'land_roll', 'crouch_land', 'hard_land'] as const;
-const MANTLE_TIME = 0.34;
+/** Pull up and climb top mantle time (s, P2-109: MOVE.ledge.pull). */
+const MANTLE_TIME = MOVE.ledge.pull;
 /** Hang: forward held this long pulls up on its own. */
-const HANG_AUTO_PULL = 0.18;
+const HANG_AUTO_PULL = MOVE.ledge.autoPull;
 const SQUEAK_COOLDOWN = 1.6;
 /** Climb pose: hind feet to front paws along the wall (m at scale 1): at the top the front paws are at the top edge. */
 const CLIMB_REACH = 0.08;
@@ -128,6 +129,26 @@ export function angleDelta(a: number, b: number): number {
 }
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
+
+/** The same ledge face (P2-109): the same top and wall plane. */
+const sameLedge = (a: LedgeHit, b: LedgeHit): boolean =>
+  Math.abs(a.top - b.top) < 0.01 &&
+  a.normal[0] * b.normal[0] + a.normal[1] * b.normal[1] > 0.99 &&
+  Math.abs((a.hang[0] - b.hang[0]) * a.normal[0] + (a.hang[2] - b.hang[2]) * a.normal[1]) < 0.01;
+
+/**
+ * Hanging from a ledge (P2-109): the edge held, how long forward has been held (auto pull up), the feet where the paws
+ * caught the edge and the catch ease from there to the hang (0..1), and the shimmy input along the edge (-1..1, + right).
+ */
+interface Hang {
+  ledge: LedgeHit;
+  /** The ledge as a climbable for the look (surface follow, climb pose at its top); kept while the shimmy runs along it. */
+  look: Climbable;
+  hold: number;
+  from: Vec3Tuple;
+  c: number;
+  side: number;
+}
 
 interface Mantle {
   from: Vec3Tuple;
@@ -245,7 +266,11 @@ export class PlayerSystem {
   /** P2-081: the climbable the visual spine is following (walking up to it, on it, over its top). */
   private readonly surfaceDriver: ClimbSurfaceDriver;
   private readonly ratGround: GroundFn;
-  private hanging: { ledge: LedgeHit; hold: number } | null = null;
+  private hanging: Hang | null = null;
+  /** The ledge a pull up goes over (P2-109, debug read). */
+  private mantleLedge: LedgeHit | null = null;
+  /** In the air, a ledge this jump will catch (P2-109, the look only): the drawn body reaches onto its face already. */
+  private reachLedge: { hit: LedgeHit; look: Climbable } | null = null;
   private mantle: Mantle | null = null;
   private squeezing: { entry: SqueezeEntry; p: SqueezeProgress } | null = null;
   private gnawing: Gnawable | null = null;
@@ -479,13 +504,23 @@ export class PlayerSystem {
     if (this.mode === 'air' && this.ledgeLock <= 0 && world && len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5) {
       ledge = senseLedge(this.physics, feet, facingVec);
       sense.ledge = ledge !== null;
-    }
+      const vy = this.controller.verticalSpeed;
+      // Not while the double jump's flip turns the body (it would fight the surface follow); the grab still snaps on.
+      this.reachFor(this.flipT > 0 ? null : (ledge ?? senseLedgeAhead(this.physics, feet, facingVec, vy, jumpGravity(this.jumpKind, vy, this.jumpCut))));
+    } else if (this.mode === 'air') this.reachFor(null);
     if (this.mode === 'hang' && this.hanging) {
-      const n = this.hanging.ledge.normal;
+      // P2-109: forward (into the wall) held pulls up, sideways shimmies along the edge, a jump pulls up or, with the stick
+      // held away from the wall, kicks back off it; sneak lets go. Back alone does nothing (a back and jump is a kick).
+      const h = this.hanging;
+      const n = h.ledge.normal;
+      const tg = ledgeTangent(n);
       const into = len > 0.3 ? -(moveDir[0] * n[0] + moveDir[1] * n[1]) : 0;
-      this.hanging.hold = into > 0.3 ? this.hanging.hold + dt : 0;
-      sense.hangPull = jumpPressed || this.hanging.hold >= HANG_AUTO_PULL;
-      sense.hangDrop = this.input.pressed('sneak') || into < -0.5;
+      const side = len > 0.3 ? moveDir[0] * tg[0] + moveDir[1] * tg[1] : 0;
+      h.hold = into > 0.5 && into >= Math.abs(side) ? h.hold + dt : 0;
+      h.side = Math.abs(side) > 0.5 && Math.abs(side) > into ? Math.sign(side) * mag : 0;
+      sense.hangKick = jumpPressed && into < -0.3;
+      sense.hangPull = jumpPressed || h.hold >= HANG_AUTO_PULL;
+      sense.hangDrop = this.input.pressed('sneak');
     }
     if (this.mode === 'mantle') sense.mantleDone = (this.mantle?.t ?? 1) >= 1;
     if (this.mode === 'climb' && this.climbing) {
@@ -555,7 +590,7 @@ export class PlayerSystem {
         else this.moveFree(dt, dx, dz, len, mag, sprintActive);
         break;
       case 'hang':
-        this.holdHang();
+        this.holdHang(dt);
         break;
       case 'mantle':
         this.runMantle(dt);
@@ -744,6 +779,7 @@ export class PlayerSystem {
   private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple }): void {
     const from = this.mode;
     const bus = this.ctx?.bus;
+    const reach = this.reachLedge;
     // Leaving a mode.
     if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
@@ -751,6 +787,7 @@ export class PlayerSystem {
     const reason = from === 'air' && r.mode === 'ground' ? this.land() : r.reason;
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
+    if (r.mode !== 'air' || from !== 'air') this.reachLedge = null;
     // The hang clip is held: anything but hanging or the pull up that follows lets it go (P2-056: a pull up that ended
     // before it was fully faded in left ledge_hang under the walk and the next climb, the rat climbed head down).
     if (r.mode !== 'hang' && r.mode !== 'mantle') this.animator.clips.stop('ledge_hang');
@@ -812,19 +849,52 @@ export class PlayerSystem {
       case 'grab_ledge':
         // P2-053 pose clips: hanging and pulling up are clips over the climb gait (the head stays the gait's). The back
         // stretches as the paws catch the edge (the additive reach, P2-057).
-        this.animator.clips.play('ledge_hang');
-        this.animator.clips.play('reach');
-        if (s.ledge) this.hanging = { ledge: s.ledge, hold: 0 };
+        // P2-109: the hang is the climb pose at the top of the ledge's face (the surface follow on `ledgeClimbable`, front
+        // paws on the edge), as at the top of a towel; the feet ease from where the paws caught the edge to the hang
+        // (`MOVE.ledge.catch`): no snap.
+        // The look the reach already showed is kept (no second snap).
+        if (s.ledge) {
+          const look = reach && sameLedge(reach.hit, s.ledge) ? reach.look : null;
+          this.hanging = { ledge: s.ledge, look: look ?? ledgeClimbable(this.physics, s.ledge), hold: 0, from: [...s.feet], c: 0, side: 0 };
+          if (!look) this.animator.snapSurface();
+        }
         this.fallSpeed = 0;
+        this.vel = [0, 0];
         if (s.ledge) this.facing = Math.atan2(-s.ledge.normal[0], -s.ledge.normal[1]);
         break;
       case 'pull_up':
-        this.animator.clips.play('pull_up');
-        if (this.hanging) this.mantle = { from: this.hanging.ledge.hang, to: this.hanging.ledge.land, t: 0 };
+        // P2-109: the climb top mantle over the ledge's edge (MOVE.ledge.pull): the surface follow arches the back over
+        // the edge and the crest clip plays the pull up's limbs. From where the feet are (a pull up during the catch
+        // starts there, not at the hang).
+        if (this.hanging) this.mantle = { from: [...s.feet], to: this.hanging.ledge.land, t: 0 };
+        this.mantleLedge = this.hanging?.ledge ?? null;
+        this.mantleClimb = this.hanging?.look ?? null;
         this.hanging = null;
         break;
+      case 'hang_jump': {
+        // P2-109: jump with the stick held away from the wall: push off it with the hind legs, turned away from it, up and
+        // back (about 0.11 m up, landing about 0.45 m out from a 0.6 m ledge). The double jump is still there (the grab gave
+        // it back); the same edge is locked for a moment so the rat does not catch it again on the way up.
+        const n = this.hanging?.ledge.normal ?? [-Math.sin(this.facing), -Math.cos(this.facing)];
+        this.animator.clips.play('wall_kick');
+        this.animator.dropSurface();
+        this.hanging = null;
+        this.ledgeLock = 0.4;
+        this.facing = Math.atan2(n[0], n[1]);
+        this.vel = [n[0] * MOVE.ledge.kickOut, n[1] * MOVE.ledge.kickOut];
+        this.controller.setVerticalSpeed(MOVE.ledge.kickUp);
+        this.jumpKind = 'none';
+        this.coyote = 0;
+        this.bufferT = 0;
+        this.fallSpeed = 0;
+        this.airSprint = false;
+        this.takeoffY = s.feet[1];
+        this.takeoffSpeed = MOVE.ledge.kickOut;
+        this.sfx('sfx_rat_jump');
+        this.noise('jump', actionRadius('jump', this.surface, this.tuning.noiseMul));
+        break;
+      }
       case 'let_go':
-        this.animator.clips.stop('ledge_hang');
         this.hanging = null;
         this.ledgeLock = 0.4;
         this.vel = [0, 0];
@@ -834,6 +904,7 @@ export class PlayerSystem {
         break;
       case 'mantle_done':
         this.mantle = null;
+        this.mantleLedge = null;
         this.mantleClimb = null;
         this.fallSpeed = 0;
         break;
@@ -961,11 +1032,43 @@ export class PlayerSystem {
     }
   }
 
-  private holdHang(): void {
+  /**
+   * The reach for a ledge (P2-109, the look only): keeps the same face while it is the same ledge, so the surface follow
+   * runs on (it fades in from the air pose about the feet, its wall eased in with them).
+   */
+  private reachFor(hit: LedgeHit | null): void {
+    if (!hit) {
+      this.reachLedge = null;
+      return;
+    }
+    if (this.reachLedge && sameLedge(this.reachLedge.hit, hit)) {
+      this.reachLedge.hit = hit;
+      return;
+    }
+    this.reachLedge = { hit, look: ledgeClimbable(this.physics, hit) };
+  }
+
+  private holdHang(dt: number): void {
     const h = this.hanging;
     if (!h) return;
-    this.controller.driveTo(...h.ledge.hang);
     this.turnRate = 0;
+    if (h.c < 1) {
+      // The catch: from where the paws caught the edge to the hang.
+      h.c = Math.min(1, h.c + dt / MOVE.ledge.catch);
+      const k = smooth(h.c);
+      const to = hangFeet(h.ledge);
+      this.controller.driveTo(h.from[0] + (to[0] - h.from[0]) * k, h.from[1] + (to[1] - h.from[1]) * k, h.from[2] + (to[2] - h.from[2]) * k);
+      return;
+    }
+    if (h.side !== 0) {
+      // Shimmy (P2-109): along the edge at `MOVE.ledge.shimmy`, stopping where the edge ends or something is in the way.
+      const next = slideLedge(this.physics, h.ledge, h.side * MOVE.ledge.shimmy * dt);
+      if (next) {
+        h.ledge = next;
+        this.facing = Math.atan2(-next.normal[0], -next.normal[1]);
+      }
+    }
+    this.controller.driveTo(...hangFeet(h.ledge));
   }
 
   private runMantle(dt: number): void {
@@ -1231,9 +1334,11 @@ export class PlayerSystem {
    */
   private climbSurface(): ClimbSurface | null {
     const cl = this.climbing;
-    if (this.mode !== 'climb' || !cl) return null;
     const sc = this.model.params.scale;
     const reach = CLIMB_REACH * sc;
+    // P2-109: hanging from a ledge is the climb pose at the top (the hind feet lowered so the front paws are on the edge).
+    if ((this.mode === 'hang' && this.hanging) || (this.mode === 'air' && this.reachLedge)) return { kind: 'wall', surface: CLIMB.offset, lift: -reach };
+    if (this.mode !== 'climb' || !cl) return null;
     const lift = CLIMB_POSE.lift * sc - (CLIMB_POSE.lift * sc + reach) * Math.min(1, Math.max(0, cl.s.h / Math.max(reach * 2, cl.c.height)));
     if (isThin(cl.c)) return { kind: 'pole', surface: CLIMB.offset - CLIMB_POSE.poleSink * sc, lift };
     return { kind: 'wall', surface: CLIMB.offset, lift };
@@ -1244,9 +1349,23 @@ export class PlayerSystem {
    * walking off on top), from the interpolated feet; null lets it fade out. Also sets the crest progress (read next).
    */
   private surfaceDrive(dt: number): ReturnType<ClimbSurfaceDriver['update']> {
-    const climbing = this.mode === 'climb' ? (this.climbing?.c ?? null) : this.mode === 'mantle' ? this.mantleClimb : null;
-    const mode = this.mode === 'climb' || this.mode === 'mantle' ? this.mode : this.mode === 'ground' && this.controller.grounded ? 'ground' : 'other';
-    return this.surfaceDriver.update(dt, { mode, feet: [this.tmp.x, this.tmp.y, this.tmp.z], facing: this.facing, climbing }, this.ctx?.climbables ?? [], this.ratGround);
+    // P2-109: a ledge hang follows the ledge's face as a climb at its top, its pull up as a climb top mantle.
+    const reach = this.mode === 'air' ? (this.reachLedge?.look ?? null) : null;
+    const climbing = this.mode === 'climb' ? (this.climbing?.c ?? null) : this.mode === 'mantle' ? this.mantleClimb : this.mode === 'hang' ? (this.hanging?.look ?? null) : reach;
+    const mode = this.mode === 'climb' || this.mode === 'mantle' ? this.mode : this.mode === 'hang' || reach ? 'climb' : this.mode === 'ground' && this.controller.grounded ? 'ground' : 'other';
+    // A reach or a catch still out from the face keeps the body to the feet (the profile's wall eased in with them).
+    let shift = 0;
+    if (climbing && (reach || this.mode === 'hang')) {
+      const d = (this.tmp.x - climbing.base[0]) * climbing.normal[0] + (this.tmp.z - climbing.base[2]) * climbing.normal[1];
+      shift = Math.max(0, d - CLIMB.offset);
+    }
+    return this.surfaceDriver.update(dt, { mode, feet: [this.tmp.x, this.tmp.y, this.tmp.z], facing: this.facing, climbing, shift }, this.ctx?.climbables ?? [], this.ratGround);
+  }
+
+  /** Debug read (P2-109): the ledge held or pulled up over (top, wall normal, hang feet), else null. */
+  ledgeInfo(): { top: number; normal: [number, number]; hang: Vec3Tuple; reach: boolean } | null {
+    const l = this.hanging?.ledge ?? this.mantleLedge ?? this.reachLedge?.hit ?? null;
+    return l ? { top: l.top, normal: [...l.normal], hang: [...l.hang], reach: this.mode === 'air' && this.reachLedge !== null } : null;
   }
 
   /** Debug read (P2-081): the surface follow on the climbable the rat is at. */
@@ -1271,6 +1390,9 @@ export class PlayerSystem {
         return 'sneak';
       case 'ground':
         return this.carried && this.velocity > 0.06 ? 'carry' : null;
+      case 'air':
+        // Reaching for a ledge this jump will catch (P2-109): already the climb pose on its face.
+        return this.reachLedge ? 'climb' : null;
       default:
         return null;
     }
@@ -1442,6 +1564,8 @@ export class PlayerSystem {
     this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
     this.mantleClimb = null;
+    this.mantleLedge = null;
+    this.reachLedge = null;
     this.surfaceDriver.reset();
     this.kick = [0, 0];
     this.facing = yaw;

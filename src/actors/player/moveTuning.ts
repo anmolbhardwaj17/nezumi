@@ -51,8 +51,15 @@ export const MOVE = {
   coyote: 0.12,
   /** A jump pressed this long before landing jumps on the landing frame (s). */
   buffer: 0.15,
-  /** Other rising (a jump off a climbable, a hop down from a hang): the old 9.81 feel until those moves are retuned (P2-060). */
+  /** Other rising (a jump off a climbable, a kick back off a hang): the old 9.81 feel until those moves are retuned (P2-060). */
   otherRise: 10.8,
+  /**
+   * Ledges (P2-109, TECH.md "Traversal": Ledge grab, Pull up). The sense geometry (reach, wall distance) is `LEDGE` in
+   * ledge.ts. `catch`: the feet ease from where the paws caught the edge to the hang in this long (s, no snap); `pull`:
+   * the pull up (s, 21 sim steps, measured 0.35); `autoPull`: forward held this long pulls up; `shimmy` m/s along the edge;
+   * a jump with the stick held away from the wall kicks back off it (`kickOut` m/s away, `kickUp` m/s up, about 0.15 m).
+   */
+  ledge: { catch: 0.08, pull: 0.34, autoPull: 0.18, shimmy: 0.3, kickOut: 1.0, kickUp: 1.8 },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
 } as const;

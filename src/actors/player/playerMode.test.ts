@@ -70,6 +70,9 @@ describe('player mode: air, ledge and mantle', () => {
     expect(step('hang', { hangDrop: true })).toBe('air:let_go');
     expect(step('hang', {})).toBe('hang:stay');
     expect(step('hang', { hangPull: true, hangDrop: true })).toBe('mantle:pull_up');
+    // P2-109: a jump with the stick held away from the wall kicks back off it, before a pull up or a drop.
+    expect(step('hang', { hangKick: true })).toBe('air:hang_jump');
+    expect(step('hang', { hangKick: true, hangPull: true, hangDrop: true })).toBe('air:hang_jump');
   });
   it('mantle finishes on the ground', () => {
     expect(step('mantle', {})).toBe('mantle:stay');

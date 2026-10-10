@@ -90,9 +90,9 @@ describe('move_targets.json', () => {
     const lines = new Set(feel.map((r) => r.line));
     for (const l of TECH_LINES) expect(lines.has(l), l).toBe(true);
     for (const r of feel) expect(TECH_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
-    expect(feel).toHaveLength(102); // P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows, P2-127 tail_fall_angle
+    expect(feel).toHaveLength(103); // P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows, P2-127 tail_fall_angle, P2-109 shimmy_speed
     // P2-101 merged the 151 preset rows (TECH.md "Movement presets") into rows.
-    expect(targets.rows).toHaveLength(253);
+    expect(targets.rows).toHaveLength(254);
   });
 
   it('has preset rows for every TECH.md "Movement presets" line, for every preset, and nothing else', () => {

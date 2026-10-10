@@ -24,6 +24,11 @@ export interface ClimbFeetState {
   facing: number;
   /** The climbable being climbed (climb mode) or gone over (mantle), else null. */
   climbing: Climbable | null;
+  /**
+   * P2-109: the profile's wall is taken this much (m) nearer than the climbable's plane, so the body keeps to the feet
+   * while they are still out from the face (a rat reaching for a ledge in the air, or the paws' catch easing it in).
+   */
+  shift?: number;
 }
 
 /** Feet path offset from the wall while climbing (m, the player's CLIMB.offset). */
@@ -149,6 +154,7 @@ export class ClimbSurfaceDriver {
     if (!c) return null;
     const b = this.build(c, ground);
     const a = this.along(c, st.feet, yaw);
+    a.d -= Math.max(0, st.shift ?? 0);
     const cos = Math.max(0.5, a.cos);
     // Feet in the plane: x along the heading (the wall at 0), y over the base.
     const x = -a.d / cos;

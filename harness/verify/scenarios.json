@@ -6594,6 +6594,237 @@
    "_note": "P2-127 tail in the fall of a full jump on Weighty (take off 50 ms after the press, apex at about 0.35 s, landing at about 0.52 s): 6 frames every 50 ms of sim from 0.33 s (seq_w_jump_fall_<pose>_<n>), close side, the station side and the game's follow camera (the play distance view where the tail stood up like a pole). The tail trails up and back in a soft curve at the apex and lowers into the landing, never vertical."
   },
   {
+   "name": "move_seq_shimmy",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "shimmy",
+     "station": "ledge_010",
+     "frames": 6,
+     "every": 120,
+     "start": 900,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 280,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 560,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 600,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 760,
+       "input": "move",
+       "value": [
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-109 shimmy on Weighty: the same grab, the stick let go, then held right: 0.3 m/s along the edge. 6 frames every 120 ms of sim from 0.9 s, side and three quarter (seq_shimmy_<pose>_<n>): paws stay on the edge, the rat moves along it, nothing in the ledge."
+  },
+  {
+   "name": "move_seq_pull_up",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "pull_up",
+     "station": "ledge_010",
+     "frames": 6,
+     "every": 70,
+     "start": 740,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 280,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 560,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-109 pull up on Weighty: the same grab with forward held, so the hang pulls up on its own 0.18 s later (about 0.75 s) and the pull up takes 0.35 s (MOVE.ledge.pull). 6 frames every 70 ms of sim from 0.74 s, side and three quarter (seq_pull_up_<pose>_<n>): chest over the edge, the spine following the edge, hind feet pushing, nothing in the ledge."
+  },
+  {
+   "name": "move_seq_ledge",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "ledge",
+     "station": "ledge_010",
+     "frames": 6,
+     "every": 80,
+     "start": 420,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 280,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 560,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 600,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-109 ledge grab on Weighty at the 0.60 m ledge (0.10 m over the jump apex): walk, full jump, the paws catch the edge while still rising (about 0.57 s), the feet ease 0.08 s into the hang and it holds (stick let go). 6 frames every 80 ms of sim from 0.42 s, side and three quarter (seq_ledge_<pose>_<n>): paws on the edge, nothing in the ledge."
+  },
+  {
    "name": "move_proof",
    "allOnly": true,
    "lockstep": true,

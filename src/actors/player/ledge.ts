@@ -1,6 +1,7 @@
 import type { PhysicsWorld } from '../../physics/world';
 import { RAT_BODY } from '../../physics/ratController';
 import type { Vec3Tuple } from '../../core/events';
+import { CLIMB, type Climbable } from '../../systems/climb';
 
 /**
  * Ledge sensing for the jump-grab. From the rat's chest a ray goes forward to find a wall, then a ray goes down just
@@ -13,10 +14,15 @@ export const LEDGE = {
   low: 0.035,
   /** The lower ray is only tried this far (m) above the floor under the feet. */
   lowFrom: 0.08,
-  /** How far past the capsule surface the wall may be. */
-  wallReach: 0.05,
-  /** The ledge top may be this far above the feet and still be grabbed (forepaw reach, TECH.md "Ledge grab": 0.04 to 0.14 m). */
-  reach: 0.14,
+  /** How far past the capsule surface the wall may be (TECH.md "Ledge grab": moving toward a wall within 0.06 m). */
+  wallReach: 0.06,
+  /**
+   * The ledge top may be this far above the feet and still be grabbed (forepaw reach, TECH.md "Ledge grab": 0.04 to
+   * 0.14 m). P2-109: 0.155, the 0.14 m reach plus 15 mm of grip (the paws close over the edge): the full jump tops out at
+   * 0.495 m, so the move_course ledge 0.14 m over the nominal 0.50 m apex is 0.145 m over the real one and must be grabbed,
+   * while the 0.18 m one (0.185) and the 0.90 m step box from a double jump (0.165) must not.
+   */
+  reach: 0.155,
   /** A ledge lower than this above the feet is just a step. */
   minAbove: 0.04,
   /** How high above the feet the top search starts; a wall taller than this is not a ledge. */
@@ -27,6 +33,12 @@ export const LEDGE = {
   hangDrop: 0.085,
   /** Pull up lands this far over the edge. */
   pullForward: 0.055,
+  /** Shimmy stops this far (m) from where the edge ends (the leading paw stays on it). */
+  edgeEnd: 0.045,
+  /** The look only (P2-109): the body reaches onto the face of a ledge this jump will catch from this far past the capsule. */
+  lookAhead: 0.18,
+  /** ... and with its top up to this far over the feet (the jump still rising toward it). */
+  lookUp: 0.45,
 } as const;
 
 export interface LedgeHit {
@@ -40,12 +52,85 @@ export interface LedgeHit {
   normal: [number, number];
 }
 
+/**
+ * Where the feet hang (P2-109): at the top's height, `CLIMB.offset` out from the face, like a climb that reached the top
+ * of a climbable (the climb pose lowers the hind feet and puts the front paws on the edge). `LedgeHit.hang` stays the
+ * sensing point under the edge (shimmy re-senses from it).
+ */
+export function hangFeet(l: LedgeHit): Vec3Tuple {
+  const off = RAT_BODY.radius + RAT_BODY.skin + 0.002 - CLIMB.offset;
+  return [l.hang[0] - l.normal[0] * off, l.top, l.hang[2] - l.normal[1] * off];
+}
+
+/** Tallest wall section (m) a ledge's climbable stands for under its top (the climb pose reaches 8 cm down it). */
+const LEDGE_WALL = 0.2;
+
+/**
+ * The ledge as a climbable for the rat's look (P2-109): the hang is the climb pose at the top of this patch and the pull
+ * up its climb top mantle, so the P2-081 surface follow bends the back onto the face and arches it over the edge while
+ * the crest clip plays the pull up's limbs. The patch runs down from the top to the floor in front (when one is within
+ * `LEDGE_WALL`), wide enough for any shimmy; it is only drawn on, never climbed (it is not in the region's list).
+ */
+export function ledgeClimbable(physics: PhysicsWorld, l: LedgeHit): Climbable {
+  const off = RAT_BODY.radius + RAT_BODY.skin + 0.002;
+  const wx = l.hang[0] - l.normal[0] * off;
+  const wz = l.hang[2] - l.normal[1] * off;
+  const floor = physics.groundHeight(wx + l.normal[0] * 0.08, wz + l.normal[1] * 0.08, l.top - 0.02);
+  const height = floor !== null && l.top - floor > 0.04 ? Math.min(LEDGE_WALL, l.top - floor) : LEDGE_WALL;
+  return { id: `ledge_${wx.toFixed(3)}_${wz.toFixed(3)}_${l.top.toFixed(3)}`, kind: 'wood', base: [wx, l.top - height, wz], normal: [...l.normal], halfWidth: 2, height };
+}
+
+/** Unit tangent along a ledge's edge (the rat's right while it faces the wall along -normal). */
+export const ledgeTangent = (n: readonly [number, number]): [number, number] => [n[1], -n[0]];
+
+/**
+ * Shimmy (P2-109): the hang `along` m further along the edge (+ along `ledgeTangent`), or null when the edge ends there
+ * (no wall or top within `LEDGE.edgeEnd` past the new place, a top more than 2 cm off, a turned face) or something
+ * stands in the way along the wall.
+ */
+export function slideLedge(physics: PhysicsWorld, cur: LedgeHit, along: number): LedgeHit | null {
+  if (along === 0) return cur;
+  const t = ledgeTangent(cur.normal);
+  const sg = Math.sign(along);
+  // Blocked sideways at the body (a wall or a box beside the ledge): ray along the wall at belly height.
+  const side = physics.raycastWorld({ x: cur.hang[0], y: cur.hang[1] + 0.04, z: cur.hang[2] }, { x: t[0] * sg, y: 0, z: t[1] * sg }, Math.abs(along) + RAT_BODY.radius, true);
+  if (side) return null;
+  const facing: [number, number] = [-cur.normal[0], -cur.normal[1]];
+  const at = (d: number): LedgeHit | null => {
+    const f: Vec3Tuple = [cur.hang[0] + t[0] * d, cur.hang[1], cur.hang[2] + t[1] * d];
+    const h = senseLedge(physics, f, facing);
+    if (!h || Math.abs(h.top - cur.top) > 0.02 || h.normal[0] * cur.normal[0] + h.normal[1] * cur.normal[1] < 0.9) return null;
+    return h;
+  };
+  // The paw on the leading side must still find the edge.
+  if (!at(along + sg * LEDGE.edgeEnd)) return null;
+  return at(along);
+}
+
 /** Finds a grabbable ledge ahead of the rat, or null. `facing` is the unit horizontal heading. */
 export function senseLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, number]): LedgeHit | null {
+  const p = probeLedge(physics, feet, facing, LEDGE.wallReach, LEDGE.searchUp);
+  return p && p.above >= LEDGE.minAbove && p.above <= LEDGE.reach ? p.hit : null;
+}
+
+/**
+ * The paws reaching for a ledge (P2-109, the look only): in the air, a ledge `LEDGE.lookAhead` m or less past the capsule
+ * that this jump will catch: rising, its top within `reach` of the apex the rat is heading for (`vy` up, `gravity` the
+ * rising gravity), or already within reach. The drawn body goes onto the face from here (the snout of a 0.2 m rat sticks
+ * out 12 cm past the capsule, so waiting for the grab put the head through the wall).
+ */
+export function senseLedgeAhead(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, number], vy: number, gravity: number): LedgeHit | null {
+  const p = probeLedge(physics, feet, facing, LEDGE.lookAhead, LEDGE.lookUp);
+  if (!p || p.above < LEDGE.minAbove) return null;
+  const rise = vy > 0 ? (vy * vy) / (2 * Math.max(1, gravity)) : 0;
+  return p.above - rise <= LEDGE.reach ? p.hit : null;
+}
+
+function probeLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, number], wallReach: number, searchUp: number): { hit: LedgeHit; above: number } | null {
   // The chest ray, then a lower one (P2-057: the jump rises 5.6 cm a step, so the chest ray can pass over a low top in one
   // step while the top is still in reach; the low ray at `low` sees the wall under any top 0.04 m or more over the feet).
   const dir = { x: facing[0], y: 0, z: facing[1] };
-  const reach = RAT_BODY.radius + LEDGE.wallReach;
+  const reach = RAT_BODY.radius + wallReach;
   let wall = physics.raycastWorld({ x: feet[0], y: feet[1] + LEDGE.chest, z: feet[2] }, dir, reach, false);
   // The low ray only once the rat is well up off the floor under it, so a hop over a 6 cm book never grabs the book.
   if (!wall) {
@@ -60,18 +145,18 @@ export function senseLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [numb
   // Top edge: a ray straight down from just inside the wall, starting above the reach.
   const sx = wall.point.x - nx * 0.02;
   const sz = wall.point.z - nz * 0.02;
-  const startY = feet[1] + LEDGE.searchUp;
-  const down = physics.raycastWorld({ x: sx, y: startY, z: sz }, { x: 0, y: -1, z: 0 }, LEDGE.searchUp + 0.02, true);
+  const startY = feet[1] + searchUp;
+  const down = physics.raycastWorld({ x: sx, y: startY, z: sz }, { x: 0, y: -1, z: 0 }, searchUp + 0.02, true);
   if (!down || down.toi <= 1e-4) return null; // started inside geometry: the wall is taller than a ledge
   const top = startY - down.toi;
   const above = top - feet[1];
-  if (above < LEDGE.minAbove || above > LEDGE.reach) return null;
   if (physics.raycastWorld({ x: sx - nx * 0.02, y: top + 0.003, z: sz - nz * 0.02 }, { x: 0, y: 1, z: 0 }, LEDGE.headroom, true)) return null;
   const off = RAT_BODY.radius + RAT_BODY.skin + 0.002;
-  return {
+  const hit: LedgeHit = {
     top,
     hang: [wall.point.x + nx * off, top - LEDGE.hangDrop, wall.point.z + nz * off],
     land: [wall.point.x - nx * LEDGE.pullForward, top, wall.point.z - nz * LEDGE.pullForward],
     normal: [nx, nz],
   };
+  return { hit, above };
 }

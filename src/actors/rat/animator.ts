@@ -206,6 +206,10 @@ export class RatAnimator {
   private readonly target: RatPose = neutralPose();
   private first = true;
   private first2 = true;
+  /** P2-109: the next update puts the body on the surface at once (a ledge grab: the paws slap onto the edge). */
+  private surfaceSnap = false;
+  /** P2-109: the next update lets go of the surface at once (a kick back off a ledge turns the rat round in one step). */
+  private surfaceDrop = false;
   private state0: RatState | null = null;
   private leanNow = 0;
   private turnS = 0;
@@ -230,7 +234,7 @@ export class RatAnimator {
    */
   clipClock: 'frame' | 'step' = 'frame';
 
-  constructor(readonly model: RatModel, timeOffset = 0) {
+  constructor(readonly model: RatModel, private readonly timeOffset = 0) {
     this.time = timeOffset;
     this.phase = timeOffset * 3.1;
     this.clips = new ClipPlayer(model.rigInfo, CLIPS);
@@ -268,11 +272,28 @@ export class RatAnimator {
   }
 
   /**
+   * A ledge grab (P2-109): on the next update the surface follow and the climb pose take the body at once instead of
+   * fading in from the air pose (a partly bent air pose put the head through the ledge while the feet caught it).
+   */
+  snapSurface(): void {
+    this.surfaceSnap = true;
+  }
+
+  /** A kick back off a ledge (P2-109): the surface follow, the climb pose and the crest let go at once on the next update. */
+  dropSurface(): void {
+    this.surfaceDrop = true;
+  }
+
+  /**
    * A teleport, respawn, checkpoint restart or region arrival (P2-087): the next `update` shows the new place at once.
    * No crossfade from the old gait, no eased turn or lean, the crawl at its amount, no clips, the head looking ahead,
    * feet planted under the home spots with the IK at full weight, the body adapt and the tail laid out from scratch.
    */
   snap(): void {
+    // P2-109: the gait clock starts again too, so a respawned pose (the idle breathing and tail sway on `time`) does not
+    // depend on how long the rat lived before (move_feel's tail rows moved with the runs before them).
+    this.time = this.timeOffset;
+    this.phase = this.timeOffset * 3.1;
     this.first = true;
     this.first2 = true;
     this.state0 = null;
@@ -476,7 +497,16 @@ export class RatAnimator {
     // An active tail: it holds its swing out of a turn, against a lean and up in a jump instead of trailing loose.
     this.base.tail.stiffness *= 1 + TAIL_BALANCE.hold * Math.min(1, Math.abs(turn) / 3 + Math.abs(this.leanNow) * 6 + (state === 'air' ? 1 : 0));
     // P2-081: the surface follow moves its lead and chain first; a bent body takes the feet off the walking IK.
-    this.surface.drive(m.surface ?? null, this.first2 ? 0 : h);
+    const snapS = this.first2 || (this.surfaceSnap && !!m.surface);
+    if (this.surfaceDrop && !m.surface) {
+      this.surface.reset();
+      if (this.climbClip) this.clips.drive(this.climbClip, 0, 0);
+      this.climbClip = null;
+      this.clips.drive('crest', 0, 0);
+      this.crestWeight = 0;
+      this.surfaceDrop = false;
+    }
+    this.surface.drive(m.surface ?? null, snapS ? 0 : h);
     // Feet: planted world points, the body follows them (ramps, steps); the IK gives way to clips that own the body.
     // The gait's life rests while the skid pose takes the body.
     const life = Math.min(1, Math.max(0, m.life ?? 0)) * (1 - this.skidW);
@@ -507,8 +537,8 @@ export class RatAnimator {
     if (want && this.climbClip && this.climbClip !== want) this.clips.drive(this.climbClip, 0, ct);
     if (want) this.climbClip = want;
     if (this.climbClip) {
-      const w = this.first2 ? (want ? wantW : 0) : this.clips.driveToward(this.climbClip, want ? wantW : 0, ct, h, this.base);
-      if (this.first2) this.clips.drive(this.climbClip, w, ct);
+      const w = snapS ? (want ? wantW : 0) : this.clips.driveToward(this.climbClip, want ? wantW : 0, ct, h, this.base);
+      if (snapS) this.clips.drive(this.climbClip, w, ct);
       if (w <= 1e-4 && !want) this.climbClip = null;
     }
     // Over an edge (P2-081): the pull up's limbs (`crest`), driven by the owner's progress, over the climb pose.
@@ -521,6 +551,7 @@ export class RatAnimator {
       this.clips.drive('crest', this.crestWeight, dur * Math.min(1, Math.max(0, crest ?? 1)));
     }
     this.first2 = false;
+    if (snapS) this.surfaceSnap = false;
     // Rear up (P2-056): a held clip while the owner says so; it fades back to the gait when let go.
     const rear = m.rear === true;
     if (rear && !this.rearOn) this.clips.play('rear_up');

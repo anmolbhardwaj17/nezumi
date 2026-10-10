@@ -694,7 +694,8 @@
    "station": "ledges",
    "measure": "ledge_grab_010",
    "expect": true,
-   "enforced": false
+   "enforced": true,
+   "enforce_by": "P2-109"
   },
   {
    "id": "ledge_grab_014",
@@ -705,7 +706,8 @@
    "station": "ledges",
    "measure": "ledge_grab_014",
    "expect": true,
-   "enforced": false
+   "enforced": true,
+   "enforce_by": "P2-109"
   },
   {
    "id": "ledge_grab_018",
@@ -716,7 +718,8 @@
    "station": "ledges",
    "measure": "ledge_grab_018",
    "expect": false,
-   "enforced": false
+   "enforced": true,
+   "enforce_by": "P2-109"
   },
   {
    "id": "pull_up_time",
@@ -731,7 +734,25 @@
     0.3,
     0.4
    ],
-   "enforced": false
+   "enforced": true,
+   "enforce_by": "P2-109",
+   "note": "forward held 0.18 s pulls up on its own (the run measures that); MOVE.ledge.pull 0.34 s is 21 sim steps"
+  },
+  {
+   "id": "shimmy_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pull up",
+   "target": "shimmy along the edge 0.3 m/s (+-0.05)",
+   "station": "ledges",
+   "measure": "shimmy_speed",
+   "unit": "m/s",
+   "range": [
+    0.25,
+    0.35
+   ],
+   "enforced": true,
+   "enforce_by": "P2-109"
   },
   {
    "id": "wall_kick_gain",
@@ -746,7 +767,7 @@
     0.15,
     0.3
    ],
-   "note": "needs the wall kick",
+   "note": "needs the wall kick: P3-002 (the wall kick and chimney half of P2-060, moved to P3 on 2026-10-10; P2-109 built the ledge half)",
    "enforced": false
   },
   {
@@ -762,7 +783,7 @@
     0.35,
     0.65
    ],
-   "note": "needs the wall kick",
+   "note": "needs the wall kick: P3-002 (the wall kick and chimney half of P2-060, moved to P3 on 2026-10-10; P2-109 built the ledge half)",
    "enforced": false
   },
   {
@@ -778,7 +799,7 @@
     1,
     6
    ],
-   "note": "needs the wall kick",
+   "note": "needs the wall kick: P3-002 (the wall kick and chimney half of P2-060, moved to P3 on 2026-10-10; P2-109 built the ledge half)",
    "enforced": false
   },
   {

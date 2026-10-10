@@ -35,8 +35,10 @@ export interface ModeSense {
   airJump: boolean;
   /** hang: the player wants up (jump or forward held a moment). */
   hangPull: boolean;
-  /** hang: the player lets go (back or sneak). */
+  /** hang: the player lets go (sneak). */
   hangDrop: boolean;
+  /** hang: jump pressed with the stick held away from the wall (P2-109): a kick back off it. */
+  hangKick: boolean;
   mantleDone: boolean;
   /** climb: at the top edge and pushing up. */
   climbTop: boolean;
@@ -64,6 +66,8 @@ export type ModeReason =
   | 'grab_ledge'
   | 'pull_up'
   | 'let_go'
+  /** A jump from a hang with the stick held away from the wall: kicks back off it (P2-109). */
+  | 'hang_jump'
   | 'mantle_done'
   | 'climb_start'
   | 'climb_top'
@@ -93,6 +97,7 @@ export const noSense = (): ModeSense => ({
   airJump: false,
   hangPull: false,
   hangDrop: false,
+  hangKick: false,
   mantleDone: false,
   climbTop: false,
   climbBottom: false,
@@ -121,6 +126,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.airJump) return to('air', 'double_jump');
       return to('air', 'stay');
     case 'hang':
+      if (s.hangKick) return to('air', 'hang_jump');
       if (s.hangPull) return to('mantle', 'pull_up');
       if (s.hangDrop) return to('air', 'let_go');
       return to('hang', 'stay');
