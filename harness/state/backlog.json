@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T04:18:13.411Z",
+  "updated": "2026-10-10T04:24:04.957Z",
   "phases": [
     {
       "id": "P0",
@@ -5194,6 +5194,25 @@
       "done": "2026-10-10T04:18:13.387Z",
       "summary": "M01_155 Haru 'Squelchy toes!' at the start of the pups beat, M01_170 reworded without a second 'Sneak'. Self-check: JSON parses, no em dashes, dialogue_pace in lane 2: Haru line heard at x1 with a 4 s pause, M01_160 still 2.32 s after its objective, 0 violations in every run (Ginko's 'Not bad. Slippery.' gives way at x1).",
       "commit": "a033afe"
+    },
+    {
+      "id": "P2-138",
+      "phase": "P2",
+      "title": "M01: the squeeze instruction can be dropped if Ginko's ladder line is still on screen at the shrine",
+      "desc": "From the P2-133/134 lane 2 builder: M01 pacing is fragile. If M01_070 (Ginko's ladder line) is still on screen when the shrine is reached, the squeeze instruction M01_090 never shows and the pace check fails. A small start timing shift hit it 3 of 3; a fast player can trigger it. The reached_shrine dialogue must wait for the line on screen to finish and then play its instruction, never be dropped. Lane 2 task.",
+      "accept": [
+        "a scenario reaches the shrine while M01_070 is on screen (forced timing) at x1 and x4: M01_090 shows within 3 s of m01_squeeze starting, 0 pace violations",
+        "dialogue_pace and --mission M01 three times OK",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T04:24:04.957Z"
     }
   ]
 }
