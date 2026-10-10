@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import missionsJson from '../../harness/data/missions.json';
+import m02File from '../data/dialogue/M02.json';
+import m03File from '../data/dialogue/M03.json';
+import ch1File from '../data/dialogue/CH1.json';
+import { getMissionDef } from '../missions/defs';
+import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
+import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates } from './denHubLogic';
+import { TALK_CLUTTER } from './clan';
+import { DEN_HUB } from '../world/regions/den/layout';
+
+const saveWith = (done: string[], last: string | null = null): SaveData => {
+  const s = defaultSave();
+  for (const id of done) s.missions[id] = { ...emptyMissionRecord(), completed: true, plays: 1, bestGrade: 'A' };
+  s.lastMission = last;
+  return s;
+};
+const built = (id: string): boolean => getMissionDef(id) !== undefined;
+const info = (id: string): { firstObjective: string | null; built: boolean; ginkoLine: string | null } => {
+  const def = getMissionDef(id);
+  const file = id === 'M02' ? m02File : id === 'M03' ? m03File : null;
+  return { firstObjective: def?.objectives[0]?.text ?? null, built: def !== undefined, ginkoLine: firstGinkoLine(file) };
+};
+
+describe('den hub rules', () => {
+  it('ranks come from the completed missions that give one', () => {
+    expect(rankOf(saveWith([])).title).toBe('Pup');
+    expect(rankOf(saveWith(['M01', 'M02', 'M03'])).id).toBe('pup');
+    expect(rankOf(saveWith(['M01', 'M02', 'M03', 'M04'])).title).toBe('Runner');
+    expect(rankOf(saveWith(['M04', 'M10'])).title).toBe('Courier');
+    // An incomplete record never counts.
+    const s = saveWith([]);
+    s.missions['M04'] = { ...emptyMissionRecord(), plays: 2 };
+    expect(rankOf(s).id).toBe('pup');
+  });
+
+  it('Tetsu speaks his rank line, else the line of the rank below', () => {
+    expect(tetsuLineCandidates('pup')).toEqual(['CH1_den_tetsu_pup']);
+    expect(tetsuLineCandidates('courier')[0]).toBe('CH1_den_tetsu_courier');
+    expect(tetsuLineCandidates('made_rat')).toEqual(['CH1_den_tetsu_made_rat', 'CH1_den_tetsu_courier', 'CH1_den_tetsu_runner', 'CH1_den_tetsu_pup']);
+    const ids = Object.keys((ch1File as { dialogues: Record<string, unknown> }).dialogues);
+    // Every rank finds a written line.
+    for (const r of RANKS) expect(tetsuLineCandidates(r.id).some((c) => ids.includes(c)), r.id).toBe(true);
+    expect(ids).toContain(MISO_STOVE_LINE);
+  });
+
+  it('Continue resumes an unfinished built mission, else opens the den', () => {
+    expect(continueTarget(saveWith([], 'M01'), built)).toEqual({ kind: 'mission', id: 'M01' });
+    expect(continueTarget(saveWith(['M01'], 'M01'), built)).toEqual({ kind: 'den' });
+    expect(continueTarget(saveWith(['M01'], 'M02'), built)).toEqual({ kind: 'mission', id: 'M02' });
+    expect(continueTarget(saveWith(['M01', 'M02'], 'M02'), built)).toEqual({ kind: 'den' });
+    expect(continueTarget(saveWith([], null), built)).toEqual({ kind: 'den' });
+    // A mission that is not built cannot be resumed.
+    expect(continueTarget(saveWith(['M01', 'M02'], 'M03'), built)).toEqual({ kind: 'den' });
+  });
+
+  it('mission select lists only finished story missions, in story order', () => {
+    const s = saveWith(['M02', 'M01']);
+    s.missions['TEST'] = { ...emptyMissionRecord(), completed: true };
+    s.missions['M03'] = { ...emptyMissionRecord(), plays: 1 };
+    const list = finishedMissions(s, built);
+    expect(list.map((m) => m.id)).toEqual(['M01', 'M02']);
+    expect(list[0]).toMatchObject({ title: 'Rain on Tin', chapter: 1, bestGrade: 'A', built: true });
+    expect(finishedMissions(saveWith([]), built)).toEqual([]);
+  });
+
+  it('the briefing uses the words of the first objective and of Ginko\'s first line (P2-116)', () => {
+    const b = briefingFor(saveWith(['M01']), info);
+    expect(b.id).toBe('M02');
+    expect(b.title).toBe('Kitchen After Close');
+    expect(b.summary).toMatch(/^Up through the floor drain/);
+    expect(b.firstObjective).toBe(getMissionDef('M02')?.objectives[0]?.text);
+    expect(b.ginko).toBe('Hotaru Ramen is closed. The cook is not.');
+    expect(b.built).toBe(true);
+    // M03 is not built yet: no objective, Start says coming soon; Miso opens M03, so Ginko has no line there.
+    const c = briefingFor(saveWith(['M01', 'M02']), info);
+    expect(c).toMatchObject({ id: 'M03', title: "Obaa Miso's Stove", built: false, firstObjective: null, ginko: null });
+    expect(c.summary.length).toBeGreaterThan(20);
+  });
+
+  it('a finished story has no next job', () => {
+    const s = saveWith(missionsJson.missions.map((m) => m.id));
+    const b = briefingFor(s, info);
+    expect(b.id).toBeNull();
+    expect(b.built).toBe(false);
+    expect(b.summary).toMatch(/Mission select/);
+  });
+
+  it('the talk two-shot stands beside the pair and sees both (left of centre when asked)', () => {
+    const haru = [1.2, 0, 1.3];
+    const npc = [1.6, 0.075, 1.3];
+    const poses = twoShotPoses(haru, npc, { aspect: 16 / 9 });
+    expect(poses).toHaveLength(2);
+    const [a, b] = poses as [NonNullable<(typeof poses)[0]>, NonNullable<(typeof poses)[1]>];
+    // One pose on each side of the line (z), at the same height over the higher floor.
+    expect(Math.sign(a.pos[2] - 1.3)).toBe(-Math.sign(b.pos[2] - 1.3));
+    expect(a.pos[1]).toBeCloseTo(0.075 + TWO_SHOT.height, 6);
+    // Both rats are in front of the camera and inside the horizontal field of view.
+    const inView = (p: (typeof poses)[0] & object, q: number[]): number => {
+      const fx = p.target[0] - p.pos[0];
+      const fz = p.target[2] - p.pos[2];
+      const qx = (q[0] ?? 0) - p.pos[0];
+      const qz = (q[2] ?? 0) - p.pos[2];
+      return Math.atan2(fx * qz - fz * qx, fx * qx + fz * qz);
+    };
+    const half = Math.atan(Math.tan((TWO_SHOT.fov / 2) * (Math.PI / 180)) * (16 / 9));
+    for (const p of poses) for (const q of [haru, npc]) expect(Math.abs(inView(p, q))).toBeLessThan(half * 0.8);
+    // screenX 0.3: the camera looks to the right of the pair, so the pair's middle sits left of centre (a positive angle
+    // here is to the camera's right: its right is forward x up).
+    const left = twoShotPoses(haru, npc, { aspect: 16 / 9, screenX: 0.3 })[0];
+    const mid = [1.4, 0, 1.3];
+    expect(left && inView(left, mid)).toBeLessThan(-0.05);
+  });
+
+  it('a two-shot with a nest between the camera and the pair counts it; one with the nest behind them does not', () => {
+    const haru = [0, 0, 0];
+    const npc = [0.4, 0, 0];
+    const pose = { pos: [0.2, 0.2, -1] as [number, number, number], target: [0.2, 0.05, 0] as [number, number, number], fov: 50 };
+    const subjects = [haru, npc];
+    expect(foregroundHits(pose, 16 / 9, subjects, [{ x: 0.2, z: -0.5, r: 0.18, h: 0.08 }])).toBeGreaterThan(0);
+    expect(foregroundHits(pose, 16 / 9, subjects, [{ x: 0.2, z: 0.6, r: 0.18, h: 0.08 }])).toBe(0);
+    // Out of the frame to the side (behind the camera's shoulder) is not foreground either.
+    expect(foregroundHits(pose, 16 / 9, subjects, [{ x: 2.5, z: -0.8, r: 0.18, h: 0.08 }])).toBe(0);
+  });
+
+  it('turn swings the camera round the pair at the same distance; the candidates start with the asked framing', () => {
+    const haru = [0, 0, 0];
+    const npc = [0.4, 0, 0];
+    const flat = twoShotPoses(haru, npc, { aspect: 1.5, side: 1, back: 0 })[0]!;
+    const swung = twoShotPoses(haru, npc, { aspect: 1.5, side: 1, back: 0, turn: 0.5 })[0]!;
+    const r = (p: number[]): number => Math.hypot((p[0] ?? 0) - 0.2, (p[2] ?? 0) - 0);
+    expect(r(swung.pos)).toBeCloseTo(r(flat.pos), 6);
+    // Toward Haru's back: smaller x than the flat pose.
+    expect(swung.pos[0]).toBeLessThan(flat.pos[0]);
+    const all = twoShotCandidates(haru, npc, { aspect: 1.5, side: 1, back: 0 });
+    expect(all[0]).toEqual(flat);
+    expect(all.length).toBeGreaterThan(20);
+  });
+
+  it('by Ginko at the hatch some briefing two-shot keeps every pup nest out of the foreground', () => {
+    const ginko = [DEN_HUB.ginko.x, 0, DEN_HUB.ginko.z];
+    const haru = [DEN_HUB.ginko.x - 0.5, 0, DEN_HUB.ginko.z + 0.1];
+    const poses = twoShotCandidates(haru, ginko, { aspect: 16 / 9, screenX: 0.27, side: 1, back: 0 });
+    const subjects = [haru.map((v, i) => (i === 1 ? v + 0.04 : v)), ginko.map((v, i) => (i === 1 ? v + 0.04 : v))];
+    // The asked framing (attempt 1's pose) has a nest in front; a clear one exists among the candidates.
+    expect(Math.min(foregroundHits(poses[0]!, 16 / 9, subjects, TALK_CLUTTER), foregroundHits(poses[1]!, 16 / 9, subjects, TALK_CLUTTER))).toBeGreaterThan(0);
+    expect(poses.some((p) => foregroundHits(p, 16 / 9, subjects, TALK_CLUTTER) === 0 && pairInFrame(p, 16 / 9, haru, ginko, 0.03, 0.49))).toBe(true);
+  });
+
+  it('screenOf puts the look point in the middle and the pair left of centre for screenX 0.3', () => {
+    const haru = [0, 0, 0];
+    const npc = [0.4, 0, 0];
+    const pose = twoShotPoses(haru, npc, { aspect: 16 / 9 })[0]!;
+    const c = screenOf(pose, 16 / 9, pose.target)!;
+    expect(c.x).toBeCloseTo(0.5, 6);
+    expect(c.y).toBeCloseTo(0.5, 6);
+    const left = twoShotPoses(haru, npc, { aspect: 16 / 9, screenX: 0.3, side: 1, back: 0 })[0]!;
+    expect(screenOf(left, 16 / 9, [0.2, 0.05, 0])!.x).toBeCloseTo(0.3, 2);
+    expect(pairInFrame(left, 16 / 9, haru, npc, 0.03, 0.49)).toBe(true);
+    expect(pairInFrame(left, 16 / 9, haru, npc, 0.03, 0.25)).toBe(false);
+  });
+});

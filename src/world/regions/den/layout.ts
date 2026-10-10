@@ -109,6 +109,19 @@ type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number; camYaw?: number; ar
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 const HALF_PI = Math.PI / 2;
 
+/**
+ * The den hub between missions (P2-026): where Haru arrives and where the clan stands. Haru arrives in the east room
+ * facing the hatch, Ginko waits by the hatch between the pups' nests (facing the room), Obaa Miso stands by her stove,
+ * Tetsu sits in the middle of his tatami under the grate, facing the room (north). Yaw 0 faces +z.
+ */
+export const DEN_HUB = {
+  spawn: { x: 1.5, z: -0.3, yaw: HALF_PI },
+  ginko: { x: 2.55, y: 0, z: -0.32, yaw: -HALF_PI },
+  miso: { x: -0.5, y: 0, z: -1.1, yaw: 0.35 },
+  // Clear of the tea tray (west), the pillow (east) and the folded haori behind him (P2-026 shots: nose and tail touch nothing).
+  tetsu: { x: TETSU.cx - 0.12, y: TETSU.top, z: TETSU.cz - 0.02, yaw: Math.PI },
+} as const;
+
 /** Every anchor harness/data/regions.json lists for the den, plus helper anchors for screenshots and the verbs script. Yaw 0 faces +z. */
 export const DEN_ANCHORS: Record<string, Anchor> = {
   // The M01 opening (P2-114 attempt 2): Haru on her nest seen three quarter from the front, close and low (0.52 m arm,
@@ -134,7 +147,22 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   a_bridge_west: A(BRIDGE.x0 - 0.25, 0, BRIDGE.z, HALF_PI),
   a_bridge_east: A(BRIDGE.x1 + 0.25, 0, BRIDGE.z, HALF_PI),
   a_pups: A(1.9, 0, -0.3, HALF_PI),
+  // Den hub spots (P2-026, not in regions.json).
+  ...hubAnchors(),
 };
+
+function hubAnchors(): Record<string, Anchor> {
+  const h = DEN_HUB;
+  return {
+    hub_spawn: A(h.spawn.x, 0, h.spawn.z, h.spawn.yaw),
+    hub_ginko: A(h.ginko.x, h.ginko.y, h.ginko.z, h.ginko.yaw),
+    hub_miso: A(h.miso.x, h.miso.y, h.miso.z, h.miso.yaw),
+    hub_tetsu: A(h.tetsu.x, h.tetsu.y, h.tetsu.z, h.tetsu.yaw),
+    // Talk spots: a step in front of Miso and of Tetsu's mat, facing them (shots and the hub scenarios).
+    hub_at_miso: A(h.miso.x + 0.4 * Math.sin(h.miso.yaw), 0, h.miso.z + 0.4 * Math.cos(h.miso.yaw), h.miso.yaw + Math.PI),
+    hub_at_tetsu: A(h.tetsu.x, 0, h.tetsu.z - 0.42, 0),
+  };
+}
 
 /** The two mouths of the matchbox squeeze, just outside the wall faces (as in test_course). */
 export const CHEST_GAP: SqueezeGap = {

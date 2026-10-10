@@ -1,6 +1,6 @@
 // HUD with a real mission, results screen and the title flow (P1-008). Page-side script, TEST mission.
 // Tracker and marker from mission facts, the "Talk" prompt (key label from the bindings), the cheese counter on a pickup,
-// then results (complete and failed), Retry, Quit to title, Continue.
+// then results (complete and failed), Retry, Quit to title, Continue (the den hub, P2-026).
 // Timing (P2-122): game waits are sim time or a game condition (window.__sim); the title and results screens pause the sim,
 // so their waits count wall time only and a UI shot waits for the CSS animations to finish (S.uiIdle), never a fixed sleep.
 const D = window.__nezumi.debug;
@@ -110,7 +110,8 @@ try {
   await S.uiIdle('the title to draw in');
   await window.__shot('ui_title_continue');
   await key('Enter');
-  if (!(await until('continue', () => ui().screen === 'play' && D.state().mission === 'TEST', 10, menu))) return fail(`Continue did not start the mission: ${ui().screen} ${D.state().mission}`);
+  // P2-026: TEST was completed, so the save is between missions: Continue opens the den hub (an unfinished mission resumes).
+  if (!(await until('continue', () => ui().screen === 'play' && D.ui('den').active, 30, { paused: true, wallMs: 60000 }))) return fail(`Continue did not open the den hub: ${ui().screen} ${D.state().mission} ${D.state().region}`);
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e));

@@ -1,7 +1,8 @@
 // P2-110: the results Next button after M02 on a fresh save. Page-side: the body of an async function.
 // Debug only to get there (reset the save, start M02, force its objectives done, skip Miso's talk); from the results screen
 // on, input only (the keyboard like a player). M03 is not built, so the results must offer no Next at all (the old bug showed
-// "Next: Rain on Tin", back to M01 which a fresh save has not done) and focus Quit to title; Enter goes to the title.
+// "Next: Rain on Tin", back to M01 which a fresh save has not done) and focus Back to den (P2-026: the den hub replaced Quit
+// to title as the way forward); Enter goes to the den hub.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -35,17 +36,18 @@ try {
   note(`results rows ${JSON.stringify(labels)}, focus ${r.focus}`);
   if (r.items.some((it) => it.id === 'next')) return fail(`a Next button is offered after M02 with M03 not built: ${JSON.stringify(labels)}`);
   if (labels.some((l) => /Rain on Tin/i.test(l))) return fail(`the results offer M01: ${JSON.stringify(labels)}`);
-  if (r.focus !== 'quit') return fail(`Quit to title is not focused: ${r.focus}`);
+  if (r.focus !== 'den') return fail(`Back to den is not focused: ${r.focus}`);
+  if (!r.items.some((it) => it.id === 'quit')) return fail('Quit to title is gone from the results');
   // The optional row follows Objectives (rows by label, not by count: P2-113 added Times caught).
   const dts = [...document.querySelectorAll('.results-list .results-row dt')];
   const optional = dts[dts.findIndex((d) => d.textContent === 'Objectives') + 1] ?? null;
   note(`optional row label "${optional ? optional.textContent : 'none'}"`);
   if (!optional || optional.textContent !== 'Never fully detected') return fail(`optional row label is "${optional ? optional.textContent : 'none'}"`);
   await window.__shot('results_next_m02');
-  // Input only from here: Enter on the focused Quit to title.
+  // Input only from here: Enter on the focused Back to den.
   await S.key('Enter');
-  await S.until('the title screen', () => ui().screen === 'title', 8, { paused: true });
-  note('Enter on the focused row went to the title screen');
+  await S.until('the den hub', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
+  note(`Enter on the focused row went to the den hub (next job ${D.ui('den').next.id})`);
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));

@@ -6745,6 +6745,78 @@
    "_note": "P2-110 input only after debug completing M01 on a fresh save: Next reads 'Next: Kitchen After Close' and is focused; Enter starts M02 (a start event with id M02). Shot results_next_m01."
   },
   {
+   "name": "den_hub_flow",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_flow.js",
+     "timeout": 120000
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_continue.js",
+     "data": "harness/data/missions.json",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-026: debug complete M01, then input only: results Back to den loads the den hub (night, clear, clan at their spots, rank corner); after a reload the title's Continue returns to the hub; Haru walks to Ginko (steered every frame), Talk opens the briefing card (M02 title, missions.json summary, first objective, Ginko's first line); Mission select lists only M01 and replays it; Start begins M02 at the kitchen pipe. Shots den_hub_ginko, den_hub_briefing."
+  },
+  {
+   "name": "den_hub_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_shots.js",
+     "timeout": 120000
+    },
+    {
+     "viewport": [
+      390,
+      800
+     ]
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_phone.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-026 shots: den_hub_miso (Obaa Miso's stove line), den_hub_rank (Tetsu's Pup line and the rank corner) at 1280 x 720, den_hub_phone (the briefing card at 390 x 800, no overflow)."
+  },
+  {
+   "name": "den_hub_high_dpr2",
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_perf.js",
+     "timeout": 120000
+    },
+    {
+     "shot": "den_hub_high_dpr2"
+    }
+   ],
+   "_note": "P2-026 attempt 2: the den hub (clan at their spots) on High at DPR 2 stays under 500 draw calls and 1.0 M triangles at the hub spawn view and at hub_at_tetsu facing four ways (the script fails over budget; the perf window uses the heaviest tetsu view). Attempt 1 drew 1.40 M at hub_at_tetsu: the clan was drawn again in each planar puddle reflection."
+  },
+  {
    "name": "loading_screen",
    "lockstep": true,
    "steps": [
@@ -6986,6 +7058,61 @@
     }
    ],
    "_note": "P2-134 on a fresh page: M02 from cp_shade; the mission start preloaded every portrait M02 can show (its dialogue plus the night cook's barks, ui state portraits.preload); the cook spots the rat (staged aiAlert) and a per frame probe proves the first bark of the session draws a decoded portrait (cache ready and a fresh Image complete), shot portrait_first_bark; a speaker M02 did not preload (Tetsu, ui('say')) shows no portrait box until its image is decoded, then the box appears while the line is up (shot portrait_late_ready); no frame ever shows a portrait box before its image is decoded."
+  },
+  {
+   "name": "cooking_keyboard",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/cooking_keyboard.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-016: real KeyboardEvents timed from debug.ui('cooking') (E on the chop beats, E held for heat, Space on the season mark, Enter to close) finish Cheese Rind Ramen at B or better; the game is unpaused after."
+  },
+  {
+   "name": "cooking_bot",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/cooking_bot.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-016: debug.cook({grade:'A'}) gets A or S and {grade:'C'} gets C on cheese_rind_ramen, menma_crunch and sake_rice_ball (demo, cooking speed 2); a fake Xbox pad's A button completes the Menma Crunch chop step."
+  },
+  {
+   "name": "cooking_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/cooking_shots.js",
+     "timeout": 150000
+    },
+    {
+     "viewport": [
+      390,
+      800
+     ]
+    },
+    {
+     "settle": 0.3
+    },
+    {
+     "script": "harness/verify/scripts/cooking_phone.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-016 shots over the den at night: cooking_chop, cooking_result, cooking_stir, cooking_heat, cooking_season, cooking_plate, cooking_final at 1280 x 720 (Oath Feast, bot aim A), then cooking_phone and cooking_phone_final at 390 x 800 with overflow checks."
   }
  ]
 }

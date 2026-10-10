@@ -233,6 +233,11 @@ export interface NezumiApi {
       id: string,
       opts?: { timeScale?: number; timeoutMs?: number; stopAtObjective?: string },
     ): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>;
+    /**
+     * P2-016: the autopilot's cook step on the open cooking minigame (or one that opens within `waitOpen` frames): aims for
+     * `grade` and closes the final card, through the action layer only. Resolves with the grade and score it got.
+     */
+    cook(opts: { grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }): Promise<{ ok: boolean; grade: string | null; score: number | null; steps: Array<{ kind: string; score: number; grade: string }>; frames: number; reason?: string }>;
   };
 }
 
@@ -392,6 +397,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       ui: (cmd, args) => host.uiCommand(cmd, args),
       loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
+      cook: async (opts) => (await import('./autopilot')).runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {}),
     },
   };
   window.__nezumi = api;

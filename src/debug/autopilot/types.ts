@@ -19,6 +19,10 @@ export interface AutopilotDebug {
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
   startMission(id: string): Promise<void>;
+  /** P2-016, read only: the cooking minigame's state (`ui('cooking')`). */
+  cooking?(): unknown;
+  /** Resolves after `n` render frames (the cook bot acts once per frame while the game is paused under the cooking). */
+  frames?(n: number): Promise<unknown>;
 }
 
 /** Read only view of the game that solution scripts see inside `waitUntil` predicates. */
@@ -56,7 +60,8 @@ export type Step =
   | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string }
-  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number };
+  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number }
+  | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number };
 
 /** A mission solution: an ordered list of steps. */
 export interface Solution {

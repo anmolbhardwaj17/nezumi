@@ -27,6 +27,11 @@ export interface HudSource {
   facts(): MissionFacts;
   /** Marker target in world space (mission objective), or null. */
   objectiveTarget(): Vec3Tuple | null;
+  /**
+   * P2-026: a marker target outside a mission (the den hub points at Ginko), shown without the objective tracker. Only
+   * asked while no mission runs and no demo objective is set.
+   */
+  freeTarget?(): Vec3Tuple | null;
   /** Device, pad family and bindings for the button glyphs (the InputManager). */
   glyphs: GlyphSource;
   /** InputManager.pollSerial: the HUD records the poll a prompt was drawn on (the one frame switch check). */
@@ -227,6 +232,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add(gem);
     add(hideChip);
     add(document.querySelector('.subtitle-box'));
+    // P2-026: the den hub's rank corner sits where the tracker does in a mission.
+    add(document.querySelector('.den-hud'));
     return out;
   };
   let facts: MissionFacts | null = null;
@@ -269,6 +276,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const offs = [
     src.bus.on('interact:focus', (e) => {
       focus = e.id && e.prompt && e.pos ? { id: e.id, verb: e.prompt, pos: e.pos } : null;
+    }),
+    // A new region has a new player with no focus, and the player only emits a focus change: the old region's prompt
+    // (the den hub's "Talk to Ginko") would otherwise stay up. The load emits this before the new player's first step.
+    src.bus.on('region:loaded', () => {
+      focus = null;
     }),
     src.bus.on('noise:emit', (e) => {
       if (e.source !== 'player') return;
@@ -554,10 +566,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
 
     // Objective marker (can be turned off in the settings).
-    const tgt = demo?.target ?? src.objectiveTarget();
+    const free = demo || facts?.id ? null : (src.freeTarget?.() ?? null);
+    const tgt = demo?.target ?? src.objectiveTarget() ?? free;
     const tgtDist = tgt ? Math.hypot(tgt[0] - feet[0], tgt[2] - feet[2]) : 0;
     // The marker steps aside once the rat is on the spot (the prompt takes over).
-    const markerOn = src.settings.access.objectiveMarker && !!tgt && !tracker.hidden && tgtDist > 0.3;
+    const markerOn = src.settings.access.objectiveMarker && !!tgt && (!tracker.hidden || free !== null) && tgtDist > 0.3;
     marker.hidden = !markerOn;
     if (!markerOn) markerFaded = false;
     markerSlid = false;

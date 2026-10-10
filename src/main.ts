@@ -21,7 +21,7 @@ import { ratOverlaps } from './ui/hud/layout';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
-import { MISSION_ORDER, nextMission, pickNextMission } from './meta/progress';
+import { MISSION_ORDER, pickNextMission } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
 import { attachFrameProbe, frameBegin, frameEnd, setSlowFrame, slowFrameWork } from './debug/frameProbe';
 import { seedGameRandom } from './core/random';
@@ -50,6 +50,10 @@ import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
 import { findLines, loadDialogue } from './narrative/dialogueData';
+import { DenHub } from './hub/denHub';
+import { CookingScreen } from './ui/cooking/cookingScreen';
+import { gameRandom } from './core/random';
+import { continueTarget, HUB_VARIANT } from './hub/denHubLogic';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -230,6 +234,88 @@ async function boot(): Promise<void> {
   // The rat's head glances at the objective when it is close (P2-057).
   regions.objectiveSource = () => missions.objectiveTarget();
 
+  // ---- The den hub between missions (P2-026) ------------------------------------------------------------------------
+  const denTitle = REGION_DEFS['den']?.name ?? 'Den';
+  const hub = new DenHub({
+    bus: game.bus,
+    save,
+    input,
+    uiRoot,
+    hudRoot,
+    imageUrl: (id) => assets.getImageUrl(id),
+    portraitUrl: (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)),
+    loadDen: async (spawn, populate) => {
+      await loading.run({ kind: 'mission', region: 'den', title: denTitle, chapter: chapterOf(save.get().lastMission) }, async (progress) => {
+        await regions.load('den', { ...HUB_VARIANT }, { spawn, onProgress: progress });
+        await populate();
+      });
+      world.resize(window.innerWidth, window.innerHeight);
+    },
+    addObject: (o) => regions.addObject(o),
+    addInteractable: (i) => regions.addInteractable(i),
+    addColliders: (descs, tag) => regions.addColliders(descs, tag),
+    playerFeet: () => regions.playerFeet(),
+    dialogue: {
+      play: (id) => dialogue.play(id),
+      get active() {
+        return dialogue.active;
+      },
+    },
+    mission: (id) => {
+      const def = getMissionDef(id);
+      return { built: def !== undefined, firstObjective: def?.objectives[0]?.text ?? null };
+    },
+    setCardOpen: (open) => {
+      if (open) {
+        game.setPaused(true);
+        try {
+          document.exitPointerLock();
+        } catch {
+          /* not locked */
+        }
+        return;
+      }
+      game.setPaused(false);
+      input.endStep(); // the confirm press that closed the card must not become a jump
+    },
+    startMission: (id) => void startStory(id),
+    now: () => game.loop.simTime,
+    aspect: () => window.innerWidth / Math.max(1, window.innerHeight),
+    cameraProbe: (pos, target) => regions.cameraProbe(pos, target),
+    setTalkCamera: (pose) => regions.setCutsceneCamera(pose),
+    // P2-016 hook for P2-017 (the stove's Cook entry): opens the minigame for a dish.
+    openCooking: (dish, onDone) => cooking.open(dish, { seed: Math.floor(gameRandom() * 0x100000000), onDone }),
+  });
+  game.addSystem((dt) => hub.step(dt));
+
+  // ---- Cooking minigame (P2-016) ---------------------------------------------------------------------------------------
+  // The game is paused under it (the paused state from before is put back on close); it runs on the render frame clock.
+  let cookWasPaused = false;
+  const cooking = new CookingScreen({
+    input,
+    uiRoot,
+    imageUrl: (id) => assets.getImageUrl(id),
+    portraitUrl: (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)),
+    reducedMotion: prefersReducedMotion,
+    setOpen: (open) => {
+      if (open) {
+        cookWasPaused = game.loop.paused;
+        game.setPaused(true);
+        try {
+          document.exitPointerLock();
+        } catch {
+          /* not locked */
+        }
+        return;
+      }
+      game.setPaused(cookWasPaused || pause.visible || resultsScreen.shell.visible);
+      input.endStep(); // the press that closed it must not become a jump
+    },
+    blocked: () => pause.visible || loading.visible || chapterCards.visible,
+    sfx: (id) => audio.sfx(id),
+    lineText: async (id) => (await loadDialogue(id))?.lines[0]?.text ?? null,
+  });
+
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
   const hud = createHud(hudRoot, {
     bus: game.bus,
@@ -241,6 +327,8 @@ async function boot(): Promise<void> {
     ais: () => regions.aiInfo(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
+    // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
+    freeTarget: () => hub.markerTarget(),
     glyphs: input,
     inputSerial: () => input.pollSerial,
     imageUrl: (id) => assets.getImageUrl(id),
@@ -381,6 +469,21 @@ async function boot(): Promise<void> {
       await missions.start(id);
     });
 
+  /**
+   * P2-026: the den hub between missions (results "Back to den", the title's Continue between missions). The loading screen
+   * covers the den load and the clan's first build; any mission left behind is closed without results.
+   */
+  const enterDen = (before?: () => void): Promise<void> =>
+    storyFlow(async () => {
+      await loading.cover({ region: 'den', title: denTitle, chapter: chapterOf(save.get().lastMission) });
+      before?.();
+      leaveResults();
+      closePause();
+      missions.abandon();
+      startGame();
+      await hub.enter();
+    });
+
   let pauseMenu: MenuShell | null = null;
   const resultsScreen = createResultsScreen(uiRoot, {
     input,
@@ -403,6 +506,7 @@ async function boot(): Promise<void> {
     onNext: (id) => {
       void startStory(id, leaveResults);
     },
+    onDen: () => void enterDen(leaveResults),
   });
   function leaveResults(): void {
     if (!resultsScreen.shell.visible) return;
@@ -443,10 +547,12 @@ async function boot(): Promise<void> {
   function closePause(): void {
     if (!pause.visible) return;
     pause.hide();
-    game.setPaused(false);
+    game.setPaused(cooking.visible); // P2-016: back to the cooking, which keeps the game paused
     input.endStep(); // a confirm press must not become a jump
   }
   function quitToTitle(): void {
+    cooking.close();
+    hub.exit();
     cutscenes.skip();
     pause.hide();
     leaveResults();
@@ -460,6 +566,20 @@ async function boot(): Promise<void> {
   const pauseOrBack = (opens: boolean): void => {
     const now = performance.now();
     if (now - lastBackAt < 60) return;
+    // P2-026: Escape, B or Start on Ginko's card goes back a page or closes it (never opens the pause menu over it).
+    if (hub.cardVisible) {
+      lastBackAt = now;
+      hub.card.back();
+      return;
+    }
+    // P2-016: Escape or Start over the cooking opens the pause menu (its clock stops under it); B does nothing there.
+    if (cooking.visible && !pause.visible) {
+      if (!opens) return;
+      lastBackAt = now;
+      if (game.scene === 'test') openPause();
+      else cooking.close();
+      return;
+    }
     if (game.scene !== 'test' || resultsScreen.shell.visible || loading.visible || chapterCards.visible || retryFlow.active) return;
     if (!pause.visible) {
       if (!opens) return;
@@ -474,7 +594,7 @@ async function boot(): Promise<void> {
   input.onPress('pause', () => pauseOrBack(true));
   // F (and the pad's View / Create button) switches fullscreen while a menu is open; in play F is Gnaw.
   input.onPress('ui_fullscreen', () => {
-    if (title?.shell.visible || pause.visible || resultsScreen.shell.visible) void fullscreen.toggle();
+    if (title?.shell.visible || pause.visible || resultsScreen.shell.visible || hub.cardVisible || cooking.visible) void fullscreen.toggle();
   });
   input.onPress('ui_cancel', () => pauseOrBack(false));
   // Losing the mouse (Escape while locked) opens the pause menu, like most games.
@@ -489,7 +609,10 @@ async function boot(): Promise<void> {
     game.setPaused(true);
   });
   game.bus.on('mission:event', (e) => {
-    if (e.type === 'start' || e.type === 'restart') leaveResults();
+    if (e.type === 'start' || e.type === 'restart') {
+      leaveResults();
+      cooking.close();
+    }
   });
 
   let hudWasOn = false;
@@ -508,6 +631,8 @@ async function boot(): Promise<void> {
     // P2-113: the first frame after the caught flow gave control back (its input poll below moves the rat).
     retryFlow.frame(now);
     input.poll(game.loop.lockstep ? game.loop.lockFrameSec() : dtMs / 1000);
+    // P2-016: the cooking runs on the frame clock (a fixed 1/60 per frame in lockstep, so scripts repeat).
+    cooking.frame(game.loop.lockstep ? 1 / 60 : dtMs / 1000);
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
     slowFrameWork();
@@ -515,11 +640,12 @@ async function boot(): Promise<void> {
     // Cutscenes (P2-032): the camera on its rail, bars, still pan, fades and the skip hold; the HUD is hidden meanwhile.
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
     cutsceneView.tick();
-    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing;
+    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible;
     if (hudOn !== hudWasOn) {
       hud.setActive(hudOn);
       hudWasOn = hudOn;
     }
+    hub.frame(hudOn && !loading.visible);
     hud.update(dtMs / 1000);
     subtitleBox.tick();
     title?.tick();
@@ -527,6 +653,8 @@ async function boot(): Promise<void> {
     chapterCards.tick();
     pause.tick();
     resultsScreen.shell.tick();
+    hub.card.shell.tick();
+    cooking.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
     frameEnd(performance.now() - now);
     debugFrameDone();
@@ -545,7 +673,11 @@ async function boot(): Promise<void> {
       if (hasProgress()) save.reset();
       void startStory(firstStory());
     },
-    onContinue: () => void startStory(save.get().lastMission ?? nextMission(save.get())),
+    // P2-026: Continue resumes a mission left unfinished, else opens the den hub between missions.
+    onContinue: () => {
+      const t = continueTarget(save.get(), (id) => getMissionDef(id) !== undefined);
+      void (t.kind === 'mission' ? startStory(t.id) : enterDen());
+    },
   });
   game.setScene('title');
 
@@ -622,7 +754,7 @@ async function boot(): Promise<void> {
               const ld = loading.describe();
               return {
                 // 'loading' while the loading screen is coming in or up (not while it fades off the playable region).
-                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : ld['phase'] === 'in' || ld['phase'] === 'up' ? 'loading' : game.scene === 'title' ? 'title' : 'play',
+                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : cooking.visible ? 'cooking' : ld['phase'] === 'in' || ld['phase'] === 'up' ? 'loading' : game.scene === 'title' ? 'title' : 'play',
                 paused: game.loop.paused,
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
@@ -750,6 +882,31 @@ async function boot(): Promise<void> {
               const rat = hud.ratRect();
               const items = hud.items();
               return { rat: rat ? [rat.x0, rat.y0, rat.x1, rat.y1].map((v) => Math.round(v)) : null, overlap: ratOverlaps(rat, items), items: items.map((i) => ({ name: i.name, rect: [i.rect.x0, i.rect.y0, i.rect.x1, i.rect.y1].map((v) => Math.round(v)) })) };
+            }
+            case 'cooking':
+              // P2-016: the cooking minigame's state ({open: false} when closed): step, needle, markers, timing, input.
+              return cooking.describe();
+            case 'cookingDemo': {
+              // P2-016: opens the minigame without a mission ({dish, seed}); {close: true} leaves it.
+              if (args['close'] === true) {
+                cooking.close();
+                return cooking.describe();
+              }
+              cooking.close();
+              const ok = cooking.open(String(args['dish'] ?? 'cheese_rind_ramen'), { seed: Number(args['seed'] ?? 1), demo: true, ...(typeof args['speed'] === 'number' ? { speed: args['speed'] } : {}) });
+              return ok ? cooking.describe() : false;
+            }
+            case 'cookingHold':
+              // P2-016 (shots): stops the cooking clock ({on: true}) for a still, then {on: false}.
+              cooking.setHold(args['on'] === true);
+              return true;
+            case 'den': {
+              // P2-026: the den hub state ({} reads it). {enter: true} enters the hub (shots), {card: true} opens Ginko's card.
+              const read = (): Record<string, unknown> => ({ ...hub.describe(), variant: hub.isActive ? regions.currentVariant() : null });
+              if (args['enter'] === true) return enterDen().then(read);
+              if (args['card'] === true) hub.openCard();
+              if (typeof args['cook'] === 'string') hub.cook(args['cook']);
+              return read();
             }
             case 'light':
               hud.setLight(args['v'] === null || args['v'] === undefined ? null : Number(args['v']));

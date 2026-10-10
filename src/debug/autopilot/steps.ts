@@ -58,6 +58,13 @@ export const shot = (name: string): Step => ({ kind: 'shot', name });
  */
 export const cutscene = (o: { skip?: boolean; start?: number; timeout?: number } = {}): Step => ({ kind: 'cutscene', ...o });
 
+/**
+ * P2-016: cook the dish on the open cooking minigame, aiming for `grade` (S, A, B or C), and close its final card. It reads
+ * the minigame's state and presses through the action layer only (src/debug/autopilot/cook.ts). `waitOpen`: render frames
+ * to wait for the minigame to open (default 240), so it can follow the interact that opens it.
+ */
+export const cook = (o: { grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }): Step => ({ kind: 'cook', ...o });
+
 /** Press squeak once (the lure: pulls guards that hear it to this spot). It waits out a cooldown by itself and never fires while the mouth is full. */
 export const squeak = (): Step => ({ kind: 'squeak' });
 

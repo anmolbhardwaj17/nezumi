@@ -3,6 +3,7 @@ import { buildEnvironment, type EnvKind } from './environment';
 import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
+import { beginReflectionFrame } from './puddle';
 import { QUALITY_PRESETS, effectivePixelRatio, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
@@ -247,6 +248,7 @@ export class RenderSystem {
       camera.setViewOffset(s.x, s.y, ox, oy, s.x, s.y);
     }
     this.renderer.info.reset();
+    beginReflectionFrame();
     if (this.post) this.post.render(dt);
     else this.renderer.render(scene, camera);
     if (gateWeave) camera.clearViewOffset();

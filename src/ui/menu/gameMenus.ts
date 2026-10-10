@@ -64,6 +64,8 @@ export interface ResultsOptions {
   /** The mission "Next" starts after `missionId` was completed (`pickNextMission`); null hides Next. */
   nextMission(missionId: string): { id: string; title: string } | null;
   onNext(id: string): void;
+  /** P2-026: back to the den hub between missions. Left out: no Back to den row. */
+  onDen?(): void;
 }
 
 export interface ResultsScreen {
@@ -83,7 +85,7 @@ const row = (term: string, value: string, extra?: HTMLElement | null, cls = ''):
   return r;
 };
 
-/** Mission results: grade, time, detections, cheese, optional objective, then Retry, Next mission, Quit to title. */
+/** Mission results: grade, time, detections, cheese, optional objective, then Next mission, Back to den, Retry, Quit to title. */
 export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): ResultsScreen {
   let results: MissionResults | null = null;
 
@@ -120,10 +122,12 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
       const next = done && results ? opts.nextMission(results.missionId) : null;
       const items: MenuItem[] = [];
       if (next) items.push({ kind: 'button', id: 'next', label: `Next: ${next.title}`, run: () => opts.onNext(next.id) });
+      // P2-026: the den hub is the way forward when no next mission is built (focused then), and always one row away.
+      if (opts.onDen) items.push({ kind: 'button', id: 'den', label: 'Back to den', run: opts.onDen });
       items.push({ kind: 'button', id: 'retry', label: done ? 'Play again' : 'Retry', run: opts.onRetry });
-      // No next mission is built yet: leaving is the way forward (Back to den once the den hub exists, P2-026).
       items.push({ kind: 'button', id: 'quit', label: 'Quit to title', run: opts.onQuit });
-      return { id: 'results', title: results?.title ?? 'Results', header, items, ...(done && !next ? { focusId: 'quit' } : {}) };
+      const forward = opts.onDen ? 'den' : 'quit';
+      return { id: 'results', title: results?.title ?? 'Results', header, items, ...(done && !next ? { focusId: forward } : {}) };
     },
   });
   shell.root.setAttribute('aria-label', 'Mission results');
