@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T04:37:10.631Z",
+  "updated": "2026-10-10T04:40:08.853Z",
   "phases": [
     {
       "id": "P0",
@@ -3659,7 +3659,8 @@
         "POLISH from the P2-105 verifier: the low camera looks up at the rat's belly at a jump apex (a small upward framing bias); the jump wall station pull-back brings the dark wall end face into 30% of the frame; den west wall frames busy with dithered posters next to the rat.",
         "POLISH from the P2-113 verifier: the Caught toast moves sideways after it appears; each checkpoint respawn replays the beat's opening Ginko lines (may grate after several catches); in M02_cone Haru says 'Stay dim' before Ginko explains dim (recheck after P2-129).",
         "From P2-132: slow and sneak walk-offs land about 0.1 m from the wall and the drop framing lifts the camera to about 83 deg elevation for 0.5 s (smooth, not a pop); a yaw side swing would be the real fix.",
-        "POLISH from the P2-117/135 verifier: the den puddle is now very faint (a little more sheen or a brighter rim); the stall cloth skirt reads as square blue panels; the stove floor shows two stacked reflection spots; the cord climb paws barely move between frames (a paw-over-paw cycle with P2-062)."
+        "POLISH from the P2-117/135 verifier: the den puddle is now very faint (a little more sheen or a brighter rim); the stall cloth skirt reads as square blue panels; the stove floor shows two stacked reflection spots; the cord climb paws barely move between frames (a paw-over-paw cycle with P2-062).",
+        "POLISH from the P2-133 verifier: cp_shrine respawn shows half brick wall (yaw closer to the rat heading); M02 lid beat (cp_scraps) has no marker, only the face anchor."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5111,11 +5112,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T02:56:40.172Z",
-      "started": "2026-10-10T03:33:15.833Z"
+      "started": "2026-10-10T03:33:15.833Z",
+      "done": "2026-10-10T04:40:08.771Z",
+      "summary": "Checkpoint face anchors and respawn aim chosen after the first physics step; M01 cp_drawer respawns at the pipe's west foot. Verifier: all six checkpoints frame the goal centrally and clear, a real-time catch at cp_shade looks straight down the aisle at the marker, no progress skipped.",
+      "commit": "9f9d911"
     },
     {
       "id": "P2-134",
@@ -5131,11 +5135,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T02:56:40.173Z",
-      "started": "2026-10-10T03:33:15.783Z"
+      "started": "2026-10-10T03:33:15.783Z",
+      "done": "2026-10-10T04:40:08.687Z",
+      "summary": "Portraits preload alongside the region load (MissionDef.barkers) and show only once decoded. Verifier on snapshot 38e4d59: the cook's first bark shows his painted portrait, 0 bad frames in 149; preload list unit tests.",
+      "commit": "9f9d911"
     },
     {
       "id": "P2-135",
