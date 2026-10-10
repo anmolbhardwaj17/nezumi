@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T01:09:31.040Z",
+  "updated": "2026-10-10T01:09:42.712Z",
   "phases": [
     {
       "id": "P0",
@@ -4267,13 +4267,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
         "From the P2-104 verifier: the follow camera does not rise in a jump; in full sprint jumps the rat flies near the top edge and the tail is cut off (seq_w_jump_fall_follow_1..2, seq_w_air_reverse_follow_4..5, vrf104_gap100_5 in .worktrees/verify at 6a32382); the low close camera looks up at the belly. Add framing headroom or a small upward pitch at the apex while cam_jump_height and cam_jump_horizon stay at 0."
       ],
-      "created": "2026-10-09T17:52:13.640Z"
+      "created": "2026-10-09T17:52:13.640Z",
+      "started": "2026-10-10T01:09:42.642Z"
     },
     {
       "id": "P2-106",
@@ -4366,13 +4367,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also from the P2-115 verifier: from the M01 spawn, move:-1,0.3 for 2 s puts the rat against the den west wall near (-2.97, -0.86) and the camera sits just above it so the rat's back fills the screen (vrf115_den_strafe_1/2.png in .worktrees/verify2 at b79dd42). Check and fix with the shrine case; consider raising to priority 1 if it reproduces on main."
       ],
       "created": "2026-10-09T18:53:15.195Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-10T01:09:42.711Z"
     },
     {
       "id": "P2-109",
