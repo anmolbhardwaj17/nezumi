@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T03:52:03.464Z",
+  "updated": "2026-10-10T03:58:52.614Z",
   "phases": [
     {
       "id": "P0",
@@ -4596,13 +4596,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "blocked",
+      "status": "skipped",
       "attempts": 3,
       "notes": [
         "Lane 2 task (Anmol 2026-10-10): may run in .worktrees/lane2 alongside the main movement builder. Never touch src/actors/**, src/physics/** or the movement and camera tuning files.",
         "attempt 1 failed: Verifier: the per-dialogue objective gate overshoots. (1) M02_brief is cut 0.4 to 0.9 s in, so the scraps line that says what the mission is gets lost. (2) The reworded hide line M02_170 never shows: BarkSystem's own DialogueQueue (src/main.ts) cuts a mission story line it thinks is its own bark. (3) At human pace M01_wake, M01_ladder and M01_pipe lines are cut mid-sentence; the first impression of Haru and Ginko is lost. Fix: gate instruction lines, not whole dialogues (tag lines or split flavour and instruction); let flavour finish at a line boundary and never cut mid-sentence; let briefs span the next objective; bark queue stops only its own id; add a human-pace check (4 s start pause) asserting M01_wake lines 1 to 2, the M02 scraps line and M02_170 each show for their read time. Probes in scratchpad/v116/. Portraits, the period fix and the action-word test passed.",
         "attempt 2 failed: Attempt 2, verifier: (1) a stale instruction outlives its objective: M01_120 'Sprint across before the drip floods it' stays about 1 s into m01_pups (m01_beat5_pups.png shows it), because lines are filtered only at their start and the check only looks at line starts; (2) start race: a dialogue starts in the same step its objective completes and the first line shows after the objective changed (await loadDialogue), making --mission M01 flaky 1 in 3 ('M01_060 during m01_squeeze'); (3) M02_170 arrives 4 to 8 s late behind leftover flavour. Fix: end an instruction line for a completed objective with a short fade, story lines still finish; fail the check when an instruction stays over 0.3 s past its objective; recheck allowed(id) after loadDialogue or run queue.step after objective handling; let M02_170 jump ahead. Human-pace lines all pass now; keep that.",
-        "attempt 3 failed: Attempt 3, verifier: stale fade, the stillOk start-race fix and M02_170 all work, missions 3/3 with 0 violations, human-pace wake and scraps lines seen. Still failing: the M01 pups instruction M01_160 starts 6.6 s into the 7 s beat, behind M01_pipe flavour, and blinks 0.6 s after the rat has passed the pups; M01_170 'Sneak. Soft paws. Watch your noise ring' never shows; M01_090 shrine instruction on screen 0.23 s; M01_ladder and M01_squeeze never play in fast runs. Fix direction: urgent takeover for M01 (pups, shrine, ladder) or in general the previous beat's flavour finishes only the line on screen; a pace assert that each beat's first instruction starts within about 3 s of its objective at bot pace and with a 4 s pause."
+        "attempt 3 failed: Attempt 3, verifier: stale fade, the stillOk start-race fix and M02_170 all work, missions 3/3 with 0 violations, human-pace wake and scraps lines seen. Still failing: the M01 pups instruction M01_160 starts 6.6 s into the 7 s beat, behind M01_pipe flavour, and blinks 0.6 s after the rat has passed the pups; M01_170 'Sneak. Soft paws. Watch your noise ring' never shows; M01_090 shrine instruction on screen 0.23 s; M01_ladder and M01_squeeze never play in fast runs. Fix direction: urgent takeover for M01 (pups, shrine, ladder) or in general the previous beat's flavour finishes only the line on screen; a pace assert that each beat's first instruction starts within about 3 s of its objective at bot pace and with a 4 s pause.",
+        "skipped: Superseded by P2-129 (verified): its stale fade, start race fix, portraits, period fix and the general instruction rule all landed there."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 50,
@@ -5009,14 +5010,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "When this passes, skip P2-116 (blocked) with the reason 'superseded by P2-129' so it does not hold the P2 gate.",
         "attempt 1 failed: Verifier: passes at timeScale 4 but fails in real time. (1) With a real-time bot and a 4 s pause, the M01 climb instruction never plays (4 of 4 runs; the runtime pace assert flags 'm01_climb: no instruction line in its 3.32 s'): M01_020 (5.2 s) starts during m01_move, which is not a reach objective, so GoalEta is Infinity and beatClear never holds it back. (2) Regression: DialogueQueue.takesOver drops the answer to a question on screen: M02_070 'And the glow at the edge of my eye?' is left unanswered (080 and 090 dropped) in 2 of 2 real-time runs. (3) Character: M01 at human pace now hears 4 story lines (old build 6), losing 'Coming! Just... stretching.', 'Whoa, whoa, whoa!' and 'Not bad. Slippery'. Fix: hold long story lines in non-reach objectives too (an ETA from move progress, or end M01_wake after line 1 once the rat moves, or split M01_020); in takesOver let a question's answer play before the takeover; run the dialogue_pace 4 s pause pass at timeScale 1 too (keep the 3 s limit); recheck M02_cone with P2-130 (d44779a). On time and passing: shrine, pipe, both pups lines, no mid-sentence cuts."
       ],
       "created": "2026-10-10T00:10:39.150Z",
-      "started": "2026-10-10T02:37:29.355Z"
+      "started": "2026-10-10T02:37:29.355Z",
+      "done": "2026-10-10T03:58:52.344Z",
+      "summary": "One rule: an instruction for a new objective takes over at the end of the line on screen; a question and its answer are one block; GoalEta.soon holds story lines; the long wake line split; pace assert in missions and dialogue_pace at timeScale 1 and 4. Verifier on snapshot 4acd90a: real-time probes 4 of 4 M01 and 2 of 2 M02 with 0 violations, every instruction within 2.6 s, 5 story lines kept at human pace, no hanging question, 3 mission runs OK.",
+      "commit": "2995690"
     },
     {
       "id": "P2-130",
@@ -5056,11 +5060,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T02:24:24.256Z",
-      "started": "2026-10-10T02:37:29.401Z"
+      "started": "2026-10-10T02:37:29.401Z",
+      "done": "2026-10-10T03:58:52.448Z",
+      "summary": "Noise ring placed by a ray down to the floor, fades between 4 and 30 cm of height. Verifier: frame-by-frame Weighty and Snappy jumps, 0 full rings in the air; hud_off_rat 0 of 480.",
+      "commit": "2995690"
     },
     {
       "id": "P2-132",
@@ -5147,6 +5154,42 @@
       ],
       "created": "2026-10-10T03:00:16.638Z",
       "started": "2026-10-10T03:52:03.420Z"
+    },
+    {
+      "id": "P2-136",
+      "phase": "P2",
+      "title": "Follow camera drops to floor level at a jump peak near the M01 nest",
+      "desc": "P2-129 verifier, on lane 2 (before P2-105 camera weight was merged): at M01 start a forward jump from beside the nest makes the follow camera drop to floor level at the peak, showing the rat's belly from below at the top of the frame, on Snappy and Weighty (ring_m01_078.png, ringsnap_m01_078.png vs ringsnap_m01_055.png in .worktrees/verify2/harness/reports/shots). First check on main with P2-105 (jump headroom) and P2-132 (drop release): if it no longer happens, close with evidence.",
+      "accept": [
+        "a scenario jumps forward from beside the M01 nest on Snappy and Weighty; camera height never drops below 60% of its pre-jump height and the rat is fully in frame (quote the numbers)",
+        "frames Read",
+        "camera rows pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T03:58:52.568Z"
+    },
+    {
+      "id": "P2-137",
+      "phase": "P2",
+      "title": "M01 middle is all Ginko: one short Haru reaction on the pipe, vary the second 'Sneak'",
+      "desc": "P2-129 verifier at human pace: from the shrine to the pups Haru is silent (four Ginko lines in a row), and 'Pups ahead... Sneak past...' is followed by 'Sneak. Soft paws...' so 'Sneak' is said twice. Add one short Haru reaction (under 2 s) at the pipe beat that fits the pace rule, and reword the second line's opening. Plain English, no em dashes, voice requests updated.",
+      "accept": [
+        "M01.json parses; dialogue_pace and --mission M01 pass with 0 violations; the new Haru line is heard at a 4 s pause (log)"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 3,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T03:58:52.613Z"
     }
   ]
 }

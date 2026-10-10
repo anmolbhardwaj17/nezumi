@@ -597,3 +597,8 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 09:22 [P2-117] deps now: -
 - 2026-10-10 09:22 [P2-135] start (attempt 1): Den shop puddle reads as tar or blood at play distance
 - 2026-10-10 09:22 [P2-117] start (attempt 1): Rat hangs upside down from the kitchen cord: fix the climb pose on hanging cords
+- 2026-10-10 09:28 [P2-129] done: One rule: an instruction for a new objective takes over at the end of the line on screen; a question and its answer are one block; GoalEta.soon holds story lines; the long wake line split; pace assert in missions and dialogue_pace at timeScale 1 and 4. Verifier on snapshot 4acd90a: real-time probes 4 of 4 M01 and 2 of 2 M02 with 0 violations, every instruction within 2.6 s, 5 story lines kept at human pace, no hanging question, 3 mission runs OK.
+- 2026-10-10 09:28 [P2-131] done: Noise ring placed by a ray down to the floor, fades between 4 and 30 cm of height. Verifier: frame-by-frame Weighty and Snappy jumps, 0 full rings in the air; hud_off_rat 0 of 480.
+- 2026-10-10 09:28 [P2-116] skipped: Superseded by P2-129 (verified): its stale fade, start race fix, portraits, period fix and the general instruction rule all landed there.
+- 2026-10-10 09:28 [P2-136] added: Follow camera drops to floor level at a jump peak near the M01 nest
+- 2026-10-10 09:28 [P2-137] added: M01 middle is all Ginko: one short Haru reaction on the pipe, vary the second 'Sneak'
