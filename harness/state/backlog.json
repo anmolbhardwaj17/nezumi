@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T02:46:08.807Z",
+  "updated": "2026-10-10T02:56:40.227Z",
   "phases": [
     {
       "id": "P0",
@@ -3656,7 +3656,8 @@
         "POLISH from the P2-104 verifier: seq_w_jump_fall_close_side_1..3 camera too low for the apex (raise the pose or start later); while rising the tail tip hooks back down in the side close-up.",
         "POLISH from the P2-115 verifier: floor noise ring pale grey on pale stealth lab tiles (darker outline); stamina gauge can sit on the tail base when the away side is the tail (bias to the head side or add a gap); TALK prompt pill touches the whisker tips; in TEST_cut Ginko speaks with no actor on screen.",
         "Two rat screen probes exist after the lane merge: region('ratDrawn') (P2-114, drawn fur and eye vertices) and region('ratBox') (P2-115, skinned hull). Unify them into one.",
-        "POLISH from the P2-105 verifier: the low camera looks up at the rat's belly at a jump apex (a small upward framing bias); the jump wall station pull-back brings the dark wall end face into 30% of the frame; den west wall frames busy with dithered posters next to the rat."
+        "POLISH from the P2-105 verifier: the low camera looks up at the rat's belly at a jump apex (a small upward framing bias); the jump wall station pull-back brings the dark wall end face into 30% of the frame; den west wall frames busy with dithered posters next to the rat.",
+        "POLISH from the P2-113 verifier: the Caught toast moves sideways after it appears; each checkpoint respawn replays the beat's opening Ginko lines (may grate after several catches); in M02_cone Haru says 'Stay dim' before Ginko explains dim (recheck after P2-129)."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -4512,14 +4513,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task. From P2-129: verify --mission now fails on late instructions and story lines cut early; the caught flow must keep that."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 110,
-      "started": "2026-10-10T02:03:11.510Z"
+      "started": "2026-10-10T02:03:11.510Z",
+      "done": "2026-10-10T02:56:39.969Z",
+      "summary": "One fail flow: hold 350 ms, fade 450 ms, quiet checkpoint reload, fade in, reason toast 1.5 s; Times caught on results counts toward the grade. Verifier on snapshot be8bdbb: catch to control 1.14 s (six real-time catches 1.12 to 1.18 s), no results or loading frames, capsule and knock out toasts, M02 results after a catch Read: quick and fair.",
+      "commit": "fc5a48c"
     },
     {
       "id": "P2-114",
@@ -5021,13 +5025,16 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Committed in lane 2; verify with the P2-113 lane verifier (rebuilt dist, dialogue_pace at a 4 s pause: the reply never shows without its setup)."
       ],
       "created": "2026-10-10T02:02:58.182Z",
-      "started": "2026-10-10T02:03:11.575Z"
+      "started": "2026-10-10T02:03:11.575Z",
+      "done": "2026-10-10T02:56:40.042Z",
+      "summary": "M02_cone reordered (050, 060, 090, 070, 080), M02_090 reworded so the reply never hangs; vo_M02_090 updated. Verifier: real-time M02 run with a 4 s pause and lockstep pace run, the reply never shows without its setup.",
+      "commit": "fc5a48c"
     },
     {
       "id": "P2-131",
@@ -5068,6 +5075,44 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-10T02:46:08.763Z"
+    },
+    {
+      "id": "P2-133",
+      "phase": "P2",
+      "title": "Checkpoint spawns face a wall: face into the room or toward the next goal",
+      "desc": "P2-113 verifier: respawning at M02 cp_shade leaves the camera facing a blank wall right behind the rat, with the objective marker at the screen edge (rt_catch_0_back.png, rt_catch_idle10.png in .worktrees/verify2). With catches now returning to checkpoints in about 1.1 s this happens often. Make every M01 and M02 checkpoint anchor (and the camera on respawn) face into the room or toward the next objective. Lane 2 task (region anchors in ramen_kitchen and mission data; for den anchors coordinate with the main lane).",
+      "accept": [
+        "a scenario respawns at every M01 and M02 checkpoint and asserts the next objective marker or goal is within the central 60% of the screen and cameraInfo clear (quote per checkpoint)",
+        "shots per checkpoint Read: the room is in view",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T02:56:40.172Z"
+    },
+    {
+      "id": "P2-134",
+      "phase": "P2",
+      "title": "Speaker portraits load late: the first bark of a session shows an empty portrait box",
+      "desc": "P2-113 verifier: the night cook's portrait box is empty on the first 'Nezumi da!' bark of a session and loads by the second (rt_catch_0_at.png empty, rt_catch_1_at.png shows it, in .worktrees/verify2). Preload the portraits of every speaker in the mission's dialogue and barks at mission start (under the loading screen), and never show an empty box (hide the box until the image is ready). Lane 2 task.",
+      "accept": [
+        "a scenario checks the first bark of a fresh session has its portrait drawn (image complete) or no box",
+        "unit test for the preload list (every speaker in the mission dialogue and barks)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T02:56:40.173Z"
     }
   ]
 }

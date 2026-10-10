@@ -187,3 +187,6 @@ Why: the experience audit (docs/EXPERIENCE_AUDIT.md) showed a game with good mov
 ## 2026-10-10 Lane 2 merge 2: decisions from P2-115 and P2-032
 - 2026-10-10 P2-115: the noise ring is a depth tested world ring under the rat; the stamina gauge sits beside the rat away from the centre line. Why: nothing can draw over the body.
 - 2026-10-10 P2-032: cutscenes run on the sim clock (pure timeline plus CutscenePlayer); only the player rat is an actor for now; region changes only outside a mission; the skip hold uses real time. Why: deterministic in lockstep.
+
+## 2026-10-10 P2-119 (den draw calls)
+- The den merges its hand built static meshes by material at the end of the build (`mergeStaticMeshes`) and draws its puddles as one `createPuddleSet` with a 512 px planar reflection on High. Why: each planar puddle re-rendered the whole den (135 calls, 262k triangles), and about 80 one-off meshes were one call each; High went from 450 calls and 884k triangles to 209 and 622k with the same look at rat height. No LOD or extra culling yet: the budget is met with room for the P2B lights, and the see-through dither is per pixel, so merged meshes dither the same.

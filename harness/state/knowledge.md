@@ -120,7 +120,7 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - Mission lines: MissionDef.lines and instructions gate dialogue; stale instructions end with endLine (0.15 s fade); DialogueSystem.play awaits loadDialogue, so pass stillOk. Portraits via portraitIdFor only.
 
 ## Verify and scripts
-- Den perf numbers depend on the spawn view (frustum culling): compare a geometry change like for like with a fixed `cameraPlace` pose and `D.perf(ms)` on a baseline worktree; High counts the nest triangles about 2.5x (reflection and shadow passes). `den_medium_dpr2` and `den_high_dpr2` pin that view (`cameraPlace` feet (-2.3, 0, 0.95), yaw PI/2, pitch 0.45).
+- Den perf: compare like for like at the pinned view (`den_medium_dpr2`, `den_high_dpr2`: `cameraPlace` feet (-2.3, 0, 0.95), yaw PI/2, pitch 0.45) against a saved baseline dist. `region('drawStats')` breaks one frame into passes (main, shadow, `other:n` = each planar reflection) and objects. Every Reflector re-renders the whole region (den: 135 calls, 262k tris each): put coplanar puddles in one `createPuddleSet`; list only never-moving meshes for `mergeStaticMeshes`.
 - Any console error fails verify. `window.__nezumi.ready` must be set (45 s boot timeout), only with `?debug=1`.
 - GPU is real Metal (M2 Pro); judge perf only with no other browser or agent run on the GPU (fps flips 50 to 60 under load: compare p95 and draw calls, rerun). Perf fails under 45 fps (`NEZUMI_FPS_FLOOR=200` negative control); `quality: high` fails at 500 calls or 1.0 M triangles.
 - Perf gate (perfgate.mjs): CPU p95 over 22 ms fails; GPU timer alone warns unless frames drop or NEZUMI_PERF_STRICT=1; over 1 load per core is not judged. NEZUMI_FPS_FLOOR is gone; negative control is NEZUMI_SLOW_FRAME_MS=25.
