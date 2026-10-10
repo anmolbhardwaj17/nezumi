@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T02:24:24.295Z",
+  "updated": "2026-10-10T02:37:29.401Z",
   "phases": [
     {
       "id": "P0",
@@ -4991,14 +4991,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "When this passes, skip P2-116 (blocked) with the reason 'superseded by P2-129' so it does not hold the P2 gate.",
         "attempt 1 failed: Verifier: passes at timeScale 4 but fails in real time. (1) With a real-time bot and a 4 s pause, the M01 climb instruction never plays (4 of 4 runs; the runtime pace assert flags 'm01_climb: no instruction line in its 3.32 s'): M01_020 (5.2 s) starts during m01_move, which is not a reach objective, so GoalEta is Infinity and beatClear never holds it back. (2) Regression: DialogueQueue.takesOver drops the answer to a question on screen: M02_070 'And the glow at the edge of my eye?' is left unanswered (080 and 090 dropped) in 2 of 2 real-time runs. (3) Character: M01 at human pace now hears 4 story lines (old build 6), losing 'Coming! Just... stretching.', 'Whoa, whoa, whoa!' and 'Not bad. Slippery'. Fix: hold long story lines in non-reach objectives too (an ETA from move progress, or end M01_wake after line 1 once the rat moves, or split M01_020); in takesOver let a question's answer play before the takeover; run the dialogue_pace 4 s pause pass at timeScale 1 too (keep the 3 s limit); recheck M02_cone with P2-130 (d44779a). On time and passing: shrine, pipe, both pups lines, no mid-sentence cuts."
       ],
       "created": "2026-10-10T00:10:39.150Z",
-      "started": "2026-10-10T00:43:26.530Z"
+      "started": "2026-10-10T02:37:29.355Z"
     },
     {
       "id": "P2-130",
@@ -5035,10 +5035,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-10T02:24:24.256Z"
+      "created": "2026-10-10T02:24:24.256Z",
+      "started": "2026-10-10T02:37:29.401Z"
     }
   ]
 }
