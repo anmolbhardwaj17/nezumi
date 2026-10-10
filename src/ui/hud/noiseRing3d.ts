@@ -14,6 +14,25 @@ export interface NoiseRingState {
   pulse: { meters: number; k: number } | null;
 }
 
+/** P2-131: how far down the ring looks for the floor under the rat's feet (m). */
+export const RING_FLOOR_RAY = 1.5;
+/** The ring keeps full strength while the feet are this close to the floor (a step, a hop on uneven ground). */
+const RING_AIR_FULL = 0.04;
+/** ... and is gone when the feet are this high over it (a full jump peaks near 0.5 m). */
+const RING_AIR_GONE = 0.3;
+
+/**
+ * P2-131: where the ring goes when the rat is in the air. It stays flat on the floor under the rat (`floorY`, from a ray
+ * down from the feet) and fades as the feet rise over it, so a jumping rat never carries a ring in mid air; with no floor
+ * within RING_FLOOR_RAY it is hidden. Returns the ring's height and a 0..1 strength.
+ */
+export function ringOnFloor(feetY: number, floorY: number | null): { y: number; fade: number } {
+  if (floorY === null) return { y: feetY, fade: 0 };
+  const h = Math.max(0, feetY - floorY);
+  const fade = h <= RING_AIR_FULL ? 1 : Math.max(0, 1 - (h - RING_AIR_FULL) / (RING_AIR_GONE - RING_AIR_FULL));
+  return { y: Math.min(feetY, floorY), fade };
+}
+
 const CYAN = 0x2ee6d6;
 const SODIUM = 0xff9e3d;
 /** Lift over the floor (m): above the floor's own decals, far under the rat's 13 mm belly. */
@@ -33,7 +52,7 @@ export class NoiseRingFx {
   /** A thin ink edge just outside the cyan band, so the ring reads on pale floors too (kitchen tiles). */
   private readonly ink: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   /** What was drawn last (for `debug.ui('state')` and the shots). */
-  last: { radius: number; pulse: number | null; visible: boolean } = { radius: 0, pulse: null, visible: false };
+  last: { radius: number; pulse: number | null; visible: boolean; y?: number } = { radius: 0, pulse: null, visible: false };
 
   constructor() {
     const mat = (color: number, opacity: number): THREE.MeshBasicMaterial =>
@@ -84,7 +103,7 @@ export class NoiseRingFx {
       this.pulse.scale.setScalar(pr);
       this.pulse.material.opacity = 0.65 * (1 - s.pulse.k);
     } else this.pulse.visible = false;
-    this.last = { radius: showRing ? Number(r.toFixed(3)) : 0, pulse: pr === null ? null : Number(pr.toFixed(3)), visible: showRing || pr !== null };
+    this.last = { radius: showRing ? Number(r.toFixed(3)) : 0, pulse: pr === null ? null : Number(pr.toFixed(3)), visible: showRing || pr !== null, y: Number(s.pos[1].toFixed(4)) };
   }
 
   dispose(): void {

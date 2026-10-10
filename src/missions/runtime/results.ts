@@ -45,7 +45,10 @@ export interface MissionResults {
   timeSec: number;
   /** "m:ss" */
   timeText: string;
+  /** Detections for the grade (catches included, P2-113). */
   detections: number;
+  /** Times a human caught the rat (each one restarted at a checkpoint and counts in `detections`). */
+  timesCaught: number;
   grade: Grade;
   cheese: { found: number; total: number; foundIds: string[]; pickupValue: number };
   optional: { id: string; text: string; done: boolean } | null;
@@ -75,6 +78,8 @@ export interface ResultsInput {
   pickupValue: number;
   optional?: OptionalObjective;
   objectives: { done: number; total: number };
+  /** Catches this run (P2-113); already counted in `stats.detections`. */
+  timesCaught?: number;
   /** Why the run failed. */
   failReason?: string;
 }
@@ -89,6 +94,7 @@ export function buildResults(i: ResultsInput): MissionResults {
     timeSec: i.stats.timeSec,
     timeText: formatTime(i.stats.timeSec),
     detections: i.stats.detections,
+    timesCaught: i.timesCaught ?? 0,
     grade: gradeRun(i.stats.detections, optDone),
     cheese: { found: i.cheeseFound.length, total: i.cheeseTotal, foundIds: [...i.cheeseFound], pickupValue: i.pickupValue },
     optional: i.optional ? { id: i.optional.id, text: goalLabel(i.optional.text), done: optDone } : null,

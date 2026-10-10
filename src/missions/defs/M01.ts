@@ -23,9 +23,12 @@ export const M01_MISSION: MissionDef = {
     { id: M01.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M01.pups] },
   ],
   checkpoints: [
-    { id: 'cp_shrine', region: 'den', anchor: 'shrine', done: [M01.climb] },
-    { id: 'cp_drawer', region: 'den', anchor: 'a_chest_east', done: [M01.squeeze] },
-    { id: 'cp_pipe', region: 'den', anchor: 'a_bridge_east', done: [M01.pipe] },
+    // `face` (P2-133): a respawn looks at the next goal (the drawer's far side, the pipe's far end, the hatch), never a wall.
+    // cp_drawer puts the rat at the pipe's west foot: right at the drawer's east mouth the chest and the south wall leave the
+    // camera no low spot from which the pipe is in view (it lifted to a top down view of the floor).
+    { id: 'cp_shrine', region: 'den', anchor: 'shrine', done: [M01.climb], face: 'a_chest_east' },
+    { id: 'cp_drawer', region: 'den', anchor: 'a_bridge_west', done: [M01.squeeze], face: 'a_bridge_east' },
+    { id: 'cp_pipe', region: 'den', anchor: 'a_bridge_east', done: [M01.pipe], face: 'hatch' },
   ],
   // Three wedges: on the shrine dais behind the candle, in front of Miso's stall, and between two sleeping pups.
   cheese: [

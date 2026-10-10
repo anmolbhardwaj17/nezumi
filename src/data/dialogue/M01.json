@@ -25,7 +25,7 @@
         {
           "id": "M01_010",
           "speaker": "haru",
-          "text": "Mmh... is that rain? Already?",
+          "text": "Mmh... is that rain? Already...",
           "emotion": "sleepy",
           "trigger": "start",
           "voice": "vo_M01_001",
@@ -34,7 +34,7 @@
         {
           "id": "M01_020",
           "speaker": "ginko",
-          "text": "Haru. Hatch. Now. The rain will not wait, and neither will I.",
+          "text": "Haru. Hatch. Now.",
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M01_002",
@@ -52,7 +52,7 @@
         {
           "id": "M01_040",
           "speaker": "ginko",
-          "text": "Look around. Move. The den is yours to learn.",
+          "text": "The rain will not wait. Neither will I. Look around, then move.",
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M01_004",
@@ -94,15 +94,6 @@
     "M01_shrine": {
       "lines": [
         {
-          "id": "M01_080",
-          "speaker": "haru",
-          "text": "Omamori, please be kind tonight.",
-          "emotion": "earnest",
-          "trigger": "event:reached_shrine",
-          "voice": "vo_M01_008",
-          "note": "quiet, earnest, a little shy"
-        },
-        {
           "id": "M01_090",
           "speaker": "ginko",
           "text": "Good. Now the matchbox. Squeeze through the drawer.",
@@ -110,6 +101,15 @@
           "trigger": "event:reached_shrine",
           "voice": "vo_M01_009",
           "note": "approving, brisk"
+        },
+        {
+          "id": "M01_080",
+          "speaker": "haru",
+          "text": "Omamori, please be kind tonight.",
+          "emotion": "earnest",
+          "trigger": "event:reached_shrine",
+          "voice": "vo_M01_008",
+          "note": "quiet, earnest, a little shy"
         }
       ]
     },
@@ -163,20 +163,29 @@
           "trigger": "beat:4",
           "voice": "vo_M01_014",
           "note": "fast, breathless, nervous laugh"
-        },
-        {
-          "id": "M01_150",
-          "speaker": "ginko",
-          "text": "Not bad. Slippery, though. It always is.",
-          "emotion": "dry",
-          "trigger": "beat:4",
-          "voice": "vo_M01_015",
-          "note": "dry, rare warmth"
         }
       ]
     },
     "M01_pups": {
       "lines": [
+        {
+          "id": "M01_150",
+          "speaker": "ginko",
+          "text": "Not bad. Slippery.",
+          "emotion": "dry",
+          "trigger": "beat:5",
+          "voice": "vo_M01_015",
+          "note": "dry, rare warmth, low (the pups are near)"
+        },
+        {
+          "id": "M01_155",
+          "speaker": "haru",
+          "text": "Squelchy toes!",
+          "emotion": "cheeky",
+          "trigger": "beat:4",
+          "voice": "vo_M01_038",
+          "note": "quick, giggly, cute"
+        },
         {
           "id": "M01_160",
           "speaker": "ginko",
@@ -189,7 +198,7 @@
         {
           "id": "M01_170",
           "speaker": "ginko",
-          "text": "Sneak. Soft paws. Watch your noise ring. Tile is loud, cardboard is your friend.",
+          "text": "Soft paws. Watch your noise ring. Tile is loud. Cardboard is quiet.",
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M01_017",

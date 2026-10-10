@@ -77,6 +77,15 @@
           "note": "dry"
         },
         {
+          "id": "M02_090",
+          "speaker": "haru",
+          "text": "Stay out of the cone. Stay dim. Got it.",
+          "emotion": "focused",
+          "trigger": "beat:2",
+          "voice": "vo_M02_090",
+          "note": "whisper"
+        },
+        {
           "id": "M02_070",
           "speaker": "haru",
           "text": "And the glow at the edge of my eye?",
@@ -93,15 +102,6 @@
           "trigger": "beat:2",
           "voice": "vo_M02_080",
           "note": "dry"
-        },
-        {
-          "id": "M02_090",
-          "speaker": "haru",
-          "text": "Stay dim. Got it.",
-          "emotion": "focused",
-          "trigger": "beat:2",
-          "voice": "vo_M02_090",
-          "note": "whisper"
         }
       ]
     },

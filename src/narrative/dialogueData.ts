@@ -13,6 +13,17 @@ export function registerDialogue(def: DialogueDef): void {
 /** The mission file a dialogue id lives in: "M07_intro" is in M07.json. */
 export const dialogueFileFor = (id: string): string => id.split('_')[0] ?? id;
 
+/** The raw dialogue file `src/data/dialogue/<name>.json` (`M02`, `CH1`), or null when there is none or it fails to load (P2-134 portrait preload). */
+export async function loadDialogueFile(name: string): Promise<unknown> {
+  const loader = FILES[`../data/dialogue/${name}.json`];
+  if (!loader) return null;
+  try {
+    return await loader();
+  } catch {
+    return null;
+  }
+}
+
 /** Bark speakers that share one portrait and name (the writer numbers the pups). */
 export const SPEAKER_ALIASES: Record<string, string> = { pup1: 'pup', pup2: 'pup', pup3: 'pup' };
 
@@ -47,6 +58,14 @@ export function triggersOf(file: unknown): Record<string, string[]> {
   for (const [id, trig] of Object.entries(f?.triggers ?? {})) (out[trig] ??= []).push(id);
   for (const b of Array.isArray(f?.barks) ? f.barks : []) if (typeof b?.trigger === 'string' && typeof b.id === 'string') (out[b.trigger] ??= []).push(b.id);
   return out;
+}
+
+/**
+ * A dialogue that is loaded already, synchronously (null: not loaded yet). P2-129: a dialogue waiting for the end of the
+ * line on screen must register before the next sim step can reach that line end, so `play` must not wait a microtask.
+ */
+export function loadedDialogue(id: string): DialogueDef | null {
+  return registered.get(id) ?? null;
 }
 
 /** Finds a dialogue by id; null when there is none (a mission can reference a line the writer has not delivered yet). */

@@ -1,3 +1,6 @@
+import { estimateSpeechSeconds } from '../audio/blip';
+import { hasAnswer, isAnswer, LINE_GAP_SEC } from './dialogue';
+
 /**
  * The `allowed` rule for a mission director's queue: a dialogue in `table` may start (or wait to start) only while one of
  * its objectives is current; others always. Also used per line for instruction lines (`instructionAllowed`).
@@ -21,10 +24,112 @@ export const instructionAllowed =
     return c !== null && ok.includes(c);
   };
 
+/**
+ * P2-129: the objectives each dialogue gives an instruction for (its lines listed in an instruction table), by dialogue id.
+ * `leadsNow(...)` turns it into the queue's `leads` rule: a dialogue that tells the player what to do under the current
+ * objective.
+ */
+export function instructionDialogues(
+  defs: ReadonlyArray<{ id: string; lines: ReadonlyArray<{ id?: string }> }>,
+  table: Readonly<Record<string, readonly string[]>>,
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const d of defs) {
+    const objs = new Set<string>();
+    for (const l of d.lines) for (const o of (l.id ? table[l.id] : undefined) ?? []) objs.add(o);
+    if (objs.size) out[d.id] = [...objs];
+  }
+  return out;
+}
+
+/** P2-129: the `leads` rule: dialogue `id` has an instruction line for the current objective. */
+export const leadsNow =
+  (byDialogue: Readonly<Record<string, readonly string[]>>, current: () => string | null) =>
+  (id: string): boolean => {
+    const c = current();
+    return c !== null && (byDialogue[id]?.includes(c) ?? false);
+  };
+
+/** A line as the line filter sees it (P2-129 needs its length and speaker). */
+export interface FilterLine {
+  id?: string;
+  text?: string;
+  duration?: number;
+  speaker?: string;
+}
+
+const secondsOf = (line: FilterLine): number => line.duration ?? estimateSpeechSeconds(line.text ?? '');
+
+/** Seconds after the next beat starts that a leftover story line may still hold its instruction back (P2-129). */
+export const BEAT_CLEAR_SLACK_SEC = 2.5;
+/** An instruction for the current objective does not start when the rat will be done within this (it would only flash). */
+export const INSTRUCTION_MIN_ETA_SEC = 1;
+
+/**
+ * P2-129: a line filter that keeps the next beat clear. A line that is not an instruction for the current objective does
+ * not start when the player will finish the objective (`etaSec`, from `GoalEta`) while it would still be on screen more
+ * than `slack` seconds into the next beat: the next beat's instruction would wait behind it. It is skipped, never cut.
+ * An instruction for the current objective is skipped only when the player is about to finish it anyway. A question
+ * counts with its answer (the next line, by another speaker): a question is never left hanging by the next beat.
+ */
+export const beatClear =
+  (
+    table: Readonly<Record<string, readonly string[]>>,
+    current: () => string | null,
+    etaSec: () => number,
+    slack = BEAT_CLEAR_SLACK_SEC,
+    /** The ETA that holds a story line back (`GoalEta.soon`: a short pause keeps the pace); default `etaSec`. */
+    storyEtaSec: () => number = etaSec,
+  ) =>
+  (line: FilterLine, index = 0, lines: readonly FilterLine[] = []): boolean => {
+    const c = current();
+    if (line.id && c !== null && table[line.id]?.includes(c)) return etaSec() >= INSTRUCTION_MIN_ETA_SEC;
+    // The answer to a question that showed always plays (the pair was judged when the question started).
+    if (isAnswer(lines, index)) return true;
+    let seconds = secondsOf(line);
+    const answer = lines[index + 1];
+    if (answer && hasAnswer(lines, index)) seconds += LINE_GAP_SEC + secondsOf(answer);
+    return seconds - slack <= storyEtaSec();
+  };
+
+/** Seconds a lead-in keeps free under the 3 s beat pace limit (the instruction after it starts by 2.75 s at the latest). */
+export const LEAD_IN_MAX_SEC = 2.75;
+
+/**
+ * P2-129, flavour that fits: a story line placed before the current objective's first instruction in the same dialogue (a
+ * lead-in, Ginko's "Not bad. Slippery." before "Pups ahead...") plays only when that instruction still starts within
+ * `maxSec` of the objective start (`sinceStart`); otherwise it is skipped and the instruction plays at once. `current`
+ * returns null for an objective whose pace is not judged (a mission's opening, where the story comes first).
+ */
+export const leadInFits =
+  (table: Readonly<Record<string, readonly string[]>>, current: () => string | null, sinceStart: () => number, maxSec = LEAD_IN_MAX_SEC) =>
+  (line: FilterLine, index = 0, lines: readonly FilterLine[] = []): boolean => {
+    const c = current();
+    if (c === null || (line.id && table[line.id]) || isAnswer(lines, index)) return true;
+    let wait = 0;
+    for (let i = index; i < lines.length; i++) {
+      const l = lines[i] as FilterLine;
+      if (l.id && table[l.id]?.includes(c)) return sinceStart() + wait <= maxSec;
+      wait += secondsOf(l) + LINE_GAP_SEC;
+    }
+    return true;
+  };
+
+/** Options of a mission director's queue (P2-129). */
+export interface QueueRules {
+  /**
+   * The dialogue gives an instruction for the current objective (`leadsNow`). It plays first: our leftover dialogue from an
+   * earlier beat (or one no longer allowed) finishes only the line on screen, then this one takes over and the leftover's
+   * other lines are dropped. P2-116's urgent M02_search ("The fridge. Hide under it. Now." over leftover scraps chatter)
+   * is one case of this rule.
+   */
+  leads?: (id: string) => boolean;
+}
+
 /** What the queue needs from the dialogue system. */
 export interface QueuePlayer {
   /** `filter` is asked at each line boundary; a refused line is skipped (the line on screen always finishes). */
-  play(id: string, filter?: (line: { id?: string }, index: number) => boolean, opts?: { atLineEnd?: boolean; stillOk?: () => boolean }): Promise<boolean>;
+  play(id: string, filter?: (line: FilterLine, index: number, lines: readonly FilterLine[]) => boolean, opts?: { atLineEnd?: boolean; stillOk?: () => boolean }): Promise<boolean>;
   readonly active: boolean;
   /** The dialogue on screen (lets the queue cut only its own dialogue, never a talk objective's). */
   readonly currentId?: string | null;
@@ -49,6 +154,10 @@ interface Item {
  * longer allowed is dropped from the wait list (`prune`, also run by every `step`). A dialogue on screen is never cut mid
  * sentence: with a `lineOk` rule its instruction lines that went stale are skipped at their line boundary and its flavour
  * lines finish. Barks are never pruned, and a bark only ever replaces a bark of this queue's own that is on screen.
+ *
+ * P2-129, beat instructions on time: with a `leads` rule, a waiting dialogue that tells the player what to do now goes to
+ * the front of the wait list, and our dialogue on screen from an earlier beat (or one no longer allowed) finishes only the
+ * line on screen: the instruction takes over at that line end and the leftover's remaining lines are dropped.
  */
 export class DialogueQueue {
   private readonly items: Item[] = [];
@@ -58,19 +167,16 @@ export class DialogueQueue {
   private token = 0;
   /** Id of the dialogue this queue started last (the one on screen while `playing`). */
   private playingId: string | null = null;
+  /** Beat of the dialogue this queue started last. */
+  private playingBeat = 0;
   /** Ids played, oldest first (debug and tests). */
   readonly played: string[] = [];
 
   constructor(
     private readonly player: QueuePlayer,
     private readonly allowed?: (id: string) => boolean,
-    private readonly lineOk?: (line: { id?: string }) => boolean,
-    /**
-     * Dialogues that jump ahead of leftover flavour (P2-116 attempt 3: M02_search when the hide beat starts): when one waits
-     * and our dialogue on screen is stale, it takes over at the end of the line on screen. Others wait for the whole
-     * stale dialogue (a question keeps its answer).
-     */
-    private readonly urgent?: (id: string) => boolean,
+    private readonly lineOk?: (line: FilterLine, index: number, lines: readonly FilterLine[]) => boolean,
+    private readonly rules: QueueRules = {},
   ) {}
 
   /** The dialogue on screen is not this queue's (another queue, a talk objective): never cut it. */
@@ -135,21 +241,33 @@ export class DialogueQueue {
   }
 
   /**
-   * Our story dialogue on screen is stale (the `allowed` rule refuses it now) while an urgent story dialogue waits: the
-   * waiting one takes over at the end of the line on screen (P2-116: "the fridge, hide" never waits behind leftover
-   * scraps flavour). The line on screen still finishes.
+   * The rule of P2-129: `head` gives the instruction for the current objective and our story dialogue on screen is a
+   * leftover (from an earlier beat, or no longer allowed). The head then takes over at the end of the line on screen; the
+   * leftover's other lines are dropped. A dialogue on screen that itself still has an instruction for now keeps the stage.
    */
-  private staleOnScreen(head: Item | undefined): boolean {
-    const ok = this.allowed;
-    if (!ok || !head || head.bark || !this.urgent?.(head.id) || !this.playing || this.playingBark || this.othersOnScreen || !this.player.active) return false;
-    return this.playingId !== null && !ok(this.playingId);
+  private takesOver(head: Item | undefined): boolean {
+    const leads = this.rules.leads;
+    if (!leads || !head || head.bark || !leads(head.id)) return false;
+    if (!this.playing || this.playingBark || this.othersOnScreen || !this.player.active || this.playingId === null) return false;
+    if (leads(this.playingId)) return false;
+    const stale = this.allowed ? !this.allowed(this.playingId) : false;
+    return stale || this.playingBeat < head.beat;
+  }
+
+  /** Moves the first waiting story dialogue that `leads` to the front of the wait list (it plays before same beat flavour). */
+  private leadFirst(): void {
+    const leads = this.rules.leads;
+    if (!leads) return;
+    const i = this.items.findIndex((it) => !it.bark && leads(it.id));
+    if (i > 0) this.items.unshift(...this.items.splice(i, 1));
   }
 
   /** Call every fixed step: starts the next dialogue when the stage is free. */
   step(): void {
     this.prune();
+    this.leadFirst();
     const head = this.items[0];
-    if (this.staleOnScreen(head)) return this.start(this.items.shift() as Item, true);
+    if (this.takesOver(head)) return this.start(this.items.shift() as Item, true);
     // A bark may cut this queue's own bark on screen (checked by id: another queue's line may have replaced it); everything
     // else waits for a free stage.
     const ownBarkUp = this.playing && this.playingBark && !this.othersOnScreen;
@@ -163,6 +281,7 @@ export class DialogueQueue {
     this.playing = true;
     this.playingBark = next.bark === true;
     this.playingId = next.id;
+    this.playingBeat = next.beat;
     const token = ++this.token;
     this.played.push(next.id);
     const filter = !next.bark && this.lineOk ? this.lineOk : undefined;

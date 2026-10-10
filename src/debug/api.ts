@@ -201,7 +201,7 @@ export interface NezumiApi {
     perf(ms: number): Promise<PerfResult>;
     /** Negative control (P2-118): a busy loop of `ms` inside every frame's update (0 turns it off, max 200). URL `slowframe=25`. */
     slowFrame(ms: number): number;
-    events(): Array<{ t: number; type: string; data?: unknown }>;
+    events(): Array<{ t: number; w?: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
     /** Rapier collider debug draw. Pass true/false to set it, nothing to read it. Returns the current state. */
     colliders(visible?: boolean): boolean;
@@ -261,14 +261,16 @@ const MAX_EVENTS = 600;
 const UNLOGGED_EVENTS = new Set(['sfx:play']);
 
 export function installDebugApi(host: DebugHost, version: string): NezumiApi {
-  const log: Array<{ t: number; type: string; data?: unknown }> = [];
+  // `w`: performance.now() when the event fired (P2-113: wall clock timings such as the caught flow's catch to control).
+  const log: Array<{ t: number; w: number; type: string; data?: unknown }> = [];
   host.onAnyEvent((type, data) => {
     if (UNLOGGED_EVENTS.has(type)) return;
-    log.push(data === undefined ? { t: host.now(), type } : { t: host.now(), type, data });
+    const w = Math.round(performance.now() * 10) / 10;
+    log.push(data === undefined ? { t: host.now(), w, type } : { t: host.now(), w, type, data });
     // VERIFY.md contract: mission events are also listed under their own type (start, objective_complete, checkpoint, complete, fail ...).
     if (type === 'mission:event') {
       const m = data as { type?: string; data?: unknown } | undefined;
-      if (m && typeof m.type === 'string') log.push(m.data === undefined ? { t: host.now(), type: m.type } : { t: host.now(), type: m.type, data: m.data });
+      if (m && typeof m.type === 'string') log.push(m.data === undefined ? { t: host.now(), w, type: m.type } : { t: host.now(), w, type: m.type, data: m.data });
     }
     while (log.length > MAX_EVENTS) log.shift();
   });

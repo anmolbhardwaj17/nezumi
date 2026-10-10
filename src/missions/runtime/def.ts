@@ -38,6 +38,11 @@ export interface MissionDef {
   reward: number;
   /** AI humans this mission adds to its regions (anchor names of the region the mission is in when the run starts). Spawned when the run starts or restarts, removed when it ends. */
   actors?: ActorSpawn[];
+  /**
+   * P2-134: archetypes of the AI humans its script spawns (not in `actors`), so their bark portraits are preloaded at the
+   * mission start with the rest (`preloadMissionPortraits`). Region guards are read from the loaded region.
+   */
+  barkers?: string[];
   /** Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every link in `regions` is open. */
   travelGate?(link: LinkSpot, now: { done: string[]; active: string[] }): boolean;
   /**
@@ -75,6 +80,11 @@ export interface MissionScriptHost {
   checkpointAnchor(): string;
   /** Id of the objective the tracker shows, or null. */
   current(): string | null;
+  /**
+   * Meters between the rat and the spot of the current `reach` objective (0 inside it; null when the current objective is
+   * not a reach in this region). P2-129: a director predicts the beat's end from it (`GoalEta`).
+   */
+  goalGap?(): number | null;
   elapsed(): number;
   /** Reports a mission event (`type`, `data`) on the bus like the runtime does. */
   emit(type: string, data?: Record<string, unknown>): void;

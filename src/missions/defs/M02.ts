@@ -1,4 +1,4 @@
-import { DRAIN_DROP, M02 } from '../m02/data';
+import { COOK_SPAWN, DRAIN_DROP, M02 } from '../m02/data';
 import { createM02Script, M02_INSTRUCTIONS, M02_LINE_OBJECTIVES } from '../m02/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -41,9 +41,11 @@ export const M02_MISSION: MissionDef = {
     { id: M02.end, type: 'talk', text: 'Listen to Miso', dialogue: 'M02_end', auto: true, region: 'den', after: [M02.drop] },
   ],
   checkpoints: [
-    { id: 'cp_shade', region: 'ramen_kitchen', anchor: 'shade_a', done: [M02.shadow] },
-    { id: 'cp_scraps', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.scraps] },
-    { id: 'cp_hid', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.hide] },
+    // `face` (P2-133): a respawn looks at the next goal (the nearest scrap, the range where the lid falls and the cook works,
+    // the rind), never a wall. The lid beat has no marker; facing the fridge from the drain would look at the island's side.
+    { id: 'cp_shade', region: 'ramen_kitchen', anchor: 'shade_a', done: [M02.shadow], face: 'scrap_chashu' },
+    { id: 'cp_scraps', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.scraps], face: 'lid_spot' },
+    { id: 'cp_hid', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.hide], face: 'scrap_rind' },
   ],
   // Three wedges: on the burlap sacks, behind the trash bin, and in the pocket under the fridge (the hide spot).
   cheese: [
@@ -61,5 +63,7 @@ export const M02_MISSION: MissionDef = {
     if (link.via === 'kitchen_pipe') return !now.done.includes(M02.last);
     return true;
   },
+  // P2-134: the script spawns the night cook (COOK_SPAWN): his bark portrait is preloaded with the dialogue portraits.
+  barkers: [COOK_SPAWN.archetype],
   script: createM02Script,
 };

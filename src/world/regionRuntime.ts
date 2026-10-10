@@ -6,7 +6,7 @@ import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING } from '../actors/player/moveTuning';
-import type { CameraShot } from '../actors/player/cameraRig';
+import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import type { SaveStore } from '../meta/save';
@@ -26,7 +26,7 @@ import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLe
 import { collectRegionLights } from '../systems/lightSources';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
-import type { VerbContext } from '../actors/player/verbs';
+import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats } from '../debug/drawStats';
@@ -38,8 +38,9 @@ import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
 import type { BuiltRegion, RegionAnchor } from './region';
+import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
-import { NoiseRingFx, type NoiseRingState } from '../ui/hud/noiseRing3d';
+import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
 import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -65,6 +66,8 @@ export interface LoadOptions {
   spawn?: string;
   /** The region the player is coming from (picks the arrival anchor through its link). */
   from?: string;
+  /** An anchor the player faces on the spawn anchor, the camera behind (a mission checkpoint's `face`, P2-133). */
+  face?: string;
 }
 
 /**
@@ -335,7 +338,7 @@ export class RegionRuntime {
       // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
       hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
       humans: () => this.guards?.positions() ?? [],
-      killVolumes: built.killVolumes ?? [],
+      killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
     };
@@ -350,7 +353,10 @@ export class RegionRuntime {
     const start = spawnName ? built.anchors[spawnName] : undefined;
     if (built.colliders.length > 0 && start) {
       const pos = 'pos' in start ? start.pos : start;
-      const yaw = 'pos' in start ? start.yaw : 0;
+      const faceAt = opts.face ? built.anchors[opts.face] : undefined;
+      const facePos = faceAt ? ('pos' in faceAt ? faceAt.pos : faceAt) : undefined;
+      const faced = facePos ? yawToward([pos.x, pos.z], [facePos.x, facePos.z]) : null;
+      const yaw = faced ?? ('pos' in start ? start.yaw : 0);
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
       // P2-108: the drawn meshes without colliders (a shrine's torii and plate, a nest rim) can hide the rat too; the camera
       // asks this index every frame and dithers them like a collider in the way.
@@ -364,7 +370,13 @@ export class RegionRuntime {
       this.noiseFx = new NoiseRingFx();
       scene.add(this.noiseFx.object);
       this.ratBox = new RatBodyBox(player.model.mesh);
-      if ('pos' in start) this.openingCamera(player, start);
+      // A face anchor wins over the spawn anchor's own camera yaw and opening arm (its pitch still applies). The camera aim is
+      // picked after the first physics step, when scene queries see the new colliders (P2-133, `applyAim`).
+      this.pendingAim = null;
+      if ('pos' in start && faced !== null) {
+        if (start.pitch !== undefined) player.rig.snap(yaw, start.pitch);
+        this.pendingAim = { yaw, face: opts.face ?? '', ...(start.pitch !== undefined ? { pitch: start.pitch } : {}) };
+      } else if ('pos' in start) this.openingCamera(player, start);
       this.player = player;
       this.appliedCosmetics = {};
       this.applyCosmetics();
@@ -377,6 +389,7 @@ export class RegionRuntime {
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
+      if (this.pendingAim) this.applyAim();
       if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
       this.checkCheckpoints(built);
       this.stepKnockout(dt, built);
@@ -614,6 +627,8 @@ export class RegionRuntime {
   }
 
   private knockoutT = 0;
+  /** The current region's kill volumes (the VerbContext reads this array; debug `killVolume` adds to it). */
+  private liveKillVolumes: KillVolume[] = [];
   private arrivalAnchorName: string | null = null;
   /** Set by the game: restarts a running mission from its checkpoint after a knock out; returns false when no mission runs. */
   onKnockout: (() => boolean) | null = null;
@@ -886,6 +901,15 @@ export class RegionRuntime {
       g.forceAlert(p);
       return true;
     }
+    // Staging for flow checks only (never whitelisted for the autopilot, P2-113): adds a kill volume box {min, max} to the
+    // current region; a rat that walks into it is knocked out the normal way (P2-058).
+    if (cmd === 'killVolume') {
+      const min = a['min'] as Vec3Tuple | undefined;
+      const max = a['max'] as Vec3Tuple | undefined;
+      if (!Array.isArray(min) || !Array.isArray(max)) return false;
+      this.liveKillVolumes.push({ min, max });
+      return this.liveKillVolumes.length;
+    }
     // Staging for review shots and region checks only (never whitelisted for the autopilot): puts one AI human into the current region.
     if (cmd === 'aiSpawn') {
       const spec = a['spec'] as ActorSpawn | undefined;
@@ -1069,6 +1093,9 @@ export class RegionRuntime {
       const pitch = typeof a['pitch'] === 'number' ? a['pitch'] : undefined;
       if (feet) this.player.place(feet, yaw, pitch);
       else this.player.rig.snap(yaw, pitch);
+      // `camYaw` (a camera yaw other than the rat's facing) and `arm` (an opening arm), as a spawn anchor sets them (P2-114, P2-133).
+      if (typeof a['camYaw'] === 'number') this.player.rig.snap(a['camYaw'], pitch);
+      if (typeof a['arm'] === 'number') this.player.rig.setOpening(a['arm']);
       this.world.manualCamera = false;
       const f = this.player.sync(1, 0);
       this.player.rig.settle({ feet: f }, 40);
@@ -1133,9 +1160,19 @@ export class RegionRuntime {
     return undefined;
   }
 
-  /** P2-115: the HUD draws the noise ring through this (null hides it). */
+  /**
+   * P2-115: the HUD draws the noise ring through this (null hides it). P2-131: the ring lies on the floor under the rat (a
+   * ray down from the feet), fading as the rat rises over it, so it never floats in the air under a jump.
+   */
   setNoiseRing(s: NoiseRingState | null): void {
-    this.noiseFx?.set(s);
+    if (!s || !this.noiseFx) {
+      this.noiseFx?.set(s);
+      return;
+    }
+    const [x, y, z] = s.pos;
+    const hit = this.physics?.raycastWorld({ x, y: y + 0.02, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
+    const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
+    this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null });
   }
 
   /** What the floor noise ring shows now (debug and the HUD's describe). */
@@ -1355,6 +1392,8 @@ export class RegionRuntime {
       clear: !inside && (lineHit === null || (!aim && st.through)),
       manual: w.manualCamera,
       cutscene: aim ? { aim: [aim.x, aim.y, aim.z] } : null,
+      /** P2-133: the last checkpoint respawn aim (facing, camera yaw, arm, the rig's lift and arm, candidates tried). */
+      respawnAim: this.lastAim,
     };
   }
 
@@ -1388,6 +1427,36 @@ export class RegionRuntime {
     if ('pos' in a) this.openingCamera(this.player, a);
     this.world.manualCamera = false;
     return true;
+  }
+
+  /** P2-133: a spawn that faces a checkpoint's `face` anchor; its camera aim is picked after the first physics step. */
+  private pendingAim: { yaw: number; face: string; pitch?: number } | null = null;
+  /** The last respawn aim picked (debug and checks). */
+  lastAim: (RespawnAim & { yaw: number; face: string; tried: number }) | null = null;
+
+  /**
+   * P2-133: the camera for a respawn facing `pendingAim.yaw`: straight behind at the walk arm when that is free, else the
+   * nearest yaw and a shorter opening arm that keep the camera low (no lift to a top down view of the floor), so the view looks
+   * toward the goal (`pickRespawnAim`). Each candidate is settled on the real rig; the chosen one is left settled.
+   */
+  private applyAim(): void {
+    const aim = this.pendingAim;
+    this.pendingAim = null;
+    const p = this.player;
+    if (!aim || !p) return;
+    const feet = p.sync(1, 0);
+    const walk = CAMERA.distance.walk;
+    let tried = 0;
+    const settle = (camYaw: number, arm: number): { lift: number; length: number } => {
+      tried++;
+      p.rig.snap(camYaw, aim.pitch);
+      if (arm < walk - 1e-6) p.rig.setOpening(arm);
+      const s = p.rig.settle({ feet }, 30);
+      return { lift: s.lift, length: s.length };
+    };
+    const pick = pickRespawnAim(aim.yaw, settle, { walk, minArm: CAMERA.minArm });
+    settle(pick.camYaw, pick.arm);
+    this.lastAim = { ...pick, yaw: aim.yaw, face: aim.face, tried };
   }
 
   /** An anchor's own camera (P2-114): its orbit pitch, an orbit yaw other than the rat's facing, and an opening arm. */

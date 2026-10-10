@@ -67,7 +67,8 @@ try {
   await until('the fall', () => D.events().some((e) => e.type === 'fell'), 8);
   D.input('move', [0, 0]);
   await wait(0.5);
-  const back = D.region('anchorPos', { name: 'a_chest_east' });
+  // cp_drawer restarts at the pipe's west foot (P2-133: a_bridge_west, facing the pipe), not at the drawer's mouth.
+  const back = D.region('anchorPos', { name: 'a_bridge_west' });
   const p = pos();
   if (Math.hypot(p[0] - back[0], p[2] - back[2]) > 0.3 || p[1] < -0.05) return fail(`after the fall the rat should be at the checkpoint ${JSON.stringify(back)}, is at ${JSON.stringify(p)}`);
   if (flood().blocked || flood().level > 0.2) return fail(`the flood should start over after a fall: ${JSON.stringify(flood())}`);

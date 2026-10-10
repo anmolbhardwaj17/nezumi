@@ -86,13 +86,24 @@ try {
   if (!(await until('play after retry', () => ui().screen === 'play' && !ui().paused, 8, menu))) return fail(`retry did not resume play: ${ui().screen}`);
   if (!(await until('grounded again', grounded, 8))) return fail('no rat after retry');
 
-  // Results (failed).
+  // A fail (P2-113): never a results screen; the caught flow fades, restarts at the checkpoint and names the reason.
   D.mission('fail', { reason: 'test' });
-  if (!(await until('failed results', () => ui().screen === 'results', 4, menu))) return fail('failed results did not show');
-  await S.uiIdle('the failed results to draw in');
-  await window.__shot('ui_results_failed');
-  // Quit to title.
-  for (let i = 0; i < 4 && ui().results.focus !== 'quit'; i++) await key('ArrowDown');
+  let sawResults = false;
+  if (!(await until('the caught flow to end', () => {
+    if (ui().screen === 'results') sawResults = true;
+    return ui().retry.phase === 'idle' && D.mission('state').status === 'running';
+  }, 6, menu))) return fail('the caught flow did not end');
+  if (sawResults) return fail('a fail opened the results screen');
+  if (ui().hud.toast !== 'Mission failed') return fail(`fail toast reads ${JSON.stringify(ui().hud.toast)}`);
+  log.push(`fail: toast ${ui().hud.toast}, flow ${JSON.stringify(ui().retry.last)}`);
+  await S.shot('ui_fail_toast');
+  // Quit to title from the pause menu (Restart checkpoint and Quit stay there).
+  await key('Escape');
+  if (!(await until('pause', () => ui().screen === 'pause', 4, menu))) return fail(`pause did not open: ${ui().screen}`);
+  const prow = ui().pause.items.map((i) => i.id);
+  if (!prow.includes('restart') || !prow.includes('quit')) return fail(`pause rows ${prow}`);
+  for (let i = 0; i < 8 && ui().pause.focus !== 'quit'; i++) await key('ArrowDown');
+  if (ui().pause.focus !== 'quit') return fail(`could not focus Quit: ${ui().pause.focus}`);
   await key('Enter');
   if (!(await until('title', () => ui().screen === 'title', 4, menu))) return fail(`quit did not reach the title: ${ui().screen}`);
   if (ui().title.focus !== 'continue') return fail(`title should focus Continue when a save exists, got ${ui().title.focus}`);

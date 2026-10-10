@@ -159,15 +159,76 @@ describe('DialogueSystem', () => {
     expect(await t).toBe(true);
   });
 
+  it('a dialogue waiting at the line end takes over at the read time, without the gap after the line (P2-129)', async () => {
+    const { sys } = rig();
+    void sys.playDef({ id: 'A', lines: [{ speaker: 'x', text: 'a1', duration: 1 }, { speaker: 'x', text: 'a2', duration: 1 }] });
+    registerDialogue({ id: 'NEXT_n', lines: [{ speaker: 'y', text: 'n1', duration: 1 }] });
+    void sys.play('NEXT_n', undefined, { atLineEnd: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    sys.tick(0.98);
+    expect(sys.currentId).toBe('A'); // a1 shows its full read time
+    sys.tick(0.04);
+    expect(sys.currentId).toBe('NEXT_n'); // and no LINE_GAP_SEC after it
+  });
+
+  it('P2-129: a question on screen keeps its answer before a takeover; the takeover follows the answer with no gap', async () => {
+    const { sys, shown } = rig();
+    const cone = {
+      id: 'CONE',
+      lines: [
+        { speaker: 'haru', text: 'And the glow?', duration: 1 },
+        { speaker: 'ginko', text: 'Bright means seen.', duration: 1 },
+        { speaker: 'haru', text: 'Got it.', duration: 1 },
+      ],
+    };
+    void sys.playDef(cone);
+    registerDialogue({ id: 'SCRAPS_s', lines: [{ speaker: 'ginko', text: 'Chashu by the stove.', duration: 1 }] });
+    void sys.play('SCRAPS_s', undefined, { atLineEnd: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    sys.tick(1.02);
+    expect(sys.currentId).toBe('CONE'); // the answer plays: the question is not left hanging
+    expect(shown).toEqual(['And the glow?', 'Bright means seen.']);
+    sys.tick(1.02); // the answer's full read time, no gap after it
+    expect(sys.currentId).toBe('SCRAPS_s');
+    expect(shown).toEqual(['And the glow?', 'Bright means seen.', 'Chashu by the stove.']); // "Got it." is dropped
+  });
+
+  it('P2-129: a question the filter skips takes its answer with it', () => {
+    const log: string[] = [];
+    const r = new DialogueRunner({ onLine: (l) => log.push(l.text), onEnd: () => log.push('end') });
+    const lines = [
+      { speaker: 'ginko', text: 'See the cone?', duration: 1 },
+      { speaker: 'haru', text: 'Yes.', duration: 1 },
+      { speaker: 'ginko', text: 'And the glow?', duration: 1 },
+      { speaker: 'haru', text: 'Bright means seen.', duration: 1 },
+      { speaker: 'ginko', text: 'Go.', duration: 1 },
+    ];
+    r.start({ id: 'Q', lines }, (l) => l.text !== 'And the glow?');
+    r.tick(1.4);
+    expect(log).toEqual(['See the cone?', 'Yes.']);
+    r.tick(1.4);
+    expect(log).toEqual(['See the cone?', 'Yes.', 'Go.']); // never "Bright means seen." without its question
+  });
+
   it('stillOk is asked after the data loads: false drops the dialogue before its first line (P2-116)', async () => {
     const { sys, shown } = rig();
-    registerDialogue({ id: 'RACE_r', lines: [{ speaker: 'x', text: 'r1', duration: 1 }] });
     let ok = true;
-    const p = sys.play('RACE_r', undefined, { stillOk: () => ok });
+    // M40.json is not loaded yet: its data arrives after this step, when the objective may be over.
+    const p = sys.play('M40_open', undefined, { stillOk: () => ok });
     ok = false; // the objective ended in the same step
     expect(await p).toBe(true);
     expect(sys.active).toBe(false);
     expect(shown).toEqual([]);
+  });
+
+  it('a loaded dialogue starts in the same step, so stillOk is asked at once (P2-129)', () => {
+    const { sys, shown } = rig();
+    registerDialogue({ id: 'SYNC_s', lines: [{ speaker: 'x', text: 's1', duration: 1 }] });
+    void sys.play('SYNC_s');
+    expect(sys.currentId).toBe('SYNC_s');
+    expect(shown).toEqual(['s1']);
   });
 
   it('endLine ends the line on screen with a short fade; the dialogue goes on with its next line (P2-116)', async () => {

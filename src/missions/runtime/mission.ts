@@ -10,6 +10,8 @@ import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
+import { BeatPace } from './pace';
+import { countsAsCaught, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
 import { cheeseInReach, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
@@ -25,7 +27,11 @@ export interface MissionHost {
   /** Makes sure the game is in the playing scene (the title screen is dismissed). */
   ensurePlaying(): void;
   regionId(): string | undefined;
-  loadRegion(id: string, variant: Record<string, string>, spawn?: string): Promise<void>;
+  /**
+   * `opts.quiet`: a checkpoint reload under the caught flow's black fade (P2-113): no loading screen unless truly slow.
+   * `opts.face`: an anchor the rat (and the camera behind it) faces on the spawn anchor (a checkpoint's `face`, P2-133).
+   */
+  loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean; face?: string }): Promise<void>;
   playerFeet(): Vec3Tuple | null;
   /** Position of an anchor in the current region. */
   anchor(name: string): Vec3Tuple | null;
@@ -53,6 +59,11 @@ export interface MissionHost {
   playCutscene?(id: string): Promise<{ skipped: boolean }> | null;
   /** Ends a running cutscene at once (the run that started it is going). */
   stopCutscene?(): void;
+  /**
+   * P2-113: runs the caught flow around `reload` (the checkpoint restart): the catch hold, the fade to black, the reload,
+   * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
+   */
+  retryCover?(info: RetryInfo, reload: () => Promise<void>): Promise<void>;
 }
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
@@ -85,7 +96,8 @@ export interface MissionDeps {
   cheeseVisual?: () => Object3D;
 }
 
-export type MissionStatus = 'idle' | 'starting' | 'running' | 'complete' | 'failed';
+/** `retrying`: a fail is being turned into a checkpoint restart (P2-113 caught flow); nothing of the run steps meanwhile. */
+export type MissionStatus = 'idle' | 'starting' | 'running' | 'retrying' | 'complete' | 'failed';
 
 export interface MissionFacts {
   id: string | null;
@@ -97,9 +109,18 @@ export interface MissionFacts {
   done: string[];
   counts: { done: number; total: number };
   elapsed: number;
+  /** Detections for the grade: the run's own plus one per catch (P2-113). */
   detections: number;
+  /** Times a human caught the rat this mission (kept over checkpoint restarts). */
+  timesCaught: number;
+  /** Fail restarts this mission (catches, timers, knock outs). */
+  retries: number;
+  /** The last fail that restarted the mission, with its toast text. */
+  lastFail: { reason: string; text: string } | null;
   cheese: { found: string[]; total: number };
   checkpoint: string | null;
+  /** Where the HUD marker points right now (`objectiveTarget`), for checks (P2-133). */
+  target?: Vec3Tuple | null;
   dialogue: string | null;
   results: MissionResults | null;
 }
@@ -113,6 +134,11 @@ interface Run {
   tracker: CheckpointTracker;
   elapsed: number;
   detections: number;
+  /** Catches so far (P2-113): carried over every restart, never stored in a checkpoint. */
+  caught: number;
+  /** Fail restarts so far (carried over every restart). */
+  retries: number;
+  lastFail: { reason: string; text: string } | null;
   cheeseFound: Set<string>;
   customDone: Set<string>;
   /** Talk and cutscene nodes whose dialogue already started (never replayed after a region change). */
@@ -129,6 +155,10 @@ interface Run {
   actors: (() => void) | null;
   /** A marker position the script set (wins over the objective's own target while it is in the current region). */
   markerOverride?: Vec3Tuple | null;
+  /** When each objective got its first instruction line (P2-129). */
+  pace: BeatPace;
+  /** The next objective start is the opening of a fresh run (not judged by the pace check). */
+  paceOpening: boolean;
 }
 
 /**
@@ -148,6 +178,10 @@ export class MissionRuntime {
   private lineCheck: { shown: number; violations: string[] } = { shown: 0, violations: [] };
   /** Lines shown so far (tells two showings of the same line apart). */
   private lineSeq = 0;
+  /** Seconds the dialogue system has ticked (the cut check's clock: it runs on while a region loads, the mission clock does not). */
+  private dialogueClock = 0;
+  /** The last story line of this mission shown (P2-129 cut check: the next line must not come before its read time). */
+  private lastStory: { dialogue: string; line: string | null; text: string; at: number; seconds: number; token: number } | null = null;
   /** The instruction on screen whose objective is over: when it went stale and whether it was logged (P2-116). */
   private stale: { key: string; since: number; reported: boolean } | null = null;
 
@@ -159,7 +193,7 @@ export class MissionRuntime {
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
-      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index)),
+      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true)),
     );
   }
 
@@ -188,7 +222,7 @@ export class MissionRuntime {
     const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
     if (opts.checkpoint !== undefined && !cp) throw new Error(`mission ${id} has no checkpoint ${opts.checkpoint}`);
     const where = cp ? { region: cp.region, anchor: cp.anchor } : def.start;
-    await this.loadAt(run, where.region, where.anchor);
+    await this.loadAt(run, where.region, where.anchor, false, cp?.face);
     if (this.run !== run) return; // abandoned or replaced while loading
     this.deps.save.update((s) => {
       s.lastMission = id;
@@ -196,25 +230,33 @@ export class MissionRuntime {
     this.status = 'running';
     this.bindRegion(run);
     this.startScript(run, !cp);
-    if (cp) run.graph.startFrom(cp.done);
-    else run.graph.start();
+    run.paceOpening = !cp;
+    if (cp) {
+      run.graph.startFrom(cp.done);
+      // A start at a checkpoint is that checkpoint reached: a catch restarts here, not at the mission start (P2-113).
+      run.tracker.save(cp, { graph: run.graph.snapshot(), elapsed: 0, detections: 0, cheese: [] });
+    } else run.graph.start();
     this.emit('start', { id });
     this.updateNeeded(run);
   }
 
   /** Restarts from the latest checkpoint, or from the beginning when none was reached. Works after a fail or a complete too. */
-  async restart(): Promise<void> {
+  async restart(opts: { quiet?: boolean } = {}): Promise<void> {
     const old = this.run;
     if (!old) throw new Error('no mission to restart');
     const saved = old.tracker.latest();
     const def = old.def;
     this.abandonRun(old);
     const run = this.newRun(def);
+    // Catches and fail restarts count over the whole mission (Times caught, P2-113).
+    run.caught = old.caught;
+    run.retries = old.retries;
+    run.lastFail = old.lastFail;
     this.run = run;
     this.status = 'starting';
     this.results = null;
     const where = saved ? { region: saved.def.region, anchor: saved.def.anchor } : def.start;
-    await this.loadAt(run, where.region, where.anchor);
+    await this.loadAt(run, where.region, where.anchor, opts.quiet === true, saved?.def.face);
     if (this.run !== run) return;
     this.status = 'running';
     this.bindRegion(run);
@@ -228,6 +270,7 @@ export class MissionRuntime {
       run.graph.restore(saved.state.graph);
     } else {
       this.startScript(run, true);
+      run.paceOpening = true;
       run.graph.start();
     }
     this.emit('restart', { checkpoint: saved?.def.id ?? null });
@@ -240,10 +283,37 @@ export class MissionRuntime {
    * mission is running (the region runtime then puts the rat back itself).
    */
   knockout(): boolean {
-    if (!this.run || this.status !== 'running') return false;
+    const run = this.run;
+    if (!run) return false;
+    // Already on the way back (a second knock out timer while the flow fades): the flow puts the rat back.
+    if (this.status === 'retrying' || this.status === 'starting') return true;
+    if (this.status !== 'running') return false;
     this.emit('knockout', {});
-    void this.restart();
+    this.retryRun(run, KNOCKOUT);
     return true;
+  }
+
+  /**
+   * P2-113 caught flow: a fail (caught, seen with the capsule, out of time, knocked out) never opens the results screen. The
+   * run stops stepping (status `retrying`), the host's flow holds the catch, fades to black and calls the checkpoint restart
+   * (progress kept); a catch counts in Times caught and as a detection for the grade.
+   */
+  private retryRun(run: Run, reason: string): void {
+    if (this.run !== run || this.status !== 'running') return;
+    this.status = 'retrying';
+    run.failReason = reason;
+    if (countsAsCaught(reason)) run.caught++;
+    run.retries++;
+    const info = retryInfo(reason);
+    run.lastFail = { reason, text: info.text };
+    this.deps.dialogue.stop();
+    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null });
+    const reload = async (): Promise<void> => {
+      if (this.run !== run) return; // abandoned or replaced meanwhile
+      await this.restart({ quiet: true });
+    };
+    const cover = this.deps.host.retryCover;
+    void (cover ? cover(info, reload) : reload());
   }
 
   /** Leaves the mission without results (back to free roam). */
@@ -279,9 +349,13 @@ export class MissionRuntime {
       done: run?.graph.done() ?? [],
       counts: run?.graph.counts() ?? { done: 0, total: 0 },
       elapsed: run?.elapsed ?? 0,
-      detections: run?.detections ?? 0,
+      detections: run ? run.detections + run.caught : 0,
+      timesCaught: run?.caught ?? 0,
+      retries: run?.retries ?? 0,
+      lastFail: run?.lastFail ?? null,
       cheese: { found: [...(run?.cheeseFound ?? [])], total: run?.def.cheese.length ?? 0 },
       checkpoint: run?.tracker.latest()?.def.id ?? null,
+      target: this.objectiveTarget(),
       dialogue: this.deps.dialogue.currentId,
       results: this.results,
     };
@@ -331,7 +405,7 @@ export class MissionRuntime {
         this.abandon();
         return true;
       case 'lines':
-        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {} };
+        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {}, pace: run ? [...run.pace.rows] : [], paceTable: run ? run.pace.table() : [] };
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
@@ -366,6 +440,9 @@ export class MissionRuntime {
       tracker: new CheckpointTracker(def.checkpoints),
       elapsed: 0,
       detections: 0,
+      caught: 0,
+      retries: 0,
+      lastFail: null,
       cheeseFound: new Set(),
       customDone: new Set(),
       played: new Set(),
@@ -375,6 +452,8 @@ export class MissionRuntime {
       loading: false,
       script: null,
       actors: null,
+      pace: new BeatPace(def.instructions ?? {}),
+      paceOpening: false,
     };
     return run;
   }
@@ -394,11 +473,12 @@ export class MissionRuntime {
     return { ...design, ...(def.variant as Record<string, string> | undefined) };
   }
 
-  private async loadAt(run: Run, region: string, anchor: string): Promise<void> {
+  private async loadAt(run: Run, region: string, anchor: string, quiet = false, face?: string): Promise<void> {
     this.deps.host.ensurePlaying();
     run.loading = true;
     try {
-      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor);
+      const opts = { ...(quiet ? { quiet: true } : {}), ...(face ? { face } : {}) };
+      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor, Object.keys(opts).length > 0 ? opts : undefined);
     } finally {
       run.loading = false;
     }
@@ -525,6 +605,10 @@ export class MissionRuntime {
     if (!run || run.token !== token) return;
     switch (e.type) {
       case 'objective_start': {
+        // Before the event: a director that hears it may start the new beat's line in this same step (P2-129).
+        run.pace.objectiveStart(e.id, run.elapsed, run.paceOpening);
+        run.paceOpening = false;
+        this.flushPace(run);
         this.emit('objective_start', { id: e.id });
         // While the region is still loading, bindRegion places the node afterwards.
         if (this.status === 'running' && !run.loading) {
@@ -545,9 +629,9 @@ export class MissionRuntime {
         this.finish(run, 'complete');
         break;
       case 'fail':
-        run.failReason = e.reason;
         this.emit('fail', { reason: e.reason });
-        this.finish(run, 'failed');
+        // P2-113: back to the last checkpoint through the caught flow, never the results screen.
+        this.retryRun(run, e.reason);
         break;
     }
   }
@@ -567,6 +651,7 @@ export class MissionRuntime {
       placePlayer: (a) => host.placePlayer?.(a) ?? false,
       checkpointAnchor: () => run.tracker.latest()?.def.anchor ?? run.def.start.anchor,
       current: () => run.graph.current()?.id ?? null,
+      goalGap: () => this.goalGap(run),
       elapsed: () => run.elapsed,
       emit: (type, data = {}) => this.emit(type, data),
       region: () => host.regionId(),
@@ -582,6 +667,18 @@ export class MissionRuntime {
         run.markerOverride = pos;
       },
     });
+  }
+
+  /** Meters from the rat to the current reach objective's spot (horizontal past its radius plus height past 0.3 m), or null. */
+  private goalGap(run: Run): number | null {
+    const n = run.graph.current();
+    const { host } = this.deps;
+    if (!n || n.type !== 'reach' || (n.region !== undefined && n.region !== host.regionId())) return null;
+    const pos = host.anchor(n.anchor);
+    const feet = host.playerFeet();
+    if (!pos || !feet) return null;
+    const flat = Math.max(0, Math.hypot(feet[0] - pos[0], feet[2] - pos[2]) - (n.radius ?? DEFAULT_REACH_RADIUS));
+    return flat + Math.max(0, Math.abs(feet[1] - pos[1]) - 0.3);
   }
 
   private stopScript(run: Run): void {
@@ -603,6 +700,8 @@ export class MissionRuntime {
   }
 
   private finish(run: Run, outcome: 'complete' | 'failed'): void {
+    run.pace.objectiveEnd(run.elapsed);
+    this.flushPace(run);
     this.status = outcome;
     this.stopScript(run);
     this.deps.dialogue.stop();
@@ -613,7 +712,9 @@ export class MissionRuntime {
       missionId: run.def.id,
       title: run.def.title,
       outcome,
-      stats: { timeSec: run.elapsed, detections: run.detections, customDone: [...run.customDone] },
+      // Each catch counts as a detection for the grade (P2-113).
+      stats: { timeSec: run.elapsed, detections: run.detections + run.caught, customDone: [...run.customDone] },
+      timesCaught: run.caught,
       cheeseFound: [...run.cheeseFound],
       cheeseTotal: run.def.cheese.length,
       pickupValue: CHEESE_PICKUP_VALUE,
@@ -627,7 +728,7 @@ export class MissionRuntime {
       const applied = applyRun(this.deps.save.get(), {
         missionId: run.def.id,
         timeSec: run.elapsed,
-        detections: run.detections,
+        detections: run.detections + run.caught,
         grade: results.grade,
         cheeseFound: [...run.cheeseFound],
         optionalDone: results.optional?.done ? [results.optional.id] : [],
@@ -671,14 +772,17 @@ export class MissionRuntime {
    * line of a listed dialogue shown outside the objectives during which it may start. Flavour lines of a dialogue that
    * started in time may finish under a later objective.
    */
-  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number): void {
+  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number, seconds: number, answers = false): void {
     const run = this.run;
     const prev = this.lastLine;
     this.lastLine = { dialogue, index };
     this.lineSeq++;
     if (!run || this.status !== 'running' || dialogue === null) return;
+    run.pace.line(lineId, run.elapsed, seconds, run.graph.current()?.id ?? null, answers);
+    this.flushPace(run);
     const span = run.def.lines?.[dialogue];
     const instr = lineId ? run.def.instructions?.[lineId] : undefined;
+    this.checkCut(run, dialogue, lineId, text, seconds, span !== undefined && !instr);
     if (!span && !instr) return;
     this.lineCheck.shown++;
     const cur = run.graph.current()?.id ?? null;
@@ -686,6 +790,24 @@ export class MissionRuntime {
     const rule = instr ?? (starts ? span : undefined);
     if (!rule || (cur !== null && rule.includes(cur))) return;
     if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${dialogue}${lineId ? ` ${lineId}` : ''} "${text}" during ${cur ?? 'no objective'}`);
+  }
+
+  /**
+   * P2-129: no story line of the mission is cut mid sentence. A line of a listed dialogue that is not an instruction must
+   * stay up its read time before any next line shows (an instruction may end early: its objective is over).
+   */
+  private checkCut(run: Run, dialogue: string, lineId: string | null, text: string, seconds: number, story: boolean): void {
+    const last = this.lastStory;
+    const now = this.dialogueClock;
+    if (last && last.token === run.token && now - last.at < last.seconds - 0.05 && this.lineCheck.violations.length < 20) {
+      this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s cut: ${last.dialogue}${last.line ? ` ${last.line}` : ''} "${last.text}" up ${(now - last.at).toFixed(2)} s of ${last.seconds.toFixed(2)} s, replaced by ${dialogue}${lineId ? ` ${lineId}` : ''}`);
+    }
+    this.lastStory = story ? { dialogue, line: lineId, text, at: now, seconds, token: run.token } : null;
+  }
+
+  /** Pace violations (P2-129) join the line violations: a verify mission run fails on any. */
+  private flushPace(run: Run): void {
+    for (const v of run.pace.violations.splice(0)) if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s pace: ${v}`);
   }
 
   private step(dt: number): void {
@@ -724,6 +846,7 @@ export class MissionRuntime {
   private stepRun(dt: number): void {
     const run = this.run;
     this.deps.dialogue.tick(dt);
+    this.dialogueClock += dt;
     if (!run || this.status !== 'running' || run.loading) return;
     run.elapsed += dt;
     run.graph.tick(dt);

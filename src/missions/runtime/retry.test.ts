@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { countsAsCaught, failKind, failToast, holdFor, RETRY_TIMING, retryInfo } from './retry';
+
+describe('caught flow rules (P2-113)', () => {
+  it('names each fail reason in the toast', () => {
+    expect(failToast('caught')).toBe('Caught');
+    expect(failToast('capsule_seen')).toBe('Seen with the capsule');
+    expect(failToast('timer clock ran out')).toBe('Out of time');
+    expect(failToast('knockout')).toBe('Knocked out');
+    expect(failToast('debug')).toBe('Mission failed');
+    expect(failKind('timer m05_clock ran out')).toBe('timer');
+  });
+
+  it('counts only a human catching the rat as a catch', () => {
+    expect(countsAsCaught('caught')).toBe(true);
+    expect(countsAsCaught('capsule_seen')).toBe(true);
+    expect(countsAsCaught('knockout')).toBe(false);
+    expect(countsAsCaught('timer x ran out')).toBe(false);
+  });
+
+  it('keeps the timeline inside the design limits', () => {
+    expect(RETRY_TIMING.fadeOutMs).toBeGreaterThanOrEqual(300);
+    expect(RETRY_TIMING.fadeOutMs).toBeLessThanOrEqual(600);
+    // Hold and fade leave at least 1 s of the 2 s budget for the checkpoint reload.
+    expect(RETRY_TIMING.holdMs + RETRY_TIMING.fadeOutMs).toBeLessThanOrEqual(RETRY_TIMING.budgetMs - 1000);
+    expect(holdFor('knockout')).toBe(0);
+    expect(retryInfo('caught')).toEqual({ reason: 'caught', text: 'Caught', holdMs: RETRY_TIMING.holdMs });
+  });
+});

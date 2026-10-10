@@ -40,6 +40,8 @@ export class Pilot {
   /** +1 or -1: which way a positive look input turns the camera yaw (measured on first use). */
   private lookSign = 0;
   private readonly t0: number;
+  /** Fail restarts already counted when the run began (P2-113). */
+  private retries0 = 0;
   private stepName = 'start';
   /** The spot the last goto arrived at (x, z): where an interact step creeps back to when the prompt is not up. */
   private lastTarget: [number, number] | null = null;
@@ -69,10 +71,18 @@ export class Pilot {
     let reason: string | undefined;
     let stopped = false;
     try {
-      if (d.state().mission !== id || d.mission('state').status !== 'running') await d.startMission(id);
+      // `resumeAt` (P2-113): the mission is already running (back at a checkpoint after a catch): go on from that step.
+      const resume = this.opts.resumeAt;
+      if (!resume && (d.state().mission !== id || d.mission('state').status !== 'running')) await d.startMission(id);
+      this.retries0 = d.mission('state').retries ?? 0;
       d.timeScale(this.scale);
       await this.waitFor('player to exist', () => d.state().player !== undefined && d.mission('state').status === 'running', 20);
-      for (let i = 0; i < solution.steps.length; i++) {
+      let first = 0;
+      if (resume) {
+        first = solution.steps.findIndex((s) => 'label' in s && s.label === resume);
+        if (first < 0) throw new PilotFail(`no step labelled "${resume}" to resume at`);
+      }
+      for (let i = first; i < solution.steps.length; i++) {
         const step = solution.steps[i] as Step;
         this.stepName = `step ${i + 1} ${step.kind}${'target' in step ? ' ' + String(step.target) : ''}${'label' in step ? ' ' + step.label : ''}`;
         // Readable from a verify script that wants to know where the bot is (debug aid only).
@@ -469,6 +479,8 @@ export class Pilot {
     if (m.status === 'complete') throw new PilotDone();
     if (this.opts.stopAtObjective && m.objective?.id === this.opts.stopAtObjective) throw new PilotStop();
     if (m.status === 'failed') throw new PilotFail(`the mission failed (${this.where()})`);
+    // P2-113: a fail no longer ends the mission, it restarts at the checkpoint (the caught flow): for the bot it is a failure.
+    if (m.status === 'retrying' || (m.retries ?? 0) > this.retries0) throw new PilotFail(`${m.lastFail?.text ?? 'failed'}: back to the checkpoint (${m.lastFail?.reason ?? '?'}; ${this.where()})`);
     if (this.opts.timeoutMs && this.deps.wall() - this.t0 > this.opts.timeoutMs) throw new PilotFail('autopilot wall clock timeout');
   }
 

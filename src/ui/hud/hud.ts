@@ -43,6 +43,8 @@ export interface HudSource {
   ratBox?(): Rect | null;
   /** P2-115: draws the noise ring on the floor under the rat (a depth tested ring in the world), null hides it. */
   noiseRing?(s: NoiseRingState | null): void;
+  /** Whether a knock out shows its own toast at once (free roam); in a mission the caught flow names it (P2-113). */
+  knockoutToast?(): boolean;
 }
 
 export interface HudPlayer {
@@ -84,6 +86,8 @@ export interface Hud {
   items(): HudItemRect[];
   /** P2-115: the rat's screen box of the last update, or null. */
   ratRect(): Rect | null;
+  /** P2-113: a short message (the caught flow's reason) for `ms`. */
+  toast(text: string, ms?: number): void;
   destroy(): void;
 }
 
@@ -276,8 +280,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       cheeseUntil = performance.now() + CHEESE_SHOW_MS;
     }),
     src.bus.on('player:knockout', () => {
-      toast.textContent = 'Knocked out. Back to the last checkpoint.';
-      toastUntil = performance.now() + TOAST_MS;
+      if (src.knockoutToast && !src.knockoutToast()) return;
+      showToast('Knocked out. Back to the last checkpoint.', TOAST_MS);
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -286,6 +290,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (e.type === 'objective_complete') flashTracker();
     }),
   ];
+
+  function showToast(text: string, ms: number): void {
+    toast.textContent = text;
+    toastUntil = performance.now() + ms;
+    // Restart the drop in animation for a new message.
+    toast.hidden = false;
+    toast.style.animation = 'none';
+    void toast.offsetWidth;
+    toast.style.animation = '';
+  }
 
   function flashTracker(): void {
     tracker.classList.remove('flash');
@@ -608,6 +622,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       demo = d;
       lastObjectiveText = '';
       facts = null;
+    },
+    toast(text, ms = TOAST_MS) {
+      showToast(text, ms);
     },
     setLight(v) {
       lightOverride = v;

@@ -1,7 +1,7 @@
 import type { Chapter } from '../../data/chapters';
 import type { FadeApi, LoadProgress } from '../../world/regionRuntime';
 import type { LoadingView } from './loadingScreen';
-import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, SHOW_AFTER_MS } from './policy';
+import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS } from './policy';
 import type { TipPicker } from './tips';
 import { painted, wait } from './inkScreen';
 
@@ -20,6 +20,8 @@ export interface LoadRecord {
   predictedQuick: boolean;
   /** Predicted quick but still running past SHOW_AFTER_MS at a progress step: the screen cut in mid-load. */
   late: boolean;
+  /** A checkpoint reload under the caught flow's black (P2-113): the screen only when truly slow (QUIET_SHOW_AFTER_MS). */
+  quiet: boolean;
   /** The screen was on at any time during the load. */
   shown: boolean;
   /** The load itself, without the time spent repainting the screen. */
@@ -40,6 +42,8 @@ export interface LoadRequest {
   region: string;
   title: string;
   chapter: Chapter | null;
+  /** P2-113: a checkpoint reload under the caught flow's black fade; the screen shows only for a truly slow load. */
+  quiet?: boolean;
 }
 
 export interface DirectorDeps {
@@ -119,7 +123,9 @@ export class LoadingDirector {
     const estimateMs = this.estimator.estimate(req.region);
     let fadeInMs = this.pendingFadeIn;
     this.pendingFadeIn = 0;
-    const upfront = view.visible || this.estimator.showsUpfront(req.region);
+    const quiet = req.quiet === true;
+    const upfront = view.visible || this.estimator.showsUpfrontFor(estimateMs, quiet);
+    const cutInMs = quiet ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS;
     let shown = view.visible;
     let late = false;
     let plainFade = false;
@@ -140,7 +146,7 @@ export class LoadingDirector {
     let yieldMs = 0;
     const loadStart = performance.now();
     const progress: LoadProgress = async (f, stage) => {
-      if (!shown && performance.now() - loadStart - yieldMs >= SHOW_AFTER_MS) {
+      if (!shown && performance.now() - loadStart - yieldMs >= cutInMs) {
         // Predicted quick but still running: the screen comes up now (a cut; the load is already late).
         view.show(info(), 0);
         shown = true;
@@ -178,8 +184,9 @@ export class LoadingDirector {
       region: req.region,
       estimateMs: estimateMs === null ? null : Math.round(estimateMs),
       upfront,
-      predictedQuick: !this.estimator.showsUpfrontFor(estimateMs),
+      predictedQuick: !this.estimator.showsUpfrontFor(estimateMs, quiet),
       late,
+      quiet,
       shown,
       loadMs: Math.round(loadMs),
       fadeInMs: Math.round(fadeInMs),

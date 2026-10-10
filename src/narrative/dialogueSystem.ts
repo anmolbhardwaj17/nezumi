@@ -1,7 +1,7 @@
 import type { AudioBus } from '../audio/audioBus';
 import type { EventBus, GameEvents } from '../core/events';
 import { DialogueRunner, lineSeconds, type DialogueDef, type DialogueLine, type LineFilter } from './dialogue';
-import { loadDialogue } from './dialogueData';
+import { loadDialogue, loadedDialogue } from './dialogueData';
 
 /** Where subtitles are drawn. The DOM implementation lives in src/ui/dialogue. */
 export interface SubtitleSink {
@@ -77,11 +77,14 @@ export class DialogueSystem {
    * end of the current line and then replaces the rest, so no sentence is cut.
    */
   async play(id: string, filter?: LineFilter, opts: PlayOptions = {}): Promise<boolean> {
-    const def = await loadDialogue(id);
+    // Loaded already: go on in this step (a dialogue waiting at the line end must be registered before that line ends).
+    const def = loadedDialogue(id) ?? (await loadDialogue(id));
     if (!def) return false;
     if (opts.stillOk && !opts.stillOk()) return true;
     if (opts.atLineEnd && this.runner.active) {
       this.pending?.resolve(true);
+      // The line on screen still shows its full read time; only the pause after it is skipped (P2-129).
+      this.runner.dropGap();
       return new Promise<boolean>((resolve) => {
         this.pending = { def, filter: filter ?? null, resolve };
       });
@@ -137,9 +140,12 @@ export class DialogueSystem {
 
   private onLine(line: DialogueLine, index: number, total: number): void {
     const token = ++this.lineToken;
+    // A dialogue is waiting for this line end (the answer to a question on screen played first, P2-129): no pause after it.
+    if (this.pending) this.runner.dropGap();
     if (this.subtitles) this.sink.show(line, index, total);
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
-    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line) });
+    const answers = this.runner.answering;
+    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}) });
     if (!line.voice) return;
     const v = this.audio.voice(line.voice);
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));

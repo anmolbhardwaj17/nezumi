@@ -2,6 +2,16 @@ import { face, goto, jump, optionally, retry, shot, sneak, wait, waitUntil } fro
 import type { Solution, World } from '../../debug/autopilot/types';
 
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id);
+
+/** The line `id` has started since objective `obj` last started (read from the event log, as a player reads the subtitle). */
+const lineSince = (id: string, obj: string) => (w: World): boolean => {
+  const ev = w.events();
+  let i = ev.length - 1;
+  while (i >= 0 && !(ev[i]?.type === 'objective_start' && (ev[i]?.data as { id?: string } | undefined)?.id === obj)) i--;
+  if (i < 0) return false;
+  for (let j = i + 1; j < ev.length; j++) if (ev[j]?.type === 'dialogue:line' && (ev[j]?.data as { line?: string } | undefined)?.line === id) return true;
+  return false;
+};
 const PI = Math.PI;
 
 /**
@@ -60,9 +70,16 @@ export const M01_SOLUTION: Solution = {
     // Beat 5: sneak past the sleeping pups (the third cheese lies between two nests) to the hatch.
     waitUntil('the pups objective', (w) => w.mission().objective?.id === 'm01_pups'),
     sneak(true),
-    // The pipe instruction on screen ends with a 0.15 s fade when the pups objective starts (P2-116): shoot after it.
+    // The pipe instruction on screen ends with a 0.15 s fade when the pups objective starts (P2-116); Ginko's "Pups ahead"
+    // follows at once, or after a short line already on screen ("Whoa, whoa, whoa!", P2-129): shoot while it is up.
+    waitUntil('Ginko\'s pups line', lineSince('M01_160', 'm01_pups'), { timeout: 8 }),
     wait(0.3),
     shot('m01_beat5_pups'),
+    // A first time player stops at the nests to listen: the bot starts sneaking once Ginko gets to "Sneak. Soft paws. Watch your
+    // noise ring." (P2-129: the line then stays up its full read time while the rat sneaks past).
+    waitUntil('Ginko\'s sneak instruction', lineSince('M01_170', 'm01_pups'), { timeout: 15 }),
+    wait(1),
+    shot('m01_beat5_sneak'),
     optionally([goto([2.2, 0.65], { via: [[1.6, -0.3], [1.9, 0.4]], tol: 0.1, timeout: 30 })]),
     goto('hatch', { via: [[1.9, 0.1], [2.1, -0.4]], tol: 0.15, timeout: 40 }),
     sneak(false),

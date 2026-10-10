@@ -9,6 +9,11 @@
  * predicted under 250 ms shows no screen; one that still runs past 250 ms shows it at its next progress step.
  */
 export const SHOW_AFTER_MS = 250;
+/**
+ * A checkpoint reload under the caught flow's black fade (P2-113, a "quiet" load): the black already covers it, so the
+ * screen shows only when the load is truly slow: never loaded (cold), predicted at this or more, or still running past it.
+ */
+export const QUIET_SHOW_AFTER_MS = 1500;
 /** A warm load takes about this share of the region's first (cold) load. */
 export const WARM_SHARE = 0.25;
 /** The screen never adds more than this to a load (its fade in, progress repaints and a reading hold together). */
@@ -36,9 +41,9 @@ export class LoadEstimator {
     return this.showsUpfrontFor(this.estimate(region));
   }
 
-  /** The same decision for an estimate already taken (null: never loaded). */
-  showsUpfrontFor(estimateMs: number | null): boolean {
-    return estimateMs === null || estimateMs >= SHOW_AFTER_MS;
+  /** The same decision for an estimate already taken (null: never loaded); `quiet` loads use QUIET_SHOW_AFTER_MS. */
+  showsUpfrontFor(estimateMs: number | null, quiet = false): boolean {
+    return estimateMs === null || estimateMs >= (quiet ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS);
   }
 
   record(region: string, ms: number): void {

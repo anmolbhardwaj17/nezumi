@@ -1,10 +1,12 @@
 // M02 "Kitchen After Close", caught (P2-015). Page-side: the body of an async function. Rules (VERIFY.md autopilot): the rat is
-// driven ONLY through window.__nezumi.debug.input; the script reads state, events, region('aiState') and the HUD facts, and
-// presses the results screen's Retry with the keyboard like a player. No respawn, no teleports, no AI edits.
+// driven ONLY through window.__nezumi.debug.input; the script reads state, events, region('aiState') and the HUD facts.
+// No respawn, no teleports, no AI edits. The caught flow (P2-113) is held half way to black once for a still (debug
+// ui('retryHold'), reported apart from the timings; m02_caught_flow times an unheld flow).
 //   A  the real bot plays M02 up to the hide beat (two scraps in the drain, checkpoint cp_scraps saved, the lid falls)
-//   B  the rat walks into the cook's view: his eye fills, he goes alert (eye shot), runs up, the stomp lands: mission failed, reason caught
-//   C  Retry from the results screen: back on the drain (the checkpoint) with the two scraps still delivered (objective done, only the
-//      rind left on the floor, the chashu and the noodle clump are not put back) and a new cook (the hide beat starts over: the lid falls again)
+//   B  the rat walks into the cook's view: his eye fills, he goes alert (eye shot), runs up, the stomp lands: caught
+//   C  the caught flow (no results screen): the fade (shot caught_flow_fade), back on the drain (the checkpoint) with the two
+//      scraps still delivered (objective done, only the rind left on the floor, the chashu and the noodle clump are not put
+//      back), a 'Caught' toast (shot m02_caught) and a new cook (the hide beat starts over: the lid falls again)
 // Timing (P2-093): the scenario runs in lockstep (the bot's ticks are whole frames too), the script steers once per render
 // frame and every wait is a game condition with a timeout in sim seconds (window.__sim). Shots hold the sim on one step.
 const D = window.__nezumi.debug;
@@ -88,7 +90,8 @@ try {
   if (guard().state !== 'alert') return fail(`the cook never went alert (state ${guard().state}, meter ${guard().meter})`);
   const eyes = ui().hud.eyes;
   note(`alert: meter ${guard().meter}; eyes ${JSON.stringify(eyes)}`);
-  // Stand still: he runs up, winds up and the foot lands.
+  // Stand still: he runs up, winds up and the foot lands. The flow will stop half way to black for the fade still.
+  D.ui('retryHold', { phase: 'midfade' });
   D.timeScale(SCALE);
   let windup = false;
   const failEvent = await until('the mission to fail', () => {
@@ -101,19 +104,21 @@ try {
   // From the recorded events (P2-070): a sampled frame at this speed can step past the 0.6 s wind-up.
   const windupEv = D.events().find((e) => e.type === 'ai:attack' && e.data.phase === 'windup' && e.t > eB && e.t <= failEvent.t);
   if (!windupEv) return fail(`no stomp wind-up event before the catch (windup polled ${windup})`);
-  if (missionState().status !== 'failed') return fail(`mission status ${missionState().status}`);
-  await until('the results screen', () => ui().screen === 'results', 4, { paused: true });
-  if (missionState().results?.failReason !== 'caught') return fail(`results failReason ${missionState().results?.failReason}`);
-  // Let the results screen draw in (UI frames; the sim is paused under it).
-  await S.frames(18);
-  await S.shot('m02_caught');
-
-  // ---- C. Retry: the checkpoint, the scraps kept, a fresh cook.
-  if (ui().results.focus !== 'retry') return fail(`Retry is not focused: ${ui().results.focus}`);
-  await key('Enter');
-  await until('play after retry', () => ui().screen === 'play' && !ui().paused && missionState().status === 'running', 30, { paused: true });
+  // ---- C. The caught flow: never the results screen; the fade still, then back at the checkpoint.
+  const retryEv = D.events().find((e) => e.type === 'retry' && e.t > eB);
+  if (!retryEv || retryEv.data.reason !== 'caught' || retryEv.data.text !== 'Caught') return fail(`no caught retry event: ${JSON.stringify(retryEv)}`);
+  await until('the fade half way to black', () => ui().retry.phase === 'fade' && ui().fade >= 0.49, 4, { paused: true });
+  if (ui().screen === 'results' || ui().results) return fail('the results screen opened');
+  await S.uiIdle('the half fade to settle');
+  await S.shot('caught_flow_fade');
+  note(`fade still: overlay ${ui().fade}, flow ${JSON.stringify(ui().retry)}`);
+  D.ui('retryHold', { phase: null });
+  await until('play after the caught flow', () => ui().retry.phase === 'idle' && missionState().status === 'running', 30, { paused: true });
+  if (ui().screen !== 'play') return fail(`screen after the flow: ${ui().screen}`);
   await until('the rat on the ground', () => player() && player().grounded, 20);
   await S.waitSim(1.0);
+  if (ui().hud.toast !== 'Caught') return fail(`the toast reads ${JSON.stringify(ui().hud.toast)}`);
+  await S.shot('m02_caught');
   const m1 = missionState();
   const p1 = pos();
   note(`after retry: rat ${p1.map((n) => +n.toFixed(2))}, checkpoint ${m1.checkpoint}, done ${JSON.stringify(m1.done)}, objective ${m1.objective?.id}, props ${JSON.stringify(props())}, cook ${guard()?.state}`);
@@ -126,6 +131,7 @@ try {
   const g1 = guard();
   // A new cook (age counts from his spawn) who is not holding a catch; the lid beat starts again.
   if (!g1 || g1.caught || g1.age > 6 || g1.attack !== 'none') return fail(`the cook was not reset: ${JSON.stringify(g1)}`);
+  if (m1.timesCaught !== 1) return fail(`times caught ${m1.timesCaught}`);
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
@@ -134,5 +140,6 @@ try {
   D.input('look', [0, 0]);
   D.input('sneak', false);
   D.input('sprint', false);
+  D.ui('retryHold', { phase: null });
   D.timeScale(1);
 }

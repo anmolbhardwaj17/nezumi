@@ -2991,7 +2991,8 @@
      "script": "harness/verify/scripts/ui_hud_mission.js",
      "timeout": 120000
     }
-   ]
+   ],
+   "_note": "P1-008, P2-113: HUD with the TEST mission, results complete (Retry), a debug fail runs the caught flow (no results screen, toast 'Mission failed', shot ui_fail_toast), the pause menu keeps Restart checkpoint and Quit to title, then Continue from the title."
   },
   {
    "name": "ui_quality_switch",
@@ -3678,7 +3679,7 @@
      "timeout": 150000
     }
    ],
-   "_note": "P2-012 input only, mission LAB: reach the crate (checkpoint cp_crate); walk in lamp A's pool (suspicious, eye shot), sprint at the cook (alert: eyes, colorblind eye, stinger event, barks CH1_bark_night_cook_suspicious and _alert); stand still: he runs up and winds the stomp up (foot shadow shot), the foot lands, the mission fails with reason caught; Retry from the results screen puts the rat back at the checkpoint with the cook calm. Shots hud_eyes_suspicious, hud_eyes_alert, hud_eyes_colorblind, stealth_lab_stomp_windup, stealth_lab_stomp_land, stealth_lab_caught"
+   "_note": "P2-012 input only, mission LAB: reach the crate (checkpoint cp_crate); walk in lamp A's pool (suspicious, eye shot), sprint at the cook (alert: eyes, colorblind eye, stinger event, barks CH1_bark_night_cook_suspicious and _alert); stand still: he runs up and winds the stomp up (foot shadow shot), the foot lands, the catch (fail reason caught) runs the caught flow (P2-113, held at the end of its catch hold for the stealth_lab_caught still): no results screen, back at the checkpoint with the cook calm and a Caught toast. Shots hud_eyes_suspicious, hud_eyes_alert, hud_eyes_colorblind, stealth_lab_stomp_windup, stealth_lab_stomp_land, stealth_lab_caught"
   },
   {
    "name": "stealth_lab_escape",
@@ -3900,7 +3901,69 @@
      "timeout": 420000
     }
    ],
-   "_note": "P2-015 input only: the real M02 bot plays up to the hide beat (two scraps in the drain, checkpoint cp_scraps); the rat then walks into the cook's view (eye shot m02_caught_eye), he goes alert, runs up and the stomp lands: the mission fails with reason caught (shot m02_caught); Retry from the results screen puts the rat back on the drain with the two scraps still delivered (the objective is done, only the rind lies on the floor) and a calm new cook."
+   "_note": "P2-015, P2-113 input only: the real M02 bot plays up to the hide beat (two scraps in the drain, checkpoint cp_scraps); the rat then walks into the cook's view (eye shot m02_caught_eye), he goes alert, runs up and the stomp lands (reason caught); the caught flow (no results screen) is held half way to black for shot caught_flow_fade, then puts the rat back on the drain with the two scraps still delivered (only the rind on the floor), a calm new cook, Times caught 1 and a 'Caught' toast (shot m02_caught)."
+  },
+  {
+   "name": "m02_caught_flow",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M02",
+      {
+       "checkpoint": 3
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/m02_caught_flow.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P2-113 input only, M02 from cp_hid (on the floor drain, only the rind left) at timeScale 1: the rat walks into the cook's cone, he goes alert and the catch lands; a per frame probe (debug.ui state every render frame) proves no results page opens, the fade to black lasts 0.3 to 0.6 s (overlay opacity) and the rat moves under a held input at the floor drain within 2.0 s of wall clock from the ai:caught event (report caughtFlow.catchToMoveMs); toast 'Caught' clear of the rat and the tracker (shot caught_flow_toast); then the real bot finishes from the checkpoint (resumeAt) and the results show Times caught 1 with the catch counted as a detection (shot M02_end_caught)."
+  },
+  {
+   "name": "caught_flow_reasons",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "CAPSULE",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'CAPSULE' && window.__nezumi.debug.state().region === 'stealth_lab' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/caught_flow_reasons.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-113: the debug mission CAPSULE fails with capsule_seen when the cook spots the rat (staged with aiAlert), and a knock out (the rat walks into a staged kill volume) both run the same caught flow (fade, checkpoint reload, no results page) with their own toast text ('Seen with the capsule', 'Knocked out'); events and toast texts in the report (shots caught_flow_capsule, caught_flow_knockout)."
   },
   {
    "name": "m02_lid",
@@ -6809,6 +6872,51 @@
     }
    ],
    "_note": "P2-032: TEST_cut in the den played out (shots cutscene_test_s1..s3: letterbox and a subtitle up, HUD hidden, input muted, cameraInfo clear and reporting the cutscene camera), then skipped by holding confirm (about 1 s, end state applied, shot cutscene_test_skip_hold), TEST_still (painted keyart_chapter1 with a pan, shots cutscene_still_a and _b, then the chapter card), and the CUT debug mission's cutscene objective completing on the end and on the pause menu's Skip cutscene."
+  },
+  {
+   "name": "checkpoint_facing",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "script": "harness/verify/scripts/checkpoint_facing.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2-133: for every M01 and M02 checkpoint, start there, fail (the caught flow respawns the rat at the checkpoint), then assert the next objective marker or goal is in the central 60% of the screen and cameraInfo.clear (rows per checkpoint in the report). Shots cp_<mission>_<checkpoint>."
+  },
+  {
+   "name": "portrait_first_bark",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M02",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/portrait_first_bark.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-134 on a fresh page: M02 from cp_shade; the mission start preloaded every portrait M02 can show (its dialogue plus the night cook's barks, ui state portraits.preload); the cook spots the rat (staged aiAlert) and a per frame probe proves the first bark of the session draws a decoded portrait (cache ready and a fresh Image complete), shot portrait_first_bark; a speaker M02 did not preload (Tetsu, ui('say')) shows no portrait box until its image is decoded, then the box appears while the line is up (shot portrait_late_ready); no frame ever shows a portrait box before its image is decoded."
   }
  ]
 }
