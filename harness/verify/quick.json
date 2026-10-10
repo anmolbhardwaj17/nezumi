@@ -17,7 +17,7 @@
     { "path": "src/actors/ai/", "scenarios": ["stealth_lab_*", "hud_eyes", "m02_*"] },
     { "path": "src/actors/human/", "scenarios": ["human_lab*", "region_leak_lab*", "stealth_lab_sight"] },
     { "path": "src/actors/pup/", "scenarios": ["m01_*"] },
-    { "path": "src/world/regions/den", "scenarios": ["den_*", "camera_den", "m01_*", "rat_front_night_den", "region_openings", "region_travel"] },
+    { "path": "src/world/regions/den", "scenarios": ["den_*", "camera_den", "camera_m01_jump", "m01_*", "rat_front_night_den", "region_openings", "region_travel"] },
     { "path": "src/world/regions/ramen_kitchen", "scenarios": ["ramen_kitchen*", "kitchen_cord_climb", "region_leak_kitchen", "m02_*", "region_openings", "region_travel"] },
     { "path": "src/world/regions/test_street", "scenarios": ["test_street_*", "region_leak*"] },
     { "path": "src/world/regions/move_course", "scenarios": ["move_*", "camera_walls*", "camera_walkoff*", "rear_crate", "tight_spaces*"] },

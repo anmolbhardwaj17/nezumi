@@ -1390,7 +1390,11 @@ export class PlayerSystem {
       supported: this.controller.grounded || !free,
       free,
     };
-    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, ...(avoid ? { avoid } : {}) };
+    // P2-136: the drawn tail tip relative to the drawn feet (the pose is from the last render frame), for the framing guard.
+    const tip = this.model.tail.point(this.model.tail.n - 1);
+    const at = this.object.position;
+    const tail = { x: tip.x - at.x, y: tip.y - at.y, z: tip.z - at.z };
+    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, ...(avoid ? { avoid } : {}) };
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */

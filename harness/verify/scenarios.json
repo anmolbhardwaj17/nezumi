@@ -4666,6 +4666,26 @@
    "_note": "P2-108: the den follow camera never loses the rat: (a) up the chopstick ladder and along the back of the dais behind the bottle-cap shrine (no colliders there: the drawn occluder index turns the see-through dither on), (b) from the M01 spawn move -1, 0.3 for 2 s against the west wall (the wall hugging framing swings the camera off the wall). Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered; (b) the arm at 0.25 m or more. Shots camden_shrine_<n>, camden_wall_<n>."
   },
   {
+   "name": "camera_m01_jump",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "viewport": [
+      1280,
+      720
+     ]
+    },
+    {
+     "script": "harness/verify/scripts/camera_m01_jump.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-136: at the M01 start a full jump forward from beside Haru's nest, on Snappy and Weighty. Every air frame: the camera height stays at 60% or more of its height before take off, the drawn rat (ratDrawn) is fully inside the 1280 x 720 frame, the camera is clear. The log quotes the heights, the apex and the rat's screen margins. Shots camjump_m01_<preset>_pre|rise|apex|fall|land."
+  },
+  {
    "name": "camera_walkoff",
    "lockstep": true,
    "steps": [

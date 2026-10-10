@@ -158,8 +158,11 @@ export const CAMERA = {
    * 70% with a margin). Outside it the view tips by exactly the missing angle that step (a double jump, a drop past a deck
    * edge where the arm is cut short), then eases back with `tauOut`. A full jump on flat ground stays inside the band, so
    * the guard never moves its horizon. Not in hide spots, squeeze gaps, tunnels or cutscenes (their own framing).
+   * P2-136: in the air it also keeps the tail tip (`CameraFrameInput.tail`) under `tailEdge` of the half height above the
+   * centre (only tipping up): from a close, steep camera (the M01 opening pitch with a subtitle up) a full jump's curled
+   * tail rose past the top edge although the box centre was inside the band. At the jump wall the tip has room, so no tilt.
    */
-  guard: { band: 0.69, tauOut: 0.2, maxTilt: 1.2 },
+  guard: { band: 0.69, tauOut: 0.2, maxTilt: 1.2, tailEdge: 0.9 },
   /** Seconds the subtitle framing outlasts the box. */
   subtitleHold: 0.6,
   /**
@@ -212,6 +215,8 @@ export interface CameraFrameInput {
   follow?: FollowMode;
   /** The rat's facing (rad, as `rotation.y`): with it the framing guard keeps the rat's box inside the middle of the frame. */
   facing?: number;
+  /** P2-136: the tail tip relative to the feet (m, world axes, from the last drawn pose); the guard keeps it in frame in the air. */
+  tail?: { x: number; y: number; z: number };
 }
 
 export interface CameraFrameState {
@@ -1003,6 +1008,20 @@ export class CameraRig {
       }
       this.euler.x = baseX + this.guardS;
       s.quaternion.setFromEuler(this.euler);
+      // P2-136: in the air the curled tail tip stays in frame too (only ever tips the view up).
+      if (input.tail && m && !m.supported && this.dropS < 0.5) {
+        this.anchorQ.copy(s.quaternion).invert();
+        const t = input.tail;
+        const v = this.guardV.set(input.feet.x + t.x - s.position.x, input.feet.y + t.y - s.position.y, input.feet.z + t.z - s.position.z).applyQuaternion(this.anchorQ);
+        if (-v.z > 0.01) {
+          const over = Math.atan(v.y / -v.z) - Math.atan(g.tailEdge * th);
+          if (over > 0) {
+            this.guardS = Math.min(g.maxTilt, this.guardS + over);
+            this.euler.x = baseX + this.guardS;
+            s.quaternion.setFromEuler(this.euler);
+          }
+        }
+      }
     } else {
       this.guardS = approach(this.guardS, 0, step, CAMERA.guard.tauOut);
       if (Math.abs(this.guardS) > 1e-4 && !this.shot) {

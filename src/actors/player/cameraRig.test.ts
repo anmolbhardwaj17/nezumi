@@ -624,6 +624,49 @@ describe('ledge drops and jump headroom (P2-092)', () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.005);
     expect(((Math.max(...pitches) - Math.min(...pitches)) * 180) / Math.PI).toBeLessThan(0.1);
   });
+
+  // P2-136: from a steep camera (the M01 opening pitch) a full jump's curled tail tip rose past the top edge.
+  const tipNdc = (s: { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number }, p: THREE.Vector3): number => {
+    const v = p.clone().sub(s.position).applyQuaternion(s.quaternion.clone().invert());
+    return v.y / -v.z / Math.tan((s.fov * Math.PI) / 360);
+  };
+  const jumpWithTail = (pitch: number, tail: { x: number; y: number; z: number }) => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10])]);
+    w.step();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, pitch);
+    const feet = { x: 0, y: 0, z: -5 };
+    rig.settle({ feet: { ...feet }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, facing: 0, tail });
+    let vy = 0;
+    let maxTip = -Infinity;
+    const pitches: number[] = [];
+    const ys: number[] = [];
+    for (let i = 0; i < 80; i++) {
+      if (i === 5) vy = 3.36;
+      if (i >= 5) vy -= (vy > 0 ? 10.8 : 40) * DT;
+      feet.y = Math.max(0, feet.y + vy * DT);
+      if (feet.y === 0 && i > 6) vy = 0;
+      const air = feet.y > 0;
+      const s = rig.update(DT, { feet: { ...feet }, motion: { vx: 0, vy, vz: 0, supported: !air, free: true }, facing: 0, tail });
+      if (air) maxTip = Math.max(maxTip, tipNdc(s, new THREE.Vector3(feet.x + tail.x, feet.y + tail.y, feet.z + tail.z)));
+      pitches.push(viewPitch(s.quaternion));
+      ys.push(s.position.y);
+    }
+    return { maxTip, horizonDeg: ((Math.max(...pitches) - Math.min(...pitches)) * 180) / Math.PI, height: Math.max(...ys) - Math.min(...ys) };
+  };
+
+  it('keeps a curled tail tip in frame at a full jump from a steep camera, without moving the camera height', () => {
+    const r = jumpWithTail(0.44, { x: 0, y: 0.24, z: -0.12 });
+    expect(r.maxTip).toBeLessThanOrEqual(CAMERA.guard.tailEdge + 1e-3);
+    expect(r.height).toBeLessThan(0.005);
+  });
+
+  it('a tail that is already in frame adds no tilt (no horizon bob at the default pitch)', () => {
+    const r = jumpWithTail(CAMERA.pitch.default, { x: 0, y: 0.06, z: -0.2 });
+    expect(r.maxTip).toBeLessThan(CAMERA.guard.tailEdge);
+    expect(r.horizonDeg).toBeLessThan(0.1);
+  });
 });
 
 describe('opening arm (P2-114)', () => {
