@@ -146,13 +146,27 @@ export const TWO_SHOT = {
   lookUp: 0.05,
 } as const;
 
+export interface TwoShotOpts {
+  aspect: number;
+  /** Where the pair's middle sits across the screen (0.5 centre). */
+  screenX?: number;
+  /** Camera distance to the side of the pair (m). */
+  side?: number;
+  /** Camera behind Haru along the line (0: level with the middle). */
+  back?: number;
+  /** Swing round the pair's middle (radians, positive toward Haru's back). */
+  turn?: number;
+  /** Camera height over the higher floor (m). */
+  height?: number;
+}
+
 /**
  * The talk two-shot (P2-026): the follow camera sits right behind Haru, so a clan member he talks to is hidden by his body.
  * While a hub line plays (or Ginko's card is open) the camera stands to one side of the pair, a little behind Haru, and
  * looks at their middle; `screenX` puts the pair left of centre (0.5 centre) so the briefing card on the right leaves them
  * in view. Both sides are returned (left first); the caller keeps the first one the world does not block.
  */
-export function twoShotPoses(haru: readonly number[], npc: readonly number[], o: { aspect: number; screenX?: number; side?: number; back?: number }): ShotPose[] {
+export function twoShotPoses(haru: readonly number[], npc: readonly number[], o: TwoShotOpts): ShotPose[] {
   const [hx = 0, hy = 0, hz = 0] = haru;
   const [nx = 0, ny = 0, nz = 0] = npc;
   let ux = nx - hx;
@@ -168,11 +182,14 @@ export function twoShotPoses(haru: readonly number[], npc: readonly number[], o:
   // How far back along the line toward Haru the camera stands (0: level with the pair's middle).
   const back = o.back === 0 ? 0 : (len / 2 + (o.back ?? TWO_SHOT.back)) * 0.5;
   const out: ShotPose[] = [];
+  // `turn` swings the camera round the pair's middle toward Haru's back (negative: toward the speaker's back).
+  const c = Math.cos(o.turn ?? 0);
+  const t = Math.sin(o.turn ?? 0);
   for (const side of [1, -1]) {
     // Left of the line Haru -> speaker is (-uz, ux).
-    const px = mx - uz * side * sideM - ux * back;
-    const pz = mz + ux * side * sideM - uz * back;
-    const py = floor + TWO_SHOT.height;
+    const px = mx + sideM * (c * -uz * side - t * ux) - ux * back;
+    const pz = mz + sideM * (c * ux * side - t * uz) - uz * back;
+    const py = floor + (o.height ?? TWO_SHOT.height);
     let tx = mx;
     const ty = floor + TWO_SHOT.lookUp;
     let tz = mz;
@@ -190,6 +207,127 @@ export function twoShotPoses(haru: readonly number[], npc: readonly number[], o:
       tz += rz * shift;
     }
     out.push({ pos: [px, py, pz], target: [tx, ty, tz], fov: TWO_SHOT.fov });
+  }
+  return out;
+}
+
+/** Low clutter a talk shot must not have between the camera and the speakers: a disc on the floor (nests, a pup on top). */
+export interface ShotClutter {
+  x: number;
+  z: number;
+  /** Radius (m) and top height over the floor (m). */
+  r: number;
+  h: number;
+}
+
+/**
+ * How many sample points of the clutter (each disc's centre top and a ring of 12 on its rim, at its top height and on the
+ * floor) are in the camera's view and nearer than the nearer speaker, less `margin` m: the foreground a shot must keep
+ * clear so the speakers are the subjects (P2-026 attempt 2: a pup's nest filled the briefing two-shot). 0 is clear.
+ */
+export function foregroundHits(pose: ShotPose, aspect: number, subjects: ReadonlyArray<readonly number[]>, clutter: readonly ShotClutter[], margin = 0.04): number {
+  const [px, py, pz] = pose.pos;
+  let fx = pose.target[0] - px;
+  let fy = pose.target[1] - py;
+  let fz = pose.target[2] - pz;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  // Right = forward x up(0,1,0), normalised; up = right x forward.
+  let rx = -fz;
+  let rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl;
+  rz /= rl;
+  const ux = -rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy;
+  const tanV = Math.tan(((pose.fov / 2) * Math.PI) / 180);
+  const tanH = tanV * aspect;
+  const depth = (q: readonly number[]): number => ((q[0] ?? 0) - px) * fx + ((q[1] ?? 0) - py) * fy + ((q[2] ?? 0) - pz) * fz;
+  const near = Math.min(...subjects.map(depth)) - margin;
+  let hits = 0;
+  const test = (x: number, y: number, z: number): void => {
+    const dx = x - px;
+    const dy = y - py;
+    const dz = z - pz;
+    const d = dx * fx + dy * fy + dz * fz;
+    if (d <= 0.02 || d >= near) return;
+    const sx = (dx * rx + dz * rz) / d;
+    const sy = (dx * ux + dy * uy + dz * uz) / d;
+    if (Math.abs(sx) <= tanH && Math.abs(sy) <= tanV) hits++;
+  };
+  for (const k of clutter) {
+    test(k.x, k.h, k.z);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const x = k.x + Math.cos(a) * k.r;
+      const z = k.z + Math.sin(a) * k.r;
+      test(x, k.h * 0.6, z);
+      test(x, 0, z);
+    }
+  }
+  return hits;
+}
+
+/** Screen position of a world point in a pose (0..1 from the left and from the top), or null behind the camera. */
+export function screenOf(pose: ShotPose, aspect: number, q: readonly number[]): { x: number; y: number } | null {
+  const [px, py, pz] = pose.pos;
+  let fx = pose.target[0] - px;
+  let fy = pose.target[1] - py;
+  let fz = pose.target[2] - pz;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  let rx = -fz;
+  let rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl;
+  rz /= rl;
+  const dx = (q[0] ?? 0) - px;
+  const dy = (q[1] ?? 0) - py;
+  const dz = (q[2] ?? 0) - pz;
+  const d = dx * fx + dy * fy + dz * fz;
+  if (d <= 0.01) return null;
+  const tanV = Math.tan(((pose.fov / 2) * Math.PI) / 180);
+  const sx = (dx * rx + dz * rz) / d / (tanV * aspect);
+  const sy = (dx * -rz * fy + dy * (rz * fx - rx * fz) + dz * rx * fy) / d / tanV;
+  return { x: 0.5 + sx / 2, y: 0.5 - sy / 2 };
+}
+
+/**
+ * Whether both rats of a two-shot are whole inside the screen band [xMin, xMax] (and between 8% and 92% down): each rat is
+ * sampled at its nose and rump along the line between them (`halfLen` m either side) and at its back.
+ */
+export function pairInFrame(pose: ShotPose, aspect: number, haru: readonly number[], npc: readonly number[], xMin: number, xMax: number, halfLen = 0.11): boolean {
+  let ux = (npc[0] ?? 0) - (haru[0] ?? 0);
+  let uz = (npc[2] ?? 0) - (haru[2] ?? 0);
+  const l = Math.hypot(ux, uz) || 1;
+  ux /= l;
+  uz /= l;
+  for (const r of [haru, npc]) {
+    const [x = 0, y = 0, z = 0] = r;
+    for (const [k, h] of [[-halfLen, 0.03], [halfLen, 0.03], [0, 0.07]] as const) {
+      const s = screenOf(pose, aspect, [x + ux * k, y + h, z + uz * k]);
+      if (!s || s.x < xMin || s.x > xMax || s.y < 0.08 || s.y > 0.92) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The two-shot candidates in order of preference: the asked framing first, then swung round the pair, nearer, further and
+ * higher (both sides each). The caller keeps the first one the world does not block and whose foreground is clear.
+ */
+export function twoShotCandidates(haru: readonly number[], npc: readonly number[], o: TwoShotOpts): ShotPose[] {
+  const side = o.side ?? TWO_SHOT.side;
+  const out: ShotPose[] = [];
+  for (const height of [o.height ?? TWO_SHOT.height, 0.32]) {
+    for (const k of [1, 0.75, 1.25, 0.6]) {
+      for (const turn of [0, 0.3, -0.3, 0.55, -0.55, 0.8, -0.8]) out.push(...twoShotPoses(haru, npc, { ...o, side: side * k, turn: (o.turn ?? 0) + turn, height }));
+    }
   }
   return out;
 }

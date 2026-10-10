@@ -5,7 +5,9 @@ import m03File from '../data/dialogue/M03.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
-import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses } from './denHubLogic';
+import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates } from './denHubLogic';
+import { TALK_CLUTTER } from './clan';
+import { DEN_HUB } from '../world/regions/den/layout';
 
 const saveWith = (done: string[], last: string | null = null): SaveData => {
   const s = defaultSave();
@@ -108,5 +110,53 @@ describe('den hub rules', () => {
     const left = twoShotPoses(haru, npc, { aspect: 16 / 9, screenX: 0.3 })[0];
     const mid = [1.4, 0, 1.3];
     expect(left && inView(left, mid)).toBeLessThan(-0.05);
+  });
+
+  it('a two-shot with a nest between the camera and the pair counts it; one with the nest behind them does not', () => {
+    const haru = [0, 0, 0];
+    const npc = [0.4, 0, 0];
+    const pose = { pos: [0.2, 0.2, -1] as [number, number, number], target: [0.2, 0.05, 0] as [number, number, number], fov: 50 };
+    const subjects = [haru, npc];
+    expect(foregroundHits(pose, 16 / 9, subjects, [{ x: 0.2, z: -0.5, r: 0.18, h: 0.08 }])).toBeGreaterThan(0);
+    expect(foregroundHits(pose, 16 / 9, subjects, [{ x: 0.2, z: 0.6, r: 0.18, h: 0.08 }])).toBe(0);
+    // Out of the frame to the side (behind the camera's shoulder) is not foreground either.
+    expect(foregroundHits(pose, 16 / 9, subjects, [{ x: 2.5, z: -0.8, r: 0.18, h: 0.08 }])).toBe(0);
+  });
+
+  it('turn swings the camera round the pair at the same distance; the candidates start with the asked framing', () => {
+    const haru = [0, 0, 0];
+    const npc = [0.4, 0, 0];
+    const flat = twoShotPoses(haru, npc, { aspect: 1.5, side: 1, back: 0 })[0]!;
+    const swung = twoShotPoses(haru, npc, { aspect: 1.5, side: 1, back: 0, turn: 0.5 })[0]!;
+    const r = (p: number[]): number => Math.hypot((p[0] ?? 0) - 0.2, (p[2] ?? 0) - 0);
+    expect(r(swung.pos)).toBeCloseTo(r(flat.pos), 6);
+    // Toward Haru's back: smaller x than the flat pose.
+    expect(swung.pos[0]).toBeLessThan(flat.pos[0]);
+    const all = twoShotCandidates(haru, npc, { aspect: 1.5, side: 1, back: 0 });
+    expect(all[0]).toEqual(flat);
+    expect(all.length).toBeGreaterThan(20);
+  });
+
+  it('by Ginko at the hatch some briefing two-shot keeps every pup nest out of the foreground', () => {
+    const ginko = [DEN_HUB.ginko.x, 0, DEN_HUB.ginko.z];
+    const haru = [DEN_HUB.ginko.x - 0.5, 0, DEN_HUB.ginko.z + 0.1];
+    const poses = twoShotCandidates(haru, ginko, { aspect: 16 / 9, screenX: 0.27, side: 1, back: 0 });
+    const subjects = [haru.map((v, i) => (i === 1 ? v + 0.04 : v)), ginko.map((v, i) => (i === 1 ? v + 0.04 : v))];
+    // The asked framing (attempt 1's pose) has a nest in front; a clear one exists among the candidates.
+    expect(Math.min(foregroundHits(poses[0]!, 16 / 9, subjects, TALK_CLUTTER), foregroundHits(poses[1]!, 16 / 9, subjects, TALK_CLUTTER))).toBeGreaterThan(0);
+    expect(poses.some((p) => foregroundHits(p, 16 / 9, subjects, TALK_CLUTTER) === 0 && pairInFrame(p, 16 / 9, haru, ginko, 0.03, 0.49))).toBe(true);
+  });
+
+  it('screenOf puts the look point in the middle and the pair left of centre for screenX 0.3', () => {
+    const haru = [0, 0, 0];
+    const npc = [0.4, 0, 0];
+    const pose = twoShotPoses(haru, npc, { aspect: 16 / 9 })[0]!;
+    const c = screenOf(pose, 16 / 9, pose.target)!;
+    expect(c.x).toBeCloseTo(0.5, 6);
+    expect(c.y).toBeCloseTo(0.5, 6);
+    const left = twoShotPoses(haru, npc, { aspect: 16 / 9, screenX: 0.3, side: 1, back: 0 })[0]!;
+    expect(screenOf(left, 16 / 9, [0.2, 0.05, 0])!.x).toBeCloseTo(0.3, 2);
+    expect(pairInFrame(left, 16 / 9, haru, npc, 0.03, 0.49)).toBe(true);
+    expect(pairInFrame(left, 16 / 9, haru, npc, 0.03, 0.25)).toBe(false);
   });
 });

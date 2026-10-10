@@ -6413,6 +6413,26 @@
    "_note": "P2-026 shots: den_hub_miso (Obaa Miso's stove line), den_hub_rank (Tetsu's Pup line and the rank corner) at 1280 x 720, den_hub_phone (the briefing card at 390 x 800, no overflow)."
   },
   {
+   "name": "den_hub_high_dpr2",
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_perf.js",
+     "timeout": 120000
+    },
+    {
+     "shot": "den_hub_high_dpr2"
+    }
+   ],
+   "_note": "P2-026 attempt 2: the den hub (clan at their spots) on High at DPR 2 stays under 500 draw calls and 1.0 M triangles at the hub spawn view and at hub_at_tetsu facing four ways (the script fails over budget; the perf window uses the heaviest tetsu view). Attempt 1 drew 1.40 M at hub_at_tetsu: the clan was drawn again in each planar puddle reflection."
+  },
+  {
    "name": "loading_screen",
    "lockstep": true,
    "steps": [

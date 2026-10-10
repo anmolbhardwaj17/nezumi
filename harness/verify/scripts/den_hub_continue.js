@@ -81,6 +81,11 @@ try {
   if (!next.firstObjective || !cardText().includes(next.firstObjective)) return fail(`the card does not show the first objective "${next.firstObjective}"`);
   if (next.ginko !== 'Hotaru Ramen is closed. The cook is not.' || !cardText().includes(next.ginko)) return fail(`Ginko's first line on the card: ${next.ginko}`);
   if (card.focus !== 'start') return fail(`Start is not focused: ${card.focus}`);
+  // The two-shot keeps the pup nests out of its foreground (attempt 1: a nest filled the shot).
+  const tc = den().talkCamera;
+  note(`briefing two-shot ${JSON.stringify(tc)}`);
+  if (!tc || tc.kind !== 'card' || tc.who !== 'ginko') return fail(`no briefing two-shot: ${JSON.stringify(tc)}`);
+  if (tc.clutter !== 0) return fail(`a nest or pup is in the foreground of the briefing two-shot (${tc.clutter} points)`);
   await window.__shot('den_hub_briefing');
 
   // ---- Mission select: only finished missions; replay M01.
@@ -105,6 +110,10 @@ try {
   await S.until('M01 running', () => ms().status === 'running' && ms().id === 'M01' && ui().screen === 'play', 30, { wallMs: 60000 });
   note(`replay: ${ms().id} running, hub active ${den().active}`);
   if (den().active) return fail('the hub stayed active under the replay');
+  // The hub's Talk prompt must not leak into the mission (attempt 1: "E TALK TO GINKO" stayed for all of M01).
+  await S.waitSim(0.5);
+  note(`M01 replay prompt: ${JSON.stringify(ui().hud.prompt)}`);
+  if (ui().hud.prompt !== null) return fail(`a prompt is up at the start of the M01 replay: ${ui().hud.prompt}`);
 
   // ---- Back to the den (debug staging), then Start M02 with input only.
   D.mission('abandon');
@@ -128,6 +137,9 @@ try {
   if (dFoot > 0.12 || dPipe > 0.85) return fail('M02 did not start at the kitchen pipe');
   if (!ms().objective || ms().objective.text !== next.firstObjective) return fail(`M02's first objective "${ms().objective && ms().objective.text}" differs from the card "${next.firstObjective}"`);
   if (den().active) return fail('the hub stayed active in M02');
+  await S.waitSim(0.5);
+  note(`M02 start prompt: ${JSON.stringify(ui().hud.prompt)}`);
+  if (ui().hud.prompt !== null) return fail(`a prompt is up at the start of M02: ${ui().hud.prompt}`);
   return { ok: true, log };
 } catch (e) {
   D.input('move', null);

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { Vec3Tuple } from '../core/events';
 import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, type Cosmetic, type RatParams, type SocketName } from '../actors/rat';
 import type { ColliderDesc } from '../physics/colliders';
-import { DEN_HUB } from '../world/regions/den/layout';
+import { DEN_HUB, NESTS } from '../world/regions/den/layout';
+import { HARU_NEST_SCALE, NEST } from '../world/regions/den/nest';
+import type { ShotClutter } from './denHubLogic';
 
 /** Who stands where in the den hub (P2-026). */
 export type ClanId = 'ginko' | 'miso' | 'tetsu';
@@ -47,6 +49,16 @@ export const CLAN: readonly ClanSpec[] = [
   { id: 'ginko', name: 'Ginko', look: 'ginko', cosmetics: [['earL', COSMETIC_MAKERS.earring]], pos: [DEN_HUB.ginko.x, DEN_HUB.ginko.y, DEN_HUB.ginko.z], yaw: DEN_HUB.ginko.yaw, talkRadius: 0.55 },
   { id: 'miso', name: 'Obaa Miso', look: MISO_LOOK, cosmetics: [], pos: [DEN_HUB.miso.x, DEN_HUB.miso.y, DEN_HUB.miso.z], yaw: DEN_HUB.miso.yaw, talkRadius: 0.5 },
   { id: 'tetsu', name: 'Tetsu', look: 'tetsu', cosmetics: [['body', COSMETIC_MAKERS.haori]], pos: [DEN_HUB.tetsu.x, DEN_HUB.tetsu.y, DEN_HUB.tetsu.z], yaw: DEN_HUB.tetsu.yaw, talkRadius: 0.5 },
+];
+
+/**
+ * Low clutter a talk two-shot keeps out of its foreground (denHubLogic `foregroundHits`): the receipt nests, the pups'
+ * with a sleeping pup on top (scales as den/index.ts places them).
+ */
+export const TALK_CLUTTER: readonly ShotClutter[] = [
+  ...NESTS.pups.map((n) => ({ x: n.x, z: n.z, r: NEST.radius * 0.62, h: 0.08 })),
+  { x: NESTS.haru.x, z: NESTS.haru.z, r: NEST.radius * HARU_NEST_SCALE, h: 0.06 },
+  ...NESTS.extra.map((n) => ({ x: n.x, z: n.z, r: NEST.radius * 0.8, h: 0.06 })),
 ];
 
 /** Haru within this distance (m) gets looked at. */

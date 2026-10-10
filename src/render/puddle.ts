@@ -74,6 +74,100 @@ const REFLECT_SHADER = {
     }`,
 };
 
+/** Objects left out of every planar puddle reflection (see `skipInReflections`). */
+const notReflected = new Set<THREE.Object3D>();
+
+/**
+ * Leaves `obj` out of the planar puddle reflections (High only): each Reflector renders the whole scene again, so a heavy
+ * actor (the den hub clan, about 50k triangles a rat) counts once more per puddle in view. Returns the remover.
+ */
+export function skipInReflections(obj: THREE.Object3D): () => void {
+  notReflected.add(obj);
+  return () => {
+    notReflected.delete(obj);
+  };
+}
+
+/**
+ * At most this many planar reflections render per frame (null: no limit, the default). Over the limit the puddles in view
+ * take turns, stalest first; a puddle that waits keeps its last reflection (one frame old at 60 fps, still and dim).
+ */
+let reflectionCap: number | null = null;
+let frame = 0;
+/** Reflectors in view last frame and this one, and how many rendered this frame. */
+let seenLast = new Set<Reflector>();
+let seenNow = new Set<Reflector>();
+let renderedNow = 0;
+/** The reflectors chosen for this frame (the `reflectionCap` stalest of last frame's), built on the frame's first call. */
+let chosen: Set<Reflector> | null = null;
+const lastDrawn = new WeakMap<Reflector, number>();
+
+/** Limits the planar reflections per frame (the den hub sets 1); null lifts the limit. Returns the remover. */
+export function capReflections(n: number | null): () => void {
+  reflectionCap = n;
+  return () => {
+    if (reflectionCap === n) reflectionCap = null;
+  };
+}
+
+/** RenderSystem calls this once per frame before drawing (the reflection turn order counts frames). */
+export function beginReflectionFrame(): void {
+  frame++;
+  seenLast = seenNow;
+  seenNow = new Set();
+  renderedNow = 0;
+  chosen = null;
+}
+
+/** Whether `refl` may render its reflection now under the cap, and records the turn (exported for the unit test). */
+export function mayReflect(refl: Reflector): boolean {
+  seenNow.add(refl);
+  if (reflectionCap === null) return true;
+  chosen ??= reflectionTurn([...seenLast], (r) => lastDrawn.get(r) ?? -1, reflectionCap);
+  // A puddle new in view goes ahead when the chosen ones left room (it is the stalest next frame otherwise).
+  const go = renderedNow < reflectionCap && (chosen.has(refl) || !seenLast.has(refl));
+  if (go) {
+    renderedNow++;
+    lastDrawn.set(refl, frame);
+  }
+  return go;
+}
+
+/** The `cap` items drawn longest ago (never drawn first), in a stable order for ties. Exported for the unit test. */
+export function reflectionTurn<T>(items: readonly T[], drawnAt: (t: T) => number, cap: number): Set<T> {
+  return new Set(
+    items
+      .map((t, i) => ({ t, i, at: drawnAt(t) }))
+      .sort((a, b) => a.at - b.at || a.i - b.i)
+      .slice(0, Math.max(0, cap))
+      .map((e) => e.t),
+  );
+}
+
+/**
+ * Wraps a Reflector's render: under a cap it may skip a frame (keeping its last texture and matrix), and the
+ * `notReflected` objects are hidden while it draws (as the Reflector hides itself).
+ */
+function wrapReflector(refl: Reflector): void {
+  const draw = refl.onBeforeRender;
+  const hidden: THREE.Object3D[] = [];
+  refl.onBeforeRender = function (this: Reflector, ...args: Parameters<THREE.Object3D['onBeforeRender']>) {
+    if (!mayReflect(this)) return;
+    if (notReflected.size === 0) return draw.apply(this, args);
+    hidden.length = 0;
+    for (const o of notReflected) {
+      if (!o.visible) continue;
+      o.visible = false;
+      hidden.push(o);
+    }
+    try {
+      draw.apply(this, args);
+    } finally {
+      for (const o of hidden) o.visible = true;
+    }
+  };
+}
+
 /**
  * A hero puddle lying on the ground at y = `y`. High quality uses a planar reflection (a second scene render, so use
  * sparingly); other presets use a dark physical material on the neon PMREM environment with its specular clamped,
@@ -99,6 +193,7 @@ export function createPuddle(quality: QualityPreset, opts: { rx: number; rz: num
     refl.rotation.x = -Math.PI / 2; // the Reflector plane is local XY with normal +Z
     refl.position.y = y;
     refl.name = 'puddle:planar';
+    wrapReflector(refl);
     return refl;
   }
   geo.rotateX(-Math.PI / 2);

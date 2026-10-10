@@ -44,7 +44,7 @@
     { "path": "src/core/loop", "scenarios": ["move_seq_*", "move_feel", "camera_walkoff", "camera_settings", "test_course_run", "stealth_lab_alert", "m02_caught", "rat_seq_*"] },
     { "path": "harness/verify/scripts/lib/", "scenarios": ["test_course_run", "camera_settings", "stealth_lab_alert", "move_feel", "m02_caught", "camera_walkoff", "ui_menus", "ui_hud_mission", "hud_eyes", "m01_pups", "ui_prompts"] },
     { "path": "src/core/", "scenarios": ["test_room_*", "ui_settings_persist", "move_presets"] },
-    { "path": "src/render/", "scenarios": ["test_street_night_rain", "test_street_day", "den_night_views", "ramen_kitchen_night_views", "den_light_gem", "rat_front_night_den", "region_openings", "ui_quality_switch"] },
+    { "path": "src/render/", "scenarios": ["test_street_night_rain", "test_street_day", "den_night_views", "ramen_kitchen_night_views", "den_light_gem", "rat_front_night_den", "region_openings", "ui_quality_switch", "den_hub_high_dpr2"] },
     { "path": "src/missions/", "scenarios": ["m01_*", "m02_*", "mission_test", "results_next*", "dialogue_pace", "beat_overlap", "caught_flow_reasons", "checkpoint_facing", "portrait_first_bark"] },
     { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "m02_caught", "caught_flow_reasons", "stealth_lab_alert", "ui_hud_mission"] },
     { "path": "src/narrative/", "scenarios": ["dialogue_pace", "beat_overlap", "m01_subtitles", "m02_*", "hud_eyes", "stealth_lab_alert"] },

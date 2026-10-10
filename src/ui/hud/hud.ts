@@ -277,6 +277,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     src.bus.on('interact:focus', (e) => {
       focus = e.id && e.prompt && e.pos ? { id: e.id, verb: e.prompt, pos: e.pos } : null;
     }),
+    // A new region has a new player with no focus, and the player only emits a focus change: the old region's prompt
+    // (the den hub's "Talk to Ginko") would otherwise stay up. The load emits this before the new player's first step.
+    src.bus.on('region:loaded', () => {
+      focus = null;
+    }),
     src.bus.on('noise:emit', (e) => {
       if (e.source !== 'player') return;
       noiseEmit = Math.max(noiseEmit ?? 0, e.radius);
