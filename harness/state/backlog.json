@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T06:21:18.275Z",
+  "updated": "2026-10-10T06:21:54.371Z",
   "phases": [
     {
       "id": "P0",
@@ -4338,14 +4338,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
         "Order (planner 2026-10-10): runs right after P2-106 to close the movement core with Anmol's proof sheets before traversal and Chapter 1 content are tuned on Weighty. The p1 bug fixes that depend on P2-106 may run just before it (bugs first rule)."
       ],
       "created": "2026-10-09T17:52:13.640Z",
-      "order": 10
+      "order": 10,
+      "started": "2026-10-10T06:21:54.370Z"
     },
     {
       "id": "P3-001",
