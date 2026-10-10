@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T00:10:39.225Z",
+  "updated": "2026-10-10T00:10:44.988Z",
   "phases": [
     {
       "id": "P0",
@@ -4964,7 +4964,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "When this passes, skip P2-116 (blocked) with the reason 'superseded by P2-129' so it does not hold the P2 gate."
+      ],
       "created": "2026-10-10T00:10:39.150Z"
     }
   ]
