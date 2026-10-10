@@ -10,6 +10,8 @@ export interface PauseFacts {
   objective: string | null;
   /** A mission is running, so there is a checkpoint to restart from. */
   canRestart: boolean;
+  /** A cutscene is playing (P2-032): the menu offers Skip cutscene. */
+  cutscene?: boolean;
 }
 
 export interface PauseOptions {
@@ -19,6 +21,8 @@ export interface PauseOptions {
   onResume(): void;
   onRestart(): void;
   onQuit(): void;
+  /** P2-032: skips the cutscene that is playing (and resumes). */
+  onSkipCutscene?(): void;
 }
 
 /** Pause menu: Resume, Restart from checkpoint, Settings, Fullscreen, Quit to title. Created hidden; `show()` opens it on the first page. */
@@ -35,6 +39,7 @@ export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuSh
       const f = opts.facts();
       const items: MenuItem[] = [
         { kind: 'button', id: 'resume', label: 'Resume', run: opts.onResume },
+        ...(f.cutscene && opts.onSkipCutscene ? [{ kind: 'button', id: 'skip_cutscene', label: 'Skip cutscene', run: opts.onSkipCutscene } as MenuItem] : []),
         f.canRestart
           ? { kind: 'button', id: 'restart', label: 'Restart checkpoint', run: opts.onRestart }
           : { kind: 'button', id: 'restart', label: 'Restart checkpoint', tag: 'No mission', disabled: true, run: () => undefined },

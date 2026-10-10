@@ -1,0 +1,166 @@
+{
+  "id": "TEST_cut",
+  "mission": "CUT",
+  "note": "Test cutscene for the sequencer (P2-032): three camera shots in the den with lines, actor actions on Haru (place, walk, pose, look at, equip) and a rail in each shot. Not story.",
+  "region": "den",
+  "letterbox": true,
+  "shots": [
+    {
+      "id": "TEST_cut_s1",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Three quarter view of the nest from the room side, a slow push in. Haru gets up and walks off toward the ladder.",
+      "camera": {
+        "from": {
+          "anchor": "spawn_nest",
+          "angle": 35,
+          "dist": 0.78,
+          "height": 0.36,
+          "look": {
+            "height": 0.04
+          },
+          "fov": 48
+        },
+        "to": {
+          "anchor": "spawn_nest",
+          "angle": 25,
+          "dist": 0.6,
+          "height": 0.3,
+          "look": {
+            "height": 0.04
+          },
+          "fov": 46
+        },
+        "ease": "inOut"
+      },
+      "duration": 5,
+      "dialogue": "TEST_cut_s1",
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "spawn_nest"
+        },
+        {
+          "who": "haru",
+          "do": "pose",
+          "state": "idle"
+        },
+        {
+          "who": "haru",
+          "do": "pose",
+          "state": null,
+          "t": 2.4
+        },
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "a_ladder",
+          "t": 2.5
+        }
+      ]
+    },
+    {
+      "id": "TEST_cut_s2",
+      "place": {
+        "region": "den",
+        "anchor": "a_ladder"
+      },
+      "framing": "Low behind Haru at the foot of the ladder, then rising over his shoulder to the shrine candle on the dais.",
+      "camera": {
+        "from": {
+          "anchor": "a_ladder",
+          "angle": 160,
+          "dist": 0.75,
+          "height": 0.16,
+          "look": {
+            "height": 0.1
+          },
+          "fov": 52
+        },
+        "to": {
+          "anchor": "a_ladder",
+          "angle": 170,
+          "dist": 0.85,
+          "height": 0.55,
+          "look": {
+            "anchor": "shrine",
+            "height": 0.08
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      },
+      "duration": 4.5,
+      "dialogue": "TEST_cut_s2",
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "a_ladder"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "shrine",
+            "height": 0.08
+          }
+        }
+      ]
+    },
+    {
+      "id": "TEST_cut_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Haru on Tetsu's mat in a bandana, seen from the front, a slow move round to the side.",
+      "camera": {
+        "from": {
+          "anchor": "tetsu_mat",
+          "angle": 10,
+          "dist": 0.7,
+          "height": 0.2,
+          "look": {
+            "height": 0.05
+          },
+          "fov": 48
+        },
+        "to": {
+          "anchor": "tetsu_mat",
+          "angle": 40,
+          "dist": 0.65,
+          "height": 0.22,
+          "look": {
+            "height": 0.05
+          },
+          "fov": 46
+        },
+        "ease": "inOut"
+      },
+      "duration": 4.5,
+      "dialogue": "TEST_cut_s3",
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": null
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "tetsu_mat"
+        },
+        {
+          "who": "haru",
+          "do": "equip",
+          "slot": "head",
+          "cosmetic": "bandana"
+        }
+      ]
+    }
+  ]
+}

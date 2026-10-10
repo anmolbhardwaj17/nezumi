@@ -188,6 +188,36 @@ describe('InputManager', () => {
     expect(m.axis('move')).toEqual({ x: 0, y: 0 });
   });
 
+  it('a cutscene mutes gameplay input but not ui actions, scripts the move, and a held key stays up after (P2-032)', () => {
+    const m = new InputManager();
+    const dev = new FakeDevice();
+    m.addDevice(dev);
+    m.setGameplayMuted(true);
+    dev.values = { 'key:Space': 1, 'key:KeyW': 1 };
+    m.poll(0.016);
+    expect(m.down('jump')).toBe(false);
+    expect(m.axis('move')).toEqual({ x: 0, y: 0 });
+    expect(m.down('ui_confirm')).toBe(true); // Space is confirm too: the skip hold reads it
+    m.script('move', { x: 0, y: 0.5 });
+    m.script('sneak', 1);
+    m.poll(0.016);
+    expect(m.axis('move')).toEqual({ x: 0, y: 0.5 });
+    expect(m.down('sneak')).toBe(true);
+    m.endStep();
+    // Unmute with Space still held: no jump until it is released and pressed again.
+    m.setGameplayMuted(false);
+    m.poll(0.016);
+    expect(m.down('jump')).toBe(false);
+    expect(m.pressed('jump')).toBe(false);
+    expect(m.axis('move').y).toBeCloseTo(1); // axes come back at once
+    dev.values = {};
+    m.poll(0.016);
+    m.endStep();
+    dev.values = { 'key:Space': 1 };
+    m.poll(0.016);
+    expect(m.pressed('jump')).toBe(true);
+  });
+
   it('an injected tap shorter than one frame is still seen as one press', () => {
     const m = new InputManager();
     m.inject('gnaw', true);

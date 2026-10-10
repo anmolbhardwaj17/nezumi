@@ -46,6 +46,13 @@ export interface MissionHost {
   guardInfo?(): GuardInfo[];
   /** Sends a guard to search these spots (a scripted tip off); false when there is no such guard or it is busy. */
   tipGuard?(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
+  /**
+   * P2-032: plays a cutscene by id (the sequencer); resolves when it ends or is skipped. Null when there is no such
+   * cutscene file (the node then falls back to its dialogue or a short beat). Optional so tests need none.
+   */
+  playCutscene?(id: string): Promise<{ skipped: boolean }> | null;
+  /** Ends a running cutscene at once (the run that started it is going). */
+  stopCutscene?(): void;
 }
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
@@ -99,6 +106,8 @@ export interface MissionFacts {
 
 interface Run {
   token: number;
+  /** A cutscene started by this run is playing (P2-032). */
+  cutscene?: boolean;
   def: MissionDef;
   graph: ObjectiveGraph;
   tracker: CheckpointTracker;
@@ -371,6 +380,9 @@ export class MissionRuntime {
   }
 
   private abandonRun(run: Run): void {
+    // A cutscene this run started goes with it (restart, abandon, a new mission).
+    if (run.cutscene) this.deps.host.stopCutscene?.();
+    run.cutscene = false;
     this.stopScript(run);
     this.clearBound(run);
     this.deps.dialogue.stop();
@@ -442,6 +454,23 @@ export class MissionRuntime {
       this.addTalkSpot(run, n);
     } else if (n.type === 'cutscene') {
       const done = (): void => void run.graph.handle({ type: 'cutscene', cutscene: n.cutscene });
+      // P2-032: a cutscene file plays on the sequencer; the node completes when it ends or is skipped.
+      if (!run.played.has(n.id)) {
+        const playing = this.deps.host.playCutscene?.(n.cutscene) ?? null;
+        if (playing) {
+          run.played.add(n.id);
+          this.emit('cutscene_start', { id: n.cutscene });
+          const token = run.token;
+          run.cutscene = true;
+          void playing.then((r) => {
+            run.cutscene = false;
+            if (this.run !== run || run.token !== token || run.token < 0) return;
+            this.emit('cutscene_end', { id: n.cutscene, skipped: r.skipped });
+            done();
+          });
+          return;
+        }
+      }
       if (n.dialogue) this.playOnce(run, n.id, n.dialogue, done);
       else if (!run.played.has(n.id)) {
         run.played.add(n.id);

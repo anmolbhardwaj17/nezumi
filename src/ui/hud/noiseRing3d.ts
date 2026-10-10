@@ -1,0 +1,97 @@
+import * as THREE from 'three';
+import type { Vec3Tuple } from '../../core/events';
+import { noiseRingMeters } from './layout';
+
+/** What the HUD wants the floor ring to show this frame (null: nothing). */
+export interface NoiseRingState {
+  /** The rat's feet (world). */
+  pos: Vec3Tuple;
+  /** Standing noise level, in meters the noise carries (decays). */
+  level: number;
+  /** 0..1 opacity of the standing ring. */
+  opacity: number;
+  /** A loud sound's pulse: the meters it carried and 0..1 through its life, or null. */
+  pulse: { meters: number; k: number } | null;
+}
+
+const CYAN = 0x2ee6d6;
+const SODIUM = 0xff9e3d;
+/** Lift over the floor (m): above the floor's own decals, far under the rat's 13 mm belly. */
+const LIFT = 0.004;
+
+/**
+ * The noise ring (P2-115) as a flat ring on the floor under the rat, drawn depth tested, so the rat's body always hides
+ * the part of it that passes under the body and the ring never draws over the rat (the old SVG ellipse did). A standing
+ * cyan ring plus a sodium pulse for a loud sound. Basic materials, no tone mapping, no depth write, drawn after the
+ * opaque world. One per region with a player (`RegionRuntime`), disposed with it.
+ */
+export class NoiseRingFx {
+  readonly object = new THREE.Group();
+  private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  private readonly fill: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  private readonly pulse: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  /** A thin ink edge just outside the cyan band, so the ring reads on pale floors too (kitchen tiles). */
+  private readonly ink: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  /** What was drawn last (for `debug.ui('state')` and the shots). */
+  last: { radius: number; pulse: number | null; visible: boolean } = { radius: 0, pulse: null, visible: false };
+
+  constructor() {
+    const mat = (color: number, opacity: number): THREE.MeshBasicMaterial =>
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72, 1), mat(CYAN, 0.8));
+    this.fill = new THREE.Mesh(new THREE.CircleGeometry(0.93, 72), mat(CYAN, 0.07));
+    this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72, 1), mat(SODIUM, 0.7));
+    this.ink = new THREE.Mesh(new THREE.RingGeometry(1, 1.045, 72, 1), mat(0x0b0e14, 0.4));
+    for (const m of [this.ink, this.ring, this.fill, this.pulse]) {
+      m.rotation.x = -Math.PI / 2;
+      m.renderOrder = 2;
+      m.castShadow = false;
+      m.receiveShadow = false;
+      m.frustumCulled = false;
+      m.name = 'hud_noise_ring';
+      this.object.add(m);
+    }
+    this.object.name = 'hud_noise_ring';
+    // Visible but fully transparent until the HUD first sets it: the region's warm up frame (culling off) compiles its
+    // program at load, so the program count never depends on whether a noise was made (region_travel leak check).
+    for (const m of [this.ink, this.ring, this.fill, this.pulse]) m.material.opacity = 0;
+    this.object.visible = true;
+  }
+
+  set(s: NoiseRingState | null): void {
+    if (!s) {
+      this.object.visible = false;
+      this.last = { radius: 0, pulse: null, visible: false };
+      return;
+    }
+    this.object.visible = true;
+    this.object.position.set(s.pos[0], s.pos[1] + LIFT, s.pos[2]);
+    const showRing = s.opacity > 0.01;
+    const r = noiseRingMeters(s.level);
+    this.ring.visible = showRing;
+    this.fill.visible = showRing;
+    this.ink.visible = showRing;
+    this.ring.scale.setScalar(r);
+    this.fill.scale.setScalar(r);
+    this.ink.scale.setScalar(r);
+    this.ring.material.opacity = 0.8 * s.opacity;
+    this.ink.material.opacity = 0.4 * s.opacity;
+    this.fill.material.opacity = 0.045 * s.opacity;
+    let pr: number | null = null;
+    if (s.pulse) {
+      pr = noiseRingMeters(s.pulse.meters) * (0.7 + 0.5 * s.pulse.k);
+      this.pulse.visible = true;
+      this.pulse.scale.setScalar(pr);
+      this.pulse.material.opacity = 0.65 * (1 - s.pulse.k);
+    } else this.pulse.visible = false;
+    this.last = { radius: showRing ? Number(r.toFixed(3)) : 0, pulse: pr === null ? null : Number(pr.toFixed(3)), visible: showRing || pr !== null };
+  }
+
+  dispose(): void {
+    this.object.removeFromParent();
+    for (const m of [this.ink, this.ring, this.fill, this.pulse]) {
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+  }
+}

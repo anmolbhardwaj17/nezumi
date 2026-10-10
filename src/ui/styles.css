@@ -319,12 +319,11 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-prompt-verb { font-size: 21px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bone); }
 
 .hud-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.hud-noise { fill: rgba(46, 230, 214, 0.07); stroke: var(--neon-cyan); stroke-width: 2; }
-.hud-noise-pulse { fill: none; stroke: var(--sodium); stroke-width: 3; }
-.hud-stamina .track { fill: none; stroke: rgba(232, 224, 208, 0.22); stroke-width: 5; }
-.hud-stamina .arc { fill: none; stroke: var(--neon-cyan); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(46, 230, 214, 0.7)); }
-.hud-stamina.low .arc { stroke: var(--sodium); filter: drop-shadow(0 0 4px rgba(255, 158, 61, 0.7)); }
-.hud-stamina.exhausted .arc { stroke: var(--lantern-red); filter: drop-shadow(0 0 4px rgba(226, 56, 43, 0.8)); }
+.hud-stamina .back { fill: rgba(11, 14, 20, 0.62); stroke: rgba(46, 230, 214, 0.28); stroke-width: 1; }
+.hud-stamina .track { fill: none; stroke: rgba(232, 224, 208, 0.22); stroke-width: 4; }
+.hud-stamina .arc { fill: none; stroke: var(--neon-cyan); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(46, 230, 214, 0.7)); }
+.hud-stamina.low .arc { stroke: var(--sodium); filter: drop-shadow(0 0 3px rgba(255, 158, 61, 0.7)); }
+.hud-stamina.exhausted .arc { stroke: var(--lantern-red); filter: drop-shadow(0 0 3px rgba(226, 56, 43, 0.8)); }
 .hud-stamina-icon { position: absolute; left: 0; top: 0; display: block; will-change: transform; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); }
 
 .hud-gem { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 14px; --gem: rgb(26, 70, 120); background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
@@ -336,6 +335,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 
 /* Short message (knocked out): upper middle, under the objective row, never over the rat. */
 .hud-toast { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 96px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 8px 18px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: var(--glow); color: var(--bone); font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-align: center; animation: hud-hidden-in 220ms ease-out; }
+/* P2-115: the rat is up where the toast goes: the toast moves to the very top. */
+.hud-toast.high { top: max(12px, env(safe-area-inset-top)); }
 
 /* Hidden badge: sits right above the light gem while the rat is tucked into a hide spot. */
 .hud-hidden { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border-color: var(--sodium); animation: hud-hidden-in 220ms ease-out; }
@@ -488,3 +489,25 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .ink-kicker { letter-spacing: 0.22em; }
   .ink-en { letter-spacing: 0.22em; }
 }
+
+/* ---------- Cutscenes (P2-032) ---------- */
+/* Under the subtitle box (z 20) so lines show over the bars; menus (30), loading (45) and the chapter card (46) stay above. */
+#ui-root > .cutscene { position: absolute; inset: 0; z-index: 17; pointer-events: none; overflow: hidden; }
+.cutscene[hidden] { display: none; }
+.cut-still { position: absolute; inset: 0; background: var(--ink); overflow: hidden; }
+.cut-still[hidden] { display: none; }
+.cut-still-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
+.cut-bar { position: absolute; left: 0; right: 0; background: #05070b; will-change: transform; }
+.cut-bar.top { top: 0; box-shadow: 0 1px 0 rgba(46, 230, 214, 0.18); }
+.cut-bar.bottom { bottom: 0; box-shadow: 0 -1px 0 rgba(46, 230, 214, 0.18); }
+.cutscene.no-bars .cut-bar { display: none; }
+.cut-fade { position: absolute; inset: 0; background: #05070b; opacity: 0; }
+.cut-skip {
+  position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(10px, calc(5vh - 17px)); display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-ui); font-size: 15px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(232, 224, 208, 0.72);
+}
+.cut-skip.holding { color: var(--bone); }
+.cut-skip-ring { width: 26px; height: 26px; }
+.cut-skip-ring .track { fill: none; stroke: rgba(232, 224, 208, 0.25); stroke-width: 3; }
+.cut-skip-ring .arc { fill: none; stroke: var(--neon-cyan); stroke-width: 3; stroke-linecap: round; }
+.cut-skip-glyph { display: inline-flex; }

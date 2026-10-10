@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
+import type { CutsceneDef } from './cutscene';
+import type { DialogueLine } from './dialogue';
+import { CutscenePlayer, type CutsceneHost } from './cutscenePlayer';
+
+/** A fake world: two anchors, a probe that blocks nothing, and a log of everything the sequencer asks for. */
+function rig(confirm: { down: boolean } = { down: false }) {
+  const calls: string[] = [];
+  const bus = new EventBus<GameEvents>();
+  const events: string[] = [];
+  bus.onAny((type, data) => events.push(`${type} ${JSON.stringify(data)}`));
+  const dlg = { active: false, currentId: null as string | null };
+  let feet: Vec3Tuple = [0, 0, 0];
+  const anchors: Record<string, { pos: [number, number, number]; yaw: number }> = { a: { pos: [0, 0, 0], yaw: 0 }, b: { pos: [2, 0, 0], yaw: Math.PI / 2 } };
+  const host: CutsceneHost = {
+    bus,
+    regionId: () => 'den',
+    regionExists: () => true,
+    anchor: (n) => anchors[n] ?? null,
+    probe: () => ({ inside: false, lineBlocked: false, hit: null }),
+    setCamera: (p) => calls.push(p ? `cam ${p.pos.map((n) => n.toFixed(2)).join(',')}` : 'cam off'),
+    player: {
+      feet: () => feet,
+      place: (a) => {
+        calls.push(`place ${a}`);
+        feet = [...(anchors[a]?.pos ?? [0, 0, 0])];
+        return true;
+      },
+      pose: (s) => !!calls.push(`pose ${s}`),
+      lookAt: (p) => void calls.push(`look ${p ? p.join(',') : 'off'}`),
+      equip: (slot, id) => !!calls.push(`equip ${slot} ${id}`),
+      moveYaw: () => 0,
+    },
+    input: {
+      mute: (on) => void calls.push(`mute ${on}`),
+      script: (a, v) => {
+        if (v !== null) calls.push(`script ${a}`);
+      },
+      confirmDown: () => confirm.down,
+    },
+    dialogue: {
+      play: async (id) => {
+        calls.push(`say ${id}`);
+        dlg.active = true;
+        dlg.currentId = id;
+        return true;
+      },
+      playLines: async (id) => !!calls.push(`lines ${id}`),
+      stop: () => {
+        calls.push('stop lines');
+        dlg.active = false;
+        dlg.currentId = null;
+      },
+      get active() {
+        return dlg.active;
+      },
+      get currentId() {
+        return dlg.currentId;
+      },
+    },
+    linesFor: async (s) => (s.dialogue ? [{ id: `${s.id}_1`, speaker: 'ginko', text: 'Hi.', duration: 1 } as DialogueLine] : []),
+    chapterCard: async (n) => void calls.push(`card ${n}`),
+    view: { show: () => calls.push('view on'), hide: () => calls.push('view off'), setBars: () => undefined, setFade: () => undefined, setStill: () => undefined, setSkip: () => undefined },
+    hud: (on) => void calls.push(`hud ${on}`),
+    imageUrl: () => null,
+  };
+  return { host, calls, events, dlg, feet: () => feet };
+}
+
+const DEF: CutsceneDef = {
+  id: 'T',
+  region: 'den',
+  shots: [
+    { id: 's1', place: { anchor: 'a' }, duration: 2, dialogue: 'D1', actors: [{ who: 'haru', do: 'place', anchor: 'a' }, { who: 'haru', do: 'walk', anchor: 'b', t: 1 }] },
+    { id: 's2', place: { anchor: 'b' }, duration: 2, actors: [{ who: 'haru', do: 'place', anchor: 'b' }, { who: 'haru', do: 'equip', slot: 'head', cosmetic: 'bandana', t: 1.5 }, { who: 'miso', action: 'stirs the pot' }] },
+  ],
+};
+
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+
+const run = (p: CutscenePlayer, seconds: number): void => {
+  for (let i = 0; i < Math.round(seconds * 60); i++) {
+    p.step(1 / 60);
+    p.frame(1, 1 / 60);
+  }
+};
+
+describe('CutscenePlayer (P2-032)', () => {
+  it('plays shots on the sim clock: camera per shot, line after the delay, actions at their time, then hands everything back', async () => {
+    const { host, calls, events, dlg } = rig();
+    const p = new CutscenePlayer(host);
+    let result: unknown = null;
+    void p.play(DEF).then((r) => (result = r));
+    await flush();
+    expect(p.playing).toBe(true);
+    expect(calls.slice(0, 3)).toEqual(['mute true', 'hud false', 'view on']);
+    expect(calls).toContain('place a');
+    expect(calls.filter((c) => c.startsWith('say'))).toEqual([]); // the line waits for the shot's line delay
+    run(p, 0.6);
+    expect(calls).toContain('say D1');
+    run(p, 0.6);
+    expect(calls).toContain('script move'); // walking toward b
+    dlg.active = false; // the line is over
+    run(p, 1.0);
+    expect(p.describe()['shot']).toBe('s2');
+    expect(calls.filter((c) => c === 'equip head bandana')).toHaveLength(0);
+    run(p, 1.6);
+    expect(calls).toContain('equip head bandana');
+    run(p, 1);
+    expect(p.playing).toBe(false);
+    await flush();
+    expect(result).toEqual({ id: 'T', skipped: false });
+    expect(calls.slice(-5)).toEqual(['pose null', 'cam off', 'view off', 'mute false', 'hud true']);
+    expect(events.filter((e) => e.startsWith('cutscene:shot')).map((e) => JSON.parse(e.slice(14)).shot)).toEqual(['s1', 's2']);
+    expect(events.some((e) => e.startsWith('cutscene:end') && e.includes('"skipped":false'))).toBe(true);
+  });
+
+  it('a shot holds while its dialogue still talks past the planned end', async () => {
+    const { host } = rig();
+    const p = new CutscenePlayer(host);
+    void p.play(DEF);
+    await flush();
+    run(p, 3); // the fake line never ends by itself
+    expect(p.describe()['shot']).toBe('s1');
+  });
+
+  it('holding confirm for a second skips and applies the end state of every shot not played yet', async () => {
+    const confirm = { down: false };
+    const { host, calls, feet } = rig(confirm);
+    const p = new CutscenePlayer(host);
+    let result: unknown = null;
+    void p.play(DEF).then((r) => (result = r));
+    await flush();
+    run(p, 0.2);
+    confirm.down = true;
+    run(p, 0.5);
+    expect(p.playing).toBe(true);
+    expect(p.describe()['skipProgress']).toBeGreaterThan(0.4);
+    run(p, 0.6);
+    expect(p.playing).toBe(false);
+    await flush();
+    expect(result).toEqual({ id: 'T', skipped: true });
+    expect(feet()).toEqual([2, 0, 0]); // s2 placed Haru on b
+    expect(calls).toContain('equip head bandana');
+    expect(calls).toContain('stop lines');
+  });
+});

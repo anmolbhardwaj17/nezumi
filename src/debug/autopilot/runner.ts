@@ -78,6 +78,8 @@ export class Pilot {
         // Readable from a verify script that wants to know where the bot is (debug aid only).
         (globalThis as { __pilotStep?: string }).__pilotStep = this.stepName;
         this.stepLog.push(`${d.mission('state').elapsed.toFixed(0)} ${this.stepName}`);
+        // A cutscene that is playing when a step starts is watched to its end first (gameplay input is muted in one).
+        if (step.kind !== 'cutscene' && d.state().cutscene) await this.cutscene({ kind: 'cutscene', start: 0 });
         await this.play(step);
       }
       // The script is done: give the mission a moment to register the last objective.
@@ -147,6 +149,8 @@ export class Pilot {
         return this.retry(step);
       case 'shot':
         return this.shot(step.name);
+      case 'cutscene':
+        return this.cutscene(step);
       case 'squeak': {
         // The squeak has a cooldown and is refused with a full mouth: wait until the game reports it ready, then press.
         await this.waitFor('the squeak to be ready', () => (this.d.state().player?.squeakCooldown ?? 0) <= 0, 6);
@@ -485,6 +489,34 @@ export class Pilot {
     const gs = this.d.region('aiState');
     const guards = Array.isArray(gs) ? (gs as GuardInfo[]).map((g) => `${g.id} ${g.state} meter ${g.meter} at ${g.pos[0].toFixed(2)},${g.pos[2].toFixed(2)} gaze ${g.yaw.toFixed(2)}${g.sees ? ' sees' : ''}`).join('; ') : '';
     return `region ${st.region}, pos ${p ? p.pos.map((n) => n.toFixed(2)).join(',') : 'none'}, mode ${p?.mode}, focus ${p?.focus ?? 'none'}, objective ${st.objective ?? 'none'}${guards ? `, ${guards}` : ''}`;
+  }
+
+  /** Watches a cutscene to its end, or holds confirm until it skips (P2-032). Input only. */
+  private async cutscene(step: Extract<Step, { kind: 'cutscene' }>): Promise<void> {
+    const playing = (): boolean => this.d.state().cutscene !== undefined;
+    if (!playing()) {
+      const wait = step.start ?? 3;
+      if (wait <= 0) return;
+      try {
+        await this.waitFor('a cutscene to start', playing, wait);
+      } catch {
+        return; // none came: nothing to watch
+      }
+    }
+    this.release();
+    if (step.skip) {
+      // Confirm must be seen up once, then held: the sequencer skips after a second of holding.
+      this.d.input('ui_confirm', false);
+      await this.simFor(0);
+      this.d.input('ui_confirm', true);
+      try {
+        await this.waitFor('the cutscene to skip', () => !playing(), step.timeout ?? 20);
+      } finally {
+        this.d.input('ui_confirm', false);
+      }
+      return;
+    }
+    await this.waitFor('the cutscene to end', () => !playing(), step.timeout ?? 240);
   }
 
   private release(): void {

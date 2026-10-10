@@ -51,6 +51,13 @@ export const optionally = (steps: Step[]): Step => ({ kind: 'retry', steps, unti
 /** Ask the verification harness for a screenshot named `name` (does nothing outside verify). The game slows down for it. */
 export const shot = (name: string): Step => ({ kind: 'shot', name });
 
+/**
+ * P2-032: let a cutscene play out (`skip: true`: hold confirm until it skips, like a player). Waits up to `start` sim
+ * seconds (default 3) for one to begin; with none it does nothing. The runner also waits out any cutscene that is playing
+ * when a step starts, so a solution only needs this step to skip.
+ */
+export const cutscene = (o: { skip?: boolean; start?: number; timeout?: number } = {}): Step => ({ kind: 'cutscene', ...o });
+
 /** Press squeak once (the lure: pulls guards that hear it to this spot). It waits out a cooldown by itself and never fires while the mouth is full. */
 export const squeak = (): Step => ({ kind: 'squeak' });
 

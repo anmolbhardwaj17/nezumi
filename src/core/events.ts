@@ -46,6 +46,10 @@ export interface GameEvents {
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
   'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number };
   'dialogue:end': { id: string };
+  /** P2-032 cutscenes: start (shot count, planned seconds), each shot (a painted still, the camera fallback used, the pose clear), end (skipped or played out). */
+  'cutscene:start': { id: string; shots: number; seconds: number };
+  'cutscene:shot': { id: string; shot: string; index: number; still: boolean; fallback: string; clear: boolean };
+  'cutscene:end': { id: string; skipped: boolean };
   /** The subtitle box shows or hides (the follow camera lifts the rat clear of it while it is up). */
   'subtitle:visible': { visible: boolean };
   /** A hidden cheese was picked up. `found` and `total` count this mission. */

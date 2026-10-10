@@ -269,6 +269,24 @@ async function runAction(ctx, step) {
       }
       if (occ) (ctx.problems ||= []).push(`${name}: subtitle box covers the rat (rat ${occ.rat.join(',')} box ${occ.box.join(',')} viewport ${occ.viewport.join('x')})`);
     } catch { /* no game page (about:blank), nothing to check */ }
+    // HUD off the rat (P2-115): no HUD element (stamina gauge, chips, prompt, marker, eyes, toast, panels) may cover the rat's
+    // screen box, measured from its skinned body. Checked on every shot; a frame or two of grace for a fade that just started.
+    const hudOn = () => page.evaluate(() => {
+      const d = window.__nezumi && window.__nezumi.debug;
+      if (!d || typeof d.ui !== 'function') return null;
+      let r = null;
+      try { r = d.ui('hudOverlap'); } catch { return null; }
+      if (!r || !r.rat || !r.overlap || r.overlap.length === 0) return null;
+      return { rat: r.rat, names: r.overlap, items: r.items.filter((i) => r.overlap.includes(i.name)).map((i) => `${i.name} ${i.rect.join(',')}`) };
+    });
+    try {
+      let over = await hudOn();
+      for (let i = 0; over && i < 2; i++) {
+        await page.waitForTimeout(150);
+        over = await hudOn();
+      }
+      if (over) (ctx.problems ||= []).push(`${name}: HUD covers the rat (rat ${over.rat.join(',')}: ${over.items.join('; ')})`);
+    } catch { /* no game page */ }
     await page.screenshot({ path: file });
     ctx.shots.push(path.relative(ROOT, file));
     // A shot named for its size (`..._1024x768`, `..._2560x1440_dpr2`) must really be that size (P2-085: a viewport step that
