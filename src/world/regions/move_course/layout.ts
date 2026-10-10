@@ -2,7 +2,7 @@
  * move_course layout (TECH.md "Movement feel", "How it is measured"): every measuring station in real meters, as plain
  * data so tests can check it without building meshes. x east, z north, y up, floor at y = 0. The rat is about 0.2 m long.
  *
- *   south end (z -7 to -2): open tile for the follow camera runs (FOLLOW)
+ *   south end (z -7 to -2): open tile for the follow camera runs (FOLLOW); z -1.6: the slalom posts (SLALOM)
  *   south row (z 0 to 2):  run lane (west wall), jump wall, step boxes, gap set, drop tower
  *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
  *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
@@ -145,6 +145,23 @@ export const TIGHT = {
  */
 export const REAR_CRATE = { x: -1.9, z: 2.2, crate: { z0: 2.37, z1: 2.52, half: 0.25, h: 0.12 }, mark: { z0: 3.02, z1: 3.32, half: 0.15 } } as const;
 
+/**
+ * Slalom (P2-107, scenario move_proof): four steel posts on a line along +x in the open strip between the follow floor and
+ * the jump wall, 1.5 m apart. The proof weave (sprint east, then the stick 35 degrees either side of east, switched every
+ * 0.65 s) passes each post about 0.3 m to the side on Weighty; the line sits on the middle of that weave, which starts
+ * north first, so the rat's start (`start`) is 0.16 m south of the line. Nothing else runs here (the follow runs stay at
+ * z -4.5 and -5.5, the station starts at z 0 and up).
+ */
+export const SLALOM = { z: -1.6, start: [-6.0, 0, -1.76] as Vec3, posts: [-3.46, -1.96, -0.45, 1.05], r: 0.015, h: 0.32 } as const;
+
+/**
+ * Proof starts (P2-107, move_proof): the full jump beside the 0.5 m step box (0.25 m south of its face, facing east, so
+ * the side view has the box top behind the rat as a 0.5 m mark).
+ */
+export const PROOF_ANCHORS: Record<string, CourseAnchor> = {
+  s_step_050_beside: { pos: [STEP_BOXES[0].x, 0, STEP_Z.z0 - 0.25], yaw: E },
+};
+
 const pose = (pos: Vec3, target: Vec3): CoursePose => ({ pos, target });
 
 const stepBox = (b: (typeof STEP_BOXES)[number]): Station => ({
@@ -227,6 +244,11 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   ...dropLand(DROP_TOWER.pillars[6] as (typeof DROP_TOWER.pillars)[number], 6.0),
   // P2-104 committed jump: side on, far and high enough to frame a Weighty sprint jump's whole arc (about z 1.0 to 2.4).
   run_lane_air_side: pose([RUN_LANE.x + 1.45, 0.3, 1.75], [RUN_LANE.x, 0.24, 1.75]),
+  // P2-107 proof views, side on where each preset's move happens: the sprint reversal 1.2 s east of the follow anchor (about
+  // 2.2 to 2.8 m), the sprint stop 1.2 s up the run lane (about z 2.0 to 3.1), the full jump beside the 0.5 m step box.
+  follow_right_reverse_side: pose([FOLLOW.right.pos[0] + 2.55, 0.2, FOLLOW.right.pos[2] - 0.95], [FOLLOW.right.pos[0] + 2.55, 0.05, FOLLOW.right.pos[2]]),
+  run_lane_stop_side: pose([RUN_LANE.x + 0.85, 0.19, 2.5], [RUN_LANE.x, 0.05, 2.5]),
+  step_050_beside_side: pose([STEP_BOXES[0].x, 0.3, STEP_Z.z0 - 1.0], [STEP_BOXES[0].x, 0.33, STEP_Z.z0 - 0.25]),
 };
 
 /** Every station of the course, in TECH.md order. Anchor names are `s_<id>`, poses `<id>_side` and `<id>_three_quarter`. */
@@ -331,6 +353,14 @@ export const STATIONS: Station[] = [
     anchor: { pos: [(LOOK_UP.x0 + LOOK_UP.x1) / 2, LOOK_UP.boards[2] as number, (LOOK_UP.z0 + LOOK_UP.z1) / 2], yaw: Math.PI },
     side: pose([5.8, 1.1, 11.2], [7.2, 1.3, 12.6]),
     three_quarter: pose([6.3, 0.35, 11.3], [7.2, 0.9, 12.5]),
+  },
+  {
+    id: 'slalom',
+    what: 'slalom: four posts 1.5 m apart for a sprint weave',
+    anchor: { pos: SLALOM.start, yaw: E },
+    // Side: high over the south strip, the whole weave in view; three quarter: low behind the start, down the line.
+    side: pose([-1.2, 2.3, -5.2], [-1.2, 0, -1.5]),
+    three_quarter: pose([SLALOM.start[0] - 0.9, 0.45, SLALOM.z - 0.55], [SLALOM.posts[1] as number, 0.05, SLALOM.z]),
   },
   {
     id: 'follow_right',

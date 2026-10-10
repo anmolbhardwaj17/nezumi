@@ -5,6 +5,7 @@ import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { ROOT, R } from './lib.mjs';
 import { startRecording } from './screencast.mjs';
+import { drawAll } from './seqsheet.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -168,7 +169,7 @@ export async function runStep(ctx, step) {
 }
 
 // Every key that makes a step an action; anything else (timeout, args, ms, value, data, ...) is a modifier of one.
-const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot']);
+const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot', 'sheets']);
 
 // One action of a step (no wait handling here: runStep waits after it). Actions that need a settle of their own (viewport,
 // emulate) only take their default one when the step gives no explicit wait.
@@ -250,6 +251,16 @@ async function runAction(ctx, step) {
     } catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
   }
   if (step.sequence) return runSequence(ctx, step);
+  // `{sheets: true}` (P2-107, seqsheet.mjs): draws the contact sheets (and writes the text files) the last script step
+  // returned in `summary.sheets` / `summary.files` into the shots folder.
+  if (step.sheets) {
+    const sum = ctx.scriptResult && ctx.scriptResult.summary;
+    if (!sum || !Array.isArray(sum.sheets)) return { ok: false, error: 'sheets: the last script returned no summary.sheets' };
+    try {
+      for (const f of await drawAll(sum, ctx.shotsDir)) if (f.endsWith('.png')) ctx.shots.push(path.relative(ROOT, f));
+      return { ok: true };
+    } catch (e) { return { ok: false, error: `sheets: ${String(e.message || e).split('\n')[0]}` }; }
+  }
   if (step.viewport) { await page.setViewportSize({ width: step.viewport[0], height: step.viewport[1] }); if (!step.wait) await page.waitForTimeout(400); return { ok: true }; }
   if (step.reload) {
     // Reloads the page (localStorage survives) and waits for the game to be ready again. Page-side state is lost.

@@ -605,6 +605,16 @@ TECH.md "Movement presets", "Camera weight"; decisions.md 2026-10-10 "P2-105 cam
 | `harness/verify/scripts/move_feel.js` | `cameraWeightRows` per preset: `cam_lag_start`, `cam_trail_sprint`, `cam_stop_overshoot`, `cam_fov_ease` (median per step ease of the lens toward `fovGoal`, as 90% of a step), the five shake rows on the drop tower and the look up station; `weighty camera` repeats every other camera row on Weighty (framing over walk, sprint, full, sprint and double jumps and two drops). The w_cam rows are enforced. |
 | Scenarios | `camera_den` (shrine on the dais, the alley by the pier, the M01 west wall strafe; every frame the drawn rat on screen at 4 to 45%, clear, seen or dithered), `camera_walls_w`, `camera_walkoff_w`, `tight_spaces_w` (Weighty), `move_seq_w_camera_start` (sprint start, follow), `move_seq_w_camera_land` (3 m hard landing shake, follow). |
 
+## Movement feel proof sheets (P2-107)
+
+TECH.md "Movement presets" (the As built line). Anmol's proof: the same input on Weighty, Balanced and Snappy, frame sequences plus the measured numbers.
+
+| Path | Role |
+|---|---|
+| `src/world/regions/move_course/layout.ts` | `SLALOM` (station `slalom`: four steel posts 1.5 m apart at z -1.6, start 0.16 m south of the line), `PROOF_ANCHORS` (`s_step_050_beside`, the full jump 0.25 m in front of the 0.5 m step box), proof poses `follow_right_reverse_side`, `run_lane_stop_side`, `step_050_beside_side` in `CLOSE_POSES`. `move_course.test.ts` checks the post spacing, the cylinder colliders and a clear weave strip. |
+| `harness/verify/scripts/move_proof.js` | Scenario `move_proof` (allOnly, lockstep, about 5.5 min): per preset the four moves (slalom with camera follow off, sprint reversal, sprint stop, full jump), each shot from a side view and the game camera, 12 frames at timeScale 0.25 on exact sim steps (`seq_proof_<preset>_<move>_<side|follow>_<n>`); the slalom side view tracks the rat's x. Both poses must run the same sim (feet within 2 mm). Extra runs at timeScale 4 for walk, turn rates and the 0.4 m landing. Returns `metrics` (`proof_<w|b|s>_<number>`, Weighty enforced against move_targets.json), `summary.tables` (one per preset), `summary.sheets`, `summary.files`. |
+| `harness/bin/seqsheet.mjs` | Contact sheet maker: `drawSheet(spec, dir)` (title, frame time header, labelled rows with optional crop, a plot strip of paths with equal axes or values over time), `drawAll(summary, dir)`; CLI redraws from a report (`--report`, `--scenario`). browser.mjs step `{sheets: true}` draws the last script's `summary.sheets` and writes `summary.files` into the shots folder. |
+
 ## Device aware prompts, rumble and fullscreen (P2-075)
 
 decisions.md 2026-10-09 "P2-075". Every prompt draws the button of the device used last, in code.

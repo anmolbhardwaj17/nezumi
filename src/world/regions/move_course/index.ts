@@ -24,8 +24,10 @@ import {
   ROOM,
   RUN_LANE,
   SINGLE_WALL,
+  SLALOM,
   SLIDES,
   SPOON,
+  PROOF_ANCHORS,
   STATIONS,
   STATION_GROUPS,
   STEP_BOXES,
@@ -202,6 +204,8 @@ function details(b: CourseBuilder, kit: SurfaceKit): void {
     // Keep the landing pads and the drop tower's landing strip clean so landings read.
     if (x > PADS.deck.x0 - 0.05 && x < PADS.deck.x1 + 0.05 && z > PADS.z0 - 0.05 && z < PADS.z1 + 0.05) return false;
     if (x > DROP_TOWER.x1 && x < DROP_TOWER.x1 + 1.6 && z > -0.7 && z < 5.9) return false;
+    // And the slalom strip (P2-107), so the weave reads on plain tile.
+    if (x > SLALOM.start[0] - 0.3 && x < (SLALOM.posts[SLALOM.posts.length - 1] as number) + 2.5 && Math.abs(z - SLALOM.z) < 0.75) return false;
     if (x < ROOM.x0 + 0.1 || x > ROOM.x1 - 0.1 || z < ROOM.z0 + 0.1 || z > ROOM.z1 - 0.1) return false;
     return !b.solids.some(([x0, z0, x1, z1, top]) => top > 0.004 && x > x0 - 0.04 && x < x1 + 0.04 && z > z0 - 0.04 && z < z1 + 0.04);
   });
@@ -389,6 +393,15 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   platform(B.startX - P, B.pipe.z, B.pipe.y + B.pipe.radius, 'pipe_start');
   b.bar([B.startX, B.pipe.y, B.pipe.z], [B.startX + B.pipe.length, B.pipe.y, B.pipe.z], B.pipe.radius, steel, { tag: 'pipe' });
   for (const x of [B.startX + 0.6, B.startX + B.pipe.length - 0.1]) b.box([x - 0.02, 0, B.pipe.z - 0.02], [x + 0.02, B.pipe.y - B.pipe.radius, B.pipe.z + 0.02], iron, { tag: 'pipe_bracket' });
+
+  // ---- Slalom (P2-107): four steel posts with a yellow band and a dark foot ring, a dashed dark line on the floor along
+  // the post line so the weave reads against it from above.
+  for (const [i, x] of SLALOM.posts.entries()) {
+    b.bar([x, 0, SLALOM.z], [x, SLALOM.h, SLALOM.z], SLALOM.r, steel, { tag: `slalom_post_${i + 1}` });
+    b.bar([x, SLALOM.h - 0.05, SLALOM.z], [x, SLALOM.h - 0.02, SLALOM.z], SLALOM.r + 0.0015, paints.yellow, { collide: false });
+    b.bar([x, 0, SLALOM.z], [x, 0.006, SLALOM.z], 0.035, iron, { collide: false });
+  }
+  for (let x = SLALOM.start[0] + 0.4; x < (SLALOM.posts[SLALOM.posts.length - 1] as number) + 1.6; x += 0.3) b.mark([x, 0.0012, SLALOM.z], [0.15, 0.0024, 0.012], 'dark');
 
   // ---- Pole (1.2 m steel) on a base plate, and a broom leaning on a cabinet.
   b.bar([POLE.x, 0, POLE.z], [POLE.x, POLE.h, POLE.z], POLE.radius, steel, { tag: 'pole' });
@@ -599,6 +612,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     overview_east: { pos: [8.6, 3.2, -1.6], target: [1.0, 0.4, 6.0] },
     ...CLOSE_POSES,
   };
+  for (const [name, a] of Object.entries(PROOF_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw };
   for (const st of STATIONS) {
     anchors[`s_${st.id}`] = { pos: new THREE.Vector3(...st.anchor.pos), yaw: st.anchor.yaw };
     cameraPoses[`${st.id}_side`] = st.side;
@@ -608,7 +622,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP },
+    numbers: { SLALOM, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP },
   });
 
   return {

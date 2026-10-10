@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { QUALITY_PRESETS } from '../../../render/quality';
 import type { BoxColliderDesc } from '../../../physics/colliders';
 import { moveCourse } from './index';
-import { STATIONS, STATION_GROUPS, type Vec3 } from './layout';
+import { PROOF_ANCHORS, SLALOM, STATIONS, STATION_GROUPS, type Vec3 } from './layout';
 
 // Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
@@ -10,7 +10,7 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 /** TECH.md "How it is measured": the stations the course must have (ids in layout.ts; a group counts for its members). */
 const TECH_STATIONS = [
   'run_lane', 'jump_wall', 'step_boxes', 'gap_set', 'drop_tower', 'ledges', 'chimney', 'single_wall', 'wire', 'rope', 'chopstick', 'pipe',
-  'pole', 'broom', 'towel', 'cord', 'gutter', 'rail', 'launcher', 'landing_pads', 'look_up',
+  'pole', 'broom', 'towel', 'cord', 'gutter', 'rail', 'launcher', 'landing_pads', 'look_up', 'slalom',
 ];
 
 function inside(p: Vec3, c: BoxColliderDesc, margin = 0): boolean {
@@ -54,6 +54,21 @@ describe('move_course', () => {
       expect(built.climbables?.map((c) => c.id)).toEqual(['towel']);
       // Ten pendant lamps since P2-059 (two over the open follow floor at the south end); a debug hall, not a story region.
       expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(10);
+      // P2-107 slalom: posts 1.2 to 1.6 m apart on one line, each a cylinder collider, and nothing else solid in the weave
+      // strip (0.7 m either side of the line, from the start to 2 m past the last post) but the floor.
+      const gaps = SLALOM.posts.slice(1).map((x, i) => x - (SLALOM.posts[i] as number));
+      for (const g of gaps) expect(g).toBeGreaterThanOrEqual(1.2), expect(g).toBeLessThanOrEqual(1.6);
+      const posts = built.colliders.filter((c) => c.tag?.startsWith('slalom_post_'));
+      expect(posts.map((c) => c.shape)).toEqual(SLALOM.posts.map(() => 'cylinder'));
+      const x0 = SLALOM.start[0];
+      const x1 = (SLALOM.posts[SLALOM.posts.length - 1] as number) + 2;
+      const inStrip = boxes.filter((c) => c.tag !== 'floor' && c.pos[0] + c.half[0] > x0 && c.pos[0] - c.half[0] < x1 && Math.abs(c.pos[2] - SLALOM.z) < c.half[2] + 0.7 && c.pos[1] + c.half[1] > 0.001);
+      expect(inStrip.map((c) => c.tag ?? 'untagged')).toEqual([]);
+      for (const [name, a] of Object.entries(PROOF_ANCHORS)) {
+        expect(built.anchors[name], name).toBeDefined();
+        const blocked = boxes.find((c) => c.tag !== 'floor' && inside([a.pos[0], a.pos[1] + 0.05, a.pos[2]], c, 0.1));
+        expect(blocked?.tag ?? null, `${name} is within 0.1 m of ${blocked?.tag}`).toBeNull();
+      }
       const info = built.debugCommand?.('courseInfo', {}) as { stations: unknown[] };
       expect(info.stations.length).toBe(STATIONS.length);
     } finally {

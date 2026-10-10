@@ -6541,6 +6541,47 @@
    "_note": "P2-127 tail in the fall of a full jump on Weighty (take off 50 ms after the press, apex at about 0.35 s, landing at about 0.52 s): 6 frames every 50 ms of sim from 0.33 s (seq_w_jump_fall_<pose>_<n>), close side, the station side and the game's follow camera (the play distance view where the tail stood up like a pole). The tail trails up and back in a soft curve at the apex and lowers into the landing, never vertical."
   },
   {
+   "name": "move_proof",
+   "allOnly": true,
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/move_proof.js",
+     "data": "harness/verify/move_targets.json",
+     "timeout": 900000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P2-107 movement feel proof for Anmol (allOnly: run it with --only move_proof). The same input on Weighty, Balanced and Snappy for four moves: a sprint slalom through the slalom posts, a 180 degree reversal at full sprint, a run to stop from a sprint and a full jump beside the 0.5 m step box; 12 frames each at timeScale 0.25 from a side view and the game camera (seq_proof_<preset>_<move>_<side|follow>_<n>.png), four contact sheets with the presets in rows and a plot on top (proof_slalom, proof_reversal, proof_stop, proof_jump.png) and move_proof_table.md. scenarios.move_proof.summary.tables has one table per preset; metrics proof_<w|b|s>_<number> carry the TECH.md ranges, the Weighty ones enforced."
+  },
+  {
    "name": "move_seq_w_camera_start",
    "lockstep": true,
    "steps": [
