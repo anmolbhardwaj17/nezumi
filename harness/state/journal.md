@@ -660,3 +660,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 18:01 [P2-149] done: Root cause: the cook turns alert inside grab range and the old script's swing and slow sideways line-up let the grab win depending on arrival time under load; the bot now stays in the mouth's entry reach and dives on position, no game rules changed. Self-check: flakecheck 10/10 under load, identical runs, quick OK.
 - 2026-10-10 18:02 [P2-109] start (attempt 1): Ledge grab, pull up and shimmy on the Weighty default (ledge half of P2-060)
 - 2026-10-10 19:28 added 2 tasks: P2-150, P2-151
+- 2026-10-10 19:28 [P2-027] start (attempt 1): Shop and wardrobe
