@@ -9,6 +9,7 @@ import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { save } from './meta/save';
+import { portraitUrlFor } from './ui/dialogue/portraits';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
@@ -17,8 +18,9 @@ import { createHud } from './ui/hud/hud';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
-import { MISSION_ORDER, nextMission } from './meta/progress';
+import { MISSION_ORDER, nextMission, pickNextMission } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
+import { attachFrameProbe, frameBegin, frameEnd, setSlowFrame, slowFrameWork } from './debug/frameProbe';
 import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
 import { createTuningPanel } from './debug/tuningPanel';
@@ -33,6 +35,13 @@ import { createFade } from './ui/fade';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
 import { buildTestScene, type TestScene } from './world/testScene';
+import { chapterCardKey, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
+import { REGION_DEFS } from './data/regions';
+import { createChapterCards } from './ui/chapterCard';
+import { LoadingDirector } from './ui/loading/director';
+import { prefersReducedMotion } from './ui/loading/inkScreen';
+import { createLoadingView } from './ui/loading/loadingScreen';
+import { TipPicker } from './ui/loading/tips';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -58,6 +67,20 @@ async function boot(): Promise<void> {
   await assets.preloadModels(); // rigged character models the manifest lists (P2-042); none today is the normal case
   let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
   render.setScene(world.scene, world.camera, null);
+  // Story screens (P2-111, P2-112): the loading screen covers every region and mission change that takes long, the chapter
+  // card opens each chapter. Debug and automated pages keep a fixed tip order (seeded) so verify runs repeat.
+  const automated = new URLSearchParams(location.search).has('debug') || navigator.webdriver === true;
+  const loadingView = createLoadingView(uiRoot, { imageUrl: (id) => assets.getImageUrl(id), glyphs: input });
+  const tips = new TipPicker(undefined, automated ? 0x7195 : Date.now() >>> 0);
+  const loading = new LoadingDirector({
+    view: loadingView,
+    fade: createFade(uiRoot),
+    tips,
+    reducedMotion: prefersReducedMotion,
+    // A walk between regions names the region it goes to; the chapter is the running mission's.
+    travelInfo: (region) => ({ title: REGION_DEFS[region]?.name ?? region, chapter: chapterOf(missions.facts().id) }),
+  });
+  const chapterCards = createChapterCards(uiRoot, { input, imageUrl: (id) => assets.getImageUrl(id) });
   const regions = new RegionRuntime(
     render,
     () => window.innerWidth / window.innerHeight,
@@ -66,7 +89,7 @@ async function boot(): Promise<void> {
     },
     game,
     input,
-    createFade(uiRoot),
+    loading.fadeApi,
     save,
   );
   save.load();
@@ -76,7 +99,7 @@ async function boot(): Promise<void> {
     const p = regions.playerFeet();
     if (p) audio.setListener(p);
   });
-  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => assets.getImageUrl(`portrait_${speaker}`), input);
+  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)), input);
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH1_bark_<archetype>_<state>, built in fallback), played only when no other dialogue is up.
   const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue));
@@ -130,7 +153,7 @@ async function boot(): Promise<void> {
     if (game.scene !== 'title') return;
     game.setScene('test');
     game.setPaused(false);
-    void title?.hide();
+    void title?.hide(loading.visible || chapterCards.visible); // under a story screen the title just goes
   };
   const missions = new MissionRuntime({
     host: {
@@ -139,7 +162,11 @@ async function boot(): Promise<void> {
       ensurePlaying: startGame,
       regionId: () => regions.regionId,
       loadRegion: async (id, variant, spawn) => {
-        await regions.load(id, variant, spawn ? { spawn } : {});
+        // P2-112: behind the loading screen when the load will take long (progress from the region loader).
+        const f = missions.facts();
+        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id) }, (progress) =>
+          regions.load(id, variant, { ...(spawn ? { spawn } : {}), onProgress: progress }),
+        );
         world.resize(window.innerWidth, window.innerHeight);
       },
       playerFeet: () => regions.playerFeet(),
@@ -190,10 +217,53 @@ async function boot(): Promise<void> {
     return Object.keys(s.missions).length > 0 || s.lastMission !== null || s.cheese > 0;
   };
   const firstStory = (): string | undefined => MISSION_ORDER.find((id) => getMissionDef(id));
-  const startStory = async (id: string | null | undefined): Promise<void> => {
-    if (id && getMissionDef(id)) await missions.start(id);
-    else startGame(); // no story mission is built yet: the P0 test scene
+  /** What the loading screen says for a mission (its start region decides whether the screen is needed). */
+  const missionCover = (id: string, region?: string): { region: string; title: string; chapter: ReturnType<typeof chapterOf> } => {
+    const def = getMissionDef(id);
+    return { region: region ?? def?.start.region ?? regions.regionId ?? '', title: missionDesign(id)?.title ?? def?.title ?? id, chapter: chapterOf(id) };
   };
+  /**
+   * The chapter card (P2-111) when a chapter's first mission starts for the first time on this save (New Game: Chapter 1
+   * before M01). The loading screen goes up under the card as it leaves, so the card hands straight over to the load.
+   * Returns true when the card played.
+   */
+  const chapterCardFor = async (id: string): Promise<boolean> => {
+    const ch = chapterOf(id);
+    if (!ch || !isChapterStart(id)) return false;
+    const key = chapterCardKey(ch.n, 'start');
+    if (save.get().cardsSeen.includes(key)) return false;
+    save.update((s) => {
+      s.cardsSeen.push(key);
+    });
+    await chapterCards.show(ch.n, {
+      kind: 'start',
+      onShown: () => void title?.hide(true),
+      onLeave: () => loading.cover(missionCover(id), { instant: true, force: true }),
+    });
+    return true;
+  };
+  /** Story flows (title, results) run one at a time: a second press during a change is ignored. */
+  let storyBusy = false;
+  const storyFlow = async (fn: () => Promise<void>): Promise<void> => {
+    if (storyBusy) return;
+    storyBusy = true;
+    try {
+      await fn();
+    } finally {
+      storyBusy = false;
+    }
+  };
+  const startStory = (id: string | null | undefined, before?: () => void): Promise<void> =>
+    storyFlow(async () => {
+      if (!id || !getMissionDef(id)) {
+        before?.();
+        startGame(); // no story mission is built yet: the P0 test scene
+        return;
+      }
+      if (!(await chapterCardFor(id))) await loading.cover(missionCover(id));
+      before?.();
+      await missions.start(id);
+    });
 
   let pauseMenu: MenuShell | null = null;
   const resultsScreen = createResultsScreen(uiRoot, {
@@ -201,18 +271,21 @@ async function boot(): Promise<void> {
     imageUrl,
     onRetry: () => {
       const r = resultsScreen.current;
-      leaveResults();
-      void (r && r.outcome === 'failed' ? missions.restart() : missions.start(r?.missionId ?? 'TEST'));
+      const id = r?.missionId ?? 'TEST';
+      void storyFlow(async () => {
+        await loading.cover(missionCover(id, r && r.outcome === 'failed' ? (regions.regionId ?? undefined) : undefined));
+        leaveResults();
+        await (r && r.outcome === 'failed' ? missions.restart() : missions.start(id));
+      });
     },
     onQuit: () => quitToTitle(),
-    nextMission: () => {
-      const id = nextMission(save.get());
+    nextMission: (played) => {
+      const id = pickNextMission(played, save.get(), (m) => getMissionDef(m) !== undefined);
       const def = id ? getMissionDef(id) : undefined;
       return id && def ? { id, title: missionDesign(id)?.title ?? def.title } : null;
     },
     onNext: (id) => {
-      leaveResults();
-      void missions.start(id);
+      void startStory(id, leaveResults);
     },
   });
   function leaveResults(): void {
@@ -266,7 +339,7 @@ async function boot(): Promise<void> {
   const pauseOrBack = (opens: boolean): void => {
     const now = performance.now();
     if (now - lastBackAt < 60) return;
-    if (game.scene !== 'test' || resultsScreen.shell.visible) return;
+    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.visible || chapterCards.visible) return;
     if (!pause.visible) {
       if (!opens) return;
       lastBackAt = now;
@@ -287,7 +360,7 @@ async function boot(): Promise<void> {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement !== null;
-    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !game.loop.paused) openPause();
+    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.visible && !game.loop.paused) openPause();
     wasLocked = locked;
   });
   game.bus.on('mission:results', (r) => {
@@ -301,8 +374,10 @@ async function boot(): Promise<void> {
   let hudWasOn = false;
   let renderFrame = 0;
   let last = performance.now();
+  attachFrameProbe(renderer.getContext());
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    frameBegin();
     const dtMs = now - last;
     last = now;
     frameStats.lastFrameMs = dtMs;
@@ -312,6 +387,7 @@ async function boot(): Promise<void> {
     input.poll(game.loop.lockstep ? game.loop.lockFrameSec() : dtMs / 1000);
     overlay?.update();
     const { alpha } = game.loop.advance(dtMs / 1000);
+    slowFrameWork();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
     const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible;
     if (hudOn !== hudWasOn) {
@@ -321,9 +397,12 @@ async function boot(): Promise<void> {
     hud.update(dtMs / 1000);
     subtitleBox.tick();
     title?.tick();
+    loadingView.tick();
+    chapterCards.tick();
     pause.tick();
     resultsScreen.shell.tick();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
+    frameEnd(performance.now() - now);
     debugFrameDone();
   });
 
@@ -413,9 +492,11 @@ async function boot(): Promise<void> {
                 }
               : null;
           switch (cmd) {
-            case 'state':
+            case 'state': {
+              const ld = loading.describe();
               return {
-                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : game.scene === 'title' ? 'title' : 'play',
+                // 'loading' while the loading screen is coming in or up (not while it fades off the playable region).
+                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : ld['phase'] === 'in' || ld['phase'] === 'up' ? 'loading' : game.scene === 'title' ? 'title' : 'play',
                 paused: game.loop.paused,
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
@@ -441,7 +522,37 @@ async function boot(): Promise<void> {
                   lightning: render.lightningEnabled,
                   movePreset: movePresetName(),
                 },
+                // P2-112 and P2-111: the story screens, the last region change (timings) and the recent ones.
+                loading: ld,
+                loadingLast: loading.last,
+                loadingLog: loading.log,
+                chapterCard: chapterCards.describe(),
+                save: { cardsSeen: save.get().cardsSeen },
               };
+            }
+            case 'chapterCard': {
+              // Debug: show a chapter card ({chapter, kind}); resolves at once, the card runs on its own.
+              const n = Number(args['chapter'] ?? 1);
+              if (!chapterInfo(n)) return false;
+              void chapterCards.show(n, { kind: args['kind'] === 'complete' ? 'complete' : 'start' });
+              return true;
+            }
+            case 'loadingHold':
+              // Debug: keep the next finished load's screen up for a shot ({on: true}), then {on: false}.
+              loading.setDebugHold(args['on'] === true);
+              return true;
+            case 'loadingDemo': {
+              // Debug: the loading screen as a still for shots ({chapter, title, tipId}), or {hide: true}.
+              if (args['hide']) {
+                void loadingView.hide(0);
+                return true;
+              }
+              const ch = chapterInfo(Number(args['chapter'] ?? 1)) ?? null;
+              const tip = typeof args['tipId'] === 'string' ? tips.byId(args['tipId']) : tips.pick(ch?.n ?? null);
+              loadingView.show({ title: String(args['title'] ?? 'Kitchen After Close'), chapter: ch, tip }, 0);
+              if (typeof args['progress'] === 'number') loadingView.progress(args['progress'], 'demo');
+              return loadingView.describe();
+            }
             case 'demoObjective': {
               if (args['text'] === undefined) {
                 hud.setDemo(null);
@@ -495,6 +606,9 @@ async function boot(): Promise<void> {
     );
     // Scenario option `lockstep: true` (P2-093): fixed sim per render frame from the first step of the scenario.
     if (new URLSearchParams(location.search).get('lockstep') === '1') game.loop.setLockstep(true);
+    // Slow frame negative control (P2-118): `slowframe=25` burns 25 ms inside every frame's update, so the frame time gate must fail.
+    const slow = Number(new URLSearchParams(location.search).get('slowframe'));
+    if (slow > 0) setSlowFrame(slow);
     api.ready = true;
   }
 }

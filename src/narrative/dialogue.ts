@@ -2,6 +2,8 @@ import { estimateSpeechSeconds } from '../audio/blip';
 
 /** One spoken line. `voice` is a voice id from harness/requests/voice.json (may have no file yet). */
 export interface DialogueLine {
+  /** Line id (`M01_020`): the voice id is `vo_<id>`; mission gates tag instruction lines by it (P2-116). */
+  id?: string;
   speaker: string;
   text: string;
   voice?: string;
@@ -31,11 +33,19 @@ export const LINE_GAP_SEC = 0.35;
 
 export const lineSeconds = (line: DialogueLine): number => line.duration ?? estimateSpeechSeconds(line.text);
 
+/** Decides at each line boundary whether a line plays (false: it is skipped, e.g. an instruction that is stale now). */
+export type LineFilter = (line: DialogueLine, index: number) => boolean;
+
 export interface DialogueCallbacks {
   /** A line starts. */
   onLine(line: DialogueLine, index: number, total: number): void;
   /** The dialogue is over (finished or skipped to the end). */
   onEnd(id: string): void;
+  /**
+   * A line just ended (P2-116). Return true after starting another dialogue in its place (`start`), so a dialogue that was
+   * waiting for the end of the line on screen takes over without cutting a sentence.
+   */
+  boundary?(): boolean;
 }
 
 /**
@@ -61,9 +71,15 @@ export class DialogueRunner {
     return this.def?.lines[this.index] ?? null;
   }
 
-  /** Starts a dialogue, replacing any running one. An empty dialogue ends at once. */
-  start(def: DialogueDef): void {
+  private filter: LineFilter | null = null;
+
+  /**
+   * Starts a dialogue, replacing any running one. An empty dialogue ends at once. `filter` is asked before each line
+   * starts (a line it refuses is skipped; a line on screen is never cut by it).
+   */
+  start(def: DialogueDef, filter: LineFilter | null = null): void {
     this.def = def;
+    this.filter = filter;
     this.index = -1;
     this.next();
   }
@@ -79,6 +95,16 @@ export class DialogueRunner {
     if (this.left <= 0) this.next();
   }
 
+  /**
+   * Ends the line on screen within `sec` (P2-116: an instruction whose objective just ended goes with a short fade instead
+   * of staying its full time). The next line, if any, follows at once without the usual gap. False when nothing is up.
+   */
+  endCurrentSoon(sec: number): boolean {
+    if (!this.current) return false;
+    this.left = Math.min(this.left, Math.max(0, sec));
+    return true;
+  }
+
   /** Jumps to the next line (the player skipped, or a debug call). */
   skip(): void {
     if (this.def) this.next();
@@ -92,7 +118,9 @@ export class DialogueRunner {
   private next(): void {
     const def = this.def;
     if (!def) return;
+    if (this.index >= 0 && this.cb.boundary?.()) return;
     this.index++;
+    while (this.filter && def.lines[this.index] && !this.filter(def.lines[this.index] as DialogueLine, this.index)) this.index++;
     const line = def.lines[this.index];
     if (!line) {
       this.def = null;

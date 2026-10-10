@@ -1,5 +1,5 @@
 import { DRAIN_DROP, M02 } from '../m02/data';
-import { createM02Script } from '../m02/script';
+import { createM02Script, M02_INSTRUCTIONS, M02_LINE_OBJECTIVES } from '../m02/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -51,7 +51,9 @@ export const M02_MISSION: MissionDef = {
     { id: 'cheese_bin', region: 'ramen_kitchen', at: [-0.9, 0, 1.97] },
     { id: 'cheese_fridge', region: 'ramen_kitchen', at: [2.1, 0, -1.05] },
   ],
-  optional: { id: 'never_fully_detected', text: 'Never fully detected.', kind: 'never_detected' },
+  lines: M02_LINE_OBJECTIVES,
+  instructions: M02_INSTRUCTIONS,
+  optional: { id: 'never_fully_detected', text: 'Never fully detected', kind: 'never_detected' },
   reward: 20,
   // The drain opens only for the last scrap; the pipe in the den closes again once the last scrap is in (no way back up).
   travelGate: (link, now) => {

@@ -111,6 +111,26 @@
   .lightbox .lb-nav:hover { background: rgba(40,48,64,.95); }
   .lightbox .lb-prev { left: 18px; } .lightbox .lb-next { right: 18px; }
   .lightbox .lb-nav[hidden] { display: none; }
+  .perf { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .perf th { text-align: right; font-weight: 500; color: var(--mute); font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .perf td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #1a2130; white-space: nowrap; }
+  .perf th:first-child, .perf td:first-child { text-align: left; }
+  .perf td.ms { color: var(--bone); }
+  .perf td.ms b { font-weight: 700; }
+  .perf td.dim, .perf .sub { color: var(--mute); }
+  .perf td.warn b { color: var(--sodium); } .perf td.fail b { color: #ff8a7e; }
+  .perfwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--night); }
+  .perf td.gate, .perf th:nth-child(2) { text-align: left; }
+  /* Phone: each scene becomes a small card, the name and gate on top and one labelled line per number. */
+  @media (max-width: 640px) {
+    .perf thead { display: none; }
+    .perf tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 12px; border-bottom: 1px solid #1a2130; }
+    .perf td { border: none; padding: 1px 0; white-space: normal; }
+    .perf td:first-child { font-weight: 600; align-self: center; overflow-wrap: anywhere; }
+    .perf td.gate { text-align: right; }
+    .perf td[data-l] { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+    .perf td[data-l]::before { content: attr(data-l); color: var(--mute); font-size: 12px; }
+  }
   .empty { color: var(--mute); padding: 18px; border: 1px dashed var(--line); border-radius: 10px; }
   .toast { position: fixed; bottom: 18px; right: 18px; background: var(--asphalt); border: 1px solid var(--sodium); border-radius: 8px; padding: 9px 14px; display: none; z-index: 20; }
   @media (max-width: 860px) {
@@ -296,6 +316,32 @@ function needsCount(all) {
   return r.images.filter(make).length + r.lines.filter(open).length + r.sfx.filter(make).length + r.music.filter(make).length;
 }
 
+// Frame time (P2-118): CPU and GPU ms per perf scene, p95 in bold; the gate sits right after the scene name so it shows on a
+// phone. CPU p95 over 22 ms fails; the GPU timer over 22 ms fails only when frames drop (else "gpu overlap"); over 1 load
+// per core a fail is "not judged". fps and rAF p95 are secondary.
+function renderPerf() {
+  const p = S.perf;
+  if (!p || !p.rows || !p.rows.length) return '<h2>Frame time</h2><div class="empty">No perf run yet. Perf scenes are measured by verify --only and --all, and by the sweep.</div>';
+  const n = (v) => (typeof v === 'number' && isFinite(v) ? v.toFixed(1) : '-');
+  const cls = (r, side) => (r.bound === side && (r.frameGate === 'warn' || r.frameGate === 'fail') ? ` ${r.frameGate}` : '');
+  const triple = (s, r, side, label) => s ? `<td class="ms${cls(r, side)}" data-l="${label}"><span>${n(s.p50)} <span class="sub">/</span> <b>${n(s.p95)}</b> <span class="sub">/</span> ${n(s.max)}</span></td>` : `<td class="dim" data-l="${label}" title="${esc(r.gpuNote || '')}">unavailable</td>`;
+  const verdict = (r) => {
+    if (!r.cpuMs) return '<span class="chip">fps only</span>';
+    if (r.judged === false) return '<span class="chip">not judged</span>';
+    if (r.gateReason === 'loaded') return `<span class="chip doing" title="A fail on a loaded machine is not judged">not judged, loaded</span>`;
+    if (r.gateReason === 'gpu_overlap') return '<span class="chip doing" title="GPU timer over 22 ms but 60 fps held">gpu overlap</span>';
+    if (r.frameGate === 'fail') return '<span class="chip fail">fail</span>';
+    if (r.frameGate === 'warn') return '<span class="chip doing">over 16.6 ms</span>';
+    return '<span class="chip ok">ok</span>';
+  };
+  const load = (r) => r.load ? `${n(r.load.avg1)} / ${r.load.cores}` : '-';
+  const rows = p.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="gate">${verdict(r)}</td>${r.cpuMs ? triple(r.cpuMs, r, 'cpu', 'CPU ms') : '<td class="dim" data-l="CPU ms">not measured</td>'}${triple(r.gpuMs, r, 'gpu', 'GPU ms')}<td class="dim" data-l="rAF p95">${n(r.rafP95)}</td><td class="dim" data-l="fps">${n(r.fps)}</td><td class="dim" data-l="Calls">${r.drawCalls ?? '-'}</td><td class="dim${r.load && r.load.loaded ? ' warn' : ''}" data-l="Load / cores">${r.load && r.load.loaded ? `<b>${load(r)}</b>` : load(r)}</td></tr>`).join('');
+  const notes = [...new Set(p.rows.filter((r) => !r.gpuMs && r.gpuNote).map((r) => r.gpuNote))];
+  return `<h2>Frame time</h2><p class="muted small" style="margin:0 0 8px">From the ${esc(p.from)}${p.commit ? ` at ${esc(p.commit)}` : ''}, ${ago(p.at)}. Milliseconds per frame, p50 / <b>p95</b> / max. CPU p95 over 22 ms fails. The GPU timer over 22 ms fails only when frames really drop, because other GPU work inflates it. Over 16.6 ms warns. When the machine is loaded (more than 1 load per core) a fail is not judged. fps is capped at 60 by the display, so it is shown last.</p>
+    <div class="perfwrap"><table class="perf"><thead><tr><th>Scene</th><th>Gate</th><th>CPU ms</th><th>GPU ms</th><th>rAF p95</th><th>fps</th><th>Calls</th><th>Load / cores</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${notes.length ? `<p class="muted small">${notes.map(esc).join('<br>')}</p>` : ''}`;
+}
+
 function renderOverview() {
   const rep = S.report;
   let v = '<div class="verify">No verification run yet. Claude runs it during P0.</div>';
@@ -309,6 +355,7 @@ function renderOverview() {
   const pt = S.phases.filter((p) => p.status === 'done' && p.playtest && p.playtest.length).slice(-1)[0];
   return `${pt ? `<div class="playtest"><strong>${esc(pt.id)} is ready for you to play.</strong> <span class="muted">Open "Play latest build", then check the list in Needs you.</span></div>` : ''}
     <h2>Verification</h2>${v}
+    ${renderPerf()}
     ${liveStrip()}
     <div class="cols"><div><h2>Recent work</h2><ul class="journal">${S.journal.slice(-10).reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Nothing yet</li>'}</ul></div>
     <div><h2>Commits</h2><ul class="journal">${S.commits.map((c) => `<li>${esc(c)}</li>`).join('') || '<li class="muted">No commits yet</li>'}</ul></div></div>`;
@@ -412,7 +459,7 @@ function renderMessages() {
 function renderJournal() { return `<h2>Journal</h2><ul class="journal">${S.journal.slice().reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Empty</li>'}</ul>`; }
 
 const panels = {
-  overview: [() => ({ r: S.report, s: S.shots.slice(0, 12), lv: S.live, j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
+  overview: [() => ({ r: S.report, pf: S.perf, s: S.shots.slice(0, 12), lv: S.live, j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
   needs: [() => ({ r: S.requests, f: needsFilter, p: S.phases.map((p) => p.playtest) }), renderNeeds, '#p-needs'],
   missions: [() => ({ m: S.missions, s: S.shots.filter((x) => /^M\d\d_(start|end)/.test(x.name)) }), renderMissions, '#p-missions'],
   tasks: [() => ({ t: S.tasks, p: S.phases }), renderTasks, '#p-tasks'],

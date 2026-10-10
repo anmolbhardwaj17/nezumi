@@ -8,12 +8,14 @@
 //   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable } from './perfgate.mjs';
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -119,11 +121,27 @@ function artBenchCheck(res, ms) {
 // `dpr: 2` and `budgetMB`): over budget there is a FAILURE. Other perf scenarios (DPR 1) only warn above 256 MB.
 const TEXTURE_BUDGET_MB = 256;
 
-// TECH.md "Performance budgets": perf scenes never average below 45 fps (judged only on a real GPU, not software GL), and the
-// per preset draw call and triangle budgets. High is a FAILURE (its planar puddle pass draws the scene twice, so it gets
-// a looser budget than medium); medium only warns here because the medium budget is judged by eye on the scene tasks.
-// NEZUMI_FPS_FLOOR overrides the floor for a negative control (the failure text always names the TECH.md floor of 45).
-const FPS_FLOOR = Number(process.env.NEZUMI_FPS_FLOOR) || 45;
+// TECH.md "Performance budgets" (P2-118): the p95 frame time in ms (the larger of CPU and GPU, perfgate.mjs) warns over
+// 16.6 ms and FAILS over 22 ms (the old 45 fps floor), judged only on a real GPU, not software GL. fps is a secondary column
+// (the display caps it at 60, so it says nothing about headroom). Also the per preset draw call and triangle budgets.
+// High is a FAILURE (its planar puddle pass draws the scene twice, so it gets a looser budget than medium); medium only
+// warns here because the medium budget is judged by eye on the scene tasks.
+// Negative control: NEZUMI_SLOW_FRAME_MS=25 loads every perf scenario with `slowframe=25` (a 25 ms busy loop inside each
+// frame's update), so the gate must fail and say the control was on.
+const SLOW_FRAME_MS = Math.max(0, Number(process.env.NEZUMI_SLOW_FRAME_MS) || 0);
+// NEZUMI_PERF_STRICT=1: the GPU timer p95 over 22 ms fails on its own (default: only when frames really drop, see perfgate.mjs).
+const PERF_STRICT = process.env.NEZUMI_PERF_STRICT === '1';
+/** One perf window with the machine load around it: the larger 1 minute load average of before and after, and the cores. */
+async function measurePerf(ctx) {
+  const before = os.loadavg()[0];
+  const r = await runStep(ctx, { perf: 5000 });
+  if (r.ok && ctx.perf) {
+    const after = os.loadavg()[0];
+    ctx.perf.load = { avg1: Math.round(Math.max(before, after) * 100) / 100, cores: os.cpus().length, before: Math.round(before * 100) / 100, after: Math.round(after * 100) / 100 };
+    ctx.perf.strict = PERF_STRICT;
+  }
+  return r;
+}
 const PRESET_BUDGET = {
   high: { drawCalls: 500, triangles: 1_000_000, fail: true },
   medium: { drawCalls: 250, triangles: 600_000, fail: false },
@@ -145,7 +163,8 @@ function powerInfo() {
 const JOBS = Math.max(1, Number(args.jobs || process.env.NEZUMI_JOBS || 4) | 0);
 const TIMINGS_FILE = path.join(PATHS.reports || path.dirname(PATHS.reportLatest), 'timings.json');
 
-function measuresPerf(sc) { return !!(sc.perf && (mode === 'all' || (mode === 'only' && sc.budgetMB))); }
+// --only measures every picked perf scenario (P2-118: frame time checks need it), --quick never does.
+function measuresPerf(sc) { return !!(sc.perf && (mode === 'all' || mode === 'only')); }
 function runsAlone(sc) { return measuresPerf(sc) || sc.name === 'art_bench'; }
 
 async function runScenario(browser, base, sc, solo) {
@@ -157,7 +176,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
-  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: typeof sc.query === 'string' ? sc.query : '' });
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : ''].filter(Boolean).join('&') });
   const ctx = { page, shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done
@@ -176,14 +195,14 @@ async function runScenario(browser, base, sc, solo) {
     if (ctx.scriptResult && ctx.scriptResult.metrics) { res.metrics = ctx.scriptResult.metrics; res.pending = ctx.scriptResult.pending || []; if (ctx.scriptResult.summary) res.summary = ctx.scriptResult.summary; }
     if (measuresPerf(sc)) {
       const power = powerInfo();
-      const r = await runStep(ctx, { perf: 5000 });
+      const r = await measurePerf(ctx);
       if (r.ok) {
         res.perf = ctx.perf;
-        // A fps floor miss is measured once more before it counts (a stray background job can dip one 5 s window).
-        if (!report.gl.software && res.perf.avgFps < FPS_FLOOR) {
-          const first = res.perf.avgFps;
-          const again = await runStep(ctx, { perf: 5000 });
-          if (again.ok) { res.perf = ctx.perf; res.perf.firstAvgFps = first; }
+        // A frame time fail is measured once more before it counts (a stray background job can spike one 5 s window).
+        if (!report.gl.software && frameTimeGate(res.perf).level === 'fail') {
+          const first = frameTimeGate(res.perf).p95;
+          const again = await measurePerf(ctx);
+          if (again.ok) { res.perf = ctx.perf; res.perf.firstP95Ms = first; }
         }
         res.perf.power = power;
       } else res.errors.push(`perf: ${r.error}`);
@@ -203,9 +222,19 @@ async function runScenario(browser, base, sc, solo) {
   if (res.perf) {
     const pw = res.perf.power;
     res.perf.judged = !report.gl.software;
-    if (res.perf.judged && res.perf.avgFps < FPS_FLOOR) {
+    const gate = frameTimeGate(res.perf);
+    res.perf.frameGate = gate.level;
+    res.perf.frameP95Ms = gate.p95;
+    res.perf.frameBound = gate.bound;
+    res.perf.frameReason = gate.reason;
+    const powerNote = `, power ${pw?.source}${pw?.batteryPct != null ? ` ${pw.batteryPct}%` : ''}${pw && /battery/i.test(pw.source) ? ' (on battery: the GPU is throttled, plug in and rerun)' : ''}`;
+    if (res.perf.judged && gate.level === 'fail') {
       res.ok = false;
-      res.errors.push(`fps below 45 in ${sc.name}: avgFps ${res.perf.avgFps.toFixed(1)} under the ${FPS_FLOOR} floor${res.perf.firstAvgFps !== undefined ? ` (first measure ${res.perf.firstAvgFps.toFixed(1)})` : ''}, power ${pw?.source}${pw?.batteryPct != null ? ` ${pw.batteryPct}%` : ''}${pw && /battery/i.test(pw.source) ? ' (on battery: the GPU is throttled, plug in and rerun)' : ''}`);
+      res.errors.push(`frame time in ${sc.name}: ${gate.message}${res.perf.firstP95Ms != null ? ` (first measure ${res.perf.firstP95Ms.toFixed(1)} ms)` : ''}${powerNote}, ${loadText(res.perf)}`);
+    } else if (res.perf.judged && gate.level === 'warn') {
+      const msg = `frame time in ${sc.name}: ${gate.message}`;
+      report.warnings.push(msg);
+      extra.push(`  WARN ${msg}`);
     }
     const pb = PRESET_BUDGET[sc.quality];
     if (pb && (res.perf.drawCalls >= pb.drawCalls || res.perf.triangles >= pb.triangles)) {
@@ -224,7 +253,7 @@ async function runScenario(browser, base, sc, solo) {
   if (ovServer) await ovServer.close();
   res.ms = Date.now() - scT0;
   res.parallel = !solo;
-  console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}${res.perf.judged === false ? ', fps not judged (software GL)' : ''})` : ''}`);
+  console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (cpu p95 ${res.perf.cpuMs ? res.perf.cpuMs.p95.toFixed(1) : '-'} ms, gpu p95 ${res.perf.gpuMs ? `${res.perf.gpuMs.p95.toFixed(1)} ms` : 'unavailable'}, rAF p95 ${typeof res.perf.p95FrameMs === 'number' ? res.perf.p95FrameMs.toFixed(1) : '-'} ms, ${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}, ${loadText(res.perf)}${res.perf.judged === false ? ', frame time not judged (software GL)' : ''})` : ''}`);
   for (const l of extra) console.log(l);
   return { res, log };
 }
@@ -336,6 +365,15 @@ async function runMission(browser, base, id) {
     const v = ap.value || {};
     res.ok = !!v.ok; res.reason = v.reason || null; res.detections = v.detections ?? null; res.gameMs = v.ms ?? null; res.steps = v.steps;
     {
+      // P2-116: no line that tells the player what to do may show outside its objective (MissionDef.lines).
+      const lc = await debugCall(page, 'mission', ['lines'], 5000);
+      if (lc.ok && lc.value) {
+        res.linesChecked = lc.value.shown ?? 0;
+        const bad = lc.value.violations ?? [];
+        if (bad.length) { res.lineViolations = bad; if (res.ok) { res.ok = false; res.reason = `line outside its objective: ${bad[0]}`; } }
+      }
+    }
+    {
       // When each objective and checkpoint was reached (mission clock), for the pacing of a run.
       const ev = await debugCall(page, 'events', [], 5000);
       if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
@@ -362,7 +400,7 @@ async function runMission(browser, base, id) {
   res.ms = Date.now() - t0;
   report.missions[id] = res;
   if (!res.ok) fail(`mission ${id}: ${res.reason}`);
-  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'})`);
+  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'}, objective lines ${res.linesChecked ?? '-'})`);
   await page.close();
 }
 
@@ -463,8 +501,18 @@ function printRepeat() {
   }
 }
 
+// Frame time table (P2-118) of every scenario that measured perf: CPU and GPU ms (p50, p95, max), fps second.
+function printPerf() {
+  const rows = Object.entries(report.scenarios || {}).filter(([, r]) => r && r.perf).map(([name, r]) => ({ name, perf: r.perf }));
+  if (!rows.length) return;
+  report.perfSummary = Object.fromEntries(rows.map(({ name, perf }) => [name, perfSummary(perf)]));
+  console.log(`\n  FRAME TIME (ms; p95 over ${FRAME_MS_WARN} warns, over ${FRAME_MS_FAIL} fails; fps is the display capped rate; a GPU fail needs dropped frames${PERF_STRICT ? ' unless strict' : ''}; over ${LOAD_PER_CORE_MAX} load per core a fail is not judged)${PERF_STRICT ? '  [NEZUMI_PERF_STRICT=1]' : ''}${SLOW_FRAME_MS ? `  [slow frame control: ${SLOW_FRAME_MS} ms busy loop]` : ''}`);
+  for (const l of perfTable(rows)) console.log(l);
+}
+
 async function finish() {
   printSlowest();
+  printPerf();
   if (REPEAT) printRepeat();
   const lt0 = Date.now();
   // A flake check judges pass counts only (the shots of N copies overwrite each other); normal runs check every shot.

@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import m01Dialogue from '../../data/dialogue/M01.json';
+import m02Dialogue from '../../data/dialogue/M02.json';
+import type { MissionDef } from '../runtime/def';
+import { M01_MISSION } from './M01';
+import { M02_MISSION } from './M02';
+
+/**
+ * P2-116: a line that tells the player what to do plays only while the objective that asks for the same thing is active.
+ * Every M01 and M02 line with an action word must be allowed (`MissionDef.lines`) only during objectives whose text names
+ * the same action, so the objective panel and the subtitle never disagree (m01_beat5_pups: "sneak past the pups" on the
+ * panel while Ginko said "Sprint across before the drip floods it").
+ */
+const ACTIONS: Record<string, RegExp> = {
+  sprint: /\bsprint/i,
+  sneak: /\bsneak/i,
+  climb: /\bclimb/i,
+  hide: /\b(hide|hiding|hid)\b/i,
+  squeeze: /\bsqueez/i,
+  jump: /\bjump/i,
+};
+
+const actionsIn = (text: string): string[] => Object.keys(ACTIONS).filter((a) => (ACTIONS[a] as RegExp).test(text));
+
+interface RawFile {
+  dialogues: Record<string, { lines: Array<{ id: string; text: string }> }>;
+  barks?: Array<{ id: string; text: string }>;
+}
+
+const CASES: Array<[MissionDef, RawFile, string[]]> = [
+  [M01_MISSION, m01Dialogue as RawFile, ['M01_end_final']],
+  [M02_MISSION, m02Dialogue as RawFile, []],
+];
+
+describe.each(CASES)('%s lines and objectives', (def, file, composed) => {
+  const table = def.lines ?? {};
+  const objectiveText = new Map(def.objectives.map((o) => [o.id, o.text]));
+  const lines = [
+    ...Object.entries(file.dialogues).flatMap(([dlg, d]) => d.lines.map((l) => ({ dlg, id: l.id, text: l.text }))),
+    ...(file.barks ?? []).map((b) => ({ dlg: b.id, id: b.id, text: b.text })),
+  ];
+
+  it(`${def.id} lists every dialogue of its file, and only real objectives`, () => {
+    expect(Object.keys(file.dialogues).filter((id) => !table[id])).toEqual([]);
+    for (const id of Object.keys(table)) expect(id in file.dialogues || composed.includes(id) || (file.barks ?? []).some((b) => b.id === id)).toBe(true);
+    for (const [id, objs] of Object.entries(table)) {
+      expect(objs.length, id).toBeGreaterThan(0);
+      for (const o of objs) expect(objectiveText.has(o), `${id}: ${o}`).toBe(true);
+    }
+  });
+
+  it(`${def.id}: every line with an action word is an instruction that plays only while an objective naming the action is active`, () => {
+    const instr = def.instructions ?? {};
+    const bad: string[] = [];
+    let checked = 0;
+    for (const l of lines) {
+      const acts = actionsIn(l.text);
+      if (acts.length === 0) continue;
+      checked++;
+      // A story line must be tagged by its line id (it is skipped at its boundary when stale); a one line bark may use its id.
+      const objs = instr[l.id] ?? (l.dlg === l.id ? table[l.dlg] : undefined);
+      if (!objs) {
+        bad.push(`${l.id} "${l.text}" is not an instruction line`);
+        continue;
+      }
+      for (const o of objs) {
+        const t = objectiveText.get(o) ?? '';
+        for (const a of acts) if (!(ACTIONS[a] as RegExp).test(t)) bad.push(`${l.id} "${l.text}" says ${a}, but may play during ${o} "${t}"`);
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it(`${def.id}: instruction ids are real lines and name real objectives`, () => {
+    const ids = new Set(lines.map((l) => l.id));
+    for (const [id, objs] of Object.entries(def.instructions ?? {})) {
+      expect(ids.has(id), id).toBe(true);
+      expect(objs.length, id).toBeGreaterThan(0);
+      for (const o of objs) expect(objectiveText.has(o), `${id}: ${o}`).toBe(true);
+    }
+  });
+});
+
+describe('action words', () => {
+  it('finds the words the audit named', () => {
+    expect(actionsIn('Wet pipe ahead. Sprint across before the drip floods it.')).toEqual(['sprint']);
+    expect(actionsIn('Sneak past the sleeping pups to Ginko at the hatch (hold sneak)')).toEqual(['sneak']);
+    expect(actionsIn('Hide under the fridge until the cook gives up')).toEqual(['hide']);
+    expect(actionsIn('Squeeze through the drawer. Jump, then climb.')).toEqual(['climb', 'squeeze', 'jump']);
+    expect(actionsIn('Breathe in.')).toEqual([]);
+  });
+});

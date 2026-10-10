@@ -40,6 +40,17 @@ export interface MissionDef {
   actors?: ActorSpawn[];
   /** Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every link in `regions` is open. */
   travelGate?(link: LinkSpot, now: { done: string[]; active: string[] }): boolean;
+  /**
+   * P2-116: dialogue id to the objective ids during which it may start. A started dialogue is never cut mid sentence; its
+   * flavour lines may finish under a later objective. The runtime logs a listed dialogue that starts outside them
+   * (`debug.mission('lines')`, a verify mission run fails on any). Dialogues not listed (barks) are not checked.
+   */
+  lines?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * P2-116: instruction line id (a line that tells the player what to do) to the objectives during which it may show. The
+   * director skips a stale one at its line boundary; the runtime logs any shown outside them.
+   */
+  instructions?: Readonly<Record<string, readonly string[]>>;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**

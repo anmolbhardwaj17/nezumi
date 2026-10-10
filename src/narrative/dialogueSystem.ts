@@ -1,13 +1,29 @@
 import type { AudioBus } from '../audio/audioBus';
 import type { EventBus, GameEvents } from '../core/events';
-import { DialogueRunner, type DialogueDef, type DialogueLine } from './dialogue';
+import { DialogueRunner, lineSeconds, type DialogueDef, type DialogueLine, type LineFilter } from './dialogue';
 import { loadDialogue } from './dialogueData';
 
 /** Where subtitles are drawn. The DOM implementation lives in src/ui/dialogue. */
 export interface SubtitleSink {
   show(line: DialogueLine, index: number, total: number): void;
   hide(): void;
+  /** Fades the line on screen out over `ms` (it is then hidden or replaced by the next `show`). */
+  fadeOut?(ms: number): void;
 }
+
+/** Options of `DialogueSystem.play`. */
+export interface PlayOptions {
+  /** P2-116 talk objectives: when a dialogue is on screen, wait for the end of its current line and replace the rest. */
+  atLineEnd?: boolean;
+  /**
+   * Asked once the dialogue data has loaded, just before its first line shows (P2-116): false drops it. Loading is async,
+   * so the objective that asked for the dialogue may have ended in the same step.
+   */
+  stillOk?: () => boolean;
+}
+
+/** Seconds an ending instruction line takes to fade (P2-116). */
+export const LINE_END_FADE_SEC = 0.15;
 
 /**
  * Glue between the pure DialogueRunner, the AudioBus (voice by id) and the subtitle box. `play(id)` resolves when the
@@ -28,6 +44,7 @@ export class DialogueSystem {
     this.runner = new DialogueRunner({
       onLine: (line, index, total) => this.onLine(line, index, total),
       onEnd: (id) => this.onEnd(id),
+      boundary: () => this.takeOver(),
     });
   }
 
@@ -39,19 +56,63 @@ export class DialogueSystem {
     return this.runner.id;
   }
 
-  /** Plays a dialogue by id. Resolves true when it played, false when the id is unknown (it still resolves, never rejects). */
-  async play(id: string): Promise<boolean> {
-    const def = await loadDialogue(id);
-    if (!def) return false;
-    return this.playDef(def);
+  /** Id of the line on screen (null: none, or a line without an id). */
+  get currentLineId(): string | null {
+    return this.runner.current?.id ?? null;
   }
 
-  playDef(def: DialogueDef): Promise<boolean> {
+  /**
+   * Ends the line on screen with a short fade (P2-116: its objective is over). The dialogue goes on with its next line
+   * (the line filter skips the next stale ones). False when no line is up.
+   */
+  endLine(fadeSec = LINE_END_FADE_SEC): boolean {
+    if (!this.runner.endCurrentSoon(fadeSec)) return false;
+    if (this.subtitles) this.sink.fadeOut?.(fadeSec * 1000);
+    return true;
+  }
+
+  /**
+   * Plays a dialogue by id. Resolves true when it played (or `stillOk` dropped it), false when the id is unknown (it still
+   * resolves, never rejects). `atLineEnd` (P2-116, talk objectives): when a dialogue is on screen, this one waits for the
+   * end of the current line and then replaces the rest, so no sentence is cut.
+   */
+  async play(id: string, filter?: LineFilter, opts: PlayOptions = {}): Promise<boolean> {
+    const def = await loadDialogue(id);
+    if (!def) return false;
+    if (opts.stillOk && !opts.stillOk()) return true;
+    if (opts.atLineEnd && this.runner.active) {
+      this.pending?.resolve(true);
+      return new Promise<boolean>((resolve) => {
+        this.pending = { def, filter: filter ?? null, resolve };
+      });
+    }
+    return this.playDef(def, filter);
+  }
+
+  private pending: { def: DialogueDef; filter: LineFilter | null; resolve: (v: boolean) => void } | null = null;
+
+  /** A line ended: a dialogue waiting for it takes over (the replaced one's promise resolves). */
+  private takeOver(): boolean {
+    const p = this.pending;
+    if (!p) return false;
+    this.pending = null;
+    const old = this.runner.id;
+    this.resolveEnd?.();
+    if (old) this.bus.emit('dialogue:end', { id: old });
+    this.resolveEnd = () => p.resolve(true);
+    this.runner.start(p.def, p.filter);
+    return true;
+  }
+
+  /** `filter` (P2-116) skips lines at their boundary (a stale instruction); the line on screen always finishes. */
+  playDef(def: DialogueDef, filter?: LineFilter): Promise<boolean> {
     // A new dialogue replaces a running one; the old promise resolves so nothing hangs.
     this.resolveEnd?.();
+    this.pending?.resolve(true);
+    this.pending = null;
     return new Promise<boolean>((resolve) => {
       this.resolveEnd = () => resolve(true);
-      this.runner.start(def);
+      this.runner.start(def, filter ?? null);
     });
   }
 
@@ -64,6 +125,8 @@ export class DialogueSystem {
   }
 
   stop(): void {
+    this.pending?.resolve(true);
+    this.pending = null;
     this.runner.stop();
     this.lineToken++;
     this.sink.hide();
@@ -76,7 +139,7 @@ export class DialogueSystem {
     const token = ++this.lineToken;
     if (this.subtitles) this.sink.show(line, index, total);
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
-    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id });
+    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line) });
     if (!line.voice) return;
     const v = this.audio.voice(line.voice);
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));

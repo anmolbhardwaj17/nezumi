@@ -1,0 +1,50 @@
+// P2-110: the results Next button after M02 on a fresh save. Page-side: the body of an async function.
+// Debug only to get there (reset the save, start M02, force its objectives done, skip Miso's talk); from the results screen
+// on, input only (the keyboard like a player). M03 is not built, so the results must offer no Next at all (the old bug showed
+// "Next: Rain on Tin", back to M01 which a fresh save has not done) and focus Quit to title; Enter goes to the title.
+const D = window.__nezumi.debug;
+const S = window.__sim;
+const log = [];
+const note = (s) => log.push(s);
+const fail = (reason) => ({ ok: false, reason, log });
+const ui = () => D.ui('state');
+const ms = () => D.mission('state');
+const OBJECTIVES = ['m02_pipe', 'm02_shadow', 'm02_scraps', 'm02_lid', 'm02_hide', 'm02_last', 'm02_drop'];
+try {
+  D.mission('resetSave');
+  await D.startMission('M02');
+  await S.until('M02 running', () => ms().status === 'running', 20);
+  await S.waitSim(0.5);
+  for (const id of OBJECTIVES) {
+    D.mission('complete', { id });
+    await S.frames(2);
+  }
+  await S.until('the closing talk', () => ms().objective && ms().objective.id === 'm02_end', 10);
+  for (let i = 0; i < 60 && ms().status !== 'complete'; i++) {
+    D.mission('skipDialogue');
+    await S.frames(3);
+  }
+  if (ms().status !== 'complete') return fail(`mission status ${ms().status}, objective ${ms().objective && ms().objective.id}`);
+  const save = D.mission('save');
+  note(`save: M01 done ${!!(save.missions.M01 && save.missions.M01.completed)}, M02 done ${!!(save.missions.M02 && save.missions.M02.completed)}`);
+  if (save.missions.M01 && save.missions.M01.completed) return fail('the save was not fresh: M01 is done');
+  await S.until('the results screen', () => ui().screen === 'results', 6, { paused: true });
+  await S.frames(24); // the results screen draws in (UI frames; the sim is paused under it)
+  const r = ui().results;
+  const labels = r.items.map((it) => it.label);
+  note(`results rows ${JSON.stringify(labels)}, focus ${r.focus}`);
+  if (r.items.some((it) => it.id === 'next')) return fail(`a Next button is offered after M02 with M03 not built: ${JSON.stringify(labels)}`);
+  if (labels.some((l) => /Rain on Tin/i.test(l))) return fail(`the results offer M01: ${JSON.stringify(labels)}`);
+  if (r.focus !== 'quit') return fail(`Quit to title is not focused: ${r.focus}`);
+  const optional = document.querySelector('.results-list .results-row:nth-child(5) dt');
+  note(`optional row label "${optional ? optional.textContent : 'none'}"`);
+  if (!optional || optional.textContent !== 'Never fully detected') return fail(`optional row label is "${optional ? optional.textContent : 'none'}"`);
+  await window.__shot('results_next_m02');
+  // Input only from here: Enter on the focused Quit to title.
+  await S.key('Enter');
+  await S.until('the title screen', () => ui().screen === 'title', 8, { paused: true });
+  note('Enter on the focused row went to the title screen');
+  return { ok: true, log };
+} catch (e) {
+  return fail(String(e && e.message ? e.message : e));
+}

@@ -62,6 +62,9 @@ export const formatTime = (sec: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+/** A goal as a results row label: no trailing period or spaces ("Never fully detected." reads "Never fully detected", P2-116). */
+export const goalLabel = (text: string): string => text.trim().replace(/[.\s]+$/u, '');
+
 export interface ResultsInput {
   missionId: string;
   title: string;
@@ -88,7 +91,7 @@ export function buildResults(i: ResultsInput): MissionResults {
     detections: i.stats.detections,
     grade: gradeRun(i.stats.detections, optDone),
     cheese: { found: i.cheeseFound.length, total: i.cheeseTotal, foundIds: [...i.cheeseFound], pickupValue: i.pickupValue },
-    optional: i.optional ? { id: i.optional.id, text: i.optional.text, done: optDone } : null,
+    optional: i.optional ? { id: i.optional.id, text: goalLabel(i.optional.text), done: optDone } : null,
     objectives: i.objectives,
     cheeseGained: 0,
     newBest: false,

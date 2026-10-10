@@ -180,7 +180,7 @@
         {
           "id": "M01_160",
           "speaker": "ginko",
-          "text": "Pups ahead. Asleep. Keep it that way.",
+          "text": "Pups ahead. Asleep. Sneak past and keep it that way.",
           "emotion": "quiet",
           "trigger": "beat:5",
           "voice": "vo_M01_016",
@@ -360,7 +360,7 @@
         {
           "id": "M01_320",
           "speaker": "ginko",
-          "text": "Wet pipe. Walk it slow. Fast feet slip.",
+          "text": "Wet pipe. Do not stop halfway. Sprint, and keep your line straight.",
           "emotion": "dry",
           "trigger": "event:pipe_balance",
           "voice": "vo_M01_032",

@@ -119,7 +119,7 @@
         {
           "id": "M02_110",
           "speaker": "ginko",
-          "text": "Scraps are heavy. One at a time, and you cannot jump with a full mouth.",
+          "text": "Scraps are heavy. Carry one at a time, and keep your paws on the floor.",
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M02_110",
@@ -174,21 +174,21 @@
     "M02_search": {
       "lines": [
         {
+          "id": "M02_170",
+          "speaker": "ginko",
+          "text": "The fridge. Hide under it. Now.",
+          "emotion": "tense",
+          "trigger": "beat:4",
+          "voice": "vo_M02_170",
+          "note": "low, urgent"
+        },
+        {
           "id": "M02_160",
           "speaker": "ginko",
           "text": "He heard something. He is searching now.",
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M02_160",
-          "note": "low, urgent"
-        },
-        {
-          "id": "M02_170",
-          "speaker": "ginko",
-          "text": "The fridge. Get under it. Now.",
-          "emotion": "tense",
-          "trigger": "beat:4",
-          "voice": "vo_M02_170",
           "note": "low, urgent"
         },
         {

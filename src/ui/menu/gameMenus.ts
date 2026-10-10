@@ -56,8 +56,8 @@ export interface ResultsOptions {
   imageUrl(id: string): string | null;
   onRetry(): void;
   onQuit(): void;
-  /** Starts the next story mission; null when there is none to start yet. */
-  nextMission(): { id: string; title: string } | null;
+  /** The mission "Next" starts after `missionId` was completed (`pickNextMission`); null hides Next. */
+  nextMission(missionId: string): { id: string; title: string } | null;
   onNext(id: string): void;
 }
 
@@ -109,12 +109,14 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     input: opts.input,
     hidden: true,
     root: (): MenuPage => {
-      const next = results?.outcome === 'complete' ? opts.nextMission() : null;
+      const done = results?.outcome === 'complete';
+      const next = done && results ? opts.nextMission(results.missionId) : null;
       const items: MenuItem[] = [];
       if (next) items.push({ kind: 'button', id: 'next', label: `Next: ${next.title}`, run: () => opts.onNext(next.id) });
-      items.push({ kind: 'button', id: 'retry', label: results?.outcome === 'complete' ? 'Play again' : 'Retry', run: opts.onRetry });
+      items.push({ kind: 'button', id: 'retry', label: done ? 'Play again' : 'Retry', run: opts.onRetry });
+      // No next mission is built yet: leaving is the way forward (Back to den once the den hub exists, P2-026).
       items.push({ kind: 'button', id: 'quit', label: 'Quit to title', run: opts.onQuit });
-      return { id: 'results', title: results?.title ?? 'Results', header, items };
+      return { id: 'results', title: results?.title ?? 'Results', header, items, ...(done && !next ? { focusId: 'quit' } : {}) };
     },
   });
   shell.root.setAttribute('aria-label', 'Mission results');

@@ -45,6 +45,24 @@ describe('DialogueRunner', () => {
     expect(lines.at(-1)).toBe('end');
   });
 
+  it('a line filter skips refused lines at their boundary, never the line on screen (P2-116)', () => {
+    const lines: string[] = [];
+    const three: DialogueDef = { id: 'F', lines: [{ id: 'F1', speaker: 'a', text: 'One.', duration: 1 }, { id: 'F2', speaker: 'b', text: 'Two.', duration: 1 }, { id: 'F3', speaker: 'c', text: 'Three.', duration: 1 }] };
+    let stale = false;
+    const r = new DialogueRunner({ onLine: (l) => lines.push(l.speaker), onEnd: () => lines.push('end') });
+    r.start(three, (l) => !(stale && l.id === 'F2'));
+    expect(lines).toEqual(['a']);
+    stale = true; // the objective moved on while line 1 is up: line 1 finishes, line 2 is skipped
+    r.tick(0.5);
+    expect(lines).toEqual(['a']);
+    r.tick(1);
+    expect(lines).toEqual(['a', 'c']);
+    r.tick(2);
+    expect(lines).toEqual(['a', 'c', 'end']);
+    r.start(three, () => false);
+    expect(lines.at(-1)).toBe('end');
+  });
+
   it('skip jumps ahead and an empty dialogue ends at once', () => {
     const lines: string[] = [];
     const r = new DialogueRunner({ onLine: (l) => lines.push(l.speaker), onEnd: () => lines.push('end') });
@@ -122,6 +140,52 @@ describe('DialogueSystem', () => {
     sys.stop();
     expect(sys.active).toBe(false);
     expect(shown.at(-1)).toBe('hide');
+  });
+
+  it('atLineEnd waits for the end of the line on screen, then replaces the rest (P2-116)', async () => {
+    const { sys, shown } = rig();
+    const a = sys.playDef({ id: 'A', lines: [{ speaker: 'x', text: 'a1', duration: 1 }, { speaker: 'x', text: 'a2', duration: 1 }] });
+    registerDialogue({ id: 'TALK_t', lines: [{ speaker: 'y', text: 't1', duration: 0.5 }] });
+    const t = sys.play('TALK_t', undefined, { atLineEnd: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    sys.tick(0.5);
+    expect(sys.currentId).toBe('A'); // a1 is still being read
+    for (let i = 0; i < 60; i++) sys.tick(1 / 60);
+    expect(await a).toBe(true);
+    expect(sys.currentId).toBe('TALK_t');
+    expect(shown).toEqual(['a1', 't1']); // a2 never shows, a1 was never cut
+    for (let i = 0; i < 120; i++) sys.tick(1 / 60);
+    expect(await t).toBe(true);
+  });
+
+  it('stillOk is asked after the data loads: false drops the dialogue before its first line (P2-116)', async () => {
+    const { sys, shown } = rig();
+    registerDialogue({ id: 'RACE_r', lines: [{ speaker: 'x', text: 'r1', duration: 1 }] });
+    let ok = true;
+    const p = sys.play('RACE_r', undefined, { stillOk: () => ok });
+    ok = false; // the objective ended in the same step
+    expect(await p).toBe(true);
+    expect(sys.active).toBe(false);
+    expect(shown).toEqual([]);
+  });
+
+  it('endLine ends the line on screen with a short fade; the dialogue goes on with its next line (P2-116)', async () => {
+    const shown: string[] = [];
+    const fades: number[] = [];
+    const sink: SubtitleSink = { show: (l) => shown.push(l.text), hide: () => shown.push('hide'), fadeOut: (ms) => fades.push(ms) };
+    const sys2 = new DialogueSystem(new EventBus<GameEvents>(), new AudioBus({ urlFor: () => null, createSound: vi.fn(), context: () => null }), sink);
+    const done = sys2.playDef({ id: 'I', lines: [{ id: 'I_1', speaker: 'g', text: 'go left', duration: 4 }, { id: 'I_2', speaker: 'h', text: 'ok', duration: 1 }] });
+    sys2.tick(0.5);
+    expect(sys2.currentLineId).toBe('I_1');
+    expect(sys2.endLine()).toBe(true);
+    expect(fades).toEqual([150]);
+    for (let i = 0; i < 10; i++) sys2.tick(1 / 60); // just over 0.15 s
+    expect(sys2.currentLineId).toBe('I_2');
+    expect(shown).toEqual(['go left', 'ok']);
+    for (let i = 0; i < 120; i++) sys2.tick(1 / 60);
+    expect(await done).toBe(true);
+    expect(sys2.endLine()).toBe(false);
   });
 
   it('respects the subtitles switch', () => {

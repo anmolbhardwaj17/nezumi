@@ -1,7 +1,7 @@
 import m01Dialogue from '../../data/dialogue/M01.json';
 import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
-import { DialogueQueue } from '../../narrative/queue';
+import { DialogueQueue, instructionAllowed, lineAllowed } from '../../narrative/queue';
 import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { FloodCycle, FloodSound, type FloodCue } from './flood';
@@ -14,6 +14,55 @@ export const BEAT_OF: Record<string, number> = { [M01.move]: 1, [M01.climb]: 2, 
 
 /** The finale dialogue the `m01_end` objective plays: Ginko's closing lines, plus the "not one pup woke" line when it is true. */
 export const FINALE_ID = 'M01_end_final';
+
+const BEFORE_END = [M01.move, M01.climb, M01.squeeze, M01.pipe, M01.pups] as const;
+
+/**
+ * P2-116: the objectives during which each M01.json dialogue may START (it may wait in the queue only while one is
+ * current). A dialogue that started is never cut mid sentence: its flavour lines finish, and only its instruction lines
+ * (`M01_INSTRUCTIONS`) are skipped at their line boundary once their objective is over. The wake up spans the first climb
+ * too, so Haru and Ginko's first exchange is not lost to a quick first step.
+ */
+export const M01_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
+  M01_wake: [M01.move, M01.climb],
+  M01_ladder: [M01.climb],
+  M01_ladder_ledge: [M01.climb],
+  M01_idle_stuck: [M01.climb],
+  M01_shrine: [M01.squeeze],
+  M01_squeeze: [M01.squeeze],
+  M01_dais_drop: [M01.squeeze],
+  M01_pipe: [M01.pipe],
+  M01_pipe_balance: [M01.pipe],
+  M01_fall: [M01.pipe],
+  M01_pups: [M01.pups],
+  M01_idle_sneak: [M01.pups],
+  M01_rear_pups: [M01.pups],
+  M01_pup_stir: BEFORE_END,
+  M01_pup_woke: BEFORE_END,
+  M01_end: [M01.end],
+  M01_end_quiet: [M01.end],
+  [FINALE_ID]: [M01.end],
+};
+
+/**
+ * P2-116: the lines that tell the player what to do, by line id, and the objectives during which each may show (the action
+ * words are checked against the objective texts in defs/lines.test.ts). The mission runtime logs any of them shown outside
+ * (`debug.mission('lines')`, checked by verify).
+ */
+export const M01_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
+  M01_040: [M01.move],
+  M01_050: [M01.climb],
+  M01_250: [M01.climb],
+  M01_290: [M01.climb],
+  M01_300: [M01.climb],
+  M01_090: [M01.squeeze],
+  M01_120: [M01.pipe],
+  M01_130: [M01.pipe],
+  M01_320: [M01.pipe],
+  M01_160: [M01.pups],
+  M01_170: [M01.pups],
+  M01_260: [M01.pups],
+};
 
 export function composeFinale(file: unknown, woken: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
@@ -44,7 +93,7 @@ const COOLDOWN = { stir: 20, woke: 30, fell: 25, bark: 22 } as const;
 export function createM01Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m01Dialogue);
   const known = new Set(defsFromFile(m01Dialogue).map((d) => d.id));
-  const queue = new DialogueQueue(host.dialogue);
+  const queue = new DialogueQueue(host.dialogue, lineAllowed(M01_LINE_OBJECTIVES, () => host.current()), instructionAllowed(M01_INSTRUCTIONS, () => host.current()));
   const flood = new FloodCycle();
   const floodSound = new FloodSound();
   let floodOn = false;
@@ -127,6 +176,11 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     sendFlood(0, false, true);
   };
 
+  // The objective changed: cut a stale line at once, before the dialogue system shows its next line (P2-116).
+  const offObjective = host.bus.on('mission:event', (e) => {
+    if (e.type === 'objective_start') queue.prune();
+  });
+
   const offPups = host.bus.on('pup:state', (e) => {
     const now = host.elapsed();
     const beat = BEAT_OF[cur ?? ''] ?? 5;
@@ -172,7 +226,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
         idleFired.add(key);
         fire(trigger, beat);
       };
-      if (beat >= 1 && beat <= 2 && here > 25) once('i25', 'idle:25');
+      if (beat === 2 && here > 25) once('i25', 'idle:25'); // "Look up. Look around. Then climb.": the climb beat only
       if (beat === 5 && here > 40) once('i40', 'idle:40');
       if (beat === 5 && here > 30) once('i30', 'idle:30');
       if (beat >= 1 && beat <= 5 && here > 60) once('i60', 'idle:60');
@@ -186,6 +240,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     },
     dispose(): void {
       offPups();
+      offObjective();
       queue.clear();
       playCues(floodSound.reset());
       sendFlood(0, false, true);

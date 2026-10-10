@@ -50,13 +50,21 @@ export interface MissionHost {
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
 export interface DialogueHost {
-  play(id: string): Promise<boolean>;
+  /** `opts.atLineEnd`: wait for the end of the line on screen instead of cutting it (talk objectives, P2-116). */
+  play(id: string, filter?: undefined, opts?: { atLineEnd?: boolean }): Promise<boolean>;
   tick(dt: number): void;
   stop(): void;
   skip(): void;
   readonly active: boolean;
   readonly currentId: string | null;
+  /** Id of the line on screen (P2-116: a stale instruction is ended with `endLine`). */
+  readonly currentLineId?: string | null;
+  /** Ends the line on screen with a short fade; the dialogue goes on with its next line. */
+  endLine?(): boolean;
 }
+
+/** Seconds an instruction may stay on screen after its objective ended (P2-116; it is ended with a 0.15 s fade). */
+export const STALE_INSTRUCTION_MAX_SEC = 0.3;
 
 export interface MissionDeps {
   host: MissionHost;
@@ -127,6 +135,12 @@ export class MissionRuntime {
   private tokenSeq = 0;
   private travelling = false;
   private readonly offs: Array<() => void> = [];
+  /** Lines shown since the last `start`, and those shown outside their objectives (`MissionDef.lines`, P2-116). */
+  private lineCheck: { shown: number; violations: string[] } = { shown: 0, violations: [] };
+  /** Lines shown so far (tells two showings of the same line apart). */
+  private lineSeq = 0;
+  /** The instruction on screen whose objective is over: when it went stale and whether it was logged (P2-116). */
+  private stale: { key: string; since: number; reported: boolean } | null = null;
 
   constructor(private readonly deps: MissionDeps) {
     const { host } = deps;
@@ -136,6 +150,7 @@ export class MissionRuntime {
       host.bus.on('item:pickup', (e) => this.run?.graph.handle({ type: 'collect', item: e.itemId ?? e.id })),
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
+      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index)),
     );
   }
 
@@ -157,6 +172,8 @@ export class MissionRuntime {
     this.abandon();
     const run = this.newRun(def);
     this.run = run;
+    this.lineCheck = { shown: 0, violations: [] };
+    this.stale = null;
     this.status = 'starting';
     this.results = null;
     const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
@@ -304,6 +321,8 @@ export class MissionRuntime {
       case 'abandon':
         this.abandon();
         return true;
+      case 'lines':
+        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {} };
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
@@ -465,7 +484,8 @@ export class MissionRuntime {
     if (!again && run.played.has(key)) return;
     run.played.add(key);
     const token = run.token;
-    void this.deps.dialogue.play(dialogueId).then((played) => {
+    // A talk never cuts the sentence on screen: it starts at the end of that line (P2-116).
+    void this.deps.dialogue.play(dialogueId, undefined, { atLineEnd: true }).then((played) => {
       if (!played) this.emit('dialogue_missing', { id: dialogueId });
       if (this.run?.token === token) then();
     });
@@ -614,7 +634,65 @@ export class MissionRuntime {
     run.def.onEvent?.(e, api);
   }
 
+  /** The dialogue and line index shown last (a new run of a dialogue starts when the id changes or the index does not grow). */
+  private lastLine: { dialogue: string | null; index: number } = { dialogue: null, index: -1 };
+
+  /**
+   * A dialogue line showed (P2-116). Logged as a violation: an instruction line shown outside its objectives, or the first
+   * line of a listed dialogue shown outside the objectives during which it may start. Flavour lines of a dialogue that
+   * started in time may finish under a later objective.
+   */
+  private onLine(dialogue: string | null, text: string, lineId: string | null, index: number): void {
+    const run = this.run;
+    const prev = this.lastLine;
+    this.lastLine = { dialogue, index };
+    this.lineSeq++;
+    if (!run || this.status !== 'running' || dialogue === null) return;
+    const span = run.def.lines?.[dialogue];
+    const instr = lineId ? run.def.instructions?.[lineId] : undefined;
+    if (!span && !instr) return;
+    this.lineCheck.shown++;
+    const cur = run.graph.current()?.id ?? null;
+    const starts = prev.dialogue !== dialogue || index <= prev.index;
+    const rule = instr ?? (starts ? span : undefined);
+    if (!rule || (cur !== null && rule.includes(cur))) return;
+    if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${dialogue}${lineId ? ` ${lineId}` : ''} "${text}" during ${cur ?? 'no objective'}`);
+  }
+
   private step(dt: number): void {
+    this.stepRun(dt);
+    const run = this.run;
+    if (run && this.status === 'running' && !run.loading) this.endStaleInstruction(run);
+  }
+
+  /**
+   * An instruction line on screen whose objective is over (P2-116): it is ended at once with a short fade; it is logged as
+   * a violation (`debug.mission('lines')`) if it is still up STALE_INSTRUCTION_MAX_SEC after. Story and flavour lines are
+   * never ended here: they finish at their line end.
+   */
+  private endStaleInstruction(run: Run): void {
+    const d = this.deps.dialogue;
+    const lineId = d.active ? (d.currentLineId ?? null) : null;
+    const rule = lineId ? run.def.instructions?.[lineId] : undefined;
+    const cur = run.graph.current()?.id ?? null;
+    if (!lineId || !rule || (cur !== null && rule.includes(cur))) {
+      this.stale = null;
+      return;
+    }
+    const key = `${d.currentId ?? ''}:${lineId}:${this.lineSeq}`;
+    if (!this.stale || this.stale.key !== key) {
+      this.stale = { key, since: run.elapsed, reported: false };
+      d.endLine?.();
+      return;
+    }
+    const up = run.elapsed - this.stale.since;
+    if (!this.stale.reported && up > STALE_INSTRUCTION_MAX_SEC) {
+      this.stale.reported = true;
+      if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s ${d.currentId ?? ''} ${lineId} still up ${up.toFixed(2)} s after its objective ended (now ${cur ?? 'no objective'})`);
+    }
+  }
+
+  private stepRun(dt: number): void {
     const run = this.run;
     this.deps.dialogue.tick(dt);
     if (!run || this.status !== 'running' || run.loading) return;

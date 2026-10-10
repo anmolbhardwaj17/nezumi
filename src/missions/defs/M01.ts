@@ -1,4 +1,4 @@
-import { createM01Script, FINALE_ID, M01 } from '../m01/script';
+import { createM01Script, FINALE_ID, M01, M01_INSTRUCTIONS, M01_LINE_OBJECTIVES } from '../m01/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -33,6 +33,8 @@ export const M01_MISSION: MissionDef = {
     { id: 'cheese_stall', region: 'den', at: [-0.3, 0, 1.4] },
     { id: 'cheese_pups', region: 'den', at: [2.2, 0, 0.65] },
   ],
+  lines: M01_LINE_OBJECTIVES,
+  instructions: M01_INSTRUCTIONS,
   optional: { id: 'quiet', text: 'Do not wake any pups', kind: 'never_detected' },
   reward: 10,
   script: createM01Script,

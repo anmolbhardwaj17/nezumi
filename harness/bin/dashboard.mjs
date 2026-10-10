@@ -6,6 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manifest, manifestEntry, statusOf } from './lib.mjs';
+import { perfSummary } from './perfgate.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
@@ -32,6 +33,36 @@ function liveShots(dir, n = 10) {
   return fs.readdirSync(dir).filter((f) => f.endsWith('.png') && !f.startsWith('art_'))
     .map((f) => { const st = fs.statSync(path.join(dir, f)); return { name: f, t: st.mtimeMs }; })
     .sort((a, b) => b.t - a.t).slice(0, n);
+}
+
+// Frame time panel (P2-118): the newest run that measured perf, from latest.json, the report history or a sweep summary.
+// Runs with frame time in ms (cpuMs) win over older fps only runs. Cached on the newest file's mtime, so polling stays cheap.
+const SWEEP_DIR = path.join(path.dirname(PATHS.reportLatest), 'sweep');
+let perfCache = { key: '', value: null };
+function lastPerf() {
+  const files = [];
+  const add = (dir, re, kind) => { try { for (const f of fs.readdirSync(dir)) if (re.test(f)) files.push({ file: path.join(dir, f), kind, t: mtime(path.join(dir, f)) }); } catch { /* none yet */ } };
+  if (fs.existsSync(PATHS.reportLatest)) files.push({ file: PATHS.reportLatest, kind: 'report', t: mtime(PATHS.reportLatest) });
+  add(PATHS.reportHistory, /\.json$/, 'report');
+  add(SWEEP_DIR, /^[0-9a-f]+\.json$/, 'sweep');
+  files.sort((a, b) => b.t - a.t);
+  const key = files.slice(0, 3).map((f) => `${f.file}:${f.t}`).join('|');
+  if (key === perfCache.key) return perfCache.value;
+  let legacy = null;
+  let found = null;
+  for (const f of files.slice(0, 60)) {
+    const j = readJSON(f.file, null);
+    if (!j) continue;
+    let rows;
+    if (f.kind === 'sweep') rows = Object.entries(j.perf || {}).map(([name, p]) => ({ name, ...p }));
+    else rows = Object.entries(j.scenarios || {}).filter(([, x]) => x && x.perf).map(([name, x]) => ({ name, ok: x.ok, ...perfSummary(x.perf) }));
+    if (!rows.length) continue;
+    const entry = { from: f.kind === 'sweep' ? `sweep ${j.sha}` : `${j.mode} run`, at: j.finishedAt || j.at || null, commit: j.commit || j.sha || null, rows };
+    if (rows.some((r) => r.cpuMs)) { found = entry; break; }
+    if (!legacy) legacy = entry;
+  }
+  perfCache = { key, value: found || legacy };
+  return perfCache.value;
 }
 
 // Progress and time estimates, all derived from the backlog (no guessing beyond what is recorded).
@@ -115,6 +146,7 @@ function buildState() {
     missions: missions.missions.map((m) => ({ id: m.id, chapter: m.chapter, title: m.title, time: m.time, weather: m.weather, era: m.era, types: m.types, regions: m.regions, summary: m.summary, status: mstatus[m.id]?.status || 'planned', verify: report?.missions?.[m.id] || null })),
     chapters: missions.chapters,
     report: report && { mode: report.mode, ok: report.ok, finishedAt: report.finishedAt, durationMs: report.durationMs, gl: report.gl, failReason: report.failReason, consoleErrors: (report.consoleErrors || []).slice(0, 5), checks: Object.fromEntries(Object.entries(report.checks || {}).map(([k, v]) => [k, { ran: v.ran, ok: v.ok }])), scenarios: Object.fromEntries(Object.entries(report.scenarios || {}).map(([k, v]) => [k, { ok: v.ok, perf: v.perf || null }])), missionsRun: Object.keys(report.missions || {}).length, missionsOk: Object.values(report.missions || {}).filter((m) => m.ok).length },
+    perf: lastPerf(),
     shots: shotsList(),
     live: { builder: liveShots(PATHS.shots), verifier: liveShots(VERIFY_SHOTS) },
     requests: { images: req(PATHS.reqAssets, 'requests'), sfx: req(PATHS.reqSfx, 'requests'), music: req(PATHS.reqMusic, 'requests'), voices: voice.voices || [], lines: (voice.lines || []).map((l) => ({ ...l, status: statusOf(l.id, l, man), file: man.audio?.[l.id]?.path || null })) },

@@ -1,12 +1,12 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
 
 /**
- * Save data, version 1. Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Save data, version 2 (v2 added `cardsSeen`, P2-111). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -34,6 +34,8 @@ export interface SaveData {
   buff: { dish: string; grade: Grade } | null;
   /** Mission last started, for "Continue". */
   lastMission: string | null;
+  /** Chapter cards already shown on this save ('ch1_start', 'ch1_complete'; P2-111): each plays once. */
+  cardsSeen: string[];
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
@@ -50,6 +52,7 @@ export const defaultSave = (): SaveData => ({
   gadgets: { owned: [], upgrades: {} },
   buff: null,
   lastMission: null,
+  cardsSeen: [],
 });
 
 type Obj = Record<string, unknown>;
@@ -65,8 +68,19 @@ function v0ToV1(raw: Obj): Obj {
   return { version: 1, cheese: raw['cheese'], missions, cosmetics: { owned: Object.values(equipped), equipped }, gadgets: { owned: [], upgrades: {} }, buff: null, lastMission: null };
 }
 
+/**
+ * Version 2 adds `cardsSeen` (P2-111). A save that already started or finished a mission of Chapter 1 has seen its start
+ * card in spirit: it is marked seen so an old save does not get the card in the middle of the chapter.
+ */
+function v1ToV2(raw: Obj): Obj {
+  const missions = isObj(raw['missions']) ? Object.keys(raw['missions']) : [];
+  const last = typeof raw['lastMission'] === 'string' ? [raw['lastMission']] : [];
+  const started = [...missions, ...last].some((id) => /^M(0[1-9]|10)$/.test(id));
+  return { ...raw, version: 2, cardsSeen: started ? ['ch1_start'] : [] };
+}
+
 /** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1 };
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2 };
 
 function cleanRecord(v: unknown): MissionRecord {
   const d = emptyMissionRecord();
@@ -105,6 +119,7 @@ export function normalizeSave(raw: unknown): SaveData {
     d.buff = { dish: buff['dish'], grade: typeof g === 'string' && (GRADES as readonly string[]).includes(g) ? (g as Grade) : 'C' };
   }
   d.lastMission = typeof raw['lastMission'] === 'string' ? raw['lastMission'] : null;
+  d.cardsSeen = strList(raw['cardsSeen']);
   return d;
 }
 

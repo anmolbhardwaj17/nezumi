@@ -1,7 +1,7 @@
 import m02Dialogue from '../../data/dialogue/M02.json';
 import type { Vec3Tuple } from '../../core/events';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
-import { DialogueQueue } from '../../narrative/queue';
+import { DialogueQueue, instructionAllowed, lineAllowed } from '../../narrative/queue';
 import type { Interactable } from '../../systems/interact';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
@@ -9,6 +9,49 @@ import { createLid, LID_HITS, LID_REST, type LidMesh } from './lid';
 import { createScrapKit, type ScrapKit } from './scraps';
 
 const COOLDOWN = { detected: 25, mop: 1.25 } as const;
+
+const IN_KITCHEN = [M02.shadow, M02.scraps, M02.lid, M02.hide, M02.last] as const;
+
+/**
+ * P2-116: the objectives during which each M02.json dialogue may show (see `M01_LINE_OBJECTIVES`). The director refuses a
+ * trigger outside its objectives and cuts a dialogue on screen when its objective ends; the runtime logs any line shown
+ * outside them (`debug.mission('lines')`).
+ */
+export const M02_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
+  M02_brief: [M02.pipe, M02.shadow],
+  M02_cone: [M02.shadow],
+  M02_idle_cone: [M02.shadow],
+  M02_idle_shadow: [M02.shadow, M02.scraps],
+  M02_scraps: [M02.scraps],
+  M02_b01: [M02.scraps],
+  M02_picked: [M02.scraps, M02.last],
+  M02_dropped: [M02.scraps],
+  M02_search: [M02.hide],
+  M02_hid: [M02.hide],
+  M02_gave_up: [M02.hide, M02.last],
+  M02_pantry: [M02.last, M02.drop],
+  M02_detected: IN_KITCHEN,
+  M02_end: [M02.end],
+};
+
+/** P2-116: M02's instruction lines by line id and the objectives during which each may show (see `M01_INSTRUCTIONS`). */
+export const M02_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
+  M02_100: [M02.scraps],
+  M02_110: [M02.scraps],
+  M02_160: [M02.hide],
+  M02_170: [M02.hide],
+  M02_190: [M02.hide],
+  M02_200: [M02.hide, M02.last],
+  M02_210: [M02.last, M02.drop],
+};
+
+/**
+ * P2-116 attempt 3: dialogues that jump ahead of leftover flavour of an earlier beat (they take over at the end of the line
+ * on screen). The clang means hide now, so Ginko's "The fridge. Hide under it. Now." (first line of M02_search) never waits
+ * behind the scraps chatter.
+ */
+export const M02_URGENT: ReadonlySet<string> = new Set(['M02_search']);
+
 /** Seconds a line about the end of the hide beat waits while the rat is still tucked in. */
 const HIDDEN_LINE_DELAY = 6.5;
 /** Seconds from the moment the lid is let go (the cook stands at the west end) until it is knocked off. */
@@ -31,7 +74,12 @@ export const INGREDIENT_HOOK = 'ingredient';
 export function createM02Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m02Dialogue);
   const known = new Set(defsFromFile(m02Dialogue).map((d) => d.id));
-  const queue = new DialogueQueue(host.dialogue);
+  const queue = new DialogueQueue(
+    host.dialogue,
+    lineAllowed(M02_LINE_OBJECTIVES, () => host.current()),
+    instructionAllowed(M02_INSTRUCTIONS, () => host.current()),
+    (id) => M02_URGENT.has(id),
+  );
   let cur: string | null = null;
   let enteredAt = host.elapsed();
   const idleFired = new Set<string>();
@@ -161,6 +209,10 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
   };
 
   const offs = [
+    // The objective changed: cut a stale line at once, before the dialogue system shows its next line (P2-116).
+    host.bus.on('mission:event', (e) => {
+      if (e.type === 'objective_start') queue.prune();
+    }),
     host.bus.on('region:loaded', () => {
       regionDirty = true;
     }),
@@ -196,7 +248,7 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
         if (hiddenNow) {
           // He gave up while the rat was tucked in: the beat is done.
           host.complete(M02.hide);
-          fireAfterHide('event:cook_gave_up', 4);
+          fireAfterHide('event:cook_gave_up', BEAT_OF[M02.last] ?? 5); // "Back to the drain": the last scrap's beat
         } else {
           // Not hidden and not seen: he goes back to his lane and searches the area again on his next pass.
           tipAt = host.elapsed() + RESEARCH_DELAY;

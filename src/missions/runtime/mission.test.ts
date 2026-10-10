@@ -97,6 +97,15 @@ class FakeDialogue implements DialogueHost {
   played: string[] = [];
   active = false;
   currentId: string | null = null;
+  currentLineId: string | null = null;
+  ended = 0;
+  /** The fake's line stays up after endLine unless `endDrops` (a real DialogueSystem ends it in 0.15 s). */
+  endDrops = true;
+  endLine(): boolean {
+    this.ended++;
+    if (this.endDrops) this.currentLineId = null;
+    return true;
+  }
   known = true;
   private resolve: ((v: boolean) => void) | null = null;
   play(id: string): Promise<boolean> {
@@ -133,6 +142,49 @@ function rig(def: MissionDef = TEST_MISSION): { host: FakeHost; dlg: FakeDialogu
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 };
+
+describe('MissionRuntime stale instructions (P2-116 attempt 3)', () => {
+  const def: MissionDef = { ...TEST_MISSION, instructions: { L_lane: ['reach_lane'] } };
+  const lines = (mr: MissionRuntime) => mr.command('lines') as { violations: string[] };
+
+  it('ends an instruction on screen as soon as its objective is done', async () => {
+    const { host, dlg, mr } = rig(def);
+    await mr.start('TEST');
+    Object.assign(dlg, { active: true, currentId: 'TEST_x', currentLineId: 'L_lane' });
+    host.tick(0.2);
+    expect(dlg.ended).toBe(0); // its objective is still current
+    host.stand('lane_step');
+    host.tick(1 / 60);
+    expect(mr.facts().objective?.id).toBe('talk');
+    expect(dlg.ended).toBe(1);
+    host.tick(1);
+    expect(lines(mr).violations).toEqual([]);
+  });
+
+  it('logs a violation when the instruction is still up 0.3 s after its objective ended', async () => {
+    const { host, dlg, mr } = rig(def);
+    dlg.endDrops = false;
+    await mr.start('TEST');
+    Object.assign(dlg, { active: true, currentId: 'TEST_x', currentLineId: 'L_lane' });
+    host.stand('lane_step');
+    host.tick(0.25);
+    expect(lines(mr).violations).toEqual([]);
+    host.tick(0.2);
+    expect(dlg.ended).toBe(1);
+    expect(lines(mr).violations.length).toBe(1);
+    expect(lines(mr).violations[0]).toMatch(/L_lane still up 0\.3\d s after its objective ended \(now talk\)/);
+  });
+
+  it('never ends a flavour line (no instruction rule)', async () => {
+    const { host, dlg, mr } = rig(def);
+    await mr.start('TEST');
+    Object.assign(dlg, { active: true, currentId: 'TEST_x', currentLineId: 'L_story' });
+    host.stand('lane_step');
+    host.tick(0.5);
+    expect(dlg.ended).toBe(0);
+    expect(lines(mr).violations).toEqual([]);
+  });
+});
 
 describe('MissionRuntime (TEST mission)', () => {
   it('rejects an unknown mission id', async () => {
