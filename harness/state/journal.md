@@ -589,3 +589,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 08:26 added 2 tasks: P2-133, P2-134
 - 2026-10-10 08:30 [P2-128] done: Den grime reads as damp and soot (rust streaks dark brown, damp patches with candle glints), smoothBlob for the trash bag and blobs, fur read on the rat at 3 calls. Verifier on snapshot 846dd40: den shots next to the title art Read, quick and M01 OK, attempt 1 wins kept.
 - 2026-10-10 08:30 [P2-135] added: Den shop puddle reads as tar or blood at play distance
+- 2026-10-10 08:34 [P2-132] start (attempt 1): Camera pitch pops when the drop follow lets go after a high landing
