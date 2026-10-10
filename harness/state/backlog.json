@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T07:12:18.647Z",
+  "updated": "2026-10-10T07:23:47.373Z",
   "phases": [
     {
       "id": "P0",
@@ -1590,14 +1590,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task: may run in .worktrees/lane2 (UI, data, mission flow; no src/actors or movement tuning). The den hub (P2-026) is in lane 2: Miso's Cook entry hooks into src/hub (den hub) once this lands."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 40,
-      "started": "2026-10-10T06:32:54.578Z"
+      "started": "2026-10-10T06:32:54.578Z",
+      "done": "2026-10-10T07:23:47.251Z",
+      "summary": "Cooking core: five pure step models, one grade table, recipe runner, ink-style overlay, keyboard, mouse, pad and bot. Verifier on snapshot dbed03c: unit tests, cooking_keyboard S, bot hits A and C on 3 dishes, a simulated human at real timing gets A to S (stir hardest), clear perfect, good and miss feedback, pause stops the clock, all shots Read and on style.",
+      "commit": "eae6e23"
     },
     {
       "id": "P2-017",
@@ -1621,7 +1624,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Hook the stove Cook interact into the den hub from P2-026 (now built first)."
+        "Hook the stove Cook interact into the den hub from P2-026 (now built first).",
+        "From the P2-016 verifier: a cook cannot be left early (Escape only opens pause, whose only exit is Quit to title); add Leave at the stove (a Back that calls onDone(null)). Hooks: DenHubHost.openCooking, DenHub.cook(dishId), CookingScreen.open(..., {onDone})."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 50
@@ -3667,7 +3671,8 @@
         "POLISH from the P2-117/135 verifier: the den puddle is now very faint (a little more sheen or a brighter rim); the stall cloth skirt reads as square blue panels; the stove floor shows two stacked reflection spots; the cord climb paws barely move between frames (a paw-over-paw cycle with P2-062).",
         "POLISH from the P2-133 verifier: cp_shrine respawn shows half brick wall (yaw closer to the rat heading); M02 lid beat (cp_scraps) has no marker, only the face anchor.",
         "From P2-138: before real voice files land, give a first instruction that is about to go stale a minimum on-screen time, or suppress its voice when the ETA is under 1 s, so the rare 0.15 s flash never cuts a spoken line.",
-        "POLISH from the P2-026 verifier: Ginko looks tiny at the hatch from the follow camera; the pause menu in the hub shows a disabled 'Restart checkpoint: No mission' (use Back to den or hide it); debug-complete results show Time 0:00 NEW BEST."
+        "POLISH from the P2-026 verifier: Ginko looks tiny at the hatch from the follow camera; the pause menu in the hub shows a disabled 'Restart checkpoint: No mission' (use Back to den or hide it); debug-complete results show Time 0:00 NEW BEST.",
+        "POLISH from the P2-016 verifier: chop and season pops should say early or late; the plate tip and phone tip should mention click and tap; cooking_final borderline dim (more panel opacity); stir is the hardest step (consider a wider zone 0.11 to 0.13 or a slower second wave after playtests)."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },

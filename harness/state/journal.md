@@ -627,3 +627,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 12:23 added 2 tasks: P2-141, P2-142
 - 2026-10-10 12:30 P2-107: movement feel proof sheets in harness/reports/shots: proof_slalom.png, proof_reversal.png, proof_stop.png, proof_jump.png (Weighty, Balanced and Snappy in rows, same input) and move_proof_table.md; scenario move_proof (allOnly).
 - 2026-10-10 12:42 [P2-026] start (attempt 2): Den hub between missions: Ginko briefing, mission select, Miso, wardrobe spot, rank
+- 2026-10-10 12:53 [P2-016] done: Cooking core: five pure step models, one grade table, recipe runner, ink-style overlay, keyboard, mouse, pad and bot. Verifier on snapshot dbed03c: unit tests, cooking_keyboard S, bot hits A and C on 3 dishes, a simulated human at real timing gets A to S (stir hardest), clear perfect, good and miss feedback, pause stops the clock, all shots Read and on style.
