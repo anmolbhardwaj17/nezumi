@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T19:22:26.326Z",
+  "updated": "2026-10-10T20:20:43.038Z",
   "phases": [
     {
       "id": "P0",
@@ -3691,7 +3691,8 @@
         "From P2-109: shimmy has no hand-over-hand clip (the climb gait cycles instead).",
         "POLISH from the P2-027 verifier: Haru's wardrobe line is not reset when the eyes slot changes; the shop shows a CHANGE hint with no choice rows; Miso's line does not change after buying a pantry good; later-chapter shop lists scroll with no cue that more rows are below.",
         "POLISH from the P2-109/151 verifier: the tail hangs straight down an edge like a string (add a slight curl or sway); towel top ends with a hunched back near the edge in side debug frames.",
-        "POLISH from the P2-154/150 verifier: whiskers reach a few mm into walls; sunglasses bridge does not read at 1x play distance (only lens and ring); turning away from a wall the drawn body glides the 13 cm hold back in 0.13 s (shrink the hold back with the turn rate)."
+        "POLISH from the P2-154/150 verifier: whiskers reach a few mm into walls; sunglasses bridge does not read at 1x play distance (only lens and ring); turning away from a wall the drawn body glides the 13 cm hold back in 0.13 s (shrink the hold back with the turn rate).",
+        "From P2-157: test_course.js maps world directions to the stick once, but auto follow changes camera yaw (read cameraYaw every frame like tight_spaces.js); drawer label plates burn near white under the follow fill near the slot mouth."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5710,11 +5711,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T18:33:14.826Z",
-      "started": "2026-10-10T19:22:26.326Z"
+      "started": "2026-10-10T19:22:26.326Z",
+      "done": "2026-10-10T20:20:42.975Z",
+      "summary": "squeezeSwing turns the camera yaw to the gap axis when the arm has no room; tunnel framing sweeps from its first step with the P2-140 rate cap; tunnel hold along the arm (also fixed a camera limit cycle at the test_course door). Self-check: camera_chest both mouths, 7 walk and 2 sprint yaw offsets, clear and rat visible every frame, max arm change 0.027 m per 50 ms; east contact sheet Read (rat in view in every frame, camera behind it in the slot); rig tests fail on the old rig; quick OK.",
+      "commit": "6f25a2d"
     }
   ]
 }
