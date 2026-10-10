@@ -38,6 +38,11 @@ export interface MissionDef {
   reward: number;
   /** AI humans this mission adds to its regions (anchor names of the region the mission is in when the run starts). Spawned when the run starts or restarts, removed when it ends. */
   actors?: ActorSpawn[];
+  /**
+   * P2-134: archetypes of the AI humans its script spawns (not in `actors`), so their bark portraits are preloaded at the
+   * mission start with the rest (`preloadMissionPortraits`). Region guards are read from the loaded region.
+   */
+  barkers?: string[];
   /** Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every link in `regions` is open. */
   travelGate?(link: LinkSpot, now: { done: string[]; active: string[] }): boolean;
   /**

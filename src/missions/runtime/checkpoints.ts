@@ -10,6 +10,11 @@ export interface CheckpointDef {
   region: string;
   /** Anchor the rat restarts on. */
   anchor: string;
+  /**
+   * P2-133: an anchor of the same region the rat and the camera face when the run restarts (or starts) here: the next goal or
+   * into the room, so a respawn never looks at a wall. Unset: the anchor's own facing.
+   */
+  face?: string;
   /** Objectives complete at this checkpoint (their prerequisites count too). */
   done: string[];
   zone?: string;

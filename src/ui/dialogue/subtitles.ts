@@ -3,6 +3,7 @@ import type { SubtitleSink } from '../../narrative/dialogueSystem';
 import type { GlyphSource } from '../glyphs/context';
 import { renderPromptText } from '../glyphs/draw';
 import { hasActionTokens } from '../glyphs/promptText';
+import type { PortraitCache } from './portraitCache';
 import { isFullBodyPortrait } from './portraits';
 
 const NAMES: Record<string, string> = {
@@ -16,8 +17,16 @@ export const speakerName = (speaker: string): string => NAMES[speaker] ?? speake
  * Minimal bottom subtitle box: speaker name, portrait and the line. The portrait box shows only when the speaker has a
  * painted portrait (`portraitUrl`, see `portraits.ts`); a speaker with no art gets no box at all, never a letter (P2-116).
  * P1-008 restyles it; the structure (`.subtitle-box`, `.sub-portrait`, `.sub-name`, `.sub-text`) is what it builds on.
+ * P2-134: with a `portraits` cache the box shows only a decoded portrait: one still loading is hidden (the line shows as a
+ * speaker with no art) and appears when it is ready, if the same line is still up. `data-portrait` says which:
+ * `ready`, `pending` or `none`.
  */
-export function createSubtitleBox(root: HTMLElement, portraitUrl: (speaker: string) => string | null, glyphs?: GlyphSource): SubtitleSink & { tick(): void } {
+export function createSubtitleBox(
+  root: HTMLElement,
+  portraitUrl: (speaker: string) => string | null,
+  glyphs?: GlyphSource,
+  portraits?: PortraitCache,
+): SubtitleSink & { tick(): void } {
   const box = document.createElement('div');
   box.className = 'subtitle-box';
   box.setAttribute('role', 'status');
@@ -48,13 +57,29 @@ export function createSubtitleBox(root: HTMLElement, portraitUrl: (speaker: stri
     }
   };
 
+  /** Counts shown lines, so a portrait that finishes loading only appears on the line that asked for it. */
+  let shown = 0;
+  const setPortrait = (url: string | null, state: 'ready' | 'pending' | 'none'): void => {
+    const on = state === 'ready' && !!url;
+    portrait.hidden = !on;
+    portrait.classList.toggle('head-crop', on && !!url && isFullBodyPortrait(url));
+    portrait.style.backgroundImage = on && url ? `url("${url}")` : '';
+    box.classList.toggle('no-portrait', !on);
+    box.dataset['portrait'] = state;
+  };
+
   return {
     show(line: DialogueLine): void {
       const url = portraitUrl(line.speaker);
-      portrait.hidden = !url;
-      portrait.classList.toggle('head-crop', !!url && isFullBodyPortrait(url));
-      portrait.style.backgroundImage = url ? `url("${url}")` : '';
-      box.classList.toggle('no-portrait', !url);
+      const n = ++shown;
+      if (!url) setPortrait(null, 'none');
+      else if (!portraits || portraits.ready(url)) setPortrait(url, 'ready');
+      else {
+        setPortrait(url, 'pending');
+        void portraits.load(url).then((ok) => {
+          if (n === shown && !box.hidden) setPortrait(ok ? url : null, ok ? 'ready' : 'none');
+        });
+      }
       name.textContent = speakerName(line.speaker);
       drawText(line.text);
       box.dataset['speaker'] = line.speaker;

@@ -35,6 +35,7 @@ class FakeHost implements MissionHost {
   stopCutscene?: MissionHost['stopCutscene'];
   retryCover?: MissionHost['retryCover'];
   quiet: boolean[] = [];
+  faces: Array<string | null> = [];
   addSystem(fn: (dt: number) => void): () => void {
     this.systems.push(fn);
     return () => {
@@ -45,8 +46,9 @@ class FakeHost implements MissionHost {
   regionId(): string | undefined {
     return this.region;
   }
-  async loadRegion(id: string, _variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean }): Promise<void> {
+  async loadRegion(id: string, _variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean; face?: string }): Promise<void> {
     this.quiet.push(opts?.quiet === true);
+    this.faces.push(opts?.face ?? null);
     await Promise.resolve();
     this.region = id;
     this.interactables = [];
@@ -486,6 +488,28 @@ describe('MissionRuntime (TEST mission)', () => {
     await reload!();
     expect(mr.facts().timesCaught).toBe(1); // a knock out is not a catch
     expect(mr.facts().retries).toBe(2);
+  });
+
+  it('P2-133: a checkpoint restart or start faces its `face` anchor; the mission start and a checkpoint without one do not', async () => {
+    const def: MissionDef = {
+      ...TEST_MISSION,
+      checkpoints: TEST_MISSION.checkpoints.map((c, i) => (i === 0 ? { ...c, face: 'spot' } : c)),
+    };
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    expect(host.faces.at(-1)).toBeNull();
+    host.stand('lane_step');
+    host.tick(0.2); // reach_lane done -> cp1
+    expect(mr.facts().checkpoint).toBe(def.checkpoints[0]?.id);
+    await mr.restart();
+    expect(host.loads.at(-1)).toBe('test_room@lane_step');
+    expect(host.faces.at(-1)).toBe('spot');
+    await mr.start('TEST', { checkpoint: 1 });
+    expect(host.faces.at(-1)).toBe('spot');
+    if (def.checkpoints.length > 1) {
+      await mr.start('TEST', { checkpoint: 2 });
+      expect(host.faces.at(-1)).toBeNull();
+    }
   });
 
   it('zone checkpoints from a region count', async () => {

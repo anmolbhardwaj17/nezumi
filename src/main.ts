@@ -10,6 +10,8 @@ import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { save } from './meta/save';
 import { portraitUrlFor } from './ui/dialogue/portraits';
+import { PortraitCache } from './ui/dialogue/portraitCache';
+import { missionArchetypes, preloadMissionPortraits, type PortraitPreload } from './ui/dialogue/portraitPreload';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
@@ -107,7 +109,10 @@ async function boot(): Promise<void> {
     const p = regions.playerFeet();
     if (p) audio.setListener(p);
   });
-  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)), input);
+  // P2-134: portraits are decoded before they show (preloaded per mission under its loading screen; a late one stays hidden).
+  const portraitCache = new PortraitCache();
+  let portraitPreload: PortraitPreload | null = null;
+  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)), input, portraitCache);
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH1_bark_<archetype>_<state>, built in fallback), played only when no other dialogue is up.
   const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue));
@@ -173,9 +178,25 @@ async function boot(): Promise<void> {
         // P2-112: behind the loading screen when the load will take long (progress from the region loader). A caught flow
         // reload (P2-113, `quiet`) runs under its black fade: the screen only when the load is truly slow.
         const f = missions.facts();
-        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id), ...(o?.quiet ? { quiet: true } : {}) }, (progress) =>
-          regions.load(id, variant, { ...(spawn ? { spawn } : {}), onProgress: progress }),
-        );
+        // P2-134: every portrait the mission can show (its dialogue and its barking humans) decodes while the region loads,
+        // under the same screen (cached: a checkpoint reload finds them ready at once). The region's own guards are added
+        // after the load without holding the start (the subtitle box hides a portrait until it is decoded).
+        const mission = f.id;
+        const def = mission ? getMissionDef(mission) : undefined;
+        const imageUrl = (pid: string): string | null => assets.getImageUrl(pid);
+        const portraits = mission && def ? preloadMissionPortraits({ mission, archetypes: missionArchetypes(def), cache: portraitCache, imageUrl }) : null;
+        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id), ...(o?.quiet ? { quiet: true } : {}) }, async (progress) => {
+          await regions.load(id, variant, { ...(spawn ? { spawn } : {}), ...(o?.face ? { face: o.face } : {}), onProgress: progress });
+          if (!portraits || !mission) return;
+          const pre = await portraits;
+          portraitPreload = pre;
+          const guards = regions.aiInfo().map((g) => g.archetype).filter((a) => !pre.archetypes.includes(a));
+          if (guards.length > 0) {
+            void preloadMissionPortraits({ mission, archetypes: [...pre.archetypes, ...guards], cache: portraitCache, imageUrl }).then((r) => {
+              portraitPreload = r;
+            });
+          }
+        });
         world.resize(window.innerWidth, window.innerHeight);
       },
       playerFeet: () => regions.playerFeet(),
@@ -637,6 +658,8 @@ async function boot(): Promise<void> {
                 chapterCard: chapterCards.describe(),
                 cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted },
                 save: { cardsSeen: save.get().cardsSeen },
+                // P2-134: the portrait cache (url to loading, ready or failed) and the last mission preload.
+                portraits: { cache: portraitCache.describe(), preload: portraitPreload },
               };
             }
             case 'chapterCard': {
@@ -723,6 +746,10 @@ async function boot(): Promise<void> {
             }
             case 'light':
               hud.setLight(args['v'] === null || args['v'] === undefined ? null : Number(args['v']));
+              return true;
+            case 'say':
+              // Staging for UI checks only (P2-134): plays a dialogue by id through the normal subtitle path.
+              void dialogue.play(String(args['id'] ?? ''));
               return true;
             default:
               return undefined;

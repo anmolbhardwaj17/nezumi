@@ -13,6 +13,17 @@ export function registerDialogue(def: DialogueDef): void {
 /** The mission file a dialogue id lives in: "M07_intro" is in M07.json. */
 export const dialogueFileFor = (id: string): string => id.split('_')[0] ?? id;
 
+/** The raw dialogue file `src/data/dialogue/<name>.json` (`M02`, `CH1`), or null when there is none or it fails to load (P2-134 portrait preload). */
+export async function loadDialogueFile(name: string): Promise<unknown> {
+  const loader = FILES[`../data/dialogue/${name}.json`];
+  if (!loader) return null;
+  try {
+    return await loader();
+  } catch {
+    return null;
+  }
+}
+
 /** Bark speakers that share one portrait and name (the writer numbers the pups). */
 export const SPEAKER_ALIASES: Record<string, string> = { pup1: 'pup', pup2: 'pup', pup3: 'pup' };
 

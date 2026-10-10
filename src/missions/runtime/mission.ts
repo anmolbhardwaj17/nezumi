@@ -27,8 +27,11 @@ export interface MissionHost {
   /** Makes sure the game is in the playing scene (the title screen is dismissed). */
   ensurePlaying(): void;
   regionId(): string | undefined;
-  /** `opts.quiet`: a checkpoint reload under the caught flow's black fade (P2-113): no loading screen unless truly slow. */
-  loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean }): Promise<void>;
+  /**
+   * `opts.quiet`: a checkpoint reload under the caught flow's black fade (P2-113): no loading screen unless truly slow.
+   * `opts.face`: an anchor the rat (and the camera behind it) faces on the spawn anchor (a checkpoint's `face`, P2-133).
+   */
+  loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean; face?: string }): Promise<void>;
   playerFeet(): Vec3Tuple | null;
   /** Position of an anchor in the current region. */
   anchor(name: string): Vec3Tuple | null;
@@ -116,6 +119,8 @@ export interface MissionFacts {
   lastFail: { reason: string; text: string } | null;
   cheese: { found: string[]; total: number };
   checkpoint: string | null;
+  /** Where the HUD marker points right now (`objectiveTarget`), for checks (P2-133). */
+  target?: Vec3Tuple | null;
   dialogue: string | null;
   results: MissionResults | null;
 }
@@ -217,7 +222,7 @@ export class MissionRuntime {
     const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
     if (opts.checkpoint !== undefined && !cp) throw new Error(`mission ${id} has no checkpoint ${opts.checkpoint}`);
     const where = cp ? { region: cp.region, anchor: cp.anchor } : def.start;
-    await this.loadAt(run, where.region, where.anchor);
+    await this.loadAt(run, where.region, where.anchor, false, cp?.face);
     if (this.run !== run) return; // abandoned or replaced while loading
     this.deps.save.update((s) => {
       s.lastMission = id;
@@ -251,7 +256,7 @@ export class MissionRuntime {
     this.status = 'starting';
     this.results = null;
     const where = saved ? { region: saved.def.region, anchor: saved.def.anchor } : def.start;
-    await this.loadAt(run, where.region, where.anchor, opts.quiet === true);
+    await this.loadAt(run, where.region, where.anchor, opts.quiet === true, saved?.def.face);
     if (this.run !== run) return;
     this.status = 'running';
     this.bindRegion(run);
@@ -350,6 +355,7 @@ export class MissionRuntime {
       lastFail: run?.lastFail ?? null,
       cheese: { found: [...(run?.cheeseFound ?? [])], total: run?.def.cheese.length ?? 0 },
       checkpoint: run?.tracker.latest()?.def.id ?? null,
+      target: this.objectiveTarget(),
       dialogue: this.deps.dialogue.currentId,
       results: this.results,
     };
@@ -467,11 +473,12 @@ export class MissionRuntime {
     return { ...design, ...(def.variant as Record<string, string> | undefined) };
   }
 
-  private async loadAt(run: Run, region: string, anchor: string, quiet = false): Promise<void> {
+  private async loadAt(run: Run, region: string, anchor: string, quiet = false, face?: string): Promise<void> {
     this.deps.host.ensurePlaying();
     run.loading = true;
     try {
-      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor, quiet ? { quiet: true } : undefined);
+      const opts = { ...(quiet ? { quiet: true } : {}), ...(face ? { face } : {}) };
+      await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor, Object.keys(opts).length > 0 ? opts : undefined);
     } finally {
       run.loading = false;
     }

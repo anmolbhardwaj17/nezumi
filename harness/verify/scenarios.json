@@ -6543,6 +6543,51 @@
     }
    ],
    "_note": "P2-032: TEST_cut in the den played out (shots cutscene_test_s1..s3: letterbox and a subtitle up, HUD hidden, input muted, cameraInfo clear and reporting the cutscene camera), then skipped by holding confirm (about 1 s, end state applied, shot cutscene_test_skip_hold), TEST_still (painted keyart_chapter1 with a pan, shots cutscene_still_a and _b, then the chapter card), and the CUT debug mission's cutscene objective completing on the end and on the pause menu's Skip cutscene."
+  },
+  {
+   "name": "checkpoint_facing",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "script": "harness/verify/scripts/checkpoint_facing.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2-133: for every M01 and M02 checkpoint, start there, fail (the caught flow respawns the rat at the checkpoint), then assert the next objective marker or goal is in the central 60% of the screen and cameraInfo.clear (rows per checkpoint in the report). Shots cp_<mission>_<checkpoint>."
+  },
+  {
+   "name": "portrait_first_bark",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M02",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/portrait_first_bark.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-134 on a fresh page: M02 from cp_shade; the mission start preloaded every portrait M02 can show (its dialogue plus the night cook's barks, ui state portraits.preload); the cook spots the rat (staged aiAlert) and a per frame probe proves the first bark of the session draws a decoded portrait (cache ready and a fresh Image complete), shot portrait_first_bark; a speaker M02 did not preload (Tetsu, ui('say')) shows no portrait box until its image is decoded, then the box appears while the line is up (shot portrait_late_ready); no frame ever shows a portrait box before its image is decoded."
   }
  ]
 }
