@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T01:25:50.801Z",
+  "updated": "2026-10-10T02:02:58.182Z",
   "phases": [
     {
       "id": "P0",
@@ -4500,7 +4500,6 @@
         "`verify --mission M01` and `--mission M02` pass; npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
       ],
       "deps": [
-        "P2-106",
         "P2-110"
       ],
       "agent": "builder",
@@ -4508,7 +4507,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Lane 2 task. From P2-129: verify --mission now fails on late instructions and story lines cut early; the caught flow must keep that."
+      ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 110
     },
@@ -4996,6 +4997,24 @@
       ],
       "created": "2026-10-10T00:10:39.150Z",
       "started": "2026-10-10T00:43:26.530Z"
+    },
+    {
+      "id": "P2-130",
+      "phase": "P2",
+      "title": "M02_cone: Haru's 'Stay dim. Got it.' plays after its setup line was skipped",
+      "desc": "From P2-129: when the rat nears the shade, the question 'And the glow at the edge of my eye?' and its answer are skipped by the pace rule, but Haru's reply 'Stay dim. Got it.' still plays with nothing to answer. Fix in content: move the light gem lines earlier in M02_cone, or mark the reply as part of the question group so it is skipped with it (coordinate the data shape with src/narrative/queue.ts question groups). Plain English, no em dashes; update voice requests if text changes.",
+      "accept": [
+        "M02.json updated; the reply is never shown without its setup in a bot run and at a 4 s pause (dialogue_pace log)",
+        "JSON parses; voice requests updated"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T02:02:58.182Z"
     }
   ]
 }
