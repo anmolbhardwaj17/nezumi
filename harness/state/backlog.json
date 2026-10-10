@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T02:56:40.227Z",
+  "updated": "2026-10-10T03:00:16.639Z",
   "phases": [
     {
       "id": "P0",
@@ -4979,13 +4979,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: floor splats and wall soot fixed, fur hint reads at play distance, 3 calls. Still failing: (1) a faceted trash bag sits on the spare nest next to Haru's spawn (rat_follow_den.png): containers.ts:9-18 bagGeometry runs computeVertexNormals on non-indexed icosahedron geometry; weld it (delete normal and uv, mergeVertices, computeVertexNormals) like the paper ball; placed at den/index.ts:420. (2) The rust streak decals under the kitchen pipe read as blood dripping on the brick at play distance (den_night_stove.png, den_night_bench.png; den/index.ts about lines 497-503): make them darker brown-orange at lower opacity, or soot or water streaks. (3) Damp patches barely show; raise opacity a little or add gloss near the candles. Then reshoot den_night_views and rat_front_night_den."
       ],
       "created": "2026-10-09T23:55:24.127Z",
-      "started": "2026-10-10T02:24:24.295Z"
+      "started": "2026-10-10T02:24:24.295Z",
+      "done": "2026-10-10T03:00:16.557Z",
+      "summary": "Den grime reads as damp and soot (rust streaks dark brown, damp patches with candle glints), smoothBlob for the trash bag and blobs, fur read on the rat at 3 calls. Verifier on snapshot 846dd40: den shots next to the title art Read, quick and M01 OK, attempt 1 wins kept.",
+      "commit": "e9f6e13"
     },
     {
       "id": "P2-129",
@@ -5113,6 +5116,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-10T02:56:40.173Z"
+    },
+    {
+      "id": "P2-135",
+      "phase": "P2",
+      "title": "Den shop puddle reads as tar or blood at play distance",
+      "desc": "P2-128 verifier: the puddle at (0.05, 0.9) by the shop (den/index.ts:551, createPuddle) reads as a near-black tar or oil slick from the shop side (v128b_follow_pud_back2.png), and from a low camera facing south it reflects the red-and-white shop sign as dark maroon with a red item in it, reading as blood (v128b_puddle_b.png), shots in .worktrees/verify at 846dd40. Give it a lighter wet-concrete base that reflects the warm den lights, cap or tint the red sign reflection, move the red item out of it. Also soften the two stove floor glints so they read as light on a wet floor, not glowing pickups.",
+      "accept": [
+        "den shots from the shop side and a low south view Read: the puddle reads as water, never tar or blood",
+        "stove glints read as reflections",
+        "den perf and lightcheck within budget; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T03:00:16.638Z"
     }
   ]
 }

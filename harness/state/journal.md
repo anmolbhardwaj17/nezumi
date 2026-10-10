@@ -587,3 +587,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 08:26 [P2-113] done: One fail flow: hold 350 ms, fade 450 ms, quiet checkpoint reload, fade in, reason toast 1.5 s; Times caught on results counts toward the grade. Verifier on snapshot be8bdbb: catch to control 1.14 s (six real-time catches 1.12 to 1.18 s), no results or loading frames, capsule and knock out toasts, M02 results after a catch Read: quick and fair.
 - 2026-10-10 08:26 [P2-130] done: M02_cone reordered (050, 060, 090, 070, 080), M02_090 reworded so the reply never hangs; vo_M02_090 updated. Verifier: real-time M02 run with a 4 s pause and lockstep pace run, the reply never shows without its setup.
 - 2026-10-10 08:26 added 2 tasks: P2-133, P2-134
+- 2026-10-10 08:30 [P2-128] done: Den grime reads as damp and soot (rust streaks dark brown, damp patches with candle glints), smoothBlob for the trash bag and blobs, fur read on the rat at 3 calls. Verifier on snapshot 846dd40: den shots next to the title art Read, quick and M01 OK, attempt 1 wins kept.
+- 2026-10-10 08:30 [P2-135] added: Den shop puddle reads as tar or blood at play distance

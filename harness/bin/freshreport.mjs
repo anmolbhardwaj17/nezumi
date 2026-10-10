@@ -13,6 +13,8 @@ if (process.argv.includes('--tree')) {
   const { treeHash } = await import('./lib.mjs');
   const from = path.resolve(process.argv[process.argv.indexOf('--tree') + 1] || ROOT);
   const mine = treeHash(ROOT);
+  // Run it from the folder being judged (the snapshot): it hashes the tree at ROOT, the checkout this script lives in.
+  console.log(`hashing ${ROOT}`);
   if (!mine) { console.log('STALE: no tree hash here'); process.exit(1); }
   const hist = path.join(from, 'harness', 'reports', 'history');
   const files = fs.existsSync(hist) ? fs.readdirSync(hist).filter((f) => /-(quick|all)\.json$/.test(f)).sort().reverse() : [];
