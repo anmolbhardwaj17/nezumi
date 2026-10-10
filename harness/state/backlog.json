@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T07:23:47.373Z",
+  "updated": "2026-10-10T07:28:11.488Z",
   "phases": [
     {
       "id": "P0",
@@ -4348,7 +4348,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "verify --quick now runs a core set plus scenarios mapped to changed files (harness/verify/quick.json, decisions.md 2026-10-09 speed-up (a)). Map every new scenario in quick.json; where an acceptance line names scenarios, run them with --only or use --quick --full.",
@@ -4356,7 +4356,10 @@
       ],
       "created": "2026-10-09T17:52:13.640Z",
       "order": 10,
-      "started": "2026-10-10T06:21:54.370Z"
+      "started": "2026-10-10T06:21:54.370Z",
+      "done": "2026-10-10T07:28:11.311Z",
+      "summary": "Slalom station and an allOnly move_proof scenario: 4 moves x 3 presets x 2 poses x 12 frames, 4 contact sheets with speed graphs, a measured table per preset (Weighty walk 0.37 s, sprint 0.60 s, sprint skid 0.35 m, turn 300/180 deg/s, radius 0.82 m, reversal faces back 0.35 s); every Weighty value inside TECH.md ranges (the scenario fails otherwise). Self-check: quick FRESH, move_proof 4 runs identical, proof_reversal sheet Read (smooth swing, no flip on Weighty, quick turn on Snappy); copied to ~/Downloads/ratgame/movement_proof/.",
+      "commit": "46c71d8"
     },
     {
       "id": "P3-001",
@@ -5290,10 +5293,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-10T06:21:18.274Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "From P2-107: at 2.85 s in the slalom (move_course SLALOM post 3) the game camera on Balanced and Snappy jumps close and to the side for a frame (follow rows of proof_slalom.png): the arm reacting to a thin post. Fix with the same arm rate cap."
+      ],
+      "created": "2026-10-10T06:21:18.274Z",
+      "started": "2026-10-10T07:28:11.436Z"
     },
     {
       "id": "P2-141",
@@ -5329,10 +5335,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-10T06:53:29.003Z"
+      "created": "2026-10-10T06:53:29.003Z",
+      "started": "2026-10-10T07:28:11.488Z"
     }
   ]
 }
