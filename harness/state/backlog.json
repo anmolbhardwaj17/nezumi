@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T05:54:05.543Z",
+  "updated": "2026-10-10T06:03:52.627Z",
   "phases": [
     {
       "id": "P0",
@@ -3661,7 +3661,8 @@
         "POLISH from the P2-113 verifier: the Caught toast moves sideways after it appears; each checkpoint respawn replays the beat's opening Ginko lines (may grate after several catches); in M02_cone Haru says 'Stay dim' before Ginko explains dim (recheck after P2-129).",
         "From P2-132: slow and sneak walk-offs land about 0.1 m from the wall and the drop framing lifts the camera to about 83 deg elevation for 0.5 s (smooth, not a pop); a yaw side swing would be the real fix.",
         "POLISH from the P2-117/135 verifier: the den puddle is now very faint (a little more sheen or a brighter rim); the stall cloth skirt reads as square blue panels; the stove floor shows two stacked reflection spots; the cord climb paws barely move between frames (a paw-over-paw cycle with P2-062).",
-        "POLISH from the P2-133 verifier: cp_shrine respawn shows half brick wall (yaw closer to the rat heading); M02 lid beat (cp_scraps) has no marker, only the face anchor."
+        "POLISH from the P2-133 verifier: cp_shrine respawn shows half brick wall (yaw closer to the rat heading); M02 lid beat (cp_scraps) has no marker, only the face anchor.",
+        "From P2-138: before real voice files land, give a first instruction that is about to go stale a minimum on-screen time, or suppress its voice when the ETA is under 1 s, so the rare 0.15 s flash never cuts a spoken line."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5229,11 +5230,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T04:24:04.957Z",
-      "started": "2026-10-10T04:24:22.688Z"
+      "started": "2026-10-10T04:24:22.688Z",
+      "done": "2026-10-10T06:03:52.560Z",
+      "summary": "A beat's first instruction is never skipped as about to be done (GivenInstructions); forced beat overlap tool and scenario. Verifier on snapshot af54684: forced overlaps at x1 and x4 show M01_090 at 2.50 s (3.87 s as the very next line when a whole line is left, allowed), four real-time fast runs at 0.15 s, 3 mission runs and dialogue_pace OK; the 0.15 s flash judged rare and small.",
+      "commit": "31f2783"
     },
     {
       "id": "P2-139",
