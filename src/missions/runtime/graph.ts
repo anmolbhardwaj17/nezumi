@@ -169,8 +169,32 @@ export class ObjectiveGraph {
     }
   }
 
+  /**
+   * Debug (P2-138 forced beat overlap): an objective this returns true for is not completed when it is done; it stays
+   * active (and current) until `releaseHeld()` finds the hold lifted. Never set in play.
+   */
+  hold: ((id: string) => boolean) | null = null;
+  private readonly held = new Set<string>();
+
   get status(): GraphStatus {
     return this.state_;
+  }
+
+  /** Objectives done but held back by `hold` (debug). */
+  heldIds(): string[] {
+    return [...this.held];
+  }
+
+  /** Completes every held objective whose hold has been lifted (debug, P2-138). */
+  releaseHeld(): void {
+    if (this.held.size === 0) return;
+    this.batch(() => {
+      for (const id of [...this.held]) {
+        if (this.hold?.(id)) continue;
+        this.held.delete(id);
+        this.complete(id);
+      }
+    });
   }
 
   node(id: string): ObjectiveNode | undefined {
@@ -348,6 +372,10 @@ export class ObjectiveGraph {
   private complete(id: string): boolean {
     const s = this.state.get(id);
     if (!s || s.status !== 'active') return false;
+    if (this.hold?.(id)) {
+      this.held.add(id);
+      return true;
+    }
     s.status = 'done';
     this.emit({ type: 'objective_complete', id });
     if (this.allRequiredDone()) {
@@ -414,6 +442,7 @@ export class ObjectiveGraph {
   }
 
   private restore_(snap: GraphSnapshot): void {
+    this.held.clear();
     for (const [id, s] of this.state) {
       const saved = snap.nodes[id];
       s.status = saved?.status ?? 'locked';

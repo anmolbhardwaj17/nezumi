@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, LEAD_IN_MAX_SEC, leadInFits, leadsNow, lineAllowed, type QueuePlayer } from './queue';
+import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, LEAD_IN_MAX_SEC, leadInFits, leadsNow, lineAllowed, type QueuePlayer } from './queue';
 
 function fake(): QueuePlayer & { ends: Array<() => void>; log: string[]; active: boolean } {
   const f = {
@@ -262,6 +262,25 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     // The answer to a question that showed always plays (attempt 2: M02_080 was dropped after M02_070).
     eta = 0.2;
     expect(ok(q[1] as (typeof q)[1], 1, q)).toBe(true);
+  });
+
+  it('P2-138 beatClear: the first instruction of a beat is never skipped as about to be done; later ones still are', () => {
+    const table = { I90: ['squeeze'], I95: ['squeeze'], I200: ['hide', 'last'] };
+    let cur = 'squeeze';
+    const given = new GivenInstructions(table);
+    const ok = beatClear(table, () => cur, () => 0.3, undefined, undefined, { given: (o) => given.has(o) });
+    // Ginko's ladder answer held the stage; by its end the rat runs for the drawer, 0.3 s out: "Squeeze through" still shows.
+    expect(ok({ id: 'I90', text: 'Good. Now the matchbox. Squeeze through the drawer.' })).toBe(true);
+    given.shown('I90');
+    given.shown('S1'); // a story line is not an instruction
+    expect(ok({ id: 'I95', text: 'Breathe in.' })).toBe(false); // a second one would only flash
+    // An instruction counts for every objective it lists: "Back to the drain" during the hide covers the last scrap.
+    given.shown('I200');
+    cur = 'last';
+    expect(given.has('last')).toBe(true);
+    expect(given.has('drop')).toBe(false);
+    // Without the option the old rule stands (every instruction may be skipped when the player is about to finish).
+    expect(beatClear(table, () => 'squeeze', () => 0.3)({ id: 'I90', text: 'x' })).toBe(false);
   });
 
   it('P2-129 leadInFits: a flavour line before the beat instruction plays only when the instruction still starts in time', () => {

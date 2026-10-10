@@ -1,7 +1,7 @@
 import m02Dialogue from '../../data/dialogue/M02.json';
 import type { Vec3Tuple } from '../../core/events';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
-import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
+import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
 import type { Interactable } from '../../systems/interact';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
@@ -74,7 +74,10 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
   // A long story line does not start just before the rat reaches the goal (it would hold the next beat's instruction back).
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M02_INSTRUCTIONS, () => host.current());
-  const clear = beatClear(M02_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon());
+  // P2-138: the first instruction of a beat is never skipped as "about to be done" (it may have waited behind a leftover line).
+  const given = new GivenInstructions(M02_INSTRUCTIONS);
+  const offGiven = host.bus.on('dialogue:line', (e) => given.shown(e.line));
+  const clear = beatClear(M02_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon(), { given: (o) => given.has(o) });
   // A lead-in line before the beat's instruction plays only when the instruction still starts within the pace limit.
   const leadIn = leadInFits(M02_INSTRUCTIONS, () => host.current(), () => host.elapsed() - enteredAt);
   const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines);
@@ -397,6 +400,7 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
       }
     },
     dispose(): void {
+      offGiven();
       for (const off of offs) off();
       queue.clear();
       host.setMarker(null);

@@ -10,6 +10,7 @@ import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
+import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
 import { countsAsCaught, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
@@ -184,6 +185,8 @@ export class MissionRuntime {
   private lastStory: { dialogue: string; line: string | null; text: string; at: number; seconds: number; token: number } | null = null;
   /** The instruction on screen whose objective is over: when it went stale and whether it was logged (P2-116). */
   private stale: { key: string; since: number; reported: boolean } | null = null;
+  /** Debug (P2-138): forced beat overlaps for the running mission (`command('overlap')`); null in play. */
+  private overlap: BeatOverlap | null = null;
 
   constructor(private readonly deps: MissionDeps) {
     const { host } = deps;
@@ -194,6 +197,7 @@ export class MissionRuntime {
       host.bus.on('item:deliver', (e) => this.run?.graph.handle({ type: 'deliver', at: e.at, item: e.id })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
       host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true)),
+      host.bus.on('dialogue:end', () => this.overlap?.ended()),
     );
   }
 
@@ -217,6 +221,7 @@ export class MissionRuntime {
     this.run = run;
     this.lineCheck = { shown: 0, violations: [] };
     this.stale = null;
+    this.overlap = null;
     this.status = 'starting';
     this.results = null;
     const cp = opts.checkpoint !== undefined ? def.checkpoints[opts.checkpoint - 1] : undefined;
@@ -346,7 +351,8 @@ export class MissionRuntime {
           }
         : null,
       active: run?.graph.active().map((n) => n.id) ?? [],
-      done: run?.graph.done() ?? [],
+      // A forced overlap (debug, P2-138) holds a done objective current: the bot sees it done and waits for the next one.
+      done: run ? [...run.graph.done(), ...run.graph.heldIds()] : [],
       counts: run?.graph.counts() ?? { done: 0, total: 0 },
       elapsed: run?.elapsed ?? 0,
       detections: run ? run.detections + run.caught : 0,
@@ -406,6 +412,16 @@ export class MissionRuntime {
         return true;
       case 'lines':
         return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {}, pace: run ? [...run.pace.rows] : [], paceTable: run ? run.pace.table() : [] };
+      case 'overlap': {
+        // Debug (P2-138): {specs: OverlapSpec[]} makes each listed objective complete only while its line is on screen; no
+        // args returns what happened so far ({results}).
+        const specs = args['specs'];
+        if (Array.isArray(specs) && run) {
+          this.overlap = new BeatOverlap(specs as OverlapSpec[], run.def.instructions ?? {});
+          return true;
+        }
+        return { results: [...(this.overlap?.results ?? [])], held: run?.graph.heldIds() ?? [] };
+      }
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
@@ -431,12 +447,18 @@ export class MissionRuntime {
 
   // ---------------------------------------------------------------------------------------------------------------
 
+  private makeGraph(def: MissionDef, token: number): ObjectiveGraph {
+    const graph = new ObjectiveGraph(def.objectives, (e) => this.onGraphEvent(token, e));
+    graph.hold = (id) => this.overlap?.holds(id) ?? false;
+    return graph;
+  }
+
   private newRun(def: MissionDef): Run {
     const token = ++this.tokenSeq;
     const run: Run = {
       token,
       def,
-      graph: new ObjectiveGraph(def.objectives, (e) => this.onGraphEvent(token, e)),
+      graph: this.makeGraph(def, token),
       tracker: new CheckpointTracker(def.checkpoints),
       elapsed: 0,
       detections: 0,
@@ -672,6 +694,8 @@ export class MissionRuntime {
   /** Meters from the rat to the current reach objective's spot (horizontal past its radius plus height past 0.3 m), or null. */
   private goalGap(run: Run): number | null {
     const n = run.graph.current();
+    // A forced overlap holds the rat at a goal it reached (P2-138): no closing in to predict.
+    if (n && run.graph.heldIds().includes(n.id)) return null;
     const { host } = this.deps;
     if (!n || n.type !== 'reach' || (n.region !== undefined && n.region !== host.regionId())) return null;
     const pos = host.anchor(n.anchor);
@@ -777,6 +801,7 @@ export class MissionRuntime {
     const prev = this.lastLine;
     this.lastLine = { dialogue, index };
     this.lineSeq++;
+    this.overlap?.line(lineId, this.dialogueClock, seconds);
     if (!run || this.status !== 'running' || dialogue === null) return;
     run.pace.line(lineId, run.elapsed, seconds, run.graph.current()?.id ?? null, answers);
     this.flushPace(run);
@@ -813,7 +838,17 @@ export class MissionRuntime {
   private step(dt: number): void {
     this.stepRun(dt);
     const run = this.run;
-    if (run && this.status === 'running' && !run.loading) this.endStaleInstruction(run);
+    if (run && this.status === 'running' && !run.loading) {
+      this.releaseOverlap(run);
+      this.endStaleInstruction(run);
+    }
+  }
+
+  /** Debug (P2-138): completes a held objective once its line is far enough along. */
+  private releaseOverlap(run: Run): void {
+    const held = run.graph.heldIds();
+    if (!this.overlap || held.length === 0) return;
+    if (this.overlap.step(this.dialogueClock, held).length) run.graph.releaseHeld();
   }
 
   /**

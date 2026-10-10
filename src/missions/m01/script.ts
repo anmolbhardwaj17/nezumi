@@ -1,7 +1,7 @@
 import m01Dialogue from '../../data/dialogue/M01.json';
 import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
-import { beatClear, DialogueQueue, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
+import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
 import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
@@ -99,7 +99,10 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   // A long story line does not start just before the rat reaches the goal (it would hold the next beat's instruction back).
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M01_INSTRUCTIONS, () => host.current());
-  const clear = beatClear(M01_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon());
+  // P2-138: the first instruction of a beat is never skipped as "about to be done" (it may have waited behind a leftover line).
+  const given = new GivenInstructions(M01_INSTRUCTIONS);
+  const offGiven = host.bus.on('dialogue:line', (e) => given.shown(e.line));
+  const clear = beatClear(M01_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon(), { given: (o) => given.has(o) });
   // A lead-in line before the beat's instruction plays only when the instruction still starts within the pace limit (the
   // opening beat is not judged: the wake up story comes first there).
   const leadIn = leadInFits(M01_INSTRUCTIONS, () => { const c = host.current(); return c === M01.move ? null : c; }, () => host.elapsed() - enteredAt);
@@ -259,6 +262,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
       }
     },
     dispose(): void {
+      offGiven();
       offPups();
       offObjective();
       queue.clear();

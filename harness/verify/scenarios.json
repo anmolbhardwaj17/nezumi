@@ -6517,6 +6517,20 @@
    ]
   },
   {
+   "name": "beat_overlap",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/beat_overlap.js",
+     "timeout": 900000
+    }
+   ],
+   "_note": "P2-138: each M01 and M02 beat change is forced to happen while a line of the beat before is on screen (debug.mission('overlap')); the next instruction must show within 3 s (0 pace violations, no line cut), or as the very next line when the whole sentence was still to come. Logs the table."
+  },
+  {
    "name": "hud_off_rat",
    "lockstep": true,
    "steps": [
