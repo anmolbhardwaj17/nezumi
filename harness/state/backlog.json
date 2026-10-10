@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T13:58:32.308Z",
+  "updated": "2026-10-10T14:13:30.231Z",
   "phases": [
     {
       "id": "P0",
@@ -4446,9 +4446,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Verifier: numbers, sequences of the move itself, kick off, sneak drop, missions all pass, and accidental grabs act as a fair auto-mantle. Fails on the end state: after a pull up with the stick released the rat stays draped over the edge (front on top, hips, hind legs and tail down the face), still so 3.8 s later (feet 5.8 cm past the face), visible at play distance when orbiting (my_I_orbit1/2.png, my_G_rest_side.png in .worktrees/verify at d4001b6); the towel climb top ends flat (my_H_towel_rest_3q.png). Fix: settle fully on top after mantle_done (pullForward 0.055 m is under half a body length; or step the hind feet up like the towel top), release any climbable look or hind-foot fit that keeps the back bent, and add a move_seq_pull_up frame about 1 s after mantle_done with the stick released showing the whole rat on top."
+      ],
       "created": "2026-10-09T19:00:22.121Z",
       "order": 60,
       "started": "2026-10-10T12:32:02.444Z"
@@ -5560,8 +5562,27 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Widened by the P2-109 verifier: the play camera frames the rat at the bottom edge with its rear cut off for the whole ledge hang (seconds) and while idle after a pull up (my_A4_hang.png, my_B1_hang.png, my_E7_top34.png in .worktrees/verify at d4001b6), not just 0.3 s."
+      ],
       "created": "2026-10-10T13:58:16.263Z"
+    },
+    {
+      "id": "P2-152",
+      "phase": "P2",
+      "title": "move_feel: 'no half walk speed reached' error in the ground and air acceleration rows",
+      "desc": "From the P2-109 verifier: move_feel logs 'ERROR ground and air acceleration: no half walk speed reached'; it affects only unenforced rows and probably dates from the P2-104 Weighty air control. Make the measurement work again on every preset.",
+      "accept": [
+        "move_feel log has no ERROR lines; the affected rows measure on all presets"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T14:13:30.231Z"
     }
   ]
 }
