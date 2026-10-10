@@ -679,3 +679,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-10 23:36 added 2 tasks: P2-155, P2-156
 - 2026-10-10 23:36 [P2-155] start (attempt 1): Flake: test_course_run under parallel load (climb at the burlap strip never starts)
 - 2026-10-10 23:36 [P2-156] start (attempt 1): Redo icon_sunglasses to match the round gold wire frames
+- 2026-10-10 23:37 [P2-156] done: icon_sunglasses card put back as a redo with a round gold wire frame prompt matching keyart_title; the current file stays in use. Self-check: assets.json parses, card status redo.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T18:06:49.167Z",
+  "updated": "2026-10-10T18:07:18.698Z",
   "phases": [
     {
       "id": "P0",
@@ -5676,11 +5676,14 @@
       "agent": "art-director",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-10T18:06:36.712Z",
-      "started": "2026-10-10T18:06:49.165Z"
+      "started": "2026-10-10T18:06:49.165Z",
+      "done": "2026-10-10T18:07:18.672Z",
+      "summary": "icon_sunglasses card put back as a redo with a round gold wire frame prompt matching keyart_title; the current file stays in use. Self-check: assets.json parses, card status redo.",
+      "commit": "36b1d01"
     }
   ]
 }
