@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T14:29:02.134Z",
+  "updated": "2026-10-10T14:43:26.230Z",
   "phases": [
     {
       "id": "P0",
@@ -1930,12 +1930,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 210,
-      "started": "2026-10-10T13:58:32.307Z"
+      "started": "2026-10-10T13:58:32.307Z",
+      "done": "2026-10-10T14:43:26.105Z",
+      "summary": "Shop at the stall and wardrobe in Haru's room with a live preview, purchase rules (unlock, cost, owned, reward-only never sold), keyboard, mouse and pad; M06 now unlocks the sunglasses and toothpick in the shop. Verifier on snapshot 49ac8ce: scenarios, own input-only playthrough (buy, equip, worn in M02), mouse buy, all shots Read, design change matches missions.json M06.",
+      "commit": "30c0fd6"
     },
     {
       "id": "P2-028",
@@ -3685,7 +3688,8 @@
         "POLISH from the P2-026 verifier: Haru's tail under the briefing card edge and the pair small in frame; whiskers poke into the mat edge in the rank two-shot.",
         "POLISH from the P2-017/141 verifier: grade card should list cheese earned and the buff gained (and the chip its strength); Miso's apron skirt is a rigid card that folds into the body at 3/4 and sinks in the run pose (lab only); bib edge-on sliver in pure side view; Miso faces the wall at the stove while Haru stands at the Cook spot.",
         "From P2-148: approaching Ginko from the north-west the card shot is robust but not stable; the phone portrait two-shot was not reworked for clutter; the wall probe answered differently for feet 1e-7 m apart (check if reused).",
-        "From P2-109: shimmy has no hand-over-hand clip (the climb gait cycles instead)."
+        "From P2-109: shimmy has no hand-over-hand clip (the climb gait cycles instead).",
+        "POLISH from the P2-027 verifier: Haru's wardrobe line is not reset when the eyes slot changes; the shop shows a CHANGE hint with no choice rows; Miso's line does not change after buying a pantry good; later-chapter shop lists scroll with no cue that more rows are below."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5602,6 +5606,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-10T14:29:02.055Z"
+    },
+    {
+      "id": "P2-154",
+      "phase": "P2",
+      "title": "Haru's sunglasses read as a black eye patch in close views: add a frame and bridge, lenses clear of the brow fur",
+      "desc": "From the P2-027 verifier: in the wardrobe preview the brow fur pokes through the near lens, there is no visible frame or bridge, and the far lens shows as a black disc behind the head (wardrobe_preview_sunglasses.png, p27_wardrobe_on.png in .worktrees/verify at 49ac8ce). The dark sunglasses are the hero's signature in all key art, so they must read as cool sunglasses: a thin frame and bridge, lenses pushed out past the brow fur, a soft catch light on the lenses, within the cosmetic budget. Keep the eyes cute when they are off.",
+      "accept": [
+        "wardrobe preview, a front three-quarter close-up and a play-distance shot Read: clearly sunglasses with frame and bridge, no fur through the lens",
+        "rat draw calls within budget",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-10T14:43:26.186Z"
     }
   ]
 }
