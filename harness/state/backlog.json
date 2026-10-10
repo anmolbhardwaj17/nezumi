@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T01:09:42.712Z",
+  "updated": "2026-10-10T01:25:50.801Z",
   "phases": [
     {
       "id": "P0",
@@ -4527,14 +4527,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: (1) the opening rat is about 9 to 10% of the frame height, not 15 to 25% (M01_start.png 68 px of 720, phone 9.6%); the probe measured ratScreen's 12 x 23 cm proxy box, which roughly doubles the height from a high angle. (2) The nest dominates: bright cream, about 26% of the height, reads as noodles or straw, so Haru is not the clear subject; the palette is warm but muddy brown, not the title's lantern orange against deep blue. (3) The opening frames the rat smaller than normal follow play (about 20%). Fix: closer, lower three-quarter opening (about 25 to 35 degrees pitch) with the drawn rat at 15 to 25% and never smaller than in follow play; measure from ratPoints (head, back, feet; tail excluded) not the proxy; calm the nest (darker, lower contrast receipt strips with faint print, smaller footprint) and put warm candle rim light on Haru so he is the brightest subject; keep den_high_dpr2 on a fixed view that includes the east den. Soft nest, rim below the back, M01 and perf budget passed."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 30,
-      "started": "2026-10-10T00:25:07.272Z"
+      "started": "2026-10-10T00:25:07.272Z",
+      "done": "2026-10-10T01:25:50.732Z",
+      "summary": "Closer, lower opening (arm 0.52 m, pitch 0.44) with Haru at 17% of the frame (not smaller than follow play), measured with ratDrawn; calmer half-size nest; warm rim light and a candle behind Haru; den perf pinned to a fixed view. Verifier on snapshot 4956074: shots Read next to the title art, Haru clearly the subject, cute dark eyes, quick and M01 OK.",
+      "commit": "b409140"
     },
     {
       "id": "P2-115",
@@ -4962,9 +4965,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Verifier: floor splats and wall soot fixed, fur hint reads at play distance, 3 calls. Still failing: (1) a faceted trash bag sits on the spare nest next to Haru's spawn (rat_follow_den.png): containers.ts:9-18 bagGeometry runs computeVertexNormals on non-indexed icosahedron geometry; weld it (delete normal and uv, mergeVertices, computeVertexNormals) like the paper ball; placed at den/index.ts:420. (2) The rust streak decals under the kitchen pipe read as blood dripping on the brick at play distance (den_night_stove.png, den_night_bench.png; den/index.ts about lines 497-503): make them darker brown-orange at lower opacity, or soot or water streaks. (3) Damp patches barely show; raise opacity a little or add gloss near the candles. Then reshoot den_night_views and rat_front_night_den."
+      ],
       "created": "2026-10-09T23:55:24.127Z",
       "started": "2026-10-10T00:25:07.312Z"
     },
