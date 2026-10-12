@@ -101,7 +101,7 @@ export const mission: MissionDef = {
 };
 ```
 
-Every mission must have a matching `solutions/Mxx.solution.ts` (see VERIFY.md).
+Every core mission, and every side job once it is added back, must have a matching `solutions/Mxx.solution.ts` (see VERIFY.md "Final gate").
 
 ### Assets
 

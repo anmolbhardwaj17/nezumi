@@ -156,7 +156,7 @@ Scenario `test_street_high_night_rain` (`allOnly`, `quality: high`) loads the st
 `node harness/bin/task.mjs gate --final` prints `ALL GATES PASSED` only when:
 
 - every phase in the backlog is `done`,
-- the latest full report (`verify.mjs --all`) is newer than the last commit to `src/`, has zero console errors, and shows all 50 missions with `ok: true`,
+- the latest full report (`verify.mjs --all`) is newer than the last commit to `src/`, has zero console errors, and shows every counted mission with `ok: true`: the 30 core missions plus any side job that is `side_ready` or has a solution file (docs/CORE_30.md, `harness/bin/missionset.mjs`; a phase gate counts the same set from M01 to the phase end),
 - no task is `blocked`.
 
 ## Light check (automatic)

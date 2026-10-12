@@ -7,6 +7,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manifest, manifestEntry, statusOf } from './lib.mjs';
 import { perfSummary } from './perfgate.mjs';
+import { solutionIds, countedInRange, missionCounts, isCore } from './missionset.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
@@ -67,16 +68,17 @@ function lastPerf() {
 
 // Progress and time estimates, all derived from the backlog (no guessing beyond what is recorded).
 // Task time = started to done (build plus independent verification). Runs over 6 h are usage-limit pauses and are left out.
-// Overall percent weights each phase: P0 setup 3, P1 core 4, chapter phases by mission count, P7 polish 5. Rough by design.
-function progressInfo(tasks, phases) {
+// Overall percent weights each phase: P0 setup 3, P1 core 4, chapter phases by counted missions (core plus side jobs back in,
+// docs/CORE_30.md), P7 polish 5. Rough by design.
+function progressInfo(tasks, phases, missions = [], solutions = new Set()) {
+  const counted = (ph) => { const m = ph.missions || []; return m.length === 2 ? countedInRange(missions, m, solutions) : m.length; };
   const mins = tasks.filter((t) => t.started && t.done).map((t) => (Date.parse(t.done) - Date.parse(t.started)) / 60000).filter((m) => m > 0 && m < 360).sort((a, b) => a - b);
   const q = (f) => (mins.length ? mins[Math.min(mins.length - 1, Math.floor(mins.length * f))] : null);
   const median = q(0.5), p75 = q(0.75);
   const doneLike = (t) => t.status === 'done' || t.status === 'skipped';
   const weight = (ph) => {
     if (ph.id === 'P0') return 3; if (ph.id === 'P1') return 4; if (ph.id === 'P7') return 5;
-    const m = ph.missions || []; const n = m.length === 2 ? Number(String(m[1]).slice(1)) - Number(String(m[0]).slice(1)) + 1 : m.length;
-    return Math.max(1, n || 1);
+    return Math.max(1, counted(ph) || 1);
   };
   let wSum = 0, wDone = 0;
   const per = phases.map((ph) => {
@@ -95,7 +97,7 @@ function progressInfo(tasks, phases) {
     phaseEta = { phase: active.id, tasksLeft: left.length, lowMin: Math.round(curLeft + todo * median), highMin: Math.round(curLeft + todo * (p75 || median)) };
   }
   // Whole game (rough): open tasks in planned phases, plus a guess for phases not planned yet
-  // (3.5 tasks per mission, at least 25 per chapter; P7 at least 20 if unplanned), timed at the real recent pace
+  // (3.5 tasks per counted mission, at least 18 per chapter; P7 at least 20 if unplanned), timed at the real recent pace
   // (wall hours per task done over the last 48 h, which includes retries, checks and idle gaps).
   let gameEta = null;
   {
@@ -106,8 +108,8 @@ function progressInfo(tasks, phases) {
       const open = list.filter((t) => !doneLike(t)).length;
       const planned = list.filter((t) => t.kind !== 'mentor' || ph.id === 'P2').length >= 8;
       if (planned || ph.status === 'active') { left += open; continue; }
-      const m = ph.missions || []; const n = m.length === 2 ? Number(String(m[1]).slice(1)) - Number(String(m[0]).slice(1)) + 1 : m.length;
-      const est = ph.id === 'P7' ? Math.max(20, open) : Math.max(25, Math.round(n * 3.5), open);
+      const n = counted(ph);
+      const est = ph.id === 'P7' ? Math.max(20, open) : Math.max(18, Math.round(n * 3.5), open);
       left += est; guessed += est - open;
     }
     const since = Date.now() - 48 * 3600e3;
@@ -133,17 +135,19 @@ function buildState() {
   const voice = readJSON(PATHS.reqVoice, { voices: [], lines: [] });
   const tasks = backlog.tasks || [];
   const done = tasks.filter((t) => t.status === 'done' || t.status === 'skipped').length;
-  const playable = Object.values(mstatus).filter((m) => ['playable', 'polished'].includes(m.status)).length;
+  // Core missions out of 30 and side jobs out of 20 (P2-161, docs/CORE_30.md).
+  const solutions = solutionIds();
+  const mc = missionCounts(missions.missions, mstatus, solutions);
   return {
     now: nowISO(),
     lastActivity: Math.max(mtime(PATHS.journal), mtime(PATHS.backlog), mtime(PATHS.reportLatest)),
     phases: backlog.phases,
     tasks,
-    progress: { tasksDone: done, tasksTotal: tasks.length, missionsPlayable: playable, missionsTotal: missions.missions.length },
+    progress: { tasksDone: done, tasksTotal: tasks.length, missionsPlayable: mc.core.playable, missionsTotal: mc.core.total, core: mc.core, side: mc.side },
     state: st,
     current: tasks.find((t) => t.status === 'doing') || null,
-    eta: progressInfo(tasks, backlog.phases || []),
-    missions: missions.missions.map((m) => ({ id: m.id, chapter: m.chapter, title: m.title, time: m.time, weather: m.weather, era: m.era, types: m.types, regions: m.regions, summary: m.summary, status: mstatus[m.id]?.status || 'planned', verify: report?.missions?.[m.id] || null })),
+    eta: progressInfo(tasks, backlog.phases || [], missions.missions, solutions),
+    missions: missions.missions.map((m) => ({ id: m.id, chapter: m.chapter, title: m.title, time: m.time, weather: m.weather, era: m.era, types: m.types, regions: m.regions, summary: m.summary, core: isCore(m), sideAfter: m.side_after || null, sideReady: m.side_ready === true, solution: solutions.has(m.id), status: mstatus[m.id]?.status || 'planned', verify: report?.missions?.[m.id] || null })),
     chapters: missions.chapters,
     report: report && { mode: report.mode, ok: report.ok, finishedAt: report.finishedAt, durationMs: report.durationMs, gl: report.gl, failReason: report.failReason, consoleErrors: (report.consoleErrors || []).slice(0, 5), checks: Object.fromEntries(Object.entries(report.checks || {}).map(([k, v]) => [k, { ran: v.ran, ok: v.ok }])), scenarios: Object.fromEntries(Object.entries(report.scenarios || {}).map(([k, v]) => [k, { ok: v.ok, perf: v.perf || null }])), missionsRun: Object.keys(report.missions || {}).length, missionsOk: Object.values(report.missions || {}).filter((m) => m.ok).length },
     perf: lastPerf(),

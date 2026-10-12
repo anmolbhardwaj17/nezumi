@@ -87,6 +87,7 @@
   .mission .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
   .mission .pics img, .mission .pics span { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--asphalt); }
   .mission .body { padding: 10px 12px; }
+  .mission.held { opacity: .55; }
   .mission .t { font-weight: 700; }
   .ch { display: flex; align-items: baseline; gap: 12px; }
   .ch .jp { font-family: var(--serif); color: var(--sodium); }
@@ -297,8 +298,12 @@ function renderSide() {
   $('#eta').innerHTML = `<div class="count" style="grid-column:1/-1"><strong>${E.overallPct ?? 0}<span class="muted small">%</span></strong><span class="small muted">whole game done (rough)</span><div class="bar"><i style="width:${E.overallPct || 0}%"></i></div>`
     + (curPh ? `<div class="small" style="margin-top:6px">${esc(curPh.id)} ${curPh.pct}% (${curPh.done} of ${curPh.total} tasks)</div>` : '') + etaLine + gameLine + doingLine
     + `<div class="small muted" style="margin-top:4px">Later phases get a time estimate when they are planned. Paused time (usage limits, sleep) is not counted.</div></div>`;
-  $('#counts').innerHTML = `<div class="count"><strong>${p.missionsPlayable}<span class="muted small"> / ${p.missionsTotal}</span></strong><span class="small muted">missions playable</span><div class="bar"><i style="width:${(100 * p.missionsPlayable / Math.max(1, p.missionsTotal)).toFixed(1)}%"></i></div></div>`
-    + `<div class="count"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">tasks done</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
+  // Core missions out of 30 and side jobs out of 20 (docs/CORE_30.md). A side job counts once it is back in the game.
+  const core = p.core || { playable: p.missionsPlayable, total: p.missionsTotal }, side = p.side || { playable: 0, back: 0, total: 0 };
+  const tile = (n, total, label) => `<div class="count"><strong>${n}<span class="muted small"> / ${total}</span></strong><span class="small muted">${label}</span><div class="bar"><i style="width:${(100 * n / Math.max(1, total)).toFixed(1)}%"></i></div></div>`;
+  $('#counts').innerHTML = tile(core.playable, core.total, 'core missions playable')
+    + tile(side.playable, side.total, 'side jobs playable')
+    + `<div class="count" style="grid-column:1/-1"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">tasks done</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
   $('#lanterns').innerHTML = S.phases.map((ph) => `<li class="${esc(ph.status)}"><span class="orb"></span>${esc(ph.id)} ${esc(ph.name)}</li>`).join('');
   $('#play').classList.toggle('off', !S.playUrl);
   const need = needsCount(true);
@@ -427,13 +432,18 @@ function renderNeeds() {
 }
 
 function renderMissions() {
-  return S.chapters.map((c) => {
+  const p = S.progress || {}, core = p.core || { playable: 0, total: 0 }, side = p.side || { playable: 0, back: 0, total: 0 };
+  const row = (n, total, label, note) => `<div class="count" style="margin-bottom:8px"><strong>${n}<span class="muted small"> / ${total}</span></strong><span class="small muted">${label}${note ? `. ${note}` : ''}</span><div class="bar"><i style="width:${(100 * n / Math.max(1, total)).toFixed(1)}%"></i></div></div>`;
+  const head = `<div style="margin-bottom:18px">${row(core.playable, core.total, 'core missions playable', 'The story we build now. Gates count these.')}`
+    + `${row(side.playable, side.total, 'side jobs playable', side.back ? `${side.back} back in the game` : 'Held back for later, on Ginko\'s board once added back.')}</div>`;
+  return head + S.chapters.map((c) => {
     const list = S.missions.filter((m) => m.chapter === c.n);
     return `<div class="ch"><h2>Chapter ${c.n}: ${esc(c.title)}</h2><span class="jp">${esc(c.jp)}</span></div><div class="missions">${list.map((m) => {
       const a = `${m.id}_start.png`, b = `${m.id}_end.png`;
       const pic = (n) => (hasShot(n) ? `<img loading="lazy" src="${shotUrl(n)}" data-src="${shotUrl(n)}" data-name="${esc(n)}" alt="">` : '<span></span>');
       const v = m.verify ? (m.verify.ok ? chip('ok') : chip('fail')) : '';
-      return `<div class="mission"><div class="pics">${pic(a)}${pic(b)}</div><div class="body"><div class="t">${esc(m.id)} ${esc(m.title)}</div><div class="muted small">${esc(m.time)}, ${esc(m.weather.replace('_', ' '))}${m.era === 'past' ? ', flashback' : ''}. ${esc(m.types.join(', ').replace(/_/g, ' '))}</div><div class="small" style="margin-top:6px">${esc(m.summary)}</div><div style="margin-top:8px">${chip(m.status)} ${v}</div></div></div>`;
+      const sideChip = m.core === false ? ` <span class="chip">${m.sideReady || m.solution ? 'side job' : `side job, held back${m.sideAfter ? ` (after ${esc(m.sideAfter)})` : ''}`}</span>` : '';
+      return `<div class="mission${m.core === false && !m.sideReady && !m.solution ? ' held' : ''}"><div class="pics">${pic(a)}${pic(b)}</div><div class="body"><div class="t">${esc(m.id)} ${esc(m.title)}</div><div class="muted small">${esc(m.time)}, ${esc(m.weather.replace('_', ' '))}${m.era === 'past' ? ', flashback' : ''}. ${esc(m.types.join(', ').replace(/_/g, ' '))}</div><div class="small" style="margin-top:6px">${esc(m.summary)}</div><div style="margin-top:8px">${chip(m.status)} ${v}${sideChip}</div></div></div>`;
     }).join('')}</div>`;
   }).join('');
 }

@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, ROOT, readJSON, writeJSON, readJSONL, appendJSONL, appendJournal, nowISO, git, parseArgs, splitList } from './lib.mjs';
+import { loadMissions, solutionIds, phaseRequired, requiredMissions, missionReasons } from './missionset.mjs';
 
 const HELP = `NEZUMI task CLI
 
@@ -36,8 +37,9 @@ const HELP = `NEZUMI task CLI
   inbox-add "text" [--source terminal]   Record a mentor message typed in the terminal
   inbox-ack <id> --reply "..." [--tasks P2-010,P2-011]
   mission <Mxx> <planned|building|playable|polished> [--note "..."]
-  gate <P>                        Check a phase gate (tasks + latest full verify report)
-  gate --final                    Prints ALL GATES PASSED when the whole game is done
+  gate <P>                        Check a phase gate (tasks + latest full verify report). Missions counted: core ones
+                                    from M01 to the phase end, plus side jobs that are side_ready or have a solution file
+  gate --final                    Prints ALL GATES PASSED when the whole game is done (30 core + side jobs back in)
   log "text"                      Append a line to the journal
 `;
 
@@ -108,14 +110,9 @@ function srcCommitTime() {
   return t ? parseInt(t, 10) * 1000 : 0;
 }
 
-function missionIdsInPhase(phase) {
-  if (!phase.missions || phase.missions.length !== 2) return [];
-  // Gates are cumulative: every mission up to the end of this phase must still pass.
-  const last = parseInt(phase.missions[1].slice(1), 10);
-  const out = [];
-  for (let i = 1; i <= last; i++) out.push(`M${String(i).padStart(2, '0')}`);
-  return out;
-}
+// Gates count the core missions (docs/CORE_30.md) plus any side job that is back in the game
+// (side_ready, or a solution file). Phase ranges stay chapters; gates are cumulative from M01 (harness/bin/missionset.mjs).
+function missionIdsInPhase(phase) { return phaseRequired(phase, loadMissions(), solutionIds()); }
 
 function checkReport(missionIds, label) {
   const reasons = [];
@@ -127,11 +124,7 @@ function checkReport(missionIds, label) {
   const repTime = Date.parse(rep.finishedAt || rep.startedAt || 0);
   const srcT = srcCommitTime();
   if (srcT && repTime < srcT) reasons.push('Latest report is older than the last commit touching src/: re-run verify.mjs --all');
-  const results = rep.missions || {};
-  const missing = missionIds.filter((m) => !results[m]);
-  const failed = missionIds.filter((m) => results[m] && !results[m].ok);
-  if (missing.length) reasons.push(`${label}: missions not in report: ${missing.join(', ')}`);
-  if (failed.length) reasons.push(`${label}: missions failing: ${failed.join(', ')}`);
+  reasons.push(...missionReasons(missionIds, rep.missions || {}, label, loadMissions(), solutionIds()));
   return reasons;
 }
 
@@ -381,8 +374,7 @@ switch (cmd) {
       if (blocked.length) reasons.push(`Blocked tasks: ${blocked.map((t) => t.id).join(', ')}`);
       const open = b.tasks.filter((t) => !DONEISH.has(t.status));
       if (open.length) reasons.push(`Open tasks: ${open.length}`);
-      const all = readJSON(PATHS.missions).missions.map((m) => m.id);
-      reasons.push(...checkReport(all, 'Final'));
+      reasons.push(...checkReport(requiredMissions(loadMissions(), solutionIds()), 'Final'));
       if (reasons.length) { print('GATE NOT PASSED (final)\n' + reasons.map((r) => `  - ${r}`).join('\n')); process.exitCode = 1; }
       else print('ALL GATES PASSED');
       break;

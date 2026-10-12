@@ -340,3 +340,8 @@ Why: test_course_run started from whatever state the wall clock pre-roll (a 200 
 - The shop's pantry goods moved to their own page (Pantry goods row, Back). Why: with scallion and menma, four 64 px ingredient rows under two cosmetics needed a scroll bar at 720 px tall (den_shop_wardrobe forbids it), and the 64 px icon rule stays.
 - Miso's shop sells the goods that only held back missions gave (CORE_30.md), Chapter 1 scallion 5 and menma 6, later chapters 5 to 8. Why: cheap goods like sesame and soy; menma a little more as a cut ingredient.
 
+
+## 2026-10-13 P2-161 Gates and the dashboard count the core 30
+- Decision: a mission counts for `task.mjs gate <P>`, `gate --final` and the dashboard when it is core, or a side job that is `side_ready` or has a solution file. One module, `harness/bin/missionset.mjs`, holds the rule. Gates stay cumulative from M01; phase ranges in backlog.json still mean the chapter. A counted mission with no solution file gets its own gate reason ("core missions with no solution file yet", "side jobs marked side_ready with no solution file"). Why: the task text says "a side job with a solution file" and the brief says "side_ready"; counting both means a job is required as soon as either says it is back in, and a side_ready job nobody solved blocks.
+- The dashboard game ETA guesses 3.5 tasks per counted mission with a floor of 18 per unplanned chapter (was 25), and phase weights use counted missions. Why: chapters now hold 5 to 7 core missions; the old floor would overstate the work left.
+- `verify.mjs --all` and `sweep.mjs` are unchanged: they already run every solution file, core or side.
