@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T22:26:51.808Z",
+  "updated": "2026-10-12T22:46:53.377Z",
   "phases": [
     {
       "id": "P0",
@@ -2977,7 +2977,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P2-056 verifier: the pole climb body hangs beside the pole rather than wrapping round it; wrap the body round thin poles here.",
@@ -2985,7 +2985,10 @@
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 10,
-      "started": "2026-10-12T21:22:51.933Z"
+      "started": "2026-10-12T21:22:51.933Z",
+      "done": "2026-10-12T22:46:53.175Z",
+      "summary": "Pole shape with limb wrap (poleWrap), up 0.55, down 0.70, sneak slide 1.50, sprint 0.85 with stamina, side 0.30 m/s, circle 2.5 rad/s, jump off 0.40 m out, air grab 0.06 m; broom and towel stations; old climb_jump double jump fixed. Verifier on snapshot 61b5535: rows on all presets, sequences and own input-only play Read: the rat wraps round the pole at play distance, towel 1.98 s deterministic.",
+      "commit": "4eaa1cf"
     },
     {
       "id": "P2-063",
@@ -3132,7 +3135,8 @@
       "notes": [
         "From the P2-015 verifier: after leaving the fridge pocket the camera yaw can be up to 90 degrees from where the player left it; check feel during the M02 retune and the playtest.",
         "From the P2-047 verifier: in m02_beat4_hide.png the camera sits right against the rat in the fridge pocket and the tail end looks blunt (rubric 10 and 13); check during the M02 retune.",
-        "Launchers moved to P4 (P2-064) on 2026-10-10: build the kitchen routes from shelf runs, ledges (P2-109), balance lines (P2-061), poles and the towel (P2-062). No spoon launcher in Chapter 1."
+        "Launchers moved to P4 (P2-064) on 2026-10-10: build the kitchen routes from shelf runs, ledges (P2-109), balance lines (P2-061), poles and the towel (P2-062). No spoon launcher in Chapter 1.",
+        "From the P2-062 verifier: turn the ramen kitchen cord (and any free cables) into BuiltRegion.poles so the wrap pose applies (the rat sits beside the cord today); give the towel row 1 to 2 sim steps of headroom (1.98 of 2.0 s)."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 80
@@ -3717,7 +3721,8 @@
         "From P2-157: test_course.js maps world directions to the stick once, but auto follow changes camera yaw (read cameraYaw every frame like tight_spaces.js); drawer label plates burn near white under the follow fill near the slot mouth.",
         "From P2-061: the 2 mm wire is hard to see from the follow camera at play distance (sheen or a thicker drawn radius); squeak and interact do not work on a line.",
         "From P2-061: the 2 mm wire still reads only as a thin grey line at play distance (1.5 px minimum width or brighter specular).",
-        "POLISH from the P2-023 verifier: the HUD eye and arrow overlap the leaping cat's face; cat_awake_face borderline dim."
+        "POLISH from the P2-023 verifier: the HUD eye and arrow overlap the leaping cat's face; cat_awake_face borderline dim.",
+        "POLISH from the P2-062 verifier: pole-top perch has a stretched neck and floating body; the camera does not follow round while circling a pole; the near pole segment dithers as a speckled band; front fingers tangle at the chest when circling seen from behind."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5848,11 +5853,12 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-12T22:26:32.929Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-12T22:46:53.376Z"
     },
     {
       "id": "P7-088",
