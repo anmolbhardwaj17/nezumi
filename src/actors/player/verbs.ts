@@ -1,6 +1,6 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { BalanceLine } from '../../systems/balance';
-import type { Climbable } from '../../systems/climb';
+import type { Climbable, ClimbPole } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
 import type { HideSpot } from '../../systems/hide';
@@ -11,6 +11,8 @@ import type { SqueezeGap } from '../../systems/squeeze';
 export interface VerbContext {
   bus: EventBus<GameEvents>;
   climbables: readonly Climbable[];
+  /** Free standing poles (P2-062): climbed up and down and circled. */
+  poles?: readonly ClimbPole[];
   /** Balance lines (P2-061): the player steps their sway and runs along them. */
   balanceLines?: readonly BalanceLine[];
   squeezeGaps: readonly SqueezeGap[];

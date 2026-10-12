@@ -684,13 +684,152 @@ await measure('sniff', async () => {
   detail.sniff = sp.length > 0 ? { still: sp[0], max: Math.max(...sp) } : null;
 });
 
-// ---- Towel: floor to the counter top.
-await measure('towel', async () => {
-  const r = await run('s_towel', [ev(0, fwd())], 6.0);
-  const start = r.modes.find((m) => m.to === 'climb');
-  const top = r.samples.find((s) => s.grounded && s.feet[1] >= 0.89);
-  V.towel_climb_time = start && top ? top.t - start.t : null;
-  detail.towel = { climbed: !!start, onTop: !!top };
+// ---- Climbing (P2-062, TECH.md "Traversal": Pole climb, Towel and wall climb). The 1.2 m steel pole (move_course
+// layout.ts POLE, radius 12 mm), the broom handle leaning on its cabinet and the towel down the 0.9 m counter. Built on
+// Weighty (the default, its numbers are the rows); Balanced and Snappy run the same and are reported in detail.climb
+// (every traversal number is the same in every preset).
+const POLE_AT = { x: -0.2, z: 6.6, top: 1.2, r: 0.012 };
+/** Mean speed (m/s) of the climbing samples in [a, b] (absolute sim times): `axis` 1 is up (vertical), 0 sideways (x). */
+function climbSpeed(r, a, b, axis = 1) {
+  const w = r.samples.filter((s) => s.mode === 'climb' && s.t >= a - 1e-6 && s.t <= b + 1e-6);
+  const p = w[0];
+  const q = w[w.length - 1];
+  return p && q && q.t > p.t ? (q.feet[axis] - p.feet[axis]) / (q.t - p.t) : null;
+}
+/** Angle of the feet round the pole's axis (rad, unwrapped over the samples). */
+function poleTurn(r, a, b) {
+  const w = r.samples.filter((s) => s.mode === 'climb' && s.t >= a - 1e-6 && s.t <= b + 1e-6);
+  if (w.length < 2) return null;
+  let total = 0;
+  let prev = Math.atan2(w[0].feet[0] - POLE_AT.x, w[0].feet[2] - POLE_AT.z);
+  for (const s of w.slice(1)) {
+    const ang = Math.atan2(s.feet[0] - POLE_AT.x, s.feet[2] - POLE_AT.z);
+    total += Math.atan2(Math.sin(ang - prev), Math.cos(ang - prev));
+    prev = ang;
+  }
+  return Math.abs(total) / (w[w.length - 1].t - w[0].t);
+}
+async function climbRows(O, det, o = {}) {
+  const startOf = (r) => r.modes.find((m) => m.to === 'climb') || null;
+  // The pole, forward held from 0.25 m south of it: the climb's start to the feet at its top (1.2 m), and the up speed.
+  const up = await run('s_pole', [ev(0, fwd())], 3.4, o);
+  const st = startOf(up);
+  const top = st ? up.samples.find((x) => x.t > st.t && x.mode === 'climb' && x.feet[1] >= POLE_AT.top - 0.005) : null;
+  O.pole_climb_time = st && top ? top.t - st.t : null;
+  O.climb_up_speed = st ? climbSpeed(up, st.t + 0.3, st.t + 1.5) : null;
+  det.pole = { start: st ? r4(st.t - up.t0) : null, top: top ? r4(top.t - up.t0) : null, from: st ? r4(up.samples.find((x) => x.t >= st.t)?.feet[1]) : null };
+  // Down (back held) and the sneak slide, from about 0.7 m up.
+  const dn = await run('s_pole', [ev(0, fwd()), ev(1.6, back())], 2.5, o);
+  O.climb_down_speed = startOf(dn) ? -climbSpeed(dn, dn.t0 + 1.7, dn.t0 + 2.4) : null;
+  const sl = await run('s_pole', [ev(0, fwd()), ev(1.6, both(stop(), () => D.input('sneak', true)))], 2.05, o);
+  O.climb_slide_speed = startOf(sl) ? -climbSpeed(sl, sl.t0 + 1.65, sl.t0 + 2.0) : null;
+  // The sprint climb (rested, sprint held from the start).
+  const sp = await run('s_pole', [ev(0, sprintFwd())], 2.0, { ...o, rest: true });
+  const sps = startOf(sp);
+  O.climb_sprint_speed = sps ? climbSpeed(sp, sps.t + 0.2, sps.t + 1.0) : null;
+  det.sprint = { stamina: sp.samples.length ? r4(sp.samples[sp.samples.length - 1].stamina) : null };
+  // Round the pole: up for 1.0 s, then right held.
+  const ci = await run('s_pole', [ev(0, fwd()), ev(1.0, () => D.input('move', [1, 0]))], 2.0, o);
+  O.pole_circle_rate = startOf(ci) ? poleTurn(ci, ci.t0 + 1.15, ci.t0 + 1.9) : null;
+  // Jump off from about 0.1 m up (0.2 s after the climb starts): out along the back, 0.2 m up, landing 0.3 to 0.45 m out.
+  const t1 = st ? st.t - up.t0 : 0.4;
+  const jo = await run('s_pole', [ev(0, fwd()), ev(t1 + 0.2, both(stop(), jump(true))), ev(t1 + 0.3, jump(false))], t1 + 1.3, { ...o, camera: false });
+  const off = jo.modes.find((m) => m.reason === 'climb_jump');
+  // The take off: the last climbing sample, the step before the mode change (that step's sample is already in the air).
+  const s0 = off ? jo.samples.filter((x) => x.t < off.t - 1e-6).pop() : null;
+  const air = off ? jo.samples.filter((x) => x.t > off.t) : [];
+  const land = air.find((x) => x.grounded) || null;
+  O.pole_jump_out = s0 && land ? Math.hypot(land.feet[0] - s0.feet[0], land.feet[2] - s0.feet[2]) : null;
+  O.pole_jump_up = s0 && air.length ? Math.max(...air.map((x) => x.feet[1])) - s0.feet[1] : null;
+  // Out where the arc comes back down through the take off height (TECH.md: 0.35 m out), between the two samples.
+  const k = s0 ? air.findIndex((x, i) => i > 0 && x.feet[1] <= s0.feet[1] && air[i - 1].feet[1] > s0.feet[1]) : -1;
+  let level = null;
+  if (k > 0) {
+    const a = air[k - 1];
+    const b = air[k];
+    const u = (a.feet[1] - s0.feet[1]) / (a.feet[1] - b.feet[1]);
+    level = Math.hypot(a.feet[0] + (b.feet[0] - a.feet[0]) * u - s0.feet[0], a.feet[2] + (b.feet[2] - a.feet[2]) * u - s0.feet[2]);
+  }
+  det.jumpOff = { from: r4(s0 ? s0.feet[1] : null), level: r4(level), land: land ? land.feet.map(r4) : null, modes: jo.modes.map((m) => `${r4(m.t - jo.t0)} ${m.to}:${m.reason}`) };
+  // Grab from the air: a run at the pole from 0.75 m, jumping 0.45 m short of it (by position, so every preset jumps from
+  // the same place): caught in the air within 0.065 m of its surface.
+  release();
+  clearInput();
+  D.timeScale(o.scale ?? 4);
+  if (!D.respawn('s_pole_runup')) throw new Error('no anchor s_pole_runup');
+  await holdAt(hold().t + DT);
+  D.respawn('s_pole_runup');
+  await holdAt(hold().t + 0.5);
+  const g0 = hold().t;
+  D.region('moveMetrics', { start: true });
+  D.input('move', [0, 1]);
+  let jumped = -1;
+  while (hold().t < g0 + 2.5) {
+    await holdAt(hold().t + DT);
+    const p = player();
+    const gap = Math.hypot(p.pos[0] - POLE_AT.x, p.pos[2] - POLE_AT.z) - POLE_AT.r;
+    if (jumped < 0 && gap <= 0.45) {
+      D.input('jump', true);
+      jumped = hold().t;
+    }
+    if (jumped >= 0 && hold().t >= jumped + 0.3) D.input('jump', false);
+    if (p.mode === 'climb') break;
+  }
+  const gr = D.region('moveMetrics', { stop: true });
+  clearInput();
+  release();
+  const grab = gr.modes.find((m) => m.to === 'climb');
+  const before = grab ? gr.samples.filter((x) => x.t < grab.t - 1e-6).pop() : null;
+  O.climb_air_grab = !!grab && grab.from === 'air';
+  det.airGrab = { from: grab ? grab.from : null, gap: before ? r4(Math.hypot(before.feet[0] - POLE_AT.x, before.feet[2] - POLE_AT.z) - POLE_AT.r) : null, y: before ? r4(before.feet[1]) : null };
+  // The broom handle: hopped onto over its head, climbed and over the top onto its 1.4 m cabinet.
+  const br = await run('s_broom', [ev(0, fwd())], 3.5, o);
+  const bs = startOf(br);
+  const bTop = br.samples.find((x) => x.grounded && x.feet[1] >= 1.39);
+  O.broom_climb = !!bs && !!bTop && br.modes.some((m) => m.reason === 'mantle_done');
+  O.broom_up_speed = bs ? climbSpeed(br, bs.t + 0.3, bs.t + 1.5) / Math.cos(Math.atan2(0.32, 1.29)) : null;
+  det.broom = { start: bs ? r4(bs.t - br.t0) : null, top: bTop ? r4(bTop.t - br.t0) : null, modes: br.modes.map((m) => `${r4(m.t - br.t0)} ${m.to}:${m.reason}`) };
+  // The towel: floor to the counter top, and sideways along it (0.5 s up, then right held).
+  const tw = await run('s_towel', [ev(0, fwd())], 4.0, o);
+  const ts = startOf(tw);
+  const tTop = tw.samples.find((x) => x.grounded && x.feet[1] >= 0.89);
+  O.towel_climb_time = ts && tTop ? tTop.t - ts.t : null;
+  O.towel_up_speed = ts ? climbSpeed(tw, ts.t + 0.3, ts.t + 1.2) : null;
+  det.towel = { climbed: !!ts, onTop: !!tTop, start: ts ? r4(ts.t - tw.t0) : null, top: tTop ? r4(tTop.t - tw.t0) : null };
+  const tsd = await run('s_towel', [ev(0, fwd()), ev(1.0, () => D.input('move', [1, 0]))], 1.6, o);
+  O.climb_side_speed = startOf(tsd) ? Math.abs(climbSpeed(tsd, tsd.t0 + 1.05, tsd.t0 + 1.4, 0)) : null;
+}
+/** Climb rows out of range on any preset (P2-062: the same in every preset, so every preset is judged). */
+const climbFails = [];
+const CLIMB_KEYS = ['pole_climb_time', 'towel_climb_time', 'climb_up_speed', 'towel_up_speed', 'broom_up_speed', 'climb_down_speed', 'climb_slide_speed', 'climb_sprint_speed', 'climb_side_speed', 'pole_circle_rate', 'pole_jump_out', 'pole_jump_up', 'climb_air_grab', 'broom_climb'];
+await measure('climb', async () => {
+  const det = (detail.climb = { [DEFAULT_PRESET]: {} });
+  await climbRows(V, det[DEFAULT_PRESET]);
+  const rows = (O) => Object.fromEntries(CLIMB_KEYS.map((k) => [k, r4(O[k])]));
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    if (name === DEFAULT_PRESET) continue;
+    if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+    const O = {};
+    det[name] = {};
+    try {
+      await climbRows(O, det[name], { camera: false });
+    } finally {
+      D.region('movePreset', { name: DEFAULT_PRESET });
+    }
+    det[name].rows = rows(O);
+  }
+  det[DEFAULT_PRESET].rows = rows(V);
+  // Every preset holds the climb rows (TECH.md: traversal is the same in every preset).
+  const T2 = Object.fromEntries(T.rows.filter((r) => CLIMB_KEYS.includes(r.measure)).map((r) => [r.measure, r]));
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    for (const k of CLIMB_KEYS) {
+      const row = T2[k];
+      const v = det[name].rows[k];
+      if (!row || !row.enforced) continue;
+      const ok = row.range ? typeof v === 'number' && v >= row.range[0] - 1e-9 && v <= row.range[1] + 1e-9 : v === row.expect;
+      if (!ok) climbFails.push(`${row.id} on ${name} = ${JSON.stringify(v)} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
+    }
+  }
 });
 
 // ---- Camera follow (P2-059, TECH.md "Camera (platformer follow)", Anmol 2026-10-09). No look input anywhere here but
@@ -1511,6 +1650,7 @@ for (const row of T.rows) {
     if (!wok) failures.push(`${row.id} on Weighty = ${JSON.stringify(r4(wv))} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : JSON.stringify(row.expect)})`);
   }
 }
+failures.push(...climbFails);
 // P2-151: every run's rows stay on the page, so move_feel_twice can compare two runs in one page (move_feel_same.js).
 window.__moveFeelRuns = [...(window.__moveFeelRuns || []), metrics];
 window.__moveFeelStarts = [...(window.__moveFeelStarts || []), starts];

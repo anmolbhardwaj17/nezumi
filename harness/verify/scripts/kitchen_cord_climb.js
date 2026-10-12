@@ -129,8 +129,8 @@ try {
   const tStart = now();
   note(`climb start at ${pos().map((n) => +n.toFixed(3))}`);
 
-  // ---- Up: frames at 0.3 s and every 0.36 s of sim after the start (heights about 0.1 to 0.75 m).
-  const upTimes = Array.from({ length: 6 }, (_, i) => tStart + 0.3 + i * 0.36);
+  // ---- Up: frames at 0.2 s and every 0.22 s of sim after the start (heights about 0.1 to 0.75 m at 0.55 m/s, P2-062).
+  const upTimes = Array.from({ length: 6 }, (_, i) => tStart + 0.2 + i * 0.22);
   let k = 0;
   while (k < upTimes.length) {
     move(0, -1);
@@ -146,11 +146,11 @@ try {
   note(`up frames done at h ${pos()[1].toFixed(3)}`);
   if (pos()[1] < 0.5) return fail(`only ${pos()[1].toFixed(3)} m up the cord after the up frames`);
 
-  // ---- Down: release, then hold down; frames every 0.3 s from 0.15 s.
+  // ---- Down: release, then hold down; frames every 0.17 s from 0.1 s (0.7 m/s down, P2-062).
   stop();
   await S.frames(2);
   const tDown = now();
-  const downTimes = Array.from({ length: 6 }, (_, i) => tDown + 0.15 + i * 0.3);
+  const downTimes = Array.from({ length: 6 }, (_, i) => tDown + 0.1 + i * 0.17);
   k = 0;
   while (k < downTimes.length) {
     move(0, 1);

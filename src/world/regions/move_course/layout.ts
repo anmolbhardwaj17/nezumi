@@ -7,9 +7,10 @@
  *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
  *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
  *
- * Stations whose move does not exist yet (pole, cord, slide, launcher, wall kick, look up) are plain geometry; the balance
- * lines (P2-061) are `BuiltRegion.balanceLines`.
+ * Stations whose move does not exist yet (cord, slide, launcher, wall kick, look up) are plain geometry; the balance
+ * lines (P2-061) are `BuiltRegion.balanceLines`, the pole and the broom handle (P2-062) `BuiltRegion.poles`.
  */
+import type { ClimbPole } from '../../../systems/climb';
 
 export type Vec3 = [number, number, number];
 
@@ -154,6 +155,31 @@ export const POLE = { x: -0.2, z: 6.6, h: 1.2, radius: 0.012 } as const;
 /** A broom leaning on a cabinet: handle from the floor to 1.35 m against the cabinet face. */
 export const BROOM = { foot: [0.6, 0.06, 6.95] as Vec3, top: [0.6, 1.35, 7.27] as Vec3, radius: 0.012, cabinet: { x0: 0.2, x1: 1.0, z0: 7.3, z1: 7.7, h: 1.4 } } as const;
 
+/**
+ * The course's free standing climbables (P2-062, TECH.md "Traversal", Pole climb): the 1.2 m steel pole (all the way
+ * round) and the broom handle, climbed from just over its head (7 cm, taken from the floor in a hop) up to the cabinet
+ * it leans on (the front of the handle only, its back is to the cabinet; at the top a mantle onto the cabinet).
+ */
+export function coursePoles(): ClimbPole[] {
+  const B = BROOM;
+  const d: Vec3 = [B.top[0] - B.foot[0], B.top[1] - B.foot[1], B.top[2] - B.foot[2]];
+  const k = (BROOM_GRIP - B.foot[1]) / d[1];
+  return [
+    { id: 'pole', kind: 'pipe', foot: [POLE.x, 0, POLE.z], top: [POLE.x, POLE.h, POLE.z], radius: POLE.radius },
+    {
+      id: 'broom',
+      kind: 'wood',
+      foot: [B.foot[0] + d[0] * k, BROOM_GRIP, B.foot[2] + d[2] * k],
+      top: [...B.top],
+      radius: B.radius,
+      arc: { mid: Math.PI, half: (75 * Math.PI) / 180 },
+      exit: [B.top[0], B.cabinet.h, B.cabinet.z0 + 0.075],
+    },
+  ];
+}
+/** The broom handle's climb starts this high (m), just over its 7 cm head. */
+export const BROOM_GRIP = 0.085;
+
 /** Landing pads at the foot of a 0.51 m steel deck (a 0.50 m drop onto a 1 cm pad). */
 export const PADS = { deck: { x0: 1.0, x1: 4.0, z0: 9.0, z1: 9.4, h: 0.51 }, z0: 9.4, z1: 10.0, h: 0.01, half: 0.25, list: [
   { id: 'pad_tile', surface: 'tile', x: 1.3 },
@@ -228,6 +254,8 @@ export const SNAG_ANCHORS: Record<string, CourseAnchor> = Object.fromEntries(SNA
  */
 export const PROOF_ANCHORS: Record<string, CourseAnchor> = {
   s_step_050_beside: { pos: [STEP_BOXES[0].x, 0, STEP_Z.z0 - 0.25], yaw: E },
+  // P2-062: a run up 0.75 m south of the pole, for the grab from the air.
+  s_pole_runup: { pos: [POLE.x, 0, POLE.z - 0.75], yaw: N },
 };
 
 const pose = (pos: Vec3, target: Vec3): CoursePose => ({ pos, target });
@@ -300,6 +328,13 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // the spine curve through the corner.
   towel_close_side: pose([COUNTER.towel.x + 0.62, 0.15, COUNTER.z0 - 0.17], [COUNTER.towel.x, 0.13, COUNTER.z0 - 0.15]),
   towel_top_side: pose([COUNTER.towel.x + 0.62, COUNTER.h + 0.02, COUNTER.z0 - 0.06], [COUNTER.towel.x, COUNTER.h - 0.01, COUNTER.z0 - 0.04]),
+  // P2-062: the towel climb from behind one shoulder, and the pole and the broom handle close up: side on and a rear three
+  // quarter view at 0.3 to 0.6 m up (the rat climbs the pole's -z side and the front of the broom's handle).
+  towel_close_three_quarter: pose([COUNTER.towel.x + 0.34, 0.42, COUNTER.z0 - 0.5], [COUNTER.towel.x, 0.36, COUNTER.z0 - 0.03]),
+  pole_close_side: pose([POLE.x + 0.52, 0.46, POLE.z - 0.05], [POLE.x, 0.43, POLE.z - 0.04]),
+  pole_close_three_quarter: pose([POLE.x + 0.3, 0.58, POLE.z - 0.42], [POLE.x, 0.44, POLE.z - 0.02]),
+  broom_close_side: pose([BROOM.foot[0] + 0.6, 0.5, 6.98], [BROOM.foot[0], 0.44, 7.05]),
+  broom_close_three_quarter: pose([BROOM.foot[0] + 0.34, 0.62, 6.6], [BROOM.foot[0], 0.46, 7.04]),
   // P2-102 Weighty frame sequences on the follow floor: side on where a 0.8 s sprint east (or a 1.0 s walk) reverses (about
   // 1.1 to 1.4 m east of the anchor), and a low three quarter view of the rat turning in place on the anchor.
   follow_right_close_side: pose([FOLLOW.right.pos[0] + 1.15, 0.17, FOLLOW.right.pos[2] - 0.85], [FOLLOW.right.pos[0] + 1.15, 0.05, FOLLOW.right.pos[2]]),

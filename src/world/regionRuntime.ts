@@ -387,6 +387,7 @@ export class RegionRuntime {
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
+      poles: built.poles ?? [],
       balanceLines: built.balanceLines ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
       gnawables: built.gnawables ?? [],

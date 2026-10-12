@@ -15,6 +15,7 @@ import {
   balancePoints,
   balanceTop,
   BROOM,
+  coursePoles,
   CHIMNEY,
   CLOSE_POSES,
   CORD,
@@ -771,6 +772,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     anchors,
     cameraPoses,
     climbables,
+    poles: coursePoles(),
     balanceLines,
     interactables,
     onPhysics: (a) => {

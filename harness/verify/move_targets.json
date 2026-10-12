@@ -985,14 +985,14 @@
    "line": "Pole climb",
    "target": "pole 1.2 m in 2.2 s or less",
    "station": "pole",
-   "measure": null,
+   "measure": "pole_climb_time",
    "unit": "s",
    "range": [
     0,
     2.2
    ],
-   "note": "needs pole climbing",
-   "enforced": false
+   "note": "P2-062: the climb's start (walked in from 0.25 m south, forward held) to the feet at the top of the 1.2 m pole; the same on every preset (detail.climb)",
+   "enforced": true
   },
   {
    "id": "towel_climb_time",
@@ -1007,7 +1007,192 @@
     0,
     2
    ],
-   "enforced": false
+   "enforced": true,
+   "note": "P2-062: the climb's start to the feet standing on the counter top after the mantle (0.9 m up at 0.55 m/s plus the 0.35 s mantle); the same on every preset (detail.climb)"
+  },
+  {
+   "id": "climb_up_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "up 0.55 m/s (+-0.06)",
+   "station": "pole",
+   "measure": "climb_up_speed",
+   "unit": "m/s",
+   "range": [
+    0.49,
+    0.61
+   ],
+   "note": "P2-062: mean vertical speed 0.3 to 1.5 s into the pole climb, forward held",
+   "enforced": true
+  },
+  {
+   "id": "towel_up_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Towel and wall climb",
+   "target": "up 0.55 m/s (+-0.06)",
+   "station": "towel",
+   "measure": "towel_up_speed",
+   "unit": "m/s",
+   "range": [
+    0.49,
+    0.61
+   ],
+   "note": "P2-062: mean vertical speed 0.3 to 1.2 s into the towel climb",
+   "enforced": true
+  },
+  {
+   "id": "broom_up_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "up 0.55 m/s (+-0.06) along a leaning broom handle",
+   "station": "broom",
+   "measure": "broom_up_speed",
+   "unit": "m/s",
+   "range": [
+    0.49,
+    0.61
+   ],
+   "note": "P2-062: mean speed along the handle (vertical over the cos of its 14 degree lean), 0.3 to 1.5 s into the climb",
+   "enforced": true
+  },
+  {
+   "id": "climb_down_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "down 0.7 m/s (+-0.06)",
+   "station": "pole",
+   "measure": "climb_down_speed",
+   "unit": "m/s",
+   "range": [
+    0.64,
+    0.76
+   ],
+   "note": "P2-062: back held from about 0.7 m up the pole",
+   "enforced": true
+  },
+  {
+   "id": "climb_slide_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "slide down with sneak 1.5 m/s (+-0.06)",
+   "station": "pole",
+   "measure": "climb_slide_speed",
+   "unit": "m/s",
+   "range": [
+    1.44,
+    1.56
+   ],
+   "note": "P2-062: sneak held (stick let go) from about 0.7 m up the pole",
+   "enforced": true
+  },
+  {
+   "id": "climb_sprint_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "sprint climb 0.85 m/s (+-0.06) with stamina",
+   "station": "pole",
+   "measure": "climb_sprint_speed",
+   "unit": "m/s",
+   "range": [
+    0.79,
+    0.91
+   ],
+   "note": "P2-062: sprint and forward held from the start, rested; the stamina drains (detail.climb sprint.stamina)",
+   "enforced": true
+  },
+  {
+   "id": "climb_side_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Towel and wall climb",
+   "target": "side 0.3 m/s (+-0.06)",
+   "station": "towel",
+   "measure": "climb_side_speed",
+   "unit": "m/s",
+   "range": [
+    0.24,
+    0.36
+   ],
+   "note": "P2-062: right held 0.5 s up the towel, speed along it 0.05 to 0.4 s after",
+   "enforced": true
+  },
+  {
+   "id": "pole_circle_rate",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "left and right circle the pole at 2.5 rad/s (+-0.3)",
+   "station": "pole",
+   "measure": "pole_circle_rate",
+   "unit": "rad/s",
+   "range": [
+    2.2,
+    2.8
+   ],
+   "note": "P2-062: right held 1.0 s up the pole, the feet angle round the axis 0.15 to 0.9 s after",
+   "enforced": true
+  },
+  {
+   "id": "pole_jump_out",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "jump off goes 0.35 m out (lands 0.3 to 0.45 m out)",
+   "station": "pole",
+   "measure": "pole_jump_out",
+   "unit": "m",
+   "range": [
+    0.3,
+    0.45
+   ],
+   "note": "P2-062: jump from about 0.1 m up, stick let go: take off feet to landing feet on the floor",
+   "enforced": true
+  },
+  {
+   "id": "pole_jump_up",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "jump off goes 0.2 m up (+-0.03)",
+   "station": "pole",
+   "measure": "pole_jump_up",
+   "unit": "m",
+   "range": [
+    0.17,
+    0.23
+   ],
+   "note": "P2-062: the same jump: its apex over the take off feet",
+   "enforced": true
+  },
+  {
+   "id": "climb_air_grab",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Towel and wall climb",
+   "target": "grab from the air within 0.065 m",
+   "station": "pole",
+   "measure": "climb_air_grab",
+   "expect": true,
+   "note": "P2-062: a run at the pole jumping 0.45 m short of it is caught in the air (detail.climb airGrab: gap at the grab)",
+   "enforced": true
+  },
+  {
+   "id": "broom_climb",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Pole climb",
+   "target": "broom handle: hop on over its head, climb it, over the top onto the 1.4 m cabinet",
+   "station": "broom",
+   "measure": "broom_climb",
+   "expect": true,
+   "note": "P2-062: forward held from 0.3 m in front of the broom head",
+   "enforced": true
   },
   {
    "id": "cord_arc",

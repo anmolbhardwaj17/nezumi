@@ -710,6 +710,19 @@ TECH.md "Traversal" (Ledge grab, Pull up, As built). The physics stays the hang 
 | `src/world/regionRuntime.ts` | `region('ratPose', {detail: true})` adds `paws` (front wrists, world), `toes` (hind toes, world), `snout` and `ledge` (`top`, `normal`, `hang`, `reach`). P2-151: `pose()` puts alpha and the frame's anim time on the step grid (`onGrid`): the difference of two large sim times is off in its last bits by the sim time itself, which the chaotic tail amplified into different runs. |
 | Scenarios | `move_feel` rows `ledge_grab_010/014/018`, `pull_up_time`, `shimmy_speed` (enforced; `detail.ledges` per preset); `move_seq_ledge`, `move_seq_pull_up` (plus `seq_pull_up_settle_<pose>_1`, 1 s after mantle_done with the stick released), `move_seq_shimmy` (ledge_010 station, close `side` and `three_quarter` poses); `ledge_pull_up` (P2-151 framing every frame of the hang, pull up and 2 s after, and the end state on the top); `move_feel_twice` (allOnly: two move_feel runs in one page, `move_feel_same.js` fails any tail or camera row that differs). Headless tests in `player.verbs.test.ts` (shimmy, edge end, sneak drop, kick back). |
 
+### Poles, broom handles and towels (P2-062)
+
+TECH.md "Traversal" (Pole climb, Towel and wall climb, As built P2-062).
+
+| Path | What |
+|---|---|
+| `src/systems/climb.ts` | `CLIMB` speeds (up 0.55, down 0.7, side 0.3, slide 1.5, sprint 0.85), jump off `kickOff`/`kickUp`, grab `catch`; `climbRate`; poles: `ClimbPole`, `POLE` (circle 2.5 rad/s, `hopOn`), `poleAxis`, `poleRadial` (square to a leaning axis), `poleFeet`, `poleLocal`, `findPole`, `stepPole`, `clampArc`, `poleAtTop` (only with an `exit`), `poleFace` (the patch toward the rat for the look and the surface follow, keyed by the pole: `Climbable.key`). Tests `climbPole.test.ts`. |
+| `src/world/region.ts`, `regionRuntime.ts`, `actors/player/verbs.ts` | `BuiltRegion.poles` into `VerbContext.poles`. |
+| `src/actors/player/player.ts` | `climbing.pole` (pole, state, latched circling way), the grab ease (`from`, `t`), sneak slide and sprint climb (stamina), `climb_jump` turned away like the hang kick (press spent), `poleFaceOf` (one face object per pole), `walkUpTo` (upright poles close by are walked up to by the surface follow), a leaning pole tilts the drawn rat (`leanW`, `leanAxis`) and gets `tailLift`; `climbSurface` passes `radius`. Tests `player.pole.test.ts`. |
+| `src/actors/rat/poleWrap.ts`, `animator.ts` | `PoleWrap`: after the surface follow's feet, each paw and foot onto the pole past its side (`POLE_WRAP`, `wrapAngle`: as far round as the leg reaches), palm on the surface, fingers and toes curled round it; `ClimbSurface.radius` turns it on, `CLIMB_POSE.roundSink` sinks the body 5 mm more so the belly lies on the pole; `ClimbSurface.tailLift`. |
+| `src/world/regions/move_course/layout.ts` | `coursePoles()` (the 1.2 m steel pole all round, the broom handle from just over its head, front arc, exit onto the cabinet), `s_pole_runup`, close poses `pole_close_*`, `broom_close_*`, `towel_close_three_quarter`. |
+| Scenarios | `move_feel` climb rows (`detail.climb` per preset, every preset judged), `move_seq_pole_climb`, `move_seq_pole_circle`, `move_seq_broom_climb`, `move_seq_towel_climb` (plus side and three quarter frames up the towel); `rat_seq_climb` pole frames wrap too (lab pole has a radius). |
+
 ### Balance lines (P2-061)
 
 TECH.md "Traversal" (Balance line, As built), GAME.md "Rat anatomy" (Tail balance). Wires, ropes, chopsticks and pipes are region data; the player mode `balance` drives the rat along them like a climb (no gravity), so it never falls off while on one.

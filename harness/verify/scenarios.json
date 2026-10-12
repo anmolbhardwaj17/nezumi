@@ -5988,9 +5988,203 @@
        ]
       }
      ]
+    },
+    {
+     "sequence": "towel_climb",
+     "station": "towel",
+     "frames": 6,
+     "every": 150,
+     "start": 480,
+     "poses": [
+      "side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
     }
    ],
-   "_note": "P2-081 rubric 17: the player walks into the towel and climbs: 12 side frames at its foot (seq_towel_climb_close_side_<n>.png): the front goes up the towel first, the spine curves through the corner, the hind legs follow; nothing in the towel."
+   "_note": "P2-081 rubric 17: the player walks into the towel and climbs: 12 side frames at its foot (seq_towel_climb_close_side_<n>.png): the front goes up the towel first, the spine curves through the corner, the hind legs follow; nothing in the towel. P2-062: 6 more frames up the towel side on and from a rear three quarter (seq_towel_climb_side_<n>.png, seq_towel_climb_close_three_quarter_<n>.png): the belly on the towel, the back straight along it, the paws on it."
+  },
+  {
+   "name": "move_seq_broom_climb",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "broom_climb",
+     "station": "broom",
+     "frames": 6,
+     "every": 130,
+     "start": 700,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-062: the player hops onto the broom handle over its head and climbs the leaning handle: the drawn body leans with it (14 degrees), limbs wrapped round it (seq_broom_climb_close_<view>_<n>.png)."
+  },
+  {
+   "name": "move_seq_pole_circle",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "pole_circle",
+     "station": "pole",
+     "frames": 6,
+     "every": 170,
+     "start": 1250,
+     "poses": [
+      "close_three_quarter",
+      "close_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 1000,
+       "input": "move",
+       "value": [
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-062: up the pole, then right held: the rat goes round it at 2.5 rad/s, still wrapped round it, its back always away from the pole (seq_pole_circle_close_<view>_<n>.png)."
+  },
+  {
+   "name": "move_seq_pole_climb",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "pole_climb",
+     "station": "pole",
+     "frames": 6,
+     "every": 100,
+     "start": 560,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-062: the player walks into the 1.2 m steel pole (12 mm) and climbs it: 6 frames side on and from a rear three quarter (seq_pole_climb_close_<view>_<n>.png) at 0.3 to 0.6 m up: the belly on the pole, the front paws and hind feet wrapped round it from both sides (fingers and toes curled round), the spine straight along it, the tail hanging; nothing in the pole."
   },
   {
    "name": "move_seq_towel_top",
@@ -6028,7 +6222,7 @@
      "station": "towel",
      "frames": 12,
      "every": 60,
-     "start": 2380,
+     "start": 1760,
      "poses": [
       "top_side"
      ],

@@ -10,6 +10,7 @@ import { DEFAULT_TAIL_STEP } from './tail';
 import type { RatModel } from './ratModel';
 import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
 import { SurfaceFollow, type SurfaceDrive } from './spine/surfaceFollow';
+import { PoleWrap } from './poleWrap';
 
 export interface RatMotion {
   /** Horizontal ground speed in m/s (or climb speed in m/s while climbing). */
@@ -95,6 +96,13 @@ export interface ClimbSurface {
   surface?: number;
   /** Height (m, world) of the hind feet over the feet point: the player slides the body down the wall near the top. */
   lift?: number;
+  /**
+   * P2-062: a round pole's radius (m, world). Its near line is `surface` ahead of the feet point, its axis `radius` past
+   * that along the body's up: the limbs wrap round it (`PoleWrap`). Left out (a cable on a counter front): no wrap.
+   */
+  radius?: number;
+  /** P2-062: extra tail lift (rad) off the climbed surface, so the tail hangs clear of a pole leaning on under the rump. */
+  tailLift?: number;
 }
 
 /**
@@ -102,9 +110,10 @@ export interface ClimbSurface {
  * are poses on the body's floor plane; the animator turns the body nose up a quarter turn about the hips so that plane is
  * the climbed surface `surface` m in front of the feet point (the player's `CLIMB.offset`), the back straight along it,
  * the hind feet `lift` m over the feet point (so the rump stays off the floor at the bottom of a climb). On a pole the
- * plane sits `poleSink` past the pole's near line (the folded limbs wrap round it, the belly touches it).
+ * plane sits `poleSink` past the pole's near line (the folded limbs wrap round it, the belly touches it). P2-062: on a
+ * round pole (`ClimbSurface.radius`) `roundSink` more: the wrapped limbs pull the flanks in, so the belly lies on it.
  */
-export const CLIMB_POSE = { surface: 0.033, lift: 0.045, poleSink: 0.013 } as const;
+export const CLIMB_POSE = { surface: 0.033, lift: 0.045, poleSink: 0.013, roundSink: 0.005 } as const;
 
 /**
  * Rear up nose twitch (P2-056, GAME.md 6 to 10 Hz): the skull nods and turns a little and the whiskers fan at `hz`,
@@ -211,6 +220,10 @@ export class RatAnimator {
   readonly loco: RatLocomotion;
   /** Surface following spine (P2-081): corners, edges, pipes; driven by `RatMotion.surface`. */
   readonly surface: SurfaceFollow;
+  /** P2-062: the limbs closed round a pole (after the surface follow's feet). */
+  readonly poleWrap: PoleWrap;
+  private readonly wrapAxis = new THREE.Vector3();
+  private readonly wrapUp = new THREE.Vector3();
   /** The crest clip weight this frame (P2-081). */
   crestWeight = 0;
   /** The gait as bones, and the final layered pose written to the model this frame. */
@@ -257,6 +270,7 @@ export class RatAnimator {
     this.out = new BonePose(model.rigInfo);
     this.loco = new RatLocomotion(model);
     this.surface = new SurfaceFollow(model);
+    this.poleWrap = new PoleWrap(model);
     const p = model.params;
     this.face = new RatFace(p.id, p.seed * 31 + Math.round(timeOffset * 1000), p.cloudyEye);
     this.face.browScale = p.browSize;
@@ -348,7 +362,7 @@ export class RatAnimator {
     const hz = (hr[2] as number) + (out.offset[2] as number);
     const hindZ = ((this.loco.homeSpots()[2]?.z ?? (hr[2] as number) * sc) as number) / sc;
     // On a pole the limbs fold round it, so the body's floor plane lies past the pole's near line: the belly hugs it.
-    const surface = ((cl?.surface ?? CLIMB_POSE.surface) + (cl?.kind === 'pole' ? CLIMB_POSE.poleSink * sc : 0)) / sc;
+    const surface = ((cl?.surface ?? CLIMB_POSE.surface) + (cl?.kind === 'pole' ? (CLIMB_POSE.poleSink + (cl.radius !== undefined ? CLIMB_POSE.roundSink : 0)) * sc : 0)) / sc;
     const lift = (cl?.lift ?? CLIMB_POSE.lift) / sc;
     // After the turn a body point (y, z) about the hips H lands at (H.y + z - H.z, H.z + H.y - y): the floor plane (y 0)
     // at H.z + H.y, the hind feet at H.y + hindZ - H.z.
@@ -611,6 +625,7 @@ export class RatAnimator {
     // The rigid quarter turn of the climb pose only where no surface follow owns the trunk (the lab's in place climb).
     const sw = this.surface.weight;
     if (this.climbWeight > 1e-4 && sw < 1 - 1e-4) this.onSurface(this.out, this.climbWeight * (1 - sw), cl);
+    if (cl?.tailLift && this.climbWeight > 1e-4) this.out.tail.lift += cl.tailLift * this.climbWeight;
     // A following tail lies on the surface it follows (pushed out of it), not on the plane of the feet.
     // It is held to the way it came: stiffer toward its targets than the loose floor tail, so it does not fold at an edge.
     if (sw > 1e-4) {
@@ -640,6 +655,14 @@ export class RatAnimator {
     this.surface.applyTrunk(this.out.offset);
     this.loco.solve(h);
     this.surface.placeFeet(this.loco.weight);
+    // P2-062: on a round pole the paws and feet close round it from both sides (the climb pose's weight).
+    if (cl?.kind === 'pole' && cl.radius !== undefined && this.climbWeight > 1e-3) {
+      const o = this.model.object;
+      o.updateMatrixWorld(true);
+      this.wrapAxis.set(0, 0, (cl.surface ?? CLIMB_POSE.surface) + cl.radius).applyMatrix4(o.matrixWorld);
+      this.wrapUp.set(0, 1, 0).transformDirection(o.matrixWorld);
+      this.poleWrap.apply(this.wrapAxis, this.wrapUp, cl.radius, this.climbWeight);
+    }
     // A glance overrides the look target for this frame only (the owner's target object is left as it was).
     const own = this.look.target;
     if (this.glance) {

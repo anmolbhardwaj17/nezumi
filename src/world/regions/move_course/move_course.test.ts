@@ -52,6 +52,9 @@ describe('move_course', () => {
       expect(built.anchors['start']).toBeDefined();
       expect(built.cameraPoses['default']).toBeUndefined(); // a default pose would take the camera from the follow rig
       expect(built.climbables?.map((c) => c.id)).toEqual(['towel']);
+      // P2-062: the pole and the broom handle are poles (radius 8 to 50 mm), each on its own collider.
+      expect(built.poles?.map((p) => p.id)).toEqual(['pole', 'broom']);
+      for (const p of built.poles ?? []) expect(p.radius).toBeGreaterThanOrEqual(0.008), expect(p.radius).toBeLessThanOrEqual(0.05);
       // Ten pendant lamps since P2-059 (two over the open follow floor at the south end); a debug hall, not a story region.
       expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(10);
       // P2-107 slalom: posts 1.2 to 1.6 m apart on one line, each a cylinder collider, and nothing else solid in the weave

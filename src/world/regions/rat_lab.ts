@@ -750,7 +750,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         r.model.object.rotation.y = heroYaw;
       }
       if (phaseLock !== null) r.anim.phase = phaseLock;
-      const climb = climbKind ? { kind: climbKind, surface: CLIMB_POSE.surface * r.model.params.scale, lift: CLIMB_POSE.lift * r.model.params.scale } : null;
+      const climb = climbKind ? { kind: climbKind, surface: CLIMB_POSE.surface * r.model.params.scale, lift: CLIMB_POSE.lift * r.model.params.scale, ...(climbKind === 'pole' ? { radius: LAB_POLE.radius } : {}) } : null;
       // P2-061: on the wire lane the hero balances (feet closed in on the wire, tail held out against the lean).
       const balance = lane === 'wire' ? { on: 1, half: balanceHalf(LAB_WIRE.radius, r.model.params.scale) } : null;
       r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean, climb, balance });

@@ -5,7 +5,7 @@ import type { RatController } from '../../physics/ratController';
 import { settings } from '../../core/settings';
 import type { SfxId } from '../../assets/ids.generated';
 import type { NoiseKind, Vec3Tuple } from '../../core/events';
-import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, isThin, stepClimb, tangentOf, toLocal, type Climbable, type ClimbState } from '../../systems/climb';
+import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
@@ -35,6 +35,7 @@ import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
 export const PLAYER_SPEED = MOVE.speed;
 /** Speed factor while a bulky or any item is held in the mouth. */
@@ -280,7 +281,14 @@ export class PlayerSystem {
   private kick: [number, number] = [0, 0];
   private climbLock = 0;
   private ledgeLock = 0;
-  private climbing: { c: Climbable; s: ClimbState } | null = null;
+  /**
+   * The climb: the climbable (a pole's face toward the rat, P2-062) and where on it. On a pole `pole` holds the pole, its
+   * state and the latched circling direction (`dir`, +1 when stick right turns theta up, 0 while the stick is centred);
+   * `from` and `t` ease the feet from where the grab caught them onto the climb line (`CLIMB.catch`).
+   */
+  private climbing: { c: Climbable; s: ClimbState; pole?: { p: ClimbPole; s: PoleState; dir: number }; from: Vec3Tuple | null; t: number } | null = null;
+  /** One face object per pole (P2-062), so the surface follow keeps the same climbable while the rat circles. */
+  private readonly poleFaces = new Map<string, Climbable>();
   /** The climbable a climb_top mantle goes over (P2-081: the surface follow keeps arching the body over its edge). */
   private mantleClimb: Climbable | null = null;
   /** P2-081: the climbable the visual spine is following (walking up to it, on it, over its top). */
@@ -326,6 +334,14 @@ export class PlayerSystem {
   private flatten = 0;
   /** Smoothed climb tilt 0..1. */
   private tilt = 0;
+  /**
+   * P2-062: on a leaning pole (a broom) the whole drawn rat tilts so its up is the pole's axis (`leanW` eased 0..1 toward
+   * the last leaning axis `leanAxis`): the climb pose is drawn along the handle, not standing upright beside it.
+   */
+  private leanW = 0;
+  private readonly leanAxis = new THREE.Vector3(0, 1, 0);
+  private readonly leanQ = new THREE.Quaternion();
+  private readonly yawQ = new THREE.Quaternion();
   private surface: Surface = 'concrete';
   /** Rear up (P2-056, `rear.ts`): hold or tap `rear` on the ground. */
   private rear: RearState = newRear();
@@ -499,7 +515,9 @@ export class PlayerSystem {
 
     // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
     const footed = this.mode === 'ground' || this.mode === 'balance';
-    const wantsSprint = this.input.down('sprint') && !this.sneakWanted && len > 0.1 && footed;
+    // P2-062: the sprint climb (up only, not while sliding) spends stamina like a gallop.
+    const climbSprint = this.mode === 'climb' && mv.y > 0.15 && !this.input.down('sneak');
+    const wantsSprint = this.input.down('sprint') && (climbSprint || (!this.sneakWanted && len > 0.1 && footed));
     const wasExhausted = this.stamina.exhausted;
     const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul });
     if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
@@ -523,6 +541,7 @@ export class PlayerSystem {
     const world = this.ctx;
     let gnawTarget: Gnawable | null = null;
     let climbTarget: Climbable | null = null;
+    let poleHit: { pole: ClimbPole; s: PoleState } | null = null;
     let squeezeEntry: SqueezeEntry | null = null;
     let ledge: LedgeHit | null = null;
     if (world) {
@@ -532,7 +551,9 @@ export class PlayerSystem {
       }
       if (this.mode === 'ground' || this.mode === 'air') {
         if (this.climbLock <= 0) climbTarget = findClimbable(world.climbables, feet, moveDir);
-        sense.climbEntry = climbTarget !== null;
+        // P2-062: a free standing pole (from the floor, a prop under its foot, or grabbed from the air).
+        if (this.climbLock <= 0 && !climbTarget && world.poles && world.poles.length > 0) poleHit = findPole(world.poles, feet, moveDir);
+        sense.climbEntry = climbTarget !== null || poleHit !== null;
       }
       if (this.mode === 'ground') {
         const f = findSqueeze(world.squeezeGaps, feet, moveDir, { carryingBulky: this.carried?.spec.carry?.bulky === true, scale: this.tuning.scale });
@@ -583,8 +604,11 @@ export class PlayerSystem {
     }
     if (this.mode === 'mantle') sense.mantleDone = (this.mantle?.t ?? 1) >= 1;
     if (this.mode === 'climb' && this.climbing) {
-      sense.climbTop = atTop(this.climbing.c, this.climbing.s, mv.y);
-      sense.climbBottom = atBottom(this.climbing.s, mv.y);
+      // Sneak held slides down (P2-062): it steps off at the bottom like pushing down.
+      const up = this.input.down('sneak') ? -1 : mv.y;
+      const pl = this.climbing.pole;
+      sense.climbTop = pl ? poleAtTop(pl.p, pl.s, up) : atTop(this.climbing.c, this.climbing.s, up);
+      sense.climbBottom = atBottom(this.climbing.s, up);
     }
     if (this.mode === 'squeeze') sense.squeezeDone = this.squeezing?.p.done != null;
     // Hide: a spot picked with interact last step; leaving by moving or any action (after the keys that started it were let go).
@@ -609,7 +633,7 @@ export class PlayerSystem {
     if (this.gatherN > 0) sense.jumpPressed = false;
     let r = nextMode(this.mode, sense);
     r = this.gather(r, jumpPressed, stunned, dt);
-    if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, squeezeEntry, ledge, feet, balanceHit });
+    if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit });
     // Jump buffer: a press kept from the air jumps on the landing frame itself (on the floor or on a balance line).
     const landed = (r.reason === 'land' && this.mode === 'ground') || (r.reason === 'balance_on' && this.mode === 'balance');
     if (landed && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
@@ -617,7 +641,7 @@ export class PlayerSystem {
       sense.grounded = true;
       sense.balanceEntry = sense.balanceOff = sense.balanceEnd = false;
       const again = nextMode(this.mode, sense);
-      if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, squeezeEntry, ledge, feet, balanceHit: null });
+      if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, poleHit: null, squeezeEntry, ledge, feet, balanceHit: null });
     }
     // Variable jump: letting go while still rising cuts the jump (a tap is a 0.2 m hop).
     // The height counts from the press (P2-103): a gathered jump plays the button as it was held from the press, shifted by
@@ -657,7 +681,7 @@ export class PlayerSystem {
         this.runMantle(dt);
         break;
       case 'climb':
-        this.runClimb(dt, mv.y, mv.x * (this.climbing ? rx * tangentOf(this.climbing.c)[0] + rz * tangentOf(this.climbing.c)[1] : 0));
+        this.runClimb(dt, mv.y, mv.x * (this.climbing ? rx * tangentOf(this.climbing.c)[0] + rz * tangentOf(this.climbing.c)[1] : 0), mv.x, [rx, rz], sprintActive);
         break;
       case 'squeeze':
         this.runSqueeze(dt, dx, dz);
@@ -841,7 +865,7 @@ export class PlayerSystem {
     this.ctx?.bus.emit('player:knockout', { height, cause, pos: this.pos3() });
   }
 
-  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null }): void {
+  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; poleHit?: { pole: ClimbPole; s: PoleState } | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null }): void {
     const from = this.mode;
     const bus = this.ctx?.bus;
     const reach = this.reachLedge;
@@ -989,33 +1013,58 @@ export class PlayerSystem {
       case 'climb_start':
         if (s.climbTarget) {
           const l = toLocal(s.climbTarget, s.feet);
-          this.climbing = { c: s.climbTarget, s: { u: l.u, h: Math.max(0, l.h) } };
+          this.climbing = { c: s.climbTarget, s: { u: l.u, h: Math.max(0, l.h) }, from: [...s.feet], t: 0 };
           this.facing = Math.atan2(-s.climbTarget.normal[0], -s.climbTarget.normal[1]);
+        } else if (s.poleHit) {
+          // P2-062: on a pole the rat faces its axis; its face (the climb look and the surface follow) turns with it.
+          const p = s.poleHit.pole;
+          const ps = { ...s.poleHit.s };
+          this.climbing = { c: this.poleFaceOf(p, ps.theta), s: { u: 0, h: ps.h }, pole: { p, s: ps, dir: 0 }, from: [...s.feet], t: 0 };
+          this.facing = ps.theta + Math.PI;
+        }
+        if (this.climbing) {
           this.sfx('sfx_rat_climb_loop', 'start');
           this.noise('climb', actionRadius('climb', this.surface, this.tuning.noiseMul));
         }
         this.fallSpeed = 0;
         break;
-      case 'climb_top':
-        if (this.climbing) this.mantle = { from: climbFeet(this.climbing.c, this.climbing.s.u, this.climbing.s.h), to: climbTopExit(this.climbing.c, this.climbing.s.u), t: 0 };
-        this.mantleClimb = this.climbing?.c ?? null;
+      case 'climb_top': {
+        const cl = this.climbing;
+        const pl = cl?.pole;
+        if (cl && pl && pl.p.exit) this.mantle = { from: poleFeet(pl.p, pl.s), to: [...pl.p.exit], t: 0 };
+        else if (cl) this.mantle = { from: climbFeet(cl.c, cl.s.u, cl.s.h), to: climbTopExit(cl.c, cl.s.u), t: 0 };
+        // A pole's top is no edge to arch over: its mantle is the plain climb pose (only flat patches keep the follow).
+        this.mantleClimb = cl && !pl ? cl.c : null;
         this.climbing = null;
         break;
+      }
       case 'climb_bottom':
         this.climbing = null;
         break;
       case 'climb_jump': {
-        const n = this.climbing?.c.normal ?? [0, 0];
-        this.kick = [n[0] * CLIMB.kickOff, n[1] * CLIMB.kickOff];
-        this.vel = [0, 0];
-        this.takeoffSpeed = 0;
+        // P2-062: out along the rat's back (the wall's normal, or straight out from a pole's axis), turned away from it and
+        // pushing off with the hind legs like the hang's kick back: `CLIMB.kickOff` m/s out (kept like a jump's run, the
+        // stick steers it as in any jump) and `CLIMB.kickUp` m/s up: 0.2 m up, back at the take off height 0.35 m out.
+        // The press is spent (no buffered double jump right after it); the double jump is still there for later.
+        const pl = this.climbing?.pole;
+        const n: [number, number] = pl ? [Math.sin(pl.s.theta), Math.cos(pl.s.theta)] : (this.climbing?.c.normal ?? [0, 0]);
+        this.animator.clips.play('wall_kick');
+        this.animator.dropSurface();
+        this.facing = Math.atan2(n[0], n[1]);
+        this.kick = [0, 0];
+        this.vel = [n[0] * CLIMB.kickOff, n[1] * CLIMB.kickOff];
+        this.takeoffSpeed = CLIMB.kickOff;
+        this.takeoffY = s.feet[1];
         this.jumpKind = 'other';
         this.controller.setVerticalSpeed(CLIMB.kickUp);
         this.climbing = null;
         this.climbLock = 0.35;
+        this.coyote = 0;
+        this.bufferT = 0;
         this.fallSpeed = 0;
         this.airSprint = false;
         this.sfx('sfx_rat_jump');
+        this.noise('jump', actionRadius('jump', this.surface, this.tuning.noiseMul));
         break;
       }
       case 'squeeze_in':
@@ -1268,14 +1317,61 @@ export class PlayerSystem {
     this.turnRate = 0;
   }
 
-  /** `up` is the forward axis (up the wall), `sideRaw` the right axis already projected on the surface tangent. */
-  private runClimb(dt: number, up: number, sideRaw: number): void {
+  /**
+   * `up` is the forward axis (up the wall), `sideRaw` the right axis already projected on the surface tangent. P2-062:
+   * sneak held slides down (`CLIMB.speedSlide`), sprint climbs up faster while the stamina lasts (`sprint`). On a pole
+   * `stickX` circles it: the way is latched when the stick goes over (+1 when the rat then moves toward the camera's
+   * right, `camRight`), so holding it goes on round the pole at `POLE.circle` even as the rat passes behind it.
+   */
+  private runClimb(dt: number, up: number, sideRaw: number, stickX = 0, camRight: [number, number] = [1, 0], sprint = false): void {
     const cl = this.climbing;
     if (!cl) return;
-    const side = Math.max(-1, Math.min(1, sideRaw));
-    cl.s = stepClimb(cl.c, cl.s, { up: Math.abs(up) > 0.15 ? Math.max(-1, Math.min(1, up)) : 0, side }, dt);
-    this.controller.driveTo(...climbFeet(cl.c, cl.s.u, cl.s.h));
-    this.turnRate = 0;
+    const slide = this.input.down('sneak');
+    const upIn = Math.abs(up) > 0.15 ? Math.max(-1, Math.min(1, up)) : 0;
+    let target: Vec3Tuple;
+    const pl = cl.pole;
+    if (pl) {
+      if (Math.abs(stickX) < 0.2) pl.dir = 0;
+      else if (pl.dir === 0) {
+        // d(feet)/d(theta) is (cos theta, -sin theta): stick right goes the way that moves the rat to the camera's right.
+        const along = Math.cos(pl.s.theta) * camRight[0] - Math.sin(pl.s.theta) * camRight[1];
+        pl.dir = Math.sign(stickX) * (along >= 0 ? 1 : -1);
+      }
+      const circle = pl.dir * Math.min(1, Math.abs(stickX));
+      pl.s = stepPole(pl.p, pl.s, { up: upIn, circle, sprint: sprint && upIn > 0, slide }, dt);
+      cl.s = { u: 0, h: pl.s.h };
+      this.poleFaceOf(pl.p, pl.s.theta);
+      this.facing = pl.s.theta + Math.PI;
+      this.turnRate = 0;
+      target = poleFeet(pl.p, pl.s);
+    } else {
+      const side = Math.max(-1, Math.min(1, sideRaw));
+      cl.s = stepClimb(cl.c, cl.s, { up: upIn, side, sprint: sprint && upIn > 0, slide }, dt);
+      target = climbFeet(cl.c, cl.s.u, cl.s.h);
+      this.turnRate = 0;
+    }
+    // The grab eases the feet onto the climb line (from the floor, a prop under a pole's foot or the air): no snap.
+    if (cl.from) {
+      cl.t += dt;
+      const k = Math.min(1, cl.t / CLIMB.catch);
+      const e = k * k * (3 - 2 * k);
+      if (k >= 1) cl.from = null;
+      else target = [cl.from[0] + (target[0] - cl.from[0]) * e, cl.from[1] + (target[1] - cl.from[1]) * e, cl.from[2] + (target[2] - cl.from[2]) * e];
+    }
+    this.controller.driveTo(...target);
+  }
+
+  /** The face of a pole toward radial yaw `theta` (one object per pole, updated in place; P2-062). */
+  private poleFaceOf(p: ClimbPole, theta: number): Climbable {
+    const out = this.poleFaces.get(p.id);
+    const f = poleFace(p, theta, (CLIMB_POSE.poleSink + CLIMB_POSE.roundSink) * this.model.params.scale, out);
+    if (!out) this.poleFaces.set(p.id, f);
+    return f;
+  }
+
+  /** P2-062: is this pole upright enough for the surface follow (its profile is a vertical wall)? */
+  private static upright(p: ClimbPole): boolean {
+    return poleAxis(p).dir[1] > 0.999;
   }
 
   private runSqueeze(dt: number, dx: number, dz: number): void {
@@ -1546,7 +1642,16 @@ export class PlayerSystem {
     // P2-109: hanging from a ledge is the climb pose at the top (the hind feet lowered so the front paws are on the edge).
     if ((this.mode === 'hang' && this.hanging) || (this.mode === 'air' && this.reachLedge)) return { kind: 'wall', surface: CLIMB.offset, lift: -reach };
     if (this.mode !== 'climb' || !cl) return null;
-    const lift = CLIMB_POSE.lift * sc - (CLIMB_POSE.lift * sc + reach) * Math.min(1, Math.max(0, cl.s.h / Math.max(reach * 2, cl.c.height)));
+    const pl = cl.pole;
+    const height = pl ? poleAxis(pl.p).len : cl.c.height;
+    const lift = CLIMB_POSE.lift * sc - (CLIMB_POSE.lift * sc + reach) * Math.min(1, Math.max(0, cl.s.h / Math.max(reach * 2, height)));
+    // P2-062: a free pole. The feet are `CLIMB.offset` out from its near line (the body's floor plane `poleSink` past it,
+    // the belly on the pole) and the limbs wrap round it (`radius`, the animator's pole wrap).
+    if (pl) {
+      // A leaning pole runs on under the rump: the tail is held out from it by the lean (and a little), so it hangs clear.
+      const lean = Math.acos(Math.min(1, poleAxis(pl.p).dir[1]));
+      return { kind: 'pole', surface: CLIMB.offset, lift, radius: pl.p.radius, ...(lean > 0.02 ? { tailLift: lean + 0.15 } : {}) };
+    }
     if (isThin(cl.c)) return { kind: 'pole', surface: CLIMB.offset - CLIMB_POSE.poleSink * sc, lift };
     return { kind: 'wall', surface: CLIMB.offset, lift };
   }
@@ -1558,7 +1663,10 @@ export class PlayerSystem {
   private surfaceDrive(dt: number): ReturnType<ClimbSurfaceDriver['update']> {
     // P2-109: a ledge hang follows the ledge's face as a climb at its top, its pull up as a climb top mantle.
     const reach = this.mode === 'air' ? (this.reachLedge?.look ?? null) : null;
-    const climbing = this.mode === 'climb' ? (this.climbing?.c ?? null) : this.mode === 'mantle' ? this.mantleClimb : this.mode === 'hang' ? (this.hanging?.look ?? null) : reach;
+    // P2-062: a leaning pole (a broom) is drawn with the rigid climb pose tilted onto it, not followed (its face is no wall).
+    const pl = this.climbing?.pole;
+    const followed = !pl || PlayerSystem.upright(pl.p);
+    const climbing = this.mode === 'climb' ? (followed ? (this.climbing?.c ?? null) : null) : this.mode === 'mantle' ? this.mantleClimb : this.mode === 'hang' ? (this.hanging?.look ?? null) : reach;
     const mode = this.mode === 'climb' || this.mode === 'mantle' ? this.mode : this.mode === 'hang' || reach ? 'climb' : this.mode === 'ground' && this.controller.grounded ? 'ground' : 'other';
     // A reach or a catch still out from the face keeps the body to the feet (the profile's wall eased in with them).
     let shift = 0;
@@ -1566,7 +1674,27 @@ export class PlayerSystem {
       const d = (this.tmp.x - climbing.base[0]) * climbing.normal[0] + (this.tmp.z - climbing.base[2]) * climbing.normal[1];
       shift = Math.max(0, d - CLIMB.offset);
     }
-    return this.surfaceDriver.update(dt, { mode, feet: [this.tmp.x, this.tmp.y, this.tmp.z], facing: this.facing, climbing, shift }, this.ctx?.climbables ?? [], this.ratGround);
+    if (this.mode === 'climb' && !climbing) return this.surfaceDriver.update(dt, { mode: 'other', feet: [this.tmp.x, this.tmp.y, this.tmp.z], facing: this.facing, climbing: null }, [], this.ratGround);
+    return this.surfaceDriver.update(dt, { mode, feet: [this.tmp.x, this.tmp.y, this.tmp.z], facing: this.facing, climbing, shift }, this.walkUpTo(), this.ratGround);
+  }
+
+  /**
+   * The climbables the rat may be walking up to (the surface follow bends the front up them before the climb starts):
+   * the region's patches plus the face toward the feet of every upright pole close by (P2-062).
+   */
+  private walkUpTo(): readonly Climbable[] {
+    const list = this.ctx?.climbables ?? [];
+    const poles = this.ctx?.poles;
+    if (!poles || poles.length === 0) return list;
+    const out = [...list];
+    for (const p of poles) {
+      if (!PlayerSystem.upright(p)) continue;
+      const dx = this.tmp.x - p.foot[0];
+      const dz = this.tmp.z - p.foot[2];
+      if (dx * dx + dz * dz > 0.6 * 0.6) continue;
+      out.push(this.poleFaceOf(p, Math.atan2(dx, dz)));
+    }
+    return out;
   }
 
   /** Debug read (P2-109): the ledge held or pulled up over (top, wall normal, hang feet), else null. */
@@ -1625,7 +1753,19 @@ export class PlayerSystem {
     this.tilt += ((this.mode === 'climb' || this.mode === 'hang' || this.mode === 'mantle' ? 1 : 0) - this.tilt) * (1 - Math.exp(-10 * dtv));
     this.tuck += ((this.mode === 'hide' ? 1 : 0) - this.tuck) * (1 - Math.exp(-9 * dtv));
     // P2-071: no scale here, ever (VERIFY.md rubric 15). Squeeze and hide are the crawl pose on the rig (`crawl` below).
-    this.object.rotation.x = 0;
+    this.object.rotation.set(0, this.facing, 0);
+    const lp = this.mode === 'climb' ? this.climbing?.pole : undefined;
+    if (lp && !PlayerSystem.upright(lp.p)) {
+      const d = poleAxis(lp.p).dir;
+      this.leanAxis.set(d[0], d[1], d[2]);
+    }
+    this.leanW += ((lp && !PlayerSystem.upright(lp.p) ? 1 : 0) - this.leanW) * (1 - Math.exp(-10 * dtv));
+    if (this.leanW < 1e-3) this.leanW = 0;
+    if (this.leanW > 0) {
+      this.yawQ.setFromAxisAngle(UP_AXIS, this.facing);
+      this.leanQ.setFromUnitVectors(UP_AXIS, this.leanAxis).multiply(this.yawQ);
+      this.object.quaternion.copy(this.yawQ).slerp(this.leanQ, this.leanW);
+    }
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
@@ -1895,6 +2035,7 @@ export class PlayerSystem {
     this.mantleLedge = null;
     this.reachLedge = null;
     this.hangCam = 0;
+    this.leanW = 0;
     this.surfaceDriver.reset();
     this.kick = [0, 0];
     this.facing = yaw;

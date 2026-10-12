@@ -6,7 +6,7 @@ import type { RegionVariant, ResolvedLook } from '../render/look';
 import type { ColliderDesc } from '../physics/colliders';
 import type { EventBus, GameEvents } from '../core/events';
 import type { BalanceLine } from '../systems/balance';
-import type { Climbable } from '../systems/climb';
+import type { Climbable, ClimbPole } from '../systems/climb';
 import type { Gnawable } from '../systems/gnaw';
 import type { Interactable } from '../systems/interact';
 import type { PropSpec } from '../systems/props';
@@ -100,6 +100,12 @@ export interface BuiltRegion {
   groundY: number;
   /** Tagged climbable surfaces, squeeze gaps, gnawables, fixed interactables (levers, delivery spots) and loose props. */
   climbables?: Climbable[];
+  /**
+   * Poles (P2-062, `systems/climb.ts` `ClimbPole`): poles, broom handles, pipes and cables standing free (radius 0.008 to
+   * 0.05 m), an axis from `foot` to `top` (it may lean), climbed up and down and circled with left and right; `arc` limits
+   * the way round (a broom's back to its cabinet), `exit` is where a mantle at the top lands. Add the collider as usual.
+   */
+  poles?: ClimbPole[];
   /**
    * Balance lines (P2-061, `systems/balance.ts`): wires, ropes, chopsticks and pipes the rat runs along. Each is a
    * polyline of its centre (world m), a radius (0.002 to 0.03 m), the surface its steps sound on and, for a slack rope,
