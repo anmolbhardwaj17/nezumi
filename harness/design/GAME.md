@@ -2,9 +2,9 @@
 
 Working title: **NEZUMI** (鼠, "rat"). Tagline: *The phones are tapped. The rats are not.*
 
-A browser 3D third-person stealth-adventure. You are Haru, a young sewer rat in the Nezumi-gumi, a rat clan that secretly carries messages for the human yakuza of Kurohama, a rain-soaked Japanese port city where the police have tapped every phone. 50 linear story missions, 5 to 10 minutes each, across 5 chapters.
+A browser 3D third-person stealth-adventure. You are Haru, a young sewer rat in the Nezumi-gumi, a rat clan that secretly carries messages for the human yakuza of Kurohama, a rain-soaked Japanese port city where the police have tapped every phone. 30 core story missions plus 20 optional side jobs (held back for now; docs/CORE_30.md), 5 to 10 minutes each, across 5 chapters.
 
-Read with: `STORY.md` (plot, cast), `STYLE_BIBLE.md` (look), `TECH.md` (how it is built), `VERIFY.md` (how it is proven), `../data/missions.json` (all 50 missions), `../data/regions.json` (the world), `../data/items.json` (dishes, gadgets, cosmetics).
+Read with: `STORY.md` (plot, cast), `STYLE_BIBLE.md` (look), `TECH.md` (how it is built), `VERIFY.md` (how it is proven), `../data/missions.json` (all 50 missions: 30 core, 20 side jobs), `../data/regions.json` (the world), `../data/items.json` (dishes, gadgets, cosmetics).
 
 ## Pillars
 
@@ -153,7 +153,7 @@ A 30 to 60 second stovetop minigame played on a bottle-cap stove in the den kitc
 
 ## Missions
 
-50 missions, linear, defined in `harness/data/missions.json`. Each has: chapter, title, type(s), time of day, weather, regions, start and end anchors, objectives (beats), mechanics introduced, enemies, rewards, target length. The data file is the contract; builders turn each entry into a playable mission with a matching autopilot solution.
+50 missions defined in `harness/data/missions.json`: 30 core missions form the linear story (`core: true`); 20 are side jobs held back for now (`core: false`, `side_after` names the core mission after which they unlock on Ginko's board once built and marked `side_ready`). Each has: chapter, title, type(s), time of day, weather, regions, start and end anchors, objectives (beats), mechanics introduced, enemies, rewards, target length. The data file is the contract; builders turn each entry into a playable mission with a matching autopilot solution.
 
 Mission types used: tutorial, scavenge, cook, courier (carry a message capsule from A to B unseen), stealth, escape/chase, escort, sabotage, heist, tail (follow someone without being seen), timed run, fight, boss, story (mostly cutscene + light play).
 

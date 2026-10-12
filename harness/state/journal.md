@@ -699,3 +699,13 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-13 02:52 [P2-062] start (attempt 1): Pole, broom handle and towel climbing
 - 2026-10-13 03:05 [P2-023] done: Sleeping alley cat: smooth grey tabby (3 calls, 28k tris, yellow-green eyes always), wake meter with 1.5x hearing scaled by noise, stir, crouch with growl, nose-first pounce from the leant head over the crate edge, detected only on launch, caught flow, back to sleep after 8 s, squeeze slot safe. Verifier on snapshot 5e7d4f5: cases A to G, own front and NE walk-ins caught, dodge fair, all attempt 1 problems fixed, cute and readable.
 - 2026-10-13 03:05 [P2-159] added: Actors (cats, guards) can hide the rat from the camera: add them to the occluder dither
+- 2026-10-13 03:47 [P2-159] start (attempt 1): Actors (cats, guards) can hide the rat from the camera: add them to the occluder dither
+- 2026-10-13 03:56 added 4 tasks: P2-160, P2-161, P2-162, P7-088
+- 2026-10-13 03:56 [P2-018] skipped: held back as a side job (CORE_30.md)
+- 2026-10-13 03:56 [P2-028] skipped: held back as a side job (CORE_30.md)
+- 2026-10-13 03:56 [P2-031] skipped: held back as a side job (CORE_30.md)
+- 2026-10-13 03:56 [P2-024] moved P2 -> P3, priority 2
+- 2026-10-13 03:56 [P2-033] deps now: P2-005, P2-013, P2-020, P2-032, P2-021, P2-162
+- 2026-10-13 03:56 [P2-034] deps now: P2-005, P2-014, P2-017, P2-012, P2-067, P2-162
+- 2026-10-13 03:56 order set: P2-062, P2-162, P2-160, P2-161, P2-065, P2-066, P2-076, P2-067, P2-019, P2-020, P2-021, P2-022, P2-025, P2-029, P2-030, P2-033, P2-034, P2-069, P2-035, P2-121
+- 2026-10-13 03:58 mentor message mmv5tb3he handled: Done: docs/CORE_30.md lists 30 core missions (every major story beat kept) and 20 side jobs held back; unlocks moved to core missions; tasks P2-160, P2-161, P2-162 and P7-088 added; M03, M06 and M08 skipped as side jobs.

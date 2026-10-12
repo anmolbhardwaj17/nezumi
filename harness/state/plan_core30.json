@@ -1,0 +1,63 @@
+[
+  {
+    "phase": "P2",
+    "title": "Core 30 in the game: Next, mission select, chapter progress, chapter cards and results follow the core flag; moved unlocks",
+    "desc": "Anmol 2026-10-13 (docs/CORE_30.md): harness/data/missions.json now marks 30 missions \"core\": true and 20 \"core\": false with \"side_after\" (held back as side jobs), and core missions carry \"moved_in\" (from, introduces, unlocks, beats, notes) for what they take over. Make the game follow it. (1) Story order skips held-back missions everywhere: the results Next button and Ginko's briefing Start point at the next unplayed core mission that has a def; mission select lists core missions per chapter only (side jobs get Ginko's board in P7); chapter progress counts core missions (Chapter 1 has 7); a held-back mission never blocks a chapter or the story. (2) Chapter cards: the start card shows on the first core mission of a chapter (Chapter 3 starts at M22, not M21) and the complete card after its last core mission; chapterOf keeps the M range, isChapterStart uses the first core mission. (3) Moved unlocks: on the first completion of a core mission apply reward.unlocks plus moved_in.unlocks; set items.json \"unlock\" to the new mission for sunglasses M04, toothpick M04, cheese_rind_ramen M02, menma_crunch M05, onigiri_bite M16, yakitori_tsukune M17, bandana_red M17, hachimaki M18, fedora M20, bonito_flakes M22, inari_broth M24, firecracker M27, oath_feast M50; add scallion_end and menma to the Chapter 1 shop_ingredients. Keep the held-back missions' own rewards untouched (a repeat unlock is a no-op). (4) Save migration: a save that already finished M02, M04 or M05 gets their moved unlocks once on load. Pure logic goes in src/meta and src/hub with unit tests; record the approach in docs/ARCHITECTURE.md. Parallel-safe: NO, this is a src builder task (src/meta, src/hub, src/ui, src/data/chapters.ts, harness/data/items.json). It does not touch movement code, so it may start while a movement task is verified on a snapshot.",
+    "accept": [
+      "vitest: the next-mission picker (all defs assumed present) returns M04 after M02, M07 after M05, M09 after M07, M16 after M11, M22 after M20, M26 after M24, M30 after M28, M33 after M31, M35 after M33, M38 after M35, M43 after M41, M46 after M44 and M49 after M46; it never returns a core false mission",
+      "vitest: isChapterStart('M22') is true and isChapterStart('M21') is false; core counts per chapter are 7, 5, 7, 5, 6 (30 in total); finishing M10 completes Chapter 1 although M03, M06 and M08 are unplayed",
+      "vitest: first completion of M04 unlocks sunglasses and toothpick and sets rank runner; M02 unlocks cheese_rind_ramen; M05 unlocks menma_crunch; a save with M02 and M04 done before this change gains those unlocks exactly once on load",
+      "vitest data test: every core false mission has side_after naming an earlier core mission; every moved_in.unlocks id exists in items.json and its items.json unlock equals that core mission; Miso's Chapter 1 shop lists scallion_end and menma",
+      "Scenario (verify --only, extend den_hub_flow or a new core_next scenario): a fresh save that finishes M02 shows results Next and Ginko's Start both on M04; shot of mission select shows Chapter 1 with only core entries; Read the PNG",
+      "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; docs/ARCHITECTURE.md describes the core flag and moved_in"
+    ],
+    "deps": [],
+    "agent": "builder",
+    "priority": 2,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Gates, verify and the dashboard count the 30 core missions",
+    "desc": "Anmol 2026-10-13 (docs/CORE_30.md). harness/bin/task.mjs gate <P> and gate --final still demand every mission M01 to the phase end (and all 50 at the end). Change them to require the core missions in range plus any side job that has a solution file (src/missions/solutions/Mxx.solution.ts), so a held-back mission is required only once it has been added back. task.mjs mission <Mxx> keeps accepting every id. The dashboard mission tracker shows core progress out of 30 and side jobs out of 20 as two separate rows. verify.mjs --all keeps running every mission that has a solution, core or side. Parallel-safe: YES with a src builder (it touches only harness/bin and the dashboard files, never src/).",
+    "accept": [
+      "node harness/bin/task.mjs gate P2 names only core missions in its mission reasons (M03, M06 and M08 never appear while they have no solution file); paste the output",
+      "A self-test (node script under harness/bin, run with node) proves: M03 is not required at gate P2 with no solution file, and is required once a dummy M03.solution.ts exists in a temp copy of the list; gate --final lists 30 core ids plus side jobs with solutions",
+      "Dashboard shows two rows, core missions x/30 and side jobs y/20 (curl the dashboard data endpoint or Read a screenshot)",
+      "node harness/bin/verify.mjs --quick passes and harness/bin changes are noted in docs/ARCHITECTURE.md (tooling section)"
+    ],
+    "deps": [],
+    "agent": "builder",
+    "priority": 2,
+    "kind": "mentor"
+  },
+  {
+    "phase": "P2",
+    "title": "Chapter 1 core dialogue: lines for what moved in from M03, M06 and M08",
+    "desc": "Anmol 2026-10-13 (docs/CORE_30.md). M03, M06 and M08 are held back as side jobs; their teaching and unlock moments move into core missions (missions.json moved_in). Write the new lines in character, plain English, no em dashes, and register every voice line with assets.mjs as usual. (1) M09.json: Ginko teaches the squeak lure and knocking a can or bottle off a ledge before the retrieve (2 to 4 lines plus one Haru reaction), a line when a lure pulls Mori away, and one idle hint; use the real event names for squeak and knock if they exist in src/ (search for the squeak and knock events), otherwise invented names listed in your summary. (2) M10.json: one Miso line for Haru's first time at a stove, since cooking is now first taught in M10 (plays before M10_120). (3) CH1.json: a den line from Miso inviting the new runner to her stall after M04 (sunglasses and toothpick unlock after M04), key CH1_den_miso_runner on event:den_miso_runner. (4) M05.json: one optional Denki line giving Haru his menma crunch recipe at the end. (5) Re-read M01, M02, M04, M05, M07, M09, M10, CH1, cutscenes CH1_intro and CH1_end for any other reference to M03, M06 or M08 content and fix it (the planner's scan found none beyond these). Do not edit M03, M06 or M08 files. Parallel-safe: YES (only src/data/dialogue/M04.json, M05.json, M09.json, M10.json, CH1.json and harness/requests; no code).",
+    "accept": [
+      "Every changed file parses with node -e JSON.parse; line ids are unique across src/data/dialogue (npx vitest run src/data passes, and src/missions/defs/lines.test.ts passes)",
+      "M09.json has the squeak lure and knock teaching lines and a lure success line; M10.json has Miso's first stove line; CH1.json has CH1_den_miso_runner; M05.json has the Denki recipe line",
+      "Each new line has a voice id and a voice request (node harness/bin/assets.mjs shows them)",
+      "grep finds no em dash in the changed files"
+    ],
+    "deps": [],
+    "agent": "content-writer",
+    "priority": 2,
+    "kind": "content"
+  },
+  {
+    "phase": "P7",
+    "title": "Side jobs: Ginko's board and the 20 held-back missions",
+    "desc": "Anmol 2026-10-13 (docs/CORE_30.md). One task now; when it comes up, the planner splits it. (1) Board: a side-job board next to Ginko in the den hub lists every core false mission whose side_after core mission is done and whose def exists (missions.json gets \"side_ready\": true when a side job is built). Side jobs are optional, replayable, never block the story, and show their own results. (2) The held-back missions, one task each (or one per region group), each with the usual mission acceptance (beat by beat, solution script, verify --mission 3 runs, rubric shots, mission playable), plus a small briefing rewrite where the story has moved on. Regions only side jobs need: konbini (M13, M34), fish_market (M21, M47), subway (M32, M37), the koban box (M15), the harbor container maze (M42), the kurosawa_hq genkan, office and koi pond (M45, M48), the gadoshita east arch to the konbini. Side-only systems: drunk AI, cold zones, timed doors, multi-dish cooking, swap item, forklifts, electric hazards, lethal trains and the third rail, raft, moving train car, hitching, koi, inverted escort. Suggested order by story value: M21, M25, M19, M14, M47, M48, M03, M08, M06, M12, M13, M15, M29, M34, M36, M39, M37, M32, M42, M45. Putting one back into the main line instead is a one-field change (core true) plus its moved_in cleanup. Parallel-safe: YES for this planning step.",
+    "accept": [
+      "A plan file with the board task and one task per side job (or per region group) is added with task.mjs add-json, and this task is marked done with the new ids",
+      "The board task's criteria include: a fresh save that finishes M02 sees no side job until M03 has side_ready true; then M03 shows on the board and can be played and finished without changing the story Next button",
+      "Each side job task names its moved_in effects (no duplicate first-time teaching of a mechanic the core already taught)"
+    ],
+    "deps": [],
+    "agent": "planner",
+    "priority": 4,
+    "kind": "mentor"
+  }
+]
