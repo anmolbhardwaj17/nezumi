@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T22:47:58.187Z",
+  "updated": "2026-10-12T22:51:19.728Z",
   "phases": [
     {
       "id": "P0",
@@ -3725,7 +3725,8 @@
         "From P2-061: the 2 mm wire is hard to see from the follow camera at play distance (sheen or a thicker drawn radius); squeak and interact do not work on a line.",
         "From P2-061: the 2 mm wire still reads only as a thin grey line at play distance (1.5 px minimum width or brighter specular).",
         "POLISH from the P2-023 verifier: the HUD eye and arrow overlap the leaping cat's face; cat_awake_face borderline dim.",
-        "POLISH from the P2-062 verifier: pole-top perch has a stretched neck and floating body; the camera does not follow round while circling a pole; the near pole segment dithers as a speckled band; front fingers tangle at the chest when circling seen from behind."
+        "POLISH from the P2-062 verifier: pole-top perch has a stretched neck and floating body; the camera does not follow round while circling a pole; the near pole segment dithers as a speckled band; front fingers tangle at the chest when circling seen from behind.",
+        "From P2-159: cat whiskers (line meshes) are not dithered and can cross the rat when a cat is right on the camera line."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5791,11 +5792,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-12T21:35:41.688Z",
-      "started": "2026-10-12T22:17:36.150Z"
+      "started": "2026-10-12T22:17:36.150Z",
+      "done": "2026-10-12T22:51:19.632Z",
+      "summary": "actorOccluders.ts: one box per bone fitted once, 3 camera lines to the rat tested every frame; cats and guards on the line fade in the dither, the camera never moves and the rat is never dithered. Self-check: camera_actors (cat crossing, missed-leap drop, cook) dither on every covered frame, negative control fails with the check off, stealth and camera scenarios OK, kitchen perf unchanged (2 to 4 microseconds per actor), quick 107 OK.",
+      "commit": "90a771f"
     },
     {
       "id": "P2-160",
@@ -5814,13 +5818,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2-162: the den hub must emit den_miso_runner (CH1_260, Miso invites the new runner to her stall) on the first hub visit after M04."
       ],
       "created": "2026-10-12T22:26:32.928Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-10-12T22:51:19.728Z"
     },
     {
       "id": "P2-161",
