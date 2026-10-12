@@ -4856,6 +4856,26 @@
    "_note": "P2-108: the den follow camera never loses the rat: (a) up the chopstick ladder and along the back of the dais behind the bottle-cap shrine (no colliders there: the drawn occluder index turns the see-through dither on), (b) from the M01 spawn move -1, 0.3 for 2 s against the west wall (the wall hugging framing swings the camera off the wall). Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered; (b) the arm at 0.25 m or more. Shots camden_shrine_<n>, camden_wall_<n>."
   },
   {
+   "name": "camera_actors",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "viewport": [
+      1280,
+      720
+     ]
+    },
+    {
+     "script": "harness/verify/scripts/camera_actors.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-159: guards and cats between the follow camera and the rat never hide it. A stealth_lab_cat at night: the cat (staged frozen poses) crosses the line 0.3 m in front of the still rat in a crouch, drops onto it from 0.4 m in a pounce pose (the missed leap's landing) and walks back in the land pose; B ramen_kitchen at night: the night cook (staged, deaf and blind) is stood across the line 0.45 m in front of the rat (camera arm 0.8 m). Every frame: whenever an actor's skinned mesh (ray truth, cameraActors) covers the rat's skull, back, hips or centre the dither is on, with two or more covered it is 0.3 or more after at most 1 frame; the rat stays on screen; each case blocks on 10 frames or more. Negative control: NEZUMI_QUERY=camactoff=1 (region('actorOccluderOff')) must fail. Shots camact_cat_cross, camact_cat_drop, camact_cat_clear, camact_cook."
+  },
+  {
    "name": "camera_channel",
    "lockstep": true,
    "steps": [

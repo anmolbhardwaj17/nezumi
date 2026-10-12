@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { KinematicBody, PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
+import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import { HumanActor } from '../human/actor';
 import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
@@ -181,6 +182,22 @@ export class Guard {
 
   get object(): THREE.Group {
     return this.actor.object;
+  }
+
+  private occ: ActorOccluder | null = null;
+  /** P2-159: his body as bone space boxes, for the follow camera's see-through check (fitted on first use). */
+  get occluder(): ActorOccluder {
+    if (!this.occ) this.occ = { id: `guard:${this.spec.id}`, root: this.actor.object, fit: new SkinnedOccluder(this.actor.model.mesh) };
+    return this.occ;
+  }
+
+  /** Debug staging only (P2-159 camera_actors): stand him at `at` facing `yaw` now (no walk in between). */
+  stage(at: Vec3Tuple, yaw: number): void {
+    this.pos = [...at];
+    this.prev = [...at];
+    this.yaw = yaw;
+    this.body?.setFeet(at[0], at[1], at[2]);
+    this.place();
   }
 
   get state(): AiState {

@@ -70,6 +70,11 @@ const SETTLE_FRAMES = 12;
 const DRAWN_BACK = 0.065;
 const DRAWN_CLEAR = 0.03;
 const DRAWN_HOLD = 0.25;
+/**
+ * P2-159: actors (guards, cats) between the camera and the rat are dithered like a wall: the same lines (back top, eyes,
+ * body centre), the dither held `ACTOR_HOLD` s after the last blocked frame and faded in over `OCCLUDER.actorTau`.
+ */
+const ACTOR_HOLD = 0.3;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -1857,9 +1862,16 @@ export class PlayerSystem {
     if (this.drawnBlocked) this.drawnHold = DRAWN_HOLD;
     else this.drawnHold = Math.max(0, this.drawnHold - dt);
     if (this.drawnHold > 0) blocked = true;
+    // P2-159: a guard or a cat on the line (they have no world collider and are not in the drawn index): asked every frame,
+    // whatever else blocks, so the hold runs on when a wall and an actor take turns.
+    this.actorBlocked = dist > 0.12 ? this.actorLineBlocked(camera.position, body) : null;
+    if (this.actorBlocked) this.actorHold = ACTOR_HOLD;
+    else this.actorHold = Math.max(0, this.actorHold - dt);
+    const actor = this.actorHold > 0;
+    if (actor) blocked = true;
     // In a tunnel a thin cone is always on, for things on the line that have no collider (glow strips, slot cheeks).
     const tunnel = !blocked && st.tunnel > 0.5;
-    updateOccluder(camera.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius);
+    updateOccluder(camera.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius, actor ? OCCLUDER.actorTau : OCCLUDER.tau);
     return st;
   }
 
@@ -1912,6 +1924,32 @@ export class PlayerSystem {
   private drawnHold = 0;
   private readonly drawnA = new THREE.Vector3();
   private readonly drawnB = new THREE.Vector3();
+
+  /**
+   * P2-159: the actors that can hide the rat (set by RegionRuntime: its guards and cats). Returns the id of the first one
+   * on a segment from `from` to any of `to`, or null.
+   */
+  actorOccluders: ((from: THREE.Vector3, to: readonly THREE.Vector3[]) => string | null) | null = null;
+  /** This frame's actor on the line (an id such as `cat:cat`), and the hold left (s). */
+  actorBlocked: string | null = null;
+  private actorHold = 0;
+  private readonly actorEnds = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+
+  /** The actor on the line from the camera to the rat's back top, eyes or body centre (the last 3 cm left out), or null. */
+  private actorLineBlocked(cam: THREE.Vector3, feet: THREE.Vector3): string | null {
+    const ask = this.actorOccluders;
+    if (!ask) return null;
+    const sc = this.tuning.scale;
+    const [back, eyes, mid] = this.actorEnds as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    back.set(feet.x, feet.y + DRAWN_BACK * sc, feet.z);
+    this.model.socketWorld('eyes', eyes);
+    mid.copy(this.occCenter);
+    for (const e of this.actorEnds) {
+      const len = e.distanceTo(cam);
+      if (len > DRAWN_CLEAR) e.sub(cam).multiplyScalar((len - DRAWN_CLEAR) / len).add(cam);
+    }
+    return ask(cam, this.actorEnds);
+  }
 
   /** True when a drawn mesh lies on the line from the camera to the rat's back top or its eyes (the last 3 cm left out). */
   private drawnLineBlocked(cam: THREE.Vector3, feet: THREE.Vector3): boolean {

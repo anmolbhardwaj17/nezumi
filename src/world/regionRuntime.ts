@@ -39,6 +39,7 @@ import type { QualityLevel } from '../render/quality';
 import { assets } from '../assets/registry';
 import { clearOccluder, installOccluderDither, occluderState } from '../render/occluderDither';
 import { DrawnOccluders } from '../render/drawnOccluders';
+import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
@@ -443,6 +444,9 @@ export class RegionRuntime {
     }
     this.setupGuards(built, scene, physics);
     this.setupCats(built, scene, physics);
+    // P2-159: guards and cats between the camera and the rat are dithered like a wall (their materials are patched with
+    // the region's at the load, or at the spawn for later ones).
+    if (this.player) this.player.actorOccluders = (from, to) => (this.actorOccOff ? null : actorOnLines(this.actorOccluderList(), from, to));
     this.applyBuff();
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.stopStep = this.game.addSystem((dt) => {
@@ -591,6 +595,18 @@ export class RegionRuntime {
     for (const spec of built.cats) cats.spawn(spec);
   }
 
+  private readonly actorOccs: ActorOccluder[] = [];
+  /** Negative control only (`region('actorOccluderOff')`, camera_actors): the camera ignores actors on the line. */
+  private actorOccOff = false;
+  /** P2-159: the actors the follow camera may have to see through (every guard and cat now), in a reused list. */
+  private actorOccluderList(): ActorOccluder[] {
+    const out = this.actorOccs;
+    out.length = 0;
+    if (this.guards) for (const g of this.guards.guards) out.push(g.occluder);
+    if (this.cats) for (const c of this.cats.cats) out.push(c.occluder);
+    return out;
+  }
+
   /** HUD eyes for the cats of this region (a guard-like state and fill per cat). */
   catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
     return this.cats?.eyes() ?? [];
@@ -604,6 +620,12 @@ export class RegionRuntime {
     const made: string[] = [];
     for (const spec of list) {
       const r = this.guards?.spawn(spec);
+      // P2-159: patch his materials for the see-through dither now, so they compile once (not again at the next sweep),
+      // and fit his camera occluder boxes here rather than in the first frame he is on screen.
+      if (r?.guard) {
+        installOccluderDither(r.guard.object);
+        void r.guard.occluder;
+      }
       if (r?.guard) made.push(spec.id);
       else if (r && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
@@ -1040,6 +1062,20 @@ export class RegionRuntime {
       this.spawnActors([spec]);
       return this.guards.get(spec.id) !== undefined;
     }
+    // Staging for camera checks only (never whitelisted for the autopilot, P2-159): stands guard `id` at `at` facing `yaw` now.
+    if (cmd === 'aiStage') {
+      const g = this.guards?.get(typeof a['id'] === 'string' ? a['id'] : 'cook');
+      const at = a['at'] as Vec3Tuple | undefined;
+      if (!g || !Array.isArray(at)) return false;
+      g.stage([Number(at[0]), Number(at[1]), Number(at[2])], typeof a['yaw'] === 'number' ? a['yaw'] : g.yaw);
+      return true;
+    }
+    // Read only (P2-159): which actors the camera sees through now. `meshHits` is the ground truth, a ray against each
+    // actor's skinned mesh as drawn (three's Raycaster, debug only) from the camera to the rat's skull, back top, hips and
+    // body centre; `blockedBy` is the camera's own bone box answer, `dither` and `ditherOn` the see-through state.
+    if (cmd === 'cameraActors') return this.cameraActors();
+    // Negative control only (P2-159): `{on: true}` makes the camera ignore guards and cats on the line (kept across loads).
+    if (cmd === 'actorOccluderOff') return (this.actorOccOff = a['on'] === true);
     if (cmd === 'navInfo') return this.nav ? { present: true, ...this.nav.info, cacheKey: this.navCache?.key ?? null, debugDraw: this.navHelper !== null } : { present: false };
     if (cmd === 'navPath') {
       // Read only: the human navmesh path between two points (corner points), its length and whether the end could be reached.
@@ -1535,6 +1571,37 @@ export class RegionRuntime {
       /** P2-133: the last checkpoint respawn aim (facing, camera yaw, arm, the rig's lift and arm, candidates tried). */
       respawnAim: this.lastAim,
     };
+  }
+
+  private cameraActors(): Record<string, unknown> | null {
+    const p = this.player;
+    const w = this.world;
+    if (!p || !w) return null;
+    const cam = w.camera.position;
+    const b = p.model.poseBounds();
+    const bone = (name: 'skull' | 'hips'): THREE.Vector3 => p.model.bone(name).getWorldPosition(new THREE.Vector3());
+    const centre = new THREE.Vector3(p.object.position.x, b.feet[1] + 0.04, p.object.position.z);
+    const pts: Record<string, THREE.Vector3> = { head: bone('skull'), back: new THREE.Vector3(p.object.position.x, b.feet[1] + b.bodyTop, p.object.position.z), hips: bone('hips'), centre };
+    const ray = new THREE.Raycaster();
+    const actors: Array<{ id: string; pos: number[]; hits: string[] }> = [];
+    for (const o of this.actorOccluderList()) {
+      const mesh = o.fit.mesh;
+      o.root.updateMatrixWorld(true);
+      // The skinned bounds move with the pose (a leap moves the root bone): recompute them for the ray's early out.
+      mesh.computeBoundingSphere();
+      mesh.computeBoundingBox();
+      const hits: string[] = [];
+      for (const [name, pt] of Object.entries(pts)) {
+        const d = pt.distanceTo(cam);
+        ray.set(cam, pt.clone().sub(cam).normalize());
+        ray.near = 0;
+        ray.far = Math.max(0, d - 0.01);
+        if (ray.intersectObject(mesh, false).length > 0) hits.push(name);
+      }
+      const at = o.root.getWorldPosition(new THREE.Vector3());
+      actors.push({ id: o.id, pos: [+at.x.toFixed(3), +at.y.toFixed(3), +at.z.toFixed(3)], hits });
+    }
+    return { blockedBy: p.actorBlocked, dither: Number(occluderState.on.toFixed(3)), ditherOn: occluderState.target > 0, toRat: +centre.distanceTo(cam).toFixed(3), actors };
   }
 
   /** Debug: show or hide the Rapier collider lines. Returns the new state. */

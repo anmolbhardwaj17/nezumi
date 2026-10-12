@@ -327,3 +327,7 @@ Why: test_course_run started from whatever state the wall clock pre-roll (a 200 
 - Decision: build 30 core missions now (every chapter opener and finale, character introduction, reveal, both Tetsu flashbacks, every rank and gadget); hold back 20 extra heists, errands and repeats as side jobs (missions.json core false, side_after) that unlock on Ginko's board later by building the def and setting side_ready. Unlocks and first appearances from held-back missions moved to core missions (moved_in field; docs/CORE_30.md). Chapter 1 core: M01, M02, M04, M05, M07, M09, M10. Regions konbini, fish_market and subway drop out of the core build. Gates count core missions plus ready side jobs (P2-161).
 - Why: Anmol, to finish the full story sooner within his usage limit; about 70 fewer tasks, while keeping every major storyline mission.
 - 2026-10-13: P2-162 event names invented for M09/M10/M05 lines: lure_lesson, mori_lured, first_stove, denki_recipe, den_miso_runner (builder must emit them). Existing noise:emit has kind squeak/knock with lure flag, but no dialogue event.
+
+## 2026-10-13 P2-159 actors in the occluder dither
+- Decision: guards and cats on the camera line turn the see-through dither on; the camera never moves for them. Bone space boxes fitted once and tested every frame on 3 lines to the rat; fade in 0.035 s, hold 0.3 s; the rat is never dithered.
+- Why: moving the camera round a walking cook or a leaping cat would jerk the view and fight the arm rules, and bone boxes follow crouches and leaps where body cylinders do not.

@@ -26,6 +26,8 @@ export const OCCLUDER = {
   maxFade: 0.82,
   /** Fade in and out time constant (s). */
   tau: 0.1,
+  /** P2-159: fade in time constant while an actor (a landing cat, a passing cook) is on the line: it moves in fast. */
+  actorTau: 0.035,
 } as const;
 
 const uniforms = {
@@ -125,13 +127,14 @@ export const occluderState = { on: 0, target: 0 };
  * Per render frame: `camera` and `rat` (the rat's body centre) in world meters, `feetY` the rat's feet height, `blocked`
  * whether something is in the way. The fade eases in and out over `OCCLUDER.tau`.
  */
-export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY: number, blocked: boolean, dt: number, radius: number = OCCLUDER.radius): void {
+export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY: number, blocked: boolean, dt: number, radius: number = OCCLUDER.radius, tau: number = OCCLUDER.tau): void {
   uniforms.uOccR.value = radius;
   uniforms.uOccA.value.copy(camera);
   uniforms.uOccB.value.copy(rat);
   uniforms.uOccFloor.value = feetY + OCCLUDER.floorKeep;
   occluderState.target = blocked ? OCCLUDER.maxFade : 0;
-  const k = 1 - Math.exp(-Math.max(0, dt) / OCCLUDER.tau);
+  // A faster fade (an actor moving in) only speeds the fade in; the fade out keeps the normal time.
+  const k = 1 - Math.exp(-Math.max(0, dt) / (occluderState.target > occluderState.on ? tau : OCCLUDER.tau));
   occluderState.on += (occluderState.target - occluderState.on) * k;
   if (occluderState.on < 0.004 && !blocked) occluderState.on = 0;
   uniforms.uOccOn.value = occluderState.on;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { KinematicBody, PhysicsWorld } from '../../physics/world';
+import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import { DetectionMeter } from '../ai/detection';
 import { maskingAt, type MaskingZone } from '../ai/hearing';
 import { perceive } from '../ai/perception';
@@ -144,6 +145,13 @@ export class CatActor {
 
   get state(): CatState {
     return this.brain.state;
+  }
+
+  private occ: ActorOccluder | null = null;
+  /** P2-159: its body as bone space boxes, for the follow camera's see-through check (fitted on first use). */
+  get occluder(): ActorOccluder {
+    if (!this.occ) this.occ = { id: `cat:${this.spec.id}`, root: this.object, fit: new SkinnedOccluder(this.model.mesh) };
+    return this.occ;
   }
 
   private onNoise(e: GameEvents['noise:emit']): void {
