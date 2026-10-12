@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T23:18:03.539Z",
+  "updated": "2026-10-12T23:27:41.917Z",
   "phases": [
     {
       "id": "P0",
@@ -5847,12 +5847,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-12T22:26:32.929Z",
       "order": 40,
-      "started": "2026-10-12T23:18:03.539Z"
+      "started": "2026-10-12T23:18:03.539Z",
+      "done": "2026-10-12T23:27:41.899Z",
+      "summary": "missionset.mjs: a mission counts if core, or a side job that is side_ready or has a solution file; gate <P> and gate --final use it; dashboard shows core x/30 and side jobs y/20, ETA on counted missions. Self-check: missionset selftest OK (held-back missions not required, a side_ready job without a solution blocks, final gate lists 30), harness tests, quick OK.",
+      "commit": "5ae8782"
     },
     {
       "id": "P2-162",
