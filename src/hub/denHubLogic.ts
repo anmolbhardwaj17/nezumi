@@ -1,5 +1,6 @@
 import missionsJson from '../../harness/data/missions.json';
-import { MISSION_ORDER, nextMission } from '../meta/progress';
+import { CHAPTERS, chapterProgress } from '../data/chapters';
+import { nextMission, STORY_ORDER } from '../meta/progress';
 import type { Grade, SaveData } from '../meta/save';
 
 /**
@@ -58,6 +59,23 @@ export function tetsuLineCandidates(rank: RankId): string[] {
     .map((r) => `CH1_den_tetsu_${r.id}`);
 }
 
+/**
+ * Den story events (P2-160): a line the den hub plays once per save, on the first hub visit after a core mission is done.
+ * The hub emits `den:event` with the event name, then plays the dialogue CH1.json maps to `event:<event>`.
+ * - den_miso_runner (P2-162, CH1_260): after M04 Obaa Miso invites the new runner to her stall (the sunglasses and the
+ *   toothpick moved from M06 to M04, Core 30).
+ */
+export const DEN_STORY_EVENTS = [{ event: 'den_miso_runner', after: 'M04', dialogue: 'CH1_den_miso_runner', who: 'miso' }] as const;
+export type DenStoryEvent = (typeof DEN_STORY_EVENTS)[number];
+
+/** The den story events due on this save, in order: their mission is completed and they have not played yet. */
+export function denStoryEvents(save: Pick<SaveData, 'missions' | 'eventsSeen'>): DenStoryEvent[] {
+  return DEN_STORY_EVENTS.filter((e) => save.missions[e.after]?.completed === true && !save.eventsSeen.includes(e.event));
+}
+
+/** Seconds of free roam in the hub before a due story event plays (the loading screen is gone, Haru is on his feet). */
+export const DEN_EVENT_DELAY = 1.2;
+
 /** Obaa Miso's line at her stove until cooking (P2-017) and her shop (P2-027) give her more to say. */
 export const MISO_STOVE_LINE = 'CH1_den_miso_stove';
 /** P2-017: Obaa Miso's line once she has taught a dish (Talk, and over the stove's dish picker). */
@@ -83,12 +101,37 @@ export interface FinishedMission {
   built: boolean;
 }
 
-/** Story missions the save has completed, in story order (never TEST or other debug missions). */
+/**
+ * Core story missions the save has completed, in story order (never TEST or other debug missions, never a held back side
+ * job: those get Ginko's board in P7, Core 30).
+ */
 export function finishedMissions(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): FinishedMission[] {
-  return MISSION_ORDER.filter((id) => save.missions[id]?.completed === true).map((id) => {
+  return STORY_ORDER.filter((id) => save.missions[id]?.completed === true).map((id) => {
     const raw = rawOf(id);
     return { id, title: raw?.title ?? id, chapter: raw?.chapter ?? null, bestGrade: save.missions[id]?.bestGrade ?? null, built: isBuilt(id) };
   });
+}
+
+/** One chapter of the mission select (P2-160): its finished core missions and its progress over its core missions. */
+export interface SelectChapter {
+  n: number;
+  title: string;
+  /** Core missions completed and the chapter's core count (Chapter 1: 7). */
+  done: number;
+  total: number;
+  missions: FinishedMission[];
+}
+
+/** The mission select grouped by chapter: only chapters with at least one finished core mission, in order. */
+export function missionSelectChapters(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): SelectChapter[] {
+  const finished = finishedMissions(save, isBuilt);
+  const out: SelectChapter[] = [];
+  for (const c of CHAPTERS) {
+    const missions = finished.filter((m) => c.core.includes(m.id));
+    if (missions.length === 0) continue;
+    out.push({ n: c.n, title: c.en, ...chapterProgress(c.n, save), missions });
+  }
+  return out;
 }
 
 /** The briefing card Ginko gives for the next job. */

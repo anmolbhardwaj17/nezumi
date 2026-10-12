@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import missionsJson from '../../harness/data/missions.json';
 import m02File from '../data/dialogue/M02.json';
-import m03File from '../data/dialogue/M03.json';
+import m04File from '../data/dialogue/M04.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
@@ -18,7 +18,7 @@ const saveWith = (done: string[], last: string | null = null): SaveData => {
 const built = (id: string): boolean => getMissionDef(id) !== undefined;
 const info = (id: string): { firstObjective: string | null; built: boolean; ginkoLine: string | null } => {
   const def = getMissionDef(id);
-  const file = id === 'M02' ? m02File : id === 'M03' ? m03File : null;
+  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : null;
   return { firstObjective: def?.objectives[0]?.text ?? null, built: def !== undefined, ginkoLine: firstGinkoLine(file) };
 };
 
@@ -54,10 +54,10 @@ describe('den hub rules', () => {
     expect(continueTarget(saveWith(['M01', 'M02'], 'M03'), built)).toEqual({ kind: 'den' });
   });
 
-  it('mission select lists only finished story missions, in story order', () => {
-    const s = saveWith(['M02', 'M01']);
+  it('mission select lists only finished core story missions, in story order', () => {
+    const s = saveWith(['M02', 'M01', 'M03']);
     s.missions['TEST'] = { ...emptyMissionRecord(), completed: true };
-    s.missions['M03'] = { ...emptyMissionRecord(), plays: 1 };
+    s.missions['M04'] = { ...emptyMissionRecord(), plays: 1 };
     const list = finishedMissions(s, built);
     expect(list.map((m) => m.id)).toEqual(['M01', 'M02']);
     expect(list[0]).toMatchObject({ title: 'Rain on Tin', chapter: 1, bestGrade: 'A', built: true });
@@ -72,9 +72,10 @@ describe('den hub rules', () => {
     expect(b.firstObjective).toBe(getMissionDef('M02')?.objectives[0]?.text);
     expect(b.ginko).toBe('Hotaru Ramen is closed. The cook is not.');
     expect(b.built).toBe(true);
-    // M03 is not built yet: no objective, Start says coming soon; Miso opens M03, so Ginko has no line there.
+    // Core 30 (P2-160): M03 is a held back side job, so the next job is M04. It is not built yet: no objective, Start says
+    // coming soon; Ginko's first line comes from M04.json.
     const c = briefingFor(saveWith(['M01', 'M02']), info);
-    expect(c).toMatchObject({ id: 'M03', title: "Obaa Miso's Stove", built: false, firstObjective: null, ginko: null });
+    expect(c).toMatchObject({ id: 'M04', title: 'Paper in a Capsule', built: false, firstObjective: null, ginko: 'Your first message, Haru. Sit. Listen.' });
     expect(c.summary.length).toBeGreaterThan(20);
   });
 

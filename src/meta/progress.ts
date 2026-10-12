@@ -3,39 +3,81 @@ import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
 import { isDishId, isShopCosmetic, missionRewards, rankIndex } from './rewards';
 
-/** Mission ids in story order (M01..M50). The runtime TEST mission is not part of the story. */
+/** Every mission id in missions.json order (M01..M50), core and held back. The runtime TEST mission is not part of the story. */
 export const MISSION_ORDER: readonly string[] = (missionsJson.missions as Array<{ id: string }>).map((m) => m.id);
 
-/** Linear unlocks: the first mission is open, every other opens when the one before it is completed. TEST is always open. */
+interface RawStory {
+  id: string;
+  core?: boolean;
+  side_after?: string;
+}
+const RAW_STORY = missionsJson.missions as RawStory[];
+
+/**
+ * Core 30 (docs/CORE_30.md): the story missions in order (missions.json `core` not false). Held back missions (`core:
+ * false`, `side_after`) are side jobs for Ginko's board (P7): never in the story order, never the Next button, never a
+ * blocker of a chapter.
+ */
+export const STORY_ORDER: readonly string[] = RAW_STORY.filter((m) => m.core !== false).map((m) => m.id);
+
+/** True for a core story mission (false for held back side jobs and for ids that are not story missions). */
+export const isCoreMission = (id: string): boolean => STORY_ORDER.includes(id);
+
+/** The core mission a held back side job follows (missions.json `side_after`), or null. */
+export const sideAfter = (id: string): string | null => RAW_STORY.find((m) => m.id === id && m.core === false)?.side_after ?? null;
+
+/**
+ * Linear unlocks over the core story: the first core mission is open, every other core mission opens when the core
+ * mission before it is completed. A held back side job opens when its `side_after` core mission is completed. TEST and
+ * other ids that are not story missions are always open.
+ */
 export function isUnlocked(id: string, saveData: Pick<SaveData, 'missions'>): boolean {
-  const i = MISSION_ORDER.indexOf(id);
-  if (i < 0) return true;
-  if (i === 0) return true;
-  const prev = MISSION_ORDER[i - 1];
+  const after = sideAfter(id);
+  if (after) return saveData.missions[after]?.completed === true;
+  const i = STORY_ORDER.indexOf(id);
+  if (i <= 0) return true;
+  const prev = STORY_ORDER[i - 1];
   return prev !== undefined && saveData.missions[prev]?.completed === true;
 }
 
-/** Ids of every unlocked mission, story order. */
+/** Ids of every unlocked story mission (core and side jobs), missions.json order. */
 export function unlockedMissions(saveData: Pick<SaveData, 'missions'>): string[] {
   return MISSION_ORDER.filter((id) => isUnlocked(id, saveData));
 }
 
-/** The mission "Continue" should start: the first one not completed yet, or null when the story is done. */
+/**
+ * The core mission the story goes on with (Ginko's briefing): the first core mission not completed after the furthest
+ * completed one (so a save that finished M02 goes on with M04, like the results' Next, P2-160), else the first core
+ * mission not completed at all, or null when the story is done.
+ */
 export function nextMission(saveData: Pick<SaveData, 'missions'>): string | null {
-  return MISSION_ORDER.find((id) => saveData.missions[id]?.completed !== true) ?? null;
+  const open = (id: string): boolean => saveData.missions[id]?.completed !== true;
+  let furthest = -1;
+  STORY_ORDER.forEach((id, i) => {
+    if (!open(id)) furthest = i;
+  });
+  return STORY_ORDER.slice(furthest + 1).find(open) ?? STORY_ORDER.find(open) ?? null;
 }
 
 /**
- * The mission the results screen's "Next" button starts after `justPlayed` (P2-110): the first mission AFTER it in story
- * order that is not completed yet, but only when that mission has a built def (`isBuilt`). The story never skips a mission,
- * so an unbuilt one there means there is no Next (null). Never the mission just played, never an earlier one, null for ids
- * that are not story missions (TEST, LAB). A replay of an old mission therefore offers the next unfinished one.
+ * The core mission the story goes on with after `justPlayed` (built or not): the first core mission AFTER it in
+ * missions.json order that is not completed. Never a held back side job, never the mission just played or an earlier
+ * one, null for ids that are not story missions (TEST, LAB) and at the end of the story.
  */
-export function pickNextMission(justPlayed: string, saveData: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): string | null {
+export function nextStoryAfter(justPlayed: string, saveData: Pick<SaveData, 'missions'>): string | null {
   const i = MISSION_ORDER.indexOf(justPlayed);
   if (i < 0) return null;
-  const id = MISSION_ORDER.slice(i + 1).find((m) => saveData.missions[m]?.completed !== true);
-  return id !== undefined && isBuilt(id) ? id : null;
+  return MISSION_ORDER.slice(i + 1).find((m) => isCoreMission(m) && saveData.missions[m]?.completed !== true) ?? null;
+}
+
+/**
+ * The mission the results screen's "Next" button starts after `justPlayed` (P2-110, Core 30 in P2-160): `nextStoryAfter`,
+ * but only when that mission has a built def (`isBuilt`). The core story never skips a core mission, so an unbuilt one
+ * there means there is no Next to start (null). A replay of an old mission therefore offers the next unfinished one.
+ */
+export function pickNextMission(justPlayed: string, saveData: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): string | null {
+  const id = nextStoryAfter(justPlayed, saveData);
+  return id !== null && isBuilt(id) ? id : null;
 }
 
 export const bestGrade =(a: Grade | null, b: Grade | null): Grade | null => {
@@ -65,7 +107,10 @@ export interface RunSummary {
 
 /** What applyRun gave beyond the cheese (P2-017): unlocks and a new rank on a mission's first completion. */
 export interface RunRewards {
-  /** Dish ids taught and cosmetic ids added (missions.json `reward.unlocks`), only the first time. */
+  /**
+   * Dish ids taught and cosmetic ids added or opened in the shop (missions.json `reward.unlocks` plus `moved_in.unlocks`),
+   * only the first time and only the ones no earlier mission gave (a held back side job repeating a moved unlock adds none).
+   */
   unlocked: string[];
   /** The new rank when this completion raised it, else null. */
   rankUp: string | null;
@@ -74,20 +119,28 @@ export interface RunRewards {
 /**
  * Pure (P2-017): a mission's missions.json rewards applied to a save once ever (`rewardsApplied`): dishes join the known
  * recipes, reward only cosmetics (and gadgets) are owned, a cosmetic the shop sells is only unlocked (P2-027: it is bought
- * in Obaa Miso's shop), a higher rank replaces the rank. A second call for the same mission is a no-op.
+ * in Obaa Miso's shop), a higher rank replaces the rank. A second call for the same mission is a no-op. Core 30 (P2-160):
+ * the rewards include the mission's `moved_in.unlocks`, and an unlock some earlier applied mission already gave is a no-op.
  */
 export function applyMissionRewards(save: SaveData, missionId: string): RunRewards {
   const out: RunRewards = { unlocked: [], rankUp: null };
   if (save.rewardsApplied.includes(missionId)) return out;
   const r = missionRewards(missionId);
+  const before = save.rewardsApplied;
   save.rewardsApplied = [...save.rewardsApplied, missionId];
   for (const u of r.unlocks) {
+    let fresh: boolean;
     if (isDishId(u)) {
-      if (!save.dishes.includes(u)) save.dishes = [...save.dishes, u];
+      fresh = !save.dishes.includes(u);
+      if (fresh) save.dishes = [...save.dishes, u];
     } else if (isShopCosmetic(u)) {
-      // P2-027: a cosmetic Obaa Miso sells is only unlocked (its shop row opens because the mission is completed).
-    } else if (!save.cosmetics.owned.includes(u)) save.cosmetics.owned = [...save.cosmetics.owned, u];
-    out.unlocked.push(u);
+      // P2-027: a cosmetic Obaa Miso sells is only unlocked (its shop row opens because its items.json mission is done).
+      fresh = !ownsItem(save, u) && !before.some((m) => missionRewards(m).unlocks.includes(u));
+    } else {
+      fresh = !save.cosmetics.owned.includes(u);
+      if (fresh) save.cosmetics.owned = [...save.cosmetics.owned, u];
+    }
+    if (fresh) out.unlocked.push(u);
   }
   if (r.rank && rankIndex(r.rank) > rankIndex(save.rank)) {
     save.rank = r.rank;
@@ -95,6 +148,8 @@ export function applyMissionRewards(save: SaveData, missionId: string): RunRewar
   }
   return out;
 }
+
+const ownsItem = (save: SaveData, id: string): boolean => save.cosmetics.owned.includes(id);
 
 /** Pure: adds ingredients to the pantry (one each per id listed; repeats add more). */
 export function addIngredients(save: SaveData, ids: readonly string[]): void {

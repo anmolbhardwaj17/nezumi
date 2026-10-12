@@ -23,7 +23,7 @@ import { ratOverlaps } from './ui/hud/layout';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
-import { MISSION_ORDER, pickNextMission } from './meta/progress';
+import { nextStoryAfter, STORY_ORDER } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
 import { attachFrameProbe, frameBegin, frameEnd, setSlowFrame, slowFrameWork } from './debug/frameProbe';
 import { seedGameRandom } from './core/random';
@@ -41,7 +41,7 @@ import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
 import { buildTestScene, type TestScene } from './world/testScene';
-import { chapterCardKey, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
+import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
 import { LoadingDirector } from './ui/loading/director';
@@ -431,7 +431,12 @@ async function boot(): Promise<void> {
       }
       return shot.lines ? findLines(shot.lines) : [];
     },
-    chapterCard: (n, kind) => chapterCards.show(n, { kind }),
+    chapterCard: (n, kind) => {
+      // P2-160: a card a cutscene shows counts as seen, so the story flow does not show it again.
+      const key = chapterCardKey(n, kind);
+      if (!save.get().cardsSeen.includes(key)) save.update((s) => void s.cardsSeen.push(key));
+      return chapterCards.show(n, { kind });
+    },
     view: cutsceneView,
     hud: () => undefined, // the frame loop hides the HUD while `cutscenes.playing`
     imageUrl: (id) => assets.getImageUrl(id),
@@ -448,7 +453,7 @@ async function boot(): Promise<void> {
     const s = save.get();
     return Object.keys(s.missions).length > 0 || s.lastMission !== null || s.cheese > 0;
   };
-  const firstStory = (): string | undefined => MISSION_ORDER.find((id) => getMissionDef(id));
+  const firstStory = (): string | undefined => STORY_ORDER.find((id) => getMissionDef(id));
   /** What the loading screen says for a mission (its start region decides whether the screen is needed). */
   const missionCover = (id: string, region?: string): { region: string; title: string; chapter: ReturnType<typeof chapterOf> } => {
     const def = getMissionDef(id);
@@ -474,6 +479,21 @@ async function boot(): Promise<void> {
     });
     return true;
   };
+  /**
+   * P2-160: the chapter complete card, once per save, when the results being left are for the chapter's last core
+   * mission and every core mission of the chapter is done (held back side jobs never count). Shown over the results,
+   * before the next screen loads.
+   */
+  const chapterEndCard = async (): Promise<void> => {
+    const r = resultsScreen.shell.visible ? resultsScreen.current : null;
+    if (!r || r.outcome !== 'complete') return;
+    const ch = chapterCompletedBy(r.missionId, save.get());
+    if (!ch) return;
+    const key = chapterCardKey(ch.n, 'complete');
+    if (save.get().cardsSeen.includes(key)) return;
+    save.update((s) => void s.cardsSeen.push(key));
+    await chapterCards.show(ch.n, { kind: 'complete' });
+  };
   /** Story flows (title, results) run one at a time: a second press during a change is ignored. */
   let storyBusy = false;
   const storyFlow = async (fn: () => Promise<void>): Promise<void> => {
@@ -492,6 +512,7 @@ async function boot(): Promise<void> {
         startGame(); // no story mission is built yet: the P0 test scene
         return;
       }
+      await chapterEndCard();
       if (!(await chapterCardFor(id))) await loading.cover(missionCover(id));
       before?.();
       await missions.start(id);
@@ -503,6 +524,7 @@ async function boot(): Promise<void> {
    */
   const enterDen = (before?: () => void): Promise<void> =>
     storyFlow(async () => {
+      await chapterEndCard();
       await loading.cover({ region: 'den', title: denTitle, chapter: chapterOf(save.get().lastMission) });
       before?.();
       leaveResults();
@@ -527,9 +549,11 @@ async function boot(): Promise<void> {
     },
     onQuit: () => quitToTitle(),
     nextMission: (played) => {
-      const id = pickNextMission(played, save.get(), (m) => getMissionDef(m) !== undefined);
-      const def = id ? getMissionDef(id) : undefined;
-      return id && def ? { id, title: missionDesign(id)?.title ?? def.title } : null;
+      // P2-160: the next core mission (held back side jobs are skipped); unbuilt shows Next as Coming soon.
+      const id = nextStoryAfter(played, save.get());
+      if (!id) return null;
+      const def = getMissionDef(id);
+      return { id, title: missionDesign(id)?.title ?? def?.title ?? id, built: def !== undefined };
     },
     onNext: (id) => {
       void startStory(id, leaveResults);
@@ -779,6 +803,7 @@ async function boot(): Promise<void> {
                     ...(it.kind === 'choice' ? { value: it.get() } : {}),
                     ...(it.kind === 'rebind' ? { key: it.keyLabel(), pad: it.padLabel() } : {}),
                     ...(it.kind === 'button' && it.disabled ? { disabled: true } : {}),
+                    ...(it.kind === 'button' && it.tag ? { tag: it.tag } : {}),
                   })),
                 }
               : null;
@@ -943,13 +968,13 @@ async function boot(): Promise<void> {
               // patches the save's kitchen (a debug save for den_cook).
               if (args['stove'] === true) hub.openPicker();
               // P2-027: {shop: true} / {wardrobe: true} open them (shots), {buy: id} and {wear: {slot, item}} act like the rows,
-              // {save: {cheese, completed, owned, equipped, cardsSeen}} patches the save (the shop's debug save).
+              // {save: {cheese, completed, owned, equipped, cardsSeen, eventsSeen}} patches the save (the shop's debug save).
               if (args['shop'] === true) hub.openShop();
               if (args['wardrobe'] === true) hub.openWardrobe();
               if (typeof args['buy'] === 'string') hub.purchase(args['buy']);
               const wear = args['wear'] as { slot?: string; item?: string | null } | undefined;
               if (wear && typeof wear.slot === 'string') hub.wear(wear.slot as WardrobeSlot, wear.item ?? null);
-              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[] } | undefined;
+              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[] } | undefined;
               if (sv && typeof sv === 'object') {
                 save.update((d) => {
                   if (typeof sv.cheese === 'number') d.cheese = sv.cheese;
@@ -957,6 +982,7 @@ async function boot(): Promise<void> {
                   if (sv.owned) d.cosmetics.owned = [...sv.owned];
                   if (sv.equipped) d.cosmetics.equipped = { ...sv.equipped } as typeof d.cosmetics.equipped;
                   if (sv.cardsSeen) d.cardsSeen = [...sv.cardsSeen];
+                  if (sv.eventsSeen) d.eventsSeen = [...sv.eventsSeen];
                 });
               }
               const k = args['kitchen'] as { ingredients?: Record<string, number>; dishes?: string[]; buff?: { dish: string; grade: 'S' | 'A' | 'B' | 'C' } | null; tipsSeen?: string[] } | undefined;

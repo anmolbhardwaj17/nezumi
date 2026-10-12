@@ -44,7 +44,7 @@ describe('save migration', () => {
     const r = migrate(v2);
     expect(r.from).toBe(2);
     expect(r.discarded).toBe(false);
-    expect(r.save.version).toBe(3);
+    expect(r.save.version).toBe(SAVE_VERSION);
     expect(r.save.cheese).toBe(41);
     expect(r.save.missions['M01']).toMatchObject({ completed: true, plays: 1, bestGrade: 'A', cheeseFound: ['c1'] });
     expect(r.save.missions['M02']?.plays).toBe(2);
@@ -58,7 +58,7 @@ describe('save migration', () => {
     expect(r.save.rank).toBe('pup');
     expect(r.save.rewardsApplied).toEqual(['M01']);
     // A save that already finished M03, M04 and M06 knows their dishes and has M04's rank; M06's cosmetics are sold in the
-    // shop (P2-027), so they are not owned.
+    // shop (P2-027), so they are not owned. (Core 30: M04's moved unlocks are the same shop cosmetics.)
     const later = migrate({ version: 2, missions: { M03: { completed: true }, M04: { completed: true }, M06: { completed: true } } }).save;
     expect(later.dishes).toEqual(['cheese_rind_ramen', 'menma_crunch']);
     expect(later.cosmetics.owned).toEqual([]);

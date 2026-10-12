@@ -1,13 +1,14 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
-import { isDishId, isShopCosmetic, missionRewards, rankIndex } from './rewards';
+import { isDishId, isShopCosmetic, missionRewards, movedUnlocks, rankIndex } from './rewards';
 
 /**
- * Save data, version 3 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Save data, version 4 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
+ * unlocks and `eventsSeen`, P2-160). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -47,6 +48,8 @@ export interface SaveData {
   rewardsApplied: string[];
   /** P2-017: cooking step kinds whose Obaa Miso tip has shown (each tip shows the first time its step appears). */
   tipsSeen: string[];
+  /** P2-160: story events that play once per save and have already played (den lines: 'den_miso_runner'). */
+  eventsSeen: string[];
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
@@ -69,6 +72,7 @@ export const defaultSave = (): SaveData => ({
   rank: 'pup',
   rewardsApplied: [],
   tipsSeen: [],
+  eventsSeen: [],
 });
 
 type Obj = Record<string, unknown>;
@@ -122,8 +126,35 @@ function v2ToV3(raw: Obj): Obj {
   return out;
 }
 
+/**
+ * Version 4 (P2-160, Core 30): core missions took over unlocks from held back ones (missions.json `moved_in.unlocks`: M02
+ * Cheese Rind Ramen, M05 Menma Crunch, M04 the sunglasses and the toothpick). A save that already finished such a mission
+ * gets them once here: dishes are taught, reward only items owned; a cosmetic the shop sells needs nothing (its shop row
+ * opens because its items.json mission is done). Adds an empty `eventsSeen`.
+ */
+function v3ToV4(raw: Obj): Obj {
+  const out: Obj = { ...raw, version: 4, eventsSeen: [] };
+  const missions = isObj(raw['missions']) ? raw['missions'] : {};
+  const done = Object.entries(missions)
+    .filter(([, rec]) => isObj(rec) && rec['completed'] === true)
+    .map(([id]) => id);
+  const dishes = strList(raw['dishes']);
+  const cosmetics = isObj(raw['cosmetics']) ? { ...raw['cosmetics'] } : { owned: [], equipped: {} };
+  const owned = strList(cosmetics['owned']);
+  for (const id of done) {
+    for (const u of movedUnlocks(id)) {
+      if (isShopCosmetic(u)) continue;
+      const list = isDishId(u) ? dishes : owned;
+      if (!list.includes(u)) list.push(u);
+    }
+  }
+  out['dishes'] = dishes;
+  out['cosmetics'] = { ...cosmetics, owned };
+  return out;
+}
+
 /** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3 };
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4 };
 
 function cleanRecord(v: unknown): MissionRecord {
   const d = emptyMissionRecord();
@@ -173,6 +204,7 @@ export function normalizeSave(raw: unknown): SaveData {
   d.rank = typeof raw['rank'] === 'string' && raw['rank'] !== '' ? raw['rank'] : 'pup';
   d.rewardsApplied = strList(raw['rewardsApplied']);
   d.tipsSeen = strList(raw['tipsSeen']);
+  d.eventsSeen = strList(raw['eventsSeen']);
   return d;
 }
 

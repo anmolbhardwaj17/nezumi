@@ -1,4 +1,5 @@
 import missionsJson from '../../harness/data/missions.json';
+import type { SaveData } from '../meta/save';
 import { isKnownWord } from '../world/signage/words';
 
 /**
@@ -12,9 +13,14 @@ export interface Chapter {
   en: string;
   /** Japanese title from the word list, or null when the list does not have it (then only English is drawn). */
   ja: string | null;
-  /** First and last mission id of the chapter (inclusive). */
+  /** First and last mission id of the chapter (inclusive): the M range, held back side jobs included. */
   first: string;
   last: string;
+  /**
+   * Core 30 (P2-160): the chapter's core missions in story order (missions.json `core` not false). The start card shows on
+   * the first, the complete card after the last, and chapter progress counts only these.
+   */
+  core: readonly string[];
   /** Key art id for the chapter card and the loading screen. */
   keyart: string;
 }
@@ -26,19 +32,19 @@ interface RawChapter {
   missions: [string, string];
 }
 
-export const CHAPTERS: readonly Chapter[] = (missionsJson.chapters as RawChapter[]).map((c) => ({
-  n: c.n,
-  en: c.title,
-  ja: isKnownWord(c.jp) ? c.jp : null,
-  first: c.missions[0],
-  last: c.missions[1],
-  keyart: `keyart_chapter${c.n}`,
-}));
-
 const missionNumber = (id: string): number | null => {
   const m = /^M(\d+)$/.exec(id);
   return m ? Number(m[1]) : null;
 };
+
+const RAW_MISSIONS = missionsJson.missions as Array<{ id: string; core?: boolean }>;
+
+export const CHAPTERS: readonly Chapter[] = (missionsJson.chapters as RawChapter[]).map((c) => {
+  const lo = missionNumber(c.missions[0]) ?? 0;
+  const hi = missionNumber(c.missions[1]) ?? 0;
+  const core = RAW_MISSIONS.filter((m) => m.core !== false && (missionNumber(m.id) ?? -1) >= lo && (missionNumber(m.id) ?? -1) <= hi).map((m) => m.id);
+  return { n: c.n, en: c.title, ja: isKnownWord(c.jp) ? c.jp : null, first: c.missions[0], last: c.missions[1], core, keyart: `keyart_chapter${c.n}` };
+});
 
 export function chapterInfo(n: number): Chapter | undefined {
   return CHAPTERS.find((c) => c.n === n);
@@ -51,10 +57,42 @@ export function chapterOf(missionId: string | null | undefined): Chapter | null 
   return CHAPTERS.find((c) => k >= (missionNumber(c.first) ?? 0) && k <= (missionNumber(c.last) ?? 0)) ?? null;
 }
 
-/** True when the mission is the first one of its chapter (M01, M11, ...): starting it for the first time shows the card. */
+/**
+ * True when the mission is the first core mission of its chapter (M01, M11, M22, M31, M41): starting it for the first
+ * time shows the card. Chapter 3 starts at M22 because M21 is a held back side job (Core 30).
+ */
 export function isChapterStart(missionId: string): boolean {
   const c = chapterOf(missionId);
-  return c !== null && c.first === missionId;
+  return c !== null && c.core[0] === missionId;
+}
+
+/** True when the mission is the last core mission of its chapter (M10, M20, M30, M40, M50). */
+export function isChapterEnd(missionId: string): boolean {
+  const c = chapterOf(missionId);
+  return c !== null && c.core[c.core.length - 1] === missionId;
+}
+
+/** A chapter's progress on a save: core missions completed of the chapter's core missions (Chapter 1: of 7). */
+export function chapterProgress(n: number, save: Pick<SaveData, 'missions'>): { done: number; total: number } {
+  const c = chapterInfo(n);
+  if (!c) return { done: 0, total: 0 };
+  return { done: c.core.filter((id) => save.missions[id]?.completed === true).length, total: c.core.length };
+}
+
+/** Every core mission of the chapter is completed (held back side jobs never count). */
+export function isChapterComplete(n: number, save: Pick<SaveData, 'missions'>): boolean {
+  const p = chapterProgress(n, save);
+  return p.total > 0 && p.done === p.total;
+}
+
+/**
+ * The chapter a completed run of `missionId` finishes (its complete card shows), or null: the mission is the chapter's
+ * last core mission and every core mission of the chapter is completed on `save`.
+ */
+export function chapterCompletedBy(missionId: string, save: Pick<SaveData, 'missions'>): Chapter | null {
+  const c = chapterOf(missionId);
+  if (!c || !isChapterEnd(missionId) || !isChapterComplete(c.n, save)) return null;
+  return c;
 }
 
 /** The save key that marks a chapter card as seen ('ch1_start', 'ch1_complete'). */

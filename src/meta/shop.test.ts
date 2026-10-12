@@ -3,7 +3,7 @@ import { applyRun, applyMissionRewards } from './progress';
 import { defaultSave, emptyMissionRecord, type SaveData } from './save';
 import { buy, buyRefusal, equip, ownsCosmetic, shopCosmetics, shopIngredients, wardrobeSlots, WARDROBE_SLOTS } from './shop';
 
-/** A save that finished M01 to `last` (M06 unlocks the sunglasses and the toothpick). */
+/** A save that finished M01 to `last` (Core 30: M04 unlocks the sunglasses and the toothpick, moved from M06). */
 const savedThrough = (last: number, cheese: number): SaveData => {
   const s = defaultSave();
   s.cheese = cheese;
@@ -13,12 +13,12 @@ const savedThrough = (last: number, cheese: number): SaveData => {
 
 describe('shop purchase rules (P2-027)', () => {
   it('sells a cosmetic only after its unlock mission', () => {
-    const before = savedThrough(5, 100);
+    const before = savedThrough(3, 100);
     expect(buyRefusal(before, 'sunglasses')).toBe('locked');
     expect(buy(before, 'sunglasses')).toBeNull();
     expect(shopCosmetics(before).rows).toEqual([]);
     expect(shopCosmetics(before).lockedLeft).toBe(11);
-    const after = savedThrough(6, 100);
+    const after = savedThrough(4, 100);
     expect(buyRefusal(after, 'sunglasses')).toBeNull();
     expect(shopCosmetics(after).rows.map((r) => `${r.id} ${r.cost} ${r.state}`)).toEqual(['sunglasses 30 buy', 'toothpick 15 buy']);
   });
@@ -64,10 +64,11 @@ describe('shop purchase rules (P2-027)', () => {
     expect(applyRun(defaultSave(), { missionId: 'M06', timeSec: 60, detections: 0, grade: 'A', cheeseFound: [], optionalDone: [], reward: 30, pickupValue: 2 }).save.cosmetics.owned).toEqual([]);
   });
 
-  it('sells Chapter 1 ingredients for 5 cheese each, one per purchase, as often as the purse pays', () => {
+  it('sells Chapter 1 ingredients for 5 or 6 cheese each, one per purchase, as often as the purse pays', () => {
     const s = savedThrough(1, 11);
     const rows = shopIngredients(s);
-    expect(rows.map((r) => `${r.id} ${r.name} ${r.cost} ${r.state} ${r.have}`)).toEqual(['sesame_seed Sesame seeds 5 buy 0', 'soy_drop Soy sauce drop 5 buy 0']);
+    // Core 30 (P2-160): scallion and menma came only from held back M03 and M06, so Obaa Miso sells them from Chapter 1.
+    expect(rows.map((r) => `${r.id} ${r.name} ${r.cost} ${r.state} ${r.have}`)).toEqual(['sesame_seed Sesame seeds 5 buy 0', 'soy_drop Soy sauce drop 5 buy 0', 'scallion_end Scallion end 5 buy 0', 'menma Menma strip 6 buy 0']);
     expect(rows[1]?.note).toBe('in a fish-shaped soy bottle');
     const a = buy(s, 'sesame_seed')!;
     expect(a.kind).toBe('ingredient');

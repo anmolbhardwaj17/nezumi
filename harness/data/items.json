@@ -24,16 +24,16 @@
     {"id": "wasabi_dab", "name": "Wasabi dab"}
   ],
   "dishes": [
-    {"id": "cheese_rind_ramen", "name": "Cheese Rind Ramen", "jp": "チーズ皮ラーメン", "ingredients": ["cheese_rind", "scallion_end", "menma"], "steps": ["chop", "heat", "season"], "buff": {"stat": "stamina_max", "value": 0.25}, "unlock": "M03"},
-    {"id": "menma_crunch", "name": "Menma Crunch", "jp": "メンマ揚げ", "ingredients": ["menma", "sesame_seed", "soy_drop"], "steps": ["chop", "stir"], "buff": {"stat": "noise", "value": -0.3}, "unlock": "M06"},
+    {"id": "cheese_rind_ramen", "name": "Cheese Rind Ramen", "jp": "チーズ皮ラーメン", "ingredients": ["cheese_rind", "scallion_end", "menma"], "steps": ["chop", "heat", "season"], "buff": {"stat": "stamina_max", "value": 0.25}, "unlock": "M02"},
+    {"id": "menma_crunch", "name": "Menma Crunch", "jp": "メンマ揚げ", "ingredients": ["menma", "sesame_seed", "soy_drop"], "steps": ["chop", "stir"], "buff": {"stat": "noise", "value": -0.3}, "unlock": "M05"},
     {"id": "sake_rice_ball", "name": "Sake Rice Ball", "jp": "酒むすび", "ingredients": ["rice_clump", "sake_drop", "salt_pinch"], "steps": ["season", "plate"], "buff": {"stat": "detection_rate", "value": -0.15}, "unlock": "M10", "story": "Cooked for the sakazuki in M10."},
-    {"id": "onigiri_bite", "name": "Onigiri Bite", "jp": "おにぎり", "ingredients": ["rice_clump", "nori_scrap", "umeboshi_bit"], "steps": ["plate", "season"], "buff": {"stat": "health_max", "value": 1}, "unlock": "M13"},
-    {"id": "yakitori_tsukune", "name": "Tsukune Skewer", "jp": "つくね", "ingredients": ["chicken_scrap", "tare_drop", "scallion_end"], "steps": ["chop", "heat", "plate"], "buff": {"stat": "gnaw_speed", "value": 0.35}, "unlock": "M14"},
-    {"id": "bonito_flakes", "name": "Dancing Bonito", "jp": "踊る鰹節", "ingredients": ["katsuobushi", "soy_drop"], "steps": ["heat", "season"], "buff": {"stat": "cat_distract_seconds", "value": 5}, "unlock": "M21"},
-    {"id": "inari_broth", "name": "Inari Broth", "jp": "稲荷だし", "ingredients": ["inari_skin", "dashi_drop", "ginger_sliver"], "steps": ["stir", "heat", "season"], "buff": {"stat": "health_regen", "value": 1}, "unlock": "M25", "story": "Medicine for Tetsu in M25."},
+    {"id": "onigiri_bite", "name": "Onigiri Bite", "jp": "おにぎり", "ingredients": ["rice_clump", "nori_scrap", "umeboshi_bit"], "steps": ["plate", "season"], "buff": {"stat": "health_max", "value": 1}, "unlock": "M16"},
+    {"id": "yakitori_tsukune", "name": "Tsukune Skewer", "jp": "つくね", "ingredients": ["chicken_scrap", "tare_drop", "scallion_end"], "steps": ["chop", "heat", "plate"], "buff": {"stat": "gnaw_speed", "value": 0.35}, "unlock": "M17"},
+    {"id": "bonito_flakes", "name": "Dancing Bonito", "jp": "踊る鰹節", "ingredients": ["katsuobushi", "soy_drop"], "steps": ["heat", "season"], "buff": {"stat": "cat_distract_seconds", "value": 5}, "unlock": "M22"},
+    {"id": "inari_broth", "name": "Inari Broth", "jp": "稲荷だし", "ingredients": ["inari_skin", "dashi_drop", "ginger_sliver"], "steps": ["stir", "heat", "season"], "buff": {"stat": "health_regen", "value": 1}, "unlock": "M24", "story": "Medicine for Tetsu in M25."},
     {"id": "eel_skewer", "name": "Eel Skewer", "jp": "うなぎ串", "ingredients": ["eel_scrap", "tare_drop", "charcoal_bit"], "steps": ["heat", "stir", "plate"], "buff": {"stat": "speed", "value": 0.15}, "unlock": "M31"},
     {"id": "antidote_stew", "name": "Antidote Stew", "jp": "解毒鍋", "ingredients": ["miso_dab", "fish_bone", "ginger_sliver", "wasabi_dab"], "steps": ["chop", "stir", "heat", "season"], "buff": {"stat": "health_regen", "value": 1}, "unlock": "M34", "story": "Cures the poisoned den in M34."},
-    {"id": "oath_feast", "name": "Oath Feast", "jp": "誓いの膳", "ingredients": ["eel_scrap", "rice_clump", "miso_dab", "katsuobushi", "sake_drop"], "steps": ["chop", "stir", "heat", "season", "plate"], "buff": {"stat": "all_minor", "value": 0.1}, "unlock": "M47", "story": "Obaa Miso's last recipe in M47."}
+    {"id": "oath_feast", "name": "Oath Feast", "jp": "誓いの膳", "ingredients": ["eel_scrap", "rice_clump", "miso_dab", "katsuobushi", "sake_drop"], "steps": ["chop", "stir", "heat", "season", "plate"], "buff": {"stat": "all_minor", "value": 0.1}, "unlock": "M50", "story": "Obaa Miso's last recipe in M47."}
   ],
   "cooking_steps": {
     "chop": "Rhythm: press on beat markers as they reach the line. 6 to 10 beats.",
@@ -45,7 +45,7 @@
   "gadgets": [
     {"id": "thread_line", "name": "Thread-Line", "desc": "Fishing line + hook. Zip along cables and grapple to marked hook points.", "unlock": "M18"},
     {"id": "pepper_pellet", "name": "Pepper Pellet", "desc": "Throwable sansho pepper puff: blinds and makes humans/cats sneeze for 3 s.", "unlock": "M23", "uses_per_mission": 2},
-    {"id": "firecracker", "name": "Firecracker", "desc": "Big distraction noise at a thrown spot. Alerts everyone nearby to that spot.", "unlock": "M29", "uses_per_mission": 1},
+    {"id": "firecracker", "name": "Firecracker", "desc": "Big distraction noise at a thrown spot. Alerts everyone nearby to that spot.", "unlock": "M27", "uses_per_mission": 1},
     {"id": "bottlecap_shield", "name": "Bottle-cap Shield", "desc": "Block in combat. Perfect block staggers.", "unlock": "M33"},
     {"id": "magnet_charm", "name": "Magnet Charm", "desc": "Pull small metal items (keys, coins, pins) from a short distance.", "unlock": "M35"}
   ],
@@ -57,14 +57,14 @@
   ],
   "parts": ["spring", "led_bead", "magnet", "wire_coil"],
   "cosmetics": [
-    {"id": "sunglasses", "name": "Sunglasses", "slot": "eyes", "cost": 30, "unlock": "M06"},
+    {"id": "sunglasses", "name": "Sunglasses", "slot": "eyes", "cost": 30, "unlock": "M04"},
     {"id": "gold_chain", "name": "Gold Chain", "slot": "neck", "cost": 0, "unlock": "M10", "reward_only": true},
-    {"id": "toothpick", "name": "Toothpick", "slot": "mouth", "cost": 15, "unlock": "M06"},
+    {"id": "toothpick", "name": "Toothpick", "slot": "mouth", "cost": 15, "unlock": "M04"},
     {"id": "cigarette", "name": "Cigarette (unlit)", "slot": "mouth", "cost": 40, "unlock": "M11"},
-    {"id": "bandana_red", "name": "Red Bandana", "slot": "head", "cost": 45, "unlock": "M12"},
-    {"id": "hachimaki", "name": "Hachimaki", "slot": "head", "cost": 50, "unlock": "M14"},
+    {"id": "bandana_red", "name": "Red Bandana", "slot": "head", "cost": 45, "unlock": "M17"},
+    {"id": "hachimaki", "name": "Hachimaki", "slot": "head", "cost": 50, "unlock": "M18"},
     {"id": "scarf_knit", "name": "Knit Scarf", "slot": "neck", "cost": 45, "unlock": "M16"},
-    {"id": "fedora", "name": "Fedora", "slot": "head", "cost": 80, "unlock": "M19"},
+    {"id": "fedora", "name": "Fedora", "slot": "head", "cost": 80, "unlock": "M20"},
     {"id": "eye_patch", "name": "Eye Patch", "slot": "eyes", "cost": 60, "unlock": "M23"},
     {"id": "leather_vest", "name": "Leather Vest", "slot": "body", "cost": 100, "unlock": "M27"},
     {"id": "haori_mini", "name": "Mini Haori", "slot": "body", "cost": 120, "unlock": "M30"},
@@ -74,7 +74,16 @@
   ],
   "shop_ingredients": [
     {"id": "sesame_seed", "cost": 5, "chapter": 1},
-    {"id": "soy_drop", "cost": 5, "chapter": 1}
+    {"id": "soy_drop", "cost": 5, "chapter": 1},
+    {"id": "scallion_end", "cost": 5, "chapter": 1},
+    {"id": "menma", "cost": 6, "chapter": 1},
+    {"id": "rice_clump", "cost": 6, "chapter": 2},
+    {"id": "nori_scrap", "cost": 5, "chapter": 2},
+    {"id": "umeboshi_bit", "cost": 6, "chapter": 2},
+    {"id": "inari_skin", "cost": 8, "chapter": 3},
+    {"id": "dashi_drop", "cost": 6, "chapter": 3},
+    {"id": "ginger_sliver", "cost": 6, "chapter": 3},
+    {"id": "miso_dab", "cost": 8, "chapter": 5}
   ],
   "ranks": [
     {"id": "pup", "name": "Pup", "from": "M01"},

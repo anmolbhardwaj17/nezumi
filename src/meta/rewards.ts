@@ -9,6 +9,8 @@ import missionsJson from '../../harness/data/missions.json';
 interface RawMission {
   id: string;
   reward?: { cheese?: number; unlocks?: string[]; rank?: string };
+  /** Core 30 (P2-160): what a core mission took over from held back ones; `unlocks` apply with its own reward. */
+  moved_in?: { unlocks?: string[] };
 }
 
 /** Story ranks, lowest first (GAME.md "Progression and economy"; denHubLogic RANKS holds the titles). */
@@ -28,8 +30,17 @@ export const isShopCosmetic = (id: string): boolean => SHOP_COSMETIC_IDS.has(id)
 /** Index of a rank in RANK_ORDER (-1 for an unknown id). */
 export const rankIndex = (id: string | null | undefined): number => (id ? RANK_ORDER.indexOf(id) : -1);
 
-/** The unlocks and rank a mission's first completion gives (none for TEST and other non story missions). */
+/**
+ * The unlocks and rank a mission's first completion gives (none for TEST and other non story missions): its
+ * `reward.unlocks` plus the `moved_in.unlocks` it took over from held back missions (Core 30, P2-160), each id once.
+ */
 export function missionRewards(id: string): { unlocks: string[]; rank: string | null } {
-  const r = RAW.find((m) => m.id === id)?.reward;
-  return { unlocks: [...(r?.unlocks ?? [])], rank: r?.rank ?? null };
+  const m = RAW.find((x) => x.id === id);
+  const r = m?.reward;
+  return { unlocks: [...new Set([...(r?.unlocks ?? []), ...movedUnlocks(id)])], rank: r?.rank ?? null };
+}
+
+/** Core 30 (P2-160): the unlocks a core mission took over from held back ones (missions.json `moved_in.unlocks`). */
+export function movedUnlocks(id: string): string[] {
+  return [...(RAW.find((x) => x.id === id)?.moved_in?.unlocks ?? [])];
 }

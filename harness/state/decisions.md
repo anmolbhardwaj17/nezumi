@@ -331,3 +331,12 @@ Why: test_course_run started from whatever state the wall clock pre-roll (a 200 
 ## 2026-10-13 P2-159 actors in the occluder dither
 - Decision: guards and cats on the camera line turn the see-through dither on; the camera never moves for them. Bone space boxes fitted once and tested every frame on 3 lines to the rat; fade in 0.035 s, hold 0.3 s; the rat is never dithered.
 - Why: moving the camera round a walking cook or a leaping cat would jerk the view and fight the arm rules, and bone boxes follow crouches and leaps where body cylinders do not.
+
+## 2026-10-13 P2-160 Core 30 in the game
+- The story order is `STORY_ORDER` (core missions); Ginko's briefing goes on from the furthest core mission done (a save that finished only M02 goes on with M04, the same as results Next). Why: the brief asks both to name M04 after a fresh save finishes M02; "first core mission not done" would have said M01.
+- Results Next always names the next core mission; an unbuilt one shows disabled as "Coming soon" (Back to den focused), like Ginko's Start. Why: the player sees where the story goes, and the results and the card agree.
+- Moved unlocks are part of `missionRewards` (reward.unlocks plus moved_in.unlocks); RunRewards.unlocked lists only what no earlier applied mission gave. Old saves get them once in save v4 (also adds `eventsSeen`). Why: one rewards path for runs and migrations; a side job replay never re-announces an unlock.
+- One time den lines are data (`DEN_STORY_EVENTS`: event, after mission, dialogue, speaker) fired by the hub after 1.2 s of free roam, marked in `save.eventsSeen`, emitted as `den:event`. Why: den_miso_runner is the first of several "first visit after X" hub beats; no camera move, so it never fights the talk two-shot.
+- The shop's pantry goods moved to their own page (Pantry goods row, Back). Why: with scallion and menma, four 64 px ingredient rows under two cosmetics needed a scroll bar at 720 px tall (den_shop_wardrobe forbids it), and the 64 px icon rule stays.
+- Miso's shop sells the goods that only held back missions gave (CORE_30.md), Chapter 1 scallion 5 and menma 6, later chapters 5 to 8. Why: cheap goods like sesame and soy; menma a little more as a cut ingredient.
+

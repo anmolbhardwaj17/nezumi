@@ -1,7 +1,7 @@
 // P2-027 with a fake Xbox pad (a getGamepads stub, so the real GamepadDevice -> bindings -> action path runs). A debug save
-// between missions: 12 cheese, M01 to M06 done, the toothpick owned. At the stall (staged by respawn) X (interact) opens the
-// shop; the sunglasses (30) are disabled; D-pad down to Sesame seeds and A buys one: 7 cheese, one in the pantry, the
-// purchase jingle. B leaves. At the wardrobe X opens it; D-pad to the mouth row and right puts the toothpick on (save and
+// between missions: 12 cheese, M01 to M05 core missions done (Miso's runner invite already heard), the toothpick owned. At the stall (staged by respawn) X (interact) opens the
+// shop; the sunglasses (30) are disabled; D-pad down to Pantry goods and A opens that page (P2-160), D-pad to Sesame seeds
+// and A buys one: 7 cheese, one in the pantry, the purchase jingle. B goes back a page, B again leaves. At the wardrobe X opens it; D-pad to the mouth row and right puts the toothpick on (save and
 // rat); B closes it. Timing (P2-122): a tap holds the button for whole render frames. Page-side: the body of an async function.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -33,7 +33,7 @@ const stand = async (anchor, text) => {
 try {
   navigator.getGamepads = () => [pad];
   D.mission('resetSave');
-  D.ui('den', { save: { cheese: 12, completed: ['M01', 'M02', 'M03', 'M04', 'M05', 'M06'], owned: ['toothpick'], equipped: {}, cardsSeen: ['ch1_start'] } });
+  D.ui('den', { save: { cheese: 12, completed: ['M01', 'M02', 'M04', 'M05'], owned: ['toothpick'], equipped: {}, cardsSeen: ['ch1_start'], eventsSeen: ['den_miso_runner'] } });
   await D.ui('den', { enter: true });
   await S.until('the den hub', () => den().active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
 
@@ -47,6 +47,10 @@ try {
   const sun = rowOf(pg, 'buy_sunglasses');
   if (!sun || sun.tag !== '30' || !sun.disabled) return fail(`sunglasses row with 12 cheese ${JSON.stringify(sun)}`);
   if (rowOf(pg, 'buy_toothpick')?.tag !== 'Owned') return fail('the owned toothpick is not marked Owned');
+  // P2-160: the pantry goods are on their own page behind the Pantry goods row.
+  await focusRow(() => den().shop.page, 'pantry');
+  await tap(A);
+  await S.until('the pantry page', () => den().shop.page.page === 'shop_pantry', 2, { paused: true });
   await focusRow(() => den().shop.page, 'buy_sesame_seed');
   await tap(A);
   const sv = D.mission('save');
@@ -54,6 +58,8 @@ try {
   note(`after A: cheese ${sv.cheese}, pantry ${JSON.stringify(sv.ingredients)}, purchase ${JSON.stringify(last)}`);
   if (sv.cheese !== 7 || sv.ingredients.sesame_seed !== 1) return fail(`buying sesame seeds with the pad: cheese ${sv.cheese}, pantry ${JSON.stringify(sv.ingredients)}`);
   if (!last || last.id !== 'sesame_seed' || last.sfx !== 'sfx_ui_purchase') return fail(`purchase log ${JSON.stringify(last)}`);
+  await tap(B);
+  await S.until('B back to the first shop page', () => den().shop.page.page === 'shop', 2, { paused: true });
   await tap(B);
   await S.until('the shop to close', () => !den().shop.page.visible && !D.clock().paused, 3, { paused: true });
   if (ui().screen !== 'play') return fail(`B over the shop gave screen ${ui().screen}`);

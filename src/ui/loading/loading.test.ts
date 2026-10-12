@@ -98,7 +98,9 @@ describe('chapters', () => {
     expect(chapterOf(null)).toBeNull();
     expect(isChapterStart('M01')).toBe(true);
     expect(isChapterStart('M02')).toBe(false);
-    expect(isChapterStart('M21')).toBe(true);
+    // Core 30 (P2-160): Chapter 3 starts on its first core mission, M22 (M21 is a held back side job).
+    expect(isChapterStart('M21')).toBe(false);
+    expect(isChapterStart('M22')).toBe(true);
     expect(isChapterStart('LAB')).toBe(false);
     expect(chapterCardKey(2, 'start')).toBe('ch2_start');
   });

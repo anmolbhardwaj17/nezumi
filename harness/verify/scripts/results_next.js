@@ -1,8 +1,9 @@
 // P2-110: the results Next button after M02 on a fresh save. Page-side: the body of an async function.
 // Debug only to get there (reset the save, start M02, force its objectives done, skip Miso's talk); from the results screen
-// on, input only (the keyboard like a player). M03 is not built, so the results must offer no Next at all (the old bug showed
-// "Next: Rain on Tin", back to M01 which a fresh save has not done) and focus Back to den (P2-026: the den hub replaced Quit
-// to title as the way forward); Enter goes to the den hub.
+// on, input only (the keyboard like a player). Core 30 (P2-160): the story goes on with M04 (M03 is a held back side job);
+// M04 is not built, so Next names it disabled as Coming soon (the old bug showed "Next: Rain on Tin", back to M01 which a
+// fresh save has not done) and Back to den is focused (P2-026: the den hub replaced Quit to title as the way forward);
+// Enter goes to the den hub.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -34,7 +35,8 @@ try {
   const r = ui().results;
   const labels = r.items.map((it) => it.label);
   note(`results rows ${JSON.stringify(labels)}, focus ${r.focus}`);
-  if (r.items.some((it) => it.id === 'next')) return fail(`a Next button is offered after M02 with M03 not built: ${JSON.stringify(labels)}`);
+  const next = r.items.find((it) => it.id === 'next');
+  if (next && (next.label !== 'Next: Paper in a Capsule' || !next.disabled)) return fail(`Next after M02 must be M04, disabled while it is not built: ${JSON.stringify(next)}`);
   if (labels.some((l) => /Rain on Tin/i.test(l))) return fail(`the results offer M01: ${JSON.stringify(labels)}`);
   if (r.focus !== 'den') return fail(`Back to den is not focused: ${r.focus}`);
   if (!r.items.some((it) => it.id === 'quit')) return fail('Quit to title is gone from the results');

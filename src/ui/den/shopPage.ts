@@ -5,8 +5,10 @@ import { createMenuShell, type MenuInput, type MenuShell } from '../menu/shell';
 
 /**
  * Obaa Miso's shop in the den hub (P2-027): the cheese purse, the cosmetics the shop sells (unlocked by jobs, each bought
- * once; reward only items are never here), the pantry goods for the chapter, and Leave. A row the purse cannot pay for is
- * disabled with its price shown. One MenuShell (the briefing card's `brief` look), so keyboard, mouse and pad work alike.
+ * once; reward only items are never here), the Pantry goods row and Leave. Pantry goods for the chapter are a page of
+ * their own (P2-160: four Chapter 1 goods with 64 px icons did not fit 720 px tall under the cosmetics), with Back. A row
+ * the purse cannot pay for is disabled with its price shown. One MenuShell (the briefing card's `brief` look), so
+ * keyboard, mouse and pad work alike.
  */
 export interface ShopPageOptions {
   input: MenuInput;
@@ -29,7 +31,7 @@ export interface ShopPage {
   hide(): void;
   /** Re-reads the rows and the purse (after a purchase). */
   refresh(): void;
-  /** Escape, B or Leave: closes the shop. */
+  /** Escape or B: back from the pantry page, or closes the shop from its first page. */
   back(): void;
   describe(): Record<string, unknown>;
 }
@@ -101,10 +103,10 @@ export function createShopPage(parent: HTMLElement, opts: ShopPageOptions): Shop
       const items: MenuItem[] = [{ kind: 'heading', id: 'h_cosmetics', label: 'Style' }];
       if (cos.rows.length === 0) items.push({ kind: 'note', id: 'none_cosmetics', label: 'Nothing to wear yet. Finish jobs and Obaa Miso gets new things in.' });
       items.push(...cos.rows.map(row));
-      items.push({ kind: 'heading', id: 'h_pantry', label: 'Pantry goods' });
-      items.push(...ing.map(row));
+      items.push({ kind: 'heading', id: 'h_pantry', label: 'For the stove' });
+      items.push({ kind: 'button', id: 'pantry', label: 'Pantry goods', tag: `${ing.length} for sale`, help: 'Ingredients for the stove, one per purchase.', run: () => shell.stack.push(pantryPage) });
       items.push({ kind: 'button', id: 'leave', label: 'Leave', run: opts.onLeave });
-      const poor = [...cos.rows, ...ing].some((r) => r.state === 'poor');
+      const poor = cos.rows.some((r) => r.state === 'poor');
       const notes: string[] = [];
       if (poor) notes.push('Greyed out: not enough cheese.');
       if (cos.rows.length > 0 && cos.lockedLeft > 0) notes.push('More after later jobs.');
@@ -112,6 +114,14 @@ export function createShopPage(parent: HTMLElement, opts: ShopPageOptions): Shop
       return page;
     },
   });
+  /** P2-160: the pantry goods of the chapter, then Back to the shop's first page. */
+  function pantryPage(): MenuPage {
+    const ing = opts.ingredients();
+    const items: MenuItem[] = [{ kind: 'heading', id: 'h_pantry', label: 'Pantry goods' }, ...ing.map(row)];
+    items.push({ kind: 'button', id: 'pantry_back', label: 'Back', run: () => void shell.stack.cancel() });
+    const poor = ing.some((r) => r.state === 'poor');
+    return { id: 'shop_pantry', title: 'Pantry goods', header, items, ...(poor ? { footnote: 'Greyed out: not enough cheese.' } : {}) };
+  }
   shell.root.classList.add('den-shop');
   shell.root.setAttribute('aria-label', "Obaa Miso's shop");
 
@@ -130,7 +140,7 @@ export function createShopPage(parent: HTMLElement, opts: ShopPageOptions): Shop
       shell.refresh();
     },
     back() {
-      opts.onLeave();
+      if (shell.stack.cancel() === 'root') opts.onLeave();
     },
     describe() {
       const page = shell.stack.page;

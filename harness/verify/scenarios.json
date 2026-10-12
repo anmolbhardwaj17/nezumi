@@ -7449,7 +7449,21 @@
      "timeout": 120000
     }
    ],
-   "_note": "P2-110 input only after debug completing M02 on a fresh save: the results offer no Next (M03 is not built; the old bug offered 'Next: Rain on Tin'), Quit to title is focused, the optional row reads 'Never fully detected' with no period (P2-116), Enter goes to the title. Shot results_next_m02."
+   "_note": "P2-110 input only after debug completing M02 on a fresh save: the results never offer M01 (the old bug offered 'Next: Rain on Tin'); Core 30 (P2-160): Next names M04 Paper in a Capsule, disabled as Coming soon while M04 is not built, Back to den is focused, the optional row reads 'Never fully detected' with no period (P2-116), Enter goes to the den hub. Shot results_next_m02."
+  },
+  {
+   "name": "core_next",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/core_next.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-160 Core 30: a fresh save that finishes M02 (debug) shows results Next on M04 (Coming soon, never M03) and Ginko's card Start on M04 (shots core_next_results, core_next_briefing); with M01 and the held back M03 added, Mission select shows a Chapter 1 heading '2 of 7' with only the core rows M01 and M02 (shot core_next_select); with M04 done the next hub visit plays Obaa Miso's runner invite CH1_260 once (den:event den_miso_runner, shot core_next_miso_runner) and not on the visit after."
   },
   {
    "name": "results_next_m01",

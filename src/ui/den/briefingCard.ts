@@ -1,4 +1,4 @@
-import type { Briefing, FinishedMission } from '../../hub/denHubLogic';
+import type { Briefing, SelectChapter } from '../../hub/denHubLogic';
 import { el } from '../menu/dom';
 import type { MenuItem, MenuPage } from '../menu/model';
 import { createMenuShell, type MenuInput, type MenuShell } from '../menu/shell';
@@ -6,14 +6,15 @@ import { createMenuShell, type MenuInput, type MenuShell } from '../menu/shell';
 /**
  * Ginko's briefing card in the den hub (P2-026): the next job's title, its missions.json summary, the first objective and
  * Ginko's first line word for word (P2-116 rule), then Start (or "Coming soon" when the mission is not built), Mission
- * select (finished missions to replay) and Back. One MenuShell (variant `brief`), so it navigates like every other menu.
+ * select (finished core missions to replay, under a heading per chapter with its core progress, P2-160) and Back. One MenuShell (variant `brief`), so it navigates like every other menu.
  */
 export interface BriefingCardOptions {
   input: MenuInput;
   /** Ginko's portrait (null when not delivered: the quote shows without it). */
   portraitUrl(): string | null;
   briefing(): Briefing;
-  finished(): FinishedMission[];
+  /** Finished core missions by chapter (denHubLogic `missionSelectChapters`). */
+  chapters(): SelectChapter[];
   onStart(id: string): void;
   onReplay(id: string): void;
   onClose(): void;
@@ -63,15 +64,20 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
   };
 
   const selectPage = (): MenuPage => {
-    const list = opts.finished();
-    const items: MenuItem[] = list.map((m) => ({
-      kind: 'button',
-      id: `replay_${m.id}`,
-      label: m.title,
-      tag: m.bestGrade ? `Best ${m.bestGrade}` : m.id,
-      ...(m.built ? {} : { disabled: true }),
-      run: () => opts.onReplay(m.id),
-    }));
+    const items: MenuItem[] = [];
+    for (const ch of opts.chapters()) {
+      items.push({ kind: 'heading', id: `chapter_${ch.n}`, label: `Chapter ${ch.n} · ${ch.title} · ${ch.done} of ${ch.total}` });
+      for (const m of ch.missions) {
+        items.push({
+          kind: 'button',
+          id: `replay_${m.id}`,
+          label: m.title,
+          tag: m.bestGrade ? `Best ${m.bestGrade}` : m.id,
+          ...(m.built ? {} : { disabled: true }),
+          run: () => opts.onReplay(m.id),
+        });
+      }
+    }
     if (items.length === 0) items.push({ kind: 'note', id: 'none', label: 'Finish a job and it shows up here to play again.' });
     items.push({ kind: 'button', id: 'select_back', label: 'Back', run: () => void shell.stack.cancel() });
     return { id: 'mission_select', title: 'Mission select', kicker: 'Play again', items, footnote: 'Replays pay half the reward. Hidden cheese pays once.' };
@@ -85,15 +91,15 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
     handleCancel: false,
     root: (): MenuPage => {
       const b = opts.briefing();
-      const finished = opts.finished();
+      const finished = opts.chapters().reduce((n, ch) => n + ch.missions.length, 0);
       const items: MenuItem[] = [];
       if (b.id && b.built) {
         const id = b.id;
         items.push({ kind: 'button', id: 'start', label: 'Start', run: () => opts.onStart(id) });
       } else if (b.id) items.push({ kind: 'button', id: 'start', label: 'Start', tag: 'Coming soon', disabled: true, run: () => undefined });
       items.push(
-        finished.length > 0
-          ? { kind: 'button', id: 'select', label: 'Mission select', tag: `${finished.length} done`, run: () => shell.stack.push(selectPage) }
+        finished > 0
+          ? { kind: 'button', id: 'select', label: 'Mission select', tag: `${finished} done`, run: () => shell.stack.push(selectPage) }
           : { kind: 'button', id: 'select', label: 'Mission select', tag: 'None yet', disabled: true, run: () => undefined },
       );
       items.push({ kind: 'button', id: 'back', label: 'Back', run: opts.onClose });

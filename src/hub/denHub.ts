@@ -16,7 +16,7 @@ import { createShopPage, type ShopPage } from '../ui/den/shopPage';
 import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
-import { briefingFor, finishedMissions, firstGinkoLine, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
+import { briefingFor, DEN_EVENT_DELAY, denStoryEvents, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -151,6 +151,10 @@ export class DenHub {
   private wardrobeLine: string = HARU_WARDROBE_LINE;
   /** Purchases this session (debug `ui('den').shop.purchases`): item, cost, cheese left, the sound played. */
   private readonly purchases: Array<{ id: string; spent: number; cheese: number; sfx: string }> = [];
+  /** P2-160: den story events due this visit (event names), when the visit began (sim s), and the ones fired (debug). */
+  private pendingEvents: string[] = [];
+  private enteredAt = 0;
+  private readonly firedEvents: Array<{ event: string; dialogue: string; t: number }> = [];
   /** The shop or wardrobe camera in use (debug), or null. */
   private preview: { pose: ShotPose; yaw: number; index: number } | null = null;
 
@@ -159,7 +163,7 @@ export class DenHub {
       input: host.input,
       portraitUrl: () => host.portraitUrl('ginko'),
       briefing: () => this.briefing(),
-      finished: () => this.finished(),
+      chapters: () => missionSelectChapters(this.host.save.get(), (id) => this.host.mission(id).built),
       onStart: (id) => this.launch(id),
       onReplay: (id) => this.launch(id),
       onClose: () => this.closeCard(),
@@ -265,6 +269,7 @@ export class DenHub {
   /** One fixed sim step: the clan's idle life. */
   step(dt: number): void {
     if (!this.active) return;
+    this.storyEvents();
     const feet = this.host.playerFeet();
     for (const c of this.clan) c.step(dt, feet);
     const cam = this.talkCam;
@@ -273,6 +278,29 @@ export class DenHub {
       const moved = feet ? Math.hypot(feet[0] - cam.from[0], feet[2] - cam.from[2]) : 0;
       if ((cam.started && !this.host.dialogue.active) || moved > TALK_CAM_LEAVE || this.host.now() - cam.t > TALK_CAM_MAX_SEC) this.releaseCamera();
     }
+  }
+
+  /**
+   * P2-160: plays the first due den story event (denHubLogic DEN_STORY_EVENTS) once Haru has had DEN_EVENT_DELAY s of free
+   * roam and nothing else talks or is open: marks it seen on the save (once ever), emits `den:event`, plays its line.
+   */
+  private storyEvents(): void {
+    const next = this.pendingEvents[0];
+    if (!next || this.host.now() - this.enteredAt < DEN_EVENT_DELAY) return;
+    if (this.cardVisible || this.cooking !== null || this.host.dialogue.active) return;
+    this.pendingEvents.shift();
+    const e = denStoryEvents(this.host.save.get()).find((x) => x.event === next);
+    if (!e) return;
+    this.host.save.update((d) => {
+      if (!d.eventsSeen.includes(e.event)) d.eventsSeen.push(e.event);
+    });
+    this.firedEvents.push({ event: e.event, dialogue: e.dialogue, t: this.host.now() });
+    this.host.bus.emit('den:event', { type: e.event });
+    void loadDialogue(e.dialogue).then((ok) => {
+      if (!ok || !this.active) return;
+      this.talks.push({ who: e.who, dialogue: e.dialogue, t: this.host.now() });
+      void this.host.dialogue.play(e.dialogue);
+    });
   }
 
   /** Per frame: the corner shows while the HUD does (never over a menu). */
@@ -318,6 +346,8 @@ export class DenHub {
       clan: this.clan.map((c) => ({ id: c.spec.id, name: c.spec.name, pos: c.spec.pos, yaw: c.spec.yaw, talk: c.talkPoint(), radius: c.spec.talkRadius })),
       next: b,
       finished: finishedMissions(s, (id) => this.host.mission(id).built).map((m) => m.id),
+      select: missionSelectChapters(s, (id) => this.host.mission(id).built).map((c) => ({ n: c.n, done: c.done, total: c.total, missions: c.missions.map((m) => m.id) })),
+      storyEvents: { pending: this.pendingEvents, fired: this.firedEvents.slice(-8), seen: [...s.eventsSeen] },
       rank: rankOf(s),
       cheese: s.cheese,
       card: this.card.describe(),
@@ -329,10 +359,6 @@ export class DenHub {
       shop: { spot: SHOP_SPOT, radius: SHOP_RADIUS, page: this.shop.describe(), purchases: this.purchases.slice(-12), owned: [...s.cosmetics.owned] },
       wardrobe: { spot: WARDROBE_SPOT, radius: WARDROBE_RADIUS, page: this.wardrobe.describe(), slots: wardrobeSlots(s).map((w) => ({ slot: w.slot, equipped: w.equipped, options: w.options.map((o) => o.item) })), equipped: { ...s.cosmetics.equipped }, preview: this.preview },
     };
-  }
-
-  private finished(): ReturnType<typeof finishedMissions> {
-    return finishedMissions(this.host.save.get(), (id) => this.host.mission(id).built);
   }
 
   /** Ginko's first line of the next job, read from its dialogue file before the card can open (and Miso's stove line). */
@@ -362,6 +388,8 @@ export class DenHub {
 
   private populate(): void {
     this.briefingOpened = false;
+    this.pendingEvents = denStoryEvents(this.host.save.get()).map((e) => e.event);
+    this.enteredAt = this.host.now();
     this.clan = CLAN.map((spec) => new ClanMember(spec));
     for (const c of this.clan) {
       this.removers.push(this.host.addObject(c.object));

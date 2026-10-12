@@ -64,6 +64,8 @@ export interface GameEvents {
   'kitchen:ingredients': { ids: string[]; source: string };
   /** P2-144: the den hub lays its crate lid over the drain trench (`on`) or takes it away (den/layout.ts HUB_PLANK). */
   'den:plank': { on: boolean };
+  /** P2-160: a den story event fires (once per save, denHubLogic DEN_STORY_EVENTS): its `event:<type>` dialogue plays. */
+  'den:event': { type: string };
   /** A guard changed what it is doing (see actors/ai/brain.ts): `id` is the spawn id, `reason` says why (seen, heard, escalated, calmed, searched, resumed ...). */
   'ai:state': { id: string; from: string; to: string; reason: string; /** Human variant (night_cook, officer ...), for barks. */ archetype?: string };
   /**

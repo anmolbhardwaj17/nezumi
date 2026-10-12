@@ -1,7 +1,7 @@
-// P2-027 Obaa Miso's shop and the wardrobe, keyboard. A debug save between missions: 40 cheese, M01 to M06 done (M06 unlocks
+// P2-027 Obaa Miso's shop and the wardrobe, keyboard. A debug save between missions: 40 cheese, M01 to M05 core missions done (M04 unlocks
 // the sunglasses for 30 and the toothpick for 15 in the shop), nothing owned. In the den hub Haru stands at the stall
-// (staged by respawn), the Shop prompt shows, E opens the shop: both cosmetics and the two Chapter 1 pantry goods are rows
-// with icons, the gold chain (reward only) is not. Arrow keys and Enter buy the sunglasses: 10 cheese left, the purchase
+// (staged by respawn), the Shop prompt shows, E opens the shop: both cosmetics are rows with icons and a Pantry goods row
+// opens the four Chapter 1 pantry goods on their own page (P2-160), the gold chain (reward only) is not. Arrow keys and Enter buy the sunglasses: 10 cheese left, the purchase
 // jingle played, the toothpick row (15) is disabled with its price and the sunglasses row says Owned (shot shop_page).
 // Escape closes it. At the wardrobe (staged by respawn) E opens the wardrobe: Haru turns into the room and a close camera
 // frames him left of the card (shot wardrobe_page); Arrow keys put the sunglasses on the eyes slot: the save keeps them and
@@ -31,7 +31,7 @@ const stand = async (anchor, text) => {
 };
 try {
   D.mission('resetSave');
-  D.ui('den', { save: { cheese: 40, completed: ['M01', 'M02', 'M03', 'M04', 'M05', 'M06'], owned: [], equipped: {}, cardsSeen: ['ch1_start'] } });
+  D.ui('den', { save: { cheese: 40, completed: ['M01', 'M02', 'M04', 'M05'], owned: [], equipped: {}, cardsSeen: ['ch1_start'], eventsSeen: ['den_miso_runner'] } });
   await D.ui('den', { enter: true });
   await S.until('the den hub', () => den().active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
 
@@ -47,10 +47,9 @@ try {
   const pick0 = rowOf(pg, 'buy_toothpick');
   if (!sun0 || sun0.tag !== '30' || sun0.disabled) return fail(`sunglasses row ${JSON.stringify(sun0)}`);
   if (!pick0 || pick0.tag !== '15' || pick0.disabled) return fail(`toothpick row ${JSON.stringify(pick0)}`);
-  for (const id of ['buy_sesame_seed', 'buy_soy_drop']) {
-    const r = rowOf(pg, id);
-    if (!r || r.tag !== '5' || r.disabled) return fail(`${id} row ${JSON.stringify(r)}`);
-  }
+  // P2-160: the pantry goods are a page of their own behind the Pantry goods row.
+  const pantryRow = rowOf(pg, 'pantry');
+  if (!pantryRow || pantryRow.tag !== '4 for sale' || pantryRow.disabled) return fail(`pantry row ${JSON.stringify(pantryRow)}`);
   if (rowOf(pg, 'buy_gold_chain')) return fail('the gold chain (reward only) is for sale');
   const noIcon = pg.items.filter((it) => it.id.startsWith('buy_') && !it.icon);
   if (noIcon.length) return fail(`rows without an icon file: ${noIcon.map((it) => it.id)}`);
@@ -98,6 +97,29 @@ try {
   if (list.scrollHeight > list.clientHeight + 1) return fail(`the shop list needs a scroll bar at 1280 x 720 (${list.scrollHeight} > ${list.clientHeight})`);
   await S.uiIdle('the shop to settle');
   await window.__shot('shop_page');
+
+  // ---- P2-160: Pantry goods (Enter on its row): the four Chapter 1 goods (scallion and menma moved in from held back M03
+  // and M06), 64 px icons, no scroll bar; Escape goes back to the first page.
+  await focusRow(() => den().shop.page, 'pantry');
+  await S.key('Enter');
+  await S.until('the pantry page', () => den().shop.page.page === 'shop_pantry', 2, { paused: true });
+  await S.uiIdle('the pantry page to draw in');
+  await S.until('the pantry icons to load', () => [...document.querySelectorAll('.den-shop .row-icon img')].every((i) => i.complete && i.naturalWidth > 0), 2, { paused: true });
+  const pp = den().shop.page;
+  note(`pantry: focus ${pp.focus}, rows ${JSON.stringify(pp.items.filter((it) => it.kind === 'button').map((it) => `${it.id} [${it.tag || ''}]${it.disabled ? ' disabled' : ''}${it.icon ? ' icon' : ''}`))}`);
+  const goods = pp.items.filter((it) => it.id.startsWith('buy_'));
+  if (JSON.stringify(goods.map((it) => `${it.id} ${it.tag}`)) !== '["buy_sesame_seed 5","buy_soy_drop 5","buy_scallion_end 5","buy_menma 6"]') return fail(`pantry rows ${JSON.stringify(goods)}`);
+  if (goods.some((it) => it.disabled || !it.icon)) return fail(`a pantry row is disabled or has no icon: ${JSON.stringify(goods)}`);
+  for (const img of document.querySelectorAll('.den-shop .row-icon img')) {
+    const r = img.getBoundingClientRect();
+    if (Math.round(r.width) !== 64) return fail(`a pantry icon is ${Math.round(r.width)} px wide`);
+  }
+  const plist = document.querySelector('.den-shop .menu-list');
+  note(`pantry list ${plist.clientHeight}/${plist.scrollHeight} px`);
+  if (plist.scrollHeight > plist.clientHeight + 1) return fail(`the pantry list needs a scroll bar at 1280 x 720 (${plist.scrollHeight} > ${plist.clientHeight})`);
+  await window.__shot('shop_pantry');
+  await S.key('Escape');
+  await S.until('the first shop page again', () => den().shop.page.visible && den().shop.page.page === 'shop', 2, { paused: true });
 
   // Escape closes the shop and the game runs again.
   await S.key('Escape');
