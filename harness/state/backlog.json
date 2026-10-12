@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T22:51:19.728Z",
+  "updated": "2026-10-12T23:18:03.539Z",
   "phases": [
     {
       "id": "P0",
@@ -2212,7 +2212,8 @@
       "attempts": 0,
       "notes": [
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
-        "Use the in-game chapter card from P2-111 for the Chapter 1 complete card and the Chapter 2 start card."
+        "Use the in-game chapter card from P2-111 for the Chapter 1 complete card and the Chapter 2 start card.",
+        "From P2-160: the chapter complete card path after M10 can only be tested end to end once M10 is built; check it here."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 190
@@ -3726,7 +3727,8 @@
         "From P2-061: the 2 mm wire still reads only as a thin grey line at play distance (1.5 px minimum width or brighter specular).",
         "POLISH from the P2-023 verifier: the HUD eye and arrow overlap the leaping cat's face; cat_awake_face borderline dim.",
         "POLISH from the P2-062 verifier: pole-top perch has a stretched neck and floating body; the camera does not follow round while circling a pole; the near pole segment dithers as a speckled band; front fingers tangle at the chest when circling seen from behind.",
-        "From P2-159: cat whiskers (line meshes) are not dithered and can cross the rat when a cat is right on the camera line."
+        "From P2-159: cat whiskers (line meshes) are not dithered and can cross the rat when a cat is right on the camera line.",
+        "From P2-160: Miso's shop line 'Cheese on the left, style on the right' does not match the layout; the Style list needs paging once Chapter 2 cosmetics unlock."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5818,14 +5820,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-162: the den hub must emit den_miso_runner (CH1_260, Miso invites the new runner to her stall) on the first hub visit after M04."
       ],
       "created": "2026-10-12T22:26:32.928Z",
       "order": 30,
-      "started": "2026-10-12T22:51:19.728Z"
+      "started": "2026-10-12T22:51:19.728Z",
+      "done": "2026-10-12T23:18:03.401Z",
+      "summary": "STORY_ORDER and core-only picker, mission select and chapter progress (Chapter 1: 7), chapter cards on first and last core missions, moved_in unlocks on first completion, save v4 grants missed unlocks once, den_miso_runner after M04, shop pantry page. Self-check: core30 vitests (picker cases, chapter counts 7/5/7/5/6, unlocks and migration, data), core_next scenario shots Read by the builder, shop and hub scenarios, M01 and M02, quick OK.",
+      "commit": "6cd9e58"
     },
     {
       "id": "P2-161",
@@ -5842,11 +5847,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-12T22:26:32.929Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-10-12T23:18:03.539Z"
     },
     {
       "id": "P2-162",
