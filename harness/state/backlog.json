@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-10T22:41:16.307Z",
+  "updated": "2026-10-12T21:22:51.934Z",
   "phases": [
     {
       "id": "P0",
@@ -2964,14 +2964,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P2-056 verifier: the pole climb body hangs beside the pole rather than wrapping round it; wrap the body round thin poles here.",
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-10-12T21:22:51.933Z"
     },
     {
       "id": "P2-063",
