@@ -1,5 +1,5 @@
 // Stealth lab with the sleeping alley cat (P2-023). Page-side: the body of an async function. Rules (VERIFY.md autopilot): the rat
-// is driven ONLY through window.__nezumi.debug.input (move, sneak, sprint); the script reads state, events, region('catState')
+// is driven ONLY through window.__nezumi.debug.input (move, sneak, sprint, look, squeak); the script reads state, events, region('catState')
 // and the HUD facts. One staged step, marked below: region('catWake') wakes the cat while the rat sits in the squeeze slot
 // (a rat in the slot makes no noise the cat can hear, and the check is that it is safe there, not how it got woken).
 // Mission CATLAB (stealth_lab_cat: the cat on a 0.3 m crate at (1.8, 0.3, -1.15), a lane 0.6 m north of it at z -0.55).
@@ -9,6 +9,11 @@
 //      the caught flow (toast "Caught", back at cp_lane, the cat asleep again, no results page)
 //   D  sneak to the squeeze slot and crawl into it; the cat is woken (staged): no crouch, no pounce, no catch while the rat is
 //      in the slot, and with nothing perceived it goes back to sleep after its 8 s attention span
+//   E  (attempt 2) out of the slot, sneak to 0.5 m in front of the cat (0.25 m off the crate's edge, on the floor), squeak:
+//      it wakes, crouches, leaps over the edge and catches the rat (one detected event); front shots of crouch and leap
+//   F  the same 0.85 m north east of it (it turns to the squeak, sees the rat, crouches, leaps, catches)
+//   G  sneak to the squeeze slot's mouth (0.9 m, in reach), squeak, and duck into the slot as it crouches: the crouch is
+//      called off, no leap, no detected event, the HUD eye never red
 // Timing (P2-122): lockstep, the script steers once per render frame and every wait is a game condition or sim time.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -284,6 +289,115 @@ try {
   if (typeof tAwake !== 'number' || typeof tBored !== 'number') return fail(`D: no awake or settle event to time the attention span (${evD})`);
   note(`attention: awake to settle ${(tBored - tAwake).toFixed(2)} s of sim`);
   if (Math.abs(tBored - tAwake - 8) > 0.1) return fail(`D: the attention span was ${(tBored - tAwake).toFixed(2)} s, not 8`);
+
+  // ---- E and F (P2-023 attempt 2): an awake cat on its crate sees and pounces on a rat on the floor right in front of the
+  // crate (E: 0.5 m west of the cat, 0.25 m off the crate's edge) and to the north east (F: 0.85 m). The rat sneaks to the
+  // spot while the cat sleeps, faces it (look input) and squeaks: the cat wakes, crouches, leaps and catches it. Front play
+  // camera shots of the crouch and the leap.
+  const attacksSince = (t) => since(t).filter((e) => e.type === 'ai:attack' && e.data.id === 'cat').map((e) => `${e.data.phase}${e.data.hit !== undefined ? `:${e.data.hit}` : ''}`);
+  const detectedSince = (t) => since(t).filter((e) => e.type === 'mission:event' && e.data.type === 'detected').length;
+  const standAndSqueak = async (label, spot, shots) => {
+    await until(`${label}: the cat asleep before the squeak`, () => cat().state === 'asleep', 20);
+    const p = pos();
+    await turnTo(Math.atan2(catPos[0] - p[0], catPos[2] - p[2]));
+    const e0 = mark();
+    note(`${label}: rat ${JSON.stringify(pos().map(r2))}, ${flat(pos(), catPos).toFixed(2)} m from the cat (target ${spot}), cat ${cat().state} wake ${cat().wake}`);
+    await S.press('squeak');
+    let crouchShot = false;
+    let pounceShot = false;
+    const t0 = now();
+    while (now() - t0 < 8) {
+      const c = cat();
+      if (shots && !crouchShot && c.state === 'crouch' && c.stateTime >= 0.3) {
+        crouchShot = true;
+        await S.shot(`${shots}_crouch`);
+      }
+      if (shots && !pounceShot && c.state === 'pounce' && c.leap && c.stateTime >= c.leap.time * 0.5) {
+        pounceShot = true;
+        await S.shot(`${shots}_pounce`);
+      }
+      if (since(e0).some((e) => e.type === 'retry')) break;
+      D.input('move', [0, 0]);
+      await S.frames(1);
+    }
+    const att = attacksSince(e0);
+    const retry = since(e0).find((e) => e.type === 'retry');
+    note(`${label}: attacks ${JSON.stringify(att)}, cat events ${JSON.stringify(catEvents(e0))}, detected ${detectedSince(e0)}, retry ${retry ? retry.data.reason : 'none'}`);
+    if (!att.includes('windup') || !att.includes('pounce') || !att.includes('contact:true')) return `${label}: no crouch, pounce and catch on a rat standing ${spot} (${att}; cat events ${catEvents(e0)})`;
+    if (catEvents(e0).some((x) => x === 'crouch>awake:lost')) return `${label}: a crouch was called off (${catEvents(e0)})`;
+    if (detectedSince(e0) !== 1) return `${label}: ${detectedSince(e0)} detected events for one committed pounce (want 1)`;
+    if (!retry || retry.data.reason !== 'caught') return `${label}: the catch did not start the caught flow`;
+    await until(`${label}: the caught flow to end`, () => ui().retry.phase === 'idle' && M().status === 'running' && since(e0).some((e) => e.type === 'restart'), 20);
+    await S.waitSim(0.3);
+    return null;
+  };
+
+  // E: out of the slot, sneak round the south side of the crate to 0.5 m west of the cat.
+  const tOut = now();
+  while (now() - tOut < 10 && !(player().mode === 'ground' && pos()[2] > -1.85)) {
+    D.input('sneak', false);
+    move(gap[0] - pos()[0], 1);
+    await S.frames(1);
+  }
+  stop();
+  await goto(gap[0], -1.72, { sneak: true, tol: 0.08, timeout: 20 });
+  await goto(catPos[0] - 0.5, -1.72, { sneak: true, tol: 0.08, timeout: 30 });
+  await goto(catPos[0] - 0.5, catPos[2], { sneak: true, tol: 0.05, timeout: 30 });
+  const errE = await standAndSqueak('E', '0.5 m in front of the crate (west)', 'stealth_lab_cat_front');
+  if (errE) return fail(errE);
+  if (cat().state !== 'asleep') return fail(`E: the cat is ${cat().state} after the checkpoint reload, not asleep`);
+
+  // F: from the checkpoint, sneak the lane to 0.85 m north east of the cat.
+  const ne = [catPos[0] + 0.85 * Math.SQRT1_2, catPos[2] + 0.85 * Math.SQRT1_2];
+  await goto(ne[0], ne[1], { sneak: true, tol: 0.05, timeout: 40, lane: LANE });
+  const errF = await standAndSqueak('F', '0.85 m north east', 'stealth_lab_cat_ne');
+  if (errF) return fail(errF);
+
+  // G: a crouch called off at once costs nothing. Sneak to the squeeze slot's mouth (0.9 m from the cat, in its reach) and
+  // squeak: it wakes, turns and crouches; the rat ducks into the slot at once. The crouch is called off (cats cannot
+  // squeeze), no leap, no detected event, and the HUD eye never turns red (in the crouch the cat's eye is orange).
+  await goto(E - 0.15, LANE, { sneak: true, tol: 0.1, timeout: 40, lane: LANE });
+  await goto(gap[0] + 0.2, -1.6, { sneak: true, tol: 0.08, timeout: 30 });
+  await goto(gap[0], -1.9, { sneak: true, tol: 0.04, timeout: 30 });
+  await until('G: the cat asleep', () => cat().state === 'asleep', 20);
+  const eG = mark();
+  await S.press('squeak');
+  let red = false;
+  let crouchedAt = null;
+  let crouchT = null;
+  const tG = now();
+  while (now() - tG < 8) {
+    const c = cat();
+    if (c.eye.state === 'alert') red = true;
+    if (c.state === 'crouch' && crouchedAt === null) {
+      crouchedAt = flat(pos(), catPos);
+      crouchT = now();
+    }
+    // Into the slot the moment it crouches; until then keep still.
+    if (crouchedAt !== null) {
+      D.input('sneak', false);
+      move(gap[0] - pos()[0], -1);
+      if (player().mode === 'squeeze' && pos()[2] < -2.04) break;
+    } else stop();
+    if (since(eG).some((e) => e.type === 'retry')) return fail('G: the rat was caught');
+    await S.frames(1);
+  }
+  stop();
+  const inSlotAfter = crouchT === null ? null : now() - crouchT;
+  const tEnd = now();
+  while (now() - tEnd < 1.5) {
+    if (cat().eye.state === 'alert') red = true;
+    await S.frames(1);
+  }
+  const evG = catEvents(eG);
+  const attG = attacksSince(eG);
+  note(`G: crouched with the rat ${crouchedAt === null ? 'never' : crouchedAt.toFixed(2)} m away, in the slot ${inSlotAfter === null ? '-' : inSlotAfter.toFixed(2)} s later (mode ${player().mode}), attacks ${JSON.stringify(attG)}, cat events ${JSON.stringify(evG)}, detected ${detectedSince(eG)}, eye red ${red}`);
+  if (crouchedAt === null) return fail('G: the woken cat never crouched at the rat by the slot');
+  if (!evG.includes('crouch>awake:lost')) return fail(`G: the crouch was not called off when the rat ducked into the slot (${evG})`);
+  if (attG.includes('pounce')) return fail(`G: the cat leapt after all (${attG})`);
+  if (detectedSince(eG) > 0) return fail(`G: a crouch called off sent ${detectedSince(eG)} detected events`);
+  if (red) return fail('G: the HUD eye turned red for a crouch that was called off');
+
   if (since(eA).some((e) => e.type === 'mission:results')) return fail('a results page was sent');
   return { ok: true, log };
 } catch (e) {

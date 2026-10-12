@@ -84,8 +84,10 @@ export interface CatSense {
   /** The cat's own feet and body yaw; the brain only uses them for distances and facing. */
   pos: Vec3Tuple;
   yaw: number;
-  /** Nothing solid between the cat and the rat (a pounce needs a clear line). */
+  /** A clear leap to the rat (the leap's own arc tested, `catReach.ts`): a pounce needs one. */
   clear: boolean;
+  /** The arc lift that leap needs (m, 0 for the plain arc). */
+  lift?: number;
 }
 
 export interface CatTransition {
@@ -107,13 +109,13 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** Yaw (0 faces +z) from `a` toward `b`. */
 export const yawTo = (a: Vec3Tuple, b: Vec3Tuple): number => Math.atan2(b[0] - a[0], b[2] - a[2]);
 
-/** A leap from `from` toward `to`, shortened to `max` horizontally. */
-export function makeLeap(from: Vec3Tuple, to: Vec3Tuple, max: number = CAT.pounceRange): Leap {
+/** A leap from `from` toward `to`, shortened to `max` horizontally; `lift` raises the arc (a leap over an edge). */
+export function makeLeap(from: Vec3Tuple, to: Vec3Tuple, max: number = CAT.pounceRange, lift = 0): Leap {
   const d = flatDist(from, to);
   const k = d > max ? max / d : 1;
   const end: Vec3Tuple = [from[0] + (to[0] - from[0]) * k, to[1], from[2] + (to[2] - from[2]) * k];
   const len = Math.min(d, max);
-  return { from: [...from], to: end, time: CAT.flight(len), arc: CAT.arc(len) };
+  return { from: [...from], to: end, time: CAT.flight(len) + lift * 0.4, arc: CAT.arc(len) + lift };
 }
 
 /** Feet position along a leap at time `t` (0 to `leap.time`): straight across, a parabola up and down. */
@@ -125,6 +127,21 @@ export function leapAt(leap: Leap, t: number): Vec3Tuple {
   const mid = (leap.from[1] + leap.to[1]) / 2;
   const h = top - mid;
   return [leap.from[0] + (leap.to[0] - leap.from[0]) * s, lin + 4 * h * s * (1 - s), leap.from[2] + (leap.to[2] - leap.from[2]) * s];
+}
+
+/**
+ * Body pitch (rad, positive nose down) at time `t` of a leap: mostly the slope from start to end (a leap down off a crate
+ * dives nose first from the start: seen head on from the floor, a level or nose up body shows its belly and reads as a
+ * cat standing up), a little of the arc's tangent and a small nose down bias. Barely nose up even on a hop up.
+ */
+export function leapPitch(leap: Leap, t: number): number {
+  const s = Math.min(1, Math.max(0, t / leap.time));
+  const len = Math.max(0.05, flatDist(leap.from, leap.to));
+  const top = Math.max(leap.from[1], leap.to[1]) + leap.arc;
+  const h = top - (leap.from[1] + leap.to[1]) / 2;
+  const dy = leap.to[1] - leap.from[1] + 4 * h * (1 - 2 * s);
+  const chord = Math.atan2(leap.from[1] - leap.to[1], len);
+  return Math.min(0.85, Math.max(-0.1, 0.6 * chord + 0.3 * Math.atan2(-dy, len) + 0.15));
 }
 
 /** True when a landing at `spot` catches the rat: near enough, about the same height, not squeezed into a gap or hidden. */
@@ -155,8 +172,9 @@ export class CatBrain {
   attend: Vec3Tuple | null = null;
   /** The current leap (pounce or hop home). */
   leap: Leap | null = null;
-  /** Where the wind up aims (the rat's last perceived feet). */
+  /** Where the wind up aims (the rat's last perceived feet with a clear leap) and the arc lift that leap needs. */
   aim: Vec3Tuple | null = null;
+  aimLift = 0;
   /** The last landing caught the rat. */
   caught = false;
   /** A crouch already told the mission the rat was seen in this awake spell. */
@@ -232,6 +250,7 @@ export class CatBrain {
           const off = Math.abs(wrap(yawTo(s.pos, (s.rat as NonNullable<CatSense['rat']>).pos) - s.yaw));
           if (off <= CAT.faceTol) {
             this.aim = [...(s.rat as NonNullable<CatSense['rat']>).pos];
+            this.aimLift = s.lift ?? 0;
             return this.go('crouch', 'spotted');
           }
         }
@@ -251,10 +270,16 @@ export class CatBrain {
       }
       case 'crouch': {
         this.sinceRat = 0;
-        if (s.perceived && s.rat && !s.rat.squeezed && !s.rat.hidden) this.aim = [...s.rat.pos];
-        if (!inReach(s, CAT.cancelSlack)) return this.go('awake', 'lost');
+        // The aim follows the rat while a leap to it is clear; a rat that slips somewhere the leap cannot reach (under the
+        // crate's edge) keeps the last clear aim: the crouch goes on and the leap may miss. Called off only when the rat is
+        // lost from sight, out of range, squeezed or hidden.
+        if (s.perceived && s.rat && !s.rat.squeezed && !s.rat.hidden && s.clear) {
+          this.aim = [...s.rat.pos];
+          this.aimLift = s.lift ?? 0;
+        }
+        if (!inReach({ ...s, clear: true }, CAT.cancelSlack)) return this.go('awake', 'lost');
         if (this.stateT >= CAT.windup && this.aim) {
-          this.leap = makeLeap(s.pos, this.aim);
+          this.leap = makeLeap(s.pos, this.aim, CAT.pounceRange, this.aimLift);
           this.caught = false;
           return this.go('pounce', 'launch');
         }

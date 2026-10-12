@@ -5,8 +5,9 @@ import { DetectionMeter } from '../ai/detection';
 import { maskingAt, type MaskingZone } from '../ai/hearing';
 import { perceive } from '../ai/perception';
 import { ARCHETYPES, NOTICE_FLOOR, THRESHOLDS, type Movement } from '../ai/tuning';
-import { CAT, CatBrain, flatDist, leapAt, yawTo, type CatSense, type CatState, type CatTransition } from './catBrain';
+import { CAT, CatBrain, flatDist, leapAt, leapPitch, yawTo, type CatSense, type CatState, type CatTransition } from './catBrain';
 import { CatModel } from './catModel';
+import { leapLift, sightBlocked } from './catReach';
 import { CAT_POSE_DEFS, catPose, copyCatPose, emptyCatPose, lerpCatPose, type CatPose, type CatPoseName } from './catPoses';
 
 /**
@@ -61,6 +62,8 @@ export interface CatInfo {
   aim: Vec3Tuple | null;
   leap: { from: Vec3Tuple; to: Vec3Tuple; time: number } | null;
   caught: boolean;
+  /** The last step found a clear leap to the rat (its arc tested). */
+  clear: boolean;
   /** For the HUD eye: a guard-like state and fill. */
   eye: { state: string; meter: number };
 }
@@ -102,6 +105,8 @@ export class CatActor {
   private prevYaw: number;
   private age = 0;
   private perceived = false;
+  /** The last step found a clear leap to the rat. */
+  private clear = false;
   private readonly body: KinematicBody | null;
   private bodyOn = true;
   private readonly pose: CatPose = emptyCatPose();
@@ -114,7 +119,7 @@ export class CatActor {
   /** Ambient masking at the cat (a noisy alley hears less), from the last step. */
   private maskingNow = 1;
   /** Debug stills (`region('catLab')`): a fixed pose and clock, the brain is not stepped. */
-  frozen: { pose: CatPoseName; t: number; windup: number | null; look: { yaw: number; pitch: number } | null } | null = null;
+  frozen: { pose: CatPoseName; t: number; windup: number | null; look: { yaw: number; pitch: number } | null; tilt?: number } | null = null;
 
   constructor(
     readonly spec: CatSpawn,
@@ -180,10 +185,13 @@ export class CatActor {
     const eyesOpen = st === 'awake' || st === 'crouch' || st === 'land';
     let rate = 0;
     if (pv && eyesOpen) {
+      // The line of sight starts at the eye over the body or at the head leant out toward the rat (a cat on a crate looks
+      // down over its edge; a line from 0.18 m eyes over the middle of the crate is cut by the crate top).
+      const feet = this.pos;
       const p = perceive(
-        { archetype: 'cat', pos: this.pos, yaw: this.yaw + this.look.yaw },
+        { archetype: 'cat', pos: feet, yaw: this.yaw + this.look.yaw },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden || pv.squeezed, scale: pv.scale, ...(pv.reared ? { reared: true } : {}) },
-        { light: env.light(), occluded: env.occluded },
+        { light: env.light(), occluded: (_from, to) => sightBlocked(feet, to, env.occluded) },
       );
       rate = p.rate;
       this.sight.update(dt, rate > 0 ? { rate, pos: pv.pos } : null);
@@ -191,13 +199,15 @@ export class CatActor {
     const close = !!pv && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
     this.perceived = !!pv && eyesOpen && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
     let clear = false;
-    // The line for a pounce matters only once it is awake (no ray a step for a sleeping cat).
-    if (pv && !this.brain.sleeping) {
-      const from: Vec3Tuple = [this.pos[0], this.pos[1] + 0.12, this.pos[2]];
-      const to: Vec3Tuple = [pv.pos[0], pv.pos[1] + 0.04, pv.pos[2]];
-      clear = !env.occluded(from, to);
+    let lift = 0;
+    // A pounce needs a clear leap: its own arc is tested (only once awake and the rat is near enough to matter).
+    if (pv && !this.brain.sleeping && flatDist(pv.pos, this.pos) <= CAT.pounceRange + CAT.cancelSlack + 0.05) {
+      const l = leapLift(this.pos, pv.pos, env.occluded);
+      clear = l !== null;
+      lift = l ?? 0;
     }
-    return { perceived: this.perceived, rat: pv ? { pos: pv.pos, squeezed: pv.squeezed, hidden: pv.hidden } : null, pos: this.pos, yaw: this.yaw, clear };
+    this.clear = clear;
+    return { perceived: this.perceived, rat: pv ? { pos: pv.pos, squeezed: pv.squeezed, hidden: pv.hidden } : null, pos: this.pos, yaw: this.yaw, clear, lift };
   }
 
   private move(dt: number, s: CatSense): void {
@@ -240,14 +250,16 @@ export class CatActor {
     }
     if (t.to === 'crouch') {
       this.bus.emit('ai:attack', { id: this.spec.id, phase: 'windup', ...(b.aim ? { spot: [...b.aim] as Vec3Tuple } : {}) });
-      if (!b.reported) {
-        b.reported = true;
-        // The raw event the mission runtime counts as a detection (a carried capsule seen fails M04 from here).
-        this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
-        this.bus.emit('sfx:play', { id: 'sfx_cat_growl', pos: at(this.pos) });
-      }
+      // The growl warns; it is not a detection (a crouch called off costs the player nothing).
+      if (!b.reported) this.bus.emit('sfx:play', { id: 'sfx_cat_growl', pos: at(this.pos) });
     }
     if (t.to === 'pounce' && b.leap) {
+      // A committed crouch (it launched): the raw event the mission runtime counts as a detection (a carried capsule seen
+      // fails M04 from here), once per awake spell.
+      if (!b.reported) {
+        b.reported = true;
+        this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
+      }
       this.bus.emit('ai:attack', { id: this.spec.id, phase: 'pounce', spot: [...b.leap.to] });
       this.bus.emit('sfx:play', { id: 'sfx_cat_pounce', pos: at(this.pos) });
     }
@@ -291,11 +303,10 @@ export class CatActor {
     this.ears += (earGoal - this.ears) * Math.min(1, k * 2);
     const windup = fz ? fz.windup : b.state === 'crouch' ? b.stateT : null;
     catPose(name, { t, seed: this.seed, look: lookGoal || this.look.yaw !== 0 ? this.look : null, ears: this.ears, windup }, this.target);
-    // In the air the body pitches with the arc (nose up as it leaves, down as it lands).
-    if ((b.state === 'pounce' || b.state === 'return') && b.leap && !fz) {
-      const s = clamp(b.stateT / b.leap.time, 0, 1);
-      this.target.rootRot[1] += (s - 0.5) * 0.7;
-    }
+    // In the air the body pitches along the arc: a leap down off its crate dives nose first (never rears up), a hop up
+    // lifts the nose only a little.
+    if ((b.state === 'pounce' || b.state === 'return') && b.leap && !fz) this.target.rootRot[1] += leapPitch(b.leap, b.stateT);
+    if (fz?.tilt) this.target.rootRot[1] += fz.tilt;
     if (this.first || fz) {
       copyCatPose(this.pose, this.target);
       this.first = false;
@@ -316,9 +327,12 @@ export class CatActor {
   info(): CatInfo {
     const b = this.brain;
     const st = b.state;
+    // The red eye only once it commits (the leap); the crouch is the orange warning, filling as the wind up runs out.
     const eye =
-      st === 'crouch' || st === 'pounce' || st === 'caught'
+      st === 'pounce' || st === 'caught'
         ? { state: 'alert', meter: 1 }
+        : st === 'crouch'
+          ? { state: 'investigate', meter: Math.min(0.99, 0.6 + 0.4 * (b.stateT / CAT.windup)) }
         : st === 'awake' || st === 'land'
           ? { state: this.perceived ? 'investigate' : 'suspicious', meter: Math.max(0.3, this.sight.value) }
           : st === 'stirred'
@@ -341,6 +355,7 @@ export class CatActor {
       aim: b.aim ? r3(b.aim) : null,
       leap: b.leap ? { from: r3(b.leap.from), to: r3(b.leap.to), time: +b.leap.time.toFixed(3) } : null,
       caught: b.caught && st === 'caught',
+      clear: this.clear,
       eye,
     };
   }

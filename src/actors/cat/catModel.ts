@@ -76,7 +76,7 @@ export class CatModel {
   private readonly ordered: THREE.Bone[];
   private readonly restPos = new Map<string, THREE.Vector3>();
   private readonly furU = { catBreath: { value: 0 }, catStripe: { value: new THREE.Vector3(stripe.r, stripe.g, stripe.b) } };
-  private readonly eyeU = { catOpen: { value: 1 }, catGlow: { value: 0.5 } };
+  private readonly eyeU = { catOpen: { value: 1 }, catGlow: { value: 0.5 }, catPupil: { value: 1 } };
   private readonly disposables: Array<{ dispose(): void }> = [];
 
   constructor(opts: CatModelOptions = {}) {
@@ -143,7 +143,15 @@ export class CatModel {
           // Fur sheen toward the outline (as on the rats), so the round body reads against a dark room.
           float catSheen = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4);
           reflectedLight.directDiffuse *= 1.0 + 0.9 * catSheen;
-          reflectedLight.indirectDiffuse *= 1.0 + 0.15 * catSheen;`,
+          reflectedLight.indirectDiffuse *= 1.0 + 0.15 * catSheen;
+          // Indoors the hemisphere's ground colour is a cool blue bounce: on the pale belly and inner legs of a leaping cat it
+          // read as a blue patch. Faces turned down take that bounce as a neutral warm grey of the same brightness.
+          float catDown = smoothstep(0.15, -0.6, inverseTransformDirection(normal, viewMatrix).y);
+          float catLum = dot(reflectedLight.indirectDiffuse, vec3(0.299, 0.587, 0.114));
+          reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, catLum * vec3(1.06, 1.0, 0.9), catDown * 0.9);
+          // The cool rim light, boosted by the sheen, left a blue edge along the belly: the same on direct light, softer.
+          float catLumD = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
+          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, catLumD * vec3(1.04, 1.0, 0.94), catDown * 0.6);`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -153,7 +161,7 @@ export class CatModel {
           totalEmissiveRadiance += diffuseColor.rgb * 0.06 * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0);`,
         );
     };
-    fur.customProgramCacheKey = (): string => 'cat_fur_v2';
+    fur.customProgramCacheKey = (): string => 'cat_fur_v3';
 
     const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 0.07, metalness: 0.1 });
     eye.onBeforeCompile = (shader): void => {
@@ -162,16 +170,16 @@ export class CatModel {
         .replace('#include <common>', '#include <common>\nattribute vec3 catEye;\nvarying vec3 vCatEye;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatEye = catEye;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
           vec3 e = vCatEye;
           float r = length(e.xy);
-          // Cool yellow green iris, greener toward the rim, a dark ring at its edge; a tall slit pupil, rounder in the dark.
+          // Cool yellow green iris, greener toward the rim, a dark ring at its edge; a tall slit pupil (narrower on the hunt).
           vec3 iris = mix(vec3(0.60, 0.70, 0.13), vec3(0.22, 0.42, 0.07), smoothstep(0.05, 0.72, r));
           iris *= 1.0 - 0.75 * smoothstep(0.66, 0.8, r);
-          float slit = 0.2 * sqrt(max(0.0, 1.0 - (e.y / 0.66) * (e.y / 0.66)));
+          float slit = 0.2 * catPupil * sqrt(max(0.0, 1.0 - (e.y / 0.66) * (e.y / 0.66)));
           float aa = max(fwidth(e.x), 1e-4);
           float pupil = (1.0 - smoothstep(slit - aa, slit + aa, abs(e.x))) * step(0.0, e.z);
           vec3 col = mix(iris, vec3(0.006, 0.007, 0.006), pupil);
@@ -182,7 +190,7 @@ export class CatModel {
         )
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += iris * catIris * catGlow * catOpen;');
     };
-    eye.customProgramCacheKey = (): string => 'cat_eye_v1';
+    eye.customProgramCacheKey = (): string => 'cat_eye_v2';
     this.disposables.push(fur, eye);
 
     this.mesh = new THREE.SkinnedMesh(g, [fur, eye]);
@@ -241,6 +249,7 @@ export class CatModel {
     this.bone('eyeL').scale.set(1, sy, 1);
     this.bone('eyeR').scale.set(1, sy, 1);
     this.eyeU.catOpen.value = open;
+    this.eyeU.catPupil.value = Math.min(2.4, Math.max(0.15, p.pupil));
     this.furU.catBreath.value = p.breath;
   }
 

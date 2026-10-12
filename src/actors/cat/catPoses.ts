@@ -20,6 +20,8 @@ export interface CatPose {
   rot: Float32Array;
   /** 0 shut, 1 wide open. */
   eyeOpen: number;
+  /** Pupil slit width (1 the resting slit, smaller is narrower: the hunting stare). */
+  pupil: number;
   /** Breathing swell along the normals (m). */
   breath: number;
 }
@@ -29,9 +31,17 @@ interface PoseDef {
   root?: { pos?: E; rot?: E };
   bones: Partial<Record<string, E>>;
   eyeOpen: number;
+  /** Pupil slit width (default 1). */
+  pupil?: number;
 }
 
+/** Left and right from the left's euler; the right keeps the pitch and flips yaw and roll only on poses that use `sym`. */
 const both = (name: string, l: E): Record<string, E> => ({ [`${name}L`]: l, [`${name}R`]: [l[0], -l[1], -l[2]] });
+/**
+ * A true mirror for the right side: same pitch, yaw and roll flipped (`both` flips the pitch instead, which the curled and
+ * awake poses were tuned with: a symmetric pitch there throws one leg forward and one back). The hunt poses use `sym`.
+ */
+const sym = (name: string, l: E): Record<string, E> => ({ [`${name}L`]: l, [`${name}R`]: [-l[0], l[1], -l[2]] });
 const tail = (f: (i: number) => E): Record<string, E> => Object.fromEntries(Array.from({ length: CAT_TAIL_BONES }, (_, i) => [`tail${i}`, f(i)]));
 
 /**
@@ -66,6 +76,7 @@ const STIRRED: PoseDef = {
     ...both('ear', [-0.05, 0.05, 0.02]),
   },
   eyeOpen: 0.35,
+  pupil: 1.5,
 };
 
 /** Awake: the loaf, head up and watching, the tail wrapped round its left side with the tip free. */
@@ -78,80 +89,93 @@ const AWAKE: PoseDef = {
     ...tail((i) => (i === 0 ? [0.4, -0.6, 0] : i < 5 ? [0.42, 0.05, 0] : [0.22, 0.02, 0])),
   },
   eyeOpen: 1,
+  // Round dark pupils at rest in the dim alley; they narrow to slits on the hunt (crouch, pounce).
+  pupil: 1.9,
 };
 
-/** The hunting crouch: chest and chin to the floor, the rump up over the hind feet, eyes on the target, tail low and straight. */
+/**
+ * The hunting crouch, readable from in front: chest and chin down, the head low and pushed forward with the face level on
+ * the target, ears flat out to the sides, the shoulder blades up, the rump raised high over the hind feet (seen over the
+ * head from the front), pupils narrowed to slits, tail low and straight. The wiggle (`catPose`) shifts the raised rump.
+ */
 const CROUCH: PoseDef = {
-  root: { pos: [0, -0.004, -0.01], rot: [0, 0.12, 0] },
+  root: { pos: [0, 0.02, -0.01], rot: [0, 0.35, 0] },
   bones: {
-    hips: [0, -0.05, 0],
-    spine1: [0, 0.02, 0],
-    spine2: [0, 0.02, 0],
-    neck: [0, -0.24, 0],
-    head: [0, 0.06, 0],
-    ...both('ear', [0, -0.2, 0.05]),
-    ...tail((i) => (i === 0 ? [0, -0.22, 0] : [0, 0.03, 0])),
-    ...both('shoulder', [0, 0.5, 0]),
-    ...both('elbow', [0, -0.55, 0]),
-    ...both('wrist', [0, 0.08, 0]),
-    ...both('thigh', [0, -0.3, 0]),
-    ...both('knee', [0, 0.25, 0]),
-    ...both('hock', [0, 0.2, 0]),
+    spine1: [0, 0.04, 0],
+    spine2: [0, 0.05, 0],
+    neck: [0, 0.02, 0],
+    head: [0, -0.3, 0],
+    ...sym('ear', [0.35, -0.6, -1.3]),
+    ...tail((i) => (i === 0 ? [0, -0.45, 0] : [0, 0.03, 0])),
+    // Solved for the paws (a vertex search, the root pitch 0.35 and 2 cm up): forepaws flat on the surface under the chin,
+    // elbows tucked; the hind feet planted under the raised rump, the hocks lifted. A pitch of 0.4 put the rump 2 cm higher
+    // but no small hind bend reached the surface (the feet floated 3 cm), and big bends stretch the haunch into a slab.
+    ...sym('shoulder', [0, -0.3, 0]),
+    ...sym('elbow', [0, -0.3, 0]),
+    ...sym('wrist', [0, 0.22, 0]),
+    ...sym('thigh', [0, -0.2, 0]),
+    ...sym('knee', [0, -0.3, 0]),
+    ...sym('hock', [0, 0.45, 0]),
   },
   eyeOpen: 1,
+  pupil: 0.4,
 };
 
-/** In the air: stretched long, front legs reaching ahead, hind legs pushed back, ears flat, tail streaming. */
+/**
+ * In the air: long and low, the front legs reaching ahead with the paws spread to grab, the hind legs tucked under the
+ * haunches (never hanging under the belly), ears flat back, the tail out behind. `leapPitch` dives the body along the arc.
+ */
 const POUNCE: PoseDef = {
   root: { pos: [0, 0.02, 0], rot: [0, 0, 0] },
   bones: {
-    hips: [0, 0.06, 0],
-    spine1: [0, -0.06, 0],
-    spine2: [0, -0.05, 0],
-    neck: [0, 0.05, 0],
-    head: [0, 0.12, 0],
-    ...both('ear', [0, 0.45, 0.25]),
-    ...tail((i) => (i === 0 ? [0, 0.1, 0] : [0, -0.02, 0])),
-    ...both('shoulder', [0, -1.2, 0]),
-    ...both('elbow', [0, 0.5, 0]),
-    ...both('wrist', [0, 0.3, 0]),
-    ...both('thigh', [0, 0.45, 0]),
-    ...both('knee', [0, 0.65, 0]),
-    ...both('hock', [0, 0.35, 0]),
+    hips: [0, 0.04, 0],
+    spine1: [0, -0.04, 0],
+    spine2: [0, -0.03, 0],
+    neck: [0, 0.1, 0],
+    head: [0, -0.05, 0],
+    ...sym('ear', [0.3, -0.9, -1.1]),
+    ...tail((i) => (i === 0 ? [0, -0.05, 0] : [0, -0.02, 0])),
+    // Solved: forepaws ahead of the chin at chin height, spread to grab. The hind legs stay tucked under the haunches as
+    // in the loaf: streamed back, the big haunch skinned to the thigh stretched into a pale fin, and half extended they
+    // dangled under the belly (the head on silhouette read as a cat standing up).
+    ...sym('shoulder', [0, -1.5, 0.35]),
+    ...sym('elbow', [0, 1.2, 0]),
+    ...sym('wrist', [0, 0.33, 0]),
   },
   eyeOpen: 1,
+  pupil: 0.45,
 };
 
 /** Just down: forepaws planted ahead, chest low, rump still up. */
 const LAND: PoseDef = {
-  root: { pos: [0, 0, 0], rot: [0, 0.08, 0] },
+  root: { pos: [0, 0.02, 0], rot: [0, 0.3, 0] },
   bones: {
     ...CROUCH.bones,
-    ...both('shoulder', [0, -0.35, 0]),
-    ...both('elbow', [0, 0.25, 0]),
-    ...both('ear', [0, 0.15, 0.1]),
+    neck: [0, 0.05, 0],
+    head: [0, -0.15, 0],
+    ...sym('ear', [0.1, -0.15, -0.35]),
   },
   eyeOpen: 1,
+  pupil: 0.6,
 };
 
 /** Pinning the rat: crouched over the spot, head down at its paws. */
 const CAUGHT: PoseDef = {
-  root: { pos: [0, 0, -0.04], rot: [0, 0.12, 0] },
+  root: { pos: [0, 0.02, -0.04], rot: [0, 0.25, 0] },
   bones: {
     ...CROUCH.bones,
-    neck: [0, 0.25, 0],
-    head: [0, 0.35, 0],
-    ...both('shoulder', [0, -0.5, 0]),
-    ...both('elbow', [0, 0.35, 0]),
+    neck: [0, 0.3, 0],
+    head: [0, 0.1, 0],
   },
   eyeOpen: 1,
+  pupil: 0.5,
 };
 
 const LOAF: PoseDef = { bones: {}, eyeOpen: 1 };
 
 export const CAT_POSE_DEFS: Record<CatPoseName, PoseDef> = { loaf: LOAF, asleep: ASLEEP, stirred: STIRRED, awake: AWAKE, crouch: CROUCH, pounce: POUNCE, land: LAND, caught: CAUGHT };
 
-export const emptyCatPose = (): CatPose => ({ rootPos: [0, 0, 0], rootRot: [0, 0, 0], rot: new Float32Array(CAT_BONE_NAMES.length * 3), eyeOpen: 1, breath: 0 });
+export const emptyCatPose = (): CatPose => ({ rootPos: [0, 0, 0], rootRot: [0, 0, 0], rot: new Float32Array(CAT_BONE_NAMES.length * 3), eyeOpen: 1, pupil: 1, breath: 0 });
 
 /** Writes a named pose (no life layers) into `out`. Euler arrays are stored [yaw, pitch, roll] per bone. */
 export function namedPose(name: CatPoseName, out: CatPose = emptyCatPose()): CatPose {
@@ -167,6 +191,7 @@ export function namedPose(name: CatPoseName, out: CatPose = emptyCatPose()): Cat
     out.rot[i + 2] = e[2];
   }
   out.eyeOpen = d.eyeOpen;
+  out.pupil = d.pupil ?? 1;
   out.breath = 0;
   return out;
 }
@@ -179,6 +204,7 @@ export function lerpCatPose(out: CatPose, a: CatPose, b: CatPose, t: number): Ca
     out.rootRot[k] = (a.rootRot[k] as number) + ((b.rootRot[k] as number) - (a.rootRot[k] as number)) * t;
   }
   out.eyeOpen = a.eyeOpen + (b.eyeOpen - a.eyeOpen) * t;
+  out.pupil = a.pupil + (b.pupil - a.pupil) * t;
   out.breath = a.breath + (b.breath - a.breath) * t;
   return out;
 }
@@ -188,6 +214,7 @@ export function copyCatPose(out: CatPose, a: CatPose): CatPose {
   out.rootPos = [...a.rootPos];
   out.rootRot = [...a.rootRot];
   out.eyeOpen = a.eyeOpen;
+  out.pupil = a.pupil;
   out.breath = a.breath;
   return out;
 }
@@ -261,9 +288,9 @@ export function catPose(name: CatPoseName, life: CatLife, out: CatPose = emptyCa
   if (name === 'crouch' && life.windup !== null) {
     const build = Math.min(1, life.windup / 0.3);
     const w = Math.sin(life.windup * 2 * Math.PI * 7) * build;
-    add(out, 'hips', 0.13 * w, 0);
-    add(out, 'spine1', -0.07 * w, 0);
-    out.rootPos[0] += 0.004 * w;
+    add(out, 'hips', 0.2 * w, 0, 0.08 * w);
+    add(out, 'spine1', -0.09 * w, 0);
+    out.rootPos[0] += 0.006 * w;
   }
   // Head and ears to what it attends to.
   if (life.look) {

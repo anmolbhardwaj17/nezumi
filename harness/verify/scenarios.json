@@ -3743,7 +3743,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2-023 input only (one staged wake in D), mission CATLAB: sneaking past the sleeping cat at 0.6 m never stirs it; walking past stirs it and it settles; sprinting wakes it, standing in the open 0.7 m from it gets a 0.5 s crouch, a pounce and a catch (ai:attack windup, pounce, contact hit), the caught flow (toast Caught, back at cp_lane, no results); a rat in the squeeze slot is never pounced on and the cat sleeps again 8 s after it woke. Shots stealth_lab_cat_stirred, stealth_lab_cat_windup, stealth_lab_cat_caught"
+   "_note": "P2-023 input only (one staged wake in D), mission CATLAB: sneaking past the sleeping cat at 0.6 m never stirs it; walking past stirs it and it settles; sprinting wakes it, standing in the open 0.7 m from it gets a 0.5 s crouch, a pounce and a catch (ai:attack windup, pounce, contact hit), the caught flow (toast Caught, back at cp_lane, no results); a rat in the squeeze slot is never pounced on and the cat sleeps again 8 s after it woke.; attempt 2: E an awake cat catches a rat standing on the floor 0.5 m in front of its crate, F the same 0.85 m to the north east (crouch, leap over the edge, caught, one detected event each), G a crouch called off as the rat ducks into the squeeze slot sends no detected event and the HUD eye never turns red. Shots stealth_lab_cat_stirred, stealth_lab_cat_windup, stealth_lab_cat_caught, stealth_lab_cat_front_crouch, stealth_lab_cat_front_pounce, stealth_lab_cat_ne_crouch, stealth_lab_cat_ne_pounce (front play camera)"
   },
   {
    "name": "cat_shots",

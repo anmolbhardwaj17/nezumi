@@ -992,7 +992,8 @@ export class RegionRuntime {
     // Read only (P2-023): every cat (or the one named `id`): state, wake and sight meters, attention, leap.
     if (cmd === 'catState') return this.cats?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Staging for review stills only (never whitelisted for the autopilot): holds cat `id` (default the first) in a pose at a
-    // fixed clock: {pose: asleep | stirred | awake | crouch | pounce | land | caught, t, windup, look: {yaw, pitch}, at, yaw}
+    // fixed clock: {pose: asleep | stirred | awake | crouch | pounce | land | caught, t, windup, look: {yaw, pitch}, at, yaw,
+    // tilt (extra body pitch, nose down, for a leap still)}
     // (`at` moves it, e.g. onto the floor for a rat height still); {pose: null} lets it go.
     if (cmd === 'catLab') {
       const c = typeof a['id'] === 'string' ? this.cats?.get(a['id']) : this.cats?.cats.next().value;
@@ -1003,7 +1004,7 @@ export class RegionRuntime {
       if (pose === null || pose === undefined) c.frozen = null;
       else {
         const look = a['look'] as { yaw: number; pitch: number } | undefined;
-        c.frozen = { pose: pose as CatPoseName, t: typeof a['t'] === 'number' ? a['t'] : 1.3, windup: typeof a['windup'] === 'number' ? a['windup'] : pose === 'crouch' ? 0.32 : null, look: look ?? null };
+        c.frozen = { pose: pose as CatPoseName, t: typeof a['t'] === 'number' ? a['t'] : 1.3, windup: typeof a['windup'] === 'number' ? a['windup'] : pose === 'crouch' ? 0.32 : null, look: look ?? null, ...(typeof a['tilt'] === 'number' ? { tilt: a['tilt'] } : {}) };
       }
       return { id: c.spec.id, pose: c.frozen?.pose ?? null, pos: c.pos, yaw: c.yaw, stats: c.model.stats() };
     }

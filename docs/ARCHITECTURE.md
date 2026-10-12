@@ -336,6 +336,17 @@ Anmol turns a `portrait_human_*` into a rigged `.glb` (image to 3D tool plus Mix
 | `src/ui/hud/hud.ts` hiding badge (P2-013) | `HudPlayer.hidden` shows a chip with `icon_hide` and the word "Hiding" above the light gem (the gem already says "Hidden" for its darkest step); `describe().hidden`. |
 | `src/render/renderSystem.ts` `warm()` (P2-040) | Draws one frame with frustum culling off, so every mesh in the scene compiles its program at region load. Without it a lamp or prop outside the first camera view compiled on first sight and `info.programs` flipped 35 / 36 (the region_leak_nav flake). `region('memory')` has `programKeys` and, with `{owners: true}`, `programOwners` for diffing programs. |
 
+## Sleeping alley cat (P2-023)
+
+| Path | What |
+|---|---|
+| `src/actors/cat/catRig.ts`, `catShape.ts`, `catModel.ts` | The 45 cm grey tabby: bone rig (bind pose is the loaf), SDF body meshed and skinned once, fur shader (tabby stripes from the rest position, breathing swell, warm neutral floor bounce on faces turned down), eye shader (iris, slit `catPupil` width, faint glow). 3 draw calls. |
+| `src/actors/cat/catPoses.ts` | Named poses as euler offsets plus life layers (breath, ear twitch, tail flick, hunting wiggle, look at). The hunt poses (crouch, pounce, land, caught) use `sym` (true mirror); the curled, stirred and awake poses keep the older `both` (flips the pitch), which they were tuned with. `pupil` per pose (round at rest, slits on the hunt). |
+| `src/actors/cat/catBrain.ts` | Pure state machine: asleep, stirred, awake, crouch (0.5 s wiggle), pounce (leap at most 1.2 m), land, caught, return, settle. `WakeMeter` with `CAT_WAKE`, 1.5x hearing, `loudness`. `makeLeap(from, to, max, lift)`, `leapAt`, `leapPitch` (the body dives along a leap down). The crouch keeps its last clear aim when the rat slips under the leap; it is called off only when the rat is lost, out of range, squeezed or hidden. |
+| `src/actors/cat/catReach.ts` | Pure geometry for a cat on a ledge: `sightBlocked` (the upright eye or the head leant 0.3 m toward the rat, never through a wall), `leapLift` (the leap's own arc sampled at the paws, plain or lifted). `boxOccluder` for tests. |
+| `src/actors/cat/cat.ts` | `CatActor` (model, brain, sight meter, kinematic cylinder, noise listener) and `CatSystem` (the cats of a region, stepped after the guards). `detected` is sent when a crouch launches (once per awake spell), never for a crouch called off; the HUD eye is orange in the crouch and red from the leap. Debug `region('catState')`, `region('catLab', {pose, windup, look, at, yaw, tilt})`, `region('catWake')`. |
+| Tests and scenarios | `catBrain.test.ts`, `catReach.test.ts`, `cat.test.ts` (actor on a fake crate world: catches at 0.5 m and 0.85 m, walking toward it never calls off its crouch, a cancelled crouch is free, dives nose first; hunt poses mirror, crouch shape with the hind feet planted), `catModel.test.ts`. Scenarios `stealth_lab_cat` (A to G, mission CATLAB), `cat_shots`, `region_leak_cat`. |
+
 ## The ramen kitchen (P2-014) and the hide prompt rules (P2-043)
 
 Hotaru Ramen's kitchen: a 5 x 4 m steel canyon with a 3 m ceiling, night or day, clear or rain, present or past. Numbers (meters, x west to east, z north to south) live in `layout.ts`; its header comment is the map.
