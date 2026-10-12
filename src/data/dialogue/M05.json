@@ -12,7 +12,8 @@
     "M05_end": "end",
     "M05_idle": "idle:35",
     "M05_idle_cat": "idle:60",
-    "M05_detected_cat": "event:cat_woke"
+    "M05_detected_cat": "event:cat_woke",
+    "M05_recipe": "event:denki_recipe"
   },
   "dialogues": {
     "M05_brief": {
@@ -312,6 +313,19 @@
           "trigger": "event:cat_woke",
           "voice": "vo_M05_280",
           "note": "sharp, urgent"
+        }
+      ]
+    },
+    "M05_recipe": {
+      "lines": [
+        {
+          "id": "M05_290",
+          "speaker": "denki",
+          "text": "Menma crunch! Fry it crisp, eat it loud. Recipe is yours!",
+          "emotion": "excited",
+          "trigger": "event:denki_recipe",
+          "voice": "vo_M05_290",
+          "note": "fast, bubbly, proud of his snack"
         }
       ]
     }

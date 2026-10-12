@@ -12108,6 +12108,70 @@
       "direction": "raspy, warm, a little bossy",
       "mission": "CH1",
       "updated": "2026-10-10T11:06:06.373Z"
+    },
+    {
+      "id": "vo_M09_210",
+      "speaker": "ginko",
+      "text": "Mori walks toward noise. Use that.",
+      "direction": "dry, calm teacher",
+      "mission": "M09",
+      "updated": "2026-10-12T22:47:35.422Z"
+    },
+    {
+      "id": "vo_M09_220",
+      "speaker": "ginko",
+      "text": "Squeak from far away, or knock a can off a ledge.",
+      "direction": "dry, clear, slightly slower",
+      "mission": "M09",
+      "updated": "2026-10-12T22:47:35.461Z"
+    },
+    {
+      "id": "vo_M09_230",
+      "speaker": "haru",
+      "text": "Squeak on purpose? Finally, a job for my voice.",
+      "direction": "quiet, grinning, whisper",
+      "mission": "M09",
+      "updated": "2026-10-12T22:47:35.499Z"
+    },
+    {
+      "id": "vo_M09_240",
+      "speaker": "ginko",
+      "text": "He is checking the noise. Go, now.",
+      "direction": "low, quick, urgent",
+      "mission": "M09",
+      "updated": "2026-10-12T22:47:35.542Z"
+    },
+    {
+      "id": "vo_M09_250",
+      "speaker": "ginko",
+      "text": "Squeak or knock something over. Mori cannot ignore a noise.",
+      "direction": "dry, patient hint",
+      "mission": "M09",
+      "updated": "2026-10-12T22:47:35.584Z"
+    },
+    {
+      "id": "vo_M10_360",
+      "speaker": "miso",
+      "text": "First time at my stove? Clean paws, and keep your tail from the flame!",
+      "direction": "warm scolding, fussing like a grandmother",
+      "mission": "M10",
+      "updated": "2026-10-12T22:47:35.625Z"
+    },
+    {
+      "id": "vo_CH1_260",
+      "speaker": "miso",
+      "text": "A runner now! Come to my stall. Sunglasses, toothpick, very handsome!",
+      "direction": "proud grandmother, bright, warm",
+      "mission": "CH1",
+      "updated": "2026-10-12T22:47:35.667Z"
+    },
+    {
+      "id": "vo_M05_290",
+      "speaker": "denki",
+      "text": "Menma crunch! Fry it crisp, eat it loud. Recipe is yours!",
+      "direction": "fast, bubbly, proud of his snack",
+      "mission": "M05",
+      "updated": "2026-10-12T22:47:35.708Z"
     }
   ]
 }

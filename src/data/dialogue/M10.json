@@ -15,7 +15,8 @@
     "M10_never_cook": "event:cook_never_noticed",
     "M10_idle": "idle:35",
     "M10_grade_A": "event:rice_grade_A",
-    "M10_fell": "event:detected"
+    "M10_fell": "event:detected",
+    "M10_stove": "event:first_stove"
   },
   "dialogues": {
     "M10_brief": {
@@ -392,6 +393,19 @@
           "trigger": "event:detected",
           "voice": "vo_M10_350",
           "note": "sharp, low"
+        }
+      ]
+    },
+    "M10_stove": {
+      "lines": [
+        {
+          "id": "M10_360",
+          "speaker": "miso",
+          "text": "First time at my stove? Clean paws, and keep your tail from the flame!",
+          "emotion": "scolding",
+          "trigger": "event:first_stove",
+          "voice": "vo_M10_360",
+          "note": "warm scolding, fussing like a grandmother"
         }
       ]
     }

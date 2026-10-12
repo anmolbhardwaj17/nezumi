@@ -33,7 +33,8 @@
     "CH1_intro_s5": "event:intro_s5",
     "CH1_intro_s6": "event:intro_s6",
     "CH1_intro_s7": "event:intro_s7",
-    "CH1_intro_s8": "event:intro_s8"
+    "CH1_intro_s8": "event:intro_s8",
+    "CH1_den_miso_runner": "event:den_miso_runner"
   },
   "dialogues": {
     "CH1_tip_chop": {
@@ -525,6 +526,19 @@
           "trigger": "event:intro_s8",
           "voice": "vo_CH1_intro_150",
           "note": "slow, low, gentle"
+        }
+      ]
+    },
+    "CH1_den_miso_runner": {
+      "lines": [
+        {
+          "id": "CH1_260",
+          "speaker": "miso",
+          "text": "A runner now! Come to my stall. Sunglasses, toothpick, very handsome!",
+          "emotion": "delighted",
+          "trigger": "event:den_miso_runner",
+          "voice": "vo_CH1_260",
+          "note": "proud grandmother, bright, warm"
         }
       ]
     }

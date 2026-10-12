@@ -11,7 +11,10 @@
     "M09_escape": "beat:4",
     "M09_end": "end",
     "M09_never_suspicious": "event:mori_never_suspicious",
-    "M09_idle": "idle:30"
+    "M09_idle": "idle:30",
+    "M09_lure_lesson": "event:lure_lesson",
+    "M09_lured": "event:mori_lured",
+    "M09_idle_lure": "idle:50"
   },
   "dialogues": {
     "M09_watch": {
@@ -239,6 +242,63 @@
           "trigger": "idle:30",
           "voice": "vo_M09_200",
           "note": "quiet nudge"
+        }
+      ]
+    },
+    "M09_lure_lesson": {
+      "lines": [
+        {
+          "id": "M09_210",
+          "speaker": "ginko",
+          "text": "Mori walks toward noise. Use that.",
+          "emotion": "dry",
+          "trigger": "event:lure_lesson",
+          "voice": "vo_M09_210",
+          "note": "dry, calm teacher"
+        },
+        {
+          "id": "M09_220",
+          "speaker": "ginko",
+          "text": "Squeak from far away, or knock a can off a ledge.",
+          "emotion": "dry",
+          "trigger": "event:lure_lesson",
+          "voice": "vo_M09_220",
+          "note": "dry, clear, slightly slower"
+        },
+        {
+          "id": "M09_230",
+          "speaker": "haru",
+          "text": "Squeak on purpose? Finally, a job for my voice.",
+          "emotion": "cheeky",
+          "trigger": "event:lure_lesson",
+          "voice": "vo_M09_230",
+          "note": "quiet, grinning, whisper"
+        }
+      ]
+    },
+    "M09_lured": {
+      "lines": [
+        {
+          "id": "M09_240",
+          "speaker": "ginko",
+          "text": "He is checking the noise. Go, now.",
+          "emotion": "tense",
+          "trigger": "event:mori_lured",
+          "voice": "vo_M09_240",
+          "note": "low, quick, urgent"
+        }
+      ]
+    },
+    "M09_idle_lure": {
+      "lines": [
+        {
+          "id": "M09_250",
+          "speaker": "ginko",
+          "text": "Squeak or knock something over. Mori cannot ignore a noise.",
+          "emotion": "dry",
+          "trigger": "idle:50",
+          "voice": "vo_M09_250",
+          "note": "dry, patient hint"
         }
       ]
     }
