@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T23:27:41.917Z",
+  "updated": "2026-10-12T23:27:58.441Z",
   "phases": [
     {
       "id": "P0",
@@ -3070,15 +3070,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09): also add a skid scuff noise, one 0.8 m pulse on tile times the surface, for a sprint skid stop and a skid-turn (TECH.md Other move noises row). Measure noise rows on the Weighty default.",
         "Scope after Anmol's just-in-time rule (2026-10-10): build the landing, speed, balance step and pole climb noise and the gaze band and look up rule now (Chapter 1 uses noise in M04, M05 and M07 and every region has high routes). Wall kick, cord creak, slide and launcher radii stay as TECH.md rows and are wired in P3-002, P2-063 and P2-064; their move_feel rows stay enforced false.",
         "From P2-023 verifier: cats see in the dark (visionRange 7, lightFloor 0.35) so the light gem reads HIDDEN while a cat crouches at the rat; consider a cat-aware gem state or a tutorial hint when stealth noise and light are tuned here."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-10-12T23:27:58.440Z"
     },
     {
       "id": "P2-066",
