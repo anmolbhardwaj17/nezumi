@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T22:46:53.377Z",
+  "updated": "2026-10-12T22:47:58.187Z",
   "phases": [
     {
       "id": "P0",
@@ -1883,7 +1883,8 @@
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
-        "Core 30 (2026-10-13, docs/CORE_30.md): menma_crunch now unlocks after M05 (moved from M06; applied by P2-160)."
+        "Core 30 (2026-10-13, docs/CORE_30.md): menma_crunch now unlocks after M05 (moved from M06; applied by P2-160).",
+        "From P2-162: M05 must emit denki_recipe at the end (optional Denki line, menma crunch recipe)."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 130
@@ -2143,7 +2144,8 @@
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
-        "Core 30 (2026-10-13, docs/CORE_30.md): M08 is held back, so M09 now teaches the squeak lure and knocking a can or bottle (missions.json M09 moved_in). Add a lure beat before the retrieve: knockable cans near the bicycles; a squeak or a knocked can pulls Mori at least 3 m from the tobacco machine (scenario m09_lure, taken over from P2-031). Lines come from P2-162."
+        "Core 30 (2026-10-13, docs/CORE_30.md): M08 is held back, so M09 now teaches the squeak lure and knocking a can or bottle (missions.json M09 moved_in). Add a lure beat before the retrieve: knockable cans near the bicycles; a squeak or a knocked can pulls Mori at least 3 m from the tobacco machine (scenario m09_lure, taken over from P2-031). Lines come from P2-162.",
+        "From P2-162: M09 must emit dialogue events lure_lesson and mori_lured, list both in M09.ts lines and instructions (mori_lured is the instruction), and play the idle:50 hint."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 160
@@ -2179,7 +2181,8 @@
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
-        "Core 30 (2026-10-13, docs/CORE_30.md): M03 is held back, so M10 is the first cooking inside a mission (missions.json M10 moved_in: cooking, dish_buffs). Taken over from P2-018: the stove cook spot inside a mission (the stove was hub-only). Miso's first-time stove line comes from P2-162; the season and plate tips show the first time."
+        "Core 30 (2026-10-13, docs/CORE_30.md): M03 is held back, so M10 is the first cooking inside a mission (missions.json M10 moved_in: cooking, dish_buffs). Taken over from P2-018: the stove cook spot inside a mission (the stove was hub-only). Miso's first-time stove line comes from P2-162; the season and plate tips show the first time.",
+        "From P2-162: M10 must emit first_stove before M10_120 (Miso's first-stove line)."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 170
@@ -5813,7 +5816,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-162: the den hub must emit den_miso_runner (CH1_260, Miso invites the new runner to her stall) on the first hub visit after M04."
+      ],
       "created": "2026-10-12T22:26:32.928Z",
       "order": 30
     },
@@ -5853,12 +5858,15 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-12T22:26:32.929Z",
       "order": 20,
-      "started": "2026-10-12T22:46:53.376Z"
+      "started": "2026-10-12T22:46:53.376Z",
+      "done": "2026-10-12T22:47:57.931Z",
+      "summary": "New Chapter 1 dialogues carrying the moved teaching: M09 lure_lesson, mori_lured and an idle hint; M10 first_stove; CH1 den_miso_runner after M04; M05 denki_recipe; 8 voice requests; no core line refers to M03, M06 or M08. Self-check: files parse, no em dashes, data and lines tests pass.",
+      "commit": "abb0c69"
     },
     {
       "id": "P7-088",
