@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T21:22:51.934Z",
+  "updated": "2026-10-12T21:35:41.765Z",
   "phases": [
     {
       "id": "P0",
@@ -1811,7 +1811,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
@@ -1819,7 +1819,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 180,
-      "started": "2026-10-10T22:41:16.306Z"
+      "started": "2026-10-10T22:41:16.306Z",
+      "done": "2026-10-12T21:35:41.628Z",
+      "summary": "Sleeping alley cat: smooth grey tabby (3 calls, 28k tris, yellow-green eyes always), wake meter with 1.5x hearing scaled by noise, stir, crouch with growl, nose-first pounce from the leant head over the crate edge, detected only on launch, caught flow, back to sleep after 8 s, squeeze slot safe. Verifier on snapshot 5e7d4f5: cases A to G, own front and NE walk-ins caught, dodge fair, all attempt 1 problems fixed, cute and readable.",
+      "commit": "1113ac4"
     },
     {
       "id": "P2-024",
@@ -3054,7 +3057,8 @@
       "attempts": 0,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09): also add a skid scuff noise, one 0.8 m pulse on tile times the surface, for a sprint skid stop and a skid-turn (TECH.md Other move noises row). Measure noise rows on the Weighty default.",
-        "Scope after Anmol's just-in-time rule (2026-10-10): build the landing, speed, balance step and pole climb noise and the gaze band and look up rule now (Chapter 1 uses noise in M04, M05 and M07 and every region has high routes). Wall kick, cord creak, slide and launcher radii stay as TECH.md rows and are wired in P3-002, P2-063 and P2-064; their move_feel rows stay enforced false."
+        "Scope after Anmol's just-in-time rule (2026-10-10): build the landing, speed, balance step and pole climb noise and the gaze band and look up rule now (Chapter 1 uses noise in M04, M05 and M07 and every region has high routes). Wall kick, cord creak, slide and launcher radii stay as TECH.md rows and are wired in P3-002, P2-063 and P2-064; their move_feel rows stay enforced false.",
+        "From P2-023 verifier: cats see in the dark (visionRange 7, lightFloor 0.35) so the light gem reads HIDDEN while a cat crouches at the rat; consider a cat-aware gem state or a tutorial hint when stealth noise and light are tuned here."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 90
@@ -3702,7 +3706,8 @@
         "POLISH from the P2-154/150 verifier: whiskers reach a few mm into walls; sunglasses bridge does not read at 1x play distance (only lens and ring); turning away from a wall the drawn body glides the 13 cm hold back in 0.13 s (shrink the hold back with the turn rate).",
         "From P2-157: test_course.js maps world directions to the stick once, but auto follow changes camera yaw (read cameraYaw every frame like tight_spaces.js); drawer label plates burn near white under the follow fill near the slot mouth.",
         "From P2-061: the 2 mm wire is hard to see from the follow camera at play distance (sheen or a thicker drawn radius); squeak and interact do not work on a line.",
-        "From P2-061: the 2 mm wire still reads only as a thin grey line at play distance (1.5 px minimum width or brighter specular)."
+        "From P2-061: the 2 mm wire still reads only as a thin grey line at play distance (1.5 px minimum width or brighter specular).",
+        "POLISH from the P2-023 verifier: the HUD eye and arrow overlap the leaping cat's face; cat_awake_face borderline dim."
       ],
       "created": "2026-10-08T22:49:25.534Z"
     },
@@ -5751,6 +5756,25 @@
       "done": "2026-10-10T22:41:16.204Z",
       "summary": "Squeak and interact work in balance mode (hide spots excluded on a line); a wire bell on move_course. Self-check: balance_verbs scenario: squeak noise with cooldown, interact and bell ring, never off the wire.",
       "commit": "024b352"
+    },
+    {
+      "id": "P2-159",
+      "phase": "P2",
+      "title": "Actors (cats, guards) can hide the rat from the camera: add them to the occluder dither",
+      "desc": "P2-023 verifier: after a missed leap the cat landed between the follow camera and the rat and hid it for about 1.4 s while it crouched again and caught the rat (v_front_walk_07..10.png in .worktrees/verify at 5e7d4f5). The see-through dither covers only region meshes: DrawnOccluders.build(built.root) at src/world/regionRuntime.ts:423 and the dither at :339, while cats and guards are added later (setupCats :444). Add actors to the camera's blocked-line check and patch their materials for the dither (or nudge the camera), without making the rat itself dither.",
+      "accept": [
+        "a scenario places a cat and a guard between the camera and the rat: the rat stays visible every frame (dither or camera move)",
+        "stealth_lab_cat, stealth_lab_* and camera scenarios pass",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-12T21:35:41.688Z"
     }
   ]
 }

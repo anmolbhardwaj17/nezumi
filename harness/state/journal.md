@@ -697,3 +697,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-11 04:11 [P2-158] done: Squeak and interact work in balance mode (hide spots excluded on a line); a wire bell on move_course. Self-check: balance_verbs scenario: squeak noise with cooldown, interact and bell ring, never off the wire.
 - 2026-10-11 04:11 [P2-023] start (attempt 2): Sleeping alley cat
 - 2026-10-13 02:52 [P2-062] start (attempt 1): Pole, broom handle and towel climbing
+- 2026-10-13 03:05 [P2-023] done: Sleeping alley cat: smooth grey tabby (3 calls, 28k tris, yellow-green eyes always), wake meter with 1.5x hearing scaled by noise, stir, crouch with growl, nose-first pounce from the leant head over the crate edge, detected only on launch, caught flow, back to sleep after 8 s, squeeze slot safe. Verifier on snapshot 5e7d4f5: cases A to G, own front and NE walk-ins caught, dodge fair, all attempt 1 problems fixed, cute and readable.
+- 2026-10-13 03:05 [P2-159] added: Actors (cats, guards) can hide the rat from the camera: add them to the occluder dither
