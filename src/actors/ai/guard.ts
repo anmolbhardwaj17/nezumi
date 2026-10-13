@@ -26,6 +26,52 @@ import { StompShadow } from './stompShadow';
 import type { ResolvedSpawn } from './spawn';
 import { ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
 
+/**
+ * P2-164: what a guard draws (his body, the sight cone, the stomp shadow), apart from his brain and body in the physics world,
+ * so it can be built and its shader programs compiled before his region is shown: a mission that spawns him the moment
+ * the region loads (the M02 cook) used to build him (about 27 ms) and compile his 8 programs (about 50 ms, many times
+ * that on a busy GPU) in the first frame after a connector's hand over, on the black.
+ */
+export interface GuardLook {
+  /** `guardLookKey` of the spawn it was built for: a guard takes it only when his own key matches. */
+  readonly key: string;
+  readonly actor: HumanActor;
+  readonly cone: ConeView;
+  readonly shadow: StompShadow;
+  dispose(): void;
+}
+
+type LookSpec = Pick<ResolvedSpawn, 'id' | 'archetype'> & { overrides?: ResolvedSpawn['overrides'] };
+
+/** What a guard's look depends on: his id (the gait's time offset), the body and the senses (the cone's reach). */
+export function guardLookKey(spec: LookSpec): string {
+  return `${spec.id}|${spec.archetype}|${JSON.stringify(spec.overrides ?? {})}`;
+}
+
+/** Builds the drawn parts of a guard for `spec` (the same objects his constructor would make). */
+export function buildGuardLook(spec: LookSpec, bus: EventBus<GameEvents>): GuardLook {
+  const variant = HUMAN_VARIANTS[spec.archetype];
+  const { walkSpeed: _walk, ...senses } = spec.overrides ?? {};
+  const actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7);
+  actor.object.name = `guard:${spec.id}`;
+  const cone = new ConeView({ ...ARCHETYPES[variant.archetype], ...senses });
+  const shadow = new StompShadow();
+  actor.object.add(shadow.object);
+  return {
+    key: guardLookKey(spec),
+    actor,
+    cone,
+    shadow,
+    dispose: () => {
+      shadow.dispose();
+      cone.dispose();
+      cone.object.removeFromParent();
+      actor.object.removeFromParent();
+      actor.dispose();
+    },
+  };
+}
+
 /** The rat as a guard's eyes see it this step. */
 export interface PlayerView {
   /** Feet position. */
@@ -141,7 +187,7 @@ export class Guard {
   readonly attack = new Attack();
   /** P2-065: guards look up at a noise from 1 m or more above their feet. */
   readonly lookUp = new LookUp();
-  private readonly shadow = new StompShadow();
+  private readonly shadow: StompShadow;
   /** The pale wedge on the floor where he is looking (added to the scene by the guard system). */
   readonly cone: ConeView;
   private caught = false;
@@ -172,14 +218,18 @@ export class Guard {
     private readonly physics: PhysicsWorld | null,
     private readonly nav: HumanNav | null,
     private readonly carriers: CarrierHost | null = null,
+    /** P2-164: his body, cone and stomp shadow built ahead (`buildGuardLook`, a connector trip's background compile). */
+    look: GuardLook | null = null,
   ) {
     const variant = HUMAN_VARIANTS[spec.archetype];
     const { walkSpeed, ...senses } = spec.overrides;
     this.tuning = { ...ARCHETYPES[variant.archetype], ...senses };
     this.walkSpeed = walkSpeed ?? FOLLOW.walkSpeed;
-    this.actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7);
-    this.actor.object.name = `guard:${spec.id}`;
+    const parts = look && look.key === guardLookKey(spec) ? look : buildGuardLook(spec, bus);
+    if (parts !== look) look?.dispose();
+    this.actor = parts.actor;
     this.object = this.actor.object;
+    this.shadow = parts.shadow;
     // P2-020: a flashlight in the right hand. Mori's torch (and its drawn beam) is part of his body: he only gets the light.
     if (spec.flashlight && carriers) {
       const opt = typeof spec.flashlight === 'object' ? spec.flashlight : {};
@@ -224,7 +274,7 @@ export class Guard {
     this.arrived = !first || hypot2(first, this.pos) < 0.35;
     this.meter = new DetectionMeter(variant.archetype, this.tuning);
     this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw } });
-    this.cone = new ConeView(this.tuning);
+    this.cone = parts.cone;
     this.body = physics ? physics.createKinematicCylinder(this.pos, BODY_RADIUS, 1.7) : null;
     if (this.bike) {
       this.pos = [...this.bike.pos];
@@ -234,7 +284,6 @@ export class Guard {
     }
     this.place();
     this.updateTorch();
-    this.actor.object.add(this.shadow.object);
     this.offBus = bus.on('noise:emit', (e) => this.onNoise(e));
   }
 

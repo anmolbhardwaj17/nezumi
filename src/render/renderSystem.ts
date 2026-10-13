@@ -4,6 +4,7 @@ import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { beginReflectionFrame } from './puddle';
+import { waitGpuIdle } from './gpuFence';
 import { QUALITY_PRESETS, effectivePixelRatio, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
@@ -237,9 +238,11 @@ export class RenderSystem {
    * the lights; `variants` switch extras to another look, the see-through fade, and return an undo) into a render target
    * (the post pipeline's variant: no tone mapping, linear output); the driver links them in parallel
    * (KHR_parallel_shader_compile); textures upload; every drawable is drawn once into a 1 px target so its buffers upload;
-   * the shadow map is allocated. `prepare(scene)` runs first (the occluder dither patch). Resolves when all is ready.
+   * the shadow map is allocated. `prepare(scene)` runs first (the occluder dither patch). P2-164: then the whole scene with
+   * the extras is drawn twice the way the swap frame draws it (the shadow pass picks a skinned body's depth program with
+   * the scene's lights), and it resolves only once a GPU fence says the GPU has worked through all of it.
    */
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number }> {
     const r = this.renderer;
     this.dropPrepared();
     // The extension must be enabled before the compile for `isReady()` to ask the driver (else it is never true).
@@ -431,14 +434,39 @@ export class RenderSystem {
           if (!stillOurs()) break;
         }
       }
+      // P2-164: the whole scene drawn as the swap frame will draw it (every drawable, the extras, the shadow pass), twice. The
+      // shadow pass keeps a depth program until a caster with other flags comes (three does not re-pick it when the lights
+      // change), and picks the next one with the lights of the scene's previous draw: drawn alone above, a skinned body (the
+      // rat, a guard) got the depth program of the scene the game was showing, and the right one compiled in the swap frame.
+      if (stillOurs()) {
+        const back = extras.map((o) => ({ o, parent: o.parent }));
+        list.forEach((o, k) => {
+          o.visible = shown[k] as boolean;
+          o.frustumCulled = false;
+        });
+        try {
+          for (const { o } of back) staging.add(o);
+          for (let n = 0; n < 2; n++) asTarget(() => offscreen(() => r.render(staging, camera), true));
+        } finally {
+          for (const { o, parent } of back) {
+            if (parent) parent.add(o);
+            else o.removeFromParent();
+          }
+        }
+        await frame();
+      }
     } finally {
       list.forEach((o, k) => {
         o.visible = shown[k] as boolean;
         o.frustumCulled = culled[k] as boolean;
       });
-      this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames };
     }
-    return { programs: programs.size, waited, textures: uploaded, meshes, frames };
+    // P2-164: ready only once the GPU has worked through all of the above (uploads, links, the draws). Under a busy GPU the
+    // backlog was still running at the swap, and the first frame of the new region waited behind it on the black.
+    this.precompileState = { phase: 'gpu', programs: programs.size, waited, textures: uploaded, meshes, frames };
+    const gpu = stillOurs() ? await waitGpuIdle(r.getContext(), frame, 120, stillOurs) : { frames: 0, ms: 0, signalled: false };
+    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled };
+    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames };
   }
 
   /**

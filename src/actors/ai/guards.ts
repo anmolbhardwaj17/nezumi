@@ -4,7 +4,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
 import { COMBAT } from './combat';
-import { Guard, type GuardEnv, type GuardInfo } from './guard';
+import { Guard, guardLookKey, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
 import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
 
@@ -40,7 +40,10 @@ export class GuardSystem {
     if (this.list.has(spec.id)) return { guard: null, missing: [] };
     const { spawn, missing } = resolveSpawn(spec, this.anchor);
     if (!spawn) return { guard: null, missing };
-    const guard = new Guard(spawn, this.bus, this.physics, this.nav, this.carriers);
+    const key = guardLookKey(spawn);
+    const look = this.looks.get(key) ?? null;
+    this.looks.delete(key);
+    const guard = new Guard(spawn, this.bus, this.physics, this.nav, this.carriers, look);
     guard.onAlert = (g, at) => this.call(g, at);
     guard.meter.detectionRate = this.detectionRate;
     this.scene.add(guard.object);
@@ -134,9 +137,29 @@ export class GuardSystem {
     return [...this.list.values()].map((g) => g.pos);
   }
 
+  /**
+   * P2-164: guard looks built ahead for this region (`buildGuardLook`, compiled with the connector's background compile); a
+   * spawn whose key matches takes one instead of building its own. Ones never taken go with the system.
+   */
+  adoptLooks(looks: readonly GuardLook[]): void {
+    for (const l of looks) {
+      this.looks.get(l.key)?.dispose();
+      this.looks.set(l.key, l);
+    }
+  }
+
+  /** P2-164: how many adopted looks no spawn has taken yet (debug). */
+  get waitingLooks(): number {
+    return this.looks.size;
+  }
+
+  private readonly looks = new Map<string, GuardLook>();
+
   dispose(): void {
     for (const g of this.list.values()) g.dispose();
     this.list.clear();
+    for (const l of this.looks.values()) l.dispose();
+    this.looks.clear();
     this.carriers.dispose();
   }
 }

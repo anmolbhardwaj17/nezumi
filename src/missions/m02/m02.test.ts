@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { GuardInfo } from '../../actors/ai/guard';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
@@ -143,6 +144,23 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
 }
 
 describe('M02 director', () => {
+  it('P2-164: tells a connector trip what the kitchen gets on arrival: the cook and stand-ins of the lid and scraps', () => {
+    const a = setup({ region: 'den' });
+    expect(a.script.arrivalFor?.('den')).toBeNull();
+    const arrival = a.script.arrivalFor?.('ramen_kitchen');
+    expect(arrival?.actors).toEqual([COOK_SPAWN]);
+    const warm = arrival?.warm?.();
+    // The lid and one mesh per scrap, each with a material to compile.
+    expect(warm?.objects.length).toBe(1 + 3);
+    let materials = 0;
+    for (const o of warm?.objects ?? []) o.traverse((c) => void (materials += (c as THREE.Mesh).material ? 1 : 0));
+    expect(materials).toBeGreaterThan(4);
+    warm?.dispose();
+    // Building the stand-ins spawns and adds nothing.
+    expect(a.st.spawned).toEqual([]);
+    expect(a.st.props).toEqual([]);
+  });
+
   it('in the den it plays only the brief and builds nothing; the kitchen is built when it loads', async () => {
     const a = setup({ region: 'den' });
     await a.run(0.3);

@@ -4,6 +4,7 @@ import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
 import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { RegionArrival } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
 import { seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
@@ -218,6 +219,12 @@ export class MissionRuntime {
 
   get id(): string | null {
     return this.run?.def.id ?? null;
+  }
+
+  /** P2-164: what the running mission's script adds as soon as `region` loads (`MissionScript.arrivalFor`). */
+  arrivalFor(region: string): RegionArrival | null {
+    if (this.status !== 'running') return null;
+    return this.run?.script?.arrivalFor?.(region) ?? null;
   }
 
   /** Starts a mission (replacing a running one). `checkpoint` is 1-based: begin as if that checkpoint was reached. */

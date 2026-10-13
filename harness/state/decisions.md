@@ -413,3 +413,7 @@ Why: Anmol prefers less waiting; the sweep takes 45 to 60 min and costs almost n
 ## 2026-10-13 Sweep every 10 tasks
 Decision: the regression sweep runs after every 10 done tasks instead of 5 (about once a day).
 Why: Anmol wanted fewer sweeps; 10 halves the machine load while keeping the list of suspect tasks short when one fails.
+
+## 2026-10-13 P2-164 connector hand over: compile the mission's arrival during the trip
+Decision: a mission script may say what it adds the moment a region loads (`MissionScript.arrivalFor`: guards, and stand-ins for props). A connector trip builds those guards (`buildGuardLook`) and compiles them and the stand-ins with the next region; the guard system takes the prebuilt look on spawn. `RenderSystem.precompile` also draws the whole scene twice (shadow on) and waits for a GPU fence before the region is ready, and the next region's background work starts after the trip's fade in.
+Why: the loading_m01_m02 flake was the hand over frame, not the GPU backlog. M02 spawns the cook, lid and scraps in the first step after the swap: 27 ms to build the cook and 8 shader programs compiled in that frame (2 were skinned shadow depth variants keyed by the light counts, which the old precompile picked wrong), about 95 ms alone and 600 ms under the quick pool, on the black. Now the hand over compiles nothing and takes 50 to 60 ms under load.

@@ -3,6 +3,9 @@
 // screen on, input only (Enter on Next like a player). The screen is recorded (screencast.mjs) from the Enter press until M02
 // has control and the loading screen is gone; the longest plain black stretch is measured on the real composited frames and a
 // contact sheet of the change is written (loading_m01_m02_seq.png).
+// P2-164: then the pipe to the kitchen (through the connector, `pass` style): the hand over frame must compile no shader
+// program and take at most 100 ms (the M02 cook and props are built and compiled during the trip); it logs every frame
+// over 50 ms, the long main thread tasks and, at each region change, the programs made in that frame and why.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -11,6 +14,8 @@ const ui = () => D.ui('state');
 const ms = () => D.mission('state');
 const OBJECTIVES = ['m01_move', 'm01_climb', 'm01_squeeze', 'm01_pipe', 'm01_pups'];
 const LIMIT_MS = 200;
+/** P2-164: the one frame of the hand over from the connector to the kitchen (wall ms, rAF to rAF). */
+const HANDOVER_MS = 100;
 const uiIdle = S.uiIdle || (async () => {
   const busy = () => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime ?? Infinity));
   await S.until('the UI animations to finish', () => busy().length === 0, 1, { paused: true, wallMs: 8000 });
@@ -68,6 +73,57 @@ try {
   recording = true;
   const w1 = performance.now();
   let sawTravel = null;
+  // P2-164: every frame of the trip (rAF to rAF wall ms) and, in the frame where the region changes, the shader programs
+  // made in it, each against its closest older program (the fields that differ say why it is new: light counts, skinning,
+  // a side). The hand over to the kitchen must compile nothing (the mission's cook and props are compiled during the trip)
+  // and take one frame of at most 100 ms; long main thread tasks are listed to tell a busy main thread from a busy GPU.
+  const frames = [];
+  const swaps = [];
+  let sampling = true;
+  const longTasks = [];
+  let lto = null;
+  try {
+    lto = new PerformanceObserver((list) => list.getEntries().forEach((e) => longTasks.push(`${Math.round(e.startTime - w1)}+${Math.round(e.duration)}`)));
+    lto.observe({ entryTypes: ['longtask'] });
+  } catch {
+    lto = null;
+  }
+  const whyNew = (k, older) => {
+    const a = k.split(',');
+    let best = null;
+    let bestD = 1e9;
+    for (const o of older) {
+      const b = o.split(',');
+      if (b[0].split('|').pop() !== a[0].split('|').pop()) continue;
+      let d = Math.abs(a.length - b.length);
+      for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) d++;
+      if (d < bestD) {
+        bestD = d;
+        best = b;
+      }
+    }
+    return `[${a[0]} ${best ? a.map((v, i) => (v !== best[i] ? `${i}:${best[i]}->${v}` : null)).filter(Boolean).join(' ') : 'no relative'}]`;
+  };
+  const sampler = (async () => {
+    let last = performance.now();
+    let prevKeys = new Set(D.region('memory').programKeys);
+    let prevRegion = D.state().region;
+    while (sampling && frames.length < 3000) {
+      await new Promise((r) => requestAnimationFrame(() => r()));
+      const t = performance.now();
+      const region = D.state().region;
+      const keys = D.region('memory').programKeys;
+      const f = { t: Math.round(t - w1), dt: Math.round(t - last), region };
+      frames.push(f);
+      if (region !== prevRegion) {
+        const made = keys.filter((k) => !prevKeys.has(k));
+        swaps.push({ ...f, from: prevRegion, made: made.map((k) => whyNew(k, prevKeys)), cpu: D.region('renderTimes').cpu.slice(-1)[0] || null });
+      }
+      prevKeys = new Set(keys);
+      prevRegion = region;
+      last = t;
+    }
+  })();
   const travel = D.region('travel', { via: 'kitchen_pipe' });
   await S.until('the kitchen with the loading screen gone', () => {
     const l = ui().loading;
@@ -77,17 +133,28 @@ try {
   await travel;
   const travelMs = Math.round(performance.now() - w1);
   await S.frames(30);
+  sampling = false;
+  await sampler;
+  lto?.disconnect();
   const rec2 = await window.__recStop('loading_m02_pipe');
   recording = false;
   const load2 = ui().loadingLast;
+  const conn = D.region('connector');
+  note(`trip ${JSON.stringify(conn.last)}; background compile ${JSON.stringify(conn.prewarm)}; swap stages ${JSON.stringify(D.region('loadProfile'))}`);
+  for (const w of swaps) note(`${w.from} to ${w.region} at ${w.t} ms: frame ${w.dt} ms (cpu ${JSON.stringify(w.cpu)}), programs made ${w.made.length} ${w.made.join(' ')}`);
+  note(`trip frames ${frames.length}, over 50 ms: ${frames.filter((f) => f.dt > 50).map((f) => `${f.t}+${f.dt} ${f.region}`).join(', ') || 'none'}; long tasks ${longTasks.join(' ') || 'none'}`);
   note(`pipe to kitchen ${travelMs} ms; recording ${rec2.ms} ms, ${rec2.frames} frames, ${rec2.blackFrames} black, longest plain black ${rec2.longestBlackMs} ms`);
   note(`travel cover: ${sawTravel ? `loading screen "${sawTravel.title}", tip "${sawTravel.tip}"` : 'plain fade'}; last load ${JSON.stringify(load2)}`);
   note(`timeline ${rec2.timeline.map((f) => `${f.ms}${f.black ? 'B' : ''}`).join(' ')}`);
   if (rec2.longestBlackMs > LIMIT_MS) return { ok: false, reason: `pipe to kitchen: plain black for ${rec2.longestBlackMs} ms (limit ${LIMIT_MS})`, log };
   if (load2 && load2.addedMs > 600) return { ok: false, reason: `the travel screen added ${load2.addedMs} ms (limit 600)`, log };
+  const hand = swaps.find((w) => w.region === 'ramen_kitchen');
+  if (!hand) return { ok: false, reason: 'no frame saw the kitchen take over', log };
+  if (hand.made.length > 0) return { ok: false, reason: `the hand over to the kitchen compiled ${hand.made.length} programs: ${hand.made.join(' ')}`, log };
+  if (hand.dt > HANDOVER_MS) return { ok: false, reason: `the hand over to the kitchen took a ${hand.dt} ms frame (limit ${HANDOVER_MS})`, log };
   const worst = Math.max(rec.longestBlackMs, rec2.longestBlackMs);
   note(`longest plain black over the M01 to M02 change: ${worst} ms`);
-  return { ok: true, log, summary: { longestBlackMs: worst, nextToControlMs: controlMs, pipeMs: travelMs } };
+  return { ok: true, log, summary: { longestBlackMs: worst, nextToControlMs: controlMs, pipeMs: travelMs, pipeBlackMs: rec2.longestBlackMs, handOverFrameMs: hand.dt } };
 } catch (e) {
   return await fail(String(e && e.message ? e.message : e));
 }

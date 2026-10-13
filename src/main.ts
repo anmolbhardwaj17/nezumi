@@ -231,6 +231,9 @@ async function boot(): Promise<void> {
     cheeseVisual: makeCheeseVisual,
   });
 
+  // P2-164: a connector trip builds and compiles what the running mission adds on arrival together with the next region.
+  regions.setArrivalForecast((id) => missions.arrivalFor(id));
+
   // P2-017: the dish buff in the save works only while a mission runs (it waits in the den, it is used up when the mission
   // is completed): the rat's tuning and the guards' sight follow it after every load, mission event and save change.
   const syncBuff = (): void => {

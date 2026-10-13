@@ -2,6 +2,7 @@ import type { RegionVariant } from '../../render/look';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { RegionArrival } from '../../world/arrival';
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { PropSpec } from '../../systems/props';
 import type { Interactable } from '../../systems/interact';
@@ -117,6 +118,11 @@ export interface MissionScriptHost {
 export interface MissionScript {
   step(dt: number): void;
   dispose(): void;
+  /**
+   * P2-164: what this script adds as soon as `region` loads (M02: the cook, the lid and the scraps in the kitchen). A
+   * connector trip into that region builds and compiles it in the background, so the hand over frame does not.
+   */
+  arrivalFor?(region: string): RegionArrival | null;
 }
 
 /** What mission code may do to its own run. */

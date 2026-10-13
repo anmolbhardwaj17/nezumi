@@ -25,8 +25,9 @@ import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatPlayerView } from '../actors/cat/cat';
 import type { CatPoseName } from '../actors/cat/catPoses';
-import type { GuardInfo, PlayerView } from '../actors/ai/guard';
+import { buildGuardLook, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
+import type { RegionArrival } from './arrival';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
@@ -684,6 +685,19 @@ export class RegionRuntime {
       findCarrierLights(built.root),
     );
     this.guards = guards;
+    // P2-164: what a mission said it adds here, built and compiled during the connector trip: the guards go to the guard
+    // system, the stand-ins are held until the next load (their programs stay alive for the real copies).
+    const pre = this.prebuilt;
+    this.prebuilt = null;
+    this.warmHeld?.dispose();
+    this.warmHeld = null;
+    if (pre && pre.built === built) {
+      guards.adoptLooks(pre.looks);
+      this.warmHeld = pre.warm;
+    } else if (pre) {
+      pre.looks.forEach((l) => l.dispose());
+      pre.warm?.dispose();
+    }
     for (const spec of built.actors ?? []) {
       const r = guards.spawn(spec);
       if (!r.guard && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
@@ -1137,7 +1151,10 @@ export class RegionRuntime {
     // Under the black still: the climb profiles of the connector's stack and towels (a long frame the player would
     // otherwise feel at the first climb).
     if (style === 'walk') this.player?.warmSurfaces();
-    void this.fade?.to(0, 240);
+    // P2-164: the next region's background work (a build when it is not preloaded, its compile, a mission's guards) waits
+    // for the fade in: started in the swap task it made the frames under the black longer (the fade in is CSS and keeps
+    // going, but the connector's first frames and the screen behind it waited).
+    const shown = this.fade?.to(0, 240) ?? Promise.resolve();
     const exit = this.anchorPos(route.to.exit) ?? [0, 0, 0];
     const record: TripRecord = { id: route.def.id, from, to: route.to.region, mode, style, seconds: null, readyAfter: null, hits: 0, swapMs: null, result: 'running' };
     this.lastTrip = record;
@@ -1146,8 +1163,8 @@ export class RegionRuntime {
       this.trip = trip;
       this.game.bus.emit('connector:trip', { phase: 'start', id: route.def.id, from, to: route.to.region, mode });
       const target = route.to.region;
-      void this.manager
-        .preload(target, this.manager.variantFor(target, variant))
+      void shown
+        .then(() => (this.trip === trip ? this.manager.preload(target, this.manager.variantFor(target, variant)) : undefined))
         .then(() => (this.trip === trip ? this.prewarm(target, variant) : undefined))
         .then(() => {
           if (this.trip !== trip) return;
@@ -1166,6 +1183,15 @@ export class RegionRuntime {
     const built = this.manager.preloadedRegion(id);
     if (!built || this.prewarmOff) return;
     const t0 = performance.now();
+    // P2-164: what the mission adds the moment this region loads (the M02 cook, stand-ins of the lid and scraps), built now
+    // so their bodies and programs are not made in the first frame after the hand over. They join the root for the compile
+    // and its draw pass (after the wetness, as things added after a load have none), then leave it again.
+    this.dropPrebuilt();
+    const arrival = this.arrivalForecast?.(id) ?? null;
+    const looks = (arrival?.actors ?? []).map((spec) => buildGuardLook(spec, this.game.bus));
+    const warm = arrival?.warm?.() ?? null;
+    if (looks.length > 0 || warm) this.prebuilt = { built, looks, warm };
+    const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? [])];
     const p = this.player;
     const extras: THREE.Object3D[] = [];
     for (const o of [p?.object, p?.dust.object, this.noiseFx?.object]) if (o) extras.push(o);
@@ -1178,7 +1204,15 @@ export class RegionRuntime {
         ]
       : [];
     const v = this.manager.variantFor(id, variant);
-    const stats = await this.render.precompile(built.root, setupOf(built), v, extras, fade, (scene) => installOccluderDither(scene, []));
+    let stats: Awaited<ReturnType<RenderSystem['precompile']>>;
+    try {
+      stats = await this.render.precompile(built.root, setupOf(built), v, extras, fade, (scene) => {
+        for (const o of parts) built.root.add(o);
+        installOccluderDither(scene, []);
+      });
+    } finally {
+      for (const o of parts) o.removeFromParent();
+    }
     // The navmesh and the drawn occluder index too (each a few ms, in frames of their own).
     if (this.manager.preloadedRegion(id) === built) {
       this.prewarmed.add(built);
@@ -1190,6 +1224,26 @@ export class RegionRuntime {
   }
 
   private prewarmOff = false;
+  /** P2-164: a mission's arrival content built for a preloaded region (`prewarm`), handed over when that region loads. */
+  private prebuilt: { built: BuiltRegion; looks: GuardLook[]; warm: { objects: THREE.Object3D[]; dispose(): void } | null } | null = null;
+  /** P2-164: the stand-ins of the last arrival, held until the next load. */
+  private warmHeld: { dispose(): void } | null = null;
+  private arrivalForecast: ((region: string) => RegionArrival | null) | null = null;
+
+  /**
+   * P2-164: who knows what is added to a region the moment it loads (the mission runtime): a connector trip builds and
+   * compiles it with the region in the background.
+   */
+  setArrivalForecast(fn: ((region: string) => RegionArrival | null) | null): void {
+    this.arrivalForecast = fn;
+  }
+
+  private dropPrebuilt(): void {
+    const pre = this.prebuilt;
+    this.prebuilt = null;
+    pre?.looks.forEach((l) => l.dispose());
+    pre?.warm?.dispose();
+  }
   /** Debug: the last background shader compile (`region('connector').prewarm`). */
   lastPrewarm: Record<string, unknown> | null = null;
 

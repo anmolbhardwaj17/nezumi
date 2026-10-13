@@ -740,3 +740,6 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-13 16:50 [P2-020] done: Flashlight (carried spot light from region pool, no shadow, 2 draw calls, light sampler source, vision along beam, Mori sweep) and bike patrol (60 s loop lane, bell, headlight pool, brake/dismount/AI/remount). Verifier on 679c988: passes 60.0 s apart, pool light 0.836 detected, under vending meter 0, flashlight_lab 0.2 to 0.81 suspicious at 0.31 s, full state chain with ai:bike events, 1570 tests, quick OK, 4 shots read.
 - 2026-10-13 17:05 [P2-165] added: Game logo: NEZUMI wordmark with ネズミ, built in code, on title, loading and chapter cards
 - 2026-10-13 17:05 mentor message mmv6ltbv6 handled: Agreed, they are the same posed shot six times with a generic AI gloss. Plan: 3 title style tests on your dashboard (woodblock, screen print, gouache), you pick one, then the chapters get redone in it with real action. The logo gets built in code.
+- 2026-10-13 17:53 mentor message mmv6njhj5 handled: Done. Builders now run while the sweep runs; a perf failure gets one solo rerun before it counts.
+- 2026-10-13 17:53 [P2-164] start (attempt 1): Flake: loading_m01_m02 pipe to kitchen plain black 288 ms under full quick pool
+- 2026-10-13 18:19 mentor message mmv6oh2u9 handled: Done: the sweep now runs every 10 tasks.

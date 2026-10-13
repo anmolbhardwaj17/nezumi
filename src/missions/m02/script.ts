@@ -5,7 +5,7 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { GoalEta } from '../runtime/eta';
 import type { Interactable } from '../../systems/interact';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
-import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
+import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, SCRAPS, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
 import { createLid, LID_HITS, LID_REST, type LidMesh } from './lid';
 import { createScrapKit, type ScrapKit } from './scraps';
 
@@ -409,6 +409,25 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
         once('i75', 'idle:75');
       }
     },
+    // P2-164: the cook, the lid and the scraps come the moment the kitchen loads: a connector trip up to it builds the cook
+    // and compiles all three (stand-ins for the lid and the scraps) in the background.
+    arrivalFor: (region: string) =>
+      region === KITCHEN_ID
+        ? {
+            actors: [COOK_SPAWN],
+            warm: () => {
+              const l = createLid();
+              const k = createScrapKit();
+              return {
+                objects: [l.object, ...SCRAPS.map((d) => k.spec(d, [0, 0, 0], 0).mesh)],
+                dispose: () => {
+                  l.dispose();
+                  k.dispose();
+                },
+              };
+            },
+          }
+        : null,
     dispose(): void {
       offGiven();
       for (const off of offs) off();
