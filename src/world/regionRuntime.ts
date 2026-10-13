@@ -409,9 +409,11 @@ export class RegionRuntime {
     this.occluderSweep = 0;
     lap('dither');
     // P2-076: the new rat takes over the old one's programs before the old model is disposed (no recompile in the next frame).
+    // P2-169: the new noise ring too (its two basic programs were freed with the old ring and linked again in the swap frame:
+    // 15 to 130 ms waiting on the link under a busy GPU).
     if (this.player && this.retiredModels.length > 0) {
       const m = this.player.model;
-      this.render.holdPrograms([this.player.object], [() => (m.setFade(0.5), () => m.setFade(1))]);
+      this.render.holdPrograms([this.player.object, ...(this.noiseFx ? [this.noiseFx.object] : [])], [() => (m.setFade(0.5), () => m.setFade(1))]);
     }
     for (const r of this.retiredModels.splice(0)) r.dispose();
     // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
@@ -523,7 +525,7 @@ export class RegionRuntime {
       // rat's real screen box from its skinned body.
       this.noiseFx = new NoiseRingFx();
       scene.add(this.noiseFx.object);
-      this.ratBox = new RatBodyBox(player.model.mesh);
+      this.ratBox = new RatBodyBox(player.model.mesh, player.model.shapeKey);
       // A face anchor wins over the spawn anchor's own camera yaw and opening arm (its pitch still applies). The camera aim is
       // picked after the first physics step, when scene queries see the new colliders (P2-133, `applyAim`).
       this.pendingAim = null;
@@ -828,7 +830,7 @@ export class RegionRuntime {
 
   /** Built regions whose programs, textures and buffers `prewarm` made ready (their load skips `RenderSystem.warm`). */
   private readonly prewarmed = new WeakSet<BuiltRegion>();
-  /** Rat models of players torn down in a load, disposed at its end once the new rat holds their programs. */
+  /** Rat models (and noise rings, P2-169) of players torn down in a load, disposed at its end once the new ones hold their programs. */
   private readonly retiredModels: Array<{ dispose(): void }> = [];
   private readonly navInputs = new WeakMap<BuiltRegion, { input: ReturnType<typeof navInputFromRegion> | null; sig: string }>();
   /** P2-076: drawn occluder indexes built ahead (a connector trip builds the next region's while the rat walks). */
@@ -1021,7 +1023,11 @@ export class RegionRuntime {
     if (this.player) this.retiredModels.push(this.player.model);
     this.player?.dispose({ keepModel: true });
     this.player = null;
-    this.noiseFx?.dispose();
+    // P2-169: the old noise ring is held like the old rat model (its materials keep their programs until the new ring has them).
+    if (this.noiseFx) {
+      this.noiseFx.object.removeFromParent();
+      this.retiredModels.push(this.noiseFx);
+    }
     this.noiseFx = null;
     this.ratBox = null;
     this.props?.dispose();
@@ -1195,14 +1201,19 @@ export class RegionRuntime {
     const p = this.player;
     const extras: THREE.Object3D[] = [];
     for (const o of [p?.object, p?.dust.object, this.noiseFx?.object]) if (o) extras.push(o);
-    const fade = p
-      ? [
-          (): (() => void) => {
-            p.model.setFade(0.5);
-            return () => p.model.setFade(1);
-          },
-        ]
-      : [];
+    const ring = this.noiseFx;
+    const fade = [
+      ...(p
+        ? [
+            (): (() => void) => {
+              p.model.setFade(0.5);
+              return () => p.model.setFade(1);
+            },
+          ]
+        : []),
+      // P2-169: the noise ring compiled and drawn shown, even when the rat is quiet during the compile.
+      ...(ring ? [(): (() => void) => ring.showAll()] : []),
+    ];
     const v = this.manager.variantFor(id, variant);
     let stats: Awaited<ReturnType<RenderSystem['precompile']>>;
     try {

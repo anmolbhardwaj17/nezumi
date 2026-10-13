@@ -87,3 +87,28 @@ describe('RatBodyBox (P2-115)', () => {
     expect((r?.y1 ?? 0) - (r?.y0 ?? 0)).toBeLessThan(py1 - py0);
   });
 });
+
+describe('swap frame work done once per look (P2-169)', () => {
+  it('two rats of one look share the shape key and the hull points', () => {
+    const a = new RatModel('haru');
+    const b = new RatModel('haru');
+    expect(b.shapeKey).toBe(a.shapeKey);
+    const boxA = new RatBodyBox(a.mesh, a.shapeKey);
+    const boxB = new RatBodyBox(b.mesh, b.shapeKey);
+    expect(boxB.pointCount).toBe(boxA.pointCount);
+    expect(boxA.pointCount).toBe(ratHullIndices(a.mesh.geometry).length);
+  });
+
+  it('a new rat has a bounding sphere already (three never skins every vertex to find one)', () => {
+    const rat = new RatModel('haru');
+    const s = rat.mesh.boundingSphere;
+    expect(s).not.toBeNull();
+    // Every rest vertex inside it, with room for the swinging tail.
+    const pos = rat.mesh.geometry.getAttribute('position');
+    const v = new THREE.Vector3();
+    let far = 0;
+    for (let i = 0; i < pos.count; i++) far = Math.max(far, v.fromBufferAttribute(pos, i).distanceTo(s!.center));
+    expect(far).toBeLessThan(s!.radius);
+    expect(s!.radius).toBeGreaterThan(far * 1.3);
+  });
+});

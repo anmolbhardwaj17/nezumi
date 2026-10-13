@@ -48,6 +48,19 @@ const TAIL_ROOT_BEND = 0.45;
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
+/** P2-169: the rest geometry's bounding sphere per body shape, grown 1.5 times so a swung tail or a stretch stays inside. */
+const restSpheres = new WeakMap<object, THREE.Sphere>();
+function restSphereFor(shape: object, geo: THREE.BufferGeometry): THREE.Sphere {
+  let s = restSpheres.get(shape);
+  if (!s) {
+    geo.computeBoundingSphere();
+    s = (geo.boundingSphere ?? new THREE.Sphere()).clone();
+    s.radius = Math.max(0.05, s.radius * 1.5);
+    restSpheres.set(shape, s);
+  }
+  return s.clone();
+}
+
 export interface RatAnatomy {
   variant: string;
   scale: number;
@@ -131,6 +144,11 @@ export class RatModel {
   private readonly cosmetics = new Map<SocketName, Cosmetic>();
   /** Rest landmarks measured on this rat's field (eyes, brow, mouth, whisker pad). */
   readonly landmarks: RatLandmarks;
+  /**
+   * P2-169: the cached body shape this model's geometry was made from (`ratShapeFor`): models of the same look share it, so
+   * per geometry work that depends only on the shape (the HUD's hull points, `RatBodyBox`) is done once per look.
+   */
+  readonly shapeKey: object;
   /** Vertex ranges of the named mesh parts (body, pawFL, footHL ...), for shape measurements and the clip probe. */
   readonly ranges: Record<string, [number, number]>;
   /** Marked vertices (P2-082 `earBaseL` / `earBaseR`: the rim of each ear where it meets the head). */
@@ -222,8 +240,9 @@ export class RatModel {
     this.rig.add(this.bone('hips'));
     this.rig.updateMatrixWorld(true);
 
-    const { fur, eyes, landmarks } = this.buildGeometry(params);
+    const { fur, eyes, landmarks, shape } = this.buildGeometry(params);
     this.landmarks = landmarks;
+    this.shapeKey = shape;
     this.ranges = fur.ranges;
     this.marks = fur.marks ?? {};
     this.initFace();
@@ -332,6 +351,10 @@ export class RatModel {
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false; // bounding sphere of a skinned rest pose is fine, but the tail swings out of it
+    // P2-169: a bounding sphere given up front (the rest geometry's, grown for the swinging tail, cached per look). Without it
+    // three skins all 26k vertices on the CPU (SkinnedMesh.computeBoundingSphere) the first time it sorts the mesh: 7 ms, and
+    // 30 ms or more on a busy machine, in the swap frame of every region load (each load makes a new rat).
+    this.mesh.boundingSphere = restSphereFor(shape, merged);
     this.rig.add(this.mesh);
     this.mesh.bind(skeleton);
 
@@ -351,7 +374,7 @@ export class RatModel {
   // ---------------------------------------------------------------------------------------------------------------
   // Geometry
 
-  private buildGeometry(p: RatParams): { fur: ShapeArrays; eyes: ShapeArrays; landmarks: RatLandmarks } {
+  private buildGeometry(p: RatParams): { fur: ShapeArrays; eyes: ShapeArrays; landmarks: RatLandmarks; shape: object } {
     const order = this.boneOrder;
     const shape = ratShapeFor(p, {
       skel: this.skeletonDef,
@@ -361,7 +384,7 @@ export class RatModel {
         return i;
       },
     });
-    return { fur: cloneArrays(shape.fur), eyes: cloneArrays(shape.eyes), landmarks: shape.landmarks };
+    return { fur: cloneArrays(shape.fur), eyes: cloneArrays(shape.eyes), landmarks: shape.landmarks, shape };
   }
 
   /** One indexed geometry: fur triangles first (material 0), eye triangles after (material 1). */

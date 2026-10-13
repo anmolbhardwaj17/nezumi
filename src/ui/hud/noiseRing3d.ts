@@ -88,6 +88,18 @@ export class NoiseRingFx {
     this.object.visible = true;
   }
 
+  /**
+   * P2-169: every part shown (at its current opacity) until the returned undo runs. A background compile of the next region
+   * (`RenderSystem.precompile`, a variant of its extras) compiles and draws the ring this way whether or not the rat is making
+   * a noise at that moment; a ring hidden then had its two programs linked in the swap frame instead (15 to 60 ms under load).
+   */
+  showAll(): () => void {
+    const parts = [this.object, this.ink, this.ring, this.fill, this.pulse];
+    const was = parts.map((o) => o.visible);
+    for (const o of parts) o.visible = true;
+    return () => parts.forEach((o, i) => (o.visible = was[i] as boolean));
+  }
+
   set(s: NoiseRingState | null): void {
     if (!s) {
       this.object.visible = false;

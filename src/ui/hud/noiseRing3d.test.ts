@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ringOnFloor } from './noiseRing3d';
+import { NoiseRingFx, ringOnFloor } from './noiseRing3d';
 
 describe('ringOnFloor (P2-131)', () => {
   it('keeps the ring on the floor at full strength while the rat stands or steps', () => {
@@ -18,5 +18,22 @@ describe('ringOnFloor (P2-131)', () => {
 
   it('hides the ring when there is no floor under the rat (a drop)', () => {
     expect(ringOnFloor(1, null).fade).toBe(0);
+  });
+});
+
+describe('NoiseRingFx.showAll (P2-169)', () => {
+  it('shows every part until the undo, then puts back what was hidden', () => {
+    const fx = new NoiseRingFx();
+    fx.set(null);
+    expect(fx.object.visible).toBe(false);
+    const undo = fx.showAll();
+    let shown = 0;
+    fx.object.traverse((o) => {
+      if (o.visible) shown++;
+    });
+    expect(shown).toBe(5);
+    undo();
+    expect(fx.object.visible).toBe(false);
+    fx.dispose();
   });
 });

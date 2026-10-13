@@ -9,7 +9,8 @@
 //   up again (short): from the den to the foot of the stack, climb, the grate.
 // Measured: each trip's sim seconds (first trip 10 to 20 s, repeats shorter), that the kitchen was built before the rat
 // reached the grate, and every render frame from the shelf to a second after the arrival (none over 100 ms). No loading
-// screen may show. Shots at rat height: entering, the bend, the squeeze, the cavity, the footing, the line, the climb,
+// screen may show. P2-169: both hand overs (to the kitchen and back to the den) make no shader program and link none on
+// first use; each logs its frames with the background compile's phase, and a long frame's CPU parts. Shots at rat height: entering, the bend, the squeeze, the cavity, the footing, the line, the climb,
 // the exit with the light ahead, and the arrivals.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -85,7 +86,55 @@ const shot = S.shot;
 const anchor = (name) => D.region('anchorPos', { name });
 
 // Render frame times (wall ms between animation frames) while `rec.on`.
-const rec = { on: false, frames: [], last: 0 };
+const rec = { on: false, frames: [], last: 0, keys: null, nProg: 0, region: null, made: [], madeOther: [], long: [], links: [] };
+// P2-169: a program linked by three on its first use (three reads its link log then, `getProgramInfoLog`, which waits for
+// the driver to finish the link: 15 to 130 ms under a busy GPU). Only that one GL call is wrapped, and only while `rec.on`.
+// A program compiled ahead but first drawn in the swap frame is caught here; a new program also shows in `rec.made`.
+{
+  const gl = document.querySelector('canvas').getContext('webgl2');
+  const f = gl && gl.getProgramInfoLog;
+  if (f) {
+    gl.getProgramInfoLog = function (prog) {
+      if (rec.on) {
+        const q = D.region('programsRaw').find((x) => x.program === prog);
+        rec.links.push({ region: D.state().region, what: q ? `${q.id} ${q.name}|${q.cacheKey.slice(0, 40)}` : 'unknown' });
+      }
+      return f.call(this, prog);
+    };
+  }
+}
+const recStart = () => {
+  rec.keys = null;
+  rec.region = D.state().region;
+  rec.t0 = performance.now();
+  rec.on = true;
+};
+let lto = null;
+try {
+  lto = new PerformanceObserver((list) => list.getEntries().forEach((e) => rec.on && rec.long.push(`${Math.round(e.startTime - rec.t0)}+${Math.round(e.duration)}`)));
+  lto.observe({ entryTypes: ['longtask'] });
+} catch {
+  lto = null;
+}
+const longText = (fr) => fr.filter((f) => f.cpu).map((f) => `${f.ms} ms at sim ${f.sim} ${f.region}: cpu ${JSON.stringify(f.cpu)} render ${JSON.stringify(f.render)}`).join('; ') || 'none';
+const whyNew = (k, older) => {
+  const a = k.split(',');
+  let best = null;
+  let bestD = 1e9;
+  for (const o of older) {
+    const b = o.split(',');
+    if (b[0].split('|').pop() !== a[0].split('|').pop()) continue;
+    let d = Math.abs(a.length - b.length);
+    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) d++;
+    if (d < bestD) {
+      bestD = d;
+      best = b;
+    }
+  }
+  return `[${a[0]} ${best ? a.map((v, i) => (v !== best[i] ? `${i}:${best[i]}->${v}` : null)).filter(Boolean).join(' ') : 'no relative'}]`;
+};
+/** Frames of a hand over window as text: ms, a region letter, the compile phase when not done, over 50 ms marked. */
+const frameText = (fr) => fr.map((f) => `${f.ms}${f.region === ID ? 'c' : f.region === 'den' ? 'd' : 'k'}${f.ph !== 'done' && f.ph !== '-' ? `:${f.ph}` : ''}`).join(' ');
 // Every frame of the first trip in the connector too (informative: the background load must not hitch the walk).
 // `walk.worst` keeps where the slowest of them happened (P2-166/P2-167): sim time, the rat's position and mode, the route
 // stage (last note), whether the kitchen was built yet and the background precompile state, read on the frame after it.
@@ -112,7 +161,38 @@ const tick = (t) => {
   }
   walk.last = t;
   if (rec.on) {
-    if (rec.last > 0) rec.frames.push({ ms: +(t - rec.last).toFixed(1), region: D.state().region });
+    // P2-169: each frame also says what the background compile was doing and, at a region change, which shader programs
+    // that frame made (each against its closest older program: the fields that differ say why it is new).
+    const reg = D.state().region;
+    const c = D.region('connector');
+    const ph = c.precompile ? c.precompile.phase : '-';
+    // Programs are told apart by three's program id, not the cache key: a program freed with the old region's materials and
+    // made again for the new one has the same key (that was the P2-169 swap frame: 2 programs linked again, 15 to 130 ms).
+    const progs = D.region('programsRaw');
+    const keyOf = (q) => `${q.name}|${q.cacheKey}`;
+    if (!rec.keys) rec.maxId = Math.max(-1, ...progs.map((q) => q.id));
+    const fresh = progs.filter((q) => q.id > rec.maxId);
+    if (rec.keys && (fresh.length > 0 || reg !== rec.region)) {
+      const made = fresh.map((q) => (rec.keys.has(keyOf(q)) ? `[again ${keyOf(q).slice(0, 60)}]` : whyNew(keyOf(q), rec.keys)));
+      if (reg !== rec.region) rec.made.push({ to: reg, made });
+      else rec.madeOther.push(`${reg}/${ph}:+${fresh.length} ${made.join(' ')}`);
+    }
+    if (!rec.keys || fresh.length > 0 || progs.length !== rec.nProg) {
+      rec.keys = new Set(progs.map(keyOf));
+      rec.nProg = progs.length;
+      rec.maxId = Math.max(rec.maxId, ...progs.map((q) => q.id));
+    }
+    rec.region = reg;
+    if (rec.last > 0) {
+      const ms = +(t - rec.last).toFixed(1);
+      const f = { ms, region: reg, ph, sim: +now().toFixed(2) };
+      // A long frame: where its CPU went (the game's frame parts) and the render call's own wall ms.
+      if (ms > 25) {
+        f.cpu = D.region('renderTimes').cpu.slice(-2);
+        f.render = D.region('renderTimes').render.slice(-2);
+      }
+      rec.frames.push(f);
+    }
     rec.last = t;
   } else rec.last = 0;
   if (!rec.done) requestAnimationFrame(tick);
@@ -279,7 +359,7 @@ try {
   // West along the shelf into the drain's light: the shot from behind the rat, half way, the light ahead.
   await goto(exitA[0] + 0.28, exitA[2], { tol: 0.04, keep: true });
   await shot('conn_up_exit');
-  rec.on = true;
+  recStart();
   await goto(exitA[0], exitA[2], { tol: 0.06, keep: true, done: () => region() !== ID });
   stop();
   const upDone = await arrive(up, 'ramen_kitchen');
@@ -290,10 +370,17 @@ try {
   const upRec = upDone.last;
   note(`UP first trip: ${upRec.seconds} s (mode ${upRec.mode}), kitchen ready after ${upRec.readyAfter} s, swap ${upRec.swapMs} ms, drip hits ${upRec.hits}`);
   const upWorst = Math.max(...upFrames.map((f) => f.ms));
-  note(`hand over frames: ${upFrames.length}, worst ${upWorst} ms (${upFrames.map((f) => f.ms).join(' ')}); swap stages ${JSON.stringify(D.region('loadProfile'))}`);
+  note(`hand over frames: ${upFrames.length}, worst ${upWorst} ms (${frameText(upFrames)}); swap stages ${JSON.stringify(D.region('loadProfile'))}`);
+  const upMade = rec.made.splice(0);
+  const upLinks = rec.links.splice(0).filter((l) => l.region === 'ramen_kitchen');
+  note(`hand over to the kitchen: long frames ${longText(upFrames)}; long tasks ${rec.long.splice(0).join(' ') || 'none'}`);
+  note(`hand over to the kitchen: programs made at the swap ${upMade.map((m) => `${m.to} ${m.made.length} ${m.made.join(' ')}`).join('; ') || 'no region change seen'}; other programs made ${rec.madeOther.splice(0).join(' ') || 'none'}; programs linked on first use in the kitchen ${upLinks.map((l) => l.what).join(' ; ') || 'none'}`);
   if (!upRec || upRec.mode !== 'full') return fail(`the first trip was not a full one: ${JSON.stringify(upRec)}`);
   if (upRec.seconds < 10 || upRec.seconds > 20) return fail(`first trip ${upRec.seconds} s (want 10 to 20)`);
   if (upWorst > 100) return fail(`a frame of ${upWorst} ms during the hand over (limit 100)`);
+  // P2-169: nothing compiled or first linked at the hand over (each waits on the driver, 15 to 130 ms under a busy GPU).
+  const upNew = upMade.reduce((n, m) => n + m.made.length, 0);
+  if (upNew > 0 || upLinks.length > 0) return fail(`the hand over to the kitchen made ${upNew} programs and linked ${upLinks.length} on first use: ${upMade.map((m) => m.made.join(' ')).join(' ')} ${upLinks.map((l) => l.what).join(' ; ')}`);
   const drain = anchor('floor_drain');
   if (Math.hypot(pos()[0] - drain[0], pos()[2] - drain[2]) > 0.2) return fail(`not at the floor drain: ${JSON.stringify(r3(pos()))}`);
 
@@ -301,7 +388,7 @@ try {
   const down = await enter('floor_drain');
   await S.waitSim(0.35);
   await shot('conn_down_enter');
-  rec.on = true;
+  recStart();
   const exitD = anchor('to_den');
   await goto(exitD[0], exitD[2], { tol: 0.05, keep: true, done: () => region() !== ID });
   stop();
@@ -313,6 +400,13 @@ try {
   const downRec = downDone.last;
   const downWorst = Math.max(...downFrames.map((f) => f.ms));
   note(`DOWN repeat trip: ${downRec.seconds} s (mode ${downRec.mode}), den ready after ${downRec.readyAfter} s, swap ${downRec.swapMs} ms; worst frame ${downWorst} ms; swap stages ${JSON.stringify(D.region('loadProfile'))}`);
+  note(`down frames (c connector, d den): ${frameText(downFrames)}; background compile ${JSON.stringify(D.region('connector').prewarm)}`);
+  const downMade = rec.made.splice(0);
+  const downLinks = rec.links.splice(0).filter((l) => l.region === 'den');
+  note(`hand over to the den: long frames ${longText(downFrames)}; long tasks ${rec.long.splice(0).join(' ') || 'none'}`);
+  note(`hand over to the den: programs made at the swap ${downMade.map((m) => `${m.to} ${m.made.length} ${m.made.join(' ')}`).join('; ') || 'no region change seen'}; other programs made ${rec.madeOther.splice(0).join(' ') || 'none'}; programs linked on first use in the den ${downLinks.map((l) => l.what).join(' ; ') || 'none'}`);
+  const downNew = downMade.reduce((n, m) => n + m.made.length, 0);
+  if (downNew > 0 || downLinks.length > 0) return fail(`the hand over to the den made ${downNew} programs and linked ${downLinks.length} on first use: ${downMade.map((m) => m.made.join(' ')).join(' ')} ${downLinks.map((l) => l.what).join(' ; ')}`);
   if (downRec.mode !== 'short') return fail(`the repeat trip was not short: ${JSON.stringify(downRec)}`);
   if (!(downRec.seconds < upRec.seconds)) return fail(`repeat trip ${downRec.seconds} s is not shorter than the first ${upRec.seconds} s`);
   if (downWorst > 100) return fail(`a frame of ${downWorst} ms during the hand over to the den (limit 100)`);
@@ -415,10 +509,11 @@ try {
   await until('down in the trough', () => player().grounded && pos()[1] < 0.2, 3);
   note(`a drop hit the rat on the conduit: it hopped off into the trough at ${JSON.stringify(r3(pos()))}`);
   rec.done = true;
+  lto?.disconnect();
   return {
     ok: true,
     log,
-    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, worstHandoverFrameMs: Math.max(upWorst, downWorst), dripHits: upRec.hits },
+    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, worstHandoverFrameMs: Math.max(upWorst, downWorst), kitchenHandoverWorstMs: upWorst, denHandoverWorstMs: downWorst, denSwapMs: downRec.swapMs, dripHits: upRec.hits },
   };
 } catch (e) {
   rec.done = true;

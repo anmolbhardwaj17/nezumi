@@ -70,14 +70,26 @@ export interface RatScreenRect extends Rect {
   visible: boolean;
 }
 
+/** P2-169: hull indices per body shape (`RatModel.shapeKey`): every region load makes a new rat of the same look. */
+const hullCache = new WeakMap<object, Uint32Array>();
+
 /** Projects the chosen body points of a skinned rat into CSS pixels. */
 export class RatBodyBox {
   private readonly indices: Uint32Array;
   private readonly v = new THREE.Vector3();
   private readonly cv = new THREE.Vector3();
 
-  constructor(private readonly mesh: THREE.SkinnedMesh) {
-    this.indices = ratHullIndices(mesh.geometry);
+  /**
+   * `shapeKey` (optional): what the geometry was made from, so models of one look share the hull (6 ms per 26k vertex body,
+   * which ran in the swap frame of every region load).
+   */
+  constructor(
+    private readonly mesh: THREE.SkinnedMesh,
+    shapeKey?: object,
+  ) {
+    const cached = shapeKey ? hullCache.get(shapeKey) : undefined;
+    this.indices = cached ?? ratHullIndices(mesh.geometry);
+    if (shapeKey && !cached) hullCache.set(shapeKey, this.indices);
   }
 
   get pointCount(): number {
