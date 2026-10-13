@@ -8101,6 +8101,244 @@
      "timeout": 90000
     }
    ]
+  },
+  {
+   "name": "shotengai_west_night_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { window.__sgShots = { prefix: 'sg_rain', only: null, high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_shots.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-019: the west half of the arcade at night in rain, 8 rat height views (noren, vending row, under a vending machine, tobacco machine drop, bicycle rack, umbrella stand, drain grate, alley mouth) and a high overview. FAILS when a camera is not clear, no small prop lies within 2 m of the rat, or a sign was not built (every sign text is a words.json entry: shotengai.test.ts)."
+  },
+  {
+   "name": "shotengai_heavy_rain",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { window.__sgShots = { prefix: 'sg_heavy', only: ['drips', 'drain_grate'], high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_shots.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-019: heavy rain variant: drips fall through the two broken roof panes (one into drain_grate_a, one onto the puddle by the bicycle rack), rain on glass ambience."
+  },
+  {
+   "name": "shotengai_high_puddle",
+   "quality": "high",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { const r = window.__nezumi.debug.region('cameraPlace', { feet: [6.6, 0, 1.5], yaw: 0, pitch: 0.1 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "shot": "shotengai_high_puddle"
+    }
+   ],
+   "_note": "P2-019: at High the west puddles are one planar reflection; from rat height the big puddle in front of the vending row mirrors the lit machines."
+  },
+  {
+   "name": "shotengai_routes",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-019: both routes off the floor with real input only (GAME.md 'Traversal routes in every region'): A ramen_noren > drainpipe (pole) > ramen awning (mantle) > lantern line (balance) > tobacconist's awning > 2.2 m drop on cardboard > drop_tobacco_machine (quiet, slow); B drop_tobacco_machine > cans bin (jump, ledge grab, pull up) > bike rail (balance, sprint) > drop > alley_mouth (fast, loud). FAILS when a route does not reach its end, a move does not happen, or A is not quieter than B."
+  },
+  {
+   "name": "shotengai_noise",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_noise.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-019: a rat walking from the wet tile onto the cardboard by the vending row: the mean step radius on tile is at least 2 times the one on cardboard (noise:emit events)."
+  },
+  {
+   "name": "shotengai_west_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view east along the dressed west half, from the ramen side toward the bicycle rack */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [3.2, 0, -0.9], yaw: 1.75, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "shotengai_west_medium_dpr2"
+    }
+   ],
+   "_note": "P2-019 perf: the west half at Medium, DPR 2, a pinned view east along the arcade. Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "region_leak_shotengai_west",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['shotengai', 'ramen_kitchen', 'test_course'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-019 leak check: the arcade (both halves, signs, puddle sets, the vending and backdrop pictures) loaded and disposed with exact geometry, texture, program and collider counts."
   }
  ]
 }

@@ -1,0 +1,323 @@
+import type { Vec3Tuple } from '../../../core/events';
+import type { BalanceLine } from '../../../systems/balance';
+import type { ClimbPole } from '../../../systems/climb';
+import type { HideSpot } from '../../../systems/hide';
+import type { Interactable } from '../../../systems/interact';
+import type { Surface } from '../../../systems/noise';
+import type { SqueezeGap } from '../../../systems/squeeze';
+import type { SignSpec } from '../../signage/draw';
+
+/**
+ * Kurohama Shotengai (regions.json "shotengai") in meters: pure data shared by the build, the unit tests and the verify
+ * scripts. x runs west (0) to east (40) along the arcade, z north (-4) to south (+4) across it, y up. Glass roof on steel
+ * trusses: 7.2 m at the shop fronts, 8 m at the ridge (z 0).
+ *
+ * The arcade is laid out in two halves (`HALVES`, x 0 to 20 and 20 to 40) so it can be split into two streamed regions if
+ * perf ever needs it: every mesh, prop batch cell and merged static group belongs to one half.
+ *
+ *   north row (z -4, shop fronts face +z): N0 closed shop (x 0 to 4), N1 Hotaru Ramen with the noren (4 to 8), N2 closed
+ *     pharmacy (8 to 12), N3 pawn shop with the bent shutter gap (12 to 16), N4 izakaya with red lanterns (16 to 20)
+ *   south row (z +4, shop fronts face -z): S0 coffee shop and the umbrella stand (0 to 4), S1 the vending row (4 to 8),
+ *     S2 the tobacconist: tobacco machine drop under a cloth awning (8 to 12), S3 the bicycle rack (12 to 16), S4 the
+ *     alley mouth to the back alley (16 to 20)
+ *   middle: drain_grate_a under the first broken roof pane, the lantern line strung across from the ramen awning to the
+ *     tobacconist's awning
+ *   east half (x 20 to 40): plain shutters, the pachinko entrance, the koban corner, drain_grate_b, the roof walkway
+ */
+export const SG = {
+  x0: 0,
+  x1: 40,
+  /** Shop front (shutter) planes at z = -front and +front; the facade walls run from there to `wall`. */
+  front: 3.9,
+  wall: 4.2,
+  /** Pillars between the bays stand proud of the shutters to z = +-pillar. */
+  pillar: 3.78,
+  bay: 4,
+  shutterH: 2.6,
+  /** Roof: eaves at the shop fronts, ridge over z 0. */
+  eave: 7.2,
+  ridge: 8.0,
+  mid: 20,
+} as const;
+
+/** The two halves (x ranges). Props, merged statics and batch cells never straddle x = 20. */
+export const HALVES = {
+  west: { x0: 0, x1: 20 },
+  east: { x0: 20, x1: 40 },
+} as const;
+export type HalfId = keyof typeof HALVES;
+export const halfOf = (x: number): HalfId => (x < SG.mid ? 'west' : 'east');
+
+/** Roof height over a point across the arcade (pitched glass, eave to ridge). */
+export const roofY = (z: number): number => SG.ridge - (SG.ridge - SG.eave) * Math.min(1, Math.abs(z) / SG.wall);
+
+// ---- West half dressing ------------------------------------------------------------------------------------------------
+
+/** Hotaru Ramen front (N1): a lit wooden front with a door opening 0.9 m wide behind the noren, a dining alcove behind. */
+export const RAMEN = { x0: 4.15, x1: 7.85, door: { x0: 5.55, x1: 6.45, h: 2.0 }, alcove: 1.0, hangTop: 1.9, hangBottom: 1.45 } as const;
+export const RAMEN_DOOR_X = (RAMEN.door.x0 + RAMEN.door.x1) / 2;
+
+/** Cloth awnings (flat canvas tops at 2.2 m on steel arms): over the ramen front and over the tobacconist (Route A). */
+export const AWNING_TOP = 2.2;
+export const AWNING_RAMEN = { x0: 4.55, x1: 7.83, z0: -SG.front, z1: -3.15 } as const;
+export const AWNING_TOBACCO = { x0: 8.3, x1: 11.7, z0: 3.1, z1: SG.front } as const;
+
+/** The ramen front's drainpipe (Route A's pole): from the floor up past the awning; climbed to the awning top and mantled onto it. */
+export const DRAINPIPE = { x: 4.42, z: -3.84, r: 0.035 } as const;
+
+/** The vending row (S1): four drink machines against the south shop front, each with a 9 cm slot under its kickplate. */
+export const VENDING = {
+  w: 0.92,
+  d: 0.72,
+  h: 1.83,
+  /** Kickplate height (the pocket under the body is this tall) and the slot cut in it. */
+  bodyBottom: 0.13,
+  plate: 0.04,
+  slotH: 0.09,
+  slotW: 0.14,
+  /** Centres along x, back against the shop front. */
+  xs: [4.72, 5.66, 6.6, 7.54],
+  back: 3.86,
+} as const;
+export const VENDING_FRONT = VENDING.back - VENDING.d;
+
+/** The tobacco machine drop (S2): an older, shorter machine with a teal lit coin return cup low on its front (the deliver point). */
+export const TOBACCO = { x: 9.1, w: 0.8, d: 0.45, h: 1.55, back: 3.86, cup: { dx: 0.24, y: 0.11 } } as const;
+export const TOBACCO_FRONT = TOBACCO.back - TOBACCO.d;
+
+/** The bicycle rack (S3): four parked city bicycles, front wheels in a low rack whose steel top rail is Route B's balance line. */
+export const BIKES = { xs: [12.7, 13.5, 14.3, 15.1], z: 2.7, rail: { x0: 11.9, x1: 15.6, z: 3.62, top: 0.45, r: 0.016 } } as const;
+/**
+ * The cans recycling bin at the rail's west end (Route B: ledge grab onto it, then step down onto the rail). It stands just
+ * west of the pillar at x 12; the rail runs on past the pillar's face, 16 cm in front of it.
+ */
+export const RECYCLE_BIN = { x0: 11.4, x1: 11.84, z0: 3.42, z1: 3.8, h: 0.62 } as const;
+
+/** Umbrella stand by the coffee shop (S0) with a gap behind it against the shutter (hide spot). */
+export const UMBRELLA_STAND = { x: 2.6, z: 3.62, r: 0.14, h: 0.5 } as const;
+
+/** The pawn shop's shutter (N3) is bent up at the bottom: an 11 cm gap the rat hides under. */
+export const SHUTTER_GAP = { x0: 13.4, x1: 14.2, h: 0.11 } as const;
+
+/** The alley mouth (S4): a 1.4 m gap between buildings leading south to the back alley. */
+export const ALLEY = { x0: 17.5, x1: 18.9, depth: 2.6 } as const;
+
+/** Floor drains: street gutter pits under grates (`open_gutter_pit`, 0.66 m along x). */
+export const DRAIN_A = { x: 10.5, z: 0.05 } as const;
+export const DRAIN_B = { x: 30.0, z: 0.45 } as const;
+
+/** The two broken roof panes rain drips through (into drain_grate_a, and onto the tile where a puddle has spread). */
+export const BROKEN_PANES = [
+  { id: 'pane_a', x: 10.55, z: 0.05, spread: 0.12 },
+  { id: 'pane_b', x: 15.2, z: -1.25, spread: 0.18 },
+] as const;
+
+/** Sodium lamps hanging from the trusses, one per 10 m. */
+export const SODIUM_LAMPS = [5, 15, 25, 35].map((x) => ({ x, y: 4.6, z: x < SG.mid ? 0.6 : -0.6 }));
+
+/**
+ * The lantern line (Route A): a rope strung across the arcade from the ramen awning to the tobacconist's awning, red paper
+ * lanterns hanging under it. A sagging parabola (8 cm at the middle); its ends lie on the two awnings' tops.
+ */
+export const LANTERN_LINE = {
+  // It starts on the ramen awning by the wall (tied to an eye bolt in the fascia), so a rat on the awning steps onto it.
+  from: [7.58, AWNING_TOP + 0.006, -3.8] as Vec3Tuple,
+  to: [8.62, AWNING_TOP + 0.006, 3.32] as Vec3Tuple,
+  radius: 0.006,
+  sag: 0.08,
+  /** Fractions along the line where a lantern hangs. */
+  lanterns: [0.2, 0.36, 0.52, 0.68, 0.84],
+} as const;
+
+export function lanternLinePoints(n = 16): Vec3Tuple[] {
+  const L = LANTERN_LINE;
+  const out: Vec3Tuple[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    out.push([L.from[0] + (L.to[0] - L.from[0]) * u, L.from[1] + (L.to[1] - L.from[1]) * u - L.sag * 4 * u * (1 - u), L.from[2] + (L.to[2] - L.from[2]) * u]);
+  }
+  return out;
+}
+export const lanternLineAt = (u: number): Vec3Tuple => {
+  const L = LANTERN_LINE;
+  return [L.from[0] + (L.to[0] - L.from[0]) * u, L.from[1] + (L.to[1] - L.from[1]) * u - L.sag * 4 * u * (1 - u), L.from[2] + (L.to[2] - L.from[2]) * u];
+};
+
+export const SHOTENGAI_BALANCE: BalanceLine[] = [
+  // Strung taut between the two awnings (no sway): the drawn rope is the line itself.
+  { id: 'lantern_line', points: lanternLinePoints(), radius: LANTERN_LINE.radius, surface: 'cloth' },
+  // The bicycle rack's wheel stop rail: steel, loud under the rat's claws.
+  {
+    id: 'bike_rail',
+    points: [
+      [BIKES.rail.x0, BIKES.rail.top - BIKES.rail.r, BIKES.rail.z],
+      [BIKES.rail.x1, BIKES.rail.top - BIKES.rail.r, BIKES.rail.z],
+    ],
+    radius: BIKES.rail.r,
+    surface: 'metal',
+  },
+];
+
+export const SHOTENGAI_POLES: ClimbPole[] = [
+  {
+    id: 'ramen_drainpipe',
+    kind: 'pipe',
+    foot: [DRAINPIPE.x, 0, DRAINPIPE.z],
+    top: [DRAINPIPE.x, AWNING_TOP, DRAINPIPE.z],
+    radius: DRAINPIPE.r,
+    // Against the shop front: the rat climbs on the arcade side of it (radial yaw 0 faces +z).
+    arc: { mid: 0, half: (80 * Math.PI) / 180 },
+    exit: [AWNING_RAMEN.x0 + 0.2, AWNING_TOP, -3.55],
+  },
+];
+
+// ---- Anchors -------------------------------------------------------------------------------------------------------------
+
+type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
+const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
+const HALF_PI = Math.PI / 2;
+const lineMid = lanternLineAt(0.5);
+
+/** Every anchor harness/data/regions.json lists for the arcade, plus helpers. Yaw 0 faces +z (south). Link anchors face the way the rat arrives. */
+export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
+  /** Under the noren in the ramen doorway, facing out into the arcade (link ramen_kitchen.noren_doorway). */
+  ramen_noren: A(RAMEN_DOOR_X, 0, -3.72, 0, 0.25),
+  /** In front of the tobacco machine's coin return, facing it (the yakuza drop, teal). */
+  drop_tobacco_machine: A(TOBACCO.x + TOBACCO.cup.dx, 0, TOBACCO_FRONT - 0.13, 0, 0.2),
+  vending_row: A(6.13, 0, 2.55, 0, 0.2),
+  bicycle_rack: A(13.9, 0, 1.45, 0, 0.2),
+  drain_grate_a: A(DRAIN_A.x, 0, DRAIN_A.z, HALF_PI, 0.25),
+  drain_grate_b: A(DRAIN_B.x, 0, DRAIN_B.z, -HALF_PI, 0.25),
+  /** In the alley mouth, facing out into the arcade (link back_alley). */
+  alley_mouth: A((ALLEY.x0 + ALLEY.x1) / 2, 0, 4.3, Math.PI, 0.2),
+  pachinko_entrance: A(26, 0, -3.55, 0, 0.2),
+  koban_corner: A(34.2, 0, 3.4, Math.PI, 0.2),
+  /** On the maintenance catwalk along the roof ridge (link rooftops). */
+  roof_walkway: A(30, SG.ridge + 0.05, 0, HALF_PI),
+  /** On the lantern rope, halfway across (a respawn here starts on the line). */
+  lantern_line: A(lineMid[0], lineMid[1] + LANTERN_LINE.radius, lineMid[2], 0.11),
+  east_exit: A(39.3, 0, 0, -HALF_PI, 0.2),
+  west_exit: A(0.7, 0, 0, HALF_PI, 0.2),
+  // Helpers (not in regions.json).
+  start: A(1.6, 0, 0.9, HALF_PI, 0.25),
+  /** Route A: the foot of the drainpipe (facing it), on the ramen awning where the pipe's mantle lands, at the lantern line's
+   *  start (facing along it), on the tobacconist's awning past the line's end, and on the cardboard under the awning's edge. */
+  a_drainpipe: A(DRAINPIPE.x, 0, -3.62, Math.PI),
+  a_awning_ramen: A(AWNING_RAMEN.x0 + 0.2, AWNING_TOP, -3.55, HALF_PI),
+  a_line_start: A(7.606, AWNING_TOP, -3.62, 0.145),
+  a_line_end: A(8.68, AWNING_TOP, 3.62, Math.PI),
+  a_card: A(8.95, 0.012, 2.9, 0),
+  /** Route B: in front of the recycling bin (facing it), on its lid, and at the rail's east end. */
+  b_bin: A(RECYCLE_BIN.x0 - 0.45, 0, BIKES.rail.z, HALF_PI),
+  b_bin_top: A(11.62, RECYCLE_BIN.h, BIKES.rail.z, HALF_PI),
+  b_rail_end: A(BIKES.rail.x1 - 0.05, BIKES.rail.top, BIKES.rail.z, HALF_PI),
+};
+
+// ---- Stealth data ----------------------------------------------------------------------------------------------------------
+
+/** The slot under each vending machine: out in the arcade, then in under the body (a pocket 13 cm tall, a hide spot). */
+export const VENDING_GAPS: SqueezeGap[] = VENDING.xs.map((x, i) => ({
+  id: `vending_gap_${i}`,
+  a: [x, 0, VENDING_FRONT - 0.05],
+  b: [x, 0, VENDING_FRONT + 0.23],
+  height: VENDING.slotH,
+  width: VENDING.slotW,
+}));
+
+export const SHOTENGAI_HIDE_SPOTS: HideSpot[] = [
+  ...VENDING.xs.map((x, i): HideSpot => ({ id: `hide_vending_${i}`, kind: 'under', pos: [x, 0, VENDING_FRONT + 0.23], radius: 0.2 })),
+  { id: 'hide_umbrella_stand', kind: 'cloth', pos: [UMBRELLA_STAND.x + 0.05, 0, SG.front - 0.06], radius: 0.12 },
+  { id: 'hide_shutter_gap', kind: 'under', pos: [(SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front - 0.03], radius: 0.16 },
+];
+
+/** The deliver point: the tobacco machine's coin return cup (teal). Missions take what is carried here (`acceptsCarry`). */
+export const TOBACCO_DROP: Interactable = {
+  id: 'drop_tobacco',
+  kind: 'deliver',
+  pos: [TOBACCO.x + TOBACCO.cup.dx, TOBACCO.cup.y, TOBACCO_FRONT + 0.03],
+  radius: 0.2,
+  prompt: 'Drop',
+  acceptsCarry: true,
+  needsCarry: true,
+};
+
+/**
+ * Floor patches for footstep noise: wet tile everywhere (loud), flattened cardboard and cloth mats in front of shops
+ * (quiet), so surface noise shows in the layout. x then z.
+ */
+export const FLOOR_SURFACES: Array<{ id: string; surface: Surface; min: [number, number]; max: [number, number]; yaw?: number }> = [
+  // Route A lands here off the tobacconist's awning: soft cardboard under the awning's front edge, up to the machine.
+  { id: 'card_tobacco', surface: 'cardboard', min: [8.35, 2.45], max: [10.05, TOBACCO_FRONT - 0.02] },
+  // A sleeping spot of flattened boxes in front of the closed pharmacy.
+  { id: 'card_pharmacy', surface: 'cardboard', min: [8.9, -3.86], max: [10.6, -2.95] },
+  // The ramen shop's entrance mat (cloth) and the izakaya's.
+  { id: 'mat_ramen', surface: 'cloth', min: [5.3, -3.86], max: [6.7, -3.2] },
+  { id: 'mat_izakaya', surface: 'cloth', min: [17.3, -3.86], max: [18.7, -3.25] },
+  // A strip of cardboard laid in front of the vending row (a shop owner's anti slip).
+  { id: 'card_vending', surface: 'cardboard', min: [4.35, 2.2], max: [6.0, 2.95] },
+];
+
+/** Footprints the clutter scatter must leave alone (x then z). */
+export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number] }> = [
+  { min: [4.2, VENDING_FRONT - 0.1], max: [8.05, 4] },
+  { min: [TOBACCO.x - 0.5, TOBACCO_FRONT - 0.15], max: [TOBACCO.x + 0.5, 4] },
+  { min: [12.1, 1.8], max: [15.9, 4] },
+  { min: [RECYCLE_BIN.x0 - 0.05, RECYCLE_BIN.z0 - 0.05], max: [RECYCLE_BIN.x1, 4] },
+  { min: [UMBRELLA_STAND.x - 0.25, UMBRELLA_STAND.z - 0.25], max: [UMBRELLA_STAND.x + 0.25, 4] },
+  { min: [DRAIN_A.x - 0.45, DRAIN_A.z - 0.25], max: [DRAIN_A.x + 0.45, DRAIN_A.z + 0.25] },
+  { min: [RAMEN.door.x0 - 0.1, -4], max: [RAMEN.door.x1 + 0.1, -3.5] },
+  { min: [DRAINPIPE.x - 0.15, -4], max: [DRAINPIPE.x + 0.15, -3.5] },
+  { min: [ALLEY.x0, 3.5], max: [ALLEY.x1, 4.5] },
+  ...FLOOR_SURFACES.map((p) => ({ min: p.min, max: p.max })),
+];
+
+// ---- Signs -----------------------------------------------------------------------------------------------------------------
+
+export interface PlacedSign {
+  id: string;
+  spec: SignSpec;
+  pos: Vec3Tuple;
+  yaw: number;
+  /** Point light that spills the sign's colour onto the floor (counts against the region's light budget). */
+  spill?: { intensity: number; distance: number; offset: Vec3Tuple };
+}
+
+/** Signs. Every text is a word from src/data/signage/words.json (the tests check it). */
+export const SHOTENGAI_SIGNS: PlacedSign[] = [
+  // The arch over the west entrance, read from inside the arcade: Kurohama shopping street.
+  { id: 'arch_west', spec: { style: 'box', lines: ['黒浜', '商店街'], orientation: 'h', width: 2.6, height: 1.0, color: '#e2382b', ground: '#efe6cc', ink: '#1a1408', seed: 201 }, pos: [0.25, 6.0, 0], yaw: HALF_PI },
+  { id: 'ramen_box', spec: { style: 'box', lines: ['ラーメン'], orientation: 'h', width: 1.7, height: 0.42, color: '#e2382b', ground: '#f4ead2', ink: '#a01c14', seed: 202 }, pos: [RAMEN_DOOR_X, 2.62, -SG.front + 0.03], yaw: 0 },
+  { id: 'noren', spec: { style: 'poster', lines: ['ラーメン'], orientation: 'h', width: 0.86, height: 0.42, color: '#24305a', ground: '#1d2a55', ink: '#efe6d2', seed: 203 }, pos: [RAMEN_DOOR_X, (RAMEN.hangTop + RAMEN.hangBottom) / 2, -SG.front + 0.05], yaw: 0 },
+  { id: 'ramen_open', spec: { style: 'wood', lines: ['営業中'], orientation: 'v', width: 0.14, height: 0.42, color: '#efe6cf', seed: 204 }, pos: [RAMEN.door.x1 + 0.16, 1.35, -SG.front + 0.012], yaw: 0 },
+  { id: 'pharmacy_closed', spec: { style: 'poster', lines: ['本日休業'], orientation: 'h', width: 0.42, height: 0.18, color: '#1a1408', ground: '#efe6cf', seed: 205 }, pos: [10.1, 1.45, -SG.front + 0.008], yaw: 0 },
+  // A sign hung out over the arcade from the pharmacy (two faces back to back, read along the arcade both ways).
+  { id: 'pharmacy_hang_e', spec: { style: 'box', lines: ['薬'], orientation: 'v', width: 0.36, height: 0.6, color: '#2a62c8', ground: '#eef4f8', ink: '#173f73', seed: 206 }, pos: [11.8, 3.35, -3.42], yaw: HALF_PI },
+  { id: 'pharmacy_hang_w', spec: { style: 'box', lines: ['薬'], orientation: 'v', width: 0.36, height: 0.6, color: '#2a62c8', ground: '#eef4f8', ink: '#173f73', seed: 207 }, pos: [11.75, 3.35, -3.42], yaw: -HALF_PI },
+  { id: 'pawn_box', spec: { style: 'box', lines: ['質屋'], orientation: 'h', width: 1.0, height: 0.36, color: '#5e7a4c', ground: '#e8e0d0', ink: '#22301a', seed: 208 }, pos: [14, 2.95, -SG.front + 0.03], yaw: 0 },
+  { id: 'izakaya_neon', spec: { style: 'neon', lines: ['居酒屋'], orientation: 'h', width: 1.2, height: 0.48, color: '#ff3d8b', seed: 209 }, pos: [18, 3.15, -SG.front + 0.02], yaw: 0, spill: { intensity: 2.0, distance: 5, offset: [0, -1.4, 0.9] } },
+  { id: 'izakaya_yakitori', spec: { style: 'wood', lines: ['焼き鳥'], orientation: 'v', width: 0.2, height: 0.62, color: '#efe6cf', seed: 210 }, pos: [16.62, 1.5, -SG.front + 0.012], yaw: 0 },
+  { id: 'coffee_box', spec: { style: 'box', lines: ['喫茶'], orientation: 'h', width: 0.9, height: 0.36, color: '#ff9e3d', ground: '#2a1a10', ink: '#ffcf8a', seed: 211 }, pos: [2.0, 2.95, SG.front - 0.03], yaw: Math.PI },
+  { id: 'vending_cold', spec: { style: 'sticker', lines: ['冷', '温'], orientation: 'h', width: 0.06, height: 0.12, color: '#2a62c8', lineColors: ['#2a62c8', '#c8281f'], seed: 212 }, pos: [VENDING.xs[1] - 0.3, 1.34, VENDING_FRONT - 0.012], yaw: Math.PI },
+  { id: 'recycle_cans', spec: { style: 'sticker', lines: ['缶'], orientation: 'h', width: 0.1, height: 0.1, color: '#2ee6d6', ground: '#0d1a22', seed: 213 }, pos: [(RECYCLE_BIN.x0 + RECYCLE_BIN.x1) / 2, 0.42, RECYCLE_BIN.z0 - 0.003], yaw: Math.PI },
+  { id: 'no_bikes', spec: { style: 'plate', lines: ['駐輪禁止'], orientation: 'h', width: 0.56, height: 0.18, color: '#e8e0d0', ground: '#e8e0d0', ink: '#c8281f', seed: 214 }, pos: [13.9, 1.55, SG.front - 0.01], yaw: Math.PI },
+  { id: 'alley_keep_out', spec: { style: 'plate', lines: ['立入禁止'], orientation: 'h', width: 0.46, height: 0.16, color: '#e3b916', hazard: true, seed: 215 }, pos: [ALLEY.x0 - 0.16, 1.2, SG.pillar - 0.005], yaw: Math.PI },
+  // East half (plain until its own task): the pachinko parlor and the police box are marked so they read from the west.
+  { id: 'pachinko_neon', spec: { style: 'neon', lines: ['パチンコ'], orientation: 'v', width: 0.5, height: 1.8, color: '#2ee6d6', seed: 216 }, pos: [27.6, 3.6, -SG.front + 0.02], yaw: 0 },
+  { id: 'koban_box', spec: { style: 'box', lines: ['交番'], orientation: 'h', width: 0.7, height: 0.3, color: '#1d4f8c', ground: '#e6eff5', ink: '#173f73', seed: 217 }, pos: [34.2, 2.7, SG.front - 0.03], yaw: Math.PI },
+];
+
+// ---- Traversal routes (GAME.md "Traversal routes in every region") ---------------------------------------------------------
+
+/**
+ * The two routes off the floor through the west half, each a real choice against walking the wet tile in the open:
+ *   A "lantern line" (quiet, above the eye line, slow): ramen_noren, climb the ramen front's drainpipe (pole) and mantle onto
+ *     the cloth awning, walk onto the lantern rope and balance 6.8 m across the arcade, onto the tobacconist's cloth awning,
+ *     drop 2.2 m onto the flattened cardboard (a soft roll), drop_tobacco_machine. Cloth, rope and cardboard: almost silent.
+ *   B "bike rail" (fast, low, loud): drop_tobacco_machine, jump and pull up onto the steel cans bin (0.62 m), step down onto
+ *     the bicycle rack's steel wheel stop rail and run it behind the parked bikes (balance line, sprint 1.4 m/s), drop off its
+ *     end, alley_mouth. Steel bin, steel rail: every landing and step rings.
+ */
+export const ROUTES = {
+  A: { from: 'ramen_noren', to: 'drop_tobacco_machine', moves: ['pole climb', 'mantle', 'balance line', 'drop (roll on cardboard)'], surfaces: ['cloth', 'cloth', 'cardboard'] },
+  B: { from: 'drop_tobacco_machine', to: 'alley_mouth', via: 'bicycle_rack', moves: ['jump', 'ledge grab and pull up', 'balance line (sprint)', 'drop'], surfaces: ['metal', 'metal'] },
+} as const;

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T00:31:34.689Z",
+  "updated": "2026-10-13T05:03:47.861Z",
   "phases": [
     {
       "id": "P0",
@@ -1693,14 +1693,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 90
+      "order": 90,
+      "started": "2026-10-13T02:35:14.734Z"
     },
     {
       "id": "P2-020",
@@ -3437,9 +3438,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Verifier on 4f31d5b: all numbers pass (first trip 15.2 s, repeats 1.7/3.9 s, hand-over worst 33 ms, 6 exact round trips, M01 and M02 ok, quick 31/31). FAIL on rubric 13 tight-space camera: any look input in the pipe (0.13 rad at the bend) makes the arm drop to 0.22-0.27 m, lift above the slab and point 64-90 deg down, rat 63-90% of frame height (vv_conn_squeeze_smalllook.png, vv_conn_bend_side.png). Fix: in tubes and squeezes keep arm about 0.3 m behind at rat height, fade or dither walls or clamp look yaw to the tube axis, never lift above the pipe; add look nudges (+-0.15, +-0.5 rad) at the bend and in the squeeze to connector_kitchen_pipe, asserting rat frame height under 40% and arm over 0.25 m. Also: M02 step 1 'Climb the pipe' must complete on arrival at the floor drain, not on entering the pipe (connector trip shows STEP 2 OF 8 now). Hide the 3D noise ring in tubes or drape it on the tube floor (flat disc cuts into pipe walls). Tail tip swings into the camera in the squeeze with no look (vv_conn_squeeze_nolook.png)."
+      ],
       "created": "2026-10-08T15:28:15.099Z",
       "order": 70,
       "started": "2026-10-13T00:14:21.927Z"
@@ -5926,6 +5929,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T00:31:34.648Z"
+    },
+    {
+      "id": "P7-089",
+      "phase": "P7",
+      "title": "Connector polish: pipe texture seams, den lamp bloom, dark drip particles, chewed cavity openings",
+      "desc": "From the P2-076 verifier: pipe interior diagonal seams read faceted (conn_up_enter.png), den lamp glow too large on the down trip (conn_down_enter.png), dark slash particles near the pipe ceiling, cavity far opening is a plain rectangle (rubric 9 wants chewed irregular openings).",
+      "accept": [
+        "Shots of each case read and fixed"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T05:03:47.861Z"
     }
   ]
 }

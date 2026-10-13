@@ -1414,6 +1414,45 @@
       ],
       "priority": 2,
       "created": "2026-10-13T00:34:25.579Z"
+    },
+    {
+      "id": "sfx_roof_drip_puddle",
+      "desc": "fat rain drops falling from a high broken glass roof and splatting into a shallow puddle on tile, steady irregular dripping, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T02:44:05.905Z"
+    },
+    {
+      "id": "sfx_amb_vending_hum",
+      "desc": "drink vending machines at night: low compressor hum, faint electrical buzz of a lit panel, steady, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T05:03:37.553Z"
+    },
+    {
+      "id": "sfx_amb_neon_buzz",
+      "desc": "old neon sign buzzing and ticking softly in a covered shopping arcade at night, steady loop",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T05:03:37.590Z"
     }
   ]
 }

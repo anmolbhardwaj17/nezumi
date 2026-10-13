@@ -123,4 +123,42 @@ for (let i = 1; i <= 6; i++) {
   if (m.regions.length !== 1) return fail(`kitchen trip ${i}: resident regions ${m.regions}`);
 }
 log.push('6 den <> kitchen round trips through the connector: memory exactly back to baseline');
+
+// ---- shotengai.ramen_noren <-> ramen_kitchen.noren_doorway (P2-019): through the noren both ways (a plain door, no
+// connector), arriving on the other side's anchor, and exact memory after 4 round trips (the arcade is the heaviest region).
+await D.loadRegion('shotengai', { time: 'night', weather: 'rain' });
+await frames(5);
+const sl = D.region('links').map((l) => `${l.via}>${l.to}`);
+log.push(`shotengai links ${sl.join(',')}`);
+if (!sl.includes('ramen_noren>ramen_kitchen')) return fail(`the arcade has no ramen_noren link: ${sl}`);
+const into = await D.region('travel', { via: 'ramen_noren' });
+log.push(`arcade to kitchen ${JSON.stringify({ to: into && into.to, spawn: into && into.spawn })}`);
+if (!into || into.to !== 'ramen_kitchen' || into.spawn !== 'noren_doorway') return fail(`bad travel into the kitchen ${JSON.stringify(into)}`);
+await frames(5);
+let sp = D.state().player;
+const door = D.region('anchorPos', { name: 'noren_doorway' });
+if (D.state().region !== 'ramen_kitchen' || !sp || !near(sp.pos, door[0], door[2], 0.25)) return fail(`kitchen arrival at the noren wrong: ${D.state().region} ${JSON.stringify(sp && sp.pos)} vs ${JSON.stringify(door)}`);
+const outOf = await D.region('travel', { via: 'noren_doorway' });
+log.push(`kitchen to arcade ${JSON.stringify({ to: outOf && outOf.to, spawn: outOf && outOf.spawn })}`);
+if (!outOf || outOf.to !== 'shotengai' || outOf.spawn !== 'ramen_noren') return fail(`bad travel out to the arcade ${JSON.stringify(outOf)}`);
+await frames(5);
+sp = D.state().player;
+const noren = D.region('anchorPos', { name: 'ramen_noren' });
+if (D.state().region !== 'shotengai' || !sp || !near(sp.pos, noren[0], noren[2], 0.25)) return fail(`arcade arrival at the noren wrong: ${D.state().region} ${JSON.stringify(sp && sp.pos)} vs ${JSON.stringify(noren)}`);
+for (let i = 0; i < 2; i++) {
+  await D.region('travel', { via: 'ramen_noren' });
+  await D.region('travel', { via: 'noren_doorway' });
+}
+const sbase = await mem();
+log.push(`arcade baseline ${KEYS.map((k) => `${k}=${sbase[k]}`).join(' ')}`);
+for (let i = 1; i <= 4; i++) {
+  const a = await D.region('travel', { via: 'ramen_noren' });
+  if (!a || a.to !== 'ramen_kitchen') return fail(`noren trip ${i}: travel in failed ${JSON.stringify(a)}`);
+  const b = await D.region('travel', { via: 'noren_doorway' });
+  if (!b || b.to !== 'shotengai') return fail(`noren trip ${i}: travel out failed ${JSON.stringify(b)}`);
+  const m = await mem();
+  for (const k of KEYS) if (m[k] !== sbase[k]) return fail(`noren trip ${i}: ${k} ${sbase[k]} -> ${m[k]} (leak)`);
+  if (m.regions.length !== 1) return fail(`noren trip ${i}: resident regions ${m.regions}`);
+}
+log.push('4 arcade <> kitchen round trips through the noren: memory exactly back to baseline');
 return { ok: true, log, baseline: base };

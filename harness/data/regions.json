@@ -40,7 +40,7 @@
       "props": ["vending machines", "bicycles", "shutters", "lanterns", "hanging signs", "cables", "flyers", "coins", "cigarette butts", "umbrella stand"],
       "hazards": ["patrol officer on bicycle", "sweeper", "crowds (festival)", "Inspector Mori"],
       "ambience": ["rain_on_glass_roof", "vending_hum", "neon_buzz", "distant_train"],
-      "notes": "Heaviest region. Must stream in two halves if over budget. Festival variant adds lantern strings, stalls and crowds."
+      "notes": "Heaviest region. Must stream in two halves if over budget. Festival variant adds lantern strings, stalls and crowds. Built in two halves (P2-019, x 0 to 20 dressed, 20 to 40 plain). Routes off the floor: A lantern line (quiet, slow, above the eye line): ramen_noren, climb the drainpipe (pole) and mantle onto the ramen awning, balance the lantern_line rope across the arcade to the tobacconist awning, drop 2.2 m onto the cardboard, drop_tobacco_machine (cloth, rope, cardboard). B bike rail (fast, low, loud): drop_tobacco_machine, jump and ledge grab onto the cans bin (0.62 m), step onto the bicycle_rack steel rail and sprint it (balance line), drop off its end, alley_mouth (steel bin, steel rail). Proof: scenario shotengai_routes."
     },
     {
       "id": "back_alley",

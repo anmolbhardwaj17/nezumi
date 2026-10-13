@@ -8593,6 +8593,32 @@
       "batch": "B-decals",
       "created": "2026-10-08T23:28:02.576Z",
       "promptAt": "2026-10-09T18:02:21.736Z"
+    },
+    {
+      "id": "tex_tile_arcade_wet",
+      "kind": "texture",
+      "intent": "shopping arcade floor: 30 cm square ceramic paving tiles in warm grey and faded terracotta, laid in a simple band pattern, dark grimy grout, scuffs and wet shoe traffic, seen from above, seamless",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tile_arcade_wet.webp"
+      },
+      "placeholder": {
+        "color": "#7d7670",
+        "pattern": "tiles",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-13T02:44:05.867Z"
     }
   ]
 }

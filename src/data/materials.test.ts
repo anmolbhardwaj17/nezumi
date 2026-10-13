@@ -59,6 +59,7 @@ describe('regions take scale from the table', () => {
   const files = [
     ...['test_street', 'test_room', 'test_course', 'rat_lab'].map((n) => [n, readFileSync(`src/world/regions/${n}.ts`, 'utf8')] as const),
     ['ramen_kitchen', readFileSync('src/world/regions/ramen_kitchen/index.ts', 'utf8')] as const,
+    ['shotengai', readFileSync('src/world/regions/shotengai/index.ts', 'utf8')] as const,
   ];
 
   it('every region that tiles a texture asks the table for the tile size', () => {

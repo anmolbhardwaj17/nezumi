@@ -624,6 +624,18 @@
       "metalness": 0.45,
       "normalScale": 0.2,
       "note": "Police evidence room steel lockers and shelving (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_tile_arcade_wet": {
+      "tile": 1.2,
+      "roughness": 0.75,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.42,
+        "darken": 0.75,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.2,
+      "note": "shotengai floor: 30 cm paving tiles, 4 x 4 per repeat (P2-019); wet from shoes and the roof drips, mirrors the vending glow"
     }
   },
   "decals": {
