@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, CONE_CORE_FRACTION, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, REARED_MULT, SEARCH_FACING_DEG, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPES, CONE_CORE_FRACTION, gazeBandOf, type GazeBand, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, REARED_MULT, SEARCH_FACING_DEG, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
  * Vision (pure). `perceive` returns how fast one observer's detection meter fills (per second) for one target:
@@ -18,6 +18,8 @@ export interface Observer {
   searchAt?: Vec3Tuple | null;
   /** Tuning that replaces the archetype's row (a spawn override, `ActorSpawn.overrides`). */
   tuning?: ArchetypeTuning;
+  /** Vertical gaze band now (a guard looking up opens it, P2-065); defaults to the archetype's (`gazeBandOf`). */
+  band?: GazeBand;
 }
 
 export interface Target {
@@ -46,10 +48,12 @@ export interface Perception {
   rate: number;
   zone: SightZone;
   /** Why the rate is 0, for the debug overlay. */
-  reason: 'seen' | 'out_of_range' | 'out_of_cone' | 'hidden' | 'blocked';
+  reason: 'seen' | 'out_of_range' | 'out_of_cone' | 'out_of_band' | 'hidden' | 'blocked';
   distance: number;
   /** Angle between the facing and the target (degrees). */
   angleDeg: number;
+  /** Elevation of the target's centre seen from the eyes (degrees, + above horizontal). */
+  elevDeg: number;
 }
 
 /** Height of the point the occlusion ray aims at (the rat's centre). */
@@ -71,6 +75,19 @@ export function coneFalloff(angleDeg: number, halfAngleDeg: number): number {
   const t = (angleDeg - core) / (halfAngleDeg - core);
   return 1 + (CONE_EDGE_MULT - 1) * t;
 }
+
+/**
+ * Elevation (degrees, + up) of the rat's centre seen from an observer's eyes. Straight under the eyes (closer than 1 cm
+ * horizontally) is +-90.
+ */
+export function elevationDeg(eye: Vec3Tuple, target: Vec3Tuple): number {
+  const flat = Math.hypot(target[0] - eye[0], target[2] - eye[2]);
+  const dy = target[1] + TARGET_AIM_HEIGHT - eye[1];
+  return (Math.atan2(dy, Math.max(flat, 0.01)) * 180) / Math.PI;
+}
+
+/** True when an elevation lies inside a gaze band (edges included). */
+export const inBand = (elevDeg: number, band: GazeBand): boolean => elevDeg >= -band.down && elevDeg <= band.up;
 
 const rangeFalloff = (d: number, range: number): number => (d >= range ? 0 : 1 - (d / range) * (d / range));
 
@@ -99,7 +116,9 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
     const cos = Math.min(1, Math.max(-1, (dx * fx + dz * fz) / flat));
     angleDeg = (Math.acos(cos) * 180) / Math.PI;
   }
-  const none = (reason: Perception['reason']): Perception => ({ rate: 0, zone: 'none', reason, distance: dist, angleDeg });
+  const eye: Vec3Tuple = [observer.pos[0], observer.pos[1] + a.eyeHeight, observer.pos[2]];
+  const elevDeg = elevationDeg(eye, target.pos);
+  const none = (reason: Perception['reason']): Perception => ({ rate: 0, zone: 'none', reason, distance: dist, angleDeg, elevDeg });
 
   if (target.hidden) {
     const s = observer.searchAt;
@@ -122,11 +141,14 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
     falloff = PERIPHERAL_GAIN * rangeFalloff(dist, a.peripheralRange);
   }
   if (zone === 'none') return none(dist >= Math.max(a.visionRange, a.peripheralRange) ? 'out_of_range' : 'out_of_cone');
+  // P2-065: the vertical gaze band (both cones): a rat on a high shelf above it, or right at his shoes below it, is not seen.
+  // A searching observer looks down round his shoes as well (the floor of the spot he searches).
+  const band = observer.band ?? (observer.searchAt ? { down: 90, up: gazeBandOf(observer.archetype).up } : gazeBandOf(observer.archetype));
+  if (!inBand(elevDeg, band)) return none('out_of_band');
 
-  const from: Vec3Tuple = [observer.pos[0], observer.pos[1] + a.eyeHeight, observer.pos[2]];
   const to: Vec3Tuple = [target.pos[0], target.pos[1] + TARGET_AIM_HEIGHT, target.pos[2]];
-  if (env.occluded(from, to)) return none('blocked');
+  if (env.occluded(eye, to)) return none('blocked');
 
   const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * MOVE_MULT[target.movement] * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale);
-  return { rate, zone, reason: 'seen', distance: dist, angleDeg };
+  return { rate, zone, reason: 'seen', distance: dist, angleDeg, elevDeg };
 }

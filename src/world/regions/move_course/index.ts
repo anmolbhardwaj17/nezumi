@@ -664,6 +664,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     // The open follow floor at the south end (P2-059).
     { pos: [-3.2, 2.4, -4.6] },
     { pos: [3.4, 2.4, -4.6] },
+    // P2-065: the look up station's rat stands in full light on the 2.1 m shelf (TECH.md "Look up check").
+    { pos: [LOOK_UP.rat[0], 2.75, LOOK_UP.rat[2] - 0.45] },
   ];
   for (const lp of lamps) {
     const [x, y, z] = lp.pos;

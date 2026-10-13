@@ -458,7 +458,7 @@ await measure('drops', async () => {
     const L = mainLanding(r);
     if (!L) throw new Error(`${anchor}: no landing`);
     V[`land_${key}_kind`] = L.kind;
-    V[`land_noise_${key}`] = L.noise;
+    if (key === '020' || key === '050') V[`land_noise_${key}`] = L.noise;
     detail[`drop_${key}`] = { fall: L.fall, kind: L.kind, noise: L.noise, speed: L.speed, fallSpeed: L.fallSpeed };
     const tl = r.t0 + L.t;
     if (key === '100') {
@@ -482,7 +482,19 @@ await measure('slow drop', async () => {
   const r = await dropRun('s_drop_100', 0.4);
   const L = mainLanding(r);
   V.land_100_slow_kind = L ? L.kind : null;
-  detail.drop_100_slow = L ? { speed: L.speed, kind: L.kind } : null;
+  detail.drop_100_slow = L ? { speed: L.speed, kind: L.kind, noise: L.noise } : null;
+  // P2-065: the landing noise rows are the radius of the fall itself (TECH.md r = 0.1 + 2.0 x sqrt(fall) on tile), so the
+  // 1.0 and 2.5 m rows come from these slow walk offs (a crouch landing, x1); the walk speed drops roll (x0.7) and give
+  // the roll multiplier; the 3.0 m drop is hard (x1.5).
+  V.land_noise_100 = L && L.kind === 'crouch' ? L.noise : null;
+  const r2 = await dropRun('s_drop_250', 0.4);
+  const L2 = mainLanding(r2);
+  detail.drop_250_slow = L2 ? { speed: L2.speed, kind: L2.kind, noise: L2.noise, fall: L2.fall } : null;
+  V.land_noise_250 = L2 && L2.kind === 'crouch' ? L2.noise : null;
+  const roll = detail.drop_100;
+  V.land_roll_noise_mul = roll && roll.kind === 'roll' && typeof roll.noise === 'number' && L && L.kind === 'crouch' && L.noise > 0 ? roll.noise / L.noise : null;
+  const hard = detail.drop_300;
+  V.land_hard_noise_mul = hard && hard.kind === 'hard' && typeof hard.noise === 'number' ? hard.noise / (0.1 + 2.0 * Math.sqrt(hard.fall)) : null;
 });
 await measure('soft landing', async () => {
   const r = await run('s_drop_050', [ev(0, both(() => D.input('sneak', true), fwd()))], 3.0);
@@ -517,6 +529,103 @@ await measure('pads', async () => {
     const L = mainLanding(r);
     detail[`pad_${s}`] = L ? { noise: L.noise, surface: L.surface, fall: L.fall } : null;
     if (s !== 'tile') V[`land_noise_${s}`] = L && L.surface === s ? L.noise : null;
+  }
+});
+
+// ---- Other move noises (P2-065, TECH.md "Stealth balance"): the skid scuff, the climb pulses, the squeak, the coyote
+// walk off landing (land_noise_020 above), and the guard look up station.
+await measure('skid noise', async () => {
+  // A sprint skid stop on the tile run lane (the stick let go at a gallop) and a skid-turn (back held at a gallop).
+  const st = await run('s_run_lane', [ev(0, sprintFwd()), ev(2.0, both(stop(), () => D.input('sprint', false)))], 2.8, { rest: true, camera: false });
+  const a = st.noises.filter((e) => e.kind === 'skid');
+  V.noise_skid_stop = a.length === 1 ? a[0].radius : a.length > 1 ? `x${a.length}` : null;
+  const tu = await run('s_run_lane', [ev(0, sprintFwd()), ev(1.5, back())], 2.3, { rest: true, camera: false });
+  const b = tu.noises.filter((e) => e.kind === 'skid');
+  V.noise_skid_turn = b.length === 1 ? b[0].radius : b.length > 1 ? `x${b.length}` : null;
+  // A walk stop never scuffs.
+  const wk = await run('s_run_lane', [ev(0, fwd()), ev(1.5, stop())], 2.0, { camera: false });
+  detail.skid = { stop: a.map((e) => [r4(e.t - st.t0), r4(e.radius), e.surface]), turn: b.map((e) => [r4(e.t - tu.t0), r4(e.radius), e.surface]), walkStop: wk.noises.filter((e) => e.kind === 'skid').length };
+  if (detail.skid.walkStop > 0) V.noise_skid_stop = `walk stop scuffed x${detail.skid.walkStop}`;
+});
+await measure('climb noise', async () => {
+  // Up the pole for 2.5 s: the grab, then one 0.5 m pulse per second of climbing.
+  const r = await run('s_pole', [ev(0, fwd())], 3.2, { camera: false });
+  const c = r.noises.filter((e) => e.kind === 'climb');
+  const start = r.modes.find((m) => m.to === 'climb');
+  const pulses = start ? c.filter((e) => e.t > start.t + 0.05) : [];
+  const gaps = pulses.slice(1).map((e, i) => e.t - pulses[i].t);
+  V.noise_climb = c.length > 0 ? Math.max(...c.map((e) => e.radius)) : null;
+  V.noise_climb_every = gaps.length > 0 ? gaps.reduce((x, y) => x + y, 0) / gaps.length : pulses.length === 1 && start ? pulses[0].t - start.t : null;
+  detail.climbNoise = { at: c.map((e) => [r4(e.t - r.t0), r4(e.radius)]), start: start ? r4(start.t - r.t0) : null };
+});
+await measure('squeak noise', async () => {
+  const r = await run('s_run_lane', [ev(0.1, () => D.input('squeak', true)), ev(0.2, () => D.input('squeak', false))], 0.6, { camera: false });
+  const q = r.noises.find((e) => e.kind === 'squeak');
+  V.noise_squeak = q ? q.radius : null;
+});
+await measure('look up', async () => {
+  // TECH.md "Look up check": the cook (spawned on his spot, facing the shelf, setup like a respawn) and the rat on the
+  // middle of the 2.1 m steel shelf 1.0 m in front of him in full light. 5 s: his meter stays 0 (the rat is 31 degrees above
+  // his eyes, over his 20 degree band). Then a full jump on the shelf (a metal landing from 0.5 m): within 0.6 s he looks
+  // up (band 70 above, head 20 degrees or more up) and his meter fills.
+  release();
+  clearInput();
+  D.timeScale(1);
+  D.region('aiRemove', { id: 'lookup_cook' });
+  if (!D.region('aiSpawn', { spec: { id: 'lookup_cook', archetype: 'night_cook', at: 'cook_spot', route: [] } })) throw new Error('could not spawn the cook');
+  try {
+    if (!D.respawn('s_look_up')) throw new Error('no anchor s_look_up');
+    await holdAt(hold().t + DT);
+    if (!D.respawn('s_look_up')) throw new Error('no anchor s_look_up');
+    await holdAt(hold().t + 0.3);
+    const cook = () => D.region('aiState', { id: 'lookup_cook' })[0];
+    const t0 = hold().t;
+    let meterMax = 0;
+    const blind = new Set();
+    for (let k = 1; k <= 50; k++) {
+      await holdAt(t0 + k * 0.1);
+      const c = cook();
+      meterMax = Math.max(meterMax, c.meter);
+      blind.add(c.blind);
+    }
+    const light = D.region('lightAt');
+    const before = cook();
+    D.region('moveMetrics', { start: true });
+    const tj = hold().t;
+    D.input('jump', true);
+    const trace = [];
+    let tUp = null;
+    let meterAfter = 0;
+    let meterBump = null;
+    for (let k = 1; k <= Math.round(4.0 / DT); k++) {
+      await holdAt(tj + k * DT);
+      if (k === Math.round(0.3 / DT)) D.input('jump', false);
+      const c = cook();
+      meterAfter = Math.max(meterAfter, c.meter);
+      if (tUp === null && c.headPitch >= 20 && c.band.up >= 70) tUp = hold().t;
+      if (k % 6 === 0) trace.push([r4(hold().t - tj), c.state, c.meter, c.headPitch, c.band.up, c.blind]);
+      if (meterBump === null && c.meter > 0 && c.blind === 'seen') meterBump = { t: hold().t, meter: c.meter };
+    }
+    const m = D.region('moveMetrics', { stop: true });
+    const land = m.noises.find((e) => e.kind === 'land');
+    const after = cook();
+    const rat = player();
+    V.look_up_meter_still = meterMax;
+    V.gaze_band = meterMax === 0 && blind.has('out_of_band') && blind.size === 1;
+    V.look_up_time = land && tUp !== null ? Math.max(0, tUp - land.t) : null;
+    V.look_up_head_pitch = trace.length > 0 ? Math.max(...trace.map((x) => x[3])) : null;
+    V.guards_look_up = !!land && tUp !== null && tUp - land.t <= 0.6 + 1e-6 && after.lookUp.at !== null;
+    // His meter fills: past the bump the landing noise gave it, from seeing the rat (not only the noise).
+    V.look_up_check = V.gaze_band === true && V.guards_look_up === true && meterBump !== null && meterAfter > meterBump.meter + 0.05;
+    detail.lookUp = {
+      light, rat: rat ? rat.pos.map(r4) : null, before: { meter: before.meter, blind: before.blind, band: before.band, headPitch: before.headPitch },
+      landing: land ? { t: r4(land.t - tj), radius: r4(land.radius), surface: land.surface } : null,
+      lookedUpAt: tUp === null ? null : r4(tUp - tj), meterAfter: r4(meterAfter), meterBump: meterBump ? { t: r4(meterBump.t - tj), meter: meterBump.meter } : null, after: { state: after.state, meter: after.meter, band: after.band, headPitch: after.headPitch }, trace,
+    };
+  } finally {
+    clearInput();
+    D.region('aiRemove', { id: 'lookup_cook' });
+    release();
   }
 });
 

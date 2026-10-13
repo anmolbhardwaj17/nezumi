@@ -40,6 +40,8 @@ export interface HudSource {
   imageUrl(id: string): string | null;
   /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
   lightLevel?(): number | null;
+  /** P2-065: a cat has the rat in its sight now (cats see in the dark): the gem shows "Cat sees you". */
+  catSees?(): boolean;
   /** The AI humans of the region (id, state, meter, position): one detection eye per one within 12 m. */
   ais?(): readonly EyeSource[];
   /**
@@ -86,6 +88,8 @@ export interface Hud {
   setDemo(d: DemoObjective | null): void;
   /** Overrides the light gem value 0..1 (debug `ui('light')`); null returns to the real light sample. */
   setLight(v: number | null): void;
+  /** Overrides the gem's cat state (debug `ui('catSees')`); null returns to the real one. */
+  setCatSees(v: boolean | null): void;
   /** Debug `ui('demoEyes')`: shows these AIs instead of the region's (a review shot of every eye state); null returns to the real ones. */
   setDemoAis(list: EyeSource[] | null): void;
   /** Snapshot for `debug.ui('state')`. */
@@ -117,6 +121,8 @@ const CHEESE_SHOW_MS = 3200;
 const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
+/** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
+const GEM_CAT_LABEL = 'Cat sees you';
 
 const itemName = (id: string): string => id.replace(/^item_/, '').replace(/_/g, ' ');
 
@@ -200,6 +206,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let active = false;
   let demo: DemoObjective | null = null;
   let lightOverride: number | null = null;
+  let catOverride: boolean | null = null;
   let demoAis: EyeSource[] | null = null;
   let gemStepNow = 1;
   let noiseLevel = 0;
@@ -496,11 +503,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     gemStepNow = gemStep(light, gemStepNow);
     gem.style.setProperty('--gem', gemColor(light, gemStepNow));
     gem.dataset['light'] = light.toFixed(2);
-    if (gem.dataset['step'] !== String(gemStepNow)) {
+    // P2-065: cats see in the dark (light floor 0.35): while one has the rat in sight the gem says so, a cat eye mark on it.
+    const cat = catOverride ?? src.catSees?.() ?? false;
+    const label = cat ? GEM_CAT_LABEL : (GEM_STEPS[gemStepNow]?.name ?? '');
+    if (gem.dataset['step'] !== String(gemStepNow) || gemLabel.textContent !== label) {
       gem.dataset['step'] = String(gemStepNow);
-      gemLabel.textContent = GEM_STEPS[gemStepNow]?.name ?? '';
+      gemLabel.textContent = label;
       pips.forEach((p, i) => p.classList.toggle('on', i <= gemStepNow));
     }
+    gem.classList.toggle('hud-gem-cat', cat);
+    gem.dataset['cat'] = cat ? '1' : '0';
 
     // Noise ring on the floor under the rat (drawn in the world, depth tested): standing level plus a pulse for loud sounds.
     noiseLevel = decayNoise(noiseLevel, noiseEmit, dt);
@@ -649,6 +661,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     toast(text, ms = TOAST_MS) {
       showToast(text, ms);
     },
+    setCatSees(v) {
+      catOverride = v;
+    },
     setLight(v) {
       lightOverride = v;
     },
@@ -696,6 +711,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),
         lightLabel: gemLabel.textContent,
+        catSees: gem.dataset['cat'] === '1',
         gemHidden: gem.hidden,
         hidden: !hideChip.hidden,
       };

@@ -351,6 +351,8 @@ async function boot(): Promise<void> {
     camera: () => world.camera,
     player: () => regions.playerSnapshot() ?? null,
     lightLevel: () => regions.playerLight(),
+    // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
+    catSees: () => regions.catWatching(),
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
     ais: () => [...regions.aiInfo(), ...regions.catEyes()],
     facts: () => missions.facts(),
@@ -998,6 +1000,10 @@ async function boot(): Promise<void> {
             }
             case 'light':
               hud.setLight(args['v'] === null || args['v'] === undefined ? null : Number(args['v']));
+              return true;
+            case 'catSees':
+              // Staging for UI shots only (P2-065): forces the gem's cat state on or off; null returns to the real one.
+              hud.setCatSees(args['on'] === null || args['on'] === undefined ? null : args['on'] === true);
               return true;
             case 'say':
               // Staging for UI checks only (P2-134): plays a dialogue by id through the normal subtitle path.

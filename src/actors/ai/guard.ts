@@ -13,6 +13,7 @@ import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
 import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
 import { hypot2 } from './math';
+import { humanBand, LookUp } from './lookUp';
 import { facesPoint, perceive, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
@@ -73,6 +74,11 @@ export interface GuardInfo {
   /** What the legs do: walk, turn (stepping on the spot) or idle, and the signed turn rate (rad/s). */
   legs: Locomotion;
   turn: number;
+  /** P2-065: he is looking up at a noise from above (seconds of the hold left, the point), his head pitch (deg, + up, the
+   * head bone's forward as drawn) and the gaze band he sees in now (degrees below and above horizontal). */
+  lookUp: { left: number; at: Vec3Tuple | null };
+  headPitch: number;
+  band: { down: number; up: number };
   /** Stomp or grab in progress (`none`, `windup`, `recover`, `grab`), seconds into it, and where the foot comes down. */
   attack: AttackPhase;
   attackT: number;
@@ -110,6 +116,8 @@ export class Guard {
   private mode: Locomotion = 'idle';
   private turn = 0;
   readonly attack = new Attack();
+  /** P2-065: guards look up at a noise from 1 m or more above their feet. */
+  readonly lookUp = new LookUp();
   private readonly shadow = new StompShadow();
   /** The pale wedge on the floor where he is looking (added to the scene by the guard system). */
   readonly cone: ConeView;
@@ -214,7 +222,9 @@ export class Guard {
     // Humans do not investigate each other's footsteps or stomps.
     if ((e.source ?? '').startsWith('human:')) return;
     const stim = stimulusFromNoise(e);
-    const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: this.tuning.hearing }, this.maskingZones);
+    const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: this.tuning.hearing, height: this.tuning.eyeHeight }, this.maskingZones);
+    // P2-065: a noise he hears from 1 m or more above his feet makes him look up at it (turn, band, head), whatever it adds.
+    if (h.heard && !this.caught) this.lookUp.hear(e.pos, this.pos[1]);
     const gain = guardGain(stim, h);
     if (gain <= 0) return;
     this.meter.stimulate(gain, [e.pos[0], e.pos[1], e.pos[2]]);
@@ -251,12 +261,16 @@ export class Guard {
       }
     }
     const cmd = this.brain.command;
+    // ---- Look up (P2-065): the hold runs down; the point he goes after keeps it up while it is up high.
+    const st = this.brain.state;
+    const after = st === 'suspicious' || st === 'investigate' || st === 'alert' || st === 'search';
+    this.lookUp.step(dt, this.pos, a.eyeHeight, after ? this.meter.lastKnown : null);
     // ---- See: perception feeds the meter.
     let sight: { rate: number; pos: Vec3Tuple } | null = null;
     this.perception = null;
     if (pv) {
       const per = perceive(
-        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt },
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band() },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
         { light: env.light(), occluded: env.occluded },
       );
@@ -318,6 +332,7 @@ export class Guard {
     this.prev = [...this.pos];
     const engaged = this.brain.state === 'alert' && visible && !!pv && hypot2(this.pos, pv.pos) <= COMBAT.standOff && pv.pos[1] - this.pos[1] <= COMBAT.maxRise;
     const motion = this.attack.busy ? this.attackMotion(pv) : engaged && pv ? this.faceRat(dt, pv) : this.move(dt, c);
+    motion.lookUp = this.lookUp.pitch;
     this.stickToFloor();
     this.arrived = c.goal === null || this.follower.done;
     this.place();
@@ -426,7 +441,28 @@ export class Guard {
     if (hit && Math.abs(hit.point.y - this.pos[1]) > 0.02) this.pos = [this.pos[0], hit.point.y, this.pos[2]];
   }
 
+  /**
+   * His gaze band now (P2-065): normal or looking up while calm; once he is after something (suspicious, investigating,
+   * chasing, searching) he also looks down at the floor round his shoes. Only a calm guard has the blind ring at his feet.
+   */
+  band(): { down: number; up: number } {
+    const s = this.brain.state;
+    return humanBand(this.lookUp.active, !(s === 'idle' || s === 'patrol' || s === 'return') || this.brain.command.searchAt !== null);
+  }
+
   private move(dt: number, c: BrainCommand): HumanMotion {
+    // P2-065: a calm guard who looks up at a noise from above stops where he is and turns toward it (his route waits).
+    const calm = c.state === 'idle' || c.state === 'patrol' || c.state === 'return';
+    const up = this.lookUp.at;
+    if (calm && up && hypot2(this.pos, up) > 0.05) {
+      const want = bearing(this.pos, up);
+      const diff = Math.abs(wrapAngle(want - this.yaw));
+      const r = turnToward(this.yaw, want, FOLLOW.turnRate, dt);
+      this.yaw = r.yaw;
+      this.turn = diff > 0.02 ? r.turn : 0;
+      this.mode = diff > 0.45 ? 'turn' : 'idle';
+      return diff > 0.45 ? { state: 'turn', turn: r.turn } : { state: 'idle', turn: this.turn };
+    }
     if (c.goal && !this.follower.done) {
       const run = c.chase;
       const s = this.follower.step(this.pos, this.yaw, dt, run ? Math.max(COMBAT.chaseSpeed, this.walkSpeed) : this.walkSpeed);
@@ -496,9 +532,25 @@ export class Guard {
       attackT: Number(this.attack.t.toFixed(2)),
       stompSpot: this.attack.spot ? [Number(this.attack.spot[0].toFixed(3)), Number(this.attack.spot[1].toFixed(3)), Number(this.attack.spot[2].toFixed(3))] : null,
       caught: this.caught,
+      lookUp: { left: Number(this.lookUp.left.toFixed(2)), at: this.lookUp.at ? [...this.lookUp.at] : null },
+      headPitch: Number(this.headPitchDeg().toFixed(1)),
+      band: this.band(),
       searchAt: this.brain.command.searchAt ? [...this.brain.command.searchAt] : null,
       searchSpots: this.lastSpots.map((p) => [...p] as Vec3Tuple),
     };
+  }
+
+  /** The head's forward as drawn (deg above horizontal, + up): the model faces +z, so the head bone's local +z. */
+  headPitchDeg(): number {
+    const head = this.actor.model.bones?.head;
+    if (!head) return 0;
+    head.updateWorldMatrix(true, false);
+    const e = head.matrixWorld.elements;
+    const fx = e[8] ?? 0;
+    const fy = e[9] ?? 0;
+    const fz = e[10] ?? 0;
+    const len = Math.hypot(fx, fy, fz) || 1;
+    return (Math.asin(Math.max(-1, Math.min(1, fy / len))) * 180) / Math.PI;
   }
 
   dispose(): void {

@@ -55,8 +55,9 @@ describe('move_course', () => {
       // P2-062: the pole and the broom handle are poles (radius 8 to 50 mm), each on its own collider.
       expect(built.poles?.map((p) => p.id)).toEqual(['pole', 'broom']);
       for (const p of built.poles ?? []) expect(p.radius).toBeGreaterThanOrEqual(0.008), expect(p.radius).toBeLessThanOrEqual(0.05);
-      // Ten pendant lamps since P2-059 (two over the open follow floor at the south end); a debug hall, not a story region.
-      expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(10);
+      // Ten pendant lamps since P2-059 (two over the open follow floor at the south end), eleven since P2-065 (full light on the
+      // look up shelf); a debug hall, not a story region.
+      expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(11);
       // P2-107 slalom: posts 1.2 to 1.6 m apart on one line, each a cylinder collider, and nothing else solid in the weave
       // strip (0.7 m either side of the line, from the start to 2 m past the last post) but the floor.
       const gaps = SLALOM.posts.slice(1).map((x, i) => x - (SLALOM.posts[i] as number));

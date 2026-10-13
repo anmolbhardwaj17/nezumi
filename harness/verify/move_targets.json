@@ -1620,7 +1620,8 @@
     0.89,
     1.09
    ],
-   "enforced": false
+   "enforced": true,
+   "note": "P2-065: the 0.2 m pillar is a walk off inside the coyote time (no air mode); its touch down makes the landing noise of its fall"
   },
   {
    "id": "land_noise_050",
@@ -1635,7 +1636,7 @@
     1.36,
     1.67
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_noise_100",
@@ -1650,7 +1651,8 @@
     1.89,
     2.31
    ],
-   "enforced": false
+   "enforced": true,
+   "note": "P2-065: the 1.0 m drop walked off slowly (a crouch landing, x1); at a walk it rolls (land_roll_noise_mul)"
   },
   {
    "id": "land_noise_250",
@@ -1665,7 +1667,8 @@
     2.94,
     3.59
    ],
-   "enforced": false
+   "enforced": true,
+   "note": "P2-065: the 2.5 m drop walked off slowly (a crouch landing, x1)"
   },
   {
    "id": "land_noise_metal",
@@ -1680,7 +1683,7 @@
     1.91,
     2.33
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_noise_wood",
@@ -1695,7 +1698,7 @@
     0.95,
     1.17
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_noise_cloth",
@@ -1710,7 +1713,7 @@
     0.34,
     0.42
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "land_noise_cardboard",
@@ -1725,7 +1728,39 @@
     0.48,
     0.58
    ],
-   "enforced": false
+   "enforced": true
+  },
+  {
+   "id": "land_roll_noise_mul",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "roll x0.7 of the same fall",
+   "station": "drop_tower",
+   "measure": "land_roll_noise_mul",
+   "unit": "ratio",
+   "range": [
+    0.66,
+    0.74
+   ],
+   "note": "P2-065: the 1.0 m drop at a walk (a roll) over the same drop slow (a crouch, x1)",
+   "enforced": true
+  },
+  {
+   "id": "land_hard_noise_mul",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Landing noise radius on tile (loud 1.0)",
+   "target": "hard x1.5",
+   "station": "drop_tower",
+   "measure": "land_hard_noise_mul",
+   "unit": "ratio",
+   "range": [
+    1.42,
+    1.58
+   ],
+   "note": "P2-065: the 3.0 m drop (hard) over 0.1 + 2.0 x sqrt(its fall)",
+   "enforced": true
   },
   {
    "id": "step_noise_sneak",
@@ -1740,7 +1775,7 @@
     0.31,
     0.39
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "step_noise_walk",
@@ -1755,7 +1790,7 @@
     1.26,
     1.54
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "step_noise_sprint",
@@ -1770,7 +1805,8 @@
     2.7,
     3.3
    ],
-   "enforced": false
+   "enforced": true,
+   "note": "P2-065: footsteps scale with the ground speed, 1.4 m at 1.1 m/s to 3.0 m at 2.6 m/s (footstepRadius)"
   },
   {
    "id": "noise_double_jump",
@@ -1785,18 +1821,18 @@
     0.36,
     0.44
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "noise_other_moves",
    "preset": "all",
    "section": "Stealth balance",
    "line": "Other move noises (times surface where it touches one)",
-   "target": "wall kick 1.0 m, launcher 2.0 m (2.8 on steel), slide 1.2 m per 0.25 s, cord creak 0.5 m, balance x0.5, climb 0.5 m per s",
+   "target": "wall kick 1.0 m, launcher 2.0 m (2.8 on steel), slide 1.2 m per 0.25 s, cord creak 0.5 m",
    "station": "single_wall",
    "measure": null,
    "unit": "m",
-   "note": "needs the moves",
+   "note": "P2-065: these moves are not in Chapter 1; their radii are MOVE_NOISE in src/systems/noise.ts and are wired with the moves (P3-002, P2-063, P2-064). Skid, climb, balance steps and the double jump have their own rows.",
    "enforced": false
   },
   {
@@ -1806,10 +1842,10 @@
    "line": "Human gaze band",
    "target": "a rat outside 60 below to 20 above horizontal at eye height is not seen",
    "station": "look_up",
-   "measure": null,
+   "measure": "gaze_band",
    "expect": true,
-   "note": "needs the gaze band",
-   "enforced": false
+   "note": "P2-065: the look up station; the cook's meter stays 0 for 5 s and the only reason he does not see the rat is out_of_band",
+   "enforced": true
   },
   {
    "id": "guards_look_up",
@@ -1818,10 +1854,10 @@
    "line": "Guards look up",
    "target": "a noise 1.0 m or more above his feet opens his band to 30 below and 70 above for 4 s, head pitches up 20 degrees",
    "station": "look_up",
-   "measure": null,
+   "measure": "guards_look_up",
    "expect": true,
-   "note": "needs the look up rule",
-   "enforced": false
+   "note": "P2-065: after the metal landing on the 2.1 m shelf the cook's band opens to 70 above and his drawn head pitches 20 degrees or more up within 0.6 s",
+   "enforced": true
   },
   {
    "id": "look_up_check",
@@ -1830,10 +1866,134 @@
    "line": "Look up check",
    "target": "a rat on the 2.1 m shelf 1.0 m from the cook keeps his meter at 0 for 5 s; a full jump landing on the shelf makes him look up within 0.6 s",
    "station": "look_up",
-   "measure": null,
+   "measure": "look_up_check",
    "expect": true,
-   "note": "needs the look up rule and a cook at the station",
-   "enforced": false
+   "note": "P2-065: gaze_band and guards_look_up, and his meter fills (over 0.05) within 4 s of the landing",
+   "enforced": true
+  },
+  {
+   "id": "noise_skid_stop",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "sprint skid stop: one 0.8 m scuff on tile",
+   "station": "run_lane",
+   "measure": "noise_skid_stop",
+   "unit": "m",
+   "range": [
+    0.72,
+    0.88
+   ],
+   "note": "P2-065: the stick let go at a gallop on the tile run lane, Weighty; a walk stop never scuffs",
+   "enforced": true
+  },
+  {
+   "id": "noise_skid_turn",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "skid-turn: one 0.8 m scuff on tile",
+   "station": "run_lane",
+   "measure": "noise_skid_turn",
+   "unit": "m",
+   "range": [
+    0.72,
+    0.88
+   ],
+   "note": "P2-065: back held at a gallop on the tile run lane, Weighty",
+   "enforced": true
+  },
+  {
+   "id": "noise_climb",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "pole and towel climb 0.5 m per second",
+   "station": "pole",
+   "measure": "noise_climb",
+   "unit": "m",
+   "range": [
+    0.45,
+    0.55
+   ],
+   "note": "P2-065: claws on the pole or towel itself, no floor surface",
+   "enforced": true
+  },
+  {
+   "id": "noise_climb_every",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "pole and towel climb: one pulse per second of climbing",
+   "station": "pole",
+   "measure": "noise_climb_every",
+   "unit": "s",
+   "range": [
+    0.95,
+    1.05
+   ],
+   "enforced": true
+  },
+  {
+   "id": "noise_squeak",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "squeak 5 m, the floor does not change it (unchanged)",
+   "station": "run_lane",
+   "measure": "noise_squeak",
+   "unit": "m",
+   "range": [
+    4.9,
+    5.1
+   ],
+   "note": "P2-065: Chapter 1 move noise check",
+   "enforced": true
+  },
+  {
+   "id": "look_up_meter_still",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Look up check",
+   "target": "meter stays 0 for 5 s with the rat on the 2.1 m shelf 1.0 m from the cook",
+   "station": "look_up",
+   "measure": "look_up_meter_still",
+   "unit": "meter",
+   "range": [
+    0,
+    0
+   ],
+   "enforced": true
+  },
+  {
+   "id": "look_up_time",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Look up check",
+   "target": "the cook looks up within 0.6 s of the metal landing on the shelf",
+   "station": "look_up",
+   "measure": "look_up_time",
+   "unit": "s",
+   "range": [
+    0,
+    0.6
+   ],
+   "enforced": true
+  },
+  {
+   "id": "look_up_head_pitch",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Guards look up",
+   "target": "his head pitches up at least 20 degrees (drawn head bone)",
+   "station": "look_up",
+   "measure": "look_up_head_pitch",
+   "unit": "deg",
+   "range": [
+    20,
+    60
+   ],
+   "enforced": true
   },
   {
    "id": "w_walk_time_to_90",

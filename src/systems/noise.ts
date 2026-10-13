@@ -33,22 +33,59 @@ export const SURFACE_INFO: Record<Surface, SurfaceInfo> = {
 
 export type MoveStyle = 'sneak' | 'walk' | 'sprint';
 
-/** Base hearing radius of one footstep on a loudness 1 surface. */
-export const STEP_RADIUS: Record<MoveStyle, number> = { sneak: 0.35, walk: 1.4, sprint: 2.8 };
+/**
+ * Base hearing radius of one footstep on a loudness 1 surface (TECH.md "Stealth balance", P2-065): sneak 0.35 m, walk
+ * 1.4 m at a trot (1.1 m/s) up to 3.0 m at a gallop (2.6 m/s), linear in speed between the two. The sprint value is the
+ * radius at the full gallop.
+ */
+export const STEP_RADIUS: Record<MoveStyle, number> = { sneak: 0.35, walk: 1.4, sprint: 3.0 };
+
+/** The ground speeds (m/s) the walk and gallop step radii belong to (MOVE.speed walk and sprint). */
+export const STEP_SPEED = { walk: 1.1, sprint: 2.6 } as const;
 
 /** Ground distance between footstep events (m). Short for sneak, longer for sprint. */
 export const STEP_DISTANCE: Record<MoveStyle, number> = { sneak: 0.14, walk: 0.22, sprint: 0.32 };
 
+/**
+ * Landing noise (TECH.md "Stealth balance", P2-065): r = `base` + `perSqrtM` x sqrt(fall height) on tile, times the surface,
+ * the landing kind's multiplier (`LANDING.noise`: roll 0.7, hard 1.5; sneak held x0.6) and `noiseMul`: 0.2 m 1.0 m,
+ * 0.5 m 1.5 m, 1.0 m 2.1 m, 2.5 m 3.3 m.
+ */
+export const LAND_NOISE = { base: 0.1, perSqrtM: 2.0 } as const;
+
+/**
+ * Other move noises on a loudness 1 surface (TECH.md "Stealth balance", "Other move noises"). `skid`: one scuff for a
+ * sprint skid stop or a skid-turn; `double`: the double jump's whoosh (no surface); `climbPerSec`: a pole or towel climb
+ * makes one pulse of this radius every `climbEvery` s while it moves; `balanceStep`: a step on a balance line is this share
+ * of a footstep. Wall kick, launcher, slide and cord creak are the rows the later moves wire in (P3-002, P2-063, P2-064).
+ */
+export const MOVE_NOISE = {
+  skid: 0.8,
+  /** A skid stop scuffs when the stick is let go at this ground speed or more (m/s, a gallop), once per stop; re-armed under `skidRearm`. */
+  skidFrom: 2.0,
+  skidRearm: 0.3,
+  /** A drop inside the coyote time (a short walk off, no air mode) makes its landing noise from this fall (m). */
+  coyoteLandFrom: 0.05,
+  double: 0.4,
+  wallKick: 1.0,
+  launcher: 2.0,
+  launcherSteel: 2.8,
+  slide: 1.2,
+  slideEvery: 0.25,
+  cordCreak: 0.5,
+  balanceStep: 0.5,
+  climbPerSec: 0.5,
+  climbEvery: 1.0,
+} as const;
+
 /** Radii of non-step noises on a loudness 1 surface. */
 export const ACTION_RADIUS = {
   jump: 0.8,
-  /** Added per m/s of fall speed on landing, on top of `landBase`. */
-  landBase: 0.5,
-  landPerSpeed: 0.7,
   gnaw: 1.6,
   squeak: 5,
   squeeze: 0.3,
-  climb: 0.5,
+  climb: MOVE_NOISE.climbPerSec,
+  skid: MOVE_NOISE.skid,
   drop: 1.0,
   interact: 0.6,
   /** A prop hitting something: base plus per m/s of impact speed. A can dropping onto a steel tray (impact about 0.75 m/s, metal x1.4) carries about 5.5 m. */
@@ -56,10 +93,22 @@ export const ACTION_RADIUS = {
   knockPerSpeed: 2.6,
 } as const;
 
-export const stepRadius = (surface: Surface, style: MoveStyle, noiseMul = 1): number => STEP_RADIUS[style] * SURFACE_INFO[surface].loud * noiseMul;
+/**
+ * The footstep radius of a way of moving at a ground speed (m/s) on a loudness 1 surface: sneak is always 0.35 m; walk and
+ * sprint steps are 1.4 m up to a trot and grow linearly to 3.0 m at a gallop. Without a speed the style's own top speed.
+ */
+export function footstepRadius(style: MoveStyle, speed?: number): number {
+  if (style === 'sneak') return STEP_RADIUS.sneak;
+  const v = speed ?? STEP_SPEED[style];
+  const k = Math.min(1, Math.max(0, (v - STEP_SPEED.walk) / (STEP_SPEED.sprint - STEP_SPEED.walk)));
+  return STEP_RADIUS.walk + (STEP_RADIUS.sprint - STEP_RADIUS.walk) * k;
+}
 
-export const landRadius = (surface: Surface, fallSpeed: number, noiseMul = 1): number =>
-  (ACTION_RADIUS.landBase + ACTION_RADIUS.landPerSpeed * Math.max(0, fallSpeed)) * SURFACE_INFO[surface].loud * noiseMul;
+export const stepRadius = (surface: Surface, style: MoveStyle, noiseMul = 1, speed?: number): number => footstepRadius(style, speed) * SURFACE_INFO[surface].loud * noiseMul;
+
+/** Landing noise radius for a fall of `fallHeight` m (before the landing kind's multiplier). No fall, no noise. */
+export const landRadius = (surface: Surface, fallHeight: number, noiseMul = 1): number =>
+  fallHeight <= 0 ? 0 : (LAND_NOISE.base + LAND_NOISE.perSqrtM * Math.sqrt(fallHeight)) * SURFACE_INFO[surface].loud * noiseMul;
 
 export const knockRadius = (impactSpeed: number, surface: Surface = 'tile'): number =>
   (ACTION_RADIUS.knockBase + ACTION_RADIUS.knockPerSpeed * Math.max(0, impactSpeed)) * SURFACE_INFO[surface].loud;

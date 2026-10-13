@@ -10,7 +10,7 @@ import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } fro
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
-import { actionRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
+import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, STAMINA, stepStamina, type StaminaState } from '../../systems/stamina';
 import { balanceHalf, lineAt, lineGround, lineTop, resetSway, stepSway, type BalanceLine } from '../../systems/balance';
@@ -251,6 +251,12 @@ export class PlayerSystem {
   private jumpFresh = true;
   /** Highest feet height since the last support (fall height of the next landing). */
   private peakY = 0;
+  /** P2-065: the last step was in the ground mode without ground under it (a short drop inside the coyote time). */
+  private coyoteAir = false;
+  /** P2-065: seconds of climbing movement since the last climb noise pulse. */
+  private climbNoiseT = 0;
+  /** P2-065: this skid stop already scuffed (one pulse per stop; re-armed once the rat is slow or the stick is held). */
+  private skidDone = false;
   /** Grounded feet heights of the last few steps, as [step, y] (the support a fall is measured from). */
   private readonly supportHist: Array<[number, number]> = [];
   private stepN = 0;
@@ -827,6 +833,7 @@ export class PlayerSystem {
     if (!air && (this.turnPrev === 'skid' || this.turnPrev === 'pivot') && this.turnKindNow === 'none' && stick) {
       this.animator.clips.play('push_off');
     }
+    if (!air && this.rollT <= 0) this.skidScuff(stick);
     this.turnPrev = this.turnKindNow;
     this.kick[0] *= Math.exp(-3 * dt);
     this.kick[1] *= Math.exp(-3 * dt);
@@ -1029,7 +1036,9 @@ export class PlayerSystem {
         }
         if (this.climbing) {
           this.sfx('sfx_rat_climb_loop', 'start');
-          this.noise('climb', actionRadius('climb', this.surface, this.tuning.noiseMul));
+          // The grab; then a pulse every second of climbing (postStep). Claws on the thing itself: no floor surface.
+          this.noise('climb', MOVE_NOISE.climbPerSec * this.tuning.noiseMul);
+          this.climbNoiseT = 0;
         }
         this.fallSpeed = 0;
         break;
@@ -1165,13 +1174,36 @@ export class PlayerSystem {
     this.flipT = 0;
     if (v > 0.8) {
       this.sfx('sfx_rat_land');
-      this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul) * landingNoiseMul('normal', soft));
+      this.noise('land', landRadius(this.surface, height, this.tuning.noiseMul) * landingNoiseMul('normal', soft));
     }
     if (v > 1.0) {
       const gain = squashGain(height, activeMove());
       this.animator.clips.play('land_squash', { gain });
       this.squashMm = Math.round(BODY.squash.depthMm * gain * this.model.params.scale * 1000) / 1000;
     }
+  }
+
+  /** P2-065: the touch down of a drop inside the coyote time: the landing noise of its fall (a normal landing). */
+  private coyoteLanding(drop: number): void {
+    if (drop < MOVE_NOISE.coyoteLandFrom) return;
+    const f = this.pos3();
+    this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
+    this.sfx('sfx_rat_land');
+    this.noise('land', landRadius(this.surface, drop, this.tuning.noiseMul) * landingNoiseMul('normal', this.sneakWanted));
+  }
+
+  /**
+   * P2-065 (TECH.md "Other move noises"): one scuff of `MOVE_NOISE.skid` m times the surface when a skid-turn starts, and
+   * when the stick is let go at a gallop (`MOVE_NOISE.skidFrom` m/s or more: the sprint skid stop). Sneak never scuffs.
+   */
+  private skidScuff(stick: boolean): void {
+    const v = Math.hypot(this.vel[0], this.vel[1]);
+    const turnStart = this.turnKindNow === 'skid' && this.turnPrev !== 'skid';
+    const stopStart = !stick && !this.skidDone && v >= MOVE_NOISE.skidFrom && this.style !== 'sneak';
+    if (turnStart || stopStart) {
+      this.noise('skid', actionRadius('skid', this.surface, this.tuning.noiseMul));
+      this.skidDone = true;
+    } else if (stick || v < MOVE_NOISE.skidRearm) this.skidDone = false;
   }
 
   /**
@@ -1235,7 +1267,7 @@ export class PlayerSystem {
     this.flipT = 0;
     if (kind !== 'knockout' && v > 0.8) {
       this.sfx(kind === 'hard' ? 'sfx_rat_land_hard' : kind === 'roll' ? 'sfx_rat_land_roll' : 'sfx_rat_land');
-      this.noise('land', landRadius(this.surface, v, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
+      this.noise('land', landRadius(this.surface, height, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
     }
     // Camera shake by preset (P2-105): hard landings, rolls and crouches from over 1 m; off with the Camera shake setting.
     this.shakeCamera(landingShake(kind, height, activeMove().cam));
@@ -1576,12 +1608,16 @@ export class PlayerSystem {
       // movement probe measures a drop from.
       this.stepN++;
       if (this.controller.grounded && this.mode === 'ground') {
+        // P2-065: a short drop inside the coyote time (a 0.2 m walk off) never enters the air mode, so `land()` does not
+        // run; its touch down still makes the landing noise of its fall (a normal landing, soft with sneak held).
+        if (this.coyoteAir) this.coyoteLanding(this.peakY - f[1]);
         this.peakY = f[1];
         this.supportHist.push([this.stepN, f[1]]);
       } else if (!this.controller.grounded) {
         for (const [n, y] of this.supportHist) if (n > this.stepN - SUPPORT_STEPS) this.peakY = Math.max(this.peakY, y);
         this.peakY = Math.max(this.peakY, f[1]);
       }
+      this.coyoteAir = this.mode === 'ground' && !this.controller.grounded;
       while (this.supportHist.length > 0 && (this.supportHist[0] as [number, number])[0] <= this.stepN - SUPPORT_STEPS) this.supportHist.shift();
     } else {
       this.vel = [0, 0];
@@ -1589,6 +1625,7 @@ export class PlayerSystem {
       this.turnKindNow = 'none';
       this.peakY = f[1];
       this.supportHist.length = 0;
+      this.coyoteAir = false;
     }
     // Speed effect: 0 to 1 over 1.4 to 2.2 m/s on the ground, held in the air, eased.
     const fxWant = this.mode === 'ground' ? Math.min(1, Math.max(0, (this.velocity - MOVE.speedFx.from) / (MOVE.speedFx.full - MOVE.speedFx.from))) : this.mode === 'air' ? this.speedFx : 0;
@@ -1600,14 +1637,24 @@ export class PlayerSystem {
         // On a balance line the steps sound on the line and are half a footstep (P2-061, TECH.md "Stealth balance").
         if (!onLine) this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
         const k = onLine ? MOVE.balance.noise : 1;
+        // P2-065: a footstep grows with the ground speed, 1.4 m at a trot to 3.0 m at a gallop on tile (`footstepRadius`).
+        const v = onLine && this.balancing ? Math.abs(this.balancing.v) : this.velocity;
         for (let i = 0; i < n; i++) {
-          this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul) * k);
+          this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul, v) * k);
           this.sfx(SURFACE_INFO[this.surface].step);
         }
       }
     } else if (this.mode !== 'ground' && this.mode !== 'balance') {
       this.steps.reset();
     }
+    // P2-065: a pole or towel climb scrabbles: one `MOVE_NOISE.climbPerSec` pulse for every second it moves (no surface).
+    if (this.mode === 'climb' && this.speed3 > 0.05) {
+      this.climbNoiseT += dt;
+      if (this.climbNoiseT >= MOVE_NOISE.climbEvery - 1e-9) {
+        this.climbNoiseT -= MOVE_NOISE.climbEvery;
+        this.noise('climb', MOVE_NOISE.climbPerSec * this.tuning.noiseMul);
+      }
+    } else if (this.mode !== 'climb') this.climbNoiseT = 0;
     // Body weight (P2-103) on the sim clock: what the probe reads is what the next frames draw.
     const onGround = (this.mode === 'ground' && this.controller.grounded) || onLine;
     const turning = this.turnKindNow === 'skid' || this.turnKindNow === 'pivot';

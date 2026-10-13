@@ -4,7 +4,7 @@ import type { MissionResults } from '../missions/runtime/results';
 export type Vec3Tuple = [number, number, number];
 
 /** What made a noise. The AI (P2) picks reactions by kind. */
-export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact';
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid';
 
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {

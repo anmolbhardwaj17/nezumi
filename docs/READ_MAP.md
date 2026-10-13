@@ -30,12 +30,12 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/physics/ratController.ts`, `world.ts`, `groups.ts`, `colliders.ts`, `rapier.ts`, `src/actors/player/ratGround.ts`, `tailCollide.ts`, `src/systems/squeeze.ts`, `climb.ts`, `src/world/regions/test_room.ts`, `test_course.ts`; tests `src/physics/ratController.test.ts`, `src/actors/player/player.movement.test.ts`; scripts `test_course.js`, `bulky_squeeze.js`.
 
 ## AI and stealth
-- ARCH: "Stealth core: light, senses, human navmesh (P2-007 to P2-009)", "Human AI: brain, guards and the stealth lab (P2-011)", "Human AI: alert, chase, catch, search; HUD eyes and barks (P2-012)", "The ramen kitchen (P2-014) and the hide prompt rules (P2-043)".
+- ARCH: "Stealth core: light, senses, human navmesh (P2-007 to P2-009)", "Human AI: brain, guards and the stealth lab (P2-011)", "Human AI: alert, chase, catch, search; HUD eyes and barks (P2-012)", "The ramen kitchen (P2-014) and the hide prompt rules (P2-043)", "Stealth balance for the moves (P2-065)".
 - TECH: "Stealth balance".
 - GAME: "Stealth model", "AI archetypes".
 - VERIFY: "Autopilot rules (anti-cheat for our own bot)".
 - STYLE: "Detection colors".
-- Source: `src/actors/ai/brain.ts`, `guard.ts`, `guards.ts`, `perception.ts`, `detection.ts`, `hearing.ts`, `tuning.ts`, `combat.ts`, `search.ts`, `follow.ts`, `coneView.ts`, `src/systems/light.ts`, `lightSources.ts`, `noise.ts`, `hide.ts`, `impact.ts`, `wake.ts`, `src/world/nav/navmesh.ts`, `src/world/regions/stealth_lab.ts`, `src/narrative/barks.ts`; scripts `stealth_lab_*.js`, `hud_eyes.js`.
+- Source: `src/actors/ai/brain.ts`, `guard.ts`, `guards.ts`, `perception.ts`, `lookUp.ts`, `detection.ts`, `hearing.ts`, `tuning.ts`, `combat.ts`, `search.ts`, `follow.ts`, `coneView.ts`, `src/systems/light.ts`, `lightSources.ts`, `noise.ts`, `hide.ts`, `impact.ts`, `wake.ts`, `src/world/nav/navmesh.ts`, `src/world/regions/stealth_lab.ts`, `src/narrative/barks.ts`; scripts `stealth_lab_*.js`, `hud_eyes.js`.
 
 ## Humans
 - ARCH: "Human actor kit (P2-010)", "Rigged GLB humans (P2-042)" (parked, read only if the task touches models).

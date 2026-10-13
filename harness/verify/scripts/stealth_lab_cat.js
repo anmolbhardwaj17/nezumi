@@ -187,10 +187,13 @@ try {
   // rat on the way: every attack since the turn counts.
   const eW = mark();
   let windShot = false;
+  // P2-065: cats see in the dark, so while the cat has the rat in sight the light gem says "Cat sees you" (not a plain Hidden).
+  let gemAtCrouch = null;
   const watchWind = async () => {
     const c = cat();
     if (!windShot && c.state === 'crouch' && c.stateTime >= 0.2) {
       windShot = true;
+      gemAtCrouch = { catSees: ui().hud.catSees, label: ui().hud.lightLabel, light: player().light };
       await S.shot('stealth_lab_cat_windup');
     }
   };
@@ -205,6 +208,7 @@ try {
     lastCat = c;
     if (!windShot && c.state === 'crouch' && c.stateTime >= 0.2) {
       windShot = true;
+      gemAtCrouch = { catSees: ui().hud.catSees, label: ui().hud.lightLabel, light: player().light };
       await S.shot('stealth_lab_cat_windup');
     }
     if (since(eW).some((e) => e.type === 'retry')) break;
@@ -216,6 +220,8 @@ try {
   const retry = since(eW).find((e) => e.type === 'retry');
   note(`C attack: ${JSON.stringify(attacks)}, cat events ${JSON.stringify(catEvents(eW))}, retry ${retry ? JSON.stringify(retry.data) : 'none'}, last cat ${lastCat?.state}`);
   if (!attacks.includes('windup') || !attacks.includes('pounce') || !attacks.includes('contact:true')) return fail(`C: no crouch, pounce and hit on the rat standing in the open (${attacks})`);
+  note(`C gem in the crouch: ${JSON.stringify(gemAtCrouch)}`);
+  if (!gemAtCrouch || gemAtCrouch.catSees !== true || gemAtCrouch.label !== 'Cat sees you') return fail(`C: the light gem did not show the cat state in the crouch (${JSON.stringify(gemAtCrouch)})`);
   const caughtEv = since(eW).find((e) => e.type === 'mission:event' && e.data.type === 'caught');
   if (!caughtEv || caughtEv.data.data?.how !== 'pounce') return fail('C: no caught mission event from the pounce');
   if (!retry || retry.data.reason !== 'caught') return fail(`C: the catch did not start the caught flow (${retry ? retry.data.reason : 'no retry'})`);

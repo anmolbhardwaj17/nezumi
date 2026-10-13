@@ -17,9 +17,10 @@ describe('noise model', () => {
     expect(stepRadius('tile', 'walk', 0.7)).toBeCloseTo(stepRadius('tile', 'walk') * 0.7);
   });
 
-  it('landing noise grows with fall speed', () => {
+  it('landing noise grows with the fall height (P2-065: 0.1 + 2.0 x sqrt(height)), none without a fall', () => {
     expect(landRadius('tile', 3)).toBeGreaterThan(landRadius('tile', 0.5));
-    expect(landRadius('tile', -2)).toBe(landRadius('tile', 0));
+    expect(landRadius('tile', -2)).toBe(0);
+    expect(landRadius('tile', 0.5)).toBeCloseTo(0.1 + 2 * Math.sqrt(0.5), 9);
   });
 
   it('a squeak ignores the surface; a knock grows with impact speed', () => {

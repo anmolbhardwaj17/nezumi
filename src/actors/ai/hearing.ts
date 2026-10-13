@@ -49,8 +49,25 @@ export function maskingAt(zones: readonly MaskingZone[], pos: Vec3Tuple): number
   return m;
 }
 
-export function hear(stimulus: Stimulus, listener: { archetype: ArchetypeId; pos: Vec3Tuple; /** Hearing factor that replaces the archetype's (a spawn override). */ hearing?: number }, zones: readonly MaskingZone[] = []): Heard {
-  const d = Math.hypot(stimulus.pos[0] - listener.pos[0], stimulus.pos[1] - listener.pos[1], stimulus.pos[2] - listener.pos[2]);
+/**
+ * Distance from a noise to a listener (m). With `height` (a standing human's ears over his feet) it is the distance to his
+ * body, the upright segment from the feet to the ears (P2-065): a floor noise counts from his feet as before, a noise on a
+ * 2.1 m shelf from his head, not from his shoes 2 m below it.
+ */
+export function noiseDistance(at: Vec3Tuple, feet: Vec3Tuple, height?: number): number {
+  const dx = at[0] - feet[0];
+  const dz = at[2] - feet[2];
+  if (height === undefined) return Math.hypot(dx, at[1] - feet[1], dz);
+  const dy = at[1] < feet[1] ? feet[1] - at[1] : at[1] > feet[1] + height ? at[1] - feet[1] - height : 0;
+  return Math.hypot(dx, dy, dz);
+}
+
+export function hear(
+  stimulus: Stimulus,
+  listener: { archetype: ArchetypeId; pos: Vec3Tuple; /** Hearing factor that replaces the archetype's (a spawn override). */ hearing?: number; /** Ear height over the feet: the distance is to the body (`noiseDistance`). */ height?: number },
+  zones: readonly MaskingZone[] = [],
+): Heard {
+  const d = noiseDistance(stimulus.pos, listener.pos, listener.height);
   const effectiveRadius = stimulus.radius * (listener.hearing ?? ARCHETYPES[listener.archetype].hearing) * maskingAt(zones, listener.pos);
   const heard = effectiveRadius > 0 && d < effectiveRadius;
   return { heard, distance: d, effectiveRadius, proximity: heard ? 1 - d / effectiveRadius : 0, lure: stimulus.lure };
@@ -68,6 +85,7 @@ export const NOISE_METER_GAIN: Record<NoiseKind, number> = {
   squeeze: 0.08,
   climb: 0.1,
   interact: 0.15,
+  skid: 0.2,
 };
 
 /** Meter gain for a heard stimulus (0 when not heard). A heard lure is worth at least a "suspicious to investigating" step. */

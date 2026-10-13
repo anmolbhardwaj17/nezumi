@@ -19,6 +19,8 @@ export interface HumanMotion {
   /** Seated: stool seat height and counter top height (m). */
   seat?: number;
   counter?: number;
+  /** P2-065: how far the head is pitched up (rad, + up, already eased): a guard looking up at a noise from above. The chest takes a share. */
+  lookUp?: number;
 }
 
 export type HumanEvent =
@@ -29,6 +31,8 @@ export type HumanEvent =
 /** Seconds a pose takes to blend when the state changes. */
 const BLEND: Partial<Record<HumanState, number>> = { stomp: 0.15, ride: 0.3 };
 const DEFAULT_BLEND = 0.28;
+/** Share of a look up taken by the chest leaning back (the rest by the neck). */
+const LOOK_UP_CHEST = 0.3;
 /** Crank revolutions per meter ridden. */
 const CRANK_PER_M = 1 / 3.2;
 
@@ -167,6 +171,15 @@ export class HumanAnimator {
     c.roll += c.rollV * h;
     this.pose.coatYaw += c.yaw;
     this.pose.coatRoll += c.roll;
+    // P2-065: looking up, added on top of whatever the state draws. The head's world pitch is about the sum of the pelvis,
+    // spine, chest and head pitches (+ nose down), so the head cancels the posture's own pitch and the chest leans back a little.
+    const up = m.lookUp ?? 0;
+    if (up > 1e-4) {
+      const chest = LOOK_UP_CHEST * up;
+      const base = this.pose.pelvisPitch + this.pose.spinePitch + this.pose.chestPitch + this.pose.headPitch;
+      this.pose.chestPitch -= chest;
+      this.pose.headPitch -= up - chest + base * Math.min(1, up / 0.2);
+    }
     this.started = true;
     this.model.applyPose(this.pose);
     return events;

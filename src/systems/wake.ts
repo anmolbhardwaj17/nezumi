@@ -33,6 +33,7 @@ export const WAKE_GAIN: Record<NoiseKind, number> = {
   squeeze: 0.1,
   climb: 0.1,
   interact: 0.2,
+  skid: 0.25,
 };
 
 /** 0 when the listener is outside the noise radius, 1 on top of the source. */

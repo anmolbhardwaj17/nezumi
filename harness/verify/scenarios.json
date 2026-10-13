@@ -4107,6 +4107,38 @@
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
   },
   {
+   "name": "look_up_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/look_up_shots.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-065 guards look up (SHOT script, places the camera): the cook (aiSpawn on cook_spot) under the rat on the 2.1 m steel shelf; meter 0 for 3 s, then a full jump on the shelf (input) and he looks up within 0.6 s (drawn head 20 degrees or more up). Shots lookup_before_shelf, lookup_after_shelf (from the rat's height on the shelf) and lookup_after_side (profile)."
+  },
+  {
    "name": "move_feel_twice",
    "lockstep": true,
    "allOnly": true,

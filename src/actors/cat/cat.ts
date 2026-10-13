@@ -106,6 +106,8 @@ export class CatActor {
   private prevYaw: number;
   private age = 0;
   private perceived = false;
+  /** P2-065: its open eyes register the rat this step (a sight rate over the notice floor), whatever the light. */
+  private seeing = false;
   /** The last step found a clear leap to the rat. */
   private clear = false;
   private readonly body: KinematicBody | null;
@@ -145,6 +147,11 @@ export class CatActor {
 
   get state(): CatState {
     return this.brain.state;
+  }
+
+  /** P2-065: its open eyes register the rat this step (`CatSystem.watching`). */
+  get seesRat(): boolean {
+    return this.seeing && this.frozen === null;
   }
 
   private occ: ActorOccluder | null = null;
@@ -202,8 +209,10 @@ export class CatActor {
         { light: env.light(), occluded: (_from, to) => sightBlocked(feet, to, env.occluded) },
       );
       rate = p.rate;
+      this.seeing = rate >= NOTICE_FLOOR;
       this.sight.update(dt, rate > 0 ? { rate, pos: pv.pos } : null);
     } else if (!eyesOpen && this.brain.sleeping) this.sight.reset();
+    if (!pv || !eyesOpen) this.seeing = false;
     const close = !!pv && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
     this.perceived = !!pv && eyesOpen && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
     let clear = false;
@@ -437,6 +446,15 @@ export class CatSystem {
     const out: CatInfo[] = [];
     for (const c of this.list.values()) if (!id || c.spec.id === id) out.push(c.info());
     return out;
+  }
+
+  /**
+   * P2-065: some cat has the rat in its sight now (eyes open, a sight rate over the notice floor). Cats see in the dark, so
+   * the light gem's Hidden does not hide the rat from them: the HUD says so on the gem while this is true.
+   */
+  watching(): boolean {
+    for (const c of this.list.values()) if (c.seesRat) return true;
+    return false;
   }
 
   /** HUD eyes (`EyeSource`): one per cat, with a guard-like state so the eye reads the same. */

@@ -199,8 +199,13 @@ export const SPOON = { x: 0.1, bowlZ: 11.78, handleZ: 11.42, fulcrumZ: 11.56 } a
 /** Cord swing: a 0.6 m cord hanging from a 1.5 m beam over a 1.8 m gap between two 0.6 m decks. */
 export const CORD = { deckA: { x0: 2.0, x1: 2.8 }, deckB: { x0: 4.6, x1: 5.4 }, z0: 12.4, z1: 13.0, deck: 0.6, pivot: [3.1, 1.5, 12.7] as Vec3, length: 0.6 } as const;
 
-/** Guard look up: a steel shelf with its top board at 2.1 m, and the cook's spot 1.0 m in front of it (no cook yet). */
-export const LOOK_UP = { x0: 6.6, x1: 7.8, z0: 12.6, z1: 13.0, boards: [0.7, 1.4, 2.1], cook: [7.2, 0, 11.6] as Vec3 } as const;
+/**
+ * Guard look up (P2-065): a steel shelf with its top board at 2.1 m. The rat stands on the top board 6 cm in from its front
+ * edge (`s_look_up`, facing out), so the cook's eye line to it passes over the edge, and the cook's spot (anchor
+ * `cook_spot`, facing the shelf) is 1.0 m in front of the rat. The cook is spawned by the move_feel look up run
+ * (`region('aiSpawn')`), never by the region: a guard would hear every other station.
+ */
+export const LOOK_UP = { x0: 6.6, x1: 7.8, z0: 12.6, z1: 13.0, boards: [0.7, 1.4, 2.1], rat: [7.2, 2.1, 12.66] as Vec3, cook: [7.2, 0, 11.66] as Vec3 } as const;
 
 /**
  * Tight spaces (P2-071, scenario tight_spaces): a half buried drain pipe (inner radius 0.1 m, centre 8 cm up, so 18 cm of
@@ -460,7 +465,7 @@ export const STATIONS: Station[] = [
   {
     id: 'look_up',
     what: 'guard look up: cook spot 1.0 m from a 2.1 m shelf',
-    anchor: { pos: [(LOOK_UP.x0 + LOOK_UP.x1) / 2, LOOK_UP.boards[2] as number, (LOOK_UP.z0 + LOOK_UP.z1) / 2], yaw: Math.PI },
+    anchor: { pos: LOOK_UP.rat, yaw: Math.PI },
     side: pose([5.8, 1.1, 11.2], [7.2, 1.3, 12.6]),
     three_quarter: pose([6.3, 0.35, 11.3], [7.2, 0.9, 12.5]),
   },

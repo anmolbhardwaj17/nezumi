@@ -417,6 +417,11 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-gem-pips i { display: block; width: 14px; height: 4px; background: rgba(232, 224, 208, 0.18); transition: background 200ms; }
 .hud-gem-pips i.on { background: var(--gem); box-shadow: 0 0 6px var(--gem); }
 .hud-gem-label { min-width: 4.4em; font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+/* P2-065: a cat has the rat in sight (cats see in the dark): amber frame and label, a slit pupil on the gem. */
+.hud-gem.hud-gem-cat { border-color: rgba(255, 158, 61, 0.9); box-shadow: 0 0 16px rgba(255, 158, 61, 0.35); }
+.hud-gem.hud-gem-cat .hud-gem-label { color: #ff9e3d; }
+.hud-gem-shape { position: relative; }
+.hud-gem.hud-gem-cat .hud-gem-shape::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 15px; border-radius: 2px; background: #ff9e3d; box-shadow: 0 0 4px rgba(0, 0, 0, 0.6); transform: translate(-50%, -50%) rotate(-45deg); }
 
 /* Short message (knocked out): upper middle, under the objective row, never over the rat. */
 .hud-toast { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 96px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 8px 18px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: var(--glow); color: var(--bone); font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-align: center; animation: hud-hidden-in 220ms ease-out; }

@@ -47,6 +47,33 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
 
+/** Vertical gaze band (degrees below and above horizontal at eye height): a rat outside it is not seen by either cone. */
+export interface GazeBand {
+  down: number;
+  up: number;
+}
+
+/**
+ * Gaze bands (TECH.md "Stealth balance", P2-065). A human sees from 60 degrees below to 20 above horizontal; a cat 60 and
+ * 60. A human who hears a noise 1.0 m or more above his feet looks up (`LOOK_UP`): 30 below to 70 above for 4 s.
+ */
+export const GAZE_BAND: { human: GazeBand; cat: GazeBand; lookUp: GazeBand } = {
+  human: { down: 60, up: 20 },
+  cat: { down: 60, up: 60 },
+  lookUp: { down: 30, up: 70 },
+};
+
+/** The normal band of an archetype (cats see high and low alike). */
+export const gazeBandOf = (archetype: ArchetypeId): GazeBand => (archetype === 'cat' ? GAZE_BAND.cat : GAZE_BAND.human);
+
+/**
+ * The look up rule (TECH.md "Guards look up", P2-065): a human who hears a noise whose source is `minRise` m or more above
+ * his feet turns toward it and opens his band to `GAZE_BAND.lookUp` for `hold` s (and while he investigates that point,
+ * within `samePoint` m of it, horizontally); his head pitches up at least `minPitchDeg` (at most `maxPitchDeg`, toward the
+ * noise), easing with `tau` s (up within 0.6 s).
+ */
+export const LOOK_UP = { minRise: 1.0, hold: 4, samePoint: 0.75, minPitchDeg: 26, maxPitchDeg: 55, tau: 0.1 } as const;
+
 /** Meter thresholds (GAME.md): unaware, then suspicious, investigating, alert. */
 export const THRESHOLDS = { suspicious: 0.3, investigating: 0.6, alert: 1.0 } as const;
 

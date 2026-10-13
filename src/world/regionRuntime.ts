@@ -612,6 +612,11 @@ export class RegionRuntime {
     return this.cats?.eyes() ?? [];
   }
 
+  /** P2-065: a cat has the rat in its sight now (cats see in the dark; the light gem shows it). */
+  catWatching(): boolean {
+    return this.cats?.watching() ?? false;
+  }
+
   /**
    * Mission hook: spawns AI humans in the current region (anchor names of this region). Returns the remover. Anchors that
    * do not exist skip that actor with a console warning.
@@ -1062,6 +1067,8 @@ export class RegionRuntime {
       this.spawnActors([spec]);
       return this.guards.get(spec.id) !== undefined;
     }
+    // Staging only (never whitelisted for the autopilot, P2-065): takes guard `id` out of the region again (the move_course look up station).
+    if (cmd === 'aiRemove') return typeof a['id'] === 'string' ? (this.guards?.remove(a['id']) ?? false) : false;
     // Staging for camera checks only (never whitelisted for the autopilot, P2-159): stands guard `id` at `at` facing `yaw` now.
     if (cmd === 'aiStage') {
       const g = this.guards?.get(typeof a['id'] === 'string' ? a['id'] : 'cook');
