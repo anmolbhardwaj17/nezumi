@@ -43,6 +43,8 @@
 
     { "path": "src/actors/ai/", "scenarios": ["stealth_lab_lure", "stealth_lab_found", "stealth_lab_escape", "stealth_lab_dark_stomp", "flashlight_lab", "hud_eyes", "look_up_shots", "m02_caught_flow"] },
     { "path": "src/actors/ai/bike", "scenarios": ["shotengai_bike_patrol"] },
+    { "path": "src/actors/ai/follower.ts", "scenarios": ["escort_den", "escort_freeze"] },
+    { "path": "src/actors/ai/escort.ts", "scenarios": ["escort_den", "escort_freeze"] },
     { "path": "src/actors/ai/lookUp", "scenarios": ["look_up_shots"] },
     { "path": "src/actors/ai/beam", "scenarios": ["flashlight_lab", "stealth_lab_dark_stomp"] },
     { "path": "src/actors/ai/carrierLights", "scenarios": ["flashlight_lab", "shotengai_bike_patrol"] },

@@ -351,6 +351,7 @@ export const Sfx_IDS = [
   'sfx_jar_wobble',
   'sfx_kitchen_through_grate',
   'sfx_kitten_mew',
+  'sfx_kobu_squeak',
   'sfx_lever_clunk',
   'sfx_mop_slosh',
   'sfx_pachinko_balls',

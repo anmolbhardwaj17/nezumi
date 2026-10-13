@@ -5,6 +5,7 @@ import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
+import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { Interactable } from '../../systems/interact';
@@ -138,6 +139,13 @@ export interface MissionScriptHost {
   spawnCats?(list: readonly CatSpawn[]): () => void;
   /** P2-025: read only snapshot of the cats of the current region. */
   cats?(): CatInfo[];
+  /**
+   * P2-029: an escort (Kobu) that follows the rat on his trail in the current region (`actors/ai/escort.ts`); returns the
+   * remover. Freed from a trap by the `mission:event` named in `freeOn` (default `escort_free`). Optional so script tests need none.
+   */
+  spawnEscort?(spec: EscortSpec): () => void;
+  /** P2-029: read only snapshot of the escort, or null. */
+  escort?(): EscortInfo | null;
   /**
    * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
    * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.

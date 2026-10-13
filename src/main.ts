@@ -220,6 +220,8 @@ async function boot(): Promise<void> {
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),
       spawnCats: (list) => regions.spawnCats(list),
       catInfo: () => regions.catInfo(),
+      spawnEscort: (spec) => regions.spawnEscort(spec),
+      escortInfo: () => regions.escortInfo(),
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),
       setNeeded: (ids) => regions.manager.setNeeded(ids),

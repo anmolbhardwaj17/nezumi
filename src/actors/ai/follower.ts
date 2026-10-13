@@ -1,0 +1,616 @@
+import type { Vec3Tuple } from '../../core/events';
+import { wrapAngle } from './follow';
+
+/**
+ * Escort follower (P2-029, pure): Kobu follows Haru by replaying Haru's own motion. `Trail` records Haru's feet every sim
+ * step he moves (position, heading, verb mode, speed, sneak and sprint, plus an opaque payload the drawn escort needs:
+ * the climb surface, the balance line) and splits it into verb segments (walk, jump, climb, hang, squeeze, balance,
+ * hide). `EscortFollower` moves a cursor along that trail in Haru's own time, so a climb, a squeeze or a jump plays back
+ * with the same driven motion Haru made, 0.3 to 0.6 m behind him.
+ *
+ * Mentor 2026-10-08: Kobu cannot double jump, wall kick, swing, slide or launch, and only balances on wide pipes. A segment
+ * he cannot do is `followable: false`: he waits at its start (state `blocked`) and rejoins the trail when Haru comes back
+ * to him on the ground. A jump is only entered once it has landed (a jump still in the air may yet become a double jump).
+ *
+ * Rules (GAME.md M07): he freezes while Haru sneaks (a jump or a hang already started is finished first), moves again
+ * when Haru stops sneaking, hides in the spot Haru hides in, squeaks when he is more than 3 m behind, and has a `stuck`
+ * state (a glue trap) that only `free()` ends. Barks and squeaks come out as `FollowerEvent`s for the owner to play.
+ */
+
+export type TrailVerb = 'walk' | 'jump' | 'climb' | 'hang' | 'squeeze' | 'balance' | 'hide';
+
+/** The leader (Haru) this step, as the recorder and the follower read it. */
+export interface LeaderFrame<P = unknown> {
+  pos: Vec3Tuple;
+  yaw: number;
+  /** The player's verb mode (`PlayerMode`: ground, air, climb, hang, mantle, squeeze, gnaw, hide, balance). */
+  mode: string;
+  /** Horizontal speed (m/s). */
+  speed: number;
+  sneaking: boolean;
+  sprinting: boolean;
+  /** Air jumps left: a drop from 1 to 0 in the air is a double jump. */
+  airJumps: number;
+  /** Tucked into a hide spot. */
+  hidden: boolean;
+  /** Radius (m) of the balance line he is on, else null. */
+  lineRadius?: number | null;
+  payload?: P;
+}
+
+export interface TrailSample<P = unknown> {
+  pos: Vec3Tuple;
+  yaw: number;
+  mode: string;
+  verb: TrailVerb;
+  speed: number;
+  sneak: boolean;
+  sprint: boolean;
+  /** Trail time (s): only time Haru moved counts, so a long stand still is not replayed. */
+  tau: number;
+  /** Arc length (m) from the trail's first sample. */
+  s: number;
+  /** Id of the segment the sample belongs to. */
+  seg: number;
+  payload?: P;
+}
+
+export interface TrailSegment {
+  id: number;
+  verb: TrailVerb;
+  /** Absolute index of its first and last sample. */
+  first: number;
+  last: number;
+  /** Haru is still doing it (its last sample is the trail's end). */
+  open: boolean;
+  /** Kobu can do it (no double jump, a wide enough line, a known mode). */
+  followable: boolean;
+  /** Why it is not followable. */
+  why?: string;
+}
+
+export const ESCORT = {
+  /** He walks on when the trail between him and Haru is longer than this (m)... */
+  goGap: 0.6,
+  /** ...and stops when it is shorter than this (m): he waits 0.3 to 0.6 m behind. */
+  stopGap: 0.4,
+  /** Never closer than this along the trail (m), except to hide with Haru. */
+  minGap: 0.3,
+  /**
+   * Keeping the gap: while he walks the playback rate is 1 + `gain` x (gap - `hold`), between `minRate` and `maxRate`
+   * (`maxVerb` in a climb, a squeeze or on a line), so he settles `hold` m behind and catches up at a trot.
+   */
+  hold: 0.5,
+  gain: 1.2,
+  minRate: 0.8,
+  maxRate: 1.6,
+  maxVerb: 1.15,
+  /** How fast the playback rate changes (per second): starting and stopping. */
+  accel: 5,
+  decel: 8,
+  /** Left behind: over this gap (m) he squeaks every `squeakEvery` s (the first after `squeakFirst` s). */
+  behind: 3,
+  squeakEvery: 4,
+  squeakFirst: 1,
+  /** Stuck (a glue trap): he squeaks every `stuckEvery` s while Haru is further than `stuckQuiet` m. */
+  stuckEvery: 5,
+  stuckQuiet: 0.8,
+  /** Hiding: he tucks in once he is this close (m along the trail) to Haru's hide spot. */
+  hideReach: 0.14,
+  /** How far short of Haru's spot he stops (m), and where he tucks in: beside Haru (`hideSide` m to Haru's left, `hideBack` m back). */
+  hideGap: 0.07,
+  hideSide: 0.085,
+  hideBack: 0.02,
+  /** How fast (1/s) he slides into and out of the place beside Haru. */
+  hideEase: 6,
+  /** The thinnest balance line he walks (m radius): the wet pipe (3 cm) yes, the LED string (3 mm) no. */
+  minLineRadius: 0.01,
+  /** Shortcuts: a later walk sample within this distance (m, 3 cm up or down) and at least `loopMin` m on along the trail. */
+  shortcut: 0.06,
+  loopMin: 0.4,
+  /** Blocked before a segment he cannot do: Haru back within this distance (m) on the ground rejoins him. */
+  rejoin: 0.4,
+  /** A leader step longer than this (m) is a teleport (a respawn): the escort is put back with him. */
+  teleport: 1.0,
+  /** Samples closer than this (m) and turned less than `still` rad are a stand still (not recorded). */
+  stillMove: 0.0015,
+  stillTurn: 0.01,
+  /** Walking speed (m/s) of the straight joins (a spawn, a rejoin). */
+  joinSpeed: 0.9,
+  /** Bark cool downs (s): any bark, the same bark again. */
+  barkGap: 3,
+  barkSame: 8,
+  /** Most trail kept (samples, 60 s at 60 Hz). */
+  maxSamples: 3600,
+} as const;
+
+const DT_JOIN = 1 / 60;
+
+export function verbOf(mode: string): TrailVerb | null {
+  switch (mode) {
+    case 'ground':
+    case 'gnaw':
+      return 'walk';
+    case 'air':
+      return 'jump';
+    case 'climb':
+      return 'climb';
+    case 'hang':
+    case 'mantle':
+      return 'hang';
+    case 'squeeze':
+      return 'squeeze';
+    case 'balance':
+      return 'balance';
+    case 'hide':
+      return 'hide';
+    default:
+      return null;
+  }
+}
+
+const dist3 = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** Haru's recorded trail: samples (one per moving sim step) split into verb segments. */
+export class Trail<P = unknown> {
+  private list: TrailSample<P>[] = [];
+  /** Absolute index of `list[0]`. */
+  private base = 0;
+  readonly segments: TrailSegment[] = [];
+  private nextSeg = 0;
+  /** Air jumps left when the open jump segment started. */
+  private jumpsAtTakeoff = 1;
+
+  get first(): number {
+    return this.base;
+  }
+  /** One past the absolute index of the last sample. */
+  get end(): number {
+    return this.base + this.list.length;
+  }
+  get length(): number {
+    return this.list.length;
+  }
+  at(i: number): TrailSample<P> {
+    const s = this.list[i - this.base];
+    if (!s) throw new Error(`trail sample ${i} is not kept (${this.base}..${this.end - 1})`);
+    return s;
+  }
+  get last(): TrailSample<P> | null {
+    return this.list[this.list.length - 1] ?? null;
+  }
+  segment(id: number): TrailSegment | null {
+    for (const s of this.segments) if (s.id === id) return s;
+    return null;
+  }
+
+  /** Starts over with one sample at `pos` (a spawn, a rejoin, a teleport). */
+  reset(pos: Vec3Tuple, yaw: number, payload?: P): void {
+    this.list = [];
+    this.base = 0;
+    this.segments.length = 0;
+    this.nextSeg = 0;
+    this.add({ pos: [...pos], yaw, mode: 'ground', verb: 'walk', speed: 0, sneak: false, sprint: false, tau: 0, s: 0, seg: this.open('walk', true), ...(payload !== undefined ? { payload } : {}) });
+  }
+
+  /** A straight walk from `from` to `to` (a spawn or a rejoin): samples at the join speed, all one walk segment. */
+  join(from: Vec3Tuple, to: Vec3Tuple, payload?: P): void {
+    const yaw = Math.atan2(to[0] - from[0], to[2] - from[2]);
+    this.reset(from, yaw, payload);
+    const d = dist3(from, to);
+    const step = ESCORT.joinSpeed * DT_JOIN;
+    const n = Math.ceil(d / step);
+    for (let k = 1; k <= n; k++) {
+      const t = k / n;
+      const pos: Vec3Tuple = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
+      this.record({ pos, yaw, mode: 'ground', speed: ESCORT.joinSpeed, sneaking: false, sprinting: false, airJumps: 1, hidden: false, ...(payload !== undefined ? { payload } : {}) }, DT_JOIN);
+    }
+  }
+
+  private add(s: TrailSample<P>): void {
+    this.list.push(s);
+  }
+
+  private open(verb: TrailVerb, followable: boolean, why?: string): number {
+    const cur = this.segments[this.segments.length - 1];
+    if (cur) cur.open = false;
+    const id = this.nextSeg++;
+    const idx = this.end;
+    this.segments.push({ id, verb, first: idx, last: idx, open: true, followable, ...(why ? { why } : {}) });
+    return id;
+  }
+
+  /**
+   * Records the leader's step. Returns false when nothing was added (he stood still in the same verb). A verb change opens
+   * a new segment; a double jump, a thin line or an unknown mode marks its segment as one Kobu cannot follow.
+   */
+  record(f: LeaderFrame<P>, dt: number): boolean {
+    const verb = verbOf(f.mode);
+    const last = this.last;
+    const cur = this.segments[this.segments.length - 1];
+    if (last && cur && verb === cur.verb) {
+      const moved = dist3(f.pos, last.pos);
+      if (moved < ESCORT.stillMove && Math.abs(wrapAngle(f.yaw - last.yaw)) < ESCORT.stillTurn && !(verb === 'jump' && f.airJumps < this.jumpsAtTakeoff)) return false;
+    }
+    let segId: number;
+    if (!cur || verb === null || verb !== cur.verb || !cur.open) {
+      if (verb === 'jump') this.jumpsAtTakeoff = Math.max(f.airJumps, 1);
+      const why = verb === null ? `mode ${f.mode}` : verb === 'balance' && (f.lineRadius ?? 0) < ESCORT.minLineRadius ? 'thin line' : undefined;
+      segId = this.open(verb ?? 'walk', why === undefined, why);
+    } else segId = cur.id;
+    const seg = this.segments[this.segments.length - 1] as TrailSegment;
+    if (verb === 'jump' && f.airJumps < this.jumpsAtTakeoff && seg.followable) {
+      seg.followable = false;
+      seg.why = 'double jump';
+    }
+    const tau = last ? last.tau + dt : 0;
+    const s = last ? last.s + dist3(f.pos, last.pos) : 0;
+    this.add({ pos: [f.pos[0], f.pos[1], f.pos[2]], yaw: f.yaw, mode: f.mode, verb: seg.verb, speed: f.speed, sneak: f.sneaking, sprint: f.sprinting, tau, s, seg: segId, ...(f.payload !== undefined ? { payload: f.payload } : {}) });
+    seg.last = this.end - 1;
+    // Keep the trail bounded: drop the oldest samples (the follower trims behind itself first).
+    if (this.list.length > ESCORT.maxSamples) this.trimBefore(this.end - ESCORT.maxSamples);
+    return true;
+  }
+
+  /** Drops samples before absolute index `i` (and segments that end before it). */
+  trimBefore(i: number): void {
+    const n = Math.min(this.list.length - 1, i - this.base);
+    if (n <= 0) return;
+    this.list.splice(0, n);
+    this.base += n;
+    while (this.segments.length > 1 && (this.segments[0] as TrailSegment).last < this.base) this.segments.shift();
+    const head = this.segments[0];
+    if (head && head.first < this.base) head.first = this.base;
+  }
+}
+
+export type EscortState = 'follow' | 'wait' | 'freeze' | 'hide' | 'stuck' | 'blocked';
+export type EscortBark = 'follow' | 'freeze' | 'left_behind' | 'spotted' | 'stuck' | 'happy';
+
+export type FollowerEvent =
+  | { kind: 'state'; from: EscortState; to: EscortState }
+  | { kind: 'squeak'; reason: 'behind' | 'stuck' }
+  | { kind: 'bark'; bark: EscortBark };
+
+export interface FollowerOut<P = unknown> {
+  pos: Vec3Tuple;
+  yaw: number;
+  /** The sample he is replaying (verb, mode, sneak ...) and its payload. */
+  sample: TrailSample<P>;
+  state: EscortState;
+  /** Playback rate this step (0 standing, 1 Haru's pace). */
+  rate: number;
+  /** Trail length (m) between him and Haru. */
+  gap: number;
+  /** Tucked into Haru's hide spot. */
+  hidden: boolean;
+  events: FollowerEvent[];
+}
+
+/** Moves Kobu along Haru's trail. Call `step` once per sim step after Haru moved. */
+export class EscortFollower<P = unknown> {
+  readonly trail = new Trail<P>();
+  /** Cursor in trail time (s) and the absolute index of the sample at or before it. */
+  private tau = 0;
+  private idx = 0;
+  private rate = 0;
+  private moving = false;
+  private tucked = false;
+  private stateNow: EscortState = 'wait';
+  private behindT = 0;
+  private squeakT = 0;
+  private stuckT = 0;
+  private wasBehind = false;
+  private freezeBarked = false;
+  private clock = 0;
+  private lastBark = -Infinity;
+  private readonly barkAt = new Map<EscortBark, number>();
+  private lastLeader: Vec3Tuple | null = null;
+  private stuck = false;
+  private shortcutT = 0;
+  private outPos: Vec3Tuple = [0, 0, 0];
+  private outYaw = 0;
+  private pendingStart = false;
+  /** Sideways offset (x, z) from the trail while tucked in beside Haru. */
+  private readonly tuck: [number, number] = [0, 0];
+
+  /** Starts at `pos` with a straight walk to the leader (a spawn). `stuck` starts him in a trap. */
+  start(pos: Vec3Tuple, yaw: number, leader: Vec3Tuple | null, o: { stuck?: boolean; payload?: P } = {}): void {
+    if (leader && flat(pos, leader) > 0.02 && Math.abs(pos[1] - leader[1]) < 0.1) this.trail.join(pos, leader, o.payload);
+    else this.trail.reset(pos, yaw, o.payload);
+    this.cursorTo(this.trail.first);
+    this.outPos = [...pos];
+    this.outYaw = yaw;
+    this.rate = 0;
+    this.moving = false;
+    this.tucked = false;
+    this.stuck = o.stuck === true;
+    this.stuckT = ESCORT.stuckEvery - 1;
+    this.stateNow = this.stuck ? 'stuck' : 'wait';
+    this.lastLeader = leader ? [...leader] : null;
+    this.pendingStart = !this.stuck;
+  }
+
+  /** A trap holds him (until `free`). */
+  stick(): void {
+    this.stuck = true;
+    this.rate = 0;
+    this.moving = false;
+    this.stuckT = ESCORT.stuckEvery - 1;
+  }
+
+  /** Freed from a trap: he walks to the leader from where he is. */
+  free(leader: Vec3Tuple | null): void {
+    if (!this.stuck) return;
+    this.stuck = false;
+    this.pendingStart = true;
+    if (leader) this.rejoin(leader);
+  }
+
+  get isStuck(): boolean {
+    return this.stuck;
+  }
+
+  get state(): EscortState {
+    return this.stateNow;
+  }
+
+  /** Where he is (the last step's position) and his heading. */
+  get pos(): Vec3Tuple {
+    return this.outPos;
+  }
+  get yaw(): number {
+    return this.outYaw;
+  }
+
+  /** Absolute index of the sample he is on (tests). */
+  get cursor(): number {
+    return this.idx;
+  }
+
+  private cursorTo(i: number): void {
+    this.idx = i;
+    this.tau = this.trail.at(i).tau;
+  }
+
+  private rejoin(leader: Vec3Tuple): void {
+    this.trail.join(this.outPos, leader, this.trail.last?.payload);
+    this.cursorTo(this.trail.first);
+  }
+
+  /** Trail length (m) from the cursor to the trail's end, plus the leader's distance past that end. */
+  private gapTo(leader: Vec3Tuple): number {
+    const last = this.trail.last;
+    if (!last) return 0;
+    return Math.max(0, last.s - this.arcAt()) + flat(last.pos, leader);
+  }
+
+  private arcAt(): number {
+    const a = this.trail.at(this.idx);
+    if (this.idx + 1 >= this.trail.end) return a.s;
+    const b = this.trail.at(this.idx + 1);
+    const t = b.tau > a.tau ? (this.tau - a.tau) / (b.tau - a.tau) : 0;
+    return a.s + (b.s - a.s) * Math.min(1, Math.max(0, t));
+  }
+
+  /** The trail time of the farthest point he may reach now: before a segment he cannot (yet) enter. */
+  private limitTau(): number {
+    const tr = this.trail;
+    const cur = tr.at(this.idx).seg;
+    for (const seg of tr.segments) {
+      if (seg.id <= cur) continue;
+      const enter = seg.followable && !(seg.verb === 'jump' && seg.open);
+      if (!enter) return seg.first > tr.first ? tr.at(seg.first - 1).tau : tr.at(tr.first).tau;
+    }
+    return (tr.last as TrailSample<P>).tau;
+  }
+
+  /** Trail time at which he would be `gap` m (arc) short of the trail's end. */
+  private tauShortOf(gap: number): number {
+    const tr = this.trail;
+    const last = tr.last as TrailSample<P>;
+    const want = last.s - gap;
+    if (want <= tr.at(this.idx).s) return this.tau;
+    let i = tr.end - 1;
+    while (i > this.idx && tr.at(i - 1).s > want) i--;
+    const b = tr.at(i);
+    const a = tr.at(Math.max(this.idx, i - 1));
+    if (b.s <= a.s) return b.tau;
+    const t = (want - a.s) / (b.s - a.s);
+    return a.tau + (b.tau - a.tau) * Math.min(1, Math.max(0, t));
+  }
+
+  /** Moves the cursor to trail time `tau` (forward only) and returns the interpolated pose. */
+  private advance(tau: number): void {
+    const tr = this.trail;
+    this.tau = Math.max(this.tau, tau);
+    while (this.idx + 1 < tr.end && tr.at(this.idx + 1).tau <= this.tau) this.idx++;
+    const a = tr.at(this.idx);
+    if (this.idx + 1 >= tr.end) {
+      this.tau = a.tau;
+      this.outPos = [...a.pos];
+      this.outYaw = a.yaw;
+      return;
+    }
+    const b = tr.at(this.idx + 1);
+    const t = b.tau > a.tau ? Math.min(1, Math.max(0, (this.tau - a.tau) / (b.tau - a.tau))) : 0;
+    this.outPos = [a.pos[0] + (b.pos[0] - a.pos[0]) * t, a.pos[1] + (b.pos[1] - a.pos[1]) * t, a.pos[2] + (b.pos[2] - a.pos[2]) * t];
+    this.outYaw = wrapAngle(a.yaw + wrapAngle(b.yaw - a.yaw) * t);
+  }
+
+  /** A later walk sample right where he stands (Haru looped back over his own trail): skip the loop. */
+  private shortcut(): void {
+    const tr = this.trail;
+    const here = tr.at(this.idx);
+    if (here.verb !== 'walk') return;
+    const s0 = this.arcAt();
+    const endS = (tr.last as TrailSample<P>).s;
+    let best = -1;
+    for (let i = tr.end - 1; i > this.idx; i--) {
+      const c = tr.at(i);
+      if (c.s - s0 < ESCORT.loopMin) break;
+      // Never onto the trail's last `stopGap` m (Haru pacing on the spot crosses Kobu's place: he would land on Haru).
+      if (c.verb !== 'walk' || endS - c.s < ESCORT.stopGap) continue;
+      if (flat(c.pos, this.outPos) <= ESCORT.shortcut && Math.abs(c.pos[1] - this.outPos[1]) < 0.03) {
+        best = i;
+        break;
+      }
+    }
+    if (best > 0) this.cursorTo(best);
+  }
+
+  /** Says bark `b` unless a cool down holds it back; returns whether it was said. */
+  private bark(b: EscortBark, events: FollowerEvent[]): boolean {
+    const last = this.barkAt.get(b) ?? -Infinity;
+    if (this.clock - this.lastBark < ESCORT.barkGap || this.clock - last < ESCORT.barkSame) return false;
+    this.lastBark = this.clock;
+    this.barkAt.set(b, this.clock);
+    events.push({ kind: 'bark', bark: b });
+    return true;
+  }
+
+  /** A bark from outside (a guard spotted him), under the same cool downs. Returns whether it is said. */
+  barkNow(b: EscortBark): boolean {
+    const ev: FollowerEvent[] = [];
+    this.bark(b, ev);
+    return ev.length > 0;
+  }
+
+  /** Playback rate that keeps him `hold` m behind (faster on the flat when far behind). */
+  private paceFor(gap: number, verb: TrailVerb): number {
+    const r = 1 + ESCORT.gain * (gap - ESCORT.hold);
+    return Math.min(verb === 'walk' ? ESCORT.maxRate : ESCORT.maxVerb, Math.max(ESCORT.minRate, r));
+  }
+
+  /** One sim step. `leader` is Haru this step (already recorded with `trail.record`), or null when there is none. */
+  step(dt: number, leader: LeaderFrame<P> | null): FollowerOut<P> {
+    this.clock += dt;
+    const events: FollowerEvent[] = [];
+    const tr = this.trail;
+    const from = this.stateNow;
+    let next: EscortState = from;
+    let gap = leader ? this.gapTo(leader.pos) : 0;
+
+    // A teleport (a respawn, a checkpoint): he is put back with Haru.
+    if (leader && this.lastLeader && dist3(leader.pos, this.lastLeader) > ESCORT.teleport && !this.stuck) {
+      tr.reset(leader.pos, leader.yaw, leader.payload);
+      this.cursorTo(tr.first);
+      this.advance(this.tau);
+      this.rate = 0;
+      this.moving = false;
+      this.tucked = false;
+      gap = 0;
+    }
+    this.lastLeader = leader ? [...leader.pos] : null;
+
+    if (this.stuck || !leader) {
+      this.rate = 0;
+      next = this.stuck ? 'stuck' : 'wait';
+      if (this.stuck && leader) {
+        this.stuckT += dt;
+        if (this.stuckT >= ESCORT.stuckEvery && flat(leader.pos, this.outPos) > ESCORT.stuckQuiet) {
+          this.stuckT = 0;
+          events.push({ kind: 'squeak', reason: 'stuck' });
+          this.bark('stuck', events);
+        }
+      }
+    } else {
+      if (this.pendingStart) {
+        this.pendingStart = false;
+        this.bark('follow', events);
+      }
+      const here = tr.at(this.idx);
+      const nextSample = this.idx + 1 < tr.end ? tr.at(this.idx + 1) : here;
+      // Mid jump or hanging he finishes the move (no freezing in the air).
+      const busy = (here.verb === 'jump' || here.verb === 'hang') && (nextSample.verb === 'jump' || nextSample.verb === 'hang') && this.idx + 1 < tr.end;
+      const limit = this.limitTau();
+      const blocked = !busy && this.tau >= limit - 1e-9 && limit < (tr.last as TrailSample<P>).tau;
+      // Blocked before a move he cannot make: Haru coming back to him on the ground takes him along again.
+      if (blocked && leader.mode === 'ground' && flat(leader.pos, this.outPos) <= ESCORT.rejoin && Math.abs(leader.pos[1] - this.outPos[1]) < 0.06) {
+        this.rejoin(leader.pos);
+        gap = this.gapTo(leader.pos);
+      }
+      const hideWanted = leader.hidden;
+      const freeze = leader.sneaking && !leader.hidden && !busy;
+      let target: number;
+      let stopShort: number = ESCORT.minGap;
+      if (busy) {
+        target = 1;
+        this.rate = Math.max(this.rate, 1);
+      } else if (hideWanted) {
+        stopShort = ESCORT.hideGap;
+        this.moving = gap > ESCORT.hideReach;
+        target = this.moving ? this.paceFor(gap, here.verb) : 0;
+      } else if (freeze) {
+        target = 0;
+      } else {
+        // In a climb or a squeeze he keeps going (no hanging on a ladder or lying in a slot because Haru stopped just past
+        // it); only the trail's `minGap` short of Haru holds him there.
+        const through = here.verb === 'climb' || here.verb === 'squeeze';
+        if (this.tucked) this.moving = gap >= ESCORT.goGap;
+        else if (through && gap > ESCORT.minGap + 0.02) this.moving = true;
+        else if (this.moving && gap <= ESCORT.stopGap) this.moving = false;
+        else if (!this.moving && gap >= ESCORT.goGap) this.moving = true;
+        target = this.moving ? this.paceFor(gap, here.verb) : 0;
+      }
+      const d = target - this.rate;
+      this.rate += Math.max(-ESCORT.decel * dt, Math.min(ESCORT.accel * dt, d));
+      if (this.rate < 1e-4) this.rate = 0;
+      let want = this.tau + this.rate * dt;
+      if (!busy) want = Math.min(want, limit, Math.max(this.tau, this.tauShortOf(stopShort)));
+      this.advance(want);
+      // Skip loops Haru made over his own trail (every 6th step, it scans the trail).
+      this.shortcutT += 1;
+      if (this.shortcutT >= 6 && !busy) {
+        this.shortcutT = 0;
+        this.shortcut();
+      }
+      gap = this.gapTo(leader.pos);
+      // Hiding: tucked in once he reached Haru's spot; out again when Haru has left and walked on.
+      if (hideWanted && gap <= ESCORT.hideReach + 0.02) this.tucked = true;
+      else if (this.tucked && !hideWanted && gap >= ESCORT.goGap) this.tucked = false;
+      const stillBlocked = !busy && this.tau >= this.limitTau() - 1e-9 && this.limitTau() < (tr.last as TrailSample<P>).tau;
+      next = this.tucked ? 'hide' : freeze ? 'freeze' : stillBlocked ? 'blocked' : this.rate > 0 ? 'follow' : 'wait';
+      // The freeze bark once per freeze (as soon as the cool downs let it).
+      if (next === 'freeze' && !this.freezeBarked) this.freezeBarked = this.bark('freeze', events);
+      if (next !== 'freeze') this.freezeBarked = false;
+      // Left behind: a squeak (and now and then a bark) so Haru can find him.
+      const behind = gap > ESCORT.behind;
+      if (behind) {
+        this.behindT += dt;
+        this.squeakT += dt;
+        if ((this.behindT >= ESCORT.squeakFirst && this.squeakT >= this.behindT) || this.squeakT >= ESCORT.squeakEvery) {
+          this.squeakT = 0;
+          events.push({ kind: 'squeak', reason: 'behind' });
+          this.bark('left_behind', events);
+        }
+        this.wasBehind = true;
+      } else {
+        this.behindT = 0;
+        this.squeakT = 0;
+        if (this.wasBehind && gap < ESCORT.goGap + 0.2) {
+          this.wasBehind = false;
+          this.bark('happy', events);
+        }
+      }
+      // Trim the trail behind him (keep a few samples for interpolation).
+      if (this.idx - tr.first > 240) tr.trimBefore(this.idx - 4);
+    }
+    if (next !== from) events.unshift({ kind: 'state', from, to: next });
+    this.stateNow = next;
+    // Tucked in, he sits beside Haru (to his left, a little back) rather than in him; the offset eases in and out.
+    let ox = 0;
+    let oz = 0;
+    if (this.tucked && leader) {
+      const y = leader.yaw;
+      ox = Math.cos(y) * ESCORT.hideSide - Math.sin(y) * ESCORT.hideBack + (leader.pos[0] - this.outPos[0]);
+      oz = -Math.sin(y) * ESCORT.hideSide - Math.cos(y) * ESCORT.hideBack + (leader.pos[2] - this.outPos[2]);
+    }
+    const k = 1 - Math.exp(-ESCORT.hideEase * dt);
+    this.tuck[0] += (ox - this.tuck[0]) * k;
+    this.tuck[1] += (oz - this.tuck[1]) * k;
+    const pos: Vec3Tuple = [this.outPos[0] + this.tuck[0], this.outPos[1], this.outPos[2] + this.tuck[1]];
+    return { pos, yaw: this.outYaw, sample: tr.at(this.idx), state: next, rate: this.rate, gap, hidden: this.tucked, events };
+  }
+}

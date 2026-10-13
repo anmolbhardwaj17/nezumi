@@ -8942,6 +8942,78 @@
     }
    ],
    "_note": "P2-025: M05 from cp_line. Still staging: one debug place of the rat at the meeting spot on the vent's ledge (the cat beat ends, Denki's talk starts, he turns to Haru), then fixed close cameras. Read the shots: Denki small (0.6 of a rat), white and tan, singed whiskers, his LED bead glowing amber, next to Haru. Shots m05_denki, m05_denki_wide."
+  },
+  {
+   "name": "escort_den",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/escort_den.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-029: Kobu (the escort) follows Haru's trail through the den with real input: the wet pipe balance line, the drawer slot squeeze, the chopstick ladder climb, a walk off the dais, home to spawn_nest (within 1 m, 0.3 to 0.6 m behind Haru); shots escort_follow, escort_squeeze, escort_climb."
+  },
+  {
+   "name": "escort_freeze",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/escort_freeze.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-029: Kobu stops within 0.5 s when Haru sneaks and moves again within 0.5 s after; left over 3 m behind he squeaks (escort:squeak, the HUD hint, shot escort_squeak); pacing in lamp A's pool he is seen by the cook and the alert raises mission:event escort_spotted (shot escort_spotted)."
   }
  ]
 }

@@ -1,0 +1,352 @@
+import * as THREE from 'three';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { PhysicsWorld } from '../../physics/world';
+import { balanceHalf, lineGround, type BalanceLine } from '../../systems/balance';
+import type { Climbable } from '../../systems/climb';
+import { PlayerLightSampler } from '../../systems/light';
+import { makeRatGround } from '../player/ratGround';
+import { makeTailCollide } from '../player/tailCollide';
+import { COSMETIC_MAKERS, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
+import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
+import type { GroundFn } from '../rat/feet';
+import type { PlayerView } from './guard';
+import { EscortFollower, type EscortBark, type EscortState, type FollowerOut, type LeaderFrame, type TrailSample } from './follower';
+import type { Movement } from './tuning';
+
+/**
+ * The escort (P2-029): Kobu, on the rat model (the `kobu` variant with his tail bandage), following Haru by replaying his
+ * trail (`follower.ts`). Each sim step the region runtime records Haru's step (`leader()`), the follower moves Kobu along
+ * the trail, and this class turns the replayed sample into the same driven motion on Kobu's own animator: the gait at
+ * the replayed speed, the climb pose and the surface follow on the same climbable (his own profile at his scale), the
+ * crawl through a squeeze, the balance stance on the same line, the tuck in a hide spot. No collider (he is smaller than
+ * the rat's capsule and walks where Haru walked). The guards see him as a second target (`view()`, `GuardEnv.escort`).
+ */
+
+/** What Haru's step adds to the trail for the escort to draw the same move (`PlayerSystem.replayPose`). */
+export interface EscortPayload {
+  climb: ClimbSurface | null;
+  climbable: Climbable | null;
+  line: BalanceLine | null;
+  vy: number;
+  fall: number;
+  /** Haru's model scale (the climb lift is scaled from it to Kobu's). */
+  scale: number;
+}
+
+export interface EscortSpec {
+  id?: string;
+  variant?: RatVariantId;
+  /** Where he starts (feet) and his heading. */
+  at: Vec3Tuple;
+  yaw: number;
+  /** He starts stuck (a glue trap); `free()` or the `freeOn` mission event lets him go. */
+  stuck?: boolean;
+  /** The `mission:event` type that frees him (default `escort_free`). */
+  freeOn?: string;
+  /** Dialogue prefix of his barks (default `M07`: `M07_bark_kobu_<state>`). */
+  barkPrefix?: string;
+}
+
+export interface EscortEnv {
+  bus: EventBus<GameEvents>;
+  physics: PhysicsWorld;
+  scene: THREE.Object3D;
+  climbables(): readonly Climbable[];
+  /** Haru this step (null when the region has no player). */
+  leader(): LeaderFrame<EscortPayload> | null;
+  /** Light level 0..1 at a point (the stealth sampler). */
+  sampleLight(pos: Vec3Tuple): number;
+}
+
+/** What a guard's eyes read of the escort: the rat view plus his own light level. */
+export interface EscortView extends PlayerView {
+  id: string;
+  light: number;
+}
+
+export interface EscortInfo {
+  id: string;
+  state: EscortState;
+  pos: Vec3Tuple;
+  yaw: number;
+  /** Trail length (m) between him and Haru. */
+  gap: number;
+  verb: string;
+  mode: string;
+  rate: number;
+  speed: number;
+  hidden: boolean;
+  stuck: boolean;
+  light: number;
+  /** The verbs he replayed, in order (repeats folded), the last 64. */
+  verbs: string[];
+  /** The trail's segments now (verb, followable or why not, still open). */
+  segments: Array<{ verb: string; ok: boolean; why?: string; open: boolean }>;
+  squeaks: number;
+  barks: string[];
+  /** Times a guard went alert while he was in sight (`escort_spotted`). */
+  spotted: number;
+  /** The drawn body's mean height over its feet (m), the climb or crawl at a glance. */
+  drawn: { crawl: number; climb: boolean; surface: number };
+}
+
+const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
+/** Haru within this distance (m) gets looked at while Kobu stands. */
+const LOOK_RANGE = 1.0;
+const SQUEAK_SFX = 'sfx_kobu_squeak' as const;
+
+export class EscortSystem {
+  readonly id: string;
+  readonly model: RatModel;
+  readonly anim: RatAnimator;
+  readonly object = new THREE.Group();
+  readonly follower = new EscortFollower<EscortPayload>();
+  private readonly surfaceDriver: ClimbSurfaceDriver;
+  private readonly ground: GroundFn;
+  private readonly light = new PlayerLightSampler();
+  private readonly offs: Array<() => void> = [];
+  private readonly prefix: string;
+  private readonly lookAt = new THREE.Vector3();
+  private looking = false;
+  private out: FollowerOut<EscortPayload> | null = null;
+  private prev: Vec3Tuple;
+  private cur: Vec3Tuple;
+  private prevYaw: number;
+  private curYaw: number;
+  private speed = 0;
+  private vy = 0;
+  private turn = 0;
+  private flatten = 0;
+  private tuck = 0;
+  private settle = true;
+  private readonly verbs: string[] = [];
+  private readonly barks: string[] = [];
+  private squeaks = 0;
+  private spotted = 0;
+  private haruScale = 1;
+
+  constructor(
+    spec: EscortSpec,
+    private readonly env: EscortEnv,
+  ) {
+    this.id = spec.id ?? 'kobu';
+    this.prefix = spec.barkPrefix ?? 'M07';
+    const variant = spec.variant ?? 'kobu';
+    this.model = new RatModel(variant);
+    if (variant === 'kobu') this.model.setCosmetic('tail', COSMETIC_MAKERS.bandage());
+    this.anim = new RatAnimator(this.model, 23);
+    this.model.tailCollide = makeTailCollide(env.physics);
+    const rg = makeRatGround(env.physics);
+    // On a balance line his feet stand on the line's round top (as Haru's do), else on the colliders under them.
+    this.ground = (x: number, z: number, y: number) => {
+      const line = this.out?.sample.payload?.line;
+      if (line && this.out?.sample.verb === 'balance') {
+        const h = lineGround(line, x, z, y);
+        if (h) return h;
+      }
+      return rg(x, z, y);
+    };
+    this.anim.setGround(this.ground);
+    this.surfaceDriver = new ClimbSurfaceDriver(this.anim.surface, this.model.params.scale);
+    for (const c of env.climbables()) this.surfaceDriver.warm(c, this.ground);
+    this.object.name = `escort_${this.id}`;
+    this.object.rotation.order = 'YXZ';
+    this.object.add(this.model.object);
+    // A small actor: no shadow casting (as the clan and the pups), so he never darkens a whole nest or a lamp pool.
+    this.object.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) m.castShadow = false;
+    });
+    env.scene.add(this.object);
+    const leader = env.leader();
+    this.follower.start(spec.at, spec.yaw, leader?.pos ?? null, { stuck: spec.stuck === true });
+    this.prev = [...spec.at];
+    this.cur = [...spec.at];
+    this.prevYaw = spec.yaw;
+    this.curYaw = this.follower.yaw;
+    this.object.position.set(...spec.at);
+    this.object.rotation.y = this.curYaw;
+    this.object.updateMatrixWorld(true);
+    const freeOn = spec.freeOn ?? 'escort_free';
+    this.offs.push(
+      env.bus.on('mission:event', (e) => {
+        if (e.type === freeOn) this.free();
+        else if (e.type === 'escort_spotted') {
+          this.spotted++;
+          if (this.follower.barkNow('spotted')) this.say('spotted');
+        }
+      }),
+    );
+  }
+
+  get state(): EscortState {
+    return this.follower.state;
+  }
+
+  /** A trap holds him (until `free` or the free event). */
+  stick(): void {
+    this.follower.stick();
+  }
+
+  free(): void {
+    this.follower.free(this.env.leader()?.pos ?? null);
+  }
+
+  private say(b: EscortBark): void {
+    this.barks.push(b);
+    if (this.barks.length > 32) this.barks.shift();
+    this.env.bus.emit('escort:bark', { id: this.id, who: this.id, state: b, prefix: this.prefix });
+  }
+
+  /** One sim step, after Haru's (`PlayerSystem.postStep`): record his step, move along the trail, sample the light. */
+  step(dt: number): void {
+    const leader = this.env.leader();
+    if (leader) {
+      this.follower.trail.record(leader, dt);
+      this.haruScale = leader.payload?.scale ?? this.haruScale;
+    }
+    const o = this.follower.step(dt, leader);
+    this.out = o;
+    this.prev = this.cur;
+    this.prevYaw = this.curYaw;
+    this.cur = [...o.pos];
+    this.curYaw = o.yaw;
+    const dx = this.cur[0] - this.prev[0];
+    const dy = this.cur[1] - this.prev[1];
+    const dz = this.cur[2] - this.prev[2];
+    const climbing = o.sample.verb === 'climb' || o.sample.verb === 'hang';
+    this.speed = (climbing ? Math.hypot(dx, dy, dz) : Math.hypot(dx, dz)) / dt;
+    this.vy = dy / dt;
+    const dyaw = Math.atan2(Math.sin(this.curYaw - this.prevYaw), Math.cos(this.curYaw - this.prevYaw));
+    this.turn = dyaw / dt;
+    const v = o.sample.verb;
+    if (this.verbs[this.verbs.length - 1] !== v) {
+      this.verbs.push(v);
+      if (this.verbs.length > 64) this.verbs.shift();
+    }
+    for (const e of o.events) {
+      if (e.kind === 'state') this.env.bus.emit('escort:state', { id: this.id, from: e.from, to: e.to });
+      else if (e.kind === 'squeak') {
+        this.squeaks++;
+        const at: Vec3Tuple = [o.pos[0], o.pos[1] + 0.05, o.pos[2]];
+        this.env.bus.emit('sfx:play', { id: SQUEAK_SFX, pos: at });
+        this.env.bus.emit('escort:squeak', { id: this.id, pos: at, reason: e.reason });
+      } else if (e.kind === 'bark') this.say(e.bark);
+    }
+    this.light.step(dt, () => this.env.sampleLight(this.cur));
+  }
+
+  /** How the guards' eyes see him (null while there is no step yet). */
+  view(): EscortView | null {
+    const o = this.out;
+    if (!o) return null;
+    const v = o.sample.verb;
+    const movement: Movement = this.speed < 0.05 ? 'still' : o.sample.sprint ? 'sprint' : o.sample.sneak || v === 'squeeze' ? 'sneak' : 'walk';
+    return { id: this.id, pos: [...this.cur], movement, scale: this.model.params.scale / Math.max(0.1, this.haruScale), hidden: o.hidden, light: this.light.level };
+  }
+
+  /** The gait state for the replayed verb (null lets the speed decide), as Haru's `verbState`. */
+  private verbState(s: TrailSample<EscortPayload>): RatState | null {
+    if (this.follower.isStuck) return 'idle';
+    switch (s.mode) {
+      case 'hang':
+      case 'mantle':
+      case 'climb':
+        return 'climb';
+      case 'squeeze':
+      case 'hide':
+        return 'sneak';
+      case 'air':
+        return s.payload?.climb ? 'climb' : null;
+      default:
+        return null;
+    }
+  }
+
+  /** Per render frame: interpolate between the last two steps and pose the body with the replayed motion. */
+  sync(alpha: number, animDt: number): void {
+    const o = this.out;
+    const a = Math.min(1, Math.max(0, alpha));
+    const p: Vec3Tuple = [this.prev[0] + (this.cur[0] - this.prev[0]) * a, this.prev[1] + (this.cur[1] - this.prev[1]) * a, this.prev[2] + (this.cur[2] - this.prev[2]) * a];
+    const yaw = this.prevYaw + Math.atan2(Math.sin(this.curYaw - this.prevYaw), Math.cos(this.curYaw - this.prevYaw)) * a;
+    this.object.position.set(...p);
+    this.object.rotation.set(0, yaw, 0);
+    if (animDt <= 0 || !o) return;
+    this.object.updateMatrixWorld(true);
+    const s = o.sample;
+    const pl = s.payload;
+    const k = 1 - Math.exp(-14 * animDt);
+    this.flatten += ((s.verb === 'squeeze' ? 1 : 0) - this.flatten) * k;
+    this.tuck += ((o.hidden ? 1 : this.follower.isStuck ? 0.35 : 0) - this.tuck) * (1 - Math.exp(-9 * animDt));
+    const sc = this.model.params.scale;
+    const ratio = sc / Math.max(0.1, this.haruScale);
+    const climb = pl?.climb ? { ...pl.climb, ...(pl.climb.lift !== undefined ? { lift: pl.climb.lift * ratio } : {}) } : null;
+    const climbingNow = s.verb === 'climb' || s.verb === 'hang';
+    const mode = s.mode === 'climb' || s.mode === 'mantle' ? s.mode : s.mode === 'hang' || (s.mode === 'air' && pl?.climbable) ? 'climb' : s.mode === 'ground' ? 'ground' : 'other';
+    const climbable = climbingNow || s.mode === 'air' ? (pl?.climbable ?? null) : null;
+    const surface = this.surfaceDriver.update(animDt, { mode, feet: p, facing: yaw, climbing: climbable }, this.env.climbables(), this.ground);
+    // Standing, the head turns to Haru close by (a pup watching the big brother).
+    const leader = this.env.leader();
+    const near = !!leader && o.rate === 0 && !climbingNow && Math.hypot(leader.pos[0] - p[0], leader.pos[2] - p[2]) < LOOK_RANGE;
+    if (near && leader) {
+      this.lookAt.set(leader.pos[0], leader.pos[1] + 0.06, leader.pos[2]);
+      this.anim.look.target = this.lookAt;
+    } else if (this.looking) this.anim.look.target = null;
+    this.looking = near;
+    const ground = s.verb === 'walk' || s.verb === 'jump' || s.verb === 'balance';
+    const motion: RatMotion = {
+      speed: this.speed,
+      sneak: s.sneak,
+      sprint: s.sprint,
+      airborne: s.verb === 'jump',
+      turn: this.turn,
+      forced: this.verbState(s),
+      crawl: Math.max(this.flatten, this.tuck),
+      climb: s.mode === 'climb' || s.mode === 'hang' || (s.mode === 'air' && pl?.climb) ? climb : null,
+      surface,
+      crest: this.surfaceDriver.crest,
+      life: ground ? 1 - Math.max(this.flatten, this.tuck) : 0,
+      balance: s.verb === 'balance' && pl?.line ? { on: 1, half: balanceHalf(pl.line.radius, sc) } : null,
+      lean: 0,
+      vy: this.vy,
+      fall: s.verb === 'jump' ? (pl?.fall ?? 0) : 0,
+    };
+    if (this.settle) {
+      this.settle = false;
+      for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { ...motion, speed: 0 });
+    }
+    this.anim.update(animDt, motion);
+  }
+
+  info(): EscortInfo {
+    const o = this.out;
+    const segs = this.follower.trail.segments.map((s) => ({ verb: s.verb, ok: s.followable, ...(s.why ? { why: s.why } : {}), open: s.open }));
+    return {
+      id: this.id,
+      state: this.follower.state,
+      pos: r3(this.cur),
+      yaw: Number(this.curYaw.toFixed(3)),
+      gap: Number((o?.gap ?? 0).toFixed(3)),
+      verb: o?.sample.verb ?? 'walk',
+      mode: o?.sample.mode ?? 'ground',
+      rate: Number((o?.rate ?? 0).toFixed(3)),
+      speed: Number(this.speed.toFixed(3)),
+      hidden: o?.hidden ?? false,
+      stuck: this.follower.isStuck,
+      light: Number(this.light.level.toFixed(3)),
+      verbs: [...this.verbs],
+      segments: segs,
+      squeaks: this.squeaks,
+      barks: [...this.barks],
+      spotted: this.spotted,
+      drawn: { crawl: Number(Math.max(this.flatten, this.tuck).toFixed(3)), climb: this.anim.state === 'climb', surface: Number(this.anim.surface.weight.toFixed(3)) },
+    };
+  }
+
+  dispose(): void {
+    for (const off of this.offs) off();
+    this.offs.length = 0;
+    this.object.removeFromParent();
+    this.model.dispose();
+  }
+}

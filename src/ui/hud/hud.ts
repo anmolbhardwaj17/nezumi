@@ -126,6 +126,8 @@ const CHEESE_SHOW_MS = 3200;
 const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
+/** P2-029: how long the escort's squeak hint stays up (ms). */
+const SQUEAK_MS = 2600;
 /** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
 const GEM_CAT_LABEL = 'Cat sees you';
 
@@ -171,6 +173,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const prompt = el('div', 'hud-prompt-slot');
   prompt.hidden = true;
 
+  // P2-029: a squeak from the escort (Kobu left behind, or stuck in a trap) points at where it came from for a moment.
+  const squeak = el('div', 'hud-squeak');
+  squeak.hidden = true;
+  const squeakArrow = el('span', 'hud-marker-arrow');
+  squeak.append(squeakArrow, el('span', 'hud-squeak-text', 'Squeak!'));
+
   // The noise ring is drawn in the world (src.noiseRing, a depth tested ring on the floor); this layer keeps the stamina gauge.
   const world = svgEl('svg', { class: 'hud-rings', width: '100%', height: '100%' });
   const staminaGroup = svgEl('g', { class: 'hud-stamina' });
@@ -203,12 +211,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // Short message in the upper middle (P2-058: knocked out, back to the checkpoint).
   const toast = el('div', 'hud-toast');
   toast.hidden = true;
-  root.append(world, eyesLayer, tracker, status, marker, prompt, gem, hideChip, toast);
+  root.append(world, eyesLayer, tracker, status, marker, squeak, prompt, gem, hideChip, toast);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
   // ---- State -----------------------------------------------------------------------------------
   let active = false;
+  let squeakAt: Vec3Tuple | null = null;
+  let squeakUntil = 0;
+  let squeakEdge = false;
   let demo: DemoObjective | null = null;
   let lightOverride: number | null = null;
   let catOverride: boolean | null = null;
@@ -316,6 +327,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }),
     src.bus.on('mission:event', (e) => {
       if (e.type === 'objective_complete') flashTracker();
+    }),
+    src.bus.on('escort:squeak', (e) => {
+      squeakAt = [e.pos[0], e.pos[1], e.pos[2]];
+      squeakUntil = performance.now() + SQUEAK_MS;
     }),
   ];
 
@@ -460,6 +475,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add('toast', toast);
     if (!prompt.hidden) add('prompt', prompt.firstElementChild);
     if (!marker.hidden && !markerFaded) add('marker', marker);
+    if (!squeak.hidden) add('squeak', squeak);
     if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
@@ -497,6 +513,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       ratRect = null;
       hideChip.hidden = true;
       marker.hidden = true;
+      squeak.hidden = true;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
       eyeState = [];
@@ -639,6 +656,28 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
     updateEyes(camera, feet, w, h);
 
+    // P2-029: the escort's squeak: over him when he is on screen (above the rat's box if it would cover it), else on the
+    // screen edge toward him with the marker's arrow, sliding along the border off the HUD panels.
+    const squeakOn = squeakAt !== null && performance.now() < squeakUntil;
+    squeak.hidden = !squeakOn;
+    squeakEdge = false;
+    if (squeakOn && squeakAt) {
+      const sp = projectToScreen(camera, [squeakAt[0], squeakAt[1] + 0.1, squeakAt[2]], w, h);
+      const m = clampToEdge(sp, w, h, 56);
+      if (m.clamped) {
+        if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, ratRect ? [...panelRects, ratRect] : panelRects, w, h, 56);
+        if (slid) {
+          m.x = slid.x;
+          m.y = slid.y;
+        }
+      } else if (ratRect && m.x > ratRect.x0 - 50 && m.x < ratRect.x1 + 50 && m.y > ratRect.y0 - 10 && m.y < ratRect.y1 + 40) m.y = Math.max(40, ratRect.y0 - RAT_GAP);
+      squeakEdge = m.clamped;
+      place(squeak, m.x, m.y);
+      squeak.classList.toggle('edge', m.clamped);
+      squeakArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
+    }
+
     // The short message sits high in the middle; when the rat is up there it moves to the very top.
     if (!toast.hidden && ratRect) {
       toast.classList.remove('high');
@@ -695,6 +734,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         markerSlid,
         toast: toast.hidden ? null : toast.textContent,
         markerEdge: marker.classList.contains('edge'),
+        squeak: squeak.hidden ? null : { at: squeak.style.transform, edge: squeakEdge },
         markerAt: marker.hidden ? null : marker.style.transform,
         eyes: eyeState.map((e) => ({ ...e })),
         eyesColorblind: src.settings.access.colorblind,

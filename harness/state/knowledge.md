@@ -106,6 +106,8 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - Bike patrol: he notices a rat in the headlight 4 to 5 m off and stops 2.8 m later, so a test spot must be past the point you time (the vending row) or he brakes before it; a camera pitch of 0.12 behind a rat facing a headlight shows a ghost in the glare (use 0.3).
 - Barks: `DialogueQueue.bark` cuts and replaces barks and drops them while a story line plays; only the alert shout queues. `barkId()` in `src/narrative/barks.ts` still hardcodes `CH1_`: Chapter 2 barks need it to try `CH2_`.
 - HUD: with three looking down +z, +x is on the screen LEFT; the eye ring works from the projected point; the HUD can lag the AI by a frame, so wait for the eye before asserting.
+- Escort (P2-029, `follower.ts`/`escort.ts`): Kobu replays Haru's trail in Haru's moving time, so the gap opens in a slow climb or squeeze and closes on the flat; a sneak freezes him even mid climb (only a jump or hang finishes). Scripts shoot him with Haru stopped or sneaking (he holds), the camera turned back; he has no collider, so Haru walking back through him overlaps.
+- Guards see the escort as a second target (`GuardEnv.escort`): `escort_spotted` fires on any alert while Kobu is in sight (not only when he caused it); the chase and attack go after `GuardInfo.focus`.
 
 ## UI and input
 - Read actions via `InputManager` (`down`, `pressed`, `released`, `axis`) in fixed steps (`pressed` and look persist until `endStep()`); `onPress` for UI and pause. move.y +1 forward, look.y +1 down; injected `look` is a rate in rad/s. Headless Chromium denies pointer lock silently. `debug.input(action, value)` holds until released; a set then release between frames still counts one press (SourceLatch).

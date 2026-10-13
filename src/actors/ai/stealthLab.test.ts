@@ -29,6 +29,8 @@ interface Sim {
   bus: EventBus<GameEvents>;
   guards: GuardSystem;
   rat: { pos: Vec3Tuple; movement: Movement; scale: number; present: boolean; hidden: boolean };
+  /** P2-029: the escort (Kobu), a second target with its own light; absent unless a test puts it there. */
+  escort: { pos: Vec3Tuple; movement: Movement; scale: number; present: boolean; hidden: boolean };
   events: Array<{ type: string; data: unknown }>;
   time: number;
   /** Steps the world for `seconds`; `each` runs every step (move the rat there). */
@@ -59,6 +61,8 @@ async function makeSim(): Promise<Sim> {
   };
   const rat: Sim['rat'] = { pos: [-2.5, 0, -2.5], movement: 'sneak', scale: 1, present: true, hidden: false };
   const light = (): number => lightLevel(rat.pos, lights.sources, AMBIENT, occluded);
+  const escort: Sim['escort'] = { pos: [0, 0, 0], movement: 'walk', scale: 0.62, present: false, hidden: false };
+  const escortView = () => (escort.present ? { id: 'kobu', pos: escort.pos, movement: escort.movement, scale: escort.scale, hidden: escort.hidden, light: lightLevel(escort.pos, lights.sources, AMBIENT, occluded) } : null);
   const anchor = (name: string): { pos: Vec3Tuple; yaw: number } | null => {
     const a = built.anchors[name];
     if (!a) return null;
@@ -70,7 +74,7 @@ async function makeSim(): Promise<Sim> {
     const spots: SearchCandidate[] = (built.hideSpots ?? []).map((h) => ({ pos: [h.pos[0], h.pos[1], h.pos[2]] as Vec3Tuple, kind: 'hide' as const, id: h.id }));
     return [...spots, ...cornersOf([-3, 0, -3], [3, 0, 3])];
   };
-  const guards = new GuardSystem(bus, physics, nav, scene, anchor, { player: view, light, occluded, masking: () => [], searchSpots });
+  const guards = new GuardSystem(bus, physics, nav, scene, anchor, { player: view, light, occluded, masking: () => [], searchSpots, escort: escortView });
   for (const spec of built.actors ?? []) {
     const r = guards.spawn(spec);
     if (!r.guard) throw new Error(`spawn failed: ${r.missing.join(',')}`);
@@ -82,6 +86,7 @@ async function makeSim(): Promise<Sim> {
     bus,
     guards,
     rat,
+    escort,
     events,
     time: 0,
     run(seconds, each) {
@@ -124,6 +129,55 @@ const aiEvents = (s: Sim): string[] => s.events.filter((e) => e.type === 'ai:sta
 });
 
 const dist = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+describe('Escort as a target (P2-029)', () => {
+  let sim: Sim | null = null;
+  afterAll(() => sim?.dispose());
+
+  it('Kobu walking in the lamp pool is seen on his own (Haru dark and still): alert, escort_spotted and a detection', async () => {
+    const s = (sim = await makeSim());
+    // Haru keeps still in the dark south west corner; Kobu paces in lamp A's pool in front of the cook's north post.
+    s.rat.pos = [-2.5, 0, -2.5];
+    s.rat.movement = 'still';
+    s.escort.present = true;
+    s.escort.pos = [-0.9, 0, 1.6];
+    let i = 0;
+    const pace: Vec3Tuple[] = [[-0.5, 0, 1.6], [-0.9, 0, 1.6]];
+    let sawKobu = false;
+    const alert = s.until(() => aiEvents(s).some((e) => e.includes('>alert')), 40, () => {
+      const t = pace[i % 2] as Vec3Tuple;
+      const dx = t[0] - s.escort.pos[0];
+      if (Math.abs(dx) < 0.02) i++;
+      s.escort.pos = [s.escort.pos[0] + Math.sign(dx) * 0.9 * DT, 0, 1.6];
+      const c = s.cook();
+      if (c.escort?.sees) sawKobu = true;
+      expect(c.sees).toBe(false); // Haru is never in sight
+    });
+    expect(alert).toBe(true);
+    expect(sawKobu).toBe(true);
+    expect(s.cook().focus).toBe('escort');
+    const mission = s.events.filter((e) => e.type === 'mission:event').map((e) => (e.data as { type: string }).type);
+    expect(mission).toContain('detected');
+    expect(mission).toContain('escort_spotted');
+    // The chase goes after Kobu: the last known spot is in the pool, not at Haru.
+    const lk = s.cook().lastKnown as Vec3Tuple;
+    expect(dist(lk, [-0.7, 0, 1.6])).toBeLessThan(0.5);
+  });
+
+  it('a tucked in (hidden) Kobu is not seen in the light', async () => {
+    sim?.dispose();
+    const s = (sim = await makeSim());
+    s.rat.present = false;
+    s.escort.present = true;
+    s.escort.hidden = true;
+    s.escort.movement = 'still';
+    s.escort.pos = [-0.7, 0, 1.6];
+    s.run(8);
+    expect(s.cook().escort?.blind).toBe('hidden');
+    expect(s.cook().meter).toBeLessThan(0.05);
+    expect(s.events.some((e) => e.type === 'mission:event' && (e.data as { type: string }).type === 'escort_spotted')).toBe(false);
+  });
+});
 
 describe('Guard in the stealth lab', () => {
   let sim: Sim;

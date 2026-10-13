@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../core/events';
 import type { DialogueDef } from './dialogue';
-import { BARK_STATES, BarkSystem, FALLBACK_BARKS, barkId, barkStateFor } from './barks';
+import { BARK_STATES, BarkSystem, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkId, barkStateFor, escortBarkId } from './barks';
+import m07 from '../data/dialogue/M07.json';
 import { defsFromFile } from './dialogueData';
 import { DialogueQueue, type QueuePlayer } from './queue';
 import ch1 from '../data/dialogue/CH1.json';
@@ -99,5 +100,26 @@ describe('BarkSystem', () => {
     r.emit('patrol', 'suspicious', 'seen');
     await tick();
     expect(r.queue.waiting).toEqual(['M01_beat1']);
+  });
+});
+
+describe('escort barks (P2-029)', () => {
+  it('plays the M07 Kobu line for an escort bark, and a fallback for a state the file lacks', async () => {
+    const r = rig(defsFromFile(m07));
+    r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'freeze', prefix: 'M07' });
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['M07_bark_kobu_freeze']);
+    expect(r.barks.fallbacks).toEqual([]);
+    r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'follow', prefix: 'M99' });
+    await tick();
+    expect(r.barks.fallbacks).toEqual(['M99_bark_kobu_follow']);
+    expect(r.registered.get('M99_bark_kobu_follow')?.lines[0]?.text).toBe(ESCORT_FALLBACK_BARKS['follow']);
+  });
+
+  it('the M07 file has a Kobu bark for every escort state the follower says', () => {
+    const ids = new Set(defsFromFile(m07).map((d) => d.id));
+    for (const s of ['follow', 'freeze', 'left_behind', 'spotted', 'stuck', 'happy']) expect(ids.has(escortBarkId('M07', 'kobu', s))).toBe(true);
   });
 });

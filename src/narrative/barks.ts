@@ -44,6 +44,21 @@ export const FALLBACK_BARKS: Record<BarkState, { text: string; meaning: string }
   back_to_work: { text: 'Yare yare.', meaning: 'Good grief.' },
 };
 
+/**
+ * P2-029: the escort's barks (`escort:bark`): the dialogue `<prefix>_bark_<who>_<state>` (M07_bark_kobu_freeze, the
+ * content writer's M07.json), else these short built in lines in Kobu's voice.
+ */
+export const ESCORT_FALLBACK_BARKS: Record<string, string> = {
+  follow: 'Wait for me!',
+  freeze: 'Eep! I am still!',
+  left_behind: 'Haru? Where are you?',
+  spotted: 'Eeek! He sees me!',
+  stuck: 'Squeak... anybody?',
+  happy: 'Hee hee!',
+};
+
+export const escortBarkId = (prefix: string, who: string, state: string): string => `${prefix}_bark_${who}_${state}`;
+
 export interface BarkDeps {
   /** Finds a dialogue by id (null when there is none). */
   load?: (id: string) => Promise<DialogueDef | null>;
@@ -62,10 +77,32 @@ export class BarkSystem {
   constructor(bus: EventBus<GameEvents>, private readonly queue: DialogueQueue, deps: BarkDeps = {}) {
     this.load = deps.load ?? loadDialogue;
     this.register = deps.register ?? registerDialogue;
-    this.off = bus.on('ai:state', (e) => {
+    const offAi = bus.on('ai:state', (e) => {
       const state = barkStateFor(e);
       if (state) void this.bark(e.archetype ?? 'night_cook', state);
     });
+    const offEscort = bus.on('escort:bark', (e) => void this.escortBark(e.prefix, e.who, e.state));
+    this.off = () => {
+      offAi();
+      offEscort();
+    };
+  }
+
+  /** P2-029: an escort's bark (Kobu): the file's line, else the fallback. Dropped while a story line plays. */
+  async escortBark(prefix: string, who: string, state: string): Promise<boolean> {
+    const id = escortBarkId(prefix, who, state);
+    this.requested.push(id);
+    let def: DialogueDef | null = null;
+    try {
+      def = await this.load(id);
+    } catch {
+      def = null;
+    }
+    if (!def) {
+      this.register({ id, lines: [{ speaker: who, text: ESCORT_FALLBACK_BARKS[state] ?? 'Squeak!' }] });
+      this.fallbacks.push(id);
+    }
+    return this.queue.bark(id);
   }
 
   /** Asks for a bark: the file's line, else the fallback. Resolves once it was queued or dropped (a story line was up). */

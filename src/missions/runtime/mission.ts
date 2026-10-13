@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
+import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
@@ -56,6 +57,9 @@ export interface MissionHost {
   /** P2-025: cats and water flow zones a mission adds to the current region (`MissionScriptHost.spawnCats`, `setWater`). */
   spawnCats?(list: readonly CatSpawn[]): () => void;
   catInfo?(): CatInfo[];
+  /** P2-029: the escort (`MissionScriptHost.spawnEscort`, `escort`). */
+  spawnEscort?(spec: EscortSpec): () => void;
+  escortInfo?(): EscortInfo | null;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-021: adds a prop straight into the rat's mouth (`MissionScriptHost.carryProp`); returns the remover. Optional so tests need none. */
@@ -729,6 +733,8 @@ export class MissionRuntime {
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
       spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),
       cats: () => host.catInfo?.() ?? [],
+      spawnEscort: (spec) => host.spawnEscort?.(spec) ?? (() => undefined),
+      escort: () => host.escortInfo?.() ?? null,
       setWater: (zone) => host.setWater?.(zone),
       removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {

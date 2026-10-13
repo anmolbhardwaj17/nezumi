@@ -92,6 +92,12 @@ export interface GameEvents {
   'ai:bike': { id: string; phase: 'bell' | 'enter' | 'brake' | 'stopped' | 'dismounted' | 'mount' | 'mounted' | 'exit'; lap: number; pos: Vec3Tuple };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
+  /** P2-029: the escort (Kobu, `actors/ai/escort.ts`) changed state: follow, wait, freeze, hide, stuck, blocked. */
+  'escort:state': { id: string; from: string; to: string };
+  /** P2-029: the escort squeaked (left behind over 3 m, or stuck in a trap): the HUD shows a direction hint toward `pos`. */
+  'escort:squeak': { id: string; pos: Vec3Tuple; reason: 'behind' | 'stuck' };
+  /** P2-029: the escort says a bark: the dialogue `<prefix>_bark_<who>_<state>` (M07_bark_kobu_freeze), else a fallback line. */
+  'escort:bark': { id: string; who: string; state: string; prefix: string };
   /** A cat's state changed (P2-023, `actors/cat`): asleep, stirred, awake, crouch, pounce, land, caught, return, settle. */
   'cat:state': { id: string; from: string; to: string; reason: string; meter: number };
   /** The mission ended (complete or failed); the results screen reads this. */

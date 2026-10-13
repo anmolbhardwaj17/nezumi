@@ -24,6 +24,8 @@ import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
+import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
+import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
@@ -142,6 +144,8 @@ export class RegionRuntime {
   private shadowFollowing = false;
   private physics: PhysicsWorld | null = null;
   private player: PlayerSystem | null = null;
+  /** P2-029: the escort following the player (Kobu in M07), or null. */
+  private escort: EscortSystem | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
   private noiseFx: NoiseRingFx | null = null;
   private ratBox: RatBodyBox | null = null;
@@ -583,6 +587,7 @@ export class RegionRuntime {
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
+      this.escort?.step(dt);
       this.stepWater();
       if (this.pendingAim) {
         const a0 = performance.now();
@@ -710,6 +715,7 @@ export class RegionRuntime {
         masking: () => built.masking ?? [],
         searchSpots: () => spots,
         addLight: (src) => this.addLight(src),
+        escort: () => this.escort?.view() ?? null,
       },
       findCarrierLights(built.root),
     );
@@ -776,6 +782,46 @@ export class RegionRuntime {
       if (this.cats !== sys) return;
       for (const id of made) sys.remove(id);
     };
+  }
+
+  /**
+   * P2-029 mission hook: an escort (Kobu) that follows the player on his trail in this region, replacing any earlier one.
+   * Returns the remover (a no-op once the region changed). Needs a player and a physics world.
+   */
+  spawnEscort(spec: EscortSpec): () => void {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene || !this.player) return () => undefined;
+    this.escort?.dispose();
+    const esc = new EscortSystem(spec, {
+      bus: this.game.bus,
+      physics,
+      scene,
+      climbables: () => built.climbables ?? [],
+      leader: () => this.leaderFrame(),
+      sampleLight: (pos) => this.sampleLight(pos),
+    });
+    this.escort = esc;
+    return () => {
+      if (this.escort !== esc) return;
+      esc.dispose();
+      this.escort = null;
+    };
+  }
+
+  /** P2-029: read only snapshot of the escort, or null when there is none. */
+  escortInfo(): EscortInfo | null {
+    return this.escort?.info() ?? null;
+  }
+
+  /** P2-029: the player's step as the escort records it (the trail's leader frame), or null without a player. */
+  private leaderFrame(): LeaderFrame<EscortPayload> | null {
+    const p = this.player;
+    if (!p) return null;
+    const s = p.snapshot();
+    const payload = p.replayPose();
+    return { pos: s.pos, yaw: s.yaw, mode: s.mode, speed: s.speed, sneaking: s.sneaking, sprinting: s.sprinting, airJumps: s.airJumps, hidden: s.hidden, lineRadius: payload.line?.radius ?? null, payload };
   }
 
   /** P2-025: read only snapshot of the cats of this region (a mission's director reads the M05 cat's state). */
@@ -1081,6 +1127,8 @@ export class RegionRuntime {
     this.guards = null;
     this.cats?.dispose();
     this.cats = null;
+    this.escort?.dispose();
+    this.escort = null;
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
@@ -1126,6 +1174,7 @@ export class RegionRuntime {
       const animDt = this.lastPoseSim < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, onGrid((simTime - this.lastPoseSim) / this.game.loop.stepSec) * this.game.loop.stepSec));
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
+      this.escort?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
@@ -1528,6 +1577,28 @@ export class RegionRuntime {
       return this.liveKillVolumes.length;
     }
     // Staging for review shots and region checks only (never whitelisted for the autopilot): puts one AI human into the current region.
+    // P2-029 escort: `{op: 'spawn', at?, yaw?, stuck?, id?}` (staging: by default 0.45 m behind the rat), `{op: 'stick'}`,
+    // `{op: 'free'}`, `{op: 'remove'}`; no op (or `info`) is the read only snapshot (null without an escort).
+    if (cmd === 'escort') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'spawn') {
+        const snap = this.player?.snapshot();
+        if (!snap) return null;
+        const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : snap.yaw;
+        const named = typeof a['at'] === 'string' ? this.anchorPos(a['at']) : null;
+        const at: Vec3Tuple = Array.isArray(a['at']) ? [Number(a['at'][0]), Number(a['at'][1]), Number(a['at'][2])] : named ? [named[0], named[1], named[2]] : [snap.pos[0] - Math.sin(snap.yaw) * 0.45, snap.pos[1], snap.pos[2] - Math.cos(snap.yaw) * 0.45];
+        this.spawnEscort({ at, yaw, ...(a['stuck'] === true ? { stuck: true } : {}), ...(typeof a['id'] === 'string' ? { id: a['id'] } : {}) });
+        return this.escortInfo();
+      }
+      if (op === 'stick') this.escort?.stick();
+      else if (op === 'free') this.escort?.free();
+      else if (op === 'remove') {
+        this.escort?.dispose();
+        this.escort = null;
+        return null;
+      }
+      return this.escortInfo();
+    }
     if (cmd === 'aiSpawn') {
       const spec = a['spec'] as ActorSpawn | undefined;
       if (!spec || !this.guards) return false;

@@ -100,6 +100,12 @@ export interface GuardEnv {
   searchSpots?(): readonly SearchCandidate[];
   /** P2-020: registers a carried light (flashlight, headlight) with the region's stealth light sampler; returns the remover. */
   addLight?(src: LightSource): () => void;
+  /**
+   * P2-029: the escort (Kobu) following the rat, a second target the eyes see like the rat, with its own light level. A
+   * guard that goes alert while it is in sight emits `mission:event` `escort_spotted`; the chase and the attack go after
+   * whichever of the two the meter last filled from.
+   */
+  escort?(): (PlayerView & { id: string; light: number }) | null;
 }
 
 /** Read only snapshot of a guard for the debug API and the autopilot (`region('aiState')`). */
@@ -153,9 +159,16 @@ export interface GuardInfo {
   bike: { phase: BikePhase; lap: number; s: number; length: number; speed: number; nextStart: number } | null;
   /** Off stage (a bicycle patrol between laps): not drawn, sees and hears nothing, no HUD eye. */
   away: boolean;
+  /** P2-029: what he makes of the escort now (null without one), and which target the meter last filled from. */
+  escort?: { sees: boolean; zone: Perception['zone']; blind: Perception['reason']; rate: number } | null;
+  focus?: 'player' | 'escort';
 }
 
 const BODY_RADIUS = 0.22;
+const escortSight = (p: Perception): NonNullable<GuardInfo['escort']> => {
+  const sees = p.reason === 'seen' && p.rate >= NOTICE_FLOOR;
+  return { sees, zone: sees ? p.zone : 'none', blind: p.reason, rate: Number(p.rate.toFixed(4)) };
+};
 /** Mori's baked torch points this far down in his hold (items.ts, d = (0, -0.28, 0.96)). */
 const BAKED_TORCH_PITCH = Math.atan2(0.28, 0.96);
 const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
@@ -185,6 +198,9 @@ export class Guard {
   private serial = -1;
   private heard = false;
   private perception: Perception | null = null;
+  /** P2-029: what the eyes made of the escort this step (null without one), and which target the meter last filled from. */
+  private escortPerception: Perception | null = null;
+  private focus: 'player' | 'escort' = 'player';
   private mode: Locomotion = 'idle';
   private turn = 0;
   readonly attack = new Attack();
@@ -435,6 +451,23 @@ export class Guard {
       if (per.rate >= NOTICE_FLOOR) {
         sight = { rate: per.rate, pos: [pv.pos[0], pv.pos[1], pv.pos[2]] };
         this.heard = false;
+        this.focus = 'player';
+      }
+    }
+    // P2-029: the escort is seen the same way (its own light); the stronger sight fills the meter and becomes the focus.
+    const ev = env.escort?.() ?? null;
+    this.escortPerception = null;
+    if (ev) {
+      const per = perceive(
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band(), beam: this.beamNow() },
+        { pos: ev.pos, movement: ev.movement, hidden: ev.hidden, scale: ev.scale },
+        { light: ev.light, occluded: env.occluded },
+      );
+      this.escortPerception = per;
+      if (per.rate >= NOTICE_FLOOR && (!sight || per.rate > sight.rate)) {
+        sight = { rate: per.rate, pos: [ev.pos[0], ev.pos[1], ev.pos[2]] };
+        this.heard = false;
+        this.focus = 'escort';
       }
     }
     this.meter.update(dt, sight);
@@ -442,7 +475,14 @@ export class Guard {
     if (pv && cmd.searchAt && this.foundBySearch(cmd.searchAt, pv, env)) {
       this.meter.stimulate(1, [pv.pos[0], pv.pos[1], pv.pos[2]]);
       this.heard = false;
+      this.focus = 'player';
+    } else if (ev && cmd.searchAt && this.foundBySearch(cmd.searchAt, ev, env)) {
+      this.meter.stimulate(1, [ev.pos[0], ev.pos[1], ev.pos[2]]);
+      this.heard = false;
+      this.focus = 'escort';
     }
+    // The target the chase and the attack go after: the escort when the meter last filled from it.
+    const tv: PlayerView | null = this.focus === 'escort' && ev ? ev : pv;
 
     // ---- Think.
     const t = this.brain.tick(dt, {
@@ -454,7 +494,7 @@ export class Guard {
       unseenFor: this.meter.unseenFor,
       searchSpots: () => this.pickSearchSpots(env),
     });
-    if (t) this.onTransition(t, pv);
+    if (t) this.onTransition(t, tv);
     // P2-020: the bike runs its ride (brakes when he is no longer calm, takes him back on once he is home beside it).
     if (this.bike) this.stepBikeRide(dt);
     const c = this.brain.command;
@@ -465,18 +505,18 @@ export class Guard {
 
     // ---- Attack: stomp or grab when the rat is in reach. A wall, a crate or a partition between his shoes and the rat (a ray at the
     // height of a foot) means he cannot reach it: a rat in a squeeze slot is safe, whatever he sees over the top.
-    const near = !!pv && hypot2(this.pos, pv.pos) < 1.2;
+    const near = !!tv && hypot2(this.pos, tv.pos) < 1.2;
     // A ceiling within 25 cm over the rat (a squeeze slot lintel, under a fridge) also keeps a shoe off it: no room to stomp.
     const walled =
       near &&
-      !!pv &&
-      (env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]) || env.occluded([pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]], [pv.pos[0], pv.pos[1] + 0.25, pv.pos[2]]));
-    const visible = !!pv && !pv.hidden && !walled && (this.meter.unseenFor < 0.5 || hypot2(this.pos, pv.pos) <= COMBAT.pointBlank);
+      !!tv &&
+      (env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], [tv.pos[0], tv.pos[1] + 0.06, tv.pos[2]]) || env.occluded([tv.pos[0], tv.pos[1] + 0.06, tv.pos[2]], [tv.pos[0], tv.pos[1] + 0.25, tv.pos[2]]));
+    const visible = !!tv && !tv.hidden && !walled && (this.meter.unseenFor < 0.5 || hypot2(this.pos, tv.pos) <= COMBAT.pointBlank);
     const onBike = !!this.bike?.ride.controls;
     const events = this.attack.tick(
       dt,
       { pos: this.pos, yaw: this.yaw },
-      pv && !walled ? { pos: pv.pos, rise: pv.pos[1] - this.pos[1] } : null,
+      tv && !walled ? { pos: tv.pos, rise: tv.pos[1] - this.pos[1] } : null,
       this.brain.state === 'alert' && visible && !onBike,
     );
     for (const e of events) {
@@ -485,13 +525,13 @@ export class Guard {
         this.bus.emit('ai:attack', { id: this.spec.id, phase: 'windup', spot: [...e.spot] });
       } else if (e.type === 'contact') this.bus.emit('ai:attack', { id: this.spec.id, phase: 'contact', spot: [...e.spot], hit: e.hit });
       else if (e.type === 'grab_start' || e.type === 'grab_abort') this.bus.emit('ai:attack', { id: this.spec.id, phase: e.type });
-      else if (e.type === 'caught') this.onCaught(e.how, pv);
+      else if (e.type === 'caught') this.onCaught(e.how, tv, this.focus === 'escort' && ev ? ev.id : null);
     }
 
     // ---- Move.
     this.prev = [...this.pos];
-    const engaged = !onBike && this.brain.state === 'alert' && visible && !!pv && hypot2(this.pos, pv.pos) <= COMBAT.standOff && pv.pos[1] - this.pos[1] <= COMBAT.maxRise;
-    const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(pv) : engaged && pv ? this.faceRat(dt, pv) : this.move(dt, c);
+    const engaged = !onBike && this.brain.state === 'alert' && visible && !!tv && hypot2(this.pos, tv.pos) <= COMBAT.standOff && tv.pos[1] - this.pos[1] <= COMBAT.maxRise;
+    const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(tv) : engaged && tv ? this.faceRat(dt, tv) : this.move(dt, c);
     motion.lookUp = this.lookUp.pitch;
     if (!onBike) this.stickToFloor();
     this.arrived = c.goal === null || this.follower.done;
@@ -658,18 +698,21 @@ export class Guard {
         this.bus.emit('sfx:play', { id: 'sfx_stinger_detected', pos: [this.pos[0], this.pos[1] + 1, this.pos[2]] });
         this.onAlert?.(this, pv ? [pv.pos[0], pv.pos[1], pv.pos[2]] : (this.meter.lastKnown ?? this.pos));
       }
+      // P2-029: the escort was in sight when he went alert: the pup was spotted (M07's optional "Kobu is never spotted").
+      const ep = this.escortPerception;
+      if (ep && ep.reason === 'seen' && ep.rate >= NOTICE_FLOOR) this.bus.emit('mission:event', { type: 'escort_spotted', data: { by: this.spec.id } });
     }
     // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
     if (t.from === 'search' && t.to === 'return') this.meter.calm(0.1);
   }
 
-  private onCaught(how: 'stomp' | 'grab', pv: PlayerView | null): void {
+  private onCaught(how: 'stomp' | 'grab', pv: PlayerView | null, escort: string | null = null): void {
     this.caught = true;
     this.caughtHow = how;
     this.bus.emit('ai:caught', { id: this.spec.id, how });
     this.bus.emit('sfx:play', { id: 'sfx_stinger_fail', pos: pv ? [pv.pos[0], pv.pos[1] + 0.2, pv.pos[2]] : [this.pos[0], 0.2, this.pos[2]] });
     // The mission runtime turns this into a failed mission with reason `caught`.
-    this.bus.emit('mission:event', { type: 'caught', data: { by: this.spec.id, how } });
+    this.bus.emit('mission:event', { type: 'caught', data: { by: this.spec.id, how, ...(escort ? { escort } : {}) } });
   }
 
   /** Standing on the spot he searches, within reach of a rat that is on (or very near) it. */
@@ -828,6 +871,8 @@ export class Guard {
         ? { phase: this.bike.ride.phase, lap: this.bike.ride.lap, s: Number(this.bike.ride.s.toFixed(3)), length: Number(this.bike.lane.length.toFixed(3)), speed: Number(this.bike.ride.speed.toFixed(3)), nextStart: Number(this.bike.ride.nextStart.toFixed(3)) }
         : null,
       away: !!this.bike?.ride.away,
+      escort: this.escortPerception ? escortSight(this.escortPerception) : null,
+      focus: this.focus,
       ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),
     };
   }

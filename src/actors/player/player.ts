@@ -1726,6 +1726,26 @@ export class PlayerSystem {
   }
 
   /**
+   * P2-029: what an escort replaying this step needs to draw the same driven move (`actors/ai/escort.ts`): the climb pose
+   * surface (lift at Haru's scale), the climbable the spine follows (climb, mantle, hang or a reach for a ledge), the
+   * balance line under the feet, the vertical speed and this step's jump gravity.
+   */
+  replayPose(): { climb: ClimbSurface | null; climbable: Climbable | null; line: BalanceLine | null; vy: number; fall: number; scale: number } {
+    const reach = this.mode === 'air' ? (this.reachLedge?.look ?? null) : null;
+    const pl = this.climbing?.pole;
+    const followed = !pl || PlayerSystem.upright(pl.p);
+    const climbable = this.mode === 'climb' ? (followed ? (this.climbing?.c ?? null) : null) : this.mode === 'mantle' ? this.mantleClimb : this.mode === 'hang' ? (this.hanging?.look ?? null) : reach;
+    return {
+      climb: this.climbSurface(),
+      climbable,
+      line: this.mode === 'balance' && this.balancing ? this.balancing.line : null,
+      vy: this.controller.verticalSpeed,
+      fall: this.mode === 'air' ? this.airGravity : 0,
+      scale: this.model.params.scale,
+    };
+  }
+
+  /**
    * The surface the rat is climbing, for the climb pose (P2-056): the wall in front of the feet point (`CLIMB.offset`),
    * the hind feet lifted at the bottom so the rump stays off the floor and lowered toward the top so the front paws reach
    * the top edge when the mantle starts. P2-117: a cable or rope is climbed as a pole (the limbs wrap round it, the belly
