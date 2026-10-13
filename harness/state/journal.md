@@ -743,3 +743,8 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-13 17:53 mentor message mmv6njhj5 handled: Done. Builders now run while the sweep runs; a perf failure gets one solo rerun before it counts.
 - 2026-10-13 17:53 [P2-164] start (attempt 1): Flake: loading_m01_m02 pipe to kitchen plain black 288 ms under full quick pool
 - 2026-10-13 18:19 mentor message mmv6oh2u9 handled: Done: the sweep now runs every 10 tasks.
+- 2026-10-13 18:53 [P2-166] added: quick.json: map connector_kitchen_pipe to regionRuntime.ts and renderSystem.ts changes
+- 2026-10-13 18:53 [P2-163] start (attempt 1): Camera goes top-down on the M02 spice shelf when the rat faces the room
+- 2026-10-13 18:58 [P2-167] added: Trim verify --quick back to 30 to 40 scenarios and about 5 minutes
+- 2026-10-13 18:58 mentor message mmv6puohk handled: Queued P2-167 at priority 1, it runs right after the current builder.
+- 2026-10-13 18:58 [P2-166] skipped: Folded into P2-167 (quick.json rework covers the connector mapping and worst frame logging)

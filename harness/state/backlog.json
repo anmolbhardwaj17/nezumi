@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T12:23:32.341Z",
+  "updated": "2026-10-13T13:28:20.922Z",
   "phases": [
     {
       "id": "P0",
@@ -5943,10 +5943,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-13T00:31:34.648Z"
+      "created": "2026-10-13T00:31:34.648Z",
+      "started": "2026-10-13T13:23:49.354Z"
     },
     {
       "id": "P7-089",
@@ -6048,6 +6049,43 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T11:35:21.824Z"
+    },
+    {
+      "id": "P2-166",
+      "phase": "P2",
+      "title": "quick.json: map connector_kitchen_pipe to regionRuntime.ts and renderSystem.ts changes",
+      "desc": "From P2-164: connector_kitchen_pipe is not in the quick set for changes to src/world/regionRuntime.ts or src/render/renderSystem.ts; map it in harness/verify/quick.json. Also log the worst walking frame position in the trip (67 to 217 ms under load, shadow depth compile mid trip).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "tooling",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "Folded into P2-167 (quick.json rework). Mark done when P2-167 is done.",
+        "skipped: Folded into P2-167 (quick.json rework covers the connector mapping and worst frame logging)"
+      ],
+      "created": "2026-10-13T13:23:34.492Z"
+    },
+    {
+      "id": "P2-167",
+      "phase": "P2",
+      "title": "Trim verify --quick back to 30 to 40 scenarios and about 5 minutes",
+      "desc": "Anmol 2026-10-13: builders take an hour; quick runs now cover 91 to 137 scenarios and take 10 to 12 min (designed as ~30 core). Rework harness/verify/quick.json: keep a core set, and map changed files only to scenarios that really exercise them (narrow globs, no catch-alls like src/world/** pulling in every region). Cap the mapped extras (for example at 12, picking the ones most specific to the changed files) and print which were added and why. Also fold in P2-166: map connector_kitchen_pipe to src/world/regionRuntime.ts and src/render/renderSystem.ts. Nothing is dropped from verify --all (sweep and phase gates still run everything).",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Acceptance (full list): 1) verify --quick on a typical one-file change (a src/actors/player camera file, a src/world/regions file, a src/ui file) runs 30 to 45 scenarios in about 5 minutes or less, numbers in the summary. 2) quick.json mapping documented in docs/ARCHITECTURE.md and VERIFY.md; harness tests for the selection pass. 3) npm run typecheck && npm test && verify --quick pass."
+      ],
+      "created": "2026-10-13T13:28:01.438Z"
     }
   ]
 }
