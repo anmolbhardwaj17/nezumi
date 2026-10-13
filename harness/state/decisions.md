@@ -405,3 +405,7 @@ Why: Anmol called the current art bad. All six cards are the same shot (rat posi
 - M44: the Dobu-kai prisoners tell Haru that Tetsu went on the "blue boat" at dusk; Haru says "Tonight we are all rats", setting up the alliance.
 - M45: Kurosawa has no voice; a yakuza guard says "Oyabun, kore wa..." and his reaction stays offscreen.
 Why: the content-writer made these calls to fit the mission beats; mission builders must emit the new event: triggers named in each file.
+
+## 2026-10-13 Builders run during the sweep
+Decision: the regression sweep no longer holds back the next builder. A perf or fps failure in a sweep that overlapped a builder still gets one rerun of that scenario alone before it becomes a bug.
+Why: Anmol prefers less waiting; the sweep takes 45 to 60 min and costs almost no usage.

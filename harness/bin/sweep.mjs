@@ -3,7 +3,7 @@
 // never in the main checkout, so the builder's working tree and harness/reports/latest.json stay untouched.
 // Usage: node harness/bin/sweep.mjs [--due] [--force]
 //   --due    only run when at least 5 tasks were marked done since the last sweep (prints SWEEP NOT DUE otherwise)
-//   It waits (prints SWEEP WAITING, exit 0) while a task is in progress or a verify or vitest run is going; --force runs anyway.
+//   --force also runs when another sweep holds the lock.
 // Writes harness/reports/sweep/<sha>.json (summary) and <sha>.log, and harness/state/sweep.json (last sweep).
 // Prints SWEEP OK or SWEEP FAIL with the failing scenarios and missions.
 import fs from 'node:fs';
@@ -26,17 +26,8 @@ if (args.includes('--due') && doneCount - state.lastDoneCount < 5) {
   console.log(`SWEEP NOT DUE: ${doneCount - state.lastDoneCount} of 5 tasks done since the last sweep`);
   process.exit(0);
 }
-// Pause while a builder or verifier works (Anmol, 2026-10-09 speed-up): a task in progress, or any verify.mjs or
-// vitest process outside the sweep worktree. --force skips this check. The orchestrator runs --due again in the next gap.
-if (!args.includes('--force')) {
-  const doing = backlog.tasks.filter((t) => t.status === 'doing').map((t) => t.id);
-  let busy = [];
-  try { busy = sh('ps -axo command').split('\n').filter((l) => /verify\.mjs|vitest/.test(l) && !l.includes('.worktrees/sweep') && !l.includes('sweep.mjs')); } catch { /* no ps */ }
-  if (doing.length || busy.length) {
-    console.log(`SWEEP WAITING: ${doing.length ? `task in progress ${doing.join(', ')}` : ''}${doing.length && busy.length ? '; ' : ''}${busy.length ? `${busy.length} verify or test processes running` : ''} (due: ${doneCount - state.lastDoneCount} tasks since the last sweep)`);
-    process.exit(0);
-  }
-}
+// Anmol 2026-10-13: the sweep runs alongside builders and verifiers (it used to wait for a gap). A perf or fps
+// failure from an overlapping run gets one solo rerun (--only, in the worktree) before it becomes a bug.
 fs.mkdirSync(OUT, { recursive: true });
 const lock = path.join(OUT, '.running');
 // The lock holds the sweep's pid; a lock left by a killed sweep (dead pid, or an old lock with no pid) is stale.
