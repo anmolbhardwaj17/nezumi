@@ -53,7 +53,8 @@ import type { BuiltRegion, RegionAnchor, RegionHint } from './region';
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
-import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
+import { RatBodyBox, ratBoxCorners, type RatScreenRect } from '../ui/hud/ratBox';
+import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 
@@ -1030,6 +1031,8 @@ export class RegionRuntime {
   lookOverride: Vec3Tuple | null = null;
   /** P2-032: the cutscene camera's aim point while a cutscene owns the camera (cameraInfo checks the line from it). */
   private cutsceneAim: THREE.Vector3 | null = null;
+  /** P2-174: the subtitle tilt the cutscene camera has now (rad). */
+  private cutsceneTilt = 0;
 
   /** An anchor of the current region with its yaw (cutscene framing). */
   anchorPose(name: string): { pos: Vec3Tuple; yaw: number } | null {
@@ -1056,10 +1059,21 @@ export class RegionRuntime {
     return { inside, lineBlocked: hit !== null, hit };
   }
 
-  /** P2-032: the cutscene owns the camera (pose and lens), or hands it back to the follow rig (null). */
-  setCutsceneCamera(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null): void {
+  /**
+   * P2-032: the cutscene owns the camera (pose and lens), or hands it back to the follow rig (null). P2-174: a shot that
+   * plays lines (`opts.lines`) keeps the rat above the subtitle box (`liftOverSubtitle`: the view tips down, the camera
+   * stays where the shot put it).
+   */
+  setCutsceneCamera(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null, opts?: { lines?: boolean }): void {
     const w = this.world;
     if (!w) return;
+    this.cutsceneTilt = 0;
+    if (pose && opts?.lines && this.player) {
+      const o = this.player.object;
+      const lifted = liftOverSubtitle(pose, ratBoxCorners([o.position.x, o.position.y, o.position.z], o.rotation.y), w.camera.aspect || 16 / 9);
+      pose = lifted.pose;
+      this.cutsceneTilt = lifted.tilt;
+    }
     if (!pose) {
       if (this.cutsceneAim) {
         this.cutsceneAim = null;
@@ -1996,21 +2010,17 @@ export class RegionRuntime {
   private readonly probeFwd = new THREE.Vector3();
 
   private projectRat(cam: THREE.PerspectiveCamera, feet: Vec3Tuple, yaw: number): { x0: number; y0: number; x1: number; y1: number; w: number; h: number; visible: boolean } {
-    const [fx, fy, fz] = feet;
     cam.updateMatrixWorld();
     const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
     const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
-    const sin = Math.sin(yaw);
-    const cos = Math.cos(yaw);
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
     let visible = true;
     const v = new THREE.Vector3();
-    for (const lx of [-0.045, 0.045]) for (const ly of [0, 0.12]) for (const lz of [-0.13, 0.1]) {
-      // local +z is the rat's forward (maps to (sin yaw, cos yaw))
-      v.set(fx + lx * cos + lz * sin, fy + ly, fz - lx * sin + lz * cos);
+    for (const c of ratBoxCorners(feet, yaw)) {
+      v.set(...c);
       v.project(cam);
       if (v.z > 1 || v.z < -1) visible = false;
       const sx = (v.x * 0.5 + 0.5) * W;
@@ -2162,7 +2172,7 @@ export class RegionRuntime {
       // A blocked line is fine while the rig keeps the camera beyond it and the occluder is dithered away (P2-071).
       clear: !inside && (lineHit === null || (!aim && st.through)),
       manual: w.manualCamera,
-      cutscene: aim ? { aim: [aim.x, aim.y, aim.z] } : null,
+      cutscene: aim ? { aim: [aim.x, aim.y, aim.z], subtitleTilt: Number(this.cutsceneTilt.toFixed(4)) } : null,
       /** P2-133: the last checkpoint respawn aim (facing, camera yaw, arm, the rig's lift and arm, candidates tried). */
       respawnAim: this.lastAim,
     };

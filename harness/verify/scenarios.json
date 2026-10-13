@@ -8037,7 +8037,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2-032: TEST_cut in the den played out (shots cutscene_test_s1..s3: letterbox and a subtitle up, HUD hidden, input muted, cameraInfo clear and reporting the cutscene camera), then skipped by holding confirm (about 1 s, end state applied, shot cutscene_test_skip_hold), TEST_still (painted keyart_chapter1 with a pan, shots cutscene_still_a and _b, then the chapter card), and the CUT debug mission's cutscene objective completing on the end and on the pause menu's Skip cutscene."
+   "_note": "P2-032: TEST_cut in the den played out (shots cutscene_test_s1..s3: letterbox and a subtitle up, HUD hidden, input muted, cameraInfo clear and reporting the cutscene camera; P2-174: the rat's box above the subtitle box at each, the shot camera tips down while a shot has lines), then skipped by holding confirm (about 1 s, end state applied, shot cutscene_test_skip_hold), TEST_still (painted keyart_chapter1 with a pan, shots cutscene_still_a and _b, then the chapter card), and the CUT debug mission's cutscene objective completing on the end and on the pause menu's Skip cutscene."
   },
   {
    "name": "checkpoint_facing",

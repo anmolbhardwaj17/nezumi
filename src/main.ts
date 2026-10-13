@@ -411,7 +411,7 @@ async function boot(): Promise<void> {
     regionExists: (id) => regions.manager.has(id),
     anchor: (name) => regions.anchorPose(name),
     probe: (pos, target) => regions.cameraProbe(pos, target),
-    setCamera: (pose) => regions.setCutsceneCamera(pose),
+    setCamera: (pose, opts) => regions.setCutsceneCamera(pose, opts),
     player: {
       feet: () => regions.playerFeet(),
       place: (anchor) => regions.respawn(anchor),

@@ -31,8 +31,11 @@ export interface CutsceneHost {
   loadRegion?(id: string): Promise<boolean>;
   anchor(name: string): AnchorPose | null;
   probe(pos: Vec3, target: Vec3): ProbeResult;
-  /** The cutscene camera (null hands the camera back to the follow rig). */
-  setCamera(pose: CamPose | null): void;
+  /**
+   * The cutscene camera (null hands the camera back to the follow rig). `opts.lines`: the shot plays lines, so the host
+   * keeps the rat above the subtitle box (P2-174, `liftOverSubtitle`).
+   */
+  setCamera(pose: CamPose | null, opts?: { lines: boolean }): void;
   player: {
     feet(): Vec3Tuple | null;
     place(anchor: string): boolean;
@@ -203,7 +206,7 @@ export class CutscenePlayer {
       const [cx, cy, z] = panAt(cur.def.pan, u);
       this.host.view.setStill({ id, url: cur.def.place?.image ? this.host.imageUrl(cur.def.place.image) : null, transform: panTransform(cx, cy, z) });
     } else if (cur.from) {
-      this.host.setCamera(railAt(cur.from, cur.to, u, cur.def.camera?.ease));
+      this.host.setCamera(railAt(cur.from, cur.to, u, cur.def.camera?.ease), { lines: (ts?.lines.length ?? 0) > 0 });
     }
   }
 
@@ -292,7 +295,7 @@ export class CutscenePlayer {
     this.shot = { index, def: s, from, to, fallback, still, clear, done: new Set(), dialogue: null };
     this.log.push({ id: s.id, fallback, clear, still, cam: from, t: Number(ts.start.toFixed(3)) });
     this.host.view.setStill(null);
-    if (!still && from) this.host.setCamera(from);
+    if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 });
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
     this.runActions(0);
     this.startLines(s);

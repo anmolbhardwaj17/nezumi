@@ -65,6 +65,20 @@ export function ratHullIndices(geo: THREE.BufferGeometry): Uint32Array {
   return Uint32Array.from([...set].sort((a, b) => a - b));
 }
 
+/**
+ * The corners of the rat's proxy box (9 cm wide, 12 cm tall with the ears, 23 cm long with the rump: the box
+ * `region('ratScreen')` projects and the verify subtitle check reads) for feet at `feet` facing `yaw`. Local +z is the
+ * rat's forward, which maps to (sin yaw, cos yaw).
+ */
+export function ratBoxCorners(feet: readonly [number, number, number], yaw: number): Array<[number, number, number]> {
+  const [fx, fy, fz] = feet;
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const out: Array<[number, number, number]> = [];
+  for (const lx of [-0.045, 0.045]) for (const ly of [0, 0.12]) for (const lz of [-0.13, 0.1]) out.push([fx + lx * cos + lz * sin, fy + ly, fz - lx * sin + lz * cos]);
+  return out;
+}
+
 export interface RatScreenRect extends Rect {
   /** False when a point is behind the camera (the box is then not meaningful). */
   visible: boolean;

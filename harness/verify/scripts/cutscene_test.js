@@ -39,6 +39,12 @@ try {
     const c = cut();
     const info = D.region('cameraInfo');
     const ui = D.ui('state');
+    const tlShot = c.timeline ? c.timeline.find((x) => x.id === id) : null;
+    const rs = D.region('ratScreen');
+    const boxR = document.querySelector('.subtitle-box').getBoundingClientRect();
+    // P2-174: a shot with lines keeps the rat above the subtitle box (the cutscene camera tips down: cameraInfo.cutscene.subtitleTilt).
+    note(`${id}: cut t ${c.t} (shot ${tlShot ? tlShot.start + '..' + tlShot.end : '?'}, line ${tlShot && tlShot.lines[0] ? tlShot.lines[0].start : '?'}), rat on screen ${rs && rs.visible ? [rs.x0, rs.y0, rs.x1, rs.y1].map(Math.round).join(',') : 'off'}, subtitle top ${Math.round(boxR.top)}, subtitle tilt ${D.region('cameraInfo').cutscene ? D.region('cameraInfo').cutscene.subtitleTilt : '?'}`);
+    if (rs && rs.visible && rs.y1 > boxR.top - 2 && rs.y0 < boxR.bottom && rs.x1 > boxR.left && rs.x0 < boxR.right) return fail(`${id}: the subtitle box covers the rat (rat bottom ${Math.round(rs.y1)}, box top ${Math.round(boxR.top)})`);
     note(`${id}: line "${(sub() || '').slice(0, 50)}", bars ${c.view.bars}, fade ${c.view.fade}, hud ${ui.hud.active}, muted ${c.inputMuted}, camera clear ${info.clear} (inside ${info.inside}, line ${info.lineBlocked}, manual ${info.manual}), fallback ${c.shots[i] ? c.shots[i].fallback : '?'}`);
     if (!info.clear) return fail(`${id}: the cutscene camera is not clear (inside ${info.inside}, line ${info.lineBlocked})`);
     if (!info.cutscene) return fail(`${id}: cameraInfo does not report the cutscene camera`);
