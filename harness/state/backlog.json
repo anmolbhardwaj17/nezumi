@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T22:44:25.658Z",
+  "updated": "2026-10-13T22:51:39.462Z",
   "phases": [
     {
       "id": "P0",
@@ -2031,7 +2031,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: Kobu cannot double jump, wall kick, swing, slide or launch. The trail follower must only take routes he can follow (walk, trot, climb, squeeze, balance on wide pipes); M07 must not need him to follow a move he cannot do.",
@@ -2039,7 +2039,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 140,
-      "started": "2026-10-13T21:52:19.355Z"
+      "started": "2026-10-13T21:52:19.355Z",
+      "done": "2026-10-13T22:51:39.402Z",
+      "summary": "Kobu escort: Trail recorder and EscortFollower (follower.ts), EscortSystem with the kobu model replaying Haru's verbs, freeze on sneak, hide, squeak plus HUD direction hint past 3 m, guards see him (escort_spotted), stuck state, M07_bark_kobu_<state> barks. Verifier on 44b2c10: escort_den ok (0.35 m from spawn_nest, verbs walk>balance>squeeze>climb>hang>jump, no double jump), escort_freeze ok (stop 0.133 s, resume 0.033 s, escort_spotted in the lamp pool), follower.test.ts 12 tests, M01 and M02 pass, stealth_lab ok, quick FRESH, 1728 tests.",
+      "commit": "e42f868"
     },
     {
       "id": "P2-030",
@@ -2071,7 +2074,8 @@
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
-        "From P2-029 (escort): M07 must spawn Kobu per region load (MissionScriptHost.spawnEscort), build the glue trap stick and free via the stuck state plus a mission event, and add region('escort') to the autopilot whitelist. Prebuild Kobu's RatModel before play so his shaders do not compile mid-play. Known gaps to fix here or as notes: Kobu has no collider (Haru walks through him), cats and pups do not perceive Kobu and his squeaks make no AI noise, after a teleport he sits on Haru's spot until Haru walks off, escort_spotted fires on any alert while Kobu is in sight."
+        "From P2-029 (escort): M07 must spawn Kobu per region load (MissionScriptHost.spawnEscort), build the glue trap stick and free via the stuck state plus a mission event, and add region('escort') to the autopilot whitelist. Prebuild Kobu's RatModel before play so his shaders do not compile mid-play. Known gaps to fix here or as notes: Kobu has no collider (Haru walks through him), cats and pups do not perceive Kobu and his squeaks make no AI noise, after a teleport he sits on Haru's spot until Haru walks off, escort_spotted fires on any alert while Kobu is in sight.",
+        "From P2-029 verify: Kobu's frozen pose in a light pool reads like a fallen or caught pose; make the cower pose distinct. When he squeaks out of frame the hint is only an edge arrow; consider a stronger direction cue."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 150
