@@ -1,7 +1,7 @@
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { DRAIN } from '../../world/regions/ramen_kitchen/layout';
-import { BIKE_LANE } from '../../world/regions/shotengai/layout';
+import { BIKE_LANE, TOBACCO, TOBACCO_FRONT } from '../../world/regions/shotengai/layout';
 
 /** Objective ids of M04 (the def in `defs/M04.ts` builds the graph from these). */
 export const M04 = { pipe: 'm04_pipe', capsule: 'm04_capsule', noren: 'm04_noren', row: 'm04_row', drop: 'm04_drop', back: 'm04_back', end: 'm04_end' } as const;
@@ -22,6 +22,17 @@ export const DROP_ID = 'drop_tobacco';
  */
 export const CAPSULE_SPOT: Vec3Tuple = [DRAIN.x - 0.36, 0, DRAIN.z - 0.24];
 export const CAPSULE_YAW = 0.35;
+
+/**
+ * P2-170: the delivered capsule in the tobacco machine's coin return (shotengai props `tobaccoMachine`, the cup under
+ * `TOBACCO_DROP`). Pushed in end first: its back end rests on the cup's floor (on the old coin) against the machine's
+ * front, its body leans on the cup's front lip, so the front cap and the brass tube show over the lip from rat height.
+ * `back` is the back tip (x, y, z); `pitch` lifts the front tip out of the machine (rad).
+ */
+export const CUP_CAPSULE = {
+  back: [TOBACCO.x + TOBACCO.cup.dx, TOBACCO.cup.y - 0.022, TOBACCO_FRONT - 0.01] as Vec3Tuple,
+  pitch: 0.65,
+} as const;
 
 /**
  * The bicycle patrol (P2-020): the officer rides the arcade's lane (in from the west street along the south side past the

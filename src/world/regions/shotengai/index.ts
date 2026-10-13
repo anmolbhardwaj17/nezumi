@@ -443,7 +443,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('trash_bag', ALLEY.x0 + 0.3, 0, SG.front + ALLEY.depth - 0.35, 0.4);
   at('trash_bag', ALLEY.x1 - 0.35, 0, SG.front + ALLEY.depth - 0.45, 1.9);
   at('crate_beer', ALLEY.x1 - 0.3, 0, SG.front + 1.4, 1.4);
-  at('can_drink', 7.95, 0, 3.0, 0, { rot: [HALF_PI, 0, 0], tint: 0xd8433a });
+  // Standing in the gap between the vending row and the tobacco machine (P2-170: a red can lying on its side by the drop
+  // read as the capsule).
+  at('can_drink', 8.3, 0, 3.72, 0.6, { tint: 0xd8433a });
   at('can_crushed', 11.0, 0, 2.95, 0.7);
   at('coin', TOBACCO.x + 0.1, 0, TOBACCO_FRONT - 0.2, 0.3, { tint: 0xd8b04a });
   at('coin', TOBACCO.x + 0.42, 0, TOBACCO_FRONT - 0.32, 1.1);

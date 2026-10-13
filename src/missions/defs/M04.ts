@@ -48,7 +48,8 @@ export const M04_MISSION: MissionDef = {
     // `face` (P2-133): a restart looks at the next goal. The arcade checkpoint gives the capsule back into the mouth.
     { id: 'cp_kitchen', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M04.pipe], face: 'noren_doorway' },
     { id: 'cp_arcade', region: 'shotengai', anchor: 'ramen_noren', done: [M04.noren], face: 'drop_tobacco_machine' },
-    { id: 'cp_delivered', region: 'shotengai', anchor: 'drop_tobacco_machine', done: [M04.drop], face: 'ramen_noren' },
+    // cp_delivered stands a step out from the coin return (the delivered capsule sits in it, P2-170).
+    { id: 'cp_delivered', region: 'shotengai', anchor: 'tobacco_front', done: [M04.drop], face: 'ramen_noren' },
   ],
   // Three wedges: along the kitchen's west wall north of the noren doorway, on the ramen awning by the drainpipe (route A's reward) and on
   // the pharmacy's flattened boxes across the arcade.

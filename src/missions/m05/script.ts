@@ -65,6 +65,8 @@ const REACTIONS = new Set(['M05_050', 'M05_090', 'M05_100', 'M05_140', 'M05_280'
 
 /** The cat's states that count as "stirred" for the optional (any time it lifted its head). */
 const STIRRED = new Set(['stirred', 'awake', 'crouch', 'pounce', 'land', 'caught']);
+/** The kept mission fact (P2-173, `MissionScriptHost.keep`): the cat lifted its head this run. */
+export const STIRRED_KEY = 'm05_cat_stirred';
 
 /**
  * M05 director. In the arcade: spawns the street sweeper (his patrol along the north half of the floor) and, every step, turns
@@ -113,7 +115,10 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
   let lastSplash = -Infinity;
   let lastStir = -Infinity;
   let wasWet = false;
-  let stirred = false;
+  // P2-173: the cat stirring is a mission fact (`host.keep`), not only this script's: a catch remakes the script at the
+  // checkpoint, and a woken cat must not give the optional back. The local covers a host that keeps nothing (tests).
+  let stirredHere = false;
+  const stirred = (): boolean => stirredHere || host.kept?.(STIRRED_KEY) === true;
   let passed = false;
   let calmSent = false;
 
@@ -167,7 +172,7 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
         // Denki turns from his vent to Haru; the talk objective plays his lines. The cat never lifted its head: the optional.
         queue.clear();
         denki.faceTo(host.feet() ?? DENKI_MEET);
-        if (!stirred && !calmSent) {
+        if (!stirred() && !calmSent) {
           calmSent = true;
           host.bus.emit('mission:event', { type: 'cat_never_stirred', data: { source: 'm05' } });
         }
@@ -201,7 +206,10 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
     // The cat: a stir (Ginko: freeze), a wake (Ginko: run for the vent). Either one loses the optional.
     host.bus.on('cat:state', (e) => {
       if (e.id !== CAT_ID) return;
-      if (STIRRED.has(e.to)) stirred = true;
+      if (STIRRED.has(e.to)) {
+        stirredHere = true;
+        host.keep?.(STIRRED_KEY);
+      }
       const now = host.elapsed();
       if (e.to === 'stirred' && now - lastStir >= COOLDOWN.stir) {
         lastStir = now;

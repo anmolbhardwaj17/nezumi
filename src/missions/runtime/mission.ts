@@ -175,6 +175,11 @@ interface Run {
   buffAtStart: boolean;
   /** P2-017: delivery ingredients already put in the pantry this mission (kept over restarts, so each pays once). */
   ingredientsGiven: Set<string>;
+  /**
+   * P2-173: facts a mission script keeps for the whole run (`MissionScriptHost.keep`): carried over every checkpoint restart
+   * like Times caught, never stored in a checkpoint (M05: the cat stirred, so a restart cannot win back "The cat never stirs").
+   */
+  kept: Set<string>;
   /** The next objective start is the opening of a fresh run (not judged by the pace check). */
   paceOpening: boolean;
 }
@@ -288,6 +293,7 @@ export class MissionRuntime {
     run.lastFail = old.lastFail;
     run.buffAtStart = old.buffAtStart;
     run.ingredientsGiven = old.ingredientsGiven;
+    run.kept = old.kept;
     this.run = run;
     this.status = 'starting';
     this.results = null;
@@ -509,6 +515,7 @@ export class MissionRuntime {
       paceOpening: false,
       buffAtStart: this.deps.save.get().buff !== null,
       ingredientsGiven: new Set(),
+      kept: new Set(),
     };
     return run;
   }
@@ -727,6 +734,8 @@ export class MissionRuntime {
       setMarker: (pos) => {
         run.markerOverride = pos;
       },
+      keep: (key) => void run.kept.add(key),
+      kept: (key) => run.kept.has(key),
     });
   }
 

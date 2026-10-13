@@ -103,35 +103,38 @@ function tobaccoMachine(b: PartBuilder): void {
   const d = TOBACCO.d;
   const h = TOBACCO.h;
   const fz = d / 2;
+  // P2-170: the machine stands with yaw PI (front to -z), which mirrors x: the front's layout is drawn with `sx` so the cup
+  // lands at world x TOBACCO.x + cup.dx, where the drop, its anchor and the teal light are (it was 0.48 m west of them).
+  const sx = -1;
   b.box('enamel', 0x3a5a5c, [w, h - 0.06, d], { at: [0, 0.06 + (h - 0.06) / 2, 0] });
   b.box('paint', 0x1a1e20, [w - 0.04, 0.06, d - 0.04], { at: [0, 0.03, 0] });
   // Rounded top cap.
   b.add('enamel', 0x2e4a4c, new THREE.CylinderGeometry(d / 2, d / 2, w, 16, 1, false, 0, Math.PI), { at: [0, h - 0.002, 0], rot: [0, 0, HALF_PI], scale: [0.35, 1, 1] });
   // Window of cigarette packs: three shelves of little boxes behind smoked glass, a dim backlight.
   const wy = 1.08;
-  b.box('glow', 0x34403e, [w - 0.14, 0.42, 0.004], { at: [-0.04, wy, fz - 0.03] });
+  b.box('glow', 0x34403e, [w - 0.14, 0.42, 0.004], { at: [sx * -0.04, wy, fz - 0.03] });
   const packs = [0xe8e0d0, 0xc8281f, 0x2a62c8, 0xd8b04a, 0x1a1a1a, 0x5e7a4c, 0xe8e0d0, 0xff9e3d];
   for (let row = 0; row < 3; row++) {
     for (let i = 0; i < 8; i++) {
-      const x = -0.04 - (w - 0.2) / 2 + 0.035 + i * ((w - 0.22) / 7);
+      const x = sx * (-0.04 - (w - 0.2) / 2 + 0.035 + i * ((w - 0.22) / 7));
       b.box('paint', packs[(i * 3 + row) % packs.length] ?? 0xe8e0d0, [0.045, 0.07, 0.02], { at: [x, wy + 0.12 - row * 0.13, fz - 0.015] });
       b.box('paint', 0xe8e0d0, [0.045, 0.012, 0.004], { at: [x, wy + 0.07 - row * 0.13, fz - 0.003] });
     }
   }
-  b.box('glass', 0x203034, [w - 0.12, 0.46, 0.006], { at: [-0.04, wy, fz + 0.004] });
-  b.box('paint', 0x15181b, [w - 0.1, 0.03, 0.03], { at: [-0.04, wy + 0.245, fz + 0.005] });
-  b.box('paint', 0x15181b, [w - 0.1, 0.03, 0.03], { at: [-0.04, wy - 0.245, fz + 0.005] });
+  b.box('glass', 0x203034, [w - 0.12, 0.46, 0.006], { at: [sx * -0.04, wy, fz + 0.004] });
+  b.box('paint', 0x15181b, [w - 0.1, 0.03, 0.03], { at: [sx * -0.04, wy + 0.245, fz + 0.005] });
+  b.box('paint', 0x15181b, [w - 0.1, 0.03, 0.03], { at: [sx * -0.04, wy - 0.245, fz + 0.005] });
   // Selection buttons under the window, the coin slot on the right.
-  for (let i = 0; i < 8; i++) b.box('glow', 0x2ee6d6, [0.028, 0.012, 0.006], { at: [-0.04 - (w - 0.2) / 2 + 0.035 + i * ((w - 0.22) / 7), wy - 0.29, fz + 0.004] });
-  b.box('metal', 0xb8bcc4, [0.06, 0.1, 0.014], { at: [w / 2 - 0.07, 0.86, fz + 0.007] });
-  b.box('paint', 0x0c0d10, [0.008, 0.05, 0.004], { at: [w / 2 - 0.07, 0.87, fz + 0.015] });
+  for (let i = 0; i < 8; i++) b.box('glow', 0x2ee6d6, [0.028, 0.012, 0.006], { at: [sx * (-0.04 - (w - 0.2) / 2 + 0.035 + i * ((w - 0.22) / 7)), wy - 0.29, fz + 0.004] });
+  b.box('metal', 0xb8bcc4, [0.06, 0.1, 0.014], { at: [sx * (w / 2 - 0.07), 0.86, fz + 0.007] });
+  b.box('paint', 0x0c0d10, [0.008, 0.05, 0.004], { at: [sx * (w / 2 - 0.07), 0.87, fz + 0.015] });
   // Teal strip along the top of the front: the drop reads from far down the arcade.
   b.box('glow', 0x2ee6d6, [w - 0.06, 0.018, 0.008], { at: [0, h - 0.07, fz + 0.004] });
   // Product chute (mid height) with a steel flap.
-  b.box('paint', 0x0a0b0d, [0.4, 0.1, 0.02], { at: [-0.1, 0.5, fz + 0.002] });
-  b.box('metal', 0x9aa0a8, [0.42, 0.012, 0.04], { at: [-0.1, 0.445, fz + 0.015] });
+  b.box('paint', 0x0a0b0d, [0.4, 0.1, 0.02], { at: [sx * -0.1, 0.5, fz + 0.002] });
+  b.box('metal', 0x9aa0a8, [0.42, 0.012, 0.04], { at: [sx * -0.1, 0.445, fz + 0.015] });
   // The coin return cup low on the front: a steel scoop with a dark mouth, ringed in teal (the drop).
-  const cx = TOBACCO.cup.dx;
+  const cx = sx * TOBACCO.cup.dx;
   const cy = TOBACCO.cup.y;
   b.box('metal', 0xc0c6cc, [0.12, 0.012, 0.07], { at: [cx, cy - 0.04, fz + 0.03] });
   b.box('metal', 0xc0c6cc, [0.12, 0.05, 0.008], { at: [cx, cy - 0.017, fz + 0.062] });
@@ -330,7 +333,12 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     surface: 'metal',
     shadow: true,
     build: tobaccoMachine,
-    colliders: () => [box([TOBACCO.w / 2, TOBACCO.h / 2, TOBACCO.d / 2], [0, TOBACCO.h / 2, 0])],
+    // The body, and the coin return cup that sticks 6.6 cm out of its front (P2-170: a rat bumps it, never walks into it).
+    // The front is drawn mirrored in x (`tobaccoMachine`'s `sx`), so the cup is at local -cup.dx.
+    colliders: () => [
+      box([TOBACCO.w / 2, TOBACCO.h / 2, TOBACCO.d / 2], [0, TOBACCO.h / 2, 0]),
+      box([0.064, 0.027, 0.033], [-TOBACCO.cup.dx, TOBACCO.cup.y - 0.019, TOBACCO.d / 2 + 0.033]),
+    ],
   }),
   def({ id: 'sg_ashtray', label: 'steel stand ashtray', family: 'furniture', size: [0.22, 0.65, 0.22], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: ashtray, colliders: () => [{ shape: 'cylinder', pos: [0, 0.31, 0], halfHeight: 0.31, radius: 0.09 }] }),
   def({ id: 'sg_umbrella_stand', label: 'umbrella stand with closed umbrellas', family: 'furniture', size: [0.455, 0.9, 0.448], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: umbrellaStand, colliders: () => [{ shape: 'cylinder', pos: [0, UMBRELLA_STAND.h / 2, 0], halfHeight: UMBRELLA_STAND.h / 2, radius: UMBRELLA_STAND.r }] }),

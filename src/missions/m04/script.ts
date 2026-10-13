@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import m04Dialogue from '../../data/dialogue/M04.json';
 import type { Vec3Tuple } from '../../core/events';
 import type { DialogueDef } from '../../narrative/dialogue';
@@ -6,7 +7,7 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { CAPSULE, createCapsuleKit, type CapsuleKit } from './capsule';
-import { ARCADE_ID, BEAT_OF, BIKE_SPAWN, CAPSULE_SPOT, CAPSULE_YAW, DROP_ID, KITCHEN_ID, LOUD_STEP, M04, OFFICER_ID } from './data';
+import { ARCADE_ID, BEAT_OF, BIKE_SPAWN, CAPSULE_SPOT, CAPSULE_YAW, CUP_CAPSULE, DROP_ID, KITCHEN_ID, LOUD_STEP, M04, OFFICER_ID } from './data';
 
 /**
  * Dialogues composed from the file's lines (P2-021): Ginko's "Out through the kitchen. Slip under the noren." is said in the
@@ -20,6 +21,16 @@ export function composeNoren(file: unknown): DialogueDef[] {
     { id: M04_COMPOSED.go, lines: lines.slice(0, 1) },
     { id: M04_COMPOSED.arcade, lines: lines.slice(1) },
   ];
+}
+
+/**
+ * The in-cup capsule's turn: its long axis (local x) points out of the machine (world -z, the machine's front faces the
+ * arcade's middle) and tips up by `CUP_CAPSULE.pitch`.
+ */
+export function cupCapsuleQuat(): THREE.Quaternion {
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), CUP_CAPSULE.pitch);
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+  return yaw.multiply(pitch);
 }
 
 const CARRYING = [M04.noren, M04.row, M04.drop] as const;
@@ -135,6 +146,26 @@ export function createM04Script(host: MissionScriptHost): MissionScript {
     lying = CAPSULE_SPOT;
   };
 
+  /** P2-170: the delivered capsule stays in the coin return (a still mesh, no prop: nothing to pick up or knock out). */
+  let inCup = false;
+  const showInCup = (): void => {
+    if (inCup) return;
+    inCup = true;
+    const cupKit = createCapsuleKit();
+    const mesh = cupKit.spec([0, 0, 0], 0).mesh;
+    mesh.getObjectByName('m04_capsule_glint')?.removeFromParent(); // the glint is the floor's, never the cup's
+    mesh.quaternion.copy(cupCapsuleQuat());
+    const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion);
+    mesh.position.set(...CUP_CAPSULE.back).addScaledVector(dir, CAPSULE.length / 2);
+    mesh.name = 'm04_capsule_in_cup';
+    const off = host.addObject(mesh);
+    removers.push(() => {
+      off();
+      cupKit.dispose();
+      inCup = false;
+    });
+  };
+
   /** The arcade: the bicycle patrol, and the capsule back in the mouth while it is on its way to the coin return. */
   const setupArcade = (feet: Vec3Tuple): void => {
     teardown();
@@ -142,6 +173,7 @@ export function createM04Script(host: MissionScriptHost): MissionScript {
     // The officer is not removed with the rest (as M02's cook): a catch ends the run from inside his own step; the next
     // region load clears him with the whole guard system.
     host.spawnActors([BIKE_SPAWN]);
+    if (done(M04.drop)) showInCup();
     if (!done(M04.capsule) || done(M04.drop)) return;
     kit = createCapsuleKit();
     kit.setLying(false);
@@ -229,6 +261,7 @@ export function createM04Script(host: MissionScriptHost): MissionScript {
       if (e.id !== CAPSULE.id || e.at !== DROP_ID) return;
       carrying = false;
       lying = null;
+      if (ready === ARCADE_ID) showInCup();
       host.emit('capsule_delivered');
     }),
     // Rule two: the capsule is wider than Haru, no squeeze gap takes her with it.

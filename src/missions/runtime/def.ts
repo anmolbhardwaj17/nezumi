@@ -120,6 +120,14 @@ export interface MissionScriptHost {
   carrying?(): string | null;
   addObject(o: Object3D): () => void;
   addInteractable(i: Interactable): () => void;
+  /**
+   * P2-173: remembers a fact for the whole mission run. The script is remade on every checkpoint restart, so a flag in a
+   * script local is forgotten there; a kept fact is carried over every restart (as Times caught) and never stored in a
+   * checkpoint. Optional so script tests need none.
+   */
+  keep?(key: string): void;
+  /** P2-173: a fact `keep` remembered earlier in this run (also before a checkpoint restart). */
+  kept?(key: string): boolean;
   /** Read only snapshot of the AI humans of the current region. */
   guards(): GuardInfo[];
   /** Overrides where the HUD marker points (a scrap that still lies around); null gives the objective's own target back. */

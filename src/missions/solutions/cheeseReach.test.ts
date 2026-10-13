@@ -1,0 +1,192 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Vec3Tuple } from '../../core/events';
+import { initRapier } from '../../physics/rapier';
+import { setMovePreset } from '../../actors/player/moveTuning';
+import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
+import { QUALITY_PRESETS } from '../../render/quality';
+import { climb, face, goto, jump, retry, sneak, waitUntil } from '../../debug/autopilot/steps';
+import type { Step, World } from '../../debug/autopilot/types';
+import { den } from '../../world/regions/den/index';
+import { DEN_ANCHORS, NESTS, SHRINE } from '../../world/regions/den/layout';
+import { ramenKitchen } from '../../world/regions/ramen_kitchen/index';
+import { KITCHEN_ANCHORS, SACKS } from '../../world/regions/ramen_kitchen/layout';
+import { shotengai } from '../../world/regions/shotengai/index';
+import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
+import { backAlley } from '../../world/regions/back_alley/index';
+import { BACK_ALLEY_ANCHORS, STAIRS, STAIR_LANDING_Y } from '../../world/regions/back_alley/layout';
+import type { BuiltRegion } from '../../world/region';
+import { M01_MISSION } from '../defs/M01';
+import { M02_MISSION } from '../defs/M02';
+import { M04_MISSION } from '../defs/M04';
+import { M05_MISSION } from '../defs/M05';
+import type { MissionDef } from '../runtime/def';
+import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
+import { DAIS_JUMP } from './M01.solution';
+import { driveRoute } from './headless';
+import { routeALine, routeAUp } from './m04Routes';
+import { onAc2, routeOverFlood } from './m05Routes';
+
+vi.setConfig({ testTimeout: 300_000, hookTimeout: 120_000 });
+
+/**
+ * P2-173: every hidden cheese of the built missions can be reached by a player. Each wedge gets a route (input only, the real
+ * player in the region's colliders, headless: no AI, no renderer) from a spot the mission puts the rat on (a start, a
+ * checkpoint, the end of a route its solution walks), and the run must end with the feet in the cheese's pickup reach
+ * (`cheeseInReach`: 0.14 m across, 0.2 m in height). A mission def that gains a wedge without a route here fails.
+ */
+type P = [number, number];
+const PI = Math.PI;
+const y = (w: World): number => w.pos()?.[1] ?? 0;
+const grounded = (w: World): boolean => w.state().player?.mode === 'ground';
+
+interface CheeseRoute {
+  region: string;
+  start: string;
+  steps: () => Step[];
+}
+
+const regions: Record<string, { built: BuiltRegion; anchors: Record<string, { pos: Vec3Tuple; yaw?: number }> }> = {};
+
+beforeAll(async () => {
+  await initRapier();
+  setMovePreset(DEFAULT_MOVE_PRESET);
+  const q = { quality: QUALITY_PRESETS.medium };
+  regions['den'] = { built: await den.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: DEN_ANCHORS };
+  regions['ramen_kitchen'] = { built: await ramenKitchen.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: KITCHEN_ANCHORS };
+  regions['shotengai'] = { built: await shotengai.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: SHOTENGAI_ANCHORS };
+  regions['back_alley'] = { built: await backAlley.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
+});
+
+const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
+const at = (def: MissionDef, id: string): P => {
+  const c = def.cheese.find((x) => x.id === id);
+  if (!c || typeof c.at === 'string') throw new Error(`${def.id} ${id}`);
+  return xz(c as { at: Vec3Tuple });
+};
+/** The last walk onto the wedge (tight, so the feet end inside its 0.14 m reach). */
+const onto = (p: P, timeout = 15): Step => goto(p, { tol: 0.06, timeout });
+
+/** The external stairs (back alley): from the first step (`w_reset`, where a rat swept off the curb climbs out), a hop per tread. */
+const stairHops = (): Step[] => {
+  const steps: Step[] = [];
+  const z = 1.12;
+  for (let i = 1; i < STAIRS.steps; i++) {
+    const below = STAIRS.x0 + (i - 1) * STAIRS.run;
+    const top = STAIRS.rise * (i + 1);
+    steps.push(
+      retry(
+        [goto([below + 0.08, z], { tol: 0.04, timeout: 6 }), face({ yaw: PI / 2 }), jump({ takeoff: [below + 0.1, z], toward: [below + STAIRS.run + 0.12, z], hold: 0.14 }), waitUntil(`on tread ${i}`, (w) => grounded(w) && y(w) > top - 0.03, { timeout: 2 })],
+        (w) => grounded(w) && y(w) > top - 0.03,
+        { tries: 3 },
+      ),
+    );
+  }
+  // The last tread (1.44 m) is the landing's own height: walk on.
+  steps.push(goto([STAIRS.landing.x0 + 0.3, z], { tol: 0.06, timeout: 8 }), waitUntil('on the landing', (w) => grounded(w) && y(w) > STAIR_LANDING_Y - 0.03, { timeout: 3 }));
+  return steps;
+};
+
+/** Route A's steps up to standing on AC2 (back alley), the laundry line's start. */
+const upToAc2 = (): Step[] => {
+  const all = routeOverFlood();
+  const i = all.findIndex((s) => s.kind === 'retry' && s.until === onAc2);
+  return all.slice(0, i + 1);
+};
+
+const ROUTES: Record<string, Record<string, CheeseRoute>> = {
+  M01: {
+    // On the shrine dais behind the candle: the double jump to the dais edge (M01 beat 2), then along the dais.
+    cheese_shrine: {
+      region: 'den',
+      start: 'a_ladder',
+      steps: () => [
+        retry(
+          [goto(DAIS_JUMP.runUp, { tol: 0.08, timeout: 20 }), face({ yaw: PI }), jump({ toward: DAIS_JUMP.toward, takeoff: DAIS_JUMP.takeoff, hold: DAIS_JUMP.hold, double: DAIS_JUMP.double }), waitUntil('up on the dais', (w) => y(w) > SHRINE.h - 0.05, { timeout: 4 })],
+          (w) => y(w) > SHRINE.h - 0.05,
+          { tries: 3 },
+        ),
+        onto(at(M01_MISSION, 'cheese_shrine')),
+      ],
+    },
+    // In front of Miso's stall: from the drawer's far side (cp_drawer) across the floor.
+    cheese_stall: { region: 'den', start: 'a_bridge_west', steps: () => [onto(at(M01_MISSION, 'cheese_stall'), 20)] },
+    // Between two sleeping pups: from the pipe's east end (cp_pipe), sneaking, the solution's way in.
+    cheese_pups: {
+      region: 'den',
+      start: 'a_bridge_east',
+      steps: () => {
+        const c = at(M01_MISSION, 'cheese_pups');
+        return [sneak(true), goto(c, { via: [[NESTS.pups[0].x - 0.7, -0.3], [NESTS.pups[0].x - 0.4, 0.4]], tol: 0.06, timeout: 30 })];
+      },
+    },
+  },
+  M02: {
+    // On top of the pantry sacks: up their burlap face (a cloth climbable) from in front of them.
+    cheese_sacks: {
+      region: 'ramen_kitchen',
+      start: 'floor_drain',
+      steps: () => {
+        const c = at(M02_MISSION, 'cheese_sacks');
+        const foot: P = [SACKS.x0 - 0.12, c[1]];
+        return [
+          goto([SACKS.x0 - 0.4, c[1]], { tol: 0.06, timeout: 25 }),
+          retry([goto(foot, { tol: 0.04, timeout: 10 }), face({ yaw: PI / 2 }), climb([SACKS.x0 + 0.3, c[1]], { timeout: 10 })], (w) => grounded(w) && y(w) > SACKS.height - 0.05, { tries: 3 }),
+          onto(c),
+        ];
+      },
+    },
+    // By the trash bin: across the floor.
+    cheese_bin: { region: 'ramen_kitchen', start: 'floor_drain', steps: () => [onto(at(M02_MISSION, 'cheese_bin'), 25)] },
+    // In the pocket under the fridge: through its slot (a squeeze), as the M02 solution hides there.
+    cheese_fridge: {
+      region: 'ramen_kitchen',
+      start: 'floor_drain',
+      steps: () => [goto([1.75, -1.05], { tol: 0.08, timeout: 25 }), face({ yaw: PI / 2 }), onto(at(M02_MISSION, 'cheese_fridge'), 20)],
+    },
+  },
+  M04: {
+    // Along the kitchen's west wall north of the noren doorway: from the drain (cp_kitchen).
+    cheese_kitchen: { region: 'ramen_kitchen', start: 'floor_drain', steps: () => [onto(at(M04_MISSION, 'cheese_kitchen'), 25)] },
+    // On the ramen awning by the drainpipe: route A up (the drainpipe), then west along the awning.
+    cheese_awning: { region: 'shotengai', start: 'ramen_noren', steps: () => [...routeAUp(), onto(at(M04_MISSION, 'cheese_awning'))] },
+    // On the pharmacy's flattened boxes across the arcade.
+    cheese_pharmacy: { region: 'shotengai', start: 'ramen_noren', steps: () => [onto(at(M04_MISSION, 'cheese_pharmacy'), 25)] },
+  },
+  M05: {
+    // On the tobacconist's awning past the lantern line's end: route A up and along the line, then east along the awning.
+    cheese_awning: { region: 'shotengai', start: 'ramen_noren', steps: () => [...routeAUp(), ...routeALine(), onto(at(M05_MISSION, 'cheese_awning'))] },
+    // On AC2's top past the laundry line's start: route A over the flood up to AC2.
+    cheese_ac2: { region: 'back_alley', start: 'arcade_back', steps: () => [...upToAc2(), sneak(true), onto(at(M05_MISSION, 'cheese_ac2'))] },
+    // On the external stairs' landing: from the first step (where the flood's sweep puts a rat), up the treads.
+    cheese_landing: { region: 'back_alley', start: 'w_reset', steps: () => [...stairHops(), onto(at(M05_MISSION, 'cheese_landing'))] },
+  },
+};
+
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION];
+
+describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
+  it('each built mission\'s three wedges have a route here', () => {
+    for (const def of MISSIONS) {
+      expect(def.cheese.length, def.id).toBe(3);
+      expect(Object.keys(ROUTES[def.id] ?? {}).sort(), def.id).toEqual(def.cheese.map((c) => c.id).sort());
+      for (const c of def.cheese) expect(ROUTES[def.id]?.[c.id]?.region, `${def.id} ${c.id}`).toBe(c.region);
+    }
+  });
+
+  for (const def of MISSIONS) {
+    for (const c of def.cheese) {
+      it(`${def.id} ${c.id}`, async () => {
+        const route = ROUTES[def.id]?.[c.id];
+        expect(route).toBeDefined();
+        const reg = regions[route!.region]!;
+        const a = reg.anchors[route!.start];
+        expect(a, route!.start).toBeDefined();
+        const cheese = c.at as Vec3Tuple;
+        const run = await driveRoute(route!.steps(), { region: reg.built, anchors: reg.anchors, start: a!.pos, yaw: a!.yaw ?? 0, seed: 900 + def.cheese.indexOf(c), scale: 4, maxFrameMs: 40 });
+        const where = `${def.id} ${c.id}: ${run.r.reason ?? ''} path ${run.tr.path.join(' ')} end ${run.end.map((n) => n.toFixed(3))} cheese ${cheese.join(',')} t ${run.tr.t.toFixed(1)}`;
+        expect(run.r.ok, where).toBe(true);
+        expect(withinAnchor(run.end, cheese, CHEESE_PICKUP_RADIUS, 0.2), where).toBe(true);
+      });
+    }
+  }
+});

@@ -1,13 +1,13 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import type { PropSpec } from '../../systems/props';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
-import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
+import { SHOTENGAI_ANCHORS, TOBACCO, TOBACCO_DROP, TOBACCO_FRONT } from '../../world/regions/shotengai/layout';
 import { CAPSULE, createCapsuleKit } from './capsule';
-import { BIKE_SPAWN, CAPSULE_SPOT, DROP_ID, M04, OFFICER_ID } from './data';
+import { BIKE_SPAWN, CAPSULE_SPOT, CUP_CAPSULE, DROP_ID, M04, OFFICER_ID } from './data';
 import { createM04Script, M04_COMPOSED } from './script';
 import m04File from '../../data/dialogue/M04.json';
 
@@ -42,6 +42,7 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
     carried: [] as PropSpec[],
     carrying: opts.carrying ?? (null as string | null),
     markers: [] as Array<Vec3Tuple | null>,
+    objects: [] as THREE.Object3D[],
   };
   const anchors = { ...KITCHEN_ANCHORS, ...SHOTENGAI_ANCHORS } as Record<string, { pos: Vec3Tuple }>;
   const host: MissionScriptHost = {
@@ -80,6 +81,12 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
     },
     carrying: () => st.carrying,
     setMarker: (p) => st.markers.push(p),
+    addObject: (o) => {
+      st.objects.push(o);
+      return () => {
+        st.objects = st.objects.filter((x) => x !== o);
+      };
+    },
   };
   const script = createM04Script(host);
   const run = async (seconds: number, dt = 1 / 30): Promise<void> => {
@@ -199,6 +206,36 @@ describe('M04 director', () => {
     expect(i).toBeGreaterThan(-1);
     expect(a.played.indexOf('M04_back')).toBeGreaterThan(i);
     expect(a.events.some((e) => e.type === 'capsule_delivered')).toBe(true);
+  });
+
+  it('P2-170: the delivered capsule sits in the coin return, also after a checkpoint load; nothing lies on the floor', async () => {
+    const a = setup({ region: 'shotengai', current: M04.drop, done: [M04.pipe, M04.capsule, M04.noren, M04.row], fresh: false });
+    await a.run(0.2);
+    expect(a.st.objects).toEqual([]);
+    a.bus.emit('item:deliver', { id: CAPSULE.id, at: DROP_ID });
+    await a.objective(M04.back, [M04.pipe, M04.capsule, M04.noren, M04.row, M04.drop]);
+    const cup = a.st.objects.filter((o) => o.name === 'm04_capsule_in_cup');
+    expect(cup).toHaveLength(1);
+    expect(a.st.props).toEqual([]);
+    expect(a.st.markers.at(-1)).toBeNull();
+    // In the cup under the drop point: inside its side walls, its back end against the machine, the front over the lip.
+    const o = cup[0]!;
+    o.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(o, true);
+    expect(TOBACCO_DROP.pos[0]).toBeCloseTo(TOBACCO.x + TOBACCO.cup.dx, 6);
+    expect(box.min.x).toBeGreaterThan(CUP_CAPSULE.back[0] - 0.052);
+    expect(box.max.x).toBeLessThan(CUP_CAPSULE.back[0] + 0.052);
+    expect(box.max.z).toBeLessThan(TOBACCO_FRONT);
+    expect(box.min.z).toBeGreaterThan(TOBACCO_FRONT - 0.09);
+    expect(box.max.y).toBeGreaterThan(TOBACCO.cup.y + 0.01); // shows over the lip (its top at cup y + 0.008)
+    expect(box.min.y).toBeGreaterThan(TOBACCO.cup.y - 0.035); // never under the cup's floor
+    // A restart at cp_delivered puts it back in the cup (and gives nothing to the mouth).
+    const b = setup({ region: 'shotengai', current: M04.back, done: [M04.pipe, M04.capsule, M04.noren, M04.row, M04.drop], fresh: false });
+    await b.run(0.2);
+    expect(b.st.objects.map((x) => x.name)).toEqual(['m04_capsule_in_cup']);
+    expect(b.st.carried).toEqual([]);
+    b.script.dispose();
+    expect(b.st.objects).toEqual([]);
   });
 
   it('surface noise: a loud step on wet tile and the first soft one on cardboard, only while Ginko is quiet', async () => {

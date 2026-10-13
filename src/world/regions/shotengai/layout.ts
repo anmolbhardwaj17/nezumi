@@ -203,7 +203,9 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   /** Under the noren in the ramen doorway, facing out into the arcade (link ramen_kitchen.noren_doorway). */
   ramen_noren: A(RAMEN_DOOR_X, 0, -3.72, 0, 0.25),
   /** In front of the tobacco machine's coin return, facing it (the yakuza drop, teal). */
-  drop_tobacco_machine: A(TOBACCO.x + TOBACCO.cup.dx, 0, TOBACCO_FRONT - 0.13, 0, 0.2),
+  // P2-170: 0.2 m out (was 0.13): the coin return cup sticks 6.6 cm out of the front, and a rat at 0.13 put its snout and
+  // whiskers into the cup and the capsule lying in it.
+  drop_tobacco_machine: A(TOBACCO.x + TOBACCO.cup.dx, 0, TOBACCO_FRONT - 0.2, 0, 0.2),
   vending_row: A(6.13, 0, 2.55, 0, 0.2),
   bicycle_rack: A(13.9, 0, 1.45, 0, 0.2),
   drain_grate_a: A(DRAIN_A.x, 0, DRAIN_A.z, HALF_PI, 0.25),
@@ -219,6 +221,8 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   east_exit: A(39.3, 0, 0, -HALF_PI, 0.2),
   west_exit: A(0.7, 0, 0, HALF_PI, 0.2),
   // Helpers (not in regions.json).
+  /** P2-170: a step out from the coin return (M04's cp_delivered): a rat spawned facing away keeps its haunches clear of the cup. */
+  tobacco_front: A(TOBACCO.x + TOBACCO.cup.dx, 0, TOBACCO_FRONT - 0.32, Math.PI, 0.2),
   start: A(1.6, 0, 0.9, HALF_PI, 0.25),
   /** Route A: the foot of the drainpipe (facing it), on the ramen awning where the pipe's mantle lands, at the lantern line's
    *  start (facing along it), on the tobacconist's awning past the line's end, and on the cardboard under the awning's edge. */
@@ -263,7 +267,8 @@ export const SHOTENGAI_HIDE_SPOTS: HideSpot[] = [
 export const TOBACCO_DROP: Interactable = {
   id: 'drop_tobacco',
   kind: 'deliver',
-  pos: [TOBACCO.x + TOBACCO.cup.dx, TOBACCO.cup.y, TOBACCO_FRONT + 0.03],
+  // The cup's middle (it sticks out of the front, P2-170), in reach from drop_tobacco_machine.
+  pos: [TOBACCO.x + TOBACCO.cup.dx, TOBACCO.cup.y, TOBACCO_FRONT - 0.033],
   radius: 0.2,
   prompt: 'Drop',
   acceptsCarry: true,
