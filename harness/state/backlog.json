@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T21:56:06.212Z",
+  "updated": "2026-10-13T22:33:56.334Z",
   "phases": [
     {
       "id": "P0",
@@ -6293,6 +6293,25 @@
       "done": "2026-10-13T21:52:10.593Z",
       "summary": "MissionScriptHost.keep/kept (Run.kept) carries script facts over checkpoint restarts; M05 keeps m05_cat_stirred, so a stir then restart loses 'The cat never stirs'. cheeseReach.test.ts drives headless routes to all 12 hidden cheese of M01, M02, M04, M05 with the real pickup rule; all reachable. Self-check: m05.restart.test.ts and cheeseReach.test.ts 17/17 (orchestrator re-ran), builder quick OK 0 console errors, --mission M05 OK, 1712 tests.",
       "commit": "fff21e8"
+    },
+    {
+      "id": "P2-174",
+      "phase": "P2",
+      "title": "Sweep 213f704: cutscene_test subtitle box covers the rat",
+      "desc": "Regression sweep on 213f704 (57 min, everything else ok) failed one scenario: cutscene_test, shot cutscene_test_s2: subtitle box covers the rat (rat box 634,615,785,838, subtitle box 250,620,1030,704, viewport 1280x720). The machine was loaded (load 18.7 of 12 cores, a builder and verifier ran alongside). Find whether this is new (P2-171 context hints, HUD hint line changes, or camera changes) or a timing flake under load; fix the cause (subtitle placement must avoid the rat, or the cutscene camera framing) and prove it with flakecheck.",
+      "accept": [
+        "cutscene_test passes; flakecheck.mjs cutscene_test --runs 5 --jobs 3 --load 2 is 5/5",
+        "Read cutscene_test_s2.png: subtitle box clear of the rat",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T22:33:56.333Z"
     }
   ]
 }
