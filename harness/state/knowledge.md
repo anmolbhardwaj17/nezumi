@@ -111,6 +111,7 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - HUD reads facts every 6th frame and draws only in regions with a player; the marker fades over panels listed in `hudPanelRects` (hud.ts). `debug.ui('state')`, `ui('demoObjective', {..., hint})`, `ui('setting', {path, value})`.
 - Debug input box: hidden on `verify=1` and webdriver pages; opt in with `input=1` (scenario `showInput: true`, `shoot.mjs --show-input`). `.menu-shell.variant-title` needs its own reduced motion rule. Loading screen must be up before a region load (main thread blocks); measure plain black with screencast.mjs. Timing policy checks assert the decision record, never wall ms.
 - Title art: never a 1 px repeating gradient (scanlines) over an image; use `src/ui/keyart.ts`. Import only `@fontsource/noto-sans-jp/japanese-<weight>.css`. Wrap every localStorage access in try/catch.
+- Logo (P2-165): use `createLogo` (src/ui/logo), never a text heading or an image; a percent width inside a shrink to fit flex child does not resolve (the title's h1 needs `align-self: stretch`); two logos on a page need distinct mask ids (`createLogo` numbers them).
 
 ## Missions, dialogue and autopilot
 - Game state changes go through `Game` (src/core/game.ts); fixed step logic uses `game.addSystem`, never `performance.now()`. `ObjectiveGraph` delivers events after the call settles: save checkpoints from a listener. `debug.startMission(id, {checkpoint})` is 1-based.

@@ -4,6 +4,7 @@ import { el } from './menu/dom';
 import { actionGlyph } from './glyphs/spec';
 import { glyphEl } from './glyphs/draw';
 import { inkBackdrop, loadGlyphs, painted, prefersReducedMotion, wait } from './loading/inkScreen';
+import { createLogo, LOGO_GLYPHS } from './logo/logo';
 
 export type ChapterCardKind = 'start' | 'complete';
 
@@ -48,7 +49,8 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   const en = el('div', 'ink-en');
   caption.append(kicker, ja, rule, en);
   const skipHint = el('div', 'ink-skip');
-  root.append(artSlot, caption, skipHint);
+  // P2-165: the game logo over the chapter's kanji title (top left, keyline on for any painting).
+  root.append(artSlot, createLogo({ className: 'ink-logo', keyline: true }), caption, skipHint);
   parent.appendChild(root);
 
   let current: { chapter: Chapter; kind: ChapterCardKind; reduced: boolean } | null = null;
@@ -94,7 +96,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
       skippedAt = null;
       goneAt = null;
       leftAt = null;
-      await loadGlyphs(chapter.ja ?? '');
+      await loadGlyphs(`${chapter.ja ?? ''}${LOGO_GLYPHS}`);
       // Fade in (or cut), hold, fade out; a skip jumps to a quick fade out from wherever it is.
       let skipped = false;
       const skipPromise = new Promise<void>((resolve) => {

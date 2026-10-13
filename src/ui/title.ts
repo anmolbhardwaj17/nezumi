@@ -3,6 +3,7 @@ import { el } from './menu/dom';
 import { createMenuShell, type MenuInput, type MenuShell } from './menu/shell';
 import type { MenuItem, MenuPage, PageFactory } from './menu/model';
 import { fullscreenRow, settingsRoot, type SettingsServices } from './menu/settingsPages';
+import { createLogo } from './logo/logo';
 
 export const TITLE_TAGLINE = 'Small rat. Big clan. Long night.';
 
@@ -38,14 +39,13 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
   const hasSave = (): boolean => opts.hasSave?.() === true;
   let shell: MenuShell;
 
-  const header = (): HTMLElement => {
-    const wrap = el('div', 'title-head');
-    // ネズミ is "nezumi" (rat) in katakana.
-    const jp = el('p', 'title-jp', 'ネズミ');
-    jp.lang = 'ja';
-    wrap.append(jp, el('h1', 'title-main', 'NEZUMI'), el('p', 'title-sub', TITLE_TAGLINE));
-    return wrap;
-  };
+  // P2-165: the logo (wordmark, tail, ネズミ seal; src/ui/logo) and the tagline sit over the dark left of the art, above the
+  // panel; the root page's own head is empty so the menu starts right under them.
+  const brand = el('div', 'title-brand');
+  const h1 = el('h1', 'title-logo');
+  h1.append(createLogo({ className: 'title-logo-mark', label: 'NEZUMI' }));
+  brand.append(h1, el('p', 'title-sub', TITLE_TAGLINE));
+  const header = (): HTMLElement => el('div', 'title-head');
 
   const confirmNew: PageFactory = () => ({
     id: 'title_confirm_new',
@@ -95,6 +95,7 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
     keyartUrl: opts.keyartUrl ?? null,
     footRight: `Build ${opts.version}`,
     fullscreenHint: !!opts.settings.fullscreen?.supported,
+    brand,
   });
   shell.root.setAttribute('aria-label', 'Title screen');
   shell.root.classList.add('title-screen');

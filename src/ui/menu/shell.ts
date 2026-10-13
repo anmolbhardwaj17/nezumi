@@ -37,6 +37,8 @@ export interface MenuShellOptions {
   hidden?: boolean;
   /** Add "F: fullscreen" to the key hints (title and pause). */
   fullscreenHint?: boolean;
+  /** P2-165: a block drawn above the panel in one column (the title's logo and tagline). */
+  brand?: HTMLElement;
 }
 
 export interface MenuShell {
@@ -85,7 +87,11 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
   banner.setAttribute('role', 'alert');
   if (opts.footLeft || opts.footRight) foot.append(el('span', '', opts.footLeft ?? ''), el('span', '', opts.footRight ?? ''));
   panel.append(head, list, note, keys, foot, banner);
-  root.append(panel);
+  if (opts.brand) {
+    const column = el('div', 'menu-column');
+    column.append(opts.brand, panel);
+    root.append(column);
+  } else root.append(panel);
   parent.append(root);
 
   const stack = new MenuStack(opts.root);

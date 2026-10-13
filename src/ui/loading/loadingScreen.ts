@@ -4,6 +4,7 @@ import type { GlyphSource } from '../glyphs/context';
 import { renderPromptText } from '../glyphs/draw';
 import { promptTextLabel } from '../glyphs/promptText';
 import { inkBackdrop } from './inkScreen';
+import { createLogo } from '../logo/logo';
 import type { Tip } from './tips';
 
 /** What a loading screen shows (P2-112). */
@@ -56,7 +57,8 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
   const fill = el('i', 'loading-bar-fill');
   bar.append(fill);
   prog.append(progLabel, bar);
-  root.append(artSlot, caption, prog);
+  // P2-165: the game logo top left (keyline on, it sits on any painting).
+  root.append(artSlot, createLogo({ className: 'ink-logo', keyline: true }), caption, prog);
   parent.appendChild(root);
 
   let info: LoadingInfo | null = null;

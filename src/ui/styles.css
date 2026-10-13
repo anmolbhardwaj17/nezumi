@@ -148,21 +148,25 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-kicker.bad { color: var(--lantern-red); }
 .menu-title { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.05; }
 
-.title-head { margin-bottom: 6px; }
-.title-jp {
-  margin: 0; font-family: var(--font-jp); font-weight: 700;
-  font-size: clamp(20px, 3vw, 30px); letter-spacing: 0.6em; color: var(--lantern-red);
-  text-shadow: 0 0 14px rgba(226, 56, 43, 0.55);
+/* P2-165 title: the logo and tagline over the dark left of the art, the panel under them in one column. */
+.menu-column {
+  position: relative; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch;
+  width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 32px); gap: clamp(10px, 2.2vh, 24px);
 }
-.title-main {
-  margin: 2px 0 0; font-weight: 700; line-height: 0.95;
-  font-size: clamp(60px, 10vw, 112px); letter-spacing: 0.08em; color: var(--bone);
-  text-shadow: 0 0 22px rgba(46, 230, 214, 0.35), 0 3px 0 var(--ink);
-}
+.menu-column > .menu-panel { width: 100%; max-height: none; min-height: 0; flex: 0 1 auto; }
+.title-brand { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(4px, 1vh, 10px); }
+.title-logo { align-self: stretch; margin: 0; line-height: 0; font-size: 0; }
+.title-head:empty { display: none; }
+.nz-logo { display: block; width: 100%; }
+.nz-logo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.title-logo-mark { width: min(100%, calc((100vh - 470px) * 2.8)); min-width: 220px; }
 .title-sub {
-  margin: 10px 0 14px; font-weight: 600; font-size: clamp(14px, 1.5vw, 18px);
-  letter-spacing: 0.18em; text-transform: uppercase; color: var(--sodium);
+  margin: 0 0 0 2px; font-weight: 600; font-size: clamp(14px, 1.5vw, 18px);
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--sodium); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
+/* Deeper title pages (settings, credits): the logo steps back so the longer lists keep their room. */
+.menu-shell.variant-title:not([data-page='title']) .title-logo-mark { width: min(260px, calc(100vw - 32px)); min-width: 0; }
+.menu-shell.variant-title:not([data-page='title']) .title-sub { display: none; }
 
 .menu-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 2px 4px 2px 2px; list-style: none; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(46, 230, 214, 0.4) transparent; }
 .menu-row {
@@ -312,8 +316,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @media (max-aspect-ratio: 3/2) and (min-width: 641px) {
   .menu-art { --keyart-pos: 22% 45% !important; }
   .menu-shell.variant-title { padding: 0 clamp(24px, 4vw, 64px); }
-  .variant-title .menu-panel { width: min(470px, 46vw); padding: 24px 26px 20px; }
-  .title-main { font-size: clamp(56px, 8vw, 96px); }
+  .variant-title .menu-column { width: min(470px, 46vw); }
+  /* The art's left part shows here (the cat on the roof): the seal stays clear of it. */
+  .title-logo-mark { width: min(400px, 100%, calc((100vh - 470px) * 2.8)); }
+  .variant-title .menu-panel { padding: 24px 26px 20px; }
 }
 @media (max-width: 640px) {
   .menu-shell.variant-title { padding: 0 12px 14px; align-items: flex-end; }
@@ -326,9 +332,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   }
   .menu-panel { padding: 18px 16px 14px; gap: 8px; }
   .variant-title .menu-panel { width: 100%; background: rgba(11, 14, 20, 0.78); }
-  .title-main { font-size: 56px; }
-  .title-jp { font-size: 18px; }
-  .title-sub { margin: 6px 0 8px; font-size: 13px; letter-spacing: 0.12em; }
+  .variant-title .menu-column { width: 100%; max-height: calc(100vh - 14px); }
+  .title-logo-mark { width: min(300px, 100%); min-width: 0; }
+  .title-sub { font-size: 13px; letter-spacing: 0.12em; }
   .menu-title { font-size: 28px; }
   .menu-row { font-size: 18px; letter-spacing: 0.1em; min-height: 40px; padding: 5px 12px; gap: 10px; }
   .menu-row .slider { flex-basis: 100px; }
@@ -356,7 +362,6 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 }
 @media (max-height: 520px) {
   .menu-panel { padding: 14px 20px 12px; gap: 6px; }
-  .title-main { font-size: 56px; }
   .menu-row { min-height: 36px; padding: 3px 12px; }
 }
 
@@ -524,6 +529,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .ink-rule { height: 2px; width: min(220px, 40vw); background: linear-gradient(90deg, var(--neon-cyan), rgba(46, 230, 214, 0)); box-shadow: 0 0 10px rgba(46, 230, 214, 0.45); }
 .ink-title { font-weight: 700; line-height: 1; letter-spacing: 0.06em; color: var(--bone); text-shadow: 0 0 18px rgba(46, 230, 214, 0.25), 0 3px 0 var(--ink); overflow-wrap: anywhere; }
 
+/* P2-165: the game logo on the story screens, top left, in line with the caption. */
+.ink-logo { position: absolute; z-index: 1; left: clamp(16px, 5vw, 72px); top: clamp(16px, 5vh, 56px); width: clamp(150px, 14vw, 250px); pointer-events: none; }
+.chapter-card .ink-logo { left: clamp(20px, 7vw, 120px); top: clamp(20px, 7vh, 72px); width: clamp(170px, 17vw, 300px); }
 /* Chapter card: big Japanese title, English under the cyan rule, bottom left over the darkened foot of the painting. */
 .chapter-card .keyart-view.layout-card .keyart-shade {
   background:
@@ -576,6 +584,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .loading-progress { right: 16px; left: 16px; bottom: auto; top: 16px; align-items: flex-start; }
   .loading-bar { width: 100%; }
   .chapter-caption { left: 16px; right: 16px; bottom: 72px; }
+  .ink-logo, .chapter-card .ink-logo { left: 16px; width: 150px; }
+  .loading-screen .ink-logo { top: 48px; }
+  .chapter-card .ink-logo { top: 20px; }
   .ink-kicker { letter-spacing: 0.22em; }
   .ink-en { letter-spacing: 0.22em; }
 }
