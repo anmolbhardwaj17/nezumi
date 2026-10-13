@@ -32,6 +32,12 @@ export interface ActorSpawn {
    * the bike); back there and calm, he gets on and rides on.
    */
   bike?: { lane: Array<string | Vec3Tuple>; period: number; offset?: number; speed?: number };
+  /**
+   * P2-025: a street sweeper hosing the floor ahead of him (`human/hoseJet.ts`): the drawn jet from his nozzle and the stream
+   * he reports (`GuardInfo.hose`), on while he works (idle, patrol, suspicious, return). A mission turns the stream into a
+   * water flow zone.
+   */
+  hose?: boolean;
 }
 
 /** A spawn with its anchors turned into positions. */
@@ -45,6 +51,7 @@ export interface ResolvedSpawn {
   overrides: NonNullable<ActorSpawn['overrides']>;
   flashlight?: ActorSpawn['flashlight'];
   bike?: { lane: Vec3Tuple[]; period: number; offset?: number; speed?: number };
+  hose?: boolean;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -90,6 +97,7 @@ export function resolveSpawn(spec: ActorSpawn, anchor: AnchorLookup): { spawn: R
       overrides: spec.overrides ?? {},
       ...(spec.flashlight ? { flashlight: spec.flashlight } : {}),
       ...(spec.bike ? { bike: { lane, period: spec.bike.period, ...(spec.bike.offset !== undefined ? { offset: spec.bike.offset } : {}), ...(spec.bike.speed !== undefined ? { speed: spec.bike.speed } : {}) } } : {}),
+      ...(spec.hose ? { hose: true } : {}),
     },
     missing,
   };

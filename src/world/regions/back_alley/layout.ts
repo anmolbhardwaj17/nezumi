@@ -78,13 +78,19 @@ export const GAS_PIPE = { x0: 0.95, x1: 5.1, y: 0.178, z: 1.42, r: 0.025 } as co
 export const KITCHEN_DOOR = { x0: 4.6, x1: 5.5, h: 2.0, stoop: { x0: 4.4, x1: 5.7, z1: -1.05, top: 0.18 } } as const;
 export const KITCHEN_DOOR_X = (KITCHEN_DOOR.x0 + KITCHEN_DOOR.x1) / 2;
 
-/** The beer crate stack against the south wall east of AC4 (cat_crate): two columns of two crates. */
-export const CRATES = { x0: 6.32, x1: 7.12, z0: 1.16, z1: 1.48, h: 0.36, rows: 2 } as const;
+/**
+ * The beer crate stack against the south wall east of AC4 (cat_crate): two columns of two crates, set long side out from
+ * the wall (P2-025: 46 cm deep, so a rat can pass the M05 cat curled against the wall along the stack's front edge).
+ */
+export const CRATES = { x0: 6.32, x1: 7.12, z0: 1.02, z1: 1.48, h: 0.36, rows: 2 } as const;
 /** The stack's top: the crates plus the flattened cardboard laid over them. */
 export const CRATE_TOP = CRATES.h * CRATES.rows + 0.006;
 
-/** The concrete ledge (an old AC pad) under the broken vent east of the crates, and the vent in the wall over it. */
-export const VENT_SILL = { x0: 7.14, x1: 7.76, z0: 1.24, top: 0.64 } as const;
+/**
+ * The concrete ledge (an old AC pad) under the broken vent east of the crates, and the vent in the wall over it. As deep as
+ * the crate stack (P2-025), so the step down off the crates' front edge lands on it.
+ */
+export const VENT_SILL = { x0: 7.14, x1: 7.76, z0: 1.02, top: 0.64 } as const;
 export const VENT = { x: 7.45 } as const;
 
 /** The police junction box on the north wall (a grey box on a conduit, the blue tag). */
@@ -261,8 +267,14 @@ export const BACK_ALLEY_HIDE_SPOTS: HideSpot[] = [
   { id: 'hide_under_stairs', kind: 'under', pos: [11.9, 0, 1.3], radius: 0.2 },
 ];
 
-/** The sleeping cat's spot on the crates (P2-023 cat): M05 spawns it here (the region itself has none, so free roam is safe). */
-export const ALLEY_CAT: CatSpawn = { id: 'alley_cat', at: [6.92, CRATE_TOP, 1.32], yaw: -HALF_PI, seed: 5 };
+/**
+ * The sleeping cat's spot on the crates (P2-023 cat): M05 spawns it here (the region itself has none, so free roam is safe).
+ * P2-025: curled on the stack's east column against the wall, facing west toward AC4. Its 0.15 m body cylinder leaves the
+ * stack's front 15 cm (z 1.02 to 1.17) free: the way past it, close enough that only a sneak keeps it asleep. A light sleeper
+ * (`lightSleep` 1.8, loud noises weigh more): along that edge a sneak stays silent, a walk stirs it and a sprint wakes it (as a
+ * plain cat a sprint past there only stirred it: wake peak 0.88 of 1.5).
+ */
+export const ALLEY_CAT: CatSpawn = { id: 'alley_cat', at: [6.84, CRATE_TOP, 1.33], yaw: -HALF_PI, seed: 5, lightSleep: 1.8 };
 
 /** Footprints the clutter scatter must leave alone (x then z). */
 export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number] }> = [

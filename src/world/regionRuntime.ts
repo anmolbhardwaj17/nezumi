@@ -23,7 +23,7 @@ import { PropWorld, type PropSpec } from '../systems/props';
 import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights } from '../actors/ai/carrierLights';
-import { CatSystem, type CatPlayerView } from '../actors/cat/cat';
+import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
@@ -132,6 +132,9 @@ const onGrid = (k: number): number => {
  * owns its physics world and player, keeps the render look (time, weather, era) in sync, and walks the player through
  * region links with a fade.
  */
+/** P2-025: the night exposure boost the vision cones were tuned in (the ramen kitchen's). */
+const CONE_TUNED_BOOST = 0.7;
+
 export class RegionRuntime {
   readonly manager: RegionManager;
   private lastVariant: RegionVariant | null = null;
@@ -711,6 +714,10 @@ export class RegionRuntime {
       findCarrierLights(built.root),
     );
     this.guards = guards;
+    // P2-025: the cones are drawn with the region's exposure boost in the post pass. They were tuned in the kitchen (boost 0.7):
+    // a brighter night region (the arcade's 1.5) dims their colour back to that, or the fan reads as a sheet of pale ice.
+    const boost = built.exposureBoost ?? 1;
+    guards.setConeTint(boost > CONE_TUNED_BOOST && this.currentVariant().time !== 'day' ? CONE_TUNED_BOOST / boost : 1);
     // P2-164: what a mission said it adds here, built and compiled during the connector trip: the guards go to the guard
     // system, the stand-ins are held until the next load (their programs stay alive for the real copies).
     const pre = this.prebuilt;
@@ -739,7 +746,7 @@ export class RegionRuntime {
   }
 
   private setupCats(built: BuiltRegion, scene: THREE.Scene, physics: PhysicsWorld): void {
-    if (!built.cats?.length) return;
+    // P2-025: every region with a physics world gets a (maybe empty) cat system, so a mission can add a cat later (`spawnCats`).
     const cats = new CatSystem(this.game.bus, physics, scene, {
       player: () => this.catPlayerView(),
       light: () => this.lightSampler.level,
@@ -747,7 +754,33 @@ export class RegionRuntime {
       masking: () => built.masking ?? [],
     });
     this.cats = cats;
-    for (const spec of built.cats) cats.spawn(spec);
+    for (const spec of built.cats ?? []) cats.spawn(spec);
+  }
+
+  /**
+   * P2-025 mission hook: adds cats to the current region (M05's alley cat sleeps on the crates; the region itself has none,
+   * so free roam stays quiet). Returns the remover, a no-op once the region changed.
+   */
+  spawnCats(list: readonly CatSpawn[]): () => void {
+    const sys = this.cats;
+    if (!sys) return () => undefined;
+    const made: string[] = [];
+    for (const spec of list) {
+      const c = sys.spawn(spec);
+      if (!c) continue;
+      // Patch its materials for the see-through dither now (as a guard spawned by a mission), so they compile once.
+      installOccluderDither(c.object);
+      made.push(spec.id);
+    }
+    return () => {
+      if (this.cats !== sys) return;
+      for (const id of made) sys.remove(id);
+    };
+  }
+
+  /** P2-025: read only snapshot of the cats of this region (a mission's director reads the M05 cat's state). */
+  catInfo(): CatInfo[] {
+    return this.cats?.info() ?? [];
   }
 
   private readonly actorOccs: ActorOccluder[] = [];

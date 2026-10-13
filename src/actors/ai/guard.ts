@@ -7,6 +7,7 @@ import { HumanActor } from '../human/actor';
 import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
 import { FLASHLIGHT_HOLD, FLASHLIGHT_PITCH, Flashlight, handMount } from '../human/flashlight';
+import { HoseJet, hoseNozzleLocal, hoseStream, type HoseStream } from '../human/hoseJet';
 import type { LightSource } from '../../systems/light';
 import type { Beam } from './beam';
 import { BikeRider } from './bikeRider';
@@ -146,6 +147,8 @@ export interface GuardInfo {
   beam: number;
   /** P2-020: his flashlight (lens, direction, on), or null. */
   flashlight: { on: boolean; pos: Vec3Tuple; dir: Vec3Tuple; calls: number } | null;
+  /** P2-025: a sweeper's hose stream on the floor this step (where the jet lands, where the water runs to), or none. */
+  hose?: HoseStream | null;
   /** P2-020: a bicycle patrol's ride (phase, lap slot, metres along the lane and its length, speed, next lap start). */
   bike: { phase: BikePhase; lap: number; s: number; length: number; speed: number; nextStart: number } | null;
   /** Off stage (a bicycle patrol between laps): not drawn, sees and hears nothing, no HUD eye. */
@@ -204,6 +207,10 @@ export class Guard {
   readonly torch: Flashlight | null = null;
   private readonly torchLight: THREE.SpotLight | null = null;
   private readonly torchOff: (() => void) | null = null;
+  /** P2-025: a sweeper's hose: the drawn jet (added to the scene by the guard system), the nozzle in the hand socket, the stream. */
+  readonly hose: HoseJet | null = null;
+  private readonly nozzle: { pos: THREE.Vector3; dir: THREE.Vector3 } | null = null;
+  private stream: HoseStream | null = null;
   /** P2-020: a bicycle patrol's bike, and the senses he has while riding (`officer_bike`). */
   readonly bike: BikeRider | null = null;
   private readonly rideTuning: ArchetypeTuning | null = null;
@@ -252,6 +259,12 @@ export class Guard {
       this.torch.object.quaternion.copy(m.quat);
       this.actor.model.sockets.handR.add(this.torch.object);
       this.torchOff = carriers.register(this.torch.source);
+    }
+    // P2-025: a sweeper's hose: the jet leaves the brass nozzle his right hand holds (the variant's hold pose).
+    if (spec.hose) {
+      this.hose = new HoseJet();
+      const n = hoseNozzleLocal(variant.holdR?.pose ?? FLASHLIGHT_HOLD);
+      this.nozzle = { pos: new THREE.Vector3(...n.pos), dir: new THREE.Vector3(...n.dir) };
     }
     // P2-020: a bicycle patrol. The holder carries the body and the bike; he starts off stage at the head of his lane.
     if (spec.bike && carriers) {
@@ -489,7 +502,32 @@ export class Guard {
     this.updateTorch();
     this.shadow.update(this.attack, this.pos[1]);
     this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded, this.band().down);
+    // P2-025: the hose runs while he works; once he goes to look at something (or chases, searches, attacks) it is off.
+    if (this.hose) {
+      const s = this.brain.state;
+      const working = (s === 'idle' || s === 'patrol' || s === 'suspicious' || s === 'return') && !this.attack.busy && !this.caught;
+      this.stream = hoseStream(this.pos, this.yaw, this.age, working);
+    }
   }
+
+  /** P2-025: the drawn jet from the nozzle in his hand (world) to the stream's landing point, after the body is placed. */
+  private updateHose(): void {
+    if (!this.hose || !this.nozzle) return;
+    const stream = this.stream;
+    if (!stream) {
+      this.hose.object.visible = false;
+      return;
+    }
+    const socket = this.actor.model.sockets.handR;
+    this.actor.object.updateMatrixWorld(true);
+    const p = this.tmp.copy(this.nozzle.pos);
+    socket.localToWorld(p);
+    const q = socket.getWorldQuaternion(this.hoseQ);
+    const d = this.hoseDir.copy(this.nozzle.dir).applyQuaternion(q);
+    this.hose.update(p, d, stream, this.age);
+  }
+  private readonly hoseQ = new THREE.Quaternion();
+  private readonly hoseDir = new THREE.Vector3();
 
   /**
    * P2-020: off stage between laps. The ride's clock runs (the bell, the next lap); the meter cools; nothing is seen or
@@ -750,6 +788,7 @@ export class Guard {
       if (this.bike.ride.mounted) this.actor.object.rotation.y = this.bike.object.rotation.y;
     }
     if (this.torch) this.updateTorch();
+    this.updateHose();
   }
 
   info(): GuardInfo {
@@ -789,6 +828,7 @@ export class Guard {
         ? { phase: this.bike.ride.phase, lap: this.bike.ride.lap, s: Number(this.bike.ride.s.toFixed(3)), length: Number(this.bike.lane.length.toFixed(3)), speed: Number(this.bike.ride.speed.toFixed(3)), nextStart: Number(this.bike.ride.nextStart.toFixed(3)) }
         : null,
       away: !!this.bike?.ride.away,
+      ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),
     };
   }
 
@@ -814,6 +854,7 @@ export class Guard {
     this.torch?.dispose();
     if (this.torchLight) this.carriers?.give(this.torchLight);
     this.bike?.dispose();
+    this.hose?.dispose();
     this.object.removeFromParent();
     this.actor.object.removeFromParent();
     this.actor.dispose();

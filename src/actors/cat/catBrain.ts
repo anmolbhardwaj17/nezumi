@@ -180,7 +180,12 @@ export class CatBrain {
   /** A crouch already told the mission the rat was seen in this awake spell. */
   reported = false;
 
-  constructor(home: Vec3Tuple, homeYaw: number) {
+  constructor(
+    home: Vec3Tuple,
+    homeYaw: number,
+    /** P2-025: a light sleeper (`CatSpawn.lightSleep`): every noise's gain times this and its loudness again; 0 is off. */
+    private readonly lightSleep = 0,
+  ) {
     this.home = [...home];
     this.homeYaw = homeYaw;
   }
@@ -201,7 +206,8 @@ export class CatBrain {
       }
       return null;
     }
-    const e = this.meter.hear(kind, distance, r, loudness(radius));
+    const loud = loudness(radius);
+    const e = this.meter.hear(kind, distance, r, this.lightSleep > 0 ? loud * loud * this.lightSleep : loud);
     if (e === 'stirred' || e === 'woke') this.attend = [...at];
     return this.fromWake(e);
   }

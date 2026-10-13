@@ -134,6 +134,42 @@ export function makeBandana(color = 0xe2382b): Cosmetic {
 }
 
 /**
+ * Denki's LED bead (P2-025, portrait_denki) for the `head` socket: a thin dark leather strap round the brow (cut like the
+ * bandana's band), a brass housing on its front and an amber LED bead that is always lit (emissive over the bloom threshold,
+ * so it glows like the den's LED beads). Three small meshes.
+ */
+export function makeLedBead(): Cosmetic {
+  const g = new THREE.Group();
+  g.name = 'cosmetic:ledBead';
+  const strapMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.8, side: THREE.DoubleSide });
+  const strapGeo = new THREE.CylinderGeometry(1, 1.03, 0.0042, 18, 1, true, -Math.PI * 0.6, Math.PI * 1.2);
+  strapGeo.scale(0.0172, 1, 0.022);
+  const strap = new THREE.Mesh(strapGeo, strapMat);
+  strap.position.set(0, -0.0058, 0.0015);
+  strap.rotation.x = -0.32;
+  g.add(strap);
+  // The housing and the bead sit on the strap's front, a little off centre (as in the portrait), facing forward and up.
+  const front = new THREE.Group();
+  front.position.set(0.0045, 0.0006, 0.0218);
+  front.rotation.set(-0.75, 0.2, 0);
+  g.add(front);
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0x7a5a2c, roughness: 0.5, metalness: 0.4 });
+  const housingGeo = new THREE.CylinderGeometry(0.0036, 0.0042, 0.003, 12);
+  housingGeo.rotateX(Math.PI / 2);
+  const housing = new THREE.Mesh(housingGeo, brassMat);
+  front.add(housing);
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x3a1a08, emissive: 0xff9a30, emissiveIntensity: 4.2, roughness: 0.3 });
+  const ledGeo = new THREE.SphereGeometry(0.0036, 12, 8);
+  const led = new THREE.Mesh(ledGeo, ledMat);
+  led.position.set(0, 0, 0.0022);
+  front.add(led);
+  const c = make(g, [strapMat, strapGeo, brassMat, housingGeo, ledMat, ledGeo]);
+  // The bead is a light, not a solid: no shadow from it.
+  led.castShadow = false;
+  return c;
+}
+
+/**
  * The body field of the default rat (the very field the fur is meshed from: torso, haunches, shoulders, head), in sketch
  * coordinates (unlifted), for cloth that has to lie on it. Cosmetics are cut for build 1 and scaled per rat.
  */
@@ -508,6 +544,8 @@ export const COSMETIC_MAKERS = {
   /** P2-141: Obaa Miso's spectacles with her red hair ribbon in the same mesh (one draw call). */
   misoSpectacles: () => makeSpectacles({ ribbon: true }),
   apron: () => makeApron('miso'),
+  /** P2-025: Denki's LED bead on its head strap. */
+  ledBead: makeLedBead,
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
 
@@ -517,4 +555,5 @@ export const VARIANT_OUTFITS: Partial<Record<RatVariantId, ReadonlyArray<readonl
     ['neck', 'apron'],
     ['eyes', 'misoSpectacles'],
   ],
+  denki: [['head', 'ledBead']],
 };

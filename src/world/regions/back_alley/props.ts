@@ -318,7 +318,7 @@ export const BACK_ALLEY_PREFABS: readonly PrefabDef[] = [
     id: 'ba_crates',
     label: 'beer crate stack, two by two',
     family: 'container',
-    size: [0.796, CRATES.h * CRATES.rows, 0.438],
+    size: [0.796, CRATES.h * CRATES.rows, 0.574],
     usedBy: ['back_alley'],
     // Plastic crates: duller than tile under the paws (wood is the closest surface).
     surface: 'wood',

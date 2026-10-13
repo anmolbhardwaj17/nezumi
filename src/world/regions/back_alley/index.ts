@@ -465,7 +465,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // A bulkhead lamp on the stairs' landing wall, the street lamp past the east end, the teal glow in the broken vent.
   addLight('stairs_bulkhead', [12.2, STAIR_LANDING_Y + 0.9, 1.1], 0xffe2b0, 7.0, 6.5, 0.3);
   addLight('street_lamp', [BA.x1 + 0.6, 3.6, 0.2], 0xffa04a, day ? 2 : 16, 11, 0.1, 1.5);
-  addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.2, 1.05], 0x2ee6d6, 1.0, 1.6, 0.8);
+  // P2-025: out over the alley, 0.3 m off the (deeper) ledge's front edge: the rats stand on the ledge, a practical closer than
+  // 0.3 m burns them teal white.
+  addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.32, VENT_SILL.z0 - 0.3], 0x2ee6d6, 1.0, 1.8, 0.8);
   // A green spill from the AC stack's LEDs (AC3 high up) so the units read in the dark; dim.
   addLight('ac_green', [2.4, 2.0, -0.7], 0x8affb0, 0.7, 2.6, 0.6);
   // Fittings for the two wall lamps.

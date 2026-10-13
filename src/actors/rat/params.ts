@@ -46,6 +46,8 @@ export interface RatParams {
   haunch: number;
   /** Flour dust 0..1 (P2-141, Obaa Miso): pale blotches on the crown, snout, chest and forelegs. */
   flour: number;
+  /** Singed whiskers 0..1 (P2-025, Denki): shorter, kinked whiskers with burnt dark tips. */
+  whiskerSinge: number;
   /** Seed for per-face fur variation. */
   seed: number;
 }
@@ -74,6 +76,7 @@ const BASE: RatParams = {
   neck: 1,
   haunch: 1,
   flour: 0,
+  whiskerSinge: 0,
   seed: 1,
 };
 
@@ -95,6 +98,12 @@ export const RAT_VARIANTS = {
    * and forelegs. Her napkin apron and watch crystal spectacles are cosmetics (`VARIANT_OUTFITS` in cosmetics.ts).
    */
   miso: { ...BASE, id: 'miso', fur: 0x6b6661, belly: 0xb3aba0, skin: 0xd9a3a0, tail: 0xc9a6a0, build: 1.34, scale: 0.94, earSize: 1.0, snout: 0.8, neck: 1.12, haunch: 1.14, tailLength: 0.94, iris: 0x24160e, browSize: 1.45, browColor: 0xece6dc, flour: 1, seed: 71 },
+  /**
+   * Denki (P2-025, STORY.md cast, portrait_denki): the clan's mouse tinkerer. Small (0.6 of a rat), a tan back and crown with
+   * a white face, chest and forelegs (the flour blotches give the white patches), big round pink ears, big eyes, a short
+   * snout, a long thin tail and singed whiskers. His LED bead on a head strap is his outfit (`VARIANT_OUTFITS`).
+   */
+  denki: { ...BASE, id: 'denki', fur: 0x9a6a3e, belly: 0xefe8dc, skin: 0xe8a0a0, tail: 0xd8aaa4, build: 0.9, scale: 0.6, earSize: 1.5, snout: 0.86, eyeSize: 1.3, tailLength: 1.02, haunch: 0.94, iris: 0x24160e, browSize: 0.85, browColor: 0xe8e0d0, flour: 1, whiskerSinge: 1, seed: 83 },
   /** Dobu-kai grunt: brown, a little bigger than Haru but lean and rangy, scarred, a long mean snout. */
   dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 0.92, earSize: 0.9, earDamage: 0.45, earDamageSide: 'left', scar: true, scale: 1.18, snout: 1.12, haunch: 0.9, iris: 0x24160e, browSize: 1.15, seed: 67 },
 } as const satisfies Record<string, RatParams>;

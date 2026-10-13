@@ -23,6 +23,12 @@ export interface CatSpawn {
   yaw: number;
   /** A per cat offset for its breathing, twitches and flicks (default from the position). */
   seed?: number;
+  /**
+   * P2-025: a light sleeper (M05's alley cat): each noise it hears adds `lightSleep` times its loudness again to the wake
+   * meter (so loud noises weigh much more, quiet ones less). It does not widen its hearing: a sneak that does not reach it
+   * stays silent. Default none (the plain `CAT_WAKE` sleeper).
+   */
+  lightSleep?: number;
 }
 
 /** The rat as the cat sees it. */
@@ -134,7 +140,7 @@ export class CatActor {
     this.yaw = spec.yaw;
     this.prevYaw = spec.yaw;
     this.seed = spec.seed ?? spec.at[0] * 3.7 + spec.at[2] * 1.9;
-    this.brain = new CatBrain(spec.at, spec.yaw);
+    this.brain = new CatBrain(spec.at, spec.yaw, spec.lightSleep ?? 0);
     this.sight = new DetectionMeter('cat');
     this.model = new CatModel();
     this.object.name = `cat:${spec.id}`;
@@ -424,6 +430,15 @@ export class CatSystem {
 
   get(id: string): CatActor | undefined {
     return this.list.get(id);
+  }
+
+  /** P2-025: takes one cat out (a mission's remover). Not from inside the cats' own step. */
+  remove(id: string): boolean {
+    const c = this.list.get(id);
+    if (!c) return false;
+    c.dispose();
+    this.list.delete(id);
+    return true;
   }
 
   get cats(): IterableIterator<CatActor> {

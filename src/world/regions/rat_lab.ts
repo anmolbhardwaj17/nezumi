@@ -49,6 +49,7 @@ const LINEUP: Array<{ variant: RatVariantId; cosmetics: Array<[SocketName, Cosme
   { variant: 'miso', cosmetics: [['neck', 'apron'], ['eyes', 'misoSpectacles']] },
   { variant: 'kobu', cosmetics: [['tail', 'bandage']] },
   { variant: 'dobu', cosmetics: [['neck', 'silverChain'], ['head', 'bandana']] },
+  { variant: 'denki', cosmetics: [['head', 'ledBead']] },
 ];
 
 /** Lineup stands (x, z, yaw). Every rat turns about 30 degrees toward the middle so the near ear and the snout both show. */
@@ -59,6 +60,8 @@ const LINEUP_SLOTS: Record<Exclude<RatVariantId, 'haru'>, { x: number; z: number
   gonzo: { x: 0.17, z: -0.16, yaw: 0.4 },
   kobu: { x: 0.36, z: 0.16, yaw: -0.3 },
   dobu: { x: 0.53, z: 0.0, yaw: -0.5 },
+  // P2-025: the mouse, small, in front between Miso and Kobu.
+  denki: { x: 0.18, z: 0.34, yaw: 0.15 },
 };
 
 interface HeroOpts {

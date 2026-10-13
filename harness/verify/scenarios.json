@@ -8839,6 +8839,96 @@
     }
    ],
    "_note": "P2-021: M04 from its arcade checkpoint. Input only: with the capsule in its mouth the rat pushes into the 9 cm slot under the first vending machine; the squeeze is refused (player:blocked squeeze bulky, mission event capsule_too_big), no squeeze mode, the rat stays out of the slot and keeps the capsule, and Ginko's 'It will not fit. Find another way around.' plays (M04_120). Shot m04_capsule_tight."
+  },
+  {
+   "name": "m05_hose",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05"
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m05_hose.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-025: M05 from the start. The sweeper walks his beat along the north half of the arcade hosing the floor ahead; his stream is a moving water flow zone (m05_hose, a stream that starts about 1 m ahead of his feet and moves with him). One debug place of the rat in the running water facing him, then no input: the water carries it at least 0.8 m along the stream, it is wading in m05_hose, the mission event hose_push and Haru's 'Whoa! Rain AND a firehose?' (M05_050) follow. Shots m05_hose, m05_hose_after."
+  },
+  {
+   "name": "m05_cat_wakes",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m05_cat_wakes.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-025: M05 from cp_line (AC4's top, the cat asleep on the crates). Input only: sneaking off AC4 and along the crates' front edge past the cat to the vent's ledge does not wake it; sprinting to and fro on the ledge beside the crates wakes it (cat:state awake, Ginko's M05_280); keeping still, its crouch and pounce land on the rat (ai:attack windup, pounce, contact hit) and the run fails with reason caught through the caught flow: no results page, toast Caught, control back within 2 s at cp_line, Times caught 1. Shots m05_cat_awake, m05_cat_caught."
+  },
+  {
+   "name": "m05_denki",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m05_denki.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-025: M05 from cp_line. Still staging: one debug place of the rat at the meeting spot on the vent's ledge (the cat beat ends, Denki's talk starts, he turns to Haru), then fixed close cameras. Read the shots: Denki small (0.6 of a rat), white and tan, singed whiskers, his LED bead glowing amber, next to Haru. Shots m05_denki, m05_denki_wide."
   }
  ]
 }

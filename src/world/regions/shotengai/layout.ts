@@ -231,6 +231,13 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   b_bin: A(RECYCLE_BIN.x0 - 0.45, 0, BIKES.rail.z, HALF_PI),
   b_bin_top: A(11.62, RECYCLE_BIN.h, BIKES.rail.z, HALF_PI),
   b_rail_end: A(BIKES.rail.x1 - 0.05, BIKES.rail.top, BIKES.rail.z, HALF_PI),
+  /** P2-025: the M05 sweeper's beat along the north half of the arcade floor, between the pawn shop and the east half. */
+  sweep_w: A(12.0, 0, -1.0, Math.PI),
+  sweep_e: A(21.0, 0, -1.0, Math.PI),
+  /** P2-025: the floor a step out of the alley mouth, where a rat crossing the arcade comes in. */
+  m05_mouth_out: A((ALLEY.x0 + ALLEY.x1) / 2, 0, 3.2, Math.PI, 0.2),
+  /** P2-025: the floor in the sweeper's lane (staging for the m05_hose scenario). */
+  m05_lane: A(16.5, 0, -1.0, HALF_PI, 0.25),
   /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
   ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),
 };

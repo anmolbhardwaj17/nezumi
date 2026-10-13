@@ -245,3 +245,25 @@ describe('cat attention, crouch and pounce', () => {
     expect(seq).toEqual(['awake>return', 'return>settle', 'settle>asleep']);
   });
 });
+
+describe('a light sleeper (P2-025, M05)', () => {
+  it('weighs loud noises more and quiet ones less than a plain cat; a noise it cannot hear stays silent', () => {
+    const plain = new CatBrain(CAT_AT, 0);
+    const light = new CatBrain(CAT_AT, 0, 1.8);
+    // A loud step close by (radius 2.1, loudness 1.5): more than the plain cat's.
+    plain.hear('step', 0.3, 2.1, [0.3, 0, 0], true);
+    light.hear('step', 0.3, 2.1, [0.3, 0, 0], true);
+    expect(light.meter.value).toBeGreaterThan(plain.meter.value * 2);
+    // A sneak step (radius 0.25, loudness 0.3): less.
+    const plain2 = new CatBrain(CAT_AT, 0);
+    const light2 = new CatBrain(CAT_AT, 0, 1.8);
+    plain2.hear('step', 0.1, 0.25, [0.1, 0, 0], true);
+    light2.hear('step', 0.1, 0.25, [0.1, 0, 0], true);
+    expect(light2.meter.value).toBeLessThan(plain2.meter.value);
+    // Out of its hearing: nothing.
+    const light3 = new CatBrain(CAT_AT, 0, 1.8);
+    light3.hear('step', 0.5, 0.25, [0.5, 0, 0], true);
+    expect(light3.meter.value).toBe(0);
+  });
+});
+

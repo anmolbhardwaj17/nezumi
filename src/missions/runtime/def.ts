@@ -4,6 +4,8 @@ import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
 import type { GuardInfo } from '../../actors/ai/guard';
+import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
+import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { Interactable } from '../../systems/interact';
 import type { Object3D } from 'three';
@@ -124,6 +126,16 @@ export interface MissionScriptHost {
   setMarker(pos: Vec3Tuple | null): void;
   /** Sends guard `id` to search these spots (positions in the current region), for `maxSeconds` at most. False when it cannot. */
   tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
+  /** P2-025: adds cats to the current region (M05's alley cat); returns the remover. Optional so script tests need none. */
+  spawnCats?(list: readonly CatSpawn[]): () => void;
+  /** P2-025: read only snapshot of the cats of the current region. */
+  cats?(): CatInfo[];
+  /**
+   * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
+   * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.
+   */
+  setWater?(zone: FlowZone): void;
+  removeWater?(id: string): void;
 }
 
 export interface MissionScript {

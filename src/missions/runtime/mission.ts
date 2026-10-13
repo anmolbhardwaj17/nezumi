@@ -1,5 +1,7 @@
 import type { Object3D } from 'three';
 import type { GuardInfo } from '../../actors/ai/guard';
+import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
+import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
@@ -51,6 +53,11 @@ export interface MissionHost {
   placePlayer?(anchor: string): boolean;
   /** Adds loose props (carryable scraps) to the current region's prop world; returns the remover. Optional so tests need none. */
   addProps?(specs: readonly PropSpec[]): () => void;
+  /** P2-025: cats and water flow zones a mission adds to the current region (`MissionScriptHost.spawnCats`, `setWater`). */
+  spawnCats?(list: readonly CatSpawn[]): () => void;
+  catInfo?(): CatInfo[];
+  setWater?(zone: FlowZone): void;
+  removeWater?(id: string): void;
   /** P2-021: adds a prop straight into the rat's mouth (`MissionScriptHost.carryProp`); returns the remover. Optional so tests need none. */
   carryProp?(spec: PropSpec): () => void;
   /** P2-021: id of the prop in the rat's mouth, or null. Optional so tests need none. */
@@ -713,6 +720,10 @@ export class MissionRuntime {
       addInteractable: (i) => host.addInteractable(i),
       guards: () => host.guardInfo?.() ?? [],
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
+      spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),
+      cats: () => host.catInfo?.() ?? [],
+      setWater: (zone) => host.setWater?.(zone),
+      removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {
         run.markerOverride = pos;
       },

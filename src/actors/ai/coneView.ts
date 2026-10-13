@@ -83,6 +83,12 @@ export class ConeView {
   readonly object = new THREE.Group();
   private readonly geometry = new THREE.BufferGeometry();
   private readonly material: THREE.MeshBasicMaterial;
+  /**
+   * P2-025: a multiplier on the cone's colour. A region with a night exposure boost (the arcade's 1.5) brightens the cone with
+   * everything else in the post pass, and on its dark tile the steel blue fan read as a sheet of white ice: the guard system
+   * dims it back to the kitchen's look there (`GuardSystem.setConeTint`, 0.7 / boost).
+   */
+  tint = 1;
   private readonly mesh: THREE.Mesh;
   private readonly fans: Fan[] = [];
   private readonly pos: Float32Array;
@@ -206,7 +212,10 @@ export class ConeView {
 
   private fill(occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean, foot: Vec3Tuple, gaze: number, eye: number, state: AiState, inner = 0): void {
     this.lastState = state;
-    const [cr, cg, cb] = coneColor(state);
+    const [r0, g0, b0] = coneColor(state);
+    const cr = r0 * this.tint;
+    const cg = g0 * this.tint;
+    const cb = b0 * this.tint;
     const dim = state === 'alert' ? 1.6 : 1;
     for (const f of this.fans) {
       for (let c = 0; c <= f.columns; c++) {
@@ -237,7 +246,7 @@ export class ConeView {
   }
 
   /** Debug: is it in the scene, drawn, and how far the central cone reaches along its left edge, middle and right edge (m). */
-  describe(): { visible: boolean; inScene: boolean; reach: number[]; alpha: number; inner: number } {
+  describe(): { visible: boolean; inScene: boolean; reach: number[]; alpha: number; inner: number; tint: number; color: number[] } {
     const f = this.fans[this.fans.length - 1] as Fan;
     const lastRing = f.rings - 1;
     const at = (c: number, ring = lastRing): number => {
@@ -245,7 +254,8 @@ export class ConeView {
       return Number(Math.hypot(this.pos[v * 3] ?? 0, this.pos[v * 3 + 2] ?? 0).toFixed(2));
     };
     // `inner`: where the wedge starts along its middle (the blind ring at his feet, P2-067).
-    return { visible: this.object.visible, inScene: this.object.parent !== null, reach: [at(0), at(Math.floor(f.columns / 2)), at(f.columns)], alpha: this.col[(f.start + 1) * 4 + 3] ?? 0, inner: at(Math.floor(f.columns / 2), 0) };
+    const c0 = (f.start + 1) * 4;
+    return { visible: this.object.visible, inScene: this.object.parent !== null, reach: [at(0), at(Math.floor(f.columns / 2)), at(f.columns)], alpha: this.col[c0 + 3] ?? 0, inner: at(Math.floor(f.columns / 2), 0), tint: this.tint, color: [this.col[c0] ?? 0, this.col[c0 + 1] ?? 0, this.col[c0 + 2] ?? 0].map((n) => Number(n.toFixed(3))) };
   }
 
   /** Vertices in the buffers (tests). */

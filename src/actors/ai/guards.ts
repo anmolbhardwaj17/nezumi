@@ -48,7 +48,9 @@ export class GuardSystem {
     guard.meter.detectionRate = this.detectionRate;
     this.scene.add(guard.object);
     this.scene.add(guard.cone.object);
+    if (guard.hose) this.scene.add(guard.hose.object);
     guard.cone.visible = this.cones;
+    guard.cone.tint = this.coneTint;
     this.list.set(spec.id, guard);
     return { guard, missing: [] };
   }
@@ -81,6 +83,13 @@ export class GuardSystem {
   setDetectionRate(rate: number): void {
     this.detectionRate = rate;
     for (const g of this.list.values()) g.meter.detectionRate = rate;
+  }
+
+  private coneTint = 1;
+  /** P2-025: the colour multiplier of every vision cone (and of those spawned later): 1 / the region's night exposure boost. */
+  setConeTint(k: number): void {
+    this.coneTint = k;
+    for (const g of this.list.values()) g.cone.tint = k;
   }
 
   /** Shows or hides the vision cones on the floor of every guard (and of those spawned later). */

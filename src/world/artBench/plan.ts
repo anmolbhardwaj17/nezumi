@@ -93,7 +93,7 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_gonzo: 'gonzo',
   portrait_kobu: 'kobu',
   portrait_miso: null,
-  portrait_denki: null,
+  portrait_denki: 'denki',
   portrait_karasu: null,
   portrait_shiro: null,
   // The six humans (B13 reference portraits for the 3D humans): no rat to put beside them.

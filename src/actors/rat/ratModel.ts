@@ -115,6 +115,8 @@ interface WhiskerDef {
   rise: number;
   length: number;
   side: 1 | -1;
+  /** P2-025 singed whiskers: a zigzag added to the elevation of each segment (0 for a straight whisker). */
+  kink: number;
 }
 
 export class RatModel {
@@ -465,12 +467,16 @@ export class RatModel {
       for (let row = -1; row <= 1; row++) {
         for (let col = 0; col < 3; col++) {
           const k = (row + 1) * 3 + col;
+          // P2-025: singed whiskers (Denki) are burnt back by a quarter to a half and frizzled into a zigzag.
+          const singe = this.params.whiskerSinge;
+          const burnt = 1 - singe * (0.25 + 0.1 * ((k * 5 + (side > 0 ? 1 : 0)) % 3));
           this.whiskerDefs.push({
             root: [side * (pad[0] - col * 0.0004 + 0.0002), pad[1] + row * 0.0024 - col * 0.0003, pad[2] - col * 0.0023 + Math.abs(row) * 0.0006],
             spread: 0.42 + col * 0.24 + row * 0.06,
             rise: 0.1 * row - 0.04 - col * 0.03,
-            length: 0.046 - Math.abs(row) * 0.0035 - col * 0.0022 - ((k * 7) % 3) * 0.0008,
+            length: (0.046 - Math.abs(row) * 0.0035 - col * 0.0022 - ((k * 7) % 3) * 0.0008) * burnt,
             side,
+            kink: singe * 0.32 * (k % 2 === 0 ? 1 : -1),
           });
         }
       }
@@ -479,6 +485,28 @@ export class RatModel {
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(this.whiskerDefs.length * WHISKER_SEGS * 2 * 3), 3));
     // P2-128: unlit lines, so a bright white read as spikes glowing in a dark den; a dimmer warm grey sits in the scene.
     const m = new THREE.LineBasicMaterial({ color: 0x8c8274, transparent: true, opacity: 0.55 });
+    if (this.params.whiskerSinge > 0) {
+      // P2-025: singed whiskers go from the warm grey at the root to a burnt orange brown at the tip (portrait_denki).
+      const root = new THREE.Color(0x8c8274);
+      const tip = new THREE.Color(0x9a4a1c).lerp(root, 1 - this.params.whiskerSinge);
+      const col = new Float32Array(this.whiskerDefs.length * WHISKER_SEGS * 2 * 3);
+      const c = new THREE.Color();
+      let o = 0;
+      for (let d = 0; d < this.whiskerDefs.length; d++) {
+        for (let i = 0; i < WHISKER_SEGS; i++) {
+          for (const t of [i / WHISKER_SEGS, (i + 1) / WHISKER_SEGS]) {
+            c.copy(root).lerp(tip, t * t);
+            col[o++] = c.r;
+            col[o++] = c.g;
+            col[o++] = c.b;
+          }
+        }
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      m.vertexColors = true;
+      m.color.set(0xffffff);
+      m.opacity = 0.7;
+    }
     this.disposables.push(g, m);
     const l = new THREE.LineSegments(g, m);
     l.name = 'rat:whiskers';
@@ -538,7 +566,7 @@ export class RatModel {
         // Each segment turns a little further back and down: a soft curve, not a straight stick.
         // Spread fans the rows and columns apart (or bunches them together) about the middle whisker.
         const a = 0.66 + (d.spread - 0.66) * (1 + 0.45 * spread) + i * 0.13 - w * 0.32;
-        const e = d.rise * (1 + 0.5 * spread) - i * 0.09 + w * 0.04 - Math.max(0, -spread) * 0.04;
+        const e = d.rise * (1 + 0.5 * spread) - i * 0.09 + w * 0.04 - Math.max(0, -spread) * 0.04 + (i % 2 === 0 ? d.kink : -d.kink) * Math.min(1, i);
         const nx = x + d.side * Math.sin(a) * Math.cos(e) * seg;
         const ny = y + Math.sin(e) * seg;
         const nz = z + Math.cos(a) * Math.cos(e) * seg;

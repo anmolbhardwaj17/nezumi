@@ -7,6 +7,7 @@ import { LAB_MISSION } from './LAB';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
 import { M04_MISSION } from './M04';
+import { M05_MISSION } from './M05';
 import { TEST_MISSION } from './TEST';
 
 /**
@@ -22,6 +23,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
   [M04_MISSION.id]: M04_MISSION,
+  [M05_MISSION.id]: M05_MISSION,
 };
 
 export const getMissionDef = (id: string): MissionDef | undefined => MISSION_DEFS[id];

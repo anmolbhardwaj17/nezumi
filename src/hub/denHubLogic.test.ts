@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import missionsJson from '../../harness/data/missions.json';
 import m02File from '../data/dialogue/M02.json';
 import m04File from '../data/dialogue/M04.json';
+import m05File from '../data/dialogue/M05.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
@@ -18,7 +19,7 @@ const saveWith = (done: string[], last: string | null = null): SaveData => {
 const built = (id: string): boolean => getMissionDef(id) !== undefined;
 const info = (id: string): { firstObjective: string | null; built: boolean; ginkoLine: string | null } => {
   const def = getMissionDef(id);
-  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : null;
+  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : null;
   return { firstObjective: def?.objectives[0]?.text ?? null, built: def !== undefined, ginkoLine: firstGinkoLine(file) };
 };
 
@@ -76,9 +77,12 @@ describe('den hub rules', () => {
     // Ginko's first line from M04.json.
     const c = briefingFor(saveWith(['M01', 'M02']), info);
     expect(c).toMatchObject({ id: 'M04', title: 'Paper in a Capsule', built: true, firstObjective: getMissionDef('M04')?.objectives[0]?.text, ginko: 'Your first message, Haru. Sit. Listen.' });
-    // The next one after M04 (M05) is not built yet: no objective, Start says coming soon.
+    // The next one after M04 is M05 (built since P2-025): its first objective and Ginko's first line from M05.json.
     const d = briefingFor(saveWith(['M01', 'M02', 'M04']), info);
-    expect(d).toMatchObject({ id: 'M05', built: false, firstObjective: null });
+    expect(d).toMatchObject({ id: 'M05', built: true, firstObjective: getMissionDef('M05')?.objectives[0]?.text, ginko: 'The arcade is being hosed down. Sweepers. You cannot cross it.' });
+    // The one after M05 (M07) is not built yet: no objective, Start says coming soon.
+    const e = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05']), info);
+    expect(e).toMatchObject({ id: 'M07', built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });
 
