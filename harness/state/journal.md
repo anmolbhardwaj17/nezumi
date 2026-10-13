@@ -748,3 +748,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-13 18:58 [P2-167] added: Trim verify --quick back to 30 to 40 scenarios and about 5 minutes
 - 2026-10-13 18:58 mentor message mmv6puohk handled: Queued P2-167 at priority 1, it runs right after the current builder.
 - 2026-10-13 18:58 [P2-166] skipped: Folded into P2-167 (quick.json rework covers the connector mapping and worst frame logging)
+- 2026-10-13 19:00 [P2-164] done: Cause: the first frame after the den to kitchen swap built the M02 cook and compiled 8 programs (skinned shadow depth picked with connector light counts), up to 600 ms under load. Fix: MissionScript.arrivalFor prewarms arrival content in the trip, precompile ends with two full draws and a GPU fence, next region work starts after the fade-in. Verifier on 951b999: flakecheck 6/6 and 5/5+5/5 under load, longest black 67 to 86 ms, M01 and M02 OK, 1579 tests, quick FRESH OK.
