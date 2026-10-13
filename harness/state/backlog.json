@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T21:52:19.355Z",
+  "updated": "2026-10-13T21:56:06.212Z",
   "phases": [
     {
       "id": "P0",
@@ -6213,11 +6213,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-13T19:52:52.187Z",
-      "started": "2026-10-13T21:23:22.386Z"
+      "started": "2026-10-13T21:23:22.386Z",
+      "done": "2026-10-13T21:56:06.191Z",
+      "summary": "The floor 'capsule' was a red drink can lying on its side; it now stands upright. The tobacco machine at yaw PI mirrored its front, so the cup sat 0.48 m from the drop spot; the front is mirrored back so cup, drop interactable, anchor and light line up, the cup has a collider, and the delivered capsule now sits in the cup (also after a cp_delivered restart). Verifier on fff21e8: delivery shot and 3 own angles show the capsule in the cup, no stray capsule, DROP prompt at the lit cup, --mission M04 2/2, quick FRESH, 1712 tests.",
+      "commit": "307c8a2"
     },
     {
       "id": "P2-171",
