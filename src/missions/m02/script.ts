@@ -183,6 +183,8 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
     kitchenReady = true;
   };
 
+  /** P2-076: the beat 2 lines wait for the kitchen (the objective starts at the pipe in the den, before the connector). */
+  let coneLinesWait = false;
   const enter = (id: string, prev: string | null): void => {
     const beat = BEAT_OF[id] ?? 0;
     queue.dropBefore(beat);
@@ -191,7 +193,9 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
         if (host.fresh && prev === null) fire('start', beat);
         break;
       case M02.shadow:
-        fire('beat:2', beat);
+        // P2-076: the pipe is a connector now: Ginko explains the cone when the rat is in the kitchen and can see it.
+        if (host.region() === KITCHEN_ID) fire('beat:2', beat);
+        else coneLinesWait = true;
         break;
       case M02.scraps:
         fire('beat:3', beat);
@@ -358,6 +362,12 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
       if (region === KITCHEN_ID && (regionDirty || !kitchenReady) && host.feet()) {
         regionDirty = false;
         setupKitchen();
+        if (coneLinesWait && cur === M02.shadow) {
+          // Up out of the drain: the cone lines, and the beat's idle nudges count from here (not from the pipe in the den).
+          coneLinesWait = false;
+          enteredAt = now;
+          fire('beat:2', BEAT_OF[M02.shadow] ?? 2);
+        }
         // A restart in the middle of the hide beat starts it again: `enter` ran before the kitchen existed, so arm it here.
         if (cur === M02.lid) {
           armed = true;

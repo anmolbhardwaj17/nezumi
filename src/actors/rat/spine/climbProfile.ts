@@ -85,6 +85,11 @@ export class ClimbSurfaceDriver {
     return this.cur;
   }
 
+  /** Builds (and caches) the follow profile of a climbable now, so the first walk up to it does not (P2-076). */
+  warm(c: Climbable, ground: GroundFn | null): void {
+    this.build(c, ground);
+  }
+
   private build(c: Climbable, ground: GroundFn | null): Built {
     const key = `${c.id}|${c.base.join(',')}|${c.height}|${c.standoff ?? 0}|${this.scale}`;
     const hit = this.cache.get(key);

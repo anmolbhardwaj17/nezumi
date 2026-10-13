@@ -17,6 +17,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   stealth_lab_cat: () => import('./stealth_lab').then((m) => m.stealthLabCat),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
+  // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).
+  conn_den_kitchen: () => import('./connectors/denKitchen').then((m) => m.connDenKitchen),
 };
 
 export const knownRegionIds = (): string[] => Object.keys(REGION_LOADERS);

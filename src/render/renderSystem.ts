@@ -68,6 +68,10 @@ export class RenderSystem {
 
   /** Switches the scene being rendered. `setup` is given for regions (lighting rig, rain, wetness); null for plain scenes. */
   setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera, setup: SceneLookSetup | null): void {
+    // The old rain goes after the new one exists (P2-076): three numbers a shader's code by the materials alive that use it,
+    // so disposing the only rain material first gave the new one fresh numbers and a program compile in the swap frame.
+    const oldRain = this.rain;
+    this.rain = null;
     this.teardownRig();
     this.scene = scene;
     this.camera = camera;
@@ -75,7 +79,11 @@ export class RenderSystem {
     this.ensurePost();
     this.post?.setScene(scene, camera);
     if (setup) {
-      this.rig = new LightingRig(scene, this.quality.shadowMapSize);
+      // A rig `precompile` already lit this scene with (P2-076) is kept: same lights, so no program changes at the swap.
+      const adopted = this.adoptRig?.scene === scene ? this.adoptRig : null;
+      if (this.adoptRig && !adopted) this.adoptRig.dispose();
+      this.adoptRig = null;
+      this.rig = adopted ?? new LightingRig(scene, this.quality.shadowMapSize);
       this.rig.clearance = this.clearance;
       this.rig.setShadowBounds(setup.shadow);
       this.rain = new RainFx(this.quality.rainStreaks, this.quality.rainSplashes, setup.groundY);
@@ -83,6 +91,10 @@ export class RenderSystem {
     } else {
       this.applyPostLook(null);
       this.renderer.toneMappingExposure = 1;
+    }
+    if (oldRain) {
+      oldRain.group.parent?.remove(oldRain.group);
+      oldRain.dispose();
     }
     this.applyVariant(this.variant);
   }
@@ -112,24 +124,35 @@ export class RenderSystem {
     this.applyVariant({ ...this.variant, ...partial });
   }
 
-  applyVariant(variant: RegionVariant): void {
-    this.variant = variant;
-    this.look = resolveLook(variant);
-    if (this.setup?.indoor) this.look = indoorLook(this.look);
-    const boost = this.setup?.exposureBoost;
-    if (boost && boost !== 1 && variant.time !== 'day') this.look = { ...this.look, lighting: { ...this.look.lighting, exposure: this.look.lighting.exposure * boost } };
-    const rim = this.setup?.rim;
-    if (rim && variant.time !== 'day' && !this.look.flashback) this.look = { ...this.look, lighting: { ...this.look.lighting, rimColor: rim.color, rimIntensity: this.look.lighting.rimIntensity * rim.scale } };
-    if (!this.scene || !this.setup || !this.rig) return;
-    const l = this.look;
-    this.rig.apply(l.lighting, true);
-    this.applyReadability();
-    const envKind: EnvKind = this.setup.env ?? (l.flashback || variant.time === 'day' ? 'overcast' : 'neon');
+  /** The look a region setup gets for a variant (indoor, its exposure boost, its rim). */
+  private lookFor(variant: RegionVariant, setup: SceneLookSetup | null): ResolvedLook {
+    let look = resolveLook(variant);
+    if (setup?.indoor) look = indoorLook(look);
+    const boost = setup?.exposureBoost;
+    if (boost && boost !== 1 && variant.time !== 'day') look = { ...look, lighting: { ...look.lighting, exposure: look.lighting.exposure * boost } };
+    const rim = setup?.rim;
+    if (rim && variant.time !== 'day' && !look.flashback) look = { ...look, lighting: { ...look.lighting, rimColor: rim.color, rimIntensity: look.lighting.rimIntensity * rim.scale } };
+    return look;
+  }
+
+  private envFor(setup: SceneLookSetup, look: ResolvedLook, variant: RegionVariant): THREE.Texture {
+    const envKind: EnvKind = setup.env ?? (look.flashback || variant.time === 'day' ? 'overcast' : 'neon');
     let env = this.envs.get(envKind);
     if (!env) {
       env = buildEnvironment(this.renderer, envKind);
       this.envs.set(envKind, env);
     }
+    return env;
+  }
+
+  applyVariant(variant: RegionVariant): void {
+    this.variant = variant;
+    this.look = this.lookFor(variant, this.setup);
+    if (!this.scene || !this.setup || !this.rig) return;
+    const l = this.look;
+    this.rig.apply(l.lighting, true);
+    this.applyReadability();
+    const env = this.envFor(this.setup, l, variant);
     setWetness(this.scene, l.wetness, { map: env, scale: l.lighting.envIntensity });
     applyPracticals(this.setup.practicals, l.lighting.practicals);
     this.renderer.toneMappingExposure = l.lighting.exposure;
@@ -207,6 +230,274 @@ export class RenderSystem {
   }
 
   /**
+   * P2-076: gets a scene not yet shown ready to draw without a long frame. `root` goes into the scene it will be drawn in
+   * (`takePrepared` hands that scene to the region load), lit by the lighting rig `setScene` will adopt, so the lights,
+   * fog, wetness and environment are the real ones and no material has to switch programs at the swap. Then, a few at a
+   * time per frame (a 4 ms budget): three compiles the materials (and `extras`, the player's rat, whose programs depend on
+   * the lights; `variants` switch extras to another look, the see-through fade, and return an undo) into a render target
+   * (the post pipeline's variant: no tone mapping, linear output); the driver links them in parallel
+   * (KHR_parallel_shader_compile); textures upload; every drawable is drawn once into a 1 px target so its buffers upload;
+   * the shadow map is allocated. `prepare(scene)` runs first (the occluder dither patch). Resolves when all is ready.
+   */
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number }> {
+    const r = this.renderer;
+    this.dropPrepared();
+    // The extension must be enabled before the compile for `isReady()` to ask the driver (else it is never true).
+    const parallel = r.extensions.get('KHR_parallel_shader_compile') !== null;
+    const staging = new THREE.Scene();
+    staging.add(root);
+    const rig = new LightingRig(staging, this.quality.shadowMapSize);
+    rig.clearance = this.clearance;
+    this.prepared = { root, scene: staging, rig };
+    const look = this.lookFor(variant, setup);
+    rig.setShadowBounds(setup.shadow);
+    rig.apply(look.lighting, true);
+    setWetness(staging, look.wetness, { map: this.envFor(setup, look, variant), scale: look.lighting.envIntensity });
+    prepare?.(staging);
+    const camera = this.camera ?? new THREE.PerspectiveCamera();
+    this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    // The post pipeline's own input buffer when there is one: the driver keys its pipeline states on the target's
+    // formats, and a look alike target left every program's first real draw to the swap frame (about 25 ms). The next
+    // frame's render pass clears and redraws it, so drawing into it between frames is harmless.
+    const target = this.post?.composer.inputBuffer ?? this.compileTarget;
+    const programs = new Set<{ isReady(): boolean }>();
+    const textures = new Set<THREE.Texture>();
+    const collect = (mats: Set<THREE.Material>): void => {
+      for (const m of mats) {
+        const p = (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+        if (p) programs.add(p);
+        for (const v of Object.values(m as unknown as Record<string, unknown>)) if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
+      }
+    };
+    /** Runs `fn` drawing into the 1 px target, the shadow pass off unless `shadow` (the live frames keep theirs). */
+    const offscreen = <T>(fn: () => T, shadow = false): T => {
+      const prev = r.getRenderTarget();
+      const auto = r.shadowMap.autoUpdate;
+      r.shadowMap.autoUpdate = shadow;
+      r.setRenderTarget(target);
+      try {
+        return fn();
+      } finally {
+        r.setRenderTarget(prev);
+        r.shadowMap.autoUpdate = auto;
+      }
+    };
+    const stillOurs = (): boolean => this.prepared?.scene === staging;
+    let frames = 0;
+    const frame = async (): Promise<void> => {
+      frames++;
+      await nextFrame();
+    };
+    // One object per material and draw kind (instanced, batched, skinned, points, lines): compiling it compiles that program.
+    const reps: THREE.Object3D[] = [];
+    const seen = new Set<string>();
+    const addReps = (from: THREE.Object3D): void => {
+      from.traverse((o) => {
+        const d = o as THREE.Mesh;
+        if (!(d.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) || !d.material) return;
+        const mats = Array.isArray(d.material) ? d.material : [d.material];
+        const kind = `${(o as THREE.InstancedMesh).isInstancedMesh ? 'i' : ''}${(o as THREE.SkinnedMesh).isSkinnedMesh ? 's' : ''}${(o as THREE.Points).isPoints ? 'p' : ''}${(o as THREE.Line).isLine ? 'l' : ''}${(o as THREE.BatchedMesh).isBatchedMesh ? 'b' : ''}`;
+        const key = `${mats.map((m) => m.uuid).join(',')}|${kind}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        reps.push(o);
+      });
+    };
+    staging.children.forEach((c) => addReps(c));
+    let meshes = 0;
+    let waited = 0;
+    let uploaded = 0;
+    // Lights must not be compiled again from a representative (three would count them twice): reps are drawables only.
+    const compileSome = async (list: readonly THREE.Object3D[]): Promise<void> => {
+      let i = 0;
+      while (i < list.length) {
+        if (!stillOurs()) return;
+        const t0 = performance.now();
+        offscreen(() => {
+          while (i < list.length && performance.now() - t0 < 4) collect(r.compile(list[i++] as THREE.Object3D, camera, staging));
+        });
+        this.precompileState = { phase: 'compile', done: i, of: list.length };
+        await frame();
+      }
+    };
+    await compileSome(reps);
+    const extraReps: THREE.Object3D[] = [];
+    seen.clear();
+    for (const o of extras) {
+      const before = reps.length;
+      addReps(o);
+      extraReps.push(...reps.splice(before));
+    }
+    // The extras take this scene's reflection environment and wetness while they are compiled and drawn for it (their
+    // programs depend on it), and get the current scene's back in the same turn, before any frame draws them there.
+    const env = this.envFor(setup, look, variant);
+    const asTarget = (fn: () => void): void => {
+      for (const o of extras) setWetness(o, look.wetness, { map: env, scale: look.lighting.envIntensity });
+      try {
+        fn();
+      } finally {
+        if (this.setup) {
+          const here = this.envFor(this.setup, this.look, this.variant);
+          for (const o of extras) setWetness(o, this.look.wetness, { map: here, scale: this.look.lighting.envIntensity });
+        }
+      }
+    };
+    for (const v of [null, ...variants]) {
+      if (!stillOurs()) break;
+      const undo = v ? v() : null;
+      try {
+        asTarget(() =>
+          offscreen(() => {
+            for (const o of extraReps) collect(r.compile(o, camera, staging));
+          }),
+        );
+      } finally {
+        undo?.();
+      }
+      await frame();
+    }
+    this.precompileState = { phase: 'programs', programs: programs.size, textures: textures.size, parallel };
+    for (let i = 0; i < (parallel ? 600 : 0) && stillOurs(); i++) {
+      let left = 0;
+      // A program released meanwhile never reports ready: skip it.
+      for (const p of programs) if ((p as { program?: unknown }).program !== undefined && !p.isReady()) left++;
+      this.precompileState = { phase: 'programs', programs: programs.size, notReady: left, waited, textures: textures.size, parallel };
+      if (left === 0) break;
+      waited++;
+      await frame();
+    }
+    this.precompileState = { phase: 'textures', programs: programs.size, waited, textures: textures.size };
+    for (const t of textures) {
+      if (!stillOurs()) break;
+      if ((t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture || !t.image) continue;
+      if ((r.properties.get(t) as { __version?: number }).__version === t.version) continue;
+      // An image not decoded yet is decoded off the main thread first: a big one decoded inside the upload took 140 ms.
+      const img = t.image as { decode?: () => Promise<void> } | null;
+      if (img && typeof img.decode === 'function') await img.decode().catch(() => undefined);
+      if (!stillOurs()) break;
+      r.initTexture(t);
+      uploaded++;
+      await frame();
+    }
+    // Geometry: every drawable drawn once, a few per frame, with the shadow pass on (the rig's shadow map is allocated and
+    // each caster gets its depth draw state), so buffers upload and draw states exist before the swap frame. Objects that
+    // draw something themselves first (a planar reflection) are left to their first frame.
+    const list: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      const d = o as THREE.Mesh;
+      if ((d.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) list.push(o);
+    });
+    const shown = list.map((o) => o.visible);
+    const culled = list.map((o) => o.frustumCulled);
+    for (const o of list) o.visible = false;
+    try {
+      let i = 0;
+      while (i < list.length && stillOurs()) {
+        const t0 = performance.now();
+        offscreen(() => {
+          while (i < list.length && performance.now() - t0 < 4) {
+            const o = list[i] as THREE.Object3D;
+            if (shown[i]) {
+              o.visible = true;
+              o.frustumCulled = false;
+              r.render(staging, camera);
+              o.visible = false;
+              meshes++;
+            }
+            i++;
+          }
+        }, true);
+        this.precompileState = { phase: 'geometry', drawn: meshes, of: list.length };
+        await frame();
+      }
+      // The extras (the player's rat) drawn once in this scene too, plain and in each variant, so their programs' first use
+      // (three reads the link log then) is not in the swap frame. Borrowed from their scene and given back in the same turn.
+      if (stillOurs() && extras.length > 0) {
+        for (const v of [null, ...variants]) {
+          const undo = v ? v() : null;
+          const back = extras.map((o) => ({ o, parent: o.parent }));
+          try {
+            // The region's drawables are all hidden at this point (the geometry pass above), so only the extras draw.
+            for (const { o } of back) staging.add(o);
+            asTarget(() => offscreen(() => r.render(staging, camera)));
+          } finally {
+            for (const { o, parent } of back) {
+              if (parent) parent.add(o);
+              else o.removeFromParent();
+            }
+            undo?.();
+          }
+          await frame();
+          if (!stillOurs()) break;
+        }
+      }
+    } finally {
+      list.forEach((o, k) => {
+        o.visible = shown[k] as boolean;
+        o.frustumCulled = culled[k] as boolean;
+      });
+      this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames };
+    }
+    return { programs: programs.size, waited, textures: uploaded, meshes, frames };
+  }
+
+  /**
+   * P2-076: gets the programs of `objects` (a new player's rat, plain and in each `variants` look) for the current scene
+   * now, in the post pipeline's variant (no tone mapping, linear output). Called before the old rat's materials are
+   * disposed: three frees a program with its last material, and the new rat would have compiled the same programs again.
+   */
+  holdPrograms(objects: readonly THREE.Object3D[], variants: ReadonlyArray<() => () => void> = []): void {
+    const scene = this.scene;
+    const camera = this.camera;
+    if (!scene || !camera) return;
+    const r = this.renderer;
+    this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(this.post?.composer.inputBuffer ?? this.compileTarget);
+    try {
+      for (const v of [null, ...variants]) {
+        const undo = v ? v() : null;
+        try {
+          for (const o of objects) r.compile(o, camera, scene);
+        } finally {
+          undo?.();
+        }
+      }
+    } finally {
+      r.setRenderTarget(prev);
+    }
+  }
+
+  /** The scene `precompile` lit for a root not shown yet, its root and rig (adopted by `setScene` through `takePrepared`). */
+  private prepared: { root: THREE.Object3D; scene: THREE.Scene; rig: LightingRig } | null = null;
+  private adoptRig: LightingRig | null = null;
+
+  /** P2-076: the scene `precompile` made ready for `root` (the region load draws that one), or null. */
+  takePrepared(root: THREE.Object3D): THREE.Scene | null {
+    const p = this.prepared;
+    if (!p || p.root !== root || root.parent !== p.scene) {
+      this.dropPrepared();
+      return null;
+    }
+    this.prepared = null;
+    this.adoptRig = p.rig;
+    return p.scene;
+  }
+
+  /** Frees a prepared scene nobody drew (a trip cut short): its rig; the root goes back to its owner. */
+  dropPrepared(): void {
+    const p = this.prepared;
+    if (!p) return;
+    this.prepared = null;
+    if (p.root.parent === p.scene) p.scene.remove(p.root);
+    p.rig.dispose();
+  }
+
+  private compileTarget: THREE.WebGLRenderTarget | null = null;
+  /** Debug: where the last `precompile` is. */
+  precompileState: Record<string, unknown> | null = null;
+
+  /**
    * Pays the first-draw cost now instead of in the first frames the player sees: draws the scene once through the real
    * pipeline (post passes included), so shaders compile and textures and buffers upload here. Without it the first frame
    * after a region load took 130 to 750 ms, longer than the fixed-step loop's 250 ms clamp, so held input in that window
@@ -233,6 +524,16 @@ export class RenderSystem {
 
   /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
   render(dt: number, simTime: number): void {
+    const t0 = performance.now();
+    this.renderInner(dt, simTime);
+    // Debug (P2-076): the wall ms of the last 120 renders, newest last (`region('renderTimes')`).
+    this.renderTimes.push(Math.round((performance.now() - t0) * 10) / 10);
+    if (this.renderTimes.length > 120) this.renderTimes.shift();
+  }
+
+  readonly renderTimes: number[] = [];
+
+  private renderInner(dt: number, simTime: number): void {
     const scene = this.scene;
     const camera = this.camera;
     if (!scene || !camera) return;
@@ -288,8 +589,17 @@ export class RenderSystem {
 
   dispose(): void {
     this.teardownRig();
+    this.dropPrepared();
+    this.compileTarget?.dispose();
     this.post?.dispose();
     for (const t of this.envs.values()) t.dispose();
     this.renderer.dispose();
   }
 }
+
+/** Resolves on the next animation frame (or a short timeout where there is none). */
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 16);
+  });

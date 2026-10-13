@@ -87,6 +87,11 @@ export const CAMERA = {
    * into the chest as the rat crawled on, until the camera had no free spot left and fell onto the rat (the rat faded
    * out, the view inside the slot). Not in a cutscene; the target is dropped when the squeeze ends or the player looks.
    */
+  /**
+   * P2-076: a region's camera guide (a connector's pipe): the yaw turns toward the guide at up to `rate` rad/s, once
+   * `afterLook` s have passed since the last look input (look input always wins). The squeeze swing waits while it guides.
+   */
+  guide: { rate: 2.6, afterLook: 1.2 },
   squeezeSwing: { from: 0.05, clear: 0.9, ahead: 0.12, look: 1.0, tie: 0.03, steps: 16, minRate: 2, rate: 4.5, tau: 0.15 },
   /**
    * Ledge drops (P2-092): the rat walked or fell off a support and the normal arm behind it is blocked by that support
@@ -246,6 +251,8 @@ export interface CameraFrameInput {
   motion?: { vx: number; vy: number; vz: number; supported: boolean; free: boolean };
   /** Auto follow strength (the Camera follow setting); off when missing. */
   follow?: FollowMode;
+  /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
+  guide?: number | null;
   /** The rat's facing (rad, as `rotation.y`): with it the framing guard keeps the rat's box inside the middle of the frame. */
   facing?: number;
   /** P2-136: the tail tip relative to the feet (m, world axes, from the last drawn pose); the guard keeps it in frame in the air. */
@@ -425,6 +432,8 @@ export class CameraRig {
   private swingTo: number | null = null;
   /** Squeeze swing (CAMERA.squeezeSwing): the yaw the camera is turning to inside a squeeze gap (null when none). */
   private squeezeTo: number | null = null;
+  /** Seconds of sim since the last look input (P2-076, the camera guide waits for it). */
+  private sinceLook = 99;
 
   constructor(
     private readonly probe: CameraProbe,
@@ -445,6 +454,7 @@ export class CameraRig {
     const d = lookDelta(look, cam);
     // Any look input wins over auto follow at once, and turns a held move direction with the camera.
     if (Math.abs(look.x) > 1e-7 || Math.abs(look.y) > 1e-7) {
+      this.sinceLook = 0;
       this.follow.look();
       this.openingArm = 0;
       this.squeezeTo = null;
@@ -668,6 +678,13 @@ export class CameraRig {
     // Auto follow (P2-059): only while moving freely in the open, never hidden, squeezed, in a tunnel, a dialogue or a cutscene.
     const followOk = !!m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && !this.dialogue && (input.rear ?? 0) < 0.5;
     this.yaw = wrapAngle(this.yaw + this.follow.step(step, { yaw: this.yaw, vx: m?.vx ?? 0, vz: m?.vz ?? 0, allowed: followOk, mode: input.follow ?? 'off' }));
+    // P2-076: a region's guide (along a connector's pipe) turns the yaw at a capped rate when nobody looked for a while.
+    this.sinceLook += step;
+    const guided = input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot;
+    if (guided) {
+      const diff = wrapAngle((input.guide as number) - this.yaw);
+      this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), CAMERA.guide.rate * step));
+    }
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
     if (input.avoid && hide > 0.3 && tight < 0.5) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
@@ -810,7 +827,7 @@ export class CameraRig {
       }
     }
     // Squeeze swing (CAMERA.squeezeSwing): in a squeeze gap the yaw turns to where the arm has room along the gap.
-    if (!this.shot && (input.squeeze ?? 0) > CAMERA.squeezeSwing.from) this.squeezeSwing(step, input.facing);
+    if (!this.shot && !guided && (input.squeeze ?? 0) > CAMERA.squeezeSwing.from) this.squeezeSwing(step, input.facing);
     else this.squeezeTo = null;
     // Fast run pull back: 0 at walk speed, 1 at sprint top speed (eased in over 0.4 s, out over 0.6 s).
     const kWant = m ? (m.free ? speedK(Math.hypot(m.vx, m.vz)) : 0) : input.sprint ? 1 : 0;

@@ -693,9 +693,12 @@ async function boot(): Promise<void> {
     // P2-016: the cooking runs on the frame clock (a fixed 1/60 per frame in lockstep, so scripts repeat).
     cooking.frame(game.loop.lockstep ? 1 / 60 : dtMs / 1000);
     overlay?.update();
+    const tA = performance.now();
     const { alpha } = game.loop.advance(dtMs / 1000);
     slowFrameWork();
+    const tB = performance.now();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
+    const tC = performance.now();
     // Cutscenes (P2-032): the camera on its rail, bars, still pan, fades and the skip hold; the HUD is hidden meanwhile.
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
     cutsceneView.tick();
@@ -714,8 +717,9 @@ async function boot(): Promise<void> {
     resultsScreen.shell.tick();
     hub.tickMenus();
     cooking.tick();
+    const tD = performance.now();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
-    frameEnd(performance.now() - now);
+    frameEnd(performance.now() - now, { pre: tA - now, advance: tB - tA, pose: tC - tB, ui: tD - tC });
     debugFrameDone();
   });
 

@@ -35,6 +35,7 @@ import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats } from '../debug/drawStats';
+import { recentCpuMs } from '../debug/frameProbe';
 import type { QualityLevel } from '../render/quality';
 import { assets } from '../assets/registry';
 import { clearOccluder, installOccluderDither, occluderState } from '../render/occluderDither';
@@ -48,6 +49,8 @@ import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
 import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
+import { CONNECTORS, connectorFor, connectorSeenKey, type ConnectorRoute } from './connectors/defs';
+import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -74,7 +77,45 @@ export interface LoadOptions {
   from?: string;
   /** An anchor the player faces on the spawn anchor, the camera behind (a mission checkpoint's `face`, P2-133). */
   face?: string;
+  /** The rat's facing on the spawn anchor instead of the anchor's own (P2-076: out of a connector's pipe into the room). */
+  yaw?: number;
 }
+
+/** What a walk through a link did (`travel`): the regions, the arrival anchor and, through a connector, the trip. */
+export interface TravelResult {
+  from: string;
+  to: string;
+  spawn: string | null;
+  connector?: TripRecord;
+}
+
+/** A trip in progress through a connector (P2-076). */
+interface ActiveTrip {
+  route: ConnectorRoute;
+  fromRegion: string;
+  mode: TripMode;
+  style: TripStyle;
+  startSim: number;
+  exit: Vec3Tuple;
+  ready: boolean;
+  handing: boolean;
+  record: TripRecord;
+  resolve: (r: TravelResult | null) => void;
+}
+
+/** What the render system needs from a region besides its objects. */
+const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setScene']>[2]> => ({
+  practicals: built.practicals,
+  shadow: built.shadow,
+  groundY: built.groundY,
+  indoor: built.indoor === true,
+  ...(built.env ? { env: built.env } : {}),
+  ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}),
+  ...(built.rim ? { rim: built.rim } : {}),
+});
+
+/** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
+const PASS_MIN_SEC = 0.25;
 
 /** P2-151: a step count within 1e-6 of a whole number is that whole number (sim time differences are exact on the step grid). */
 const onGrid = (k: number): number => {
@@ -156,6 +197,11 @@ export class RegionRuntime {
 
   /** Movement metrics probe (`region('moveMetrics')`, read only) and the support height it reports. */
   private readonly moveRec = new MoveRecorder();
+  /** P2-076: the connector trip in progress, whether a load is the trip's own, the last trip (debug), the hazard clock. */
+  private trip: ActiveTrip | null = null;
+  private tripLoading = false;
+  lastTrip: TripRecord | null = null;
+  private hazardLast = 0;
   private moveSupport = 0;
   private movePrevFeet: Vec3Tuple | null = null;
   /** Debug sim hold (`region('simHold')`): pause the loop at the end of the first step at or after this sim time. */
@@ -298,6 +344,8 @@ export class RegionRuntime {
 
   async load(id: string, input?: Record<string, string>, opts: LoadOptions = {}): Promise<void> {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
+    // Any other load (a restart, a debug load) cuts a connector trip short.
+    if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = parseVariant(input, this.lastVariant ?? this.render.variant);
     const variant = this.manager.variantFor(id, requested);
     await opts.onProgress?.(0.08, 'region');
@@ -307,12 +355,22 @@ export class RegionRuntime {
     this.lastPoseSim = -1;
     this.shadowFollowing = false;
     // Old region out: its physics and player first, then the manager disposes its meshes, materials and textures.
+    const prof: Record<string, number> = {};
+    let mark = performance.now();
+    const lap = (k: string): void => {
+      const t = performance.now();
+      prof[k] = Math.round((t - mark) * 10) / 10;
+      mark = t;
+    };
     this.teardownPhysics();
+    lap('teardown');
     this.manager.commit(built, variant);
+    lap('commit');
     this.lastVariant = requested;
 
-    const scene = new THREE.Scene();
-    scene.add(built.root);
+    // P2-076: a region made ready in the background is drawn in the scene that was lit for it.
+    const scene = this.render.takePrepared(built.root) ?? new THREE.Scene();
+    if (built.root.parent !== scene) scene.add(built.root);
     const camera = new THREE.PerspectiveCamera(70, this.getAspect(), 0.02, 120);
     const world: World = {
       scene,
@@ -326,12 +384,14 @@ export class RegionRuntime {
       },
     };
     this.world = world;
-    this.setupPhysics(built, scene, opts, variant);
+    this.setupPhysics(built, scene, opts, variant, lap);
     this.applyPose(world, 'default');
     this.render.variant = variant;
-    this.sceneSetup = { practicals: built.practicals, shadow: built.shadow, groundY: built.groundY, indoor: built.indoor === true, ...(built.env ? { env: built.env } : {}), ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}), ...(built.rim ? { rim: built.rim } : {}) };
+    this.sceneSetup = setupOf(built);
     this.render.setScene(scene, camera, this.sceneSetup);
+    lap('setScene');
     this.onWorld(world, id);
+    lap('onWorld');
     // The rat's see-through variant (camera against a wall) is a second shader program: compile it here with the rest,
     // not in the frame where the player first presses against a wall.
     const ratModel = this.player?.model;
@@ -339,11 +399,27 @@ export class RegionRuntime {
     clearOccluder();
     installOccluderDither(scene, [this.player?.object, this.noiseFx?.object]);
     this.occluderSweep = 0;
-    ratModel?.setFade(0.5);
-    this.render.warm();
-    ratModel?.setFade(1);
+    lap('dither');
+    // P2-076: the new rat takes over the old one's programs before the old model is disposed (no recompile in the next frame).
+    if (this.player && this.retiredModels.length > 0) {
+      const m = this.player.model;
+      this.render.holdPrograms([this.player.object], [() => (m.setFade(0.5), () => m.setFade(1))]);
+    }
+    for (const r of this.retiredModels.splice(0)) r.dispose();
+    // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
+    if (!this.prewarmed.has(built)) {
+      ratModel?.setFade(0.5);
+      this.render.warm();
+      ratModel?.setFade(1);
+    }
+    lap('warm');
     this.game.bus.emit('region:loaded', { id });
+    lap('loadedEvent');
+    this.loadProfile = { region: id, ...prof };
   }
+
+  /** Debug: wall ms of each synchronous stage of the last region swap (`region('loadProfile')`). */
+  loadProfile: Record<string, number | string> | null = null;
 
   private world: World | null = null;
   /** How long the drawn occluder index of this region took to build (ms, debug). */
@@ -369,12 +445,14 @@ export class RegionRuntime {
   private lastPoseSim = -1;
   private lastPoseWall = -1;
 
-  private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant): void {
+  private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant, lap: (k: string) => void = () => undefined): void {
     const physics = new PhysicsWorld();
     physics.addStatics(built.colliders);
+    lap('colliders');
     // A bulky carry cannot enter any squeeze gap (P2-091): a blocker only that rat collides with fills each opening.
     physics.addSqueezeBlockers((built.squeezeGaps ?? []).map(squeezeBlocker).filter((b): b is SqueezeBlockBox => b !== null));
     this.setupNav(built, scene, variant);
+    lap('nav');
     const draw = new ColliderDebugDraw(physics);
     scene.add(draw.object);
     draw.setEnabled(this.colliderDebugOn);
@@ -402,6 +480,7 @@ export class RegionRuntime {
       killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
+      ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -417,12 +496,15 @@ export class RegionRuntime {
       const faceAt = opts.face ? built.anchors[opts.face] : undefined;
       const facePos = faceAt ? ('pos' in faceAt ? faceAt.pos : faceAt) : undefined;
       const faced = facePos ? yawToward([pos.x, pos.z], [facePos.x, facePos.z]) : null;
-      const yaw = faced ?? ('pos' in start ? start.yaw : 0);
+      const yaw = faced ?? opts.yaw ?? ('pos' in start ? start.yaw : 0);
+      lap('physicsRest');
       const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
+      lap('player');
       // P2-108: the drawn meshes without colliders (a shrine's torii and plate, a nest rim) can hide the rat too; the camera
       // asks this index every frame and dithers them like a collider in the way.
       const t0 = performance.now();
-      player.drawnOccluders = DrawnOccluders.build(built.root);
+      player.drawnOccluders = this.drawnIndexes.get(built) ?? DrawnOccluders.build(built.root);
+      this.drawnIndexes.set(built, player.drawnOccluders);
       this.drawnIndexMs = performance.now() - t0;
       scene.add(player.object);
       scene.add(player.dust.object);
@@ -442,12 +524,17 @@ export class RegionRuntime {
       this.appliedCosmetics = {};
       this.applyCosmetics();
     }
+    lap('playerRest');
     this.setupGuards(built, scene, physics);
     this.setupCats(built, scene, physics);
+    lap('actors');
     // P2-159: guards and cats between the camera and the rat are dithered like a wall (their materials are patched with
     // the region's at the load, or at the spawn for later ones).
     if (this.player) this.player.actorOccluders = (from, to) => (this.actorOccOff ? null : actorOnLines(this.actorOccluderList(), from, to));
     this.applyBuff();
+    // P2-076: timed hazards (a connector's drip) run on the sim clock from the first step after the load.
+    this.hazardLast = this.game.loop.simTime;
+    for (const h of built.hazards ?? []) h.start(this.hazardLast);
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.stopStep = this.game.addSystem((dt) => {
       this.player?.preStep(dt);
@@ -456,9 +543,15 @@ export class RegionRuntime {
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
-      if (this.pendingAim) this.applyAim();
+      if (this.pendingAim) {
+        const a0 = performance.now();
+        this.applyAim();
+        if (this.loadProfile) this.loadProfile['aim'] = Math.round((performance.now() - a0) * 10) / 10;
+      }
       if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
       this.checkCheckpoints(built);
+      this.stepHazards(built);
+      this.stepTrip();
       this.stepKnockout(dt, built);
       this.sampleMove(dt);
       if (this.holdAt !== null && this.game.loop.simTime >= this.holdAt - 1e-6) {
@@ -686,11 +779,41 @@ export class RegionRuntime {
   }
 
   /** Builds (or reuses) the human navmesh after the colliders exist. Regions without navSources have none and drop the cached one. */
+  /** The human navmesh input of a built region and its signature (computed once per built region, P2-076). */
+  private navInputOf(built: BuiltRegion): { input: ReturnType<typeof navInputFromRegion> | null; sig: string } {
+    let hit = this.navInputs.get(built);
+    if (!hit) {
+      const input = navReady() ? navInputFromRegion({ navSources: built.navSources, colliders: built.colliders, groundY: built.groundY }) : null;
+      hit = { input, sig: input ? navSignature(input) : '' };
+      this.navInputs.set(built, hit);
+    }
+    return hit;
+  }
+
+  /** Built regions whose programs, textures and buffers `prewarm` made ready (their load skips `RenderSystem.warm`). */
+  private readonly prewarmed = new WeakSet<BuiltRegion>();
+  /** Rat models of players torn down in a load, disposed at its end once the new rat holds their programs. */
+  private readonly retiredModels: Array<{ dispose(): void }> = [];
+  private readonly navInputs = new WeakMap<BuiltRegion, { input: ReturnType<typeof navInputFromRegion> | null; sig: string }>();
+  /** P2-076: drawn occluder indexes built ahead (a connector trip builds the next region's while the rat walks). */
+  private readonly drawnIndexes = new WeakMap<BuiltRegion, DrawnOccluders>();
+
+  /**
+   * P2-076: builds the human navmesh of a region that is not current yet (the next one of a connector trip) into the nav
+   * cache, so the swap reuses it. Only while the current region has none (the connector), so nothing in use is dropped.
+   */
+  private prebuildNav(built: BuiltRegion, variant: RegionVariant): void {
+    if (this.navCache || this.nav) return;
+    const { input, sig } = this.navInputOf(built);
+    if (!input) return;
+    const nav = buildHumanNav(input);
+    if (nav) this.navCache = { key: `${built.id}|${variant.time}|${variant.weather}|${variant.era}`, sig, nav };
+  }
+
   private setupNav(built: BuiltRegion, scene: THREE.Scene, variant: RegionVariant): void {
     this.nav = null;
-    const input = navReady() ? navInputFromRegion({ navSources: built.navSources, colliders: built.colliders, groundY: built.groundY }) : null;
+    const { input, sig } = this.navInputOf(built);
     const key = `${built.id}|${variant.time}|${variant.weather}|${variant.era}`;
-    const sig = input ? navSignature(input) : '';
     const hit = this.navCache;
     if (hit && (!input || hit.key !== key || hit.sig !== sig || hit.nav.disposed)) {
       hit.nav.dispose();
@@ -857,7 +980,10 @@ export class RegionRuntime {
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
-    this.player?.dispose();
+    // P2-076: the old rat's model lives until the new rat holds its programs (end of `load`): three frees a shader program
+    // when its last material goes, and the new rat's identical materials compiled theirs again in the first frame.
+    if (this.player) this.retiredModels.push(this.player.model);
+    this.player?.dispose({ keepModel: true });
     this.player = null;
     this.noiseFx?.dispose();
     this.noiseFx = null;
@@ -930,14 +1056,18 @@ export class RegionRuntime {
   }
 
   /**
-   * Walks the player through the link at anchor `via` of the current region: fade out, build the target (a preloaded
-   * copy is reused), arrive on the target's matching anchor, fade in. Returns the region it arrived in, or null when
-   * there is no such link or a transition is already running.
+   * Walks the player through the link at anchor `via` of the current region. A link served by a connector (P2-076,
+   * `connectors/defs.ts`) loads the connector and the trip goes on there (`style`: `walk` the player crosses it, the game;
+   * `pass` the hand over runs as soon as the next region is ready, debug scripts; `off` the old cut). Any other link: fade
+   * out, build the target (a preloaded copy is reused), arrive on the target's matching anchor, fade in. Returns the region
+   * it arrived in, or null when there is no such link, a transition is already running, or the trip was cut short.
    */
-  async travel(via: string): Promise<{ from: string; to: string; spawn: string | null } | null> {
+  async travel(via: string, o: { style?: TripStyle; mode?: TripMode } = {}): Promise<TravelResult | null> {
     const from = this.regionId;
     const link = this.manager.linkVia(via);
     if (!from || !link || this.travelling || !this.manager.has(link.to)) return null;
+    const route = o.style === 'off' ? null : connectorFor(from, via);
+    if (route && route.to.region === link.to && this.manager.has(route.def.id)) return this.connectorTrip(from, route, o.style ?? 'walk', o.mode);
     this.travelling = true;
     try {
       const variant = this.lastVariant ?? this.render.variant;
@@ -958,6 +1088,174 @@ export class RegionRuntime {
     } finally {
       this.travelling = false;
     }
+  }
+
+  /**
+   * P2-076: into a connector. The connector is small: it loads under a short plain fade (never the loading screen), the rat
+   * starts on the end it came in by (a repeat trip nearer the far end), and the next region builds in the background while
+   * the rat crosses (`stepTrip` hands over at the far end once it is resident). Resolves when the rat arrives, or null when
+   * another load cut the trip short.
+   */
+  private async connectorTrip(from: string, route: ConnectorRoute, style: TripStyle, modeOverride?: TripMode): Promise<TravelResult | null> {
+    this.travelling = true;
+    const variant = this.lastVariant ?? this.render.variant;
+    const seen = this.saveStore?.get().eventsSeen.includes(connectorSeenKey(route.def.id)) ?? false;
+    const mode = tripMode(seen, modeOverride);
+    try {
+      // Built and its shaders compiled while the rat is still at the mouth (a moment, no long frame), then a short fade.
+      await this.manager.preload(route.def.id, this.manager.variantFor(route.def.id, variant));
+      await this.prewarm(route.def.id, variant);
+      await this.fade?.to(1, 160);
+      this.tripLoading = true;
+      await this.load(route.def.id, undefined, { spawn: tripSpawn(route.from, mode) });
+    } finally {
+      this.tripLoading = false;
+      this.travelling = false;
+    }
+    // Under the black still: the climb profiles of the connector's stack and towels (a long frame the player would
+    // otherwise feel at the first climb).
+    if (style === 'walk') this.player?.warmSurfaces();
+    void this.fade?.to(0, 240);
+    const exit = this.anchorPos(route.to.exit) ?? [0, 0, 0];
+    const record: TripRecord = { id: route.def.id, from, to: route.to.region, mode, style, seconds: null, readyAfter: null, hits: 0, swapMs: null, result: 'running' };
+    this.lastTrip = record;
+    return new Promise<TravelResult | null>((resolve) => {
+      const trip: ActiveTrip = { route, fromRegion: from, mode, style, startSim: this.game.loop.simTime, exit, ready: false, handing: false, record, resolve };
+      this.trip = trip;
+      this.game.bus.emit('connector:trip', { phase: 'start', id: route.def.id, from, to: route.to.region, mode });
+      const target = route.to.region;
+      void this.manager
+        .preload(target, this.manager.variantFor(target, variant))
+        .then(() => (this.trip === trip ? this.prewarm(target, variant) : undefined))
+        .then(() => {
+          if (this.trip !== trip) return;
+          trip.ready = true;
+          record.readyAfter = Number((this.game.loop.simTime - trip.startSim).toFixed(3));
+        })
+        .catch(() => undefined);
+    });
+  }
+
+  /**
+   * P2-076: compiles a preloaded region's shader programs (and the rat's, for that region's lights, both plain and
+   * see-through) and uploads its textures in the background, so the swap to it has no long frame (`RenderSystem.precompile`).
+   */
+  private async prewarm(id: string, variant: RegionVariant): Promise<void> {
+    const built = this.manager.preloadedRegion(id);
+    if (!built || this.prewarmOff) return;
+    const t0 = performance.now();
+    const p = this.player;
+    const extras: THREE.Object3D[] = [];
+    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object]) if (o) extras.push(o);
+    const fade = p
+      ? [
+          (): (() => void) => {
+            p.model.setFade(0.5);
+            return () => p.model.setFade(1);
+          },
+        ]
+      : [];
+    const v = this.manager.variantFor(id, variant);
+    const stats = await this.render.precompile(built.root, setupOf(built), v, extras, fade, (scene) => installOccluderDither(scene, []));
+    // The navmesh and the drawn occluder index too (each a few ms, in frames of their own).
+    if (this.manager.preloadedRegion(id) === built) {
+      this.prewarmed.add(built);
+      this.prebuildNav(built, v);
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      if (!this.drawnIndexes.has(built)) this.drawnIndexes.set(built, DrawnOccluders.build(built.root));
+    }
+    this.lastPrewarm = { id, ...stats, ms: Math.round(performance.now() - t0) };
+  }
+
+  private prewarmOff = false;
+  /** Debug: the last background shader compile (`region('connector').prewarm`). */
+  lastPrewarm: Record<string, unknown> | null = null;
+
+  /** P2-076: each sim step of a trip: at the far end (or at once for a `pass` trip) with the next region resident, hand over. */
+  private stepTrip(): void {
+    const trip = this.trip;
+    if (!trip || trip.handing || !trip.ready) return;
+    const p = this.player?.snapshot();
+    const elapsed = this.game.loop.simTime - trip.startSim;
+    const arrived = trip.style === 'pass' ? elapsed >= PASS_MIN_SEC : !!p && p.grounded && atExit(p.pos, trip.exit, trip.route.def);
+    if (!arrived) return;
+    trip.handing = true;
+    trip.record.seconds = Number(elapsed.toFixed(3));
+    void this.handOver(trip);
+  }
+
+  /** P2-076: the far end of a connector: a short fade, the swap to the (already built) next region, its link anchor. */
+  private async handOver(trip: ActiveTrip): Promise<void> {
+    await this.fade?.to(1, 140);
+    if (this.trip !== trip) return;
+    const to = trip.route.to;
+    const t0 = performance.now();
+    this.tripLoading = true;
+    try {
+      await this.load(to.region, undefined, { from: trip.fromRegion, ...(to.arrive ? { spawn: to.arrive } : {}) });
+    } catch (e) {
+      this.tripLoading = false;
+      this.endTrip('aborted');
+      throw e;
+    }
+    this.tripLoading = false;
+    trip.record.swapMs = Math.round(performance.now() - t0);
+    void this.fade?.to(0, 260);
+    const spawn = to.arrive ?? (this.built ? (this.manager.arrivalAnchor(this.built, trip.fromRegion) ?? null) : null);
+    // A first full walk through marks the connector crossed: the next trips are short.
+    if (trip.mode === 'full' && trip.style === 'walk' && this.saveStore) {
+      const key = connectorSeenKey(trip.route.def.id);
+      if (!this.saveStore.get().eventsSeen.includes(key)) this.saveStore.update((d) => void d.eventsSeen.push(key));
+    }
+    this.endTrip('arrived', { from: trip.fromRegion, to: to.region, spawn, connector: trip.record });
+  }
+
+  private endTrip(result: 'arrived' | 'aborted', value: TravelResult | null = null): void {
+    const trip = this.trip;
+    if (!trip) return;
+    this.trip = null;
+    trip.record.result = result;
+    this.game.bus.emit('connector:trip', { phase: result === 'arrived' ? 'end' : 'abort', id: trip.route.def.id, from: trip.fromRegion, to: trip.route.to.region, mode: trip.mode, seconds: trip.record.seconds });
+    trip.resolve(result === 'arrived' ? value : null);
+  }
+
+  /** P2-076: every strike of the region's timed hazards this step: its sound, the event, and a splash on a rat inside its box. */
+  private stepHazards(built: BuiltRegion): void {
+    const list = built.hazards;
+    const t1 = this.game.loop.simTime;
+    const t0 = this.hazardLast;
+    this.hazardLast = t1;
+    if (!list || list.length === 0) return;
+    const p = this.player;
+    const feet = p?.snapshot().pos ?? null;
+    for (const h of list) {
+      for (const s of h.strikes(t0, t1)) {
+        const inside = !!feet && feet[0] >= h.hit.min[0] && feet[0] <= h.hit.max[0] && feet[1] >= h.hit.min[1] && feet[1] <= h.hit.max[1] && feet[2] >= h.hit.min[2] && feet[2] <= h.hit.max[2];
+        let hit = false;
+        if (inside && p) {
+          // Off the line to the side the rat leans (its facing's left by default).
+          hit = p.splash(1) !== 'none';
+          if (hit && this.trip) this.trip.record.hits++;
+        }
+        if (h.sfx) this.game.bus.emit('sfx:play', { id: h.sfx, pos: s.pos, gain: 0.8 });
+        if (hit && h.hitSfx && feet) this.game.bus.emit('sfx:play', { id: h.hitSfx, pos: feet });
+        this.game.bus.emit('hazard:strike', { id: h.id, pos: s.pos, n: s.n, last: s.last, hit });
+      }
+    }
+  }
+
+  /** Debug (read only): the connector trip in progress, the last one, and which connectors the save has crossed. */
+  connectorInfo(): Record<string, unknown> {
+    const t = this.trip;
+    const seen = this.saveStore?.get().eventsSeen ?? [];
+    return {
+      active: t ? { id: t.route.def.id, from: t.fromRegion, to: t.route.to.region, mode: t.mode, style: t.style, elapsed: Number((this.game.loop.simTime - t.startSim).toFixed(3)), ready: t.ready, handing: t.handing, exit: t.exit, hits: t.record.hits } : null,
+      last: this.lastTrip,
+      seen: CONNECTORS.filter((d) => seen.includes(connectorSeenKey(d.id))).map((d) => d.id),
+      prewarm: this.lastPrewarm,
+      precompile: this.render.precompileState,
+      resident: this.manager.resident(),
+    };
   }
 
   /** Debug: what is resident, and the GPU and physics counts the leak check compares. */
@@ -1131,7 +1429,26 @@ export class RegionRuntime {
       setSuppressDispose(a['on'] === true);
       return { suppressDispose: a['on'] === true };
     }
-    if (cmd === 'travel') return this.travel(String(a['via'] ?? ''));
+    // P2-076: `style` walk (the game), pass (default here: placed in a connector, handed over once the next region is
+    // ready) or off; `mode` full or short forces the trip's length.
+    if (cmd === 'travel') return this.travel(String(a['via'] ?? ''), { style: (a['style'] as TripStyle | undefined) ?? 'pass', ...(a['mode'] === 'full' || a['mode'] === 'short' ? { mode: a['mode'] } : {}) });
+    // Read only (P2-076): the connector trip now, the last one and the connectors crossed.
+    if (cmd === 'connector') return this.connectorInfo();
+    if (cmd === 'loadProfile') return this.loadProfile;
+    // Negative control (P2-076): no background shader compile before a connector swap.
+    if (cmd === 'prewarmOff') return (this.prewarmOff = a['on'] === true);
+    // Debug, in page only (P2-076): three's program objects (name, cacheKey, usedTimes, the GL handle).
+    if (cmd === 'programsRaw') return this.render.renderer.info.programs ?? [];
+    if (cmd === 'renderTimes') return { render: [...this.render.renderTimes], cpu: recentCpuMs() };
+    // Staging (P2-076, never whitelisted for the autopilot): marks connector `id` as crossed or not in the save.
+    if (cmd === 'connectorSeen') {
+      const key = connectorSeenKey(String(a['id'] ?? ''));
+      this.saveStore?.update((d) => {
+        d.eventsSeen = d.eventsSeen.filter((x) => x !== key);
+        if (a['seen'] === true) d.eventsSeen.push(key);
+      });
+      return this.connectorInfo();
+    }
     if (cmd === 'links') return this.manager.links();
     if (cmd === 'preload') return this.manager.preload(String(a['id']), this.manager.variantFor(String(a['id']), this.lastVariant ?? this.render.variant)).then(() => this.manager.resident());
     if (cmd === 'needed') {

@@ -65,11 +65,19 @@ export function frameBegin(): void {
   began = true;
 }
 
-export function frameEnd(cpuMs: number): void {
+export function frameEnd(cpuMs: number, parts?: Record<string, number>): void {
   if (began && timer) timer.end();
   began = false;
   if (recording) cpu.push(cpuMs);
+  // The CPU ms of the last 120 frames and where it went, always (P2-076: what a long frame at a region swap spends).
+  const r = (v: number): number => Math.round(v * 10) / 10;
+  recentCpu.push({ ms: r(cpuMs), ...(parts ? Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, r(v)])) : {}) });
+  if (recentCpu.length > 120) recentCpu.shift();
 }
+
+const recentCpu: Array<Record<string, number>> = [];
+/** Debug: the CPU ms of the last 120 frames (total and parts), newest last. */
+export const recentCpuMs = (): Array<Record<string, number>> => [...recentCpu];
 
 export function startRecording(): void {
   if (!timer && gl) timer = GpuTimer.forContext(gl);

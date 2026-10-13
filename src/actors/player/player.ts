@@ -76,6 +76,9 @@ const DRAWN_HOLD = 0.25;
  */
 const ACTOR_HOLD = 0.3;
 
+/** P2-076: how long a drip on the floor stops the rat (s). */
+const SPLASH_STUN = 0.3;
+
 export interface PlayerSnapshot {
   pos: [number, number, number];
   yaw: number;
@@ -1749,6 +1752,15 @@ export class PlayerSystem {
     return out;
   }
 
+  /**
+   * P2-076: builds the surface follow profiles of every climbable and upright pole of the region now (100 ms or more for a
+   * tall pole), so the rat's first walk up to one is not a long frame. A connector calls it while its fade is still black.
+   */
+  warmSurfaces(): void {
+    for (const c of this.ctx?.climbables ?? []) this.surfaceDriver.warm(c, this.ratGround);
+    for (const p of this.ctx?.poles ?? []) if (PlayerSystem.upright(p)) this.surfaceDriver.warm(this.poleFaceOf(p, p.arc?.mid ?? 0), this.ratGround);
+  }
+
   /** Debug read (P2-109): the ledge held or pulled up over (top, wall normal, hang feet), else null. */
   ledgeInfo(): { top: number; normal: [number, number]; hang: Vec3Tuple; reach: boolean } | null {
     const l = this.hanging?.ledge ?? this.mantleLedge ?? this.reachLedge?.hit ?? null;
@@ -1954,7 +1966,8 @@ export class PlayerSystem {
     const bx = Math.sin(this.facing) * this.drawnBack;
     const bz = Math.cos(this.facing) * this.drawnBack;
     const tail = { x: tip.x - at.x - bx, y: tip.y - at.y, z: tip.z - at.z - bz };
-    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, ...(avoid ? { avoid } : {}) };
+    const guide = this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
+    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(avoid ? { avoid } : {}) };
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */
@@ -2100,6 +2113,24 @@ export class PlayerSystem {
     return { back: this.noseBack, target: this.noseTarget(this.controller.feetPosition()), depth, tip, deepest: at, head: this.tipLocal ? this.tipLocal.map((x) => +x.toFixed(4)) : null, turn: +this.turnRate.toFixed(2) };
   }
   private snoutIdx: number[] | null = null;
+
+  /**
+   * P2-076: a drop of water (a connector's drip) lands on the rat. On a balance line it hops off to `side` (the P2-061 step
+   * off, as if the stick had been held across for 0.5 s); on the floor it flinches (a short stun, no move or jump). Returns
+   * what it did.
+   */
+  splash(side: 1 | -1 = 1): 'off_line' | 'flinch' | 'none' {
+    if (this.knockedOut) return 'none';
+    if (this.mode === 'balance') {
+      this.balanceStep = { ...this.balanceStep, off: side };
+      return 'off_line';
+    }
+    if (this.mode === 'ground') {
+      this.stunT = Math.max(this.stunT, SPLASH_STUN);
+      return 'flinch';
+    }
+    return 'none';
+  }
 
   /**
    * Respawn, checkpoint or teleport: moves the rat and its camera without interpolation, and shows it posed for the new
@@ -2274,11 +2305,12 @@ export class PlayerSystem {
     return o;
   }
 
-  dispose(): void {
+  /** `keepModel` leaves the rat's model (its materials and so its shader programs) for the caller to dispose later (P2-076). */
+  dispose(o: { keepModel?: boolean } = {}): void {
     this.unlisten?.();
     this.unlisten = null;
     this.physics.removeRat(this.controller);
-    this.model.dispose();
+    if (!o.keepModel) this.model.dispose();
     this.dust.dispose();
     this.object.removeFromParent();
   }

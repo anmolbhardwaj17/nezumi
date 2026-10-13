@@ -194,6 +194,11 @@ export class RegionManager {
     else this.preloaded.set(id, r);
   }
 
+  /** A region built in the background and not current yet (P2-076: its shaders are compiled before the swap), or null. */
+  preloadedRegion(id: string): BuiltRegion | null {
+    return this.preloaded.get(id)?.built ?? null;
+  }
+
   /** The ids the mission still needs (the next region of its objective graph). Everything else resident is disposed. */
   setNeeded(ids: Iterable<string>): void {
     this.needed = new Set(ids);

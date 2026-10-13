@@ -176,7 +176,10 @@ try {
   await until('the toast to go', () => !ui().hud.toast, 4);
   const res = await D.autopilot('M02', { timeScale: 2, timeoutMs: 400000, resumeAt: 'the last scrap objective' });
   note(`bot from the checkpoint: ${JSON.stringify({ ok: res.ok, reason: res.reason, detections: res.detections })}`);
-  if (!res.ok) return fail(`the bot did not finish from the checkpoint: ${res.reason}`);
+  if (!res.ok) {
+    note(`bot steps: ${(res.steps || []).slice(-25).join(" | ")}`);
+    return fail(`the bot did not finish from the checkpoint: ${res.reason}`);
+  }
   await until('the results screen', () => ui().screen === 'results', 10, { paused: true });
   const r = missionState().results;
   const row = [...document.querySelectorAll('.results-row')].map((e) => e.textContent.trim());

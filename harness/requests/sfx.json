@@ -1375,6 +1375,45 @@
       ],
       "priority": 2,
       "created": "2026-10-10T22:19:48.365Z"
+    },
+    {
+      "id": "sfx_pipe_drip_plink",
+      "desc": "a single fat water drop falling onto an iron pipe in a dark cavity under a floor, a short metallic plink with a small echo",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "conn_den_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T00:34:25.507Z"
+    },
+    {
+      "id": "sfx_drip_splash",
+      "desc": "a cold water drop splatting onto a small rat's back, a tiny wet slap and a startled flinch of fur, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "conn_den_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T00:34:25.543Z"
+    },
+    {
+      "id": "sfx_kitchen_through_grate",
+      "desc": "a ramen kitchen at night heard from below through a floor drain grate: muffled fluorescent hum, a pot lid tapping, a radio far off, short loopable",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "conn_den_kitchen"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T00:34:25.579Z"
     }
   ]
 }

@@ -30,6 +30,11 @@ export interface VerbContext {
   killVolumes?: readonly KillVolume[];
   /** Where the current objective is (the HUD marker's point), for the head to glance at when it is close (P2-057). */
   objective?: () => Vec3Tuple | null;
+  /**
+   * P2-076: a camera yaw to turn toward here (a connector's pipe: along the pipe the way the rat faces), or null. In a tight
+   * space auto follow is off, so without it the camera stayed looking down the pipe's first leg after a bend.
+   */
+  cameraGuide?: (feet: Vec3Tuple, facing: number) => number | null;
 }
 
 /** An axis aligned box (world meters). */

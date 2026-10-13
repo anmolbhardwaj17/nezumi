@@ -66,6 +66,17 @@ export const PROP_MATS = {
   cardboard: { texture: 'tex_cardboard' },
   brick: { texture: 'tex_sewer_brick_wet' },
   concrete: { texture: 'tex_concrete_wet' },
+  /** P2-076 connectors: slimy drain blocks (trough), sooty slab (the underside of a floor), oily concrete (footings). */
+  slime: { texture: 'tex_drain_slime' },
+  /** Cavity walls seen close by a climbing rat under a grazing lamp: the brick with a gentler normal map (rubric 16). */
+  wallbrick: { texture: 'tex_sewer_brick_wet', normalScale: 0.12 },
+  /**
+   * The inside of an old iron pipe (P2-076 connectors): the rust texture caked dull. With the table's metalness and normal
+   * strength a pipe lit by a grazing spot read as wrinkled chrome (rubric 16).
+   */
+  pipe: { texture: 'tex_metal_rust', metalness: 0.08, roughness: 0.85, normalScale: 0.06 },
+  soot: { texture: 'tex_concrete_soot' },
+  oily: { texture: 'tex_concrete_oily' },
   burlap: { texture: 'tex_burlap_climb' },
   styrofoam: { texture: 'tex_styrofoam' },
   bamboo: { texture: 'tex_bamboo_mat' },

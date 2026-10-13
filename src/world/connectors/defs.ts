@@ -1,0 +1,78 @@
+/**
+ * Playable connectors between regions (P2-076, decisions.md "Playable connectors between regions"). A region link through a
+ * pipe, a drain, a gutter or a wall gap is not an instant cut: walking onto it loads a short 3D connector space (its own
+ * region module, built from the connector kit in `src/world/prefabs/connectors/`), the next region loads in the background
+ * while the rat crosses it, and reaching the far end hands over to the next region's link anchor.
+ *
+ * A connector has two ends. Each end names the region link it serves (`region`.`via`, the anchor the rat walks onto there)
+ * and four anchors of the connector region: where a trip from that region starts (`spawn`), where a repeat trip starts
+ * (`short`, closer to the far end), and where a trip toward that region ends (`exit`, with `exitRadius`).
+ */
+
+export interface ConnectorEnd {
+  /** The region on this side and its link anchor (regions.json `links[].via`). */
+  region: string;
+  via: string;
+  /** Connector anchors: a first trip from this region starts at `spawn`, a repeat trip at `short`. */
+  spawn: string;
+  short: string;
+  /** Connector anchor a trip toward this region ends on (the hand over fires within `exitRadius` of it). */
+  exit: string;
+  /**
+   * The anchor of `region` the rat arrives on (default: the link anchor `via`). The den's pipe mouth is against its north
+   * wall: the rat comes out a step into the room, facing it, the camera in front of the mouth.
+   */
+  arrive?: string;
+}
+
+export interface ConnectorDef {
+  /** Id of the connector's region module (REGION_LOADERS). */
+  id: string;
+  /** Short name for logs and the debug panel. */
+  name: string;
+  ends: readonly [ConnectorEnd, ConnectorEnd];
+  /** Horizontal radius (m) of the exit zone round an end's `exit` anchor, and its vertical tolerance. */
+  exitRadius: number;
+  exitHeight: number;
+}
+
+export const CONNECTORS: readonly ConnectorDef[] = [
+  {
+    // M02 beat 1, "Climb the pipe and pop out of the floor drain": the den's kitchen pipe up to Hotaru Ramen's floor drain.
+    id: 'conn_den_kitchen',
+    name: 'den kitchen pipe to the ramen kitchen drain',
+    ends: [
+      { region: 'den', via: 'kitchen_pipe', spawn: 'from_den', short: 'short_from_den', exit: 'to_den', arrive: 'a_pipe_out' },
+      { region: 'ramen_kitchen', via: 'floor_drain', spawn: 'from_kitchen', short: 'short_from_kitchen', exit: 'to_kitchen' },
+    ],
+    exitRadius: 0.13,
+    exitHeight: 0.2,
+  },
+];
+
+/** A trip through a connector: the connector, the end it starts from and the end it leads to. */
+export interface ConnectorRoute {
+  def: ConnectorDef;
+  from: ConnectorEnd;
+  to: ConnectorEnd;
+}
+
+/** The connector serving the link `via` of region `region`, with its direction, or null when that link is a plain cut. */
+export function connectorFor(region: string, via: string, list: readonly ConnectorDef[] = CONNECTORS): ConnectorRoute | null {
+  for (const def of list) {
+    const [a, b] = def.ends;
+    if (a.region === region && a.via === via) return { def, from: a, to: b };
+    if (b.region === region && b.via === via) return { def, from: b, to: a };
+  }
+  return null;
+}
+
+export const isConnectorRegion = (id: string | undefined, list: readonly ConnectorDef[] = CONNECTORS): boolean => id !== undefined && list.some((d) => d.id === id);
+
+/** The connector ids reachable from a region's links (they are kept out of a mission's needed list sweep). */
+export function connectorsFrom(region: string, list: readonly ConnectorDef[] = CONNECTORS): string[] {
+  return list.filter((d) => d.ends.some((e) => e.region === region)).map((d) => d.id);
+}
+
+/** The save's `eventsSeen` key that marks a connector as crossed once in full (repeat trips are short). */
+export const connectorSeenKey = (id: string): string => `connector:${id}`;

@@ -78,14 +78,7 @@ export class DustPuffs {
     geo.setAttribute('aPuff', this.puffAttr);
     geo.setAttribute('aFade', this.fadeAttr);
     geo.instanceCount = DUST.pool;
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      uniforms: { uColor: { value: new THREE.Color(DUST.color) } },
-      transparent: true,
-      depthWrite: false,
-    });
-    this.object = new THREE.Mesh(geo, mat);
+    this.object = new THREE.Mesh(geo, dustMaterial());
     this.object.name = 'player_dust';
     this.object.frustumCulled = false;
     this.object.castShadow = false;
@@ -162,6 +155,21 @@ export class DustPuffs {
   dispose(): void {
     this.object.removeFromParent();
     this.object.geometry.dispose();
-    (this.object.material as THREE.Material).dispose();
   }
+}
+
+/**
+ * One dust material for every player (P2-076): three numbers a shader's code by the live materials that use it, so a
+ * material disposed with the old player and made again for the new one compiled a fresh program in every region swap.
+ */
+let shared: THREE.ShaderMaterial | null = null;
+function dustMaterial(): THREE.ShaderMaterial {
+  shared ??= new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    uniforms: { uColor: { value: new THREE.Color(DUST.color) } },
+    transparent: true,
+    depthWrite: false,
+  });
+  return shared;
 }

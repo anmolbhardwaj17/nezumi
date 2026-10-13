@@ -79,38 +79,48 @@ for (let i = 1; i <= 10; i++) {
 }
 log.push('10 round trips: memory back to baseline');
 
-// ---- den.kitchen_pipe <-> ramen_kitchen.floor_drain (P2-014): both ways, arriving on the link anchor of the other side, no memory growth.
+// ---- den.kitchen_pipe <-> ramen_kitchen.floor_drain (P2-014, P2-076): both ways THROUGH THE CONNECTOR (the walk through
+// a link loads conn_den_kitchen, the next region builds in the background, the hand over; debug `travel` passes straight
+// through once the next region is ready). Arriving on the right anchor of the other side, and exact memory after 6 round
+// trips (the connector region, its prepared scene and rig, the retired rat model all freed).
 await D.loadRegion('den', { time: 'night', weather: 'clear' });
 await frames(5);
 const dl = D.region('links').map((l) => `${l.via}>${l.to}`);
 log.push(`den links ${dl.join(',')}`);
 if (!dl.includes('kitchen_pipe>ramen_kitchen')) return fail(`the den has no kitchen_pipe link: ${dl}`);
+const regionsSeen = new Set();
+const unwatch = setInterval(() => regionsSeen.add(D.state().region), 5);
 const up = await D.region('travel', { via: 'kitchen_pipe' });
-log.push(`den to kitchen ${JSON.stringify(up)}`);
+log.push(`den to kitchen ${JSON.stringify({ ...up, connector: up && up.connector ? { id: up.connector.id, mode: up.connector.mode, style: up.connector.style, swapMs: up.connector.swapMs } : null })}`);
 if (!up || up.to !== 'ramen_kitchen' || up.spawn !== 'floor_drain') return fail(`bad travel up ${JSON.stringify(up)}`);
+if (!up.connector || up.connector.id !== 'conn_den_kitchen' || up.connector.result !== 'arrived') return fail(`the walk up did not go through the connector: ${JSON.stringify(up.connector)}`);
 await frames(5);
+clearInterval(unwatch);
+if (!regionsSeen.has('conn_den_kitchen')) return fail(`the connector region was never current on the way up: ${[...regionsSeen]}`);
 let kp = D.state().player;
 const drain = D.region('anchorPos', { name: 'floor_drain' });
 if (D.state().region !== 'ramen_kitchen' || !kp || !near(kp.pos, drain[0], drain[2], 0.25)) return fail(`kitchen arrival wrong: ${D.state().region} ${JSON.stringify(kp && kp.pos)} vs ${JSON.stringify(drain)}`);
 const down = await D.region('travel', { via: 'floor_drain' });
-log.push(`kitchen to den ${JSON.stringify(down)}`);
-if (!down || down.to !== 'den' || down.spawn !== 'kitchen_pipe') return fail(`bad travel down ${JSON.stringify(down)}`);
+log.push(`kitchen to den ${JSON.stringify({ ...down, connector: down && down.connector ? { id: down.connector.id, mode: down.connector.mode } : null })}`);
+if (!down || down.to !== 'den' || down.spawn !== 'a_pipe_out' || !down.connector) return fail(`bad travel down ${JSON.stringify(down)}`);
 await frames(5);
 kp = D.state().player;
-const pipe = D.region('anchorPos', { name: 'kitchen_pipe' });
-if (D.state().region !== 'den' || !kp || !near(kp.pos, pipe[0], pipe[2], 0.25)) return fail(`den arrival wrong: ${D.state().region} ${JSON.stringify(kp && kp.pos)} vs ${JSON.stringify(pipe)}`);
+const out = D.region('anchorPos', { name: 'a_pipe_out' });
+if (D.state().region !== 'den' || !kp || !near(kp.pos, out[0], out[2], 0.25)) return fail(`den arrival wrong: ${D.state().region} ${JSON.stringify(kp && kp.pos)} vs ${JSON.stringify(out)}`);
 for (let i = 0; i < 2; i++) {
   await D.region('travel', { via: 'kitchen_pipe' });
   await D.region('travel', { via: 'floor_drain' });
 }
 const kbase = await mem();
-log.push(`kitchen baseline ${KEYS.map((k) => `${k}=${kbase[k]}`).join(' ')}`);
+log.push(`kitchen baseline ${KEYS.map((k) => `${k}=${kbase[k]}`).join(' ')} regions ${kbase.regions}`);
 for (let i = 1; i <= 6; i++) {
-  if (!(await D.region('travel', { via: 'kitchen_pipe' }))) return fail(`kitchen trip ${i}: travel up failed`);
-  if (!(await D.region('travel', { via: 'floor_drain' }))) return fail(`kitchen trip ${i}: travel down failed`);
+  const a = await D.region('travel', { via: 'kitchen_pipe' });
+  if (!a || !a.connector) return fail(`kitchen trip ${i}: travel up failed or skipped the connector ${JSON.stringify(a)}`);
+  const b = await D.region('travel', { via: 'floor_drain' });
+  if (!b || !b.connector) return fail(`kitchen trip ${i}: travel down failed or skipped the connector ${JSON.stringify(b)}`);
   const m = await mem();
   for (const k of KEYS) if (m[k] !== kbase[k]) return fail(`kitchen trip ${i}: ${k} ${kbase[k]} -> ${m[k]} (leak)`);
   if (m.regions.length !== 1) return fail(`kitchen trip ${i}: resident regions ${m.regions}`);
 }
-log.push('6 den <> kitchen round trips: memory back to baseline');
+log.push('6 den <> kitchen round trips through the connector: memory exactly back to baseline');
 return { ok: true, log, baseline: base };

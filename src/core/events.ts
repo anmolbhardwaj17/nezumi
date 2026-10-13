@@ -43,6 +43,13 @@ export interface GameEvents {
   'stamina:exhausted': { exhausted: boolean };
   /** A region finished loading and is now current (its scene, physics and player exist). */
   'region:loaded': { id: string };
+  /**
+   * P2-076 playable connectors: a trip through a connector started (the rat is in it), ended (handed over to the next
+   * region) or was cut short by another load. `mode` is full (a first trip) or short (a repeat one).
+   */
+  'connector:trip': { phase: 'start' | 'end' | 'abort'; id: string; from: string; to: string; mode: 'full' | 'short'; seconds?: number | null };
+  /** A timed region hazard struck (P2-076, a connector's drip): where, its index in the burst, the burst's last, and whether it hit the rat. */
+  'hazard:strike': { id: string; pos: Vec3Tuple; n: number; last: boolean; hit: boolean };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
   'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number; /** P2-129: the line answers the question just before it (the pair is one block). */ answers?: boolean };
   'dialogue:end': { id: string };

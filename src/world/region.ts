@@ -45,6 +45,22 @@ export interface RegionLink {
   via: string;
 }
 
+/**
+ * A small timed hazard (P2-076, a connector's drip): it strikes at moments the region's clock decides, at `pos`; a rat whose
+ * feet are inside `hit` at that moment is splashed (`PlayerSystem.splash`: off a balance line, or a short flinch). The
+ * runtime starts its clock on the first step after the load (`start`), asks for the strikes of every step, plays `sfx` at
+ * each strike (`hitSfx` on the rat) and emits `hazard:strike` (the autopilot times it from those, as a player hears it).
+ */
+export interface RegionHazard {
+  id: string;
+  start(simTime: number): void;
+  /** Strikes with a sim time in (t0, t1]: where, the strike's index in its burst and whether it is the burst's last. */
+  strikes(t0: number, t1: number): Array<{ pos: [number, number, number]; n: number; last: boolean }>;
+  hit: { min: [number, number, number]; max: [number, number, number] };
+  sfx?: SfxId;
+  hitSfx?: SfxId;
+}
+
 /** An axis aligned trigger box. Entering it once emits `mission:event` type `checkpoint` with `{id}`. */
 export interface CheckpointZone {
   id: string;
@@ -138,6 +154,10 @@ export interface BuiltRegion {
   checkpoints?: CheckpointZone[];
   /** Boxes that knock the rat out (P2-058): a drop into the void, a deep drain. Restart at the last checkpoint. */
   killVolumes?: KillVolume[];
+  /** Timed hazards (P2-076: a drip to time in a connector). */
+  hazards?: RegionHazard[];
+  /** P2-076: the camera yaw to look along at a place (a connector's pipe: along it the way the rat faces), or null. */
+  cameraGuide?(feet: [number, number, number], facing: number): number | null;
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */

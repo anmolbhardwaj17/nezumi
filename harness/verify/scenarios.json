@@ -2668,6 +2668,19 @@
    ]
   },
   {
+   "name": "connector_kitchen_pipe",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/connector_kitchen_pipe.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
    "name": "region_anchors",
    "steps": [
     {

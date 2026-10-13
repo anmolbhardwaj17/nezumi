@@ -84,7 +84,7 @@ Regions are built from prefabs in code. Every anchor listed for the region in `r
 
 ### Region streaming
 
-`regionManager` keeps the current region, preloads the next region named by the mission's objective graph, and disposes regions not needed by the mission (geometry, materials, textures through the registry ref-count, colliders, navmesh). Transitions happen at `links` (a pipe, a door gap, a drain) with a short fade or a continuous walk-through if both regions fit the budget.
+`regionManager` keeps the current region, preloads the next region named by the mission's objective graph, and disposes regions not needed by the mission (geometry, materials, textures through the registry ref-count, colliders, navmesh). Transitions happen at `links` (a pipe, a door gap, a drain) with a short fade or a continuous walk-through if both regions fit the budget. As built (P2-076): a link listed in `src/world/connectors/defs.ts` is a playable connector region (kit in `src/world/prefabs/connectors/`): the next region builds and its shaders, textures and buffers get ready in the background (`RenderSystem.precompile`) while the rat crosses it, and the exit hands over with a short fade and no frame over 100 ms; no loading screen. Scenario `connector_kitchen_pipe`.
 
 ### Missions
 
