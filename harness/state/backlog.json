@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T20:48:41.679Z",
+  "updated": "2026-10-13T21:01:55.838Z",
   "phases": [
     {
       "id": "P0",
@@ -1899,7 +1899,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
@@ -1911,7 +1911,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 130,
-      "started": "2026-10-13T19:41:38.513Z"
+      "started": "2026-10-13T19:41:38.513Z",
+      "done": "2026-10-13T21:01:55.697Z",
+      "summary": "M05 built: sweeper hose as a moving stream zone, flooded alley over AC1, AC2, the laundry line and AC4, light-sleeper cat on the crates, Denki as a small white and tan mouse variant with an LED bead, menma crunch unlocked, denki_recipe at the end. Verifier on ebc422d: --mission M05 3/3 (168 to 170 s, 0 detections), m05_hose 1.40 m push, m05_cat_wakes caught flow 1.1 s, m05_denki readable, M01/M02/M04 still pass, rat_lineup unchanged, quick FRESH, 1690 tests.",
+      "commit": "0322b63"
     },
     {
       "id": "P2-026",
@@ -6021,7 +6024,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-025 verify: alley arrival camera behind a wall corner for a moment (M05_01, m05_beat2_flood); sweeper cone too strong a blue sheet over the arcade tile, hides the hose foam; crates very saturated yellow and red, desaturate to the night palette; rust decal by AC4 reads like blood, make it duller brown; a lantern covers the rat on the lantern line (m05_beat1_line); cat_awake_face too dim."
+      ],
       "created": "2026-10-13T07:56:58.331Z"
     },
     {
@@ -6254,6 +6259,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T20:48:41.679Z"
+    },
+    {
+      "id": "P2-173",
+      "phase": "P2",
+      "title": "M05: 'cat never stirs' survives a checkpoint restart; hidden cheese reachability test",
+      "desc": "From the P2-025 verifier: stirred is a local in src/missions/m05/script.ts:116 and the script is remade on restart, so a player who wakes the cat, gets caught and restarts at cp_line still gets 'The cat never stirs: DONE'. Persist the flag across checkpoint restarts (mission state, not script local). Also add a headless reachability check for each mission's hidden cheese (M01, M02, M04, M05): a route a player can take to each one.",
+      "accept": [
+        "Unit test: wake the cat, restart at cp_line, finish: the optional is not done",
+        "Reachability check passes for the 3 hidden cheese in M01, M02, M04 and M05",
+        "--mission M05 passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T21:01:55.797Z"
     }
   ]
 }
