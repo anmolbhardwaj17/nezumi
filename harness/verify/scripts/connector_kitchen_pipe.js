@@ -10,7 +10,10 @@
 // Measured: each trip's sim seconds (first trip 10 to 20 s, repeats shorter), that the kitchen was built before the rat
 // reached the grate, and every render frame from the shelf to a second after the arrival (none over 100 ms). No loading
 // screen may show. P2-169: both hand overs (to the kitchen and back to the den) make no shader program and link none on
-// first use; each logs its frames with the background compile's phase, and a long frame's CPU parts. Shots at rat height: entering, the bend, the squeeze, the cavity, the footing, the line, the climb,
+// first use; each logs its frames with the background compile's phase, and a long frame's CPU parts. P2-169 attempt 2: a
+// long frame also logs the main thread's longest gap, the page's own GPU ms around it, its wall clock time and the draws
+// with a pipeline state never drawn before; the end logs every shot's wall clock span and every frame over 30 ms of the
+// run, so a long frame can be told apart: this page's work, or another page or process on the same GPU. Shots at rat height: entering, the bend, the squeeze, the cavity, the footing, the line, the climb,
 // the exit with the light ahead, and the arrivals.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -82,7 +85,16 @@ const goto = async (x, z, o = {}) => {
     await S.waitSim(o.settle ?? 0.15);
   }
 };
-const shot = S.shot;
+// Each shot's wall clock span (ms since the epoch), to line up with other pages' long frames (P2-169 attempt 2).
+const shotWalls = [];
+const shot = async (name) => {
+  const w0 = Date.now();
+  try {
+    return await S.shot(name);
+  } finally {
+    shotWalls.push(`${name} ${w0}+${Date.now() - w0}`);
+  }
+};
 const anchor = (name) => D.region('anchorPos', { name });
 
 // Render frame times (wall ms between animation frames) while `rec.on`.
@@ -103,6 +115,86 @@ const rec = { on: false, frames: [], last: 0, keys: null, nProg: 0, region: null
     };
   }
 }
+// P2-169 attempt 2: a long frame with an idle main thread waits on the GPU process. Its likely cause is a draw with a
+// pipeline state (program, blend, target, color mask) the page never drew before: ANGLE on Metal builds that pipeline in
+// the GPU process at the draw. `draws` counts such first draws per frame (from page start), `lag` the main thread's
+// longest gap between 2 ms timers, both only logged for long frames.
+const draws = { seen: new Set(), fresh: [], prog: null, blend: false, func: '', eq: '', fb: null, mask: '1111', lag: 0, lastTick: 0 };
+{
+  const gl = document.querySelector('canvas').getContext('webgl2');
+  if (gl) {
+    const ids = new WeakMap();
+    let nid = 0;
+    const idOf = (o) => {
+      if (!o) return 0;
+      if (!ids.has(o)) ids.set(o, ++nid);
+      return ids.get(o);
+    };
+    const wrap = (name, fn) => {
+      const f = gl[name];
+      if (typeof f !== 'function') return;
+      gl[name] = function (...a) {
+        fn(a);
+        return f.apply(this, a);
+      };
+    };
+    wrap('useProgram', (a) => (draws.prog = a[0]));
+    wrap('enable', (a) => a[0] === gl.BLEND && (draws.blend = true));
+    wrap('disable', (a) => a[0] === gl.BLEND && (draws.blend = false));
+    wrap('blendFunc', (a) => (draws.func = a.join(',')));
+    wrap('blendFuncSeparate', (a) => (draws.func = a.join(',')));
+    wrap('blendEquation', (a) => (draws.eq = a.join(',')));
+    wrap('blendEquationSeparate', (a) => (draws.eq = a.join(',')));
+    wrap('colorMask', (a) => (draws.mask = a.map((b) => (b ? 1 : 0)).join('')));
+    wrap('bindFramebuffer', (a) => (a[0] === gl.FRAMEBUFFER || a[0] === gl.DRAW_FRAMEBUFFER) && (draws.fb = a[1]));
+    const onDraw = () => {
+      const key = `${idOf(draws.prog)}|${draws.blend ? `${draws.func}/${draws.eq}` : '-'}|${idOf(draws.fb)}|${draws.mask}`;
+      if (draws.seen.has(key)) return;
+      draws.seen.add(key);
+      if (rec.on) draws.fresh.push({ prog: draws.prog, key });
+    };
+    for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) wrap(n, onDraw);
+  }
+  // The page's own GPU ms per frame (a timer query from one rAF to the next; the game's own timer is off here): a long
+  // frame whose GPU work was short waited on something outside the page.
+  const ext = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  draws.gpu = { active: null, pending: [], byFrame: new Map(), n: 0 };
+  draws.gpuTick = () => {
+    if (!ext) return;
+    const g = draws.gpu;
+    if (g.active) {
+      gl.endQuery(ext.TIME_ELAPSED_EXT);
+      g.pending.push({ q: g.active, n: g.n });
+      g.active = null;
+    }
+    while (g.pending.length && gl.getQueryParameter(g.pending[0].q, gl.QUERY_RESULT_AVAILABLE)) {
+      const p = g.pending.shift();
+      if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) g.byFrame.set(p.n, +(gl.getQueryParameter(p.q, gl.QUERY_RESULT) / 1e6).toFixed(1));
+      gl.deleteQuery(p.q);
+    }
+    g.n++;
+    if (g.pending.length < 8 && !rec.done) {
+      g.active = gl.createQuery();
+      gl.beginQuery(ext.TIME_ELAPSED_EXT, g.active);
+    }
+  };
+  let last = performance.now();
+  const lagTick = () => {
+    const t = performance.now();
+    draws.lag = Math.max(draws.lag, t - last);
+    last = t;
+    if (!rec.done) setTimeout(lagTick, 2);
+  };
+  setTimeout(lagTick, 2);
+}
+const freshText = (list) => {
+  if (!list.length) return 'none';
+  const progs = D.region('programsRaw');
+  return list.slice(0, 6).map((d) => {
+    const q = progs.find((x) => x.program === d.prog);
+    return `${q ? `${q.id} ${q.name}` : '?'}[${d.key.split('|').slice(1).join('|')}]`;
+  }).join(' ') + (list.length > 6 ? ` +${list.length - 6}` : '');
+};
 const recStart = () => {
   rec.keys = null;
   rec.region = D.state().region;
@@ -116,7 +208,9 @@ try {
 } catch {
   lto = null;
 }
-const longText = (fr) => fr.filter((f) => f.cpu).map((f) => `${f.ms} ms at sim ${f.sim} ${f.region}: cpu ${JSON.stringify(f.cpu)} render ${JSON.stringify(f.render)}`).join('; ') || 'none';
+// The page's GPU ms of the frames around frame `gi` (the one before it, its own, the one after), '?' while unknown.
+const gpuAround = (gi) => [gi - 1, gi, gi + 1].map((i) => (draws.gpu && draws.gpu.byFrame.has(i) ? draws.gpu.byFrame.get(i) : '?')).join('/');
+const longText = (fr) => fr.filter((f) => f.cpu).map((f) => `${f.ms} ms at sim ${f.sim} ${f.region} (wall ${f.wall}): cpu ${JSON.stringify(f.cpu)} render ${JSON.stringify(f.render)} gpu ${gpuAround(f.gi)} main thread gap ${f.lag} ms, first draws before ${f.freshPrev}, in ${f.freshNow}`).join('; ') || 'none';
 const whyNew = (k, older) => {
   const a = k.split(',');
   let best = null;
@@ -134,11 +228,13 @@ const whyNew = (k, older) => {
   return `[${a[0]} ${best ? a.map((v, i) => (v !== best[i] ? `${i}:${best[i]}->${v}` : null)).filter(Boolean).join(' ') : 'no relative'}]`;
 };
 /** Frames of a hand over window as text: ms, a region letter, the compile phase when not done, over 50 ms marked. */
-const frameText = (fr) => fr.map((f) => `${f.ms}${f.region === ID ? 'c' : f.region === 'den' ? 'd' : 'k'}${f.ph !== 'done' && f.ph !== '-' ? `:${f.ph}` : ''}`).join(' ');
+const frameText = (fr) => fr.map((f) => `${f.ms}${f.region === ID ? 'c' : f.region === 'den' ? 'd' : 'k'}${f.ph !== 'done' && f.ph !== '-' ? `:${f.ph}` : ''}${f.fresh ? `+${f.fresh}` : ''}`).join(' ');
 // Every frame of the first trip in the connector too (informative: the background load must not hitch the walk).
 // `walk.worst` keeps where the slowest of them happened (P2-166/P2-167): sim time, the rat's position and mode, the route
 // stage (last note), whether the kitchen was built yet and the background precompile state, read on the frame after it.
 const walk = { frames: [], worst: null };
+// Every frame over 30 ms of the run (wall clock, main thread gap, the page's GPU ms around it), logged at the end.
+const allLong = [];
 const tick = (t) => {
   if (walk.last !== undefined && D.state().region === ID && !walk.stop) {
     const ms = +(t - walk.last).toFixed(1);
@@ -156,10 +252,15 @@ const tick = (t) => {
         tripSec: c.active ? c.active.elapsed : null,
         kitchenReady: c.active ? c.active.ready : null,
         precompile: c.precompile ?? null,
+        gi: draws.gpu ? draws.gpu.n : -1,
+        lag: +draws.lag.toFixed(1),
       };
     }
   }
+  if (walk.prevT !== undefined && t - walk.prevT > 30) allLong.push({ ms: +(t - walk.prevT).toFixed(1), wall: Math.round(performance.timeOrigin + t), lag: +draws.lag.toFixed(1), gi: draws.gpu ? draws.gpu.n : -1, reg: D.state().region });
+  walk.prevT = t;
   walk.last = t;
+  draws.gpuTick?.();
   if (rec.on) {
     // P2-169: each frame also says what the background compile was doing and, at a region change, which shader programs
     // that frame made (each against its closest older program: the fields that differ say why it is new).
@@ -185,16 +286,23 @@ const tick = (t) => {
     rec.region = reg;
     if (rec.last > 0) {
       const ms = +(t - rec.last).toFixed(1);
-      const f = { ms, region: reg, ph, sim: +now().toFixed(2) };
-      // A long frame: where its CPU went (the game's frame parts) and the render call's own wall ms.
+      const f = { ms, region: reg, ph, sim: +now().toFixed(2), fresh: draws.fresh.length, gi: draws.gpu ? draws.gpu.n - 1 : -1, wall: Math.round(performance.timeOrigin + t) };
+      // A long frame: where its CPU went (the game's frame parts), the render call's own wall ms, the main thread's longest
+      // gap, and the draws with a state never drawn before in the frame before it (made in the GPU process at the draw).
       if (ms > 25) {
         f.cpu = D.region('renderTimes').cpu.slice(-2);
         f.render = D.region('renderTimes').render.slice(-2);
+        f.lag = +draws.lag.toFixed(1);
+        f.freshPrev = rec.prevFresh || 'none';
+        f.freshNow = freshText(draws.fresh);
       }
+      rec.prevFresh = draws.fresh.length ? freshText(draws.fresh) : null;
       rec.frames.push(f);
     }
     rec.last = t;
   } else rec.last = 0;
+  draws.fresh = [];
+  draws.lag = 0;
   if (!rec.done) requestAnimationFrame(tick);
 };
 requestAnimationFrame(tick);
@@ -354,7 +462,7 @@ try {
   const slow = walk.frames.filter((ms) => ms > 50);
   note(`first trip walk frames: ${walk.frames.length}, worst ${Math.max(...walk.frames)} ms, over 50 ms: ${slow.length} (${slow.join(' ')})`);
   const w = walk.worst;
-  if (w) note(`worst walk frame ${w.ms} ms: frame ${w.frame} of the trip, ${w.tripSec} s in (sim ${w.sim} s), rat at ${JSON.stringify(w.pos)} mode ${w.mode}, kitchen ready ${w.kitchenReady}, precompile ${JSON.stringify(w.precompile)}, after "${w.stage}"`);
+  if (w) note(`worst walk frame ${w.ms} ms: frame ${w.frame} of the trip, ${w.tripSec} s in (sim ${w.sim} s), rat at ${JSON.stringify(w.pos)} mode ${w.mode}, kitchen ready ${w.kitchenReady}, precompile ${JSON.stringify(w.precompile)}, gpu ${gpuAround(w.gi)}, main thread gap ${w.lag} ms, after "${w.stage}"`);
   const exitA = anchor('to_kitchen');
   // West along the shelf into the drain's light: the shot from behind the rat, half way, the light ahead.
   await goto(exitA[0] + 0.28, exitA[2], { tol: 0.04, keep: true });
@@ -509,7 +617,10 @@ try {
   await until('down in the trough', () => player().grounded && pos()[1] < 0.2, 3);
   note(`a drop hit the rat on the conduit: it hopped off into the trough at ${JSON.stringify(r3(pos()))}`);
   rec.done = true;
+  draws.gpuTick?.();
   lto?.disconnect();
+  note(`shots (wall start+ms): ${shotWalls.join(', ')}`);
+  note(`frames over 30 ms (ms@wall region gap gpu): ${allLong.map((f) => `${f.ms}@${f.wall} ${f.reg} ${f.lag} ${gpuAround(f.gi)}`).join(', ') || 'none'}`);
   return {
     ok: true,
     log,

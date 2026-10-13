@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T14:23:39.548Z",
+  "updated": "2026-10-13T15:22:46.120Z",
   "phases": [
     {
       "id": "P0",
@@ -6131,10 +6131,12 @@
       "priority": 1,
       "kind": "bug",
       "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Orchestrator flakecheck on the attempt 1 tree (connector_kitchen_pipe --runs 5 --jobs 3 --load 2): 4/5. Run #1 failed at 31 s with a 116.6 ms frame during the hand over to the den (limit 100), the other four ok. Much better than before (2/5, up to 317 ms) but not reliable. Run #1 was the first page of the pool, so look for a cold first-run cost (shader cache cold, first texture uploads, first pose) at the den swap. Log: harness/reports/recovery/p2169_flake.log and harness/reports/flakecheck/last.json. Builder's own run was 5/5, so run at least 2 x 5 runs before reporting."
+      ],
       "created": "2026-10-13T14:23:36.483Z",
-      "started": "2026-10-13T14:23:39.547Z"
+      "started": "2026-10-13T15:22:46.120Z"
     }
   ]
 }

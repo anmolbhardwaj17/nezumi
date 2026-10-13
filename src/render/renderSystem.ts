@@ -5,6 +5,7 @@ import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { beginReflectionFrame } from './puddle';
 import { waitGpuIdle } from './gpuFence';
+import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, effectivePixelRatio, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
@@ -359,6 +360,78 @@ export class RenderSystem {
       }
       await frame();
     }
+    // Every drawable of the region, for the depth capture and the geometry pass below (an object that draws something itself
+    // first, a planar reflection, is left to its first frame). All hidden from here on; each pass shows one at a time.
+    const list: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      const d = o as THREE.Mesh;
+      if ((d.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) list.push(o);
+    });
+    const shown = list.map((o) => o.visible);
+    const culled = list.map((o) => o.frustumCulled);
+    for (const o of list) o.visible = false;
+    const restore = (): void =>
+      list.forEach((o, k) => {
+        o.visible = shown[k] as boolean;
+        o.frustumCulled = culled[k] as boolean;
+      });
+    try {
+      // P2-169 attempt 2: the shadow pass's depth programs (the region's casters and the extras, with this scene's lights)
+      // made now and linked in parallel with the rest, not in the shadow pass of the geometry draws below, where their first
+      // use waited on the driver (67 ms in one frame of the trip to the den under load). The capture draws nothing; three
+      // uploads each caster's buffers on the way (a few per frame, as the geometry pass did).
+      const depthUses = new Map<string, DepthUse>();
+      const capture = (render: () => void): void => captureShadowDepth(r as unknown as CaptureRenderer, render, depthUses);
+      let i = 0;
+      while (i < list.length && stillOurs()) {
+        const t0 = performance.now();
+        offscreen(() => {
+          while (i < list.length && performance.now() - t0 < 4) {
+            const o = list[i] as THREE.Object3D;
+            if (shown[i]) {
+              o.visible = true;
+              o.frustumCulled = false;
+              try {
+                capture(() => r.render(staging, camera));
+              } finally {
+                o.visible = false;
+              }
+            }
+            i++;
+          }
+        }, true);
+        this.precompileState = { phase: 'depth', captured: depthUses.size, done: i, of: list.length };
+        await frame();
+      }
+      for (const v of [null, ...variants]) {
+        if (!stillOurs() || extras.length === 0) break;
+        const undo = v ? v() : null;
+        const back = extras.map((o) => ({ o, parent: o.parent }));
+        try {
+          for (const { o } of back) staging.add(o);
+          asTarget(() => offscreen(() => capture(() => r.render(staging, camera)), true));
+        } finally {
+          for (const { o, parent } of back) {
+            if (parent) parent.add(o);
+            else o.removeFromParent();
+          }
+          undo?.();
+        }
+      }
+      const uses = [...depthUses.values()];
+      let u = 0;
+      while (u < uses.length && stillOurs()) {
+        const t0 = performance.now();
+        offscreen(() => {
+          while (u < uses.length && performance.now() - t0 < 4) collect(new Set([compileShadowDepth(r, uses[u++] as DepthUse, camera, staging)]));
+        });
+        this.precompileState = { phase: 'depth', captured: uses.length, compiled: u };
+        await frame();
+      }
+    } catch (e) {
+      restore();
+      throw e;
+    }
     this.precompileState = { phase: 'programs', programs: programs.size, textures: textures.size, parallel };
     for (let i = 0; i < (parallel ? 600 : 0) && stillOurs(); i++) {
       let left = 0;
@@ -383,16 +456,7 @@ export class RenderSystem {
       await frame();
     }
     // Geometry: every drawable drawn once, a few per frame, with the shadow pass on (the rig's shadow map is allocated and
-    // each caster gets its depth draw state), so buffers upload and draw states exist before the swap frame. Objects that
-    // draw something themselves first (a planar reflection) are left to their first frame.
-    const list: THREE.Object3D[] = [];
-    root.traverse((o) => {
-      const d = o as THREE.Mesh;
-      if ((d.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) list.push(o);
-    });
-    const shown = list.map((o) => o.visible);
-    const culled = list.map((o) => o.frustumCulled);
-    for (const o of list) o.visible = false;
+    // each caster gets its depth draw state), so buffers upload and draw states exist before the swap frame.
     try {
       let i = 0;
       while (i < list.length && stillOurs()) {
@@ -456,10 +520,7 @@ export class RenderSystem {
         await frame();
       }
     } finally {
-      list.forEach((o, k) => {
-        o.visible = shown[k] as boolean;
-        o.frustumCulled = culled[k] as boolean;
-      });
+      restore();
     }
     // P2-164: ready only once the GPU has worked through all of the above (uploads, links, the draws). Under a busy GPU the
     // backlog was still running at the swap, and the first frame of the new region waited behind it on the black.
