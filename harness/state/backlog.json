@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T21:52:10.613Z",
+  "updated": "2026-10-13T21:52:19.355Z",
   "phases": [
     {
       "id": "P0",
@@ -2031,14 +2031,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: Kobu cannot double jump, wall kick, swing, slide or launch. The trail follower must only take routes he can follow (walk, trot, climb, squeeze, balance on wide pipes); M07 must not need him to follow a move he cannot do.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 140
+      "order": 140,
+      "started": "2026-10-13T21:52:19.355Z"
     },
     {
       "id": "P2-030",
