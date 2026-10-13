@@ -98,8 +98,21 @@ export const CAMERA = {
    * or at the tunnel pitch (judged with the small sphere, searched in `step` rad steps out to `span`), and the arm never
    * lifts over the rat. Why: a 0.13 rad look at the bend cut the level arm on the pipe wall and the lift search put the
    * camera under the pipe's crown looking 64 degrees down, the rat filling 63% of the frame.
+   * Attempt 3 (the rail): the region gives the pipe's direction nearest the camera (`heading`) and the centre line point
+   * `length` m (level) back along the pipe from the rat (`rail`). The arm's yaw looks from that point at the rat and the arm
+   * is `length`; look input only turns the view (not the arm) by at most `look` rad, and that springs back (tau `back` s,
+   * after `hold` s without look input; eased on screen with tau `view`), so the camera never leaves the pipe's middle.
+   * Move input is along the pipe: forward is `heading` (or its reverse, whichever is nearer the held move reference), so
+   * look input can never turn the rat broadside. Why: with the yaw free inside its room, look plus forward turned the held
+   * move direction toward the wall each frame and the rat stood across the pipe with its rump 0.2 m from the lens; and at
+   * the 0.36 m squeeze arm the trailing tail tip (0.32 m behind the feet) sat 0.1 m from the lens. `wall`: steering
+   * outward the move direction loses its outward part from `margin + ease` m inside the floor's half width (none left at
+   * `margin`), so the snout never meets the pipe wall (`PlayerSystem.tubeSteer`). `pivotSide`: on the rail the pivot keeps
+   * within this of the centre line, takes only the along-pipe part of the nose stop hold back, has no shoulder offset, and
+   * the yaw is never refitted (`tubeFit`). Why: a rat turning round in the pipe nosed the side wall, the pivot went to the
+   * wall with it, the arm read no room and the refit swung the camera across the pipe onto the rat's flank (arm 0.2 m).
    */
-  tube: { arm: 0.32, step: 0.04, span: 1.6 },
+  tube: { arm: 0.32, step: 0.04, span: 1.6, length: 0.6, look: 0.25, hold: 0.3, back: 0.3, view: 0.06, armTau: 0.6, wall: { margin: 0.04, ease: 0.07 }, pivotSide: 0.04 },
   squeezeSwing: { from: 0.05, clear: 0.9, ahead: 0.12, look: 1.0, tie: 0.03, steps: 16, minRate: 2, rate: 4.5, tau: 0.15 },
   /**
    * Ledge drops (P2-092): the rat walked or fell off a support and the normal arm behind it is blocked by that support
@@ -261,8 +274,11 @@ export interface CameraFrameInput {
   follow?: FollowMode;
   /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
   guide?: number | null;
-  /** P2-076 attempt 2: the rat is in a tube (`CAMERA.tube`). */
-  tube?: boolean;
+  /**
+   * P2-076 attempt 2: the rat is in a tube (`CAMERA.tube`). Attempt 3: with the pipe's `heading` (the direction along it the
+   * camera looks) and the `rail` point behind the rat (x, z), the camera rides the rail.
+   */
+  tube?: boolean | { heading: number; rail?: [number, number] };
   /** The rat's facing (rad, as `rotation.y`): with it the framing guard keeps the rat's box inside the middle of the frame. */
   facing?: number;
   /** P2-136: the tail tip relative to the feet (m, world axes, from the last drawn pose); the guard keeps it in frame in the air. */
@@ -444,8 +460,17 @@ export class CameraRig {
   private squeezeTo: number | null = null;
   /** Seconds of sim since the last look input (P2-076, the camera guide waits for it). */
   private sinceLook = 99;
-  /** P2-076 attempt 2: the last step framed a tube (CAMERA.tube): look input is held to where the arm fits. */
-  private inTube = false;
+  /** P2-076 attempt 3: the view's look offset from the rail yaw in a tube (rad, at most `CAMERA.tube.look`), and eased. */
+  private tubeLook = 0;
+  private tubeLookS = 0;
+  /** P2-076 attempt 3: 1 on a tube rail, eased to 0 after it (the arm keeps the rail's length a while, `CAMERA.tube.armTau`). */
+  private tubeArmS = 0;
+  /** P2-076 attempt 3: the last step rode a tube rail (look input then only turns the view, `tubeLook`). */
+  private onRail = false;
+  /** P2-076 attempt 3: the pipe's direction the camera looks along (last step's `tube.heading`), or null out of a tube. */
+  private tubeHeading: number | null = null;
+  /** P2-076 attempt 3 (probe): the last step's rail point (x, z), or null. */
+  private tubeRailIn: [number, number] | null = null;
 
   constructor(
     private readonly probe: CameraProbe,
@@ -471,17 +496,53 @@ export class CameraRig {
       this.openingArm = 0;
       this.squeezeTo = null;
     }
-    // In a tube (CAMERA.tube) the look turns the camera only as far as its arm fits along the pipe (judged from the last
-    // step's pivot), and a held move direction turns only by as much.
-    const yaw1 = this.inTube ? this.tubeFit(wrapAngle(this.yaw + d.dyaw)) : wrapAngle(this.yaw + d.dyaw);
-    this.moveRef.look(wrapAngle(yaw1 - this.yaw));
-    this.yaw = yaw1;
+    if (this.onRail) {
+      // P2-076 attempt 3: in a tube the look is a small offset from the rail yaw (CAMERA.tube.look, it springs back) and
+      // never turns the move direction (that stays along the pipe, `moveYaw`).
+      const T = CAMERA.tube;
+      this.tubeLook = Math.max(-T.look, Math.min(T.look, this.tubeLook + d.dyaw));
+    } else {
+      this.moveRef.look(d.dyaw);
+      this.yaw = wrapAngle(this.yaw + d.dyaw);
+    }
     this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + d.dpitch));
   }
 
   /** The yaw move input (stick x right, y forward) is relative to this step: the camera yaw, locked while a direction is held. */
   moveYaw(stickX: number, stickY: number): number {
-    return this.moveRef.yawFor(stickX, stickY, this.yaw);
+    const ref = this.moveRef.yawFor(stickX, stickY, this.yaw);
+    if (this.tubeHeading === null) return ref;
+    // P2-076 attempt 3: in a tube, along the pipe (the direction nearest the reference); a held reference follows the bends.
+    const along = nearestAlong(this.tubeHeading, ref);
+    this.moveRef.hold(along);
+    return along;
+  }
+
+  /** The yaw move input is relative to right now (debug `cameraYaw`: the held reference, else what `moveYaw` would take). */
+  get moveBase(): number {
+    const ref = this.moveRef.locked ?? this.yaw;
+    return this.tubeHeading === null ? ref : nearestAlong(this.tubeHeading, ref);
+  }
+
+  /** P2-076 attempt 3 (probe): the last step rode a tube rail, and the view's look offset there (rad, eased). */
+  get railOn(): boolean {
+    return this.onRail;
+  }
+  get tubeView(): number {
+    return this.tubeLookS;
+  }
+  get tubeRail(): { heading: number | null; rail: [number, number] | null } {
+    return { heading: this.tubeHeading, rail: this.tubeRailIn };
+  }
+
+  /** P2-076 attempt 3: the rat was in a tube last step (move input runs along the pipe). */
+  get tubeAimed(): boolean {
+    return this.tubeHeading !== null;
+  }
+
+  /** P2-076 attempt 3: the yaw the tube rail is judged against (the pipe direction the camera looked along last step). */
+  get tubeAim(): number {
+    return this.tubeHeading ?? this.yaw;
   }
 
   /** The visible camera yaw (smoothed), as opposed to the target `yaw`. */
@@ -513,7 +574,11 @@ export class CameraRig {
     this.openingArm = 0;
     this.tunnelS = 0;
     this.tightS = 0;
-    this.inTube = false;
+    this.tubeLook = 0;
+    this.tubeLookS = 0;
+    this.onRail = false;
+    this.tubeArmS = 0;
+    this.tubeHeading = null;
     this.rearS = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
@@ -696,7 +761,29 @@ export class CameraRig {
     this.yaw = wrapAngle(this.yaw + this.follow.step(step, { yaw: this.yaw, vx: m?.vx ?? 0, vz: m?.vz ?? 0, allowed: followOk, mode: input.follow ?? 'off' }));
     // P2-076: a region's guide (along a connector's pipe) turns the yaw at a capped rate when nobody looked for a while.
     this.sinceLook += step;
-    const guided = input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot;
+    // P2-076 attempt 3: the tube rail (CAMERA.tube). The yaw looks from the rail point at the rat, plus the look offset.
+    const tubeIn = typeof input.tube === 'object' ? input.tube : null;
+    this.tubeHeading = tubeIn ? tubeIn.heading : null;
+    this.tubeRailIn = tubeIn?.rail ?? null;
+    const tube = !!input.tube && sq > 0.5 && !this.shot;
+    const rail = tube && tubeIn?.rail ? tubeIn.rail : null;
+    this.onRail = !!rail;
+    if (rail) {
+      const rx = rail[0] - input.feet.x;
+      const rz = rail[1] - input.feet.z;
+      // The arm direction (pivot to camera) is (-sin yaw, -cos yaw).
+      const railYaw = Math.hypot(rx, rz) > 0.05 ? Math.atan2(-rx, -rz) : (tubeIn as { heading: number }).heading;
+      this.yaw = railYaw;
+    }
+    // The view offset springs back (in a tube after `hold` s without look input; out of one at once), so leaving the pipe
+    // never jumps the view.
+    {
+      const T = CAMERA.tube;
+      if (!rail || this.sinceLook > T.hold) this.tubeLook *= Math.exp(-step / T.back);
+      this.tubeLookS += (this.tubeLook - this.tubeLookS) * (1 - Math.exp(-step / T.view));
+      if (Math.abs(this.tubeLook) < 1e-5 && Math.abs(this.tubeLookS) < 1e-5) this.tubeLook = this.tubeLookS = 0;
+    }
+    const guided = !tube && input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot;
     if (guided) {
       const diff = wrapAngle((input.guide as number) - this.yaw);
       this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), CAMERA.guide.rate * step));
@@ -719,7 +806,8 @@ export class CameraRig {
 
     const off = this.shot?.pivotOffset;
     // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.
-    const sh = this.shot ? 0 : CAMERA.tunnel.shoulder * sq;
+    // On a tube rail none: the camera stays on the pipe's centre line (P2-076 attempt 3).
+    const sh = this.shot || rail ? 0 : CAMERA.tunnel.shoulder * sq;
     // Vertical deadzone: the pivot sits on the last support height, not on the jumping rat.
     const yOff = CAMERA.pivotHeight - CAMERA.squeezeDrop * sq + CAMERA.rear.rise * rear;
     const ratY = input.feet.y + yOff;
@@ -822,9 +910,8 @@ export class CameraRig {
     );
     this.state.goal.set(this.pivot.x + this.lagD.x, this.pivot.y, this.pivot.z + this.lagD.z);
     // P2-076 attempt 2: in a tube the yaw is held where the arm fits along the pipe (CAMERA.tube); no lift, no swing.
-    const tube = !!input.tube && sq > 0.5 && !this.shot;
-    this.inTube = tube;
-    if (tube) {
+    // Attempt 3: on the rail the yaw is the rail's own (from the pipe's centre line at the rat): never swung off it.
+    if (tube && !rail) {
       this.yaw = this.tubeFit(this.yaw);
       this.sYaw = this.tubeFit(this.sYaw);
     }
@@ -861,7 +948,12 @@ export class CameraRig {
     // The opening arm ends the moment the rat moves, hides or squeezes (a spawn's first steps may still be settling onto
     // the floor, so support is not part of the test).
     if (this.openingArm > 0 && ((m && Math.hypot(m.vx, m.vz) > 0.05) || hide > 0.02 || sq > 0.05)) this.openingArm = 0;
-    const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (CAMERA.distance.squeeze - normal) * sq) * (1 - hide) + hideArm * hide);
+    // P2-076 attempt 3: on the tube rail the arm is the rail's length; after it the arm keeps that length while the
+    // camera is still in tunnel framing (the rat stepping out of the pipe, the camera still in it), then eases out over
+    // `tube.armTau`, so the arm never closes in on the rat at the hand over.
+    this.tubeArmS = rail || (this.tubeArmS > 0 && sq > 0.5) ? (rail ? 1 : this.tubeArmS) : approach(this.tubeArmS, 0, step, CAMERA.tube.armTau);
+    const squeezeArm = CAMERA.distance.squeeze + (CAMERA.tube.length - CAMERA.distance.squeeze) * this.tubeArmS;
+    const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (squeezeArm - normal) * sq) * (1 - hide) + hideArm * hide);
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
     // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).
@@ -1153,7 +1245,7 @@ export class CameraRig {
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
     this.subtitleS = this.subtitleOn && this.sinceSnap < CAMERA.subtitleCut ? 1 : approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI, 0, 'YXZ');
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI + this.tubeLookS, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
     // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.
@@ -1622,4 +1714,9 @@ export class CameraRig {
   get last(): CameraFrameState {
     return this.state;
   }
+}
+
+/** P2-076 attempt 3: `heading` or its reverse, whichever is nearer `yaw`. */
+function nearestAlong(heading: number, yaw: number): number {
+  return Math.cos(wrapAngle(yaw - heading)) >= 0 ? wrapAngle(heading) : wrapAngle(heading + Math.PI);
 }

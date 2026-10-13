@@ -1255,6 +1255,27 @@ export class RatModel {
     return { x0, y0, x1, y1, w, h, visible };
   }
 
+  /**
+   * P2-076 attempt 3 (debug, read only): the distance from `point` (world) to the nearest drawn (posed) body vertex and to
+   * the nearest drawn tail vertex, m. Near lens checks in tubes (VERIFY.md rubric 13 and 14).
+   */
+  nearestDrawn(point: THREE.Vector3): { body: number; tail: number } {
+    this.object.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const mw = this.mesh.matrixWorld;
+    const tail = this.mesh.geometry.getAttribute('ratTail');
+    const n = this.mesh.geometry.getAttribute('position').count;
+    let body = Infinity;
+    let tl = Infinity;
+    for (let i = 0; i < n; i += 2) {
+      this.mesh.getVertexPosition(i, v);
+      const d = v.applyMatrix4(mw).distanceTo(point);
+      if (tail && tail.getX(i) >= 0) tl = Math.min(tl, d);
+      else body = Math.min(body, d);
+    }
+    return { body, tail: tl };
+  }
+
   dispose(): void {
     for (const slot of [...this.cosmetics.keys()]) this.setCosmetic(slot, null);
     for (const d of this.disposables) d.dispose();

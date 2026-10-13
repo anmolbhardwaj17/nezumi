@@ -37,7 +37,7 @@ export interface VerbContext {
    */
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | null;
   /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */
-  tubeAt?: (feet: Vec3Tuple) => { yaw: number; halfWidth: number } | null;
+  tubeAt?: (feet: Vec3Tuple, behind?: { yaw: number; dist: number }) => { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
   /** P2-022: the water at the feet (a flow zone: wading slows the rat, the flow carries it), or null when dry. */
   water?: (feet: Vec3Tuple) => WaterSample | null;
 }

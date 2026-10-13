@@ -801,6 +801,58 @@ describe('tube hold (P2-076 attempt 2, CAMERA.tube)', () => {
     });
   }
 
+  // P2-076 attempt 3: the rail. The region gives the pipe's heading and the centre line point behind the rat.
+  const railInput = (z: number) => ({ feet: feetAt(0, z), squeeze: 0, facing: 0, tube: { heading: 0, rail: [0, z - CAMERA.tube.length * Math.cos(CAMERA.tunnel.pitch)] as [number, number] } });
+  for (const look of [0.25, -0.25, 0.5, -0.5]) {
+    it(`on the rail a held look of ${look} only turns the view a little: the arm stays on the pipe's axis at full length, and it springs back`, () => {
+      const w = pipeWorld();
+      const rig = new CameraRig(w, 0);
+      rig.settle(railInput(0.5), 90);
+      const cam = { ...defaultSettings().camera, invertX: false, invertY: false, sensitivity: 1 };
+      let z = 0.5;
+      for (let i = 0; i < 60; i++) {
+        rig.applyLook({ x: look / 20, y: 0 }, cam);
+        z += 0.6 / 60;
+        const s = rig.update(1 / 60, railInput(z));
+        if (i > 10) expect(s.length, `arm at step ${i}`).toBeGreaterThan(0.55);
+        expect(Math.abs(s.position.x), `camera off the axis at step ${i}`).toBeLessThan(0.04);
+        expect(Math.abs(rig.tubeView)).toBeLessThanOrEqual(CAMERA.tube.look + 1e-9);
+        // Forward stays along the pipe whatever the look did.
+        expect(rig.moveYaw(0, 1)).toBeCloseTo(0, 6);
+      }
+      expect(Math.abs(rig.tubeView)).toBeGreaterThan(0.2);
+      for (let i = 0; i < 72; i++) rig.update(1 / 60, railInput(z));
+      expect(Math.abs(rig.tubeView)).toBeLessThan(0.02);
+    });
+  }
+
+  it('on the rail a pivot near the side wall never swings the yaw off the rail (no refit): the camera stays on the axis', () => {
+    const w = pipeWorld();
+    const rig = new CameraRig(w, 0);
+    // Feet 9 cm off the axis (1 cm from the wall) (the player holds the pivot within CAMERA.tube.pivotSide; this is past it on purpose).
+    const input = (z: number) => ({ feet: feetAt(0.09, z), squeeze: 0, facing: Math.PI / 2, tube: { heading: 0, rail: [0, z - CAMERA.tube.length * Math.cos(CAMERA.tunnel.pitch)] as [number, number] } });
+    rig.settle(input(0.8), 90);
+    for (let i = 0; i < 30; i++) {
+      const s = rig.update(1 / 60, input(0.8));
+      expect(Math.abs(s.position.x), `camera off the axis at step ${i}`).toBeLessThan(0.04);
+      expect(s.length, `arm at step ${i}`).toBeGreaterThan(0.5);
+      // The rail's own yaw: from the rail point at the feet.
+      expect(Math.abs(rig.yaw - Math.atan2(0.09, CAMERA.tube.length * Math.cos(CAMERA.tunnel.pitch))), `yaw at step ${i}`).toBeLessThan(0.02);
+    }
+  });
+
+  it('on the rail the held move direction follows the pipe and keeps its side (forward or back along it)', () => {
+    const w = pipeWorld();
+    const rig = new CameraRig(w, 0);
+    rig.settle(railInput(0.5), 60);
+    // Stick back: the reference is the pipe heading the camera looks along, the rat walks back toward the lens.
+    expect(rig.moveYaw(0, -1)).toBeCloseTo(0, 6);
+    // A camera yaw 0.3 rad off the pipe still gives the pipe's heading.
+    rig.aim(0.3);
+    expect(rig.moveYaw(0, 1)).toBeCloseTo(0, 6);
+    expect(rig.moveBase).toBeCloseTo(0, 6);
+  });
+
   it('without the tube flag the same look lifts the arm (the old behaviour this replaces)', () => {
     const w = pipeWorld();
     const rig = new CameraRig(w, 0);

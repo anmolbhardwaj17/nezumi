@@ -488,7 +488,7 @@ export class RegionRuntime {
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
-      ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple) => built.tubeAt?.(f) ?? null } : {}),
+      ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
     };
     for (const spec of built.props ?? []) props.add(spec);
@@ -1535,7 +1535,7 @@ export class RegionRuntime {
       return { name: movePresetName(), default: DEFAULT_MOVE_PRESET, edited: movePresetEdited(), ...(bad.length > 0 ? { rejected: bad } : {}), ...(a['get'] === true ? { values: Object.fromEntries(activeMoveValues()) } : {}) };
     }
     // The yaw move input is relative to: the camera yaw, or the reference locked while a direction is held (P2-059).
-    if (cmd === 'cameraYaw') return this.player ? (this.player.rig.moveRef.locked ?? this.player.rig.yaw) : null;
+    if (cmd === 'cameraYaw') return this.player ? this.player.rig.moveBase : null;
     if (cmd === 'anchorYaw') {
       const an = this.manager.anchor(String(a['name'] ?? ''));
       return an && 'yaw' in an ? (an as { yaw: number }).yaw : null;
@@ -1674,6 +1674,12 @@ export class RegionRuntime {
       // P2-105: where the tail tip is on screen (CSS px), for the jump headroom checks.
       const tip = new THREE.Vector3(...this.player.model.poseBounds().tailTip).project(this.world.camera);
       return { ...r, frac: +((r.y1 - r.y0) / H).toFixed(4), tail: [+((tip.x * 0.5 + 0.5) * W).toFixed(1), +((-tip.y * 0.5 + 0.5) * H).toFixed(1)] };
+    }
+    if (cmd === 'ratNear' && this.player && this.world) {
+      // Read only (P2-076 attempt 3): how far the live lens is from the nearest drawn body and tail vertex (m), plus the
+      // drawn box's share of the frame height, for the tube near lens checks.
+      const n = this.player.model.nearestDrawn(this.world.camera.getWorldPosition(new THREE.Vector3()));
+      return { body: +n.body.toFixed(4), tail: +n.tail.toFixed(4) };
     }
     if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
     if (cmd === 'ratRay') return this.ratRay();
@@ -1910,6 +1916,8 @@ export class RegionRuntime {
       /** Visible (smoothed) camera yaw, the move reference locked while a direction is held, and the auto follow state (P2-059). */
       camYaw: p.rig.camYaw,
       moveYaw: p.rig.moveRef.locked,
+      /** P2-076 attempt 3: on a tube rail the view's look offset (rad, eased; it springs back to 0) and whether it rides one. */
+      tube: { rail: p.rig.railOn, look: Number(p.rig.tubeView.toFixed(4)), heading: p.rig.tubeRail.heading, at: p.rig.tubeRail.rail },
       follow: { mode: settings.camera.follow, lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? Number(p.rig.follow.lookIdle.toFixed(3)) : null, rate: Number(p.rig.follow.rate.toFixed(4)) },
       lead: [p.rig.lead.x, p.rig.lead.z],
       /** Raw look input the rig has applied so far (sum over fixed steps, before sensitivity and invert). */

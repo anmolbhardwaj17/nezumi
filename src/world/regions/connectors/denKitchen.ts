@@ -9,7 +9,7 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import type { Placement } from '../../prefabs/placement';
 import type { V3 } from '../../prefabs/parts';
 import { castsShadow } from '../../prefabs/propMats';
-import { ConnectorKit, bendPath, conduit, drainGrateExit, pathCapsules, pipeEnd, pipeRun, solidGround, verticalClimb } from '../../prefabs/connectors/kit';
+import { ConnectorKit, bendPath, conduit, drainGrateExit, pathCapsules, pathNearest, pathPointAt, pipeEnd, pipeRun, solidGround, verticalClimb } from '../../prefabs/connectors/kit';
 import { dripLandings, dripLook } from '../../connectors/drip';
 import { BEND_R, CAVITY, CONNECTOR_ANCHORS, DRIP, DRIP_HIT, DRIP_SPEC, FOOTING, GRATE, LINE, LINE_Y, PIPE, PIPE_A, PIPE_C, SHELF, SLAB, STACK, STEP, TROUGH } from './denKitchenLayout';
 
@@ -372,18 +372,19 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
   // P2-076 attempt 2: in the pipe (not the cavity): its axis here and the half width of the silt floor (the bed meets the
   // liner at sqrt(r^2 - cy^2) = 0.113 m off the axis).
   const floorHalf = Math.sqrt(PIPE.r * PIPE.r - PIPE.cy * PIPE.cy) - 0.006;
-  const tubeAt = (f: [number, number, number]): { yaw: number; halfWidth: number } | null => {
+  const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+  const tubeAt = (f: [number, number, number], behind?: { yaw: number; dist: number }): { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null => {
     if (f[1] > PIPE.ceiling || f[0] > CAVITY.x0 + 0.02) return null;
-    let best = Infinity;
-    let yaw = 0;
-    for (const q of path) {
-      const d = (q.p[0] - f[0]) ** 2 + (q.p[1] - f[2]) ** 2;
-      if (d < best) {
-        best = d;
-        yaw = q.yaw;
-      }
-    }
-    return best > 0.2 * 0.2 ? null : { yaw, halfWidth: floorHalf };
+    const near = pathNearest(path, f[0], f[2]);
+    if (near.d > 0.2) return null;
+    if (!behind) return { yaw: near.yaw, halfWidth: floorHalf, side: near.side };
+    // P2-076 attempt 3: the pipe's direction nearest the camera's yaw, and the centre line point `dist` back from the rat
+    // against it (the camera's spot). Off the far end of the den leg the point stops at the end; past the cavity end it
+    // goes on straight (the cavity is open).
+    const fwd = Math.cos(wrap(behind.yaw - near.yaw)) >= 0;
+    const heading = fwd ? near.yaw : wrap(near.yaw + Math.PI);
+    const s = Math.max(0, near.s + (fwd ? -behind.dist : behind.dist));
+    return { yaw: near.yaw, halfWidth: floorHalf, side: near.side, heading, rail: pathPointAt(path, s) };
   };
 
   const update = (t: number, _dt: number, look: ResolvedLook): void => {

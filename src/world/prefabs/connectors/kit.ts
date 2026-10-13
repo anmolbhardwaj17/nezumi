@@ -109,6 +109,62 @@ export function bendPath(start: P2, yaw: number, legs: ReadonlyArray<{ len: numb
   return out;
 }
 
+/** A sampled path as `bendPath` returns it. */
+export type PathSamples = ReadonlyArray<{ p: P2; s: number; yaw: number }>;
+
+/**
+ * P2-076 attempt 3: the point of `path` nearest (x, z): its distance along the path `s`, the heading there (yaw of the
+ * segment, forward (sin, cos)), how far off the centre line (x, z) is (`d`, m) and on which side (`side`, + to the right
+ * of the heading, right being (-cos yaw, sin yaw)).
+ */
+export function pathNearest(path: PathSamples, x: number, z: number): { s: number; yaw: number; d: number; side: number } {
+  let best = { s: 0, yaw: path[0]?.yaw ?? 0, d: Infinity, side: 0 };
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i] as PathSamples[number];
+    const b = path[i + 1] as PathSamples[number];
+    const ex = b.p[0] - a.p[0];
+    const ez = b.p[1] - a.p[1];
+    const len2 = ex * ex + ez * ez;
+    if (len2 < 1e-12) continue;
+    const t = Math.max(0, Math.min(1, ((x - a.p[0]) * ex + (z - a.p[1]) * ez) / len2));
+    const qx = a.p[0] + ex * t;
+    const qz = a.p[1] + ez * t;
+    const d = Math.hypot(x - qx, z - qz);
+    if (d < best.d - 1e-9) {
+      const yaw = Math.atan2(ex, ez);
+      const side = (x - qx) * -Math.cos(yaw) + (z - qz) * Math.sin(yaw);
+      best = { s: a.s + (b.s - a.s) * t, yaw, d, side: Math.sign(side) * d };
+    }
+  }
+  return best;
+}
+
+/** P2-076 attempt 3: the centre line point at distance `s` along `path` (past either end it goes on straight). */
+export function pathPointAt(path: PathSamples, s: number): P2 {
+  const n = path.length;
+  if (n === 0) return [0, 0];
+  const first = path[0] as PathSamples[number];
+  const last = path[n - 1] as PathSamples[number];
+  if (n === 1) return [first.p[0], first.p[1]];
+  const along = (q: PathSamples[number], ds: number, yaw: number): P2 => [q.p[0] + Math.sin(yaw) * ds, q.p[1] + Math.cos(yaw) * ds];
+  const segYaw = (i: number): number => {
+    const a = path[i] as PathSamples[number];
+    const b = path[i + 1] as PathSamples[number];
+    return Math.atan2(b.p[0] - a.p[0], b.p[1] - a.p[1]);
+  };
+  if (s <= first.s) return along(first, s - first.s, segYaw(0));
+  if (s >= last.s) return along(last, s - last.s, segYaw(n - 2));
+  for (let i = 0; i + 1 < n; i++) {
+    const a = path[i] as PathSamples[number];
+    const b = path[i + 1] as PathSamples[number];
+    if (s <= b.s) {
+      const t = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+      return [a.p[0] + (b.p[0] - a.p[0]) * t, a.p[1] + (b.p[1] - a.p[1]) * t];
+    }
+  }
+  return [last.p[0], last.p[1]];
+}
+
 /**
  * A tube swept along `path` (3D centre line), `seg` sides, inward facing (the inside of a pipe) unless `outward`. `shade(s,
  * a)` (s along the path, a the angle round it: -PI/2 is the bottom, 0 and PI the sides) goes into the vertex shade.

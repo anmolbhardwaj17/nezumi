@@ -17,7 +17,7 @@ import { balanceHalf, lineAt, lineGround, lineTop, resetSway, stepSway, type Bal
 import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
-import { CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
+import { CAMERA, CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
@@ -332,6 +332,7 @@ export class PlayerSystem {
   private hangCam = 0;
   private hangCamN: [number, number] = [0, 0];
   private readonly camFeet = new THREE.Vector3();
+  private readonly camTube = new THREE.Vector3();
   private squeezing: { entry: SqueezeEntry; p: SqueezeProgress } | null = null;
   /** P2-061: on a balance line (the line, where along it, speed, lean), the last step's way off it, and the re-snap lock (s). */
   private balancing: BalanceState | null = null;
@@ -518,8 +519,18 @@ export class PlayerSystem {
     const refYaw = this.rig.moveYaw(mv.x, mv.y);
     const [fx, fz] = forwardOf(refYaw);
     const [rx, rz] = rightOf(refYaw);
-    const dx = fx * mv.y + rx * mv.x;
-    const dz = fz * mv.y + rz * mv.x;
+    let dx = fx * mv.y + rx * mv.x;
+    let dz = fz * mv.y + rz * mv.x;
+    // P2-076 attempt 3: in a tube (a connector's pipe) a rat steering outward near the wall turns along the pipe instead,
+    // so its snout never meets the curved wall (the nose stop then snapped the drawn body 0.15 m back toward the lens).
+    if (this.mode === 'ground' && this.rig.tubeAimed) {
+      const l0 = Math.hypot(dx, dz);
+      if (l0 > 0.3) {
+        const [sx, sz] = this.tubeSteer([dx / l0, dz / l0]);
+        dx = sx * l0;
+        dz = sz * l0;
+      }
+    }
     const len = Math.hypot(dx, dz);
     const mag = Math.min(1, len);
     const moveDir: [number, number] = len > 0.3 ? [dx / len, dz / len] : [0, 0];
@@ -1959,6 +1970,22 @@ export class PlayerSystem {
     this.rig.update(0, this.cameraInput(this.cur, 0));
   }
 
+  /** P2-076 attempt 3 (`CAMERA.tube.wall`): the move direction with its outward part cut near a tube's wall. */
+  private tubeSteer(dir: [number, number]): [number, number] {
+    const t = this.ctx?.tubeAt?.([this.cur.x, this.cur.y, this.cur.z]);
+    if (!t || t.side === undefined) return dir;
+    const rx = -Math.cos(t.yaw);
+    const rz = Math.sin(t.yaw);
+    const lat = dir[0] * rx + dir[1] * rz;
+    if (lat * t.side <= 0) return dir;
+    const W = CAMERA.tube.wall;
+    const k = Math.min(1, Math.max(0, (t.halfWidth - W.margin - Math.abs(t.side)) / W.ease));
+    const x = dir[0] - rx * lat * (1 - k);
+    const z = dir[1] - rz * lat * (1 - k);
+    const l = Math.hypot(x, z);
+    return l > 1e-3 ? [x / l, z / l] : [0, 0];
+  }
+
   /** What the follow camera frames this frame (the squeeze and hide framing, a guard to keep the hide view away from). */
   private cameraInput(feetIn: THREE.Vector3, dt = 0): CameraFrameInput {
     // P2-151: hanging from a ledge the camera frames the body down the face, not the feet at the top.
@@ -1984,8 +2011,27 @@ export class PlayerSystem {
     const bz = Math.cos(this.facing) * this.drawnBack;
     const tail = { x: tip.x - at.x - bx, y: tip.y - at.y, z: tip.z - at.z - bz };
     const guide = this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
-    const tube = !!this.ctx?.tubeAt?.([feet.x, feet.y, feet.z]);
-    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, tube, ...(avoid ? { avoid } : {}) };
+    // P2-076 attempt 3: in a tube the camera rides a rail behind the rat along the pipe (CAMERA.tube). It frames the drawn
+    // body, which the nose stop may hold back from the feet point (P2-150): the rat nosing the pipe wall at a bend sat
+    // 0.15 m nearer the lens than the feet, its tail 0.2 m from it.
+    const T = CAMERA.tube;
+    let camFeet = feet;
+    let tube: { heading: number; rail?: [number, number] } | undefined;
+    const t0 = this.ctx?.tubeAt?.([feet.x, feet.y, feet.z]);
+    if (t0 && this.ctx?.tubeAt) {
+      // Only the part of the hold back along the pipe counts, and the pivot keeps within `pivotSide` of the centre line:
+      // a rat turning round in the pipe noses the side wall, and a pivot shifted toward that wall cut the arm (the camera
+      // then swung across the pipe onto the rat's flank).
+      const ax = Math.sin(t0.yaw);
+      const az = Math.cos(t0.yaw);
+      const back = this.noseBack * Math.cos(this.facing - t0.yaw);
+      const side = t0.side ?? 0;
+      const pull = side - Math.max(-T.pivotSide, Math.min(T.pivotSide, side));
+      camFeet = this.camTube.set(feet.x - ax * back + Math.cos(t0.yaw) * pull, feet.y, feet.z - az * back - Math.sin(t0.yaw) * pull);
+      const hit = this.ctx.tubeAt([camFeet.x, camFeet.y, camFeet.z], { yaw: this.rig.tubeAim, dist: T.length * Math.cos(CAMERA.tunnel.pitch) });
+      if (hit) tube = { heading: hit.heading ?? hit.yaw, ...(hit.rail ? { rail: hit.rail } : {}) };
+    }
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}) };
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */

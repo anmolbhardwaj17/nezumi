@@ -2681,6 +2681,19 @@
    ]
   },
   {
+   "name": "camera_tube_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_tube_look.js",
+     "timeout": 240000
+    }
+   ]
+  },
+  {
    "name": "region_anchors",
    "steps": [
     {

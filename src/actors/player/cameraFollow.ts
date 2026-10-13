@@ -215,6 +215,11 @@ export class MoveRef {
     return this.ref;
   }
 
+  /** P2-076 attempt 3: a held direction is set to `yaw` (in a tube it follows the pipe); nothing when none is held. */
+  hold(yaw: number): void {
+    if (this.ref !== null) this.ref = wrapAngle(yaw);
+  }
+
   /** The player turned the camera by `dyaw` with look input: the held direction turns with it. */
   look(dyaw: number): void {
     if (this.ref !== null) this.ref = wrapAngle(this.ref + dyaw);

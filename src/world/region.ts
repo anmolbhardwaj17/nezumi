@@ -169,8 +169,12 @@ export interface BuiltRegion {
    * P2-076 attempt 2: the tube the rat is in here (a connector's pipe), or null: the pipe axis yaw (either way along it) and
    * the half width of its floor. In a tube the camera keeps its arm level along the pipe (the look yaw is held to where the
    * arm fits, never lifted over the rat) and the noise ring is drawn only on the floor strip, not across the curved walls.
+   * P2-076 attempt 3: with `behind` (the yaw the camera looks along, and a distance), also `heading` (the pipe's direction
+   * nearest that yaw) and `rail` (the centre line point `dist` m back along the pipe from the rat, against `heading`): the
+   * camera sits there, so it stays behind the rat along the pipe, bends included (`CAMERA.tube`). `side` is how far the
+   * feet are off the centre line (m, + to the right of `yaw`): a rat steering outward near the wall turns along the pipe.
    */
-  tubeAt?(feet: [number, number, number]): { yaw: number; halfWidth: number } | null;
+  tubeAt?(feet: [number, number, number], behind?: { yaw: number; dist: number }): { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */
