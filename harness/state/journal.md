@@ -776,3 +776,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 02:10 mentor message mmv75aqkv handled: Next: the tall black pipe in front is the vent stack. Face it with the camera and push forward to climb it, step off onto the shelf on the right, then head for the teal light, which is the drain into the kitchen. P2-171 adds a hint here.
 - 2026-10-14 02:11 mentor message mmv75cxhd handled: The kitchen hand-over only fires in a 13 cm spot right under the grate's centre, so standing near the light misses it. Walk slowly under the middle of the light. P2-171 makes that zone cover the whole lit patch.
 - 2026-10-14 02:11 mentor message mmv75c99f handled: The kitchen hand-over only fires in a 13 cm spot right under the grate's centre, so standing near the light misses it. Walk slowly under the middle of the light. P2-171 makes that zone cover the whole lit patch.
+- 2026-10-14 02:18 [P2-171] start (attempt 1): Den to kitchen connector: player stuck at the hanging line, way up not readable
+- 2026-10-14 02:18 [P2-172] added: Human playability pass on M01, M02, M04, M05: tiny triggers and unreadable ways on
