@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T18:57:12.909Z",
+  "updated": "2026-10-13T19:52:52.226Z",
   "phases": [
     {
       "id": "P0",
@@ -1178,7 +1178,8 @@
         "From P2-010 verifier: Mori's coat panels hang like a block in the deep crouch (human_pose_peer); bicycle rider head reads long and pitched down from the low angle.",
         "From P2-066: the den cloth runner (beat 5 quiet route) reads as a flat grey-blue strip in day light, needs a cloth texture. The dais-drop roll line plays only if the player stays on the dais about 5 s; consider triggering it on the first drop.",
         "From P2-066 verify: the bench lamp turns the rat's fur pale cream (soften it); m01_flood_jump_short shot should be taken at the landing frame; den_route_pantry shot should show the rat on top of the pantry.",
-        "From P2-067 verify: m02_beat2_cone shot does not always frame the floor cone (recheck cook facing just before the shot or aim the camera at the cone); rk_route1_back_shelf ceiling fills the top 40%; fridge top reads near black; M02 bot has an internal connector retry at about 206 s ('timed out waiting for a first trip down (on the shelf)', recovers on try 2)."
+        "From P2-067 verify: m02_beat2_cone shot does not always frame the floor cone (recheck cook facing just before the shot or aim the camera at the cone); rk_route1_back_shelf ceiling fills the top 40%; fridge top reads near black; M02 bot has an internal connector retry at about 206 s ('timed out waiting for a first trip down (on the shelf)', recovers on try 2).",
+        "From P2-021 verify: the HUD 'E Drop' pill sits on the rat's ears (m04_beat3_line, m04_capsule_tight); m04_beat3_arcade shot taken mid region fade; the pharmacy cheese needs a faint glint; M04_end results backdrop very dim; autopilot logs optional recovery steps as 'try 1 failed' (reword)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -1764,7 +1765,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
@@ -1775,7 +1776,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 110,
-      "started": "2026-10-13T18:41:06.509Z"
+      "started": "2026-10-13T18:41:06.509Z",
+      "done": "2026-10-13T19:52:52.095Z",
+      "summary": "M04 built: capsule pickup by the kitchen drain, carry through the noren, bicycle officer lap every minute, delivery into the tobacco coin return, capsule seen fail, vending slot refuses the bulky capsule, results show rank runner and unlock Sunglasses and Toothpick. Verifier on 7e0c320: --mission M04 3/3 (144 to 148 s, grade S, 0 detections, route A drainpipe, awning, lantern line), 23 M04 dialogue lines, m04_capsule_seen and m04_capsule_tight ok, M01 and M02 still pass, quick FRESH, 1665 tests.",
+      "commit": "7e0c320"
     },
     {
       "id": "P2-022",
@@ -1895,8 +1899,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
@@ -1906,7 +1910,8 @@
         "From P2-022: M05 must spawn the cat at layout ALLEY_CAT on cat_crate (the region does not spawn it) and drive the sweeper hose as a 'stream' zone through RegionRuntime.water.set every step. Wading upstream is near impossible at walk speed on purpose (sprint works)."
       ],
       "created": "2026-10-07T12:42:29.512Z",
-      "order": 130
+      "order": 130,
+      "started": "2026-10-13T19:41:38.513Z"
     },
     {
       "id": "P2-026",
@@ -6186,6 +6191,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T16:28:22.265Z"
+    },
+    {
+      "id": "P2-170",
+      "phase": "P2",
+      "title": "M04: delivered capsule seems to lie on the floor in front of the tobacco machine",
+      "desc": "From the P2-021 verifier: in M04_08_checkpoint.png and m04_beat5_vending.png a red capsule-like item lies on the arcade floor in front of the tobacco machine, and m04_beat4_delivered.png shows the neon coin return empty. Check what the item is; the delivered capsule should sit in the coin return (or vanish into it) and nothing stray should be left on the floor.",
+      "accept": [
+        "A shot after delivery shows the capsule in the coin return and no stray capsule on the floor (Read it)",
+        "--mission M04 still passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T19:52:52.187Z"
     }
   ]
 }
