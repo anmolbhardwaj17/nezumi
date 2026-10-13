@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T22:51:39.462Z",
+  "updated": "2026-10-13T23:01:04.397Z",
   "phases": [
     {
       "id": "P0",
@@ -4887,7 +4887,8 @@
       "attempts": 0,
       "notes": [
         "From the P2-120 writer: shot 1 uses place.image = keyart_chapter1 (a painted still with a slow pan); CH1_end.json has no image field, so the sequencer must support it.",
-        "From P2-032: cutscenes have only the player rat as an actor; NPC actors (Tetsu, Ginko, Miso spawned and posed) are needed before the intro; shotengai and kitchen shots need region loads outside a mission (wired, untested on real regions)."
+        "From P2-032: cutscenes have only the player rat as an actor; NPC actors (Tetsu, Ginko, Miso spawned and posed) are needed before the intro; shotengai and kitchen shots need region loads outside a mission (wired, untested on real regions).",
+        "From P2-174: CH1_intro and CH1_end den shots have no verify scenario; shoot them with lines up and check the rat stays above the subtitle box (liftOverSubtitle)."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 200
@@ -6313,11 +6314,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-13T22:33:56.333Z",
-      "started": "2026-10-13T22:44:25.658Z"
+      "started": "2026-10-13T22:44:25.658Z",
+      "done": "2026-10-13T23:01:04.332Z",
+      "summary": "Cause: P2-066 raised the den dais 40 to 70 cm, so TEST_cut s2's camera rose and Haru sank under the subtitle box (not a flake: failed on an idle machine). Fix: cutscene shots with lines tip the view (cutsceneFrame.ts liftOverSubtitle) so the rat stays above the box; cutscene_test now checks it itself. Self-check: flakecheck cutscene_test 5/5 at jobs 3 load 2 (s2 tilt 0.071 rad), hud_off_rat and m01_subtitles 1/1, quick OK 0 console errors, 1732 tests; orchestrator read cutscene_test_s2.png: Haru above the box, only the tail tip touches it.",
+      "commit": "986ec15"
     }
   ]
 }
