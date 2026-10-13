@@ -488,7 +488,7 @@ export class Guard {
     if (this.bike?.ride.mounted) this.bike.setCrank(this.actor.anim.cycle);
     this.updateTorch();
     this.shadow.update(this.attack, this.pos[1]);
-    this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded);
+    this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded, this.band().down);
   }
 
   /**

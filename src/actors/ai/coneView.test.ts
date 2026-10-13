@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
-import { CONE, ConeView, coneColor } from './coneView';
+import { blindRadius, CONE, ConeView, coneColor } from './coneView';
 import { ARCHETYPES } from './tuning';
 
 const open = (): boolean => false;
@@ -36,6 +36,20 @@ describe('ConeView', () => {
     expect(coneColor('suspicious')).toEqual(coneColor('search'));
     expect(coneColor('alert')[0]).toBeGreaterThan(coneColor('alert')[2]);
     expect(coneColor('patrol')[2]).toBeGreaterThan(coneColor('patrol')[0]); // pale blue, not red
+    c.dispose();
+  });
+
+  it('P2-067: a calm guard\'s wedge starts past the blind ring at his feet; a hunting one looks down to his shoes; looking up widens it', () => {
+    const c = new ConeView(ARCHETYPES.night_cook);
+    c.step([0, 0, 0], 0, 'patrol', open, 60);
+    expect(c.describe().inner).toBeCloseTo(0.85, 1); // eyes 1.55 m, band 60 degrees down: the 0.86 m of TECH.md
+    expect(c.describe().reach[1]).toBeCloseTo(CONE.drawRange, 1);
+    c.step([0, 0, 0], 0, 'search', open, 90);
+    expect(c.describe().inner).toBe(0);
+    c.step([0, 0, 0], 0, 'patrol', open, 30);
+    expect(c.describe().inner).toBeCloseTo(blindRadius(ARCHETYPES.night_cook.eyeHeight, 30), 1);
+    expect(blindRadius(1.55, 60)).toBeGreaterThan(0.84);
+    expect(blindRadius(1.55, 60)).toBeLessThan(0.87);
     c.dispose();
   });
 

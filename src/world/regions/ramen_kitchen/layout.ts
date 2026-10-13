@@ -1,4 +1,5 @@
-import type { Climbable } from '../../../systems/climb';
+import type { BalanceLine } from '../../../systems/balance';
+import type { Climbable, ClimbPole } from '../../../systems/climb';
 import type { HideSpot } from '../../../systems/hide';
 import type { SqueezeGap } from '../../../systems/squeeze';
 import type { Vec3Tuple } from '../../../core/events';
@@ -66,6 +67,49 @@ export const DOOR_MAT = { x0: -0.45, x1: 0.65, z0: 1.4, z1: 1.95 } as const;
 /** The gnawed mouse hole in the east wall between the steel shelf and the sacks (P2-048, `open_hole_plaster`). */
 export const MOUSE_HOLE = { x: 2.5, z: 0.85 } as const;
 
+/**
+ * P2-067 traversal routes (GAME.md "Traversal routes in every region"; regions.json ramen_kitchen notes). Two high ways off the
+ * tile, both away from the night cook's lane (the north lane, z -0.65, decisions.md P2-015).
+ *
+ * Route 1, the stove run (`ROUTE_STOVE`): from the floor at the sink counter (`a_cord`) up the power strip cord (a pole) onto
+ * counter A, east along it, a jump and ledge grab onto the east end of the spice shelf's low board (1.2 m), a hop onto the
+ * range's steel back shelf behind the stock pots (`BACK_SHELF`, 1.27 m), along it behind the pots, off its east end onto
+ * counter B, along it and down to the floor at the fridge slot. Quiet and out of the cook's lane if the rat sneaks and hops;
+ * a full jump landing on the back shelf rings the steel 1.3 m over his feet and he looks up (TECH.md "Stealth balance").
+ * M02's chashu end lies on the back shelf (beat 3); M03 climbs the towel from counter A to the same low board.
+ *
+ * Route 2, the rack and the fridge top (`ROUTE_RACK`): from the east lane up the steel rack's south west post (a pole) onto its
+ * top board (1.65 m), north along it, along the fridge's power conduit (a balance line) up onto the fridge top (1.85 m, the
+ * kitchen's lookout), and off its north edge down onto counter B by the rice cooker. Faster to the counters from the east but
+ * loud: steel everywhere, and the drop onto counter B is a 0.95 m landing on steel.
+ */
+export const BACK_SHELF = { x0: RANGE.x0, x1: RANGE.x1, z0: -2, z1: -1.86, top: RANGE_H + 0.32 } as const;
+/** Where the stock pots stand on the back burners (z): far enough forward that the back shelf behind them is clear. */
+export const POT_Z = -1.665;
+/** The steel shelving unit on the east wall (`shelf_metal`, yaw -90 degrees): boards x 2.1 to 2.5, z -0.25 to 0.65, top board 1.647. */
+export const RACK = { cx: 2.3, cz: 0.2, x0: 2.1, x1: 2.5, z0: -0.25, z1: 0.65, top: 1.647, postX: 2.115, postZ: 0.635, postR: 0.016 } as const;
+/** The fridge's power conduit: a steel flex conduit from the rack's top board, past its north east post, up onto the fridge top. */
+export const CONDUIT = { x: 2.4, r: 0.009, from: [2.4, RACK.top + 0.009, RACK.z0 + 0.08] as Vec3Tuple, to: [2.4, FRIDGE.height + 0.009, FRIDGE.z1 - 0.1] as Vec3Tuple } as const;
+/** Route waypoints for the scripts (x, z): see the comment above. */
+export const ROUTE_STOVE = {
+  /** On counter A: the take off for the jump onto the spice shelf's low board, east of its jars and west of its east bracket. */
+  counterJump: [-0.55, -1.72] as [number, number],
+  /** On the low board, the hop east onto the back shelf. */
+  boardHop: [-0.42, -1.94] as [number, number],
+  /** Walking line along the back shelf (z) and its east end. */
+  shelfZ: -1.935,
+  /** Counter B: the walking line behind the bowls, and the front edge the rat drops off by the fridge. */
+  counterBZ: -1.9,
+  dropOff: [1.72, -1.47] as [number, number],
+} as const;
+export const ROUTE_RACK = {
+  /** On the rack's top board: north end, at the conduit's foot. */
+  topNorth: [CONDUIT.x, RACK.z0 + 0.13] as [number, number],
+  /** The fridge top, its north edge, and where the drop lands on counter B (clear of the ladle and the scallion). */
+  fridgeTop: [2.25, -1.05] as [number, number],
+  dropOff: [2.25, -1.48] as [number, number],
+} as const;
+
 type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 const HALF_PI = Math.PI / 2;
@@ -107,20 +151,53 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   // M02: the east end of his lane, in front of the range (1 m from the fridge approach, 0.6 m from the stove he stirs).
   cook_e: A(0.9, 0, -0.65, HALF_PI),
   cook_wd: A(-1.65, 0, 1.45, HALF_PI),
-  // M02 helpers: the three scraps (clear of the glue traps the kitchen dresses), the spot in front of the sink counter, the pot lid on the front burner and the fridge front.
-  scrap_chashu: A(-0.5, 0, -1.08, 0),
+  // M02 helpers: the three scraps (clear of the glue traps the kitchen dresses; the chashu up on the back shelf), the spot in front of the sink counter, the pot lid on the front burner and the fridge front.
+  // P2-067: the chashu end lies on the range's steel back shelf behind the stock pots ("by the stove"): route 1 reaches it.
+  scrap_chashu: A(0.33, BACK_SHELF.top, ROUTE_STOVE.shelfZ, 0),
   scrap_noodle: A(0.35, 0, 1.1, 0),
   scrap_rind: A(-0.45, 0, 1.72, 0),
   shade_a: A(-1.15, 0, -1.15, Math.PI),
   lid_spot: A(0.27, RANGE_H, -1.45, 0),
   fridge_front: A(FRIDGE.x0 - 0.6, 0, FRIDGE_CZ, HALF_PI),
+  // P2-067 routes: the range's steel back shelf between the stock pots (M02's chashu end lies here), the foot of the rack post
+  // (route 2 starts here, facing it), the rack's top board, the fridge top.
+  stove_back: A(0.25, BACK_SHELF.top, ROUTE_STOVE.shelfZ, HALF_PI),
+  a_rack: A(RACK.postX, 0, RACK.postZ + 0.17, Math.PI),
+  rack_top: A(RACK.cx, RACK.top, 0.35, Math.PI),
+  fridge_top: A(ROUTE_RACK.fridgeTop[0], FRIDGE.height, ROUTE_RACK.fridgeTop[1], Math.PI),
 };
 
-/** The cord (radius 1 cm, its middle 1.8 cm off the counter front, props.ts counterA): climbed on its line (P2-117). */
-export const CORD_CLIMB: Climbable = { id: 'cord_counter', kind: 'cable', base: [CORD.x, 0, CORD.z], normal: [0, 1], halfWidth: 0.05, height: COUNTER_H, standoff: 0.017 };
+/** The power strip cord (radius 1 cm, its middle 1.8 cm off the counter front): a pole (P2-062) climbed on the room side, topping out on counter A. */
+export const CORD_POLE: ClimbPole = {
+  id: 'cord_counter',
+  kind: 'cable',
+  foot: [CORD.x, 0, CORD.z + 0.018],
+  top: [CORD.x, COUNTER_H, CORD.z + 0.018],
+  radius: 0.01,
+  arc: { mid: 0, half: 1.1 },
+  exit: [CORD.x, COUNTER_H, CORD.z - 0.1],
+};
+/**
+ * The steel rack's south west post (3.2 cm square, taken as round): climbed on its south side, topping out on the top board.
+ * Only from straight south (35 degrees either way): a rat walking north along the rack's front passes it without a grab.
+ */
+export const RACK_POLE: ClimbPole = {
+  id: 'rack_post',
+  kind: 'pipe',
+  foot: [RACK.postX, 0, RACK.postZ],
+  top: [RACK.postX, RACK.top, RACK.postZ],
+  radius: RACK.postR,
+  arc: { mid: 0, half: 0.6 },
+  exit: [RACK.postX + 0.1, RACK.top, RACK.postZ - 0.12],
+};
+export const KITCHEN_POLES: ClimbPole[] = [CORD_POLE, RACK_POLE];
+/** Balance lines: the fridge's power conduit (route 2). */
+export const KITCHEN_BALANCE: BalanceLine[] = [{ id: 'fridge_conduit', points: [CONDUIT.from, CONDUIT.to], radius: CONDUIT.r, surface: 'metal' }];
+
 export const TOWEL_CLIMB: Climbable = { id: 'towel_shelf', kind: 'cloth', base: [TOWEL.x, COUNTER_H, TOWEL.z], normal: [0, 1], halfWidth: 0.09, height: SHELF.lowTop - COUNTER_H };
 export const SACK_CLIMB: Climbable = { id: 'pantry_sacks', kind: 'cloth', base: [SACKS.x0, 0, 1.6], normal: [-1, 0], halfWidth: 0.25, height: SACKS.height };
-export const KITCHEN_CLIMBABLES: Climbable[] = [CORD_CLIMB, TOWEL_CLIMB, SACK_CLIMB];
+/** P2-067: the cord is a pole now (`CORD_POLE`, the P2-062 wrap pose), no longer a cable patch. */
+export const KITCHEN_CLIMBABLES: Climbable[] = [TOWEL_CLIMB, SACK_CLIMB];
 
 /** The 9 cm slot under the fridge: out in the room, then in under the body (a hide pocket 13 cm tall). */
 export const FRIDGE_GAP: SqueezeGap = {

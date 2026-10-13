@@ -10,7 +10,7 @@ import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule 
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { SurfaceKit, tileForMaterial, tiledBox, tiledPlane } from '../../prefabs/geom';
-import type { V3 } from '../../prefabs/parts';
+import { PartBuilder, type V3 } from '../../prefabs/parts';
 import { floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, SILL_SINK, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
@@ -35,12 +35,17 @@ import {
   ISLAND,
   KITCHEN,
   KITCHEN_ANCHORS,
+  KITCHEN_BALANCE,
   KITCHEN_CLIMBABLES,
   KITCHEN_HIDE_SPOTS,
+  KITCHEN_POLES,
   KITCHEN_SIGNS,
   MOP_BUCKET,
   MOUSE_HOLE,
   NOREN,
+  CONDUIT,
+  POT_Z,
+  RACK,
   RANGE,
   RANGE_H,
   SACKS,
@@ -312,17 +317,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Openings (P2-048): the drain pit under its grate, the gnawed mouse hole in the east wall.
   at('open_drain_pit', DRAIN.x, 0, DRAIN.z);
   at('open_hole_plaster', MOUSE_HOLE.x, 0, MOUSE_HOLE.z, -HALF_PI);
-  at('shelf_metal', 2.3, 0, 0.2, -HALF_PI);
+  at('shelf_metal', RACK.cx, 0, RACK.cz, -HALF_PI);
   // The range: two stock pots on the back burners.
-  at('kit_pot_open', -0.02, 0.984, -1.72);
-  at('kit_pot_lid', 0.52, 0.984, -1.72, 0.5, { scale: 0.92 });
+  // P2-067: the pots stand 5 cm forward of the burners' centres so the steel back shelf behind them is clear for route 1.
+  at('kit_pot_open', -0.02, 0.984, POT_Z);
+  at('kit_pot_lid', 0.52, 0.984, POT_Z, 0.5, { scale: 0.92 });
   at('kit_ladle', 0.72, RANGE_H + 0.32, -1.86, 0.2);
   // Counters and the island: bowls, the pass, the chashu, menma and scallions.
   at('kit_bowl_stack', 1.05, COUNTER_H, -1.62);
   at('kit_bowl_stack', 1.2, COUNTER_H, -1.66, 0.5, { scale: 0.9 });
   at('kit_rice_cooker', 1.58, COUNTER_H, -1.72, 0.4);
   at('kit_ladle', 1.9, COUNTER_H, -1.55, 0.6);
-  at('kit_scallion', 2.15, COUNTER_H, -1.5, 0.3);
+  // P2-067: clear of where route 2 drops off the fridge top onto counter B (x 2.25, z -1.48).
+  at('kit_scallion', 2.38, COUNTER_H, -1.86, 0.3);
   at('kit_chashu_tray', 0.2, COUNTER_H, 0.42, 0.1);
   at('kit_menma_jar', -0.45, COUNTER_H, 0.55);
   at('kit_menma_jar', -0.32, COUNTER_H, 0.5, 0.8);
@@ -381,9 +388,39 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- Knockable spice jars on the lower board: dynamic props that rock when the rat bumps them and ring when they fall onto the steel.
   const props: PropSpec[] = [];
   JAR_IDS.forEach((id, i) => {
-    const x = SHELF.cx + 0.19 + i * 0.07;
+    // P2-067: west of the middle of the board, so route 1's ledge grab onto its east end (x -0.55) lands clear of them.
+    const x = SHELF.cx - 0.05 + i * 0.07;
     props.push({ id: `jar_${i}`, shape: 'cylinder', half: [0.03, 0.05, 0.03], pos: [x, SHELF.lowTop + 0.052, KITCHEN.z0 + SHELF.depth / 2 - 0.005], mass: 0.04, mesh: propKit.object(id) });
   });
+
+  // ---- P2-067 route 2: the fridge's power conduit (a balance line, layout.ts CONDUIT), a grey steel flex conduit lying on the
+  // rack's top board, clipped to its north east post, rising across the gap and lying on the fridge top into the compressor
+  // grille at the back. Ribs every 3 cm (the flex), a clip on the post, a strain relief where it goes into the fridge.
+  {
+    const cb = new PartBuilder();
+    const [fx, fy, fz] = CONDUIT.from;
+    const [tx, ty, tz] = CONDUIT.to;
+    const back: V3 = [tx, ty, FRIDGE.z0 + 0.12];
+    const pts: V3[] = [[fx, fy, RACK.z1 - 0.3], [fx, fy, fz], [tx, ty, tz], back];
+    cb.tube('steel', 0x7c828a, pts, CONDUIT.r, undefined, 7, 40);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const a = pts[k] as V3;
+      const b = pts[k + 1] as V3;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const pitch = Math.atan2(b[1] - a[1], Math.abs(b[2] - a[2]));
+      for (let u = 0.015; u < len; u += 0.03) {
+        const t = u / len;
+        cb.torus('steel', 0x6a7078, CONDUIT.r, 0.0018, { at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], rot: [pitch, 0, 0] }, 4, 10);
+      }
+    }
+    // The clip round the rack's north east post (x 2.485, z -0.235) holding the conduit 8 cm off it.
+    cb.box('steel', 0x4a4e56, [0.075, 0.012, 0.012], { at: [fx + 0.045, fy + 0.004, RACK.z0 + 0.015] });
+    cb.torus('steel', 0x4a4e56, CONDUIT.r + 0.002, 0.002, { at: [fx, fy, RACK.z0 + 0.015] }, 4, 10);
+    // Strain relief and a dusty grille square at the back of the fridge top.
+    cb.cyl('rubber', 0x1c1e22, CONDUIT.r + 0.004, CONDUIT.r + 0.004, 0.03, { at: [back[0], back[1], back[2] + 0.015], rot: [HALF_PI, 0, 0] }, 10);
+    cb.box('steel', 0x3a3e44, [0.3, 0.006, 0.1], { at: [(FRIDGE.x0 + FRIDGE.x1) / 2, FRIDGE.height + 0.003, FRIDGE.z0 + 0.07] });
+    for (const [mat, geo] of cb.build()) mesh(geo, propKit.material(mat), [0, 0, 0], { cast: true, receive: true });
+  }
 
   // ---- Decals (the delivered grime art): broth, mop arcs, clog prints, rings, receipts, wall grime.
   const decals = new DecalBatch(20, [VX, KITCHEN.z0]);
@@ -557,6 +594,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     anchors,
     cameraPoses,
     climbables: KITCHEN_CLIMBABLES,
+    poles: KITCHEN_POLES,
+    balanceLines: KITCHEN_BALANCE,
     squeezeGaps: [FRIDGE_GAP],
     hideSpots: KITCHEN_HIDE_SPOTS,
     props,

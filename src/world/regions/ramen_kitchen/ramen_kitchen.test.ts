@@ -4,7 +4,7 @@ import { REGION_DEFS } from '../../../data/regions';
 import { initRapier } from '../../../physics/rapier';
 import { PhysicsWorld } from '../../../physics/world';
 import { QUALITY_PRESETS } from '../../../render/quality';
-import { findClimbable } from '../../../systems/climb';
+import { findClimbable, findPole } from '../../../systems/climb';
 import { hideSpotAt } from '../../../systems/hide';
 import { findSqueeze } from '../../../systems/squeeze';
 import { buildHumanNav, navInputFromRegion, type HumanNav, type NavInput } from '../../nav/navmesh';
@@ -15,7 +15,9 @@ import type { RegionVariant } from '../../region';
 import { boundsOf, PartBuilder } from '../../prefabs/parts';
 import { ramenKitchen, windowPixels } from './index';
 import {
-  CORD_CLIMB,
+  CORD_POLE,
+  CONDUIT,
+  BACK_SHELF,
   COUNTER_A,
   COUNTER_H,
   FLOOR_SURFACES,
@@ -25,8 +27,12 @@ import {
   ISLAND,
   KITCHEN,
   KITCHEN_ANCHORS,
+  KITCHEN_BALANCE,
   KITCHEN_CLIMBABLES,
   KITCHEN_HIDE_SPOTS,
+  KITCHEN_POLES,
+  RACK,
+  RACK_POLE,
   KITCHEN_SIGNS,
   RANGE_H,
   SACK_CLIMB,
@@ -73,16 +79,40 @@ describe('kitchen layout (pure data)', () => {
   });
 
   it('the cord, the towel and the sacks are real climbs the rat can grab from their anchors', () => {
-    expect(KITCHEN_CLIMBABLES.map((c) => c.id)).toEqual(['cord_counter', 'towel_shelf', 'pantry_sacks']);
-    // Cord: from the floor in front of counter A, push north into its front face.
-    expect(findClimbable(KITCHEN_CLIMBABLES, [CORD_CLIMB.base[0], 0, CORD_CLIMB.base[2] + 0.04], [0, -1])?.id).toBe('cord_counter');
-    expect(CORD_CLIMB.height).toBe(COUNTER_H);
+    expect(KITCHEN_CLIMBABLES.map((c) => c.id)).toEqual(['towel_shelf', 'pantry_sacks']);
     // Towel: from the counter top in front of the shelf, push north.
     expect(findClimbable(KITCHEN_CLIMBABLES, [TOWEL_CLIMB.base[0], COUNTER_H, TOWEL_CLIMB.base[2] + 0.04], [0, -1])?.id).toBe('towel_shelf');
     expect(TOWEL_CLIMB.base[1] + TOWEL_CLIMB.height).toBeCloseTo(SHELF.lowTop, 6);
     // Sacks: from the west, push east into the burlap.
     expect(findClimbable(KITCHEN_CLIMBABLES, [SACK_CLIMB.base[0] - 0.04, 0, SACK_CLIMB.base[2]], [1, 0])?.id).toBe('pantry_sacks');
     expect(SACK_CLIMB.height).toBe(0.5);
+  });
+
+  it('P2-067 poles: the cord (counter A) and the rack post are taken from the room side only and top out on what they lead to', () => {
+    expect(KITCHEN_POLES.map((p) => p.id)).toEqual(['cord_counter', 'rack_post']);
+    // Cord: from the floor in front of counter A, push north into it; not from the counter side.
+    expect(findPole(KITCHEN_POLES, [CORD_POLE.foot[0], 0, CORD_POLE.foot[2] + 0.05], [0, -1])?.pole.id).toBe('cord_counter');
+    expect(CORD_POLE.top[1]).toBe(COUNTER_H);
+    expect(CORD_POLE.exit?.[2]).toBeLessThan(COUNTER_A.z1);
+    // Rack post: from the south (the corridor), push north; walking north past it a step to the west takes nothing.
+    expect(findPole(KITCHEN_POLES, [RACK_POLE.foot[0], 0, RACK_POLE.foot[2] + 0.05], [0, -1])?.pole.id).toBe('rack_post');
+    expect(findPole(KITCHEN_POLES, [RACK_POLE.foot[0] - 0.11, 0, RACK_POLE.foot[2] + 0.05], [0, -1])).toBeNull();
+    expect(RACK_POLE.top[1]).toBeCloseTo(RACK.top, 6);
+    const ex = RACK_POLE.exit ?? [0, 0, 0];
+    expect(ex[0] > RACK.x0 && ex[0] < RACK.x1 && ex[2] > RACK.z0 && ex[2] < RACK.z1).toBe(true);
+  });
+
+  it('P2-067 the conduit is a balance line from the rack top board onto the fridge top, rising under 45 degrees', () => {
+    expect(KITCHEN_BALANCE.map((l) => l.id)).toEqual(['fridge_conduit']);
+    const [a, b] = KITCHEN_BALANCE[0]?.points ?? [];
+    expect(a?.[1]).toBeCloseTo(RACK.top + CONDUIT.r, 6);
+    expect(b?.[1]).toBeCloseTo(FRIDGE.height + CONDUIT.r, 6);
+    // Its start lies on the top board, its end over the fridge top (the rat walks off it onto a floor, never into a solid).
+    expect((a?.[2] ?? 0) > RACK.z0 && (a?.[2] ?? 0) < RACK.z1).toBe(true);
+    expect((b?.[2] ?? 0) < FRIDGE.z1 && (b?.[2] ?? 0) > FRIDGE.z0).toBe(true);
+    const rise = Math.atan2((b?.[1] ?? 0) - (a?.[1] ?? 0), Math.abs((b?.[2] ?? 0) - (a?.[2] ?? 0)));
+    expect(rise).toBeLessThan(Math.PI / 4);
+    expect(BACK_SHELF.top).toBeCloseTo(RANGE_H + 0.32, 6);
   });
 
   it('the fridge slot is a squeeze gap of 9 cm (P2-071: fits the crawl pose) and the rat at the under_fridge anchor can enter it moving east', () => {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T17:38:03.829Z",
+  "updated": "2026-10-13T17:38:05.998Z",
   "phases": [
     {
       "id": "P0",
@@ -3159,8 +3159,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P2-015 verifier: after leaving the fridge pocket the camera yaw can be up to 90 degrees from where the player left it; check feel during the M02 retune and the playtest.",
         "From the P2-047 verifier: in m02_beat4_hide.png the camera sits right against the rat in the fridge pocket and the tail end looks blunt (rubric 10 and 13); check during the M02 retune.",
@@ -3170,7 +3170,8 @@
         "From the P2-065 verifier: in M02 only the squeak makes the cook look up at the spice shelf (a wood hop is 0.74 m, his lane 1.28 to 1.35 m away); the blind ring is 0.86 m around a calm cook."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-10-13T17:38:05.998Z"
     },
     {
       "id": "P2-068",

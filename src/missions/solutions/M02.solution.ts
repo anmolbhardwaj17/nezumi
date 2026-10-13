@@ -1,7 +1,8 @@
 import type { GuardInfo } from '../../actors/ai/guard';
 import { climb, face, faceGuard, goto, hideUntil, interact, jump, optionally, retry, shot, sneak, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
-import { COUNTER_H, ISLAND, KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
+import { COUNTER_H, ISLAND, KITCHEN_ANCHORS, ROUTE_STOVE } from '../../world/regions/ramen_kitchen/layout';
+import { stoveBack, stoveUp } from './kitchenRoutes';
 import { CAVITY, FOOTING, GRATE, LINE, PIPE_C, SHELF } from '../../world/regions/connectors/denKitchenLayout';
 
 const PI = Math.PI;
@@ -48,15 +49,17 @@ let lastCall = -Infinity;
  * his eye is already filling. A player waits at a corner for him to turn his back; this does the same. Caution alone never holds
  * the bot for more than HOLD_CAP seconds in one go; a filling eye always does.
  */
-const wait4 =
-  (to: P) =>
+const caution =
+  (to: P, high: boolean) =>
   (w: World): boolean => {
     const g = w.guard('cook');
     const p = w.pos();
     if (!g || !p || g.state === 'alert') return false;
     if (g.sees || g.meter > 0.08) return true;
     // Never walk into him or across his path: wait while he walks near (2.4 m), or stands near (1.8 m: a footstep is heard 1.4 m round), the rat or the place it is going to.
-    const near = g.legs === 'idle' ? 1.8 : 2.4;
+    // High up on route 1 (P2-067: counters and shelves, sneaking: a step on steel is heard 0.5 m round) only his eyes and the
+    // 1 m round him count: he cannot walk into a rat on a counter.
+    const near = high ? 1.0 : g.legs === 'idle' ? 1.8 : 2.4;
     let hold = Math.hypot(g.pos[0] - p[0], g.pos[2] - p[2]) < near || Math.hypot(g.pos[0] - to[0], g.pos[2] - to[1]) < near;
     if (!hold) {
       const dx = to[0] - p[0];
@@ -75,6 +78,10 @@ const wait4 =
     heldSince ??= now;
     return now - heldSince < HOLD_CAP;
   };
+/** Caution on the floor (`caution`, his footstep and lane distances). */
+const wait4 = (to: P): ((w: World) => boolean) => caution(to, false);
+/** Caution up on route 1's counters and shelves: his eyes only (P2-067). */
+const wait4High = (to: P): ((w: World) => boolean) => caution(to, true);
 
 /** What the hide beat showed (read by the `waitUntil` that follows it). */
 const proof = { searchedNear: false, alert: false };
@@ -162,6 +169,9 @@ const connectorDownFull: Step[] = [
   goto('to_den', { tol: 0.06, timeout: 20 }),
 ];
 
+/** Where the chashu end lies on the back shelf (x; the anchor `scrap_chashu`). */
+const STOVE_BACK_X = KITCHEN_ANCHORS['scrap_chashu']?.pos[0] ?? 0.33;
+
 /** The north lip of the drain, 0.23 m from its middle (the camera, behind the rat at yaw pi, is then over open floor, not against the dish rack or the bin). */
 const DRAIN_RIM: P = [-1.2, 0.62];
 
@@ -175,8 +185,10 @@ const carry = (id: string, there: P[], back: P[], shotName?: string): Step[] => 
 };
 
 /**
- * Solution for M02 "Kitchen After Close": up the den pipe into the kitchen, along the west wall to the sink counter, chashu from
- * beside the range and the noodle clump from the south corridor, each to the drain, always when the cook looks away; then the lid
+ * Solution for M02 "Kitchen After Close": up the den pipe into the kitchen, along the west wall to the sink counter, the chashu
+ * end from the range's steel back shelf by kitchen route 1 (P2-067: up the cord, counter A, the spice shelf's low board, a short
+ * hop onto the steel, and back down the same way) and the noodle clump from the south corridor, each to the drain, always when
+ * the cook looks away; then the lid
  * falls: across the room to the fridge, squeeze into the pocket, hide until he gives up and stands at the far end of his lane, the rind from by the
  * bin to the drain, and down the drain to the den pantry. Input only.
  */
@@ -215,20 +227,30 @@ export const M02_SOLUTION: Solution = {
     // Beat 3: chashu (beside the range) and the noodle clump (south corridor), each to the drain.
     waitUntil('the scraps objective', objective('m02_scraps'), { timeout: 10 }),
     shot('m02_beat3_scraps'),
+    // The chashu end lies on the range's steel back shelf behind the stock pots (P2-067): kitchen route 1 from the sink counter,
+    // up the cord, along counter A, onto the spice shelf's low board and a short hop (a full jump would ring the steel over the
+    // cook's head and he would look up), the scrap, and back down the same way to the tile at the sink counter. Waits up there
+    // are for his eyes only (`wait4High`); the drop back to the tile waits as on the floor (its landing is heard).
+    ...stoveUp(wait4High),
+    shot('m02_beat3_back_shelf'),
+    retry([goto([STOVE_BACK_X - 0.11, ROUTE_STOVE.shelfZ], { tol: 0.04, holdWhile: wait4High([STOVE_BACK_X, ROUTE_STOVE.shelfZ]), timeout: 40 }), interact({ focus: 'scrap_chashu', timeout: 4 })], (w) => w.state().player?.carrying === 'scrap_chashu', { tries: 3 }),
+    ...stoveBack(wait4High, wait4),
     // South of the cook's lane, then across it in one go (never stop in the lane: his legs shove a rat standing in it).
-    ...carry('scrap_chashu', [[-1.0, 0.0]], [[-1.0, 0.0]]),
+    retry([...walk([-1.0, 0.0]), goto(DRAIN_RIM, { tol: 0.08, holdWhile: wait4(DRAIN_RIM), timeout: 30 }), interact({ focus: 'drain_drop', timeout: 4 })], (w) => w.state().player?.carrying === null, { tries: 3 }),
     shot('m02_beat3_dropped'),
     ...carry('scrap_noodle', [[-1.0, 1.15]], [[-1.0, 1.15]]),
 
     // Beat 4: the second scrap is in, the lid falls when the cook is at the west end. Away from the drain along the south lane (behind
     // the island) and, at the clang, across the room to the fridge, into the pocket, hide until he gives up.
     waitUntil('the lid objective', objective('m02_lid'), { timeout: 10 }),
-    ...walk([-1.0, 1.15], [0, 1.15]),
+    // Waits at x 0.25, behind the island and clear of the glue trap at (-0.15, 1.2) (P2-067: at x 0 its tail lay on the trap).
+    ...walk([-1.0, 1.15], [0.25, 1.15]),
     waitUntil('the clang (the hide objective)', objective('m02_hide'), { timeout: 40 }),
     shot('m02_beat4_clang'),
-    // x 2.1 runs head on into the east shelf's 3.2 cm legs (x 2.10 to 2.13, z 0.62 and -0.22): the rat slides round them
-    // (P2-089, RatController thin obstacle slide; before it the faster P2-057 rat stuck there about 1 run in 3).
-    ...walk([1.0, 1.15], [2.1, 1.0], [2.1, -0.6], at('under_fridge')),
+    // x 1.95, 15 cm clear of the steel rack's front posts (x 2.10 to 2.13, z 0.62 and -0.22): its south west post is kitchen
+    // route 2's pole (P2-067), and a rat pushing into it from the south takes it and climbs (a turn north at x 2.0 drifted
+    // the Weighty rat 9 cm east, onto it, 1 run in 3).
+    ...walk([1.0, 1.15], [1.95, 1.0], [1.95, -0.6], at('under_fridge')),
     shot('m02_beat4_slot'),
     retry(
       [

@@ -1,0 +1,165 @@
+import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
+import { InputManager } from '../../core/input';
+import { PhysicsWorld } from '../../physics/world';
+import { PlayerSystem } from '../../actors/player/player';
+import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
+import type { BuiltRegion } from '../../world/region';
+import type { MissionFacts } from '../runtime/mission';
+import type { VerbContext } from '../../actors/player/verbs';
+import { Pilot, type PilotDeps } from '../../debug/autopilot/runner';
+import type { AutopilotDebug, AutopilotResult, Step } from '../../debug/autopilot/types';
+
+/**
+ * Headless route runs (P2-067, from the P2-143 / P2-066 harness in M01.pipe.test.ts): the real Pilot and player in a built
+ * region's colliders, climbables, poles and balance lines, no renderer, no mission. Each control tick lasts whole render frames
+ * of a loaded page: 16 to `maxFrameMs` of wall time each, worth (frame x time scale) of sim capped at 12 steps
+ * (src/core/loop.ts), as on a mission page run at time scale 4 beside other work. Test helper only (vitest imports it).
+ */
+export interface DriveTrace {
+  /** Player modes in order (each change). */
+  modes: string[];
+  maxY: number;
+  landings: Array<{ height: number; kind: string; at: Vec3Tuple }>;
+  /** Where the feet were when a balance line was taken. */
+  balanceOn: Vec3Tuple[];
+  /** Lowest feet height seen while over `watch` (a box the route must never come down into), or null. */
+  dipped: Vec3Tuple | null;
+  /** Sim seconds the run took. */
+  t: number;
+  /** Each mode change with where the feet were (for failure messages). */
+  path: string[];
+}
+
+export interface DriveOptions {
+  region: BuiltRegion;
+  anchors: Record<string, { pos: Vec3Tuple }>;
+  start: Vec3Tuple;
+  yaw: number;
+  seed: number;
+  scale: number;
+  maxFrameMs: number;
+  /** Fails the trace (`dipped`) when the feet go under `y` inside this x/z box (a drop the route must not take). */
+  watch?: { x0: number; x1: number; z0: number; z1: number; y: number };
+}
+
+const DT = 1 / 60;
+
+/** Deterministic random numbers for the frame lengths. */
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: AutopilotResult; tr: DriveTrace; end: Vec3Tuple }> {
+  const rnd = mulberry(o.seed);
+  const built = o.region;
+  const phys = new PhysicsWorld();
+  phys.addStatics(built.colliders);
+  phys.step(DT);
+  const input = new InputManager();
+  const bus = new EventBus<GameEvents>();
+  const ctx: VerbContext = {
+    bus,
+    climbables: built.climbables ?? [],
+    poles: built.poles ?? [],
+    balanceLines: built.balanceLines ?? [],
+    squeezeGaps: built.squeezeGaps ?? [],
+    gnawables: [],
+    interactables: [],
+    props: null,
+    hideSpots: [],
+    killVolumes: [],
+  };
+  const player = new PlayerSystem(phys, input, o.start, o.yaw, 'haru', ctx);
+  const tr: DriveTrace = { modes: [], maxY: -1, landings: [], balanceOn: [], dipped: null, t: 0, path: [] };
+  let t = 0;
+  let done = false;
+  let mode = 'ground';
+  let lastLanding: unknown = null;
+  const step = (): void => {
+    input.poll(DT);
+    player.preStep(DT);
+    phys.step(DT);
+    player.postStep(DT);
+    input.endStep();
+    t += DT;
+    const s = player.snapshot();
+    if (s.mode !== mode) {
+      tr.modes.push(s.mode);
+      tr.path.push(`${s.mode}@${s.pos.map((n) => n.toFixed(2)).join(',')}`);
+      if (s.mode === 'balance') tr.balanceOn.push([...s.pos]);
+    }
+    mode = s.mode;
+    tr.maxY = Math.max(tr.maxY, s.pos[1]);
+    if (s.lastLanding && s.lastLanding !== lastLanding && JSON.stringify(s.lastLanding) !== JSON.stringify(lastLanding)) {
+      lastLanding = s.lastLanding;
+      tr.landings.push({ height: s.lastLanding.height, kind: s.lastLanding.kind, at: [...s.pos] });
+    }
+    const w = o.watch;
+    if (w && !tr.dipped && s.pos[0] > w.x0 && s.pos[0] < w.x1 && s.pos[2] > w.z0 && s.pos[2] < w.z1 && s.pos[1] < w.y) tr.dipped = [...s.pos];
+  };
+  for (let i = 0; i < 30; i++) step();
+  t = 0;
+  let scaleNow = o.scale;
+  let acc = 0;
+  let wall = 0;
+  const facts = (): MissionFacts =>
+    ({ id: 'X', title: 'X', status: done ? 'complete' : 'running', objective: { id: 'o', text: '', type: 'reach', region: null }, active: [], done: [], counts: { done: 0, total: 1 }, elapsed: t, detections: 0, timesCaught: 0, retries: 0, lastFail: null, cheese: { found: [], total: 0 }, checkpoint: null, dialogue: null, results: null }) as MissionFacts;
+  const dbg: AutopilotDebug = {
+    input: (a, v) => {
+      if (a === 'move' || a === 'look') {
+        const xy = Array.isArray(v) ? v : [0, 0];
+        input.inject(a, [xy[0] ?? 0, xy[1] ?? 0]);
+      } else input.inject(a, v === true || (typeof v === 'number' && v > 0));
+    },
+    state: () => {
+      const s = player.snapshot();
+      return { scene: 'test', mission: 'X', region: built.id, fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: DEFAULT_MOVE_PRESET } };
+    },
+    events: () => [],
+    region: (cmd, a) => {
+      if (cmd === 'cameraYaw') return player.rig.moveRef.locked ?? player.rig.yaw;
+      if (cmd === 'aiState') return [];
+      if (cmd === 'anchorPos') return o.anchors[(a as { name: string }).name]?.pos ?? null;
+      return null;
+    },
+    mission: () => facts(),
+    timeScale: (s?: number) => void (s !== undefined && (scaleNow = s)),
+    startMission: async () => undefined,
+  };
+  const deps: PilotDeps = {
+    wall: () => wall,
+    sleep: async (ms) => {
+      let left = ms;
+      do {
+        const f = 16 + rnd() * (o.maxFrameMs - 16);
+        wall += f;
+        left -= f;
+        acc += Math.min(f / 1000, 0.25) * scaleNow;
+        let n = 0;
+        while (acc >= DT && n < 12) {
+          step();
+          acc -= DT;
+          n++;
+        }
+        if (n === 12) acc = 0;
+      } while (left > 0);
+    },
+  };
+  const r = await new Pilot(dbg, { timeScale: o.scale }, deps).run('X', { steps: [...steps, { kind: 'waitUntil', label: 'the end', test: () => (done = true) }] });
+  tr.t = t;
+  return { r, tr, end: player.snapshot().pos };
+}
+
+/** Frame timings: time scale 4 with frames up to 100 and 40 ms, time scale 2 with frames up to 60 ms. */
+export const LOADED_TIMINGS: ReadonlyArray<readonly [number, number]> = [
+  [4, 100],
+  [4, 40],
+  [2, 60],
+];

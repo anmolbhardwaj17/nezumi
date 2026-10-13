@@ -2409,6 +2409,74 @@
    ]
   },
   {
+   "name": "ramen_kitchen_routes",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_routes.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-067: the kitchen's two traversal routes driven end to end with real input (one respawn at each start anchor): route 1 the stove run (cord pole, counter A, the low board, a hop onto the range's steel back shelf, counter B, down to the fridge slot), route 2 the rack and the fridge top (rack post pole, top board, the conduit balance line, the fridge top, down onto counter B). Rat height shots rk_route1_* and rk_route2_*."
+  },
+  {
+   "name": "ramen_kitchen_lookup",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_lookup.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P2-067 (SHOT script, places the camera for two of its shots): the night cook (aiSpawn at cook_e, facing east) 1.4 m in front of the rat on kitchen route 1's steel back shelf (stove_back, 1.27 m). Meter 0 for 3 s; a careful hop (tap, sneak) makes no look up; a careless full jump lands on steel and he looks up within 0.6 s. Shots rk_lookup_before, rk_lookup_after (follow camera), rk_lookup_face, rk_lookup_side."
+  },
+  {
    "name": "kitchen_cord_climb",
    "lockstep": true,
    "steps": [

@@ -9,7 +9,10 @@ import type { MissionDef } from '../runtime/def';
  *  2 The cook mops: learn his vision cone and the light  m02_shadow (reach the sink counter, `shade_a`, along the walls the cook's
  *    gem, move through shadow under the counters           cone leaves free; Ginko explains the cone on the floor and the gem)
  *  3 Collect chashu, noodles and a cheese rind (carry,   m02_scraps (deliver 2 of the 3 scraps to the floor drain, one at a time;
- *    one at a time) and drop each into the floor drain     the third waits for beat 5)
+ *    one at a time) and drop each into the floor drain     the third waits for beat 5). P2-067: the chashu end lies on the range's
+ *                                                          steel back shelf, 1.27 m up behind the stock pots ("by the stove"):
+ *                                                          kitchen route 1 reaches it (cord, counter A, the spice shelf's low board,
+ *                                                          a short hop; a full jump rings the steel and the cook looks up)
  *  4 The cook hears something and searches: hide under   m02_lid (scripted, a few seconds: the second scrap is in, the pot lid is
  *    the fridge                                            knocked off the range when the cook is at the far end of his lane),
  *                                                          m02_hide (scripted, starts with the clang: the cook searches, it ends

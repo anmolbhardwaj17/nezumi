@@ -5,6 +5,9 @@ import { bulkyBlockGroups, cameraQueryGroups, interactionGroups } from './groups
 import { RatController } from './ratController';
 import type { Surface } from '../systems/noise';
 
+/** `surfaceBelow`'s side rays when the centre ray finds nothing: within the rat capsule's 3 cm radius. */
+const SURFACE_PROBE: ReadonlyArray<readonly [number, number]> = [[0.025, 0], [-0.025, 0], [0, 0.025], [0, -0.025]];
+
 export const FIXED_DT = 1 / 60;
 
 export interface Vec3 {
@@ -167,7 +170,17 @@ export class PhysicsWorld {
 
   /** What the ground under (x, y, z) is made of (looks 0.15 m down), or 'concrete' when nothing is there. */
   surfaceBelow(x: number, y: number, z: number): Surface {
-    return this.raycastWorld({ x, y: y + 0.03, z }, { x: 0, y: -1, z: 0 }, 0.2, false)?.surface ?? 'concrete';
+    const down = { x: 0, y: -1, z: 0 };
+    const hit = this.raycastWorld({ x, y: y + 0.03, z }, down, 0.2, false);
+    if (hit) return hit.surface;
+    // P2-067: a rat standing on an edge (its capsule on the rim, its centre over the gap: a hop onto the stove's back shelf)
+    // is held up by what is under the capsule's side: look there before calling it concrete.
+    let best: { toi: number; surface: Surface } | null = null;
+    for (const [dx, dz] of SURFACE_PROBE) {
+      const h = this.raycastWorld({ x: x + dx, y: y + 0.03, z: z + dz }, down, 0.2, false);
+      if (h && (!best || h.toi < best.toi)) best = h;
+    }
+    return best?.surface ?? 'concrete';
   }
 
   createRat(feet: [number, number, number], group: 'player' | 'ai' = 'player'): RatController {

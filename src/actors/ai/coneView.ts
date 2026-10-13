@@ -66,6 +66,16 @@ interface Fan {
   radii: number[];
 }
 
+/**
+ * P2-067: how far from his feet the floor comes into his gaze band (m): a band reaching `down` degrees below level from eyes
+ * at `eye` m meets a rat high point (`CONE.rayHeight`) this far out. 0 for a guard who looks straight down (90, a hunting one).
+ * A calm cook (60 degrees, eyes 1.55 m) is blind within 0.85 m, the band check perception makes (TECH.md "Stealth balance").
+ */
+export function blindRadius(eye: number, down: number): number {
+  if (down >= 89.5) return 0;
+  return Math.max(0, (eye - CONE.rayHeight) / Math.tan((down * Math.PI) / 180));
+}
+
 /** Ring radii as fractions of the column length: the apex then evenly spaced up to 1. */
 const ringsOf = (alpha: readonly number[]): number[] => alpha.map((_, i) => i / (alpha.length - 1));
 
@@ -80,6 +90,7 @@ export class ConeView {
   private count = 0;
   private steps = 0;
   private lastState: AiState | null = null;
+  private lastDown = 90;
 
   constructor(private readonly tuning: ArchetypeTuning) {
     const central: Fan = {
@@ -159,12 +170,16 @@ export class ConeView {
     this.mesh.visible = !on;
   }
 
-  /** Per fixed step. `foot` is the guard's feet, `gaze` the world yaw his eyes point along. Recomputes the radii every few steps. */
-  step(foot: Vec3Tuple, gaze: number, state: AiState, occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean): void {
+  /**
+   * Per fixed step. `foot` is the guard's feet, `gaze` the world yaw his eyes point along, `bandDown` how far below level he
+   * sees (degrees, his gaze band, P2-065). Recomputes the radii every few steps.
+   */
+  step(foot: Vec3Tuple, gaze: number, state: AiState, occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean, bandDown = 90): void {
     this.object.rotation.y = gaze;
     if (!this.object.visible) return;
-    if (this.steps++ % CONE.every !== 0 && state === this.lastState) return;
-    this.fill(occluded, foot, gaze, this.tuning.eyeHeight, state);
+    if (this.steps++ % CONE.every !== 0 && state === this.lastState && bandDown === this.lastDown) return;
+    this.lastDown = bandDown;
+    this.fill(occluded, foot, gaze, this.tuning.eyeHeight, state, blindRadius(this.tuning.eyeHeight, bandDown));
   }
 
   /** Render frame: the group sits on the interpolated feet. */
@@ -189,7 +204,7 @@ export class ConeView {
     return lo;
   }
 
-  private fill(occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean, foot: Vec3Tuple, gaze: number, eye: number, state: AiState): void {
+  private fill(occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean, foot: Vec3Tuple, gaze: number, eye: number, state: AiState, inner = 0): void {
     this.lastState = state;
     const [cr, cg, cb] = coneColor(state);
     const dim = state === 'alert' ? 1.6 : 1;
@@ -203,7 +218,9 @@ export class ConeView {
         const sz = Math.cos(a);
         for (let r = 0; r < f.rings; r++) {
           const v = f.start + r * (f.columns + 1) + c;
-          const d = reach * (f.radii[r] ?? 0);
+          // P2-067: the wedge starts past the blind ring at his feet (a calm guard does not look down there), where it has room.
+          const from = Math.min(inner, reach);
+          const d = from + (reach - from) * (f.radii[r] ?? 0);
           this.pos[v * 3] = sx * d;
           this.pos[v * 3 + 1] = CONE.lift;
           this.pos[v * 3 + 2] = sz * d;
@@ -220,14 +237,15 @@ export class ConeView {
   }
 
   /** Debug: is it in the scene, drawn, and how far the central cone reaches along its left edge, middle and right edge (m). */
-  describe(): { visible: boolean; inScene: boolean; reach: number[]; alpha: number } {
+  describe(): { visible: boolean; inScene: boolean; reach: number[]; alpha: number; inner: number } {
     const f = this.fans[this.fans.length - 1] as Fan;
     const lastRing = f.rings - 1;
-    const at = (c: number): number => {
-      const v = f.start + lastRing * (f.columns + 1) + c;
+    const at = (c: number, ring = lastRing): number => {
+      const v = f.start + ring * (f.columns + 1) + c;
       return Number(Math.hypot(this.pos[v * 3] ?? 0, this.pos[v * 3 + 2] ?? 0).toFixed(2));
     };
-    return { visible: this.object.visible, inScene: this.object.parent !== null, reach: [at(0), at(Math.floor(f.columns / 2)), at(f.columns)], alpha: this.col[(f.start + 1) * 4 + 3] ?? 0 };
+    // `inner`: where the wedge starts along its middle (the blind ring at his feet, P2-067).
+    return { visible: this.object.visible, inScene: this.object.parent !== null, reach: [at(0), at(Math.floor(f.columns / 2)), at(f.columns)], alpha: this.col[(f.start + 1) * 4 + 3] ?? 0, inner: at(Math.floor(f.columns / 2), 0) };
   }
 
   /** Vertices in the buffers (tests). */

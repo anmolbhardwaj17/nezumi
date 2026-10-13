@@ -118,26 +118,33 @@ function gasRange(b: PartBuilder): void {
   burner(b, 0.27, -0.095, 0.12, false);
   burner(b, -0.27, 0.205, 0.07, true);
   burner(b, 0.27, 0.205, 0.07, true);
-  // Riser at the back with a shelf, and the ladle rail above it.
+  // Riser at the back with a steel shelf on top (P2-067: route 1 runs along it behind the stock pots, 1.27 m up), and the ladle
+  // rail high under the hood: the ladles hang against the wall over the shelf, their bowls 15 cm over it, clear of a rat's ears.
   b.box('steel', STEEL, [w, 0.3, 0.08], { at: [0, RANGE_H + 0.15, -d / 2 + 0.04] });
   b.box('steel', STEEL_LIGHT, [w, 0.02, 0.14], { at: [0, RANGE_H + 0.31, -d / 2 + 0.07] });
-  b.tube('metal', 0xc0c4ca, [[-0.5, 1.5, -d / 2 + 0.05], [0.5, 1.5, -d / 2 + 0.05]], 0.007, undefined, 6, 2);
-  for (const [i, x] of ([-0.3, 0, 0.3] as const).entries()) {
-    b.tube('metal', 0xc8ccd2, [[x, 1.5, -d / 2 + 0.06], [x + 0.01, 1.3, -d / 2 + 0.07]], 0.0045, undefined, 5, 4);
-    b.lathe('metal', 0xb8bcc4, [[0, 0.0], [0.03, 0.01], [0.05, 0.04], [0.052, 0.06], [0.044, 0.06], [0.026, 0.044], [0, 0.032]], { at: [x + 0.01, 1.215 + i * 0.012, -d / 2 + 0.07], rot: [0, 0, Math.PI] }, 12);
+  // A rolled front lip, so the shelf edge reads from the floor and from the counter.
+  b.box('steel', STEEL_DARK, [w, 0.03, 0.006], { at: [0, RANGE_H + 0.305, -d / 2 + 0.137] });
+  b.tube('metal', 0xc0c4ca, [[-0.5, LADLE_RAIL_Y, -d / 2 + 0.012], [0.5, LADLE_RAIL_Y, -d / 2 + 0.012]], 0.006, undefined, 6, 2);
+  for (const [i, x] of ([-0.38, 0.12, 0.42] as const).entries()) {
+    b.tube('metal', 0xc8ccd2, [[x, LADLE_RAIL_Y, -d / 2 + 0.016], [x + 0.004, LADLE_RAIL_Y - 0.07, -d / 2 + 0.02]], 0.0045, undefined, 5, 4);
+    b.lathe('metal', 0xb8bcc4, [[0, 0.0], [0.03, 0.01], [0.05, 0.04], [0.052, 0.06], [0.044, 0.06], [0.026, 0.044], [0, 0.032]], { at: [x + 0.004, LADLE_RAIL_Y - 0.085 + i * 0.004, -d / 2 + 0.022], rot: [Math.PI / 2, 0, 0] }, 12);
   }
 }
+
+/** Height of the ladle rail under the hood (the hood's lower edge is at 1.585). */
+const LADLE_RAIL_Y = 1.565;
 
 const RANGE_DEF = def({
   id: 'kit_range',
   label: 'gas range with four burners and a ladle rail',
   family: 'furniture',
-  size: [1.11, 1.506, 0.813],
+  size: [1.11, 1.571, 0.813],
   usedBy: ['ramen_kitchen'],
   surface: 'metal',
   shadow: true,
   build: gasRange,
-  colliders: () => [box([0.55, RANGE_H / 2, 0.375], [0, RANGE_H / 2, 0]), box([0.55, 0.15, 0.04], [0, RANGE_H + 0.15, -0.335])],
+  // The body, the riser and (P2-067) the steel shelf on the riser: route 1 walks its top at 1.27 m.
+  colliders: () => [box([0.55, RANGE_H / 2, 0.375], [0, RANGE_H / 2, 0]), box([0.55, 0.15, 0.04], [0, RANGE_H + 0.15, -0.335]), box([0.55, 0.01, 0.07], [0, RANGE_H + 0.31, -0.305])],
 });
 
 /** Stock pot: stainless body with two ear handles; `open` shows a pale broth, the other has its lid on. */
@@ -631,7 +638,9 @@ const HOOD = def({
     b.box('steel', STEEL_DARK, [1.2, 0.03, 0.85], { at: [0, 1.6, 0.425] });
     b.box('steel', STEEL, [0.5, 1.1, 0.4], { at: [0, 2.45, 0.2] });
     b.box('paint', 0x4a5058, [1.1, 0.01, 0.75], { at: [0, 1.584, 0.425] });
-    for (const x of [-0.3, 0.3]) b.sphere('glow', 0xffd9a0, 0.03, { at: [x, 1.57, 0.5], scale: [1, 0.5, 1] }, 8);
+    // P2-067: a rat on the range's back shelf has its camera under the hood, 20 cm from these bulbs: smaller and a little
+    // dimmer, so they do not bloom into a white disc there (from the floor they still read as two warm lamps).
+    for (const x of [-0.3, 0.3]) b.sphere('glow', 0xd8b07c, 0.022, { at: [x, 1.575, 0.5], scale: [1, 0.45, 1] }, 8);
     // P2-088: the two warm hood lamps leave soft pools on the range top and a wash on the tile behind it (additive, render
     // only: the stealth light there is the range pilot's). One of the warm pools of the night kitchen.
     for (const x of [-0.3, 0.3]) floorHaze(b, 0x9a6430, x, 0.5, 0.5, 0.44, 0.55, RANGE_H + 0.004);
