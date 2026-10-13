@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T21:01:55.838Z",
+  "updated": "2026-10-13T21:23:26.090Z",
   "phases": [
     {
       "id": "P0",
@@ -6138,7 +6138,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2-163 verifier (pre-existing, same at 814177a): walking off the spice shelf east end onto counter A (about x -0.15, z -1.89) gives view -1.10 to -1.23 and arm 0.01 to 0.2 m for about 1 s. Include this corner nook. Polish: holding up from the overlook orbits the camera 70 deg in 0.3 s; ease it."
+        "From P2-163 verifier (pre-existing, same at 814177a): walking off the spice shelf east end onto counter A (about x -0.15, z -1.89) gives view -1.10 to -1.23 and arm 0.01 to 0.2 m for about 1 s. Include this corner nook. Polish: holding up from the overlook orbits the camera 70 deg in 0.3 s; ease it.",
+        "From P2-171: on the den-kitchen connector shelf the ledge overlook (P2-163) tips the follow camera steeply down and look input does not raise it, so the grate hole above is out of frame. Let the player lift the view there (overlook must yield to look input)."
       ],
       "created": "2026-10-13T13:59:41.393Z"
     },
@@ -6210,10 +6211,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-13T19:52:52.187Z"
+      "created": "2026-10-13T19:52:52.187Z",
+      "started": "2026-10-13T21:23:22.386Z"
     },
     {
       "id": "P2-171",
@@ -6274,10 +6276,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-13T21:01:55.797Z"
+      "created": "2026-10-13T21:01:55.797Z",
+      "started": "2026-10-13T21:23:26.088Z"
     }
   ]
 }

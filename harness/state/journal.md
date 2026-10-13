@@ -780,3 +780,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 02:18 [P2-172] added: Human playability pass on M01, M02, M04, M05: tiny triggers and unreadable ways on
 - 2026-10-14 02:31 [P2-025] done: M05 built: sweeper hose as a moving stream zone, flooded alley over AC1, AC2, the laundry line and AC4, light-sleeper cat on the crates, Denki as a small white and tan mouse variant with an LED bead, menma crunch unlocked, denki_recipe at the end. Verifier on ebc422d: --mission M05 3/3 (168 to 170 s, 0 detections), m05_hose 1.40 m push, m05_cat_wakes caught flow 1.1 s, m05_denki readable, M01/M02/M04 still pass, rat_lineup unchanged, quick FRESH, 1690 tests.
 - 2026-10-14 02:31 [P2-173] added: M05: 'cat never stirs' survives a checkpoint restart; hidden cheese reachability test
+- 2026-10-14 02:53 [P2-170] start (attempt 1): M04: delivered capsule seems to lie on the floor in front of the tobacco machine
+- 2026-10-14 02:53 [P2-173] start (attempt 1): M05: 'cat never stirs' survives a checkpoint restart; hidden cheese reachability test
