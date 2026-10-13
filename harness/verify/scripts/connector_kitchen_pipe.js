@@ -14,7 +14,12 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
-const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
+// `stage` is the last note: where on the route the rat was (P2-167: the worst walking frame names it).
+let stage = 'start';
+const note = (s) => {
+  stage = s.length > 90 ? s.slice(0, 90) + '...' : s;
+  log.push(`${S.clock().t.toFixed(2)}s ${s}`);
+};
 const ID = 'conn_den_kitchen';
 const player = () => D.state().player;
 const pos = () => player().pos;
@@ -82,9 +87,29 @@ const anchor = (name) => D.region('anchorPos', { name });
 // Render frame times (wall ms between animation frames) while `rec.on`.
 const rec = { on: false, frames: [], last: 0 };
 // Every frame of the first trip in the connector too (informative: the background load must not hitch the walk).
-const walk = { frames: [] };
+// `walk.worst` keeps where the slowest of them happened (P2-166/P2-167): sim time, the rat's position and mode, the route
+// stage (last note), whether the kitchen was built yet and the background precompile state, read on the frame after it.
+const walk = { frames: [], worst: null };
 const tick = (t) => {
-  if (walk.last !== undefined && D.state().region === ID && !walk.stop) walk.frames.push(+(t - walk.last).toFixed(1));
+  if (walk.last !== undefined && D.state().region === ID && !walk.stop) {
+    const ms = +(t - walk.last).toFixed(1);
+    walk.frames.push(ms);
+    if (!walk.worst || ms > walk.worst.ms) {
+      const pl = player();
+      const c = D.region('connector');
+      walk.worst = {
+        ms,
+        frame: walk.frames.length,
+        sim: +now().toFixed(2),
+        pos: pl ? r3(pl.pos) : null,
+        mode: pl ? pl.mode : null,
+        stage,
+        tripSec: c.active ? c.active.elapsed : null,
+        kitchenReady: c.active ? c.active.ready : null,
+        precompile: c.precompile ?? null,
+      };
+    }
+  }
   walk.last = t;
   if (rec.on) {
     if (rec.last > 0) rec.frames.push({ ms: +(t - rec.last).toFixed(1), region: D.state().region });
@@ -248,6 +273,8 @@ try {
   walk.stop = true;
   const slow = walk.frames.filter((ms) => ms > 50);
   note(`first trip walk frames: ${walk.frames.length}, worst ${Math.max(...walk.frames)} ms, over 50 ms: ${slow.length} (${slow.join(' ')})`);
+  const w = walk.worst;
+  if (w) note(`worst walk frame ${w.ms} ms: frame ${w.frame} of the trip, ${w.tripSec} s in (sim ${w.sim} s), rat at ${JSON.stringify(w.pos)} mode ${w.mode}, kitchen ready ${w.kitchenReady}, precompile ${JSON.stringify(w.precompile)}, after "${w.stage}"`);
   const exitA = anchor('to_kitchen');
   // West along the shelf into the drain's light: the shot from behind the rat, half way, the light ahead.
   await goto(exitA[0] + 0.28, exitA[2], { tol: 0.04, keep: true });
@@ -391,7 +418,7 @@ try {
   return {
     ok: true,
     log,
-    summary: { walkWorstFrameMs: Math.max(...walk.frames), firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, worstHandoverFrameMs: Math.max(upWorst, downWorst), dripHits: upRec.hits },
+    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, worstHandoverFrameMs: Math.max(upWorst, downWorst), dripHits: upRec.hits },
   };
 } catch (e) {
   rec.done = true;

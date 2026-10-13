@@ -20,7 +20,8 @@ if (process.argv.includes('--tree')) {
   const files = fs.existsSync(hist) ? fs.readdirSync(hist).filter((f) => /-(quick|all)\.json$/.test(f)).sort().reverse() : [];
   for (const f of files) {
     const r = readJSON(path.join(hist, f), null);
-    if (r && r.tree === mine) {
+    // A quick run on a pretend file list (verify --quick --changed, P2-167) did not pick its set from this tree: never reuse it.
+    if (r && r.tree === mine && !(r.quickSet && r.quickSet.simulated)) {
       if (!r.ok) { console.log(`STALE: the run of this tree (${f}) failed: ${r.failReason || 'see report'}`); process.exit(1); }
       const set = r.quickSet ? `, ${r.quickSet.picked} of ${r.quickSet.of} scenarios` : '';
       console.log(`FRESH: --${r.mode} OK at ${r.finishedAt}${set}, same tree ${mine.slice(0, 10)} (${path.join(hist, f)})`);
@@ -37,6 +38,9 @@ if (want === 'quick' && rep && rep.mode !== 'quick' && rep.mode !== 'all') {
   const hist = path.join(PATHS.reports || path.join(ROOT, 'harness', 'reports'), 'history');
   const files = fs.existsSync(hist) ? fs.readdirSync(hist).filter((f) => /-(quick|all)\.json$/.test(f)).sort() : [];
   rep = files.length ? readJSON(path.join(hist, files[files.length - 1]), null) : null;
+}
+if (want === 'quick' && rep && rep.quickSet && rep.quickSet.simulated) {
+  console.log('STALE: the newest quick run used a pretend file list (--changed); run verify --quick without it'); process.exit(1);
 }
 const stale = (why) => { console.log(`STALE: ${why}`); process.exit(1); };
 if (!rep) stale('no report');

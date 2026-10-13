@@ -4,6 +4,7 @@
 //   node harness/bin/verify.mjs --mission M07      build + boot + that mission (comma list allowed, or TEST)
 //   node harness/bin/verify.mjs --all              everything: checks, scenarios incl. perf, every mission with a solution script
 //   node harness/bin/verify.mjs --only a,b*        typecheck + tests + build + boot + only the named scenarios (prefix* allowed); for iterating on one feature
+//   --quick --dry [--changed a,b] prints the quick set and why each mapped scenario is in it, runs nothing (--changed pretends those files changed)
 // Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
 //   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
 //   --query "move=balanced" (extra page URL params for the mission pages, e.g. another movement preset; P2-106)
@@ -16,11 +17,12 @@ import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, 
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+import { pickQuick, describePick, changedScenarioNames } from './quickset.mjs';
 import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable } from './perfgate.mjs';
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
+  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 11).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
   console.log(head);
   process.exit(0);
 }
@@ -40,23 +42,29 @@ if (mode === 'quick' || mode === 'all') report.tree = treeHash();
 const fail = (why) => { if (!report.failReason) report.failReason = why; };
 const shotsDir = args.shots ? path.resolve(String(args.shots)) : REPEAT ? path.join(ROOT, 'harness', 'reports', 'flakecheck', 'shots') : PATHS.shots;
 
-/** --quick: the core set plus the scenarios mapped to the changed files (harness/verify/quick.json); --quick --full runs them all. */
+/** --quick: the core set plus at most 12 scenarios mapped to the changed files (harness/verify/quick.json, harness/bin/quickset.mjs);
+ * --quick --full runs them all. --changed a,b replaces the git file list (for --dry and for timing a pretend change; such a
+ * run is marked `quickSet.simulated` and freshreport.mjs never reuses it). */
 function quickPick(all, list) {
   const q = readJSON(path.join(ROOT, 'harness', 'verify', 'quick.json'), { core: [], areas: [] });
-  const glob = (p) => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
-  const pats = [...q.core];
   let changed = [];
-  try { changed = execSync('git status --porcelain --untracked-files=all', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()); } catch { /* not a git tree */ }
-  for (const f of changed) {
-    for (const a of q.areas) if (f.startsWith(a.path)) pats.push(...a.scenarios);
-    const m = f.match(/^harness\/verify\/scripts\/([^/]+)\.js$/);
-    if (m) for (const s of all) if (JSON.stringify(s.steps || []).includes(m[1] + '.js')) pats.push(s.name);
+  let changedScenarios = [];
+  const simulated = typeof args.changed === 'string';
+  if (simulated) changed = args.changed.split(',').map((x) => x.trim()).filter(Boolean);
+  else {
+    try { changed = execSync('git status --porcelain --untracked-files=all', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()); } catch { /* not a git tree */ }
   }
-  const res = pats.map(glob);
-  const picked = list.filter((s) => res.some((r) => r.test(s.name)));
-  report.quickSet = { core: q.core.length, changedFiles: changed.length, picked: picked.length, of: list.length };
-  console.log(`quick set: ${picked.length} of ${list.length} scenarios (core ${q.core.length} plus areas of ${changed.length} changed files; --full runs all)`);
-  return picked;
+  if (changed.includes('harness/verify/scenarios.json')) {
+    try {
+      const head = JSON.parse(execSync('git show HEAD:harness/verify/scenarios.json', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] })).scenarios || [];
+      changedScenarios = changedScenarioNames(head, all);
+    } catch { /* new file or no git */ }
+  }
+  const jobs = Math.max(1, Number(args.jobs || process.env.NEZUMI_JOBS || 4) | 0);
+  const r = pickQuick({ quick: q, all, list, changed, changedScenarios, timings: readJSON(path.join(PATHS.reports || path.dirname(PATHS.reportLatest), 'timings.json'), {}), jobs });
+  report.quickSet = { core: r.core.length, changedFiles: changed.length, mappedFiles: r.mappedFiles, picked: r.picked.length, of: list.length, cap: r.cap, extras: r.extras, capped: r.capped, estSec: r.estSec, ...(simulated ? { simulated: true, changed } : {}) };
+  for (const l of describePick(r, { of: list.length, changedCount: changed.length, jobs })) console.log(l);
+  return r.picked;
 }
 if (args.dry && mode === 'quick') {
   const all = readJSON(path.join(ROOT, 'harness', 'verify', 'scenarios.json'), { scenarios: [] }).scenarios || [];

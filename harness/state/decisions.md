@@ -420,3 +420,7 @@ Why: the loading_m01_m02 flake was the hand over frame, not the GPU backlog. M02
 
 ## 2026-10-13 P2-163 ledge overlook on the spice shelf
 Decision: a rat on a ledge with its back to a wall and a drop ahead gets a side camera, not an over the head one: the camera swings along the wall (0.2 rad toward the front), the yaw cannot be looked round behind the rat into the wall, the view turns up to 0.5 rad toward the room and tips down 0.3, move input follows the view, and the view pitch is capped at -0.88 rad. Why: the rat stands 7 cm from the wall, so any camera behind it in the room is straight above it; a camera over its head at a -0.9 view showed only its ears (the rest under the frame and the subtitle box), and a camera through the wall shows the wall's back. From the side the whole rat, the room and the cook are in frame.
+
+## 2026-10-13 P2-167 quick set trimmed
+Decision: `verify --quick` = 30 core scenarios plus at most 12 extras mapped to the changed files. A file uses only its most specific area in quick.json (longest path prefix); areas list the few scenarios that really exercise the files; a changed verify script or scenarios.json entry ranks first; extras past the cap are printed, not run. `move_feel` (280 s) left the core and runs for movement files only. Selection lives in `harness/bin/quickset.mjs` with vitest tests.
+Why: quick runs had grown to 91 to 137 scenarios and 10 to 12 minutes because broad prefixes (src/world/, src/actors/player/) each pulled in dozens of scenarios. The full set still runs in the sweep and at phase gates.
