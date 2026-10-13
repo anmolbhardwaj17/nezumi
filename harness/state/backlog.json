@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T13:30:05.898Z",
+  "updated": "2026-10-13T14:06:55.657Z",
   "phases": [
     {
       "id": "P0",
@@ -5943,11 +5943,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-13T00:31:34.648Z",
-      "started": "2026-10-13T13:23:49.354Z"
+      "started": "2026-10-13T13:23:49.354Z",
+      "done": "2026-10-13T14:06:55.568Z",
+      "summary": "Ledge overlook camera: on a ledge with a drop ahead the camera turns to the side along the wall with the view capped at -0.88, eases in and out, move input stays screen relative. Verifier on 2361fc4: shelf facing room view -0.41 (was -1.55 at baseline), cook 3/3 in frame, steepest -0.806 over 265 checks, all camera rows and tight_spaces OK, M02 OK, 1582 tests, quick FRESH OK, control mapping checked by input.",
+      "commit": "2361fc4"
     },
     {
       "id": "P7-089",
@@ -6083,12 +6086,32 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Acceptance (full list): 1) verify --quick on a typical one-file change (a src/actors/player camera file, a src/world/regions file, a src/ui file) runs 30 to 45 scenarios in about 5 minutes or less, numbers in the summary. 2) quick.json mapping documented in docs/ARCHITECTURE.md and VERIFY.md; harness tests for the selection pass. 3) npm run typecheck && npm test && verify --quick pass."
       ],
-      "created": "2026-10-13T13:28:01.438Z"
+      "created": "2026-10-13T13:28:01.438Z",
+      "started": "2026-10-13T13:59:41.431Z"
+    },
+    {
+      "id": "P2-168",
+      "phase": "P2",
+      "title": "Camera goes top-down on plain floor when the rat stands still with its back to a wall",
+      "desc": "From P2-163: the ledge overlook only acts with a drop ahead and the wall swing needs the rat to move, so a still rat with its back to a wall can still get a straight-down view. Also in the overlook, looking up is blocked by the upper board and the arm drops lower. Narrow portrait screens shrink the overlook turn to 0.",
+      "accept": [
+        "scenario: rat still, back to a wall on flat floor, view pitch never steeper than about -0.9 rad; camera rows pass; typecheck, test, quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "From P2-163 verifier (pre-existing, same at 814177a): walking off the spice shelf east end onto counter A (about x -0.15, z -1.89) gives view -1.10 to -1.23 and arm 0.01 to 0.2 m for about 1 s. Include this corner nook. Polish: holding up from the overlook orbits the camera 70 deg in 0.3 s; ease it."
+      ],
+      "created": "2026-10-13T13:59:41.393Z"
     }
   ]
 }
