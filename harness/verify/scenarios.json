@@ -3568,6 +3568,42 @@
    "_note": "P2-011 input only: sneaking the dark west wall keeps the cook unaware (light under 0.25, meter under 0.3, no ai:state); walking in the lamp A pool makes him suspicious then investigate then alert; shots stealth_lab_unaware, _suspicious, _investigate, _alert"
   },
   {
+   "name": "flashlight_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_flashlight",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_flashlight'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/flashlight_lab.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2-020 input only: stealth_lab_flashlight (a patrol officer with a flashlight looking around at a post facing the dark west wall). The flashlight is a registered spot light source from the region's carrier pool, under 4 draw calls; the rat sneaking north along the wall reads under 0.3 until the beam sweeps over it, then over 0.7; the officer turns suspicious within 2.5 s of that with the rat inside his beam. Shots flashlight_lab_beam, flashlight_lab_overview."
+  },
+  {
    "name": "stealth_lab_lure",
    "lockstep": true,
    "steps": [
@@ -8255,6 +8291,42 @@
     }
    ],
    "_note": "P2-019: both routes off the floor with real input only (GAME.md 'Traversal routes in every region'): A ramen_noren > drainpipe (pole) > ramen awning (mantle) > lantern line (balance) > tobacconist's awning > 2.2 m drop on cardboard > drop_tobacco_machine (quiet, slow); B drop_tobacco_machine > cans bin (jump, ledge grab, pull up) > bike rail (balance, sprint) > drop > alley_mouth (fast, loud). FAILS when a route does not reach its end, a move does not happen, or A is not quieter than B."
+  },
+  {
+   "name": "shotengai_bike_patrol",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_bike_patrol.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2-020: M04's bicycle patrol (one staged aiSpawn with the 60 s period, input only after that). A rat under a vending machine: laps 0 and 1 pass the vending row 60 s apart (+-2 s), the bell rings before each entry, no ai:state, meter under 0.3. A rat standing on the lane: the headlight pool lifts it to 0.8 or more and he notices it, brakes, steps off (ai:bike), investigates on foot while the rat runs into the alley, comes back calm (return>idle), gets on and rides the loop off stage again. Shots bike_approach, bike_headlight_pool."
   },
   {
    "name": "shotengai_noise",

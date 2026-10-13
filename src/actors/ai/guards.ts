@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { CarrierLights } from './carrierLights';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
@@ -19,6 +20,8 @@ export class GuardSystem {
   /** P2-017: the dish buff's sight fill change (`DetectionMeter.detectionRate`), for every guard now and spawned later. */
   private detectionRate = 0;
   private pending: string[] = [];
+  /** P2-020: the spot lights flashlights and headlights borrow (the region's pooled carrier lights first). */
+  readonly carriers: CarrierLights;
 
   constructor(
     private readonly bus: EventBus<GameEvents>,
@@ -27,14 +30,17 @@ export class GuardSystem {
     private readonly scene: THREE.Object3D,
     private readonly anchor: AnchorLookup,
     private readonly env: GuardEnv,
-  ) {}
+    carrierLights: readonly THREE.SpotLight[] = [],
+  ) {
+    this.carriers = new CarrierLights(scene, carrierLights, env.addLight ? (src) => (env.addLight as NonNullable<GuardEnv['addLight']>)(src) : null);
+  }
 
   /** Spawns one guard. Returns it, or null when an anchor is missing or the id is taken (reported in `missing`). */
   spawn(spec: ActorSpawn): { guard: Guard | null; missing: string[] } {
     if (this.list.has(spec.id)) return { guard: null, missing: [] };
     const { spawn, missing } = resolveSpawn(spec, this.anchor);
     if (!spawn) return { guard: null, missing };
-    const guard = new Guard(spawn, this.bus, this.physics, this.nav);
+    const guard = new Guard(spawn, this.bus, this.physics, this.nav, this.carriers);
     guard.onAlert = (g, at) => this.call(g, at);
     guard.meter.detectionRate = this.detectionRate;
     this.scene.add(guard.object);
@@ -131,5 +137,6 @@ export class GuardSystem {
   dispose(): void {
     for (const g of this.list.values()) g.dispose();
     this.list.clear();
+    this.carriers.dispose();
   }
 }

@@ -154,6 +154,11 @@ export class ConeView {
     this.object.visible = v;
   }
 
+  /** P2-020: hides the wedge while its guard is off stage (a bicycle patrol between laps), whatever `visible` says. */
+  setSuppressed(on: boolean): void {
+    this.mesh.visible = !on;
+  }
+
   /** Per fixed step. `foot` is the guard's feet, `gaze` the world yaw his eyes point along. Recomputes the radii every few steps. */
   step(foot: Vec3Tuple, gaze: number, state: AiState, occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean): void {
     this.object.rotation.y = gaze;

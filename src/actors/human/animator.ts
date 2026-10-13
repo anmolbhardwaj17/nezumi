@@ -72,6 +72,17 @@ export class HumanAnimator {
     };
   }
 
+  /** P2-020: hold something in one hand (a flashlight given to a guard): that arm's hold pose and walking swing. */
+  setHold(side: 'L' | 'R', pose: HumanStyle['holdL'], swing: number): void {
+    if (side === 'L') {
+      this.style.holdL = pose;
+      this.style.swingL = swing;
+    } else {
+      this.style.holdR = pose;
+      this.style.swingR = swing;
+    }
+  }
+
   /** The gait style of this person (hold poses, swing, cadence). */
   get gaitStyle(): HumanStyle {
     return this.style;

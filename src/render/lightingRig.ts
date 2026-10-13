@@ -38,8 +38,30 @@ export function patchPointLightLoop(chunk: string): string {
   return chunk.slice(0, a) + loop.slice(0, at) + patched + loop.slice(at + RE_DIRECT.length) + chunk.slice(b);
 }
 
+/**
+ * P2-020: carried lights (flashlights, bike headlights, `actors/ai/carrierLights.ts`) light the floor ahead of a human
+ * at rat height; on wet tile their full mirror highlight is a white streak that swallows a rat standing in the pool. A spot
+ * light with this decay keeps only `CARRIED_SPECULAR` of its specular. No other spot light may use this decay.
+ */
+export const CARRIED_DECAY = 1.004;
+export const CARRIED_SPECULAR = 0.15;
+
+/** Patches the spot light loop of `lights_fragment_begin` the same way (pure; returns the input when it does not match). */
+export function patchSpotLightLoop(chunk: string): string {
+  const a = chunk.indexOf('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
+  const b = chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
+  if (a < 0 || b < a) return chunk;
+  const loop = chunk.slice(a, b);
+  const at = loop.indexOf(RE_DIRECT);
+  if (at < 0 || loop.includes('nzSpotSpec')) return chunk;
+  const patched =
+    `{ vec3 nzSpotSpec = reflectedLight.directSpecular; ${RE_DIRECT} ` +
+    `if ( abs( spotLight.decay - ${CARRIED_DECAY.toFixed(3)} ) < 0.0005 ) reflectedLight.directSpecular = mix( nzSpotSpec, reflectedLight.directSpecular, ${CARRIED_SPECULAR.toFixed(2)} ); }`;
+  return chunk.slice(0, a) + loop.slice(0, at) + patched + loop.slice(at + RE_DIRECT.length) + chunk.slice(b);
+}
+
 // Before any material compiles (this module is imported by the render system).
-THREE.ShaderChunk.lights_fragment_begin = patchPointLightLoop(THREE.ShaderChunk.lights_fragment_begin);
+THREE.ShaderChunk.lights_fragment_begin = patchSpotLightLoop(patchPointLightLoop(THREE.ShaderChunk.lights_fragment_begin));
 
 /** Readability light placement around the rat (m): fill height; rim height, distance behind and to the side. */
 const FILL_HEIGHT = 0.45;

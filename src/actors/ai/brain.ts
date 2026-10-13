@@ -137,6 +137,17 @@ export class Brain {
     return this.cfg.route[this.wp];
   }
 
+  /**
+   * P2-020: a new home (a bicycle patrol stepped off: home is beside his bike). A route-less guard walking home now walks
+   * to the new one; an idle one faces its heading.
+   */
+  setHome(pos: Vec3Tuple, yaw: number): void {
+    this.cfg.home = { pos: [pos[0], pos[1], pos[2]], yaw };
+    if (this.cfg.route.length > 0) return;
+    if (this.state === 'return') this.setGoal(this.cfg.home.pos);
+    else if (this.state === 'idle') this.command.face = yaw;
+  }
+
   /** Back to work after a catch nobody acted on (a region without a mission, a test): walks back to the route, calm. */
   standDown(): void {
     this.state = 'return';

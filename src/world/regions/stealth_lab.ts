@@ -4,6 +4,7 @@ import type { PropSpec } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { HideSpot } from '../../systems/hide';
 import type { ActorSpawn } from '../../actors/ai/spawn';
+import { addCarrierLights } from '../../actors/ai/carrierLights';
 import type { CatSpawn } from '../../actors/cat/cat';
 import type { Practical } from '../../render/materials';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
@@ -56,6 +57,11 @@ export const LAB = {
   catCrate: { min: [1.55, -1.45] as [number, number], max: [2.05, -1.0] as [number, number], h: 0.3 },
   cat: { x: 1.8, z: -1.15, yaw: -1.9 },
   catLaneZ: -0.55,
+  /**
+   * stealth_lab_flashlight (P2-020): a patrol officer with a flashlight at a post north of the table facing the dark west
+   * wall, looking around (his beam sweeps the wall strip from z -0.4 to 2.4); no cook. Scenario flashlight_lab.
+   */
+  torchPost: { x: 0.3, z: 1.2, yaw: -Math.PI / 2 },
 } as const;
 
 interface Visual {
@@ -67,9 +73,10 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  root.name = opts.cat ? 'stealth_lab_cat' : 'stealth_lab';
+  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : 'stealth_lab';
+  root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
   const visuals: Visual[] = [];
@@ -277,7 +284,18 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean } = {}): Promise<
     anchors['cat_spot'] = { pos: new THREE.Vector3(LAB.cat.x, LAB.catCrate.h, LAB.cat.z), yaw: LAB.cat.yaw };
   }
 
-  const actors: ActorSpawn[] = opts.cat ? [] : [
+  if (opts.flashlight) anchors['torch_post'] = { pos: new THREE.Vector3(LAB.torchPost.x, 0, LAB.torchPost.z), yaw: LAB.torchPost.yaw };
+  // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
+  if (opts.flashlight) addCarrierLights(root, 1);
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.flashlight ? [
+    {
+      id: 'officer',
+      archetype: 'officer',
+      at: 'torch_post',
+      route: [{ anchor: 'torch_post', wait: 30, look: true, yaw: LAB.torchPost.yaw }],
+      flashlight: true,
+    },
+  ] : [
     {
       id: 'cook',
       archetype: 'night_cook',
@@ -292,7 +310,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean } = {}): Promise<
   const cats: CatSpawn[] = opts.cat ? [{ id: 'cat', at: [LAB.cat.x, LAB.catCrate.h, LAB.cat.z], yaw: LAB.cat.yaw }] : [];
 
   return {
-    id: opts.cat ? 'stealth_lab_cat' : 'stealth_lab',
+    id,
     root,
     colliders,
     navSources,
@@ -325,6 +343,12 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean } = {}): Promise<
 export const stealthLab: RegionModule = {
   id: 'stealth_lab',
   build: (ctx) => build(ctx),
+};
+
+/** The stealth lab with a patrol officer holding a flashlight and no cook (P2-020, scenario flashlight_lab). */
+export const stealthLabFlashlight: RegionModule = {
+  id: 'stealth_lab_flashlight',
+  build: (ctx) => build(ctx, { flashlight: true }),
 };
 
 /** The stealth lab with a sleeping alley cat on a crate and no cook (P2-023, scenario stealth_lab_cat, mission CATLAB). */

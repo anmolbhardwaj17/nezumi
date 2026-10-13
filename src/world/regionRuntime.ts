@@ -22,6 +22,7 @@ import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
 import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
+import { findCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatPlayerView } from '../actors/cat/cat';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import type { GuardInfo, PlayerView } from '../actors/ai/guard';
@@ -664,13 +665,24 @@ export class RegionRuntime {
     const floor = new THREE.Box3();
     for (const m of built.navSources ?? []) if (m.userData['nav'] === 'floor') floor.expandByObject(m);
     if (!floor.isEmpty()) spots.push(...cornersOf([floor.min.x, built.groundY ?? 0, floor.min.z], [floor.max.x, built.groundY ?? 0, floor.max.z]));
-    const guards = new GuardSystem(this.game.bus, physics, this.nav, scene, anchor, {
-      player: () => this.playerView(),
-      light: () => this.lightSampler.level,
-      occluded: this.occluder(),
-      masking: () => built.masking ?? [],
-      searchSpots: () => spots,
-    });
+    // P2-020: carried lights (flashlights, bike headlights) register with the stealth sampler and borrow the region's
+    // pooled carrier lights (built under its root, so the load's warm up compiled them).
+    const guards = new GuardSystem(
+      this.game.bus,
+      physics,
+      this.nav,
+      scene,
+      anchor,
+      {
+        player: () => this.playerView(),
+        light: () => this.lightSampler.level,
+        occluded: this.occluder(),
+        masking: () => built.masking ?? [],
+        searchSpots: () => spots,
+        addLight: (src) => this.addLight(src),
+      },
+      findCarrierLights(built.root),
+    );
     this.guards = guards;
     for (const spec of built.actors ?? []) {
       const r = guards.spawn(spec);

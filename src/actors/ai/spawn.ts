@@ -20,6 +20,18 @@ export interface ActorSpawn {
   mode?: 'loop' | 'pingpong';
   /** Overrides of the archetype's senses (a more alert cook, a deaf jogger) and of the walking speed. */
   overrides?: Partial<ArchetypeTuning> & { walkSpeed?: number };
+  /**
+   * P2-020: he carries a flashlight in his right hand (a real spot light that lights the floor and the rat, and extends his
+   * vision along the beam). `true` takes the defaults; Mori's own torch is part of his body, only the light is added.
+   */
+  flashlight?: boolean | { pitch?: number; intensity?: number; angle?: number; range?: number };
+  /**
+   * P2-020: a bicycle patrol. He rides `lane` (anchor names or points, first and last off stage) once every `period` s
+   * (lap 0 starts `offset` s after the spawn), rings the bell before he enters, and while riding sees with the
+   * `officer_bike` senses plus the headlight. Not calm: brakes, steps off and goes on as a normal human (his home is beside
+   * the bike); back there and calm, he gets on and rides on.
+   */
+  bike?: { lane: Array<string | Vec3Tuple>; period: number; offset?: number; speed?: number };
 }
 
 /** A spawn with its anchors turned into positions. */
@@ -31,6 +43,8 @@ export interface ResolvedSpawn {
   route: RoutePoint[];
   mode: 'loop' | 'pingpong';
   overrides: NonNullable<ActorSpawn['overrides']>;
+  flashlight?: ActorSpawn['flashlight'];
+  bike?: { lane: Vec3Tuple[]; period: number; offset?: number; speed?: number };
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -50,9 +64,33 @@ export function resolveSpawn(spec: ActorSpawn, anchor: AnchorLookup): { spawn: R
     if (!a) continue;
     route.push(typeof r === 'string' ? { pos: a.pos } : { pos: a.pos, ...(r.wait !== undefined ? { wait: r.wait } : {}), ...(r.look !== undefined ? { look: r.look } : {}), ...(r.yaw !== undefined ? { yaw: r.yaw } : {}) });
   }
+  // A bike lane: anchor names or world points.
+  const lane: Vec3Tuple[] = [];
+  for (const p of spec.bike?.lane ?? []) {
+    if (typeof p !== 'string') lane.push([p[0], p[1], p[2]]);
+    else {
+      const a = get(p);
+      if (a) lane.push(a.pos);
+    }
+  }
+  if (spec.bike && lane.length < 2) missing.push('(bike lane needs two points)');
+  // A bike patrol starts at the head of his lane (off stage) unless told otherwise.
   const startName = spec.at ?? (typeof spec.route?.[0] === 'string' ? spec.route[0] : spec.route?.[0]?.anchor);
-  const start = startName ? get(startName) : null;
-  if (!startName) missing.push('(no start anchor)');
+  const start = startName ? get(startName) : spec.bike && lane[0] ? { pos: lane[0], yaw: 0 } : null;
+  if (!startName && !spec.bike) missing.push('(no start anchor)');
   if (!start || missing.length > 0) return { spawn: null, missing };
-  return { spawn: { id: spec.id, archetype: spec.archetype, pos: start.pos, yaw: start.yaw, route, mode: spec.mode ?? 'pingpong', overrides: spec.overrides ?? {} }, missing };
+  return {
+    spawn: {
+      id: spec.id,
+      archetype: spec.archetype,
+      pos: start.pos,
+      yaw: start.yaw,
+      route,
+      mode: spec.mode ?? 'pingpong',
+      overrides: spec.overrides ?? {},
+      ...(spec.flashlight ? { flashlight: spec.flashlight } : {}),
+      ...(spec.bike ? { bike: { lane, period: spec.bike.period, ...(spec.bike.offset !== undefined ? { offset: spec.bike.offset } : {}), ...(spec.bike.speed !== undefined ? { speed: spec.bike.speed } : {}) } } : {}),
+    },
+    missing,
+  };
 }

@@ -354,7 +354,8 @@ async function boot(): Promise<void> {
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
-    ais: () => [...regions.aiInfo(), ...regions.catEyes()],
+    // P2-020: a bicycle patrol off stage between laps has no eye.
+    ais: () => [...regions.aiInfo().filter((g) => !g.away), ...regions.catEyes()],
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.

@@ -1,4 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
+import { beamReach, BEAM_SIGHT, type Beam } from './beam';
 import { ARCHETYPES, CONE_CORE_FRACTION, gazeBandOf, type GazeBand, CONE_EDGE_MULT, MOVE_MULT, PERIPHERAL_GAIN, REARED_MULT, SEARCH_FACING_DEG, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeId, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
@@ -20,6 +21,8 @@ export interface Observer {
   tuning?: ArchetypeTuning;
   /** Vertical gaze band now (a guard looking up opens it, P2-065); defaults to the archetype's (`gazeBandOf`). */
   band?: GazeBand;
+  /** P2-020: the beam he carries (flashlight, headlight). A rat inside it is seen as in his central cone (see `beam.ts`). */
+  beam?: Beam | null;
 }
 
 export interface Target {
@@ -54,6 +57,8 @@ export interface Perception {
   angleDeg: number;
   /** Elevation of the target's centre seen from the eyes (degrees, + above horizontal). */
   elevDeg: number;
+  /** P2-020: the target is inside the observer's own beam (0 outside, up to 1 in its core). */
+  beam: number;
 }
 
 /** Height of the point the occlusion ray aims at (the rat's centre). */
@@ -118,7 +123,12 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
   }
   const eye: Vec3Tuple = [observer.pos[0], observer.pos[1] + a.eyeHeight, observer.pos[2]];
   const elevDeg = elevationDeg(eye, target.pos);
-  const none = (reason: Perception['reason']): Perception => ({ rate: 0, zone: 'none', reason, distance: dist, angleDeg, elevDeg });
+  // P2-020: the observer's own beam (flashlight, headlight) on the rat's centre.
+  // A beam that a table or a wall stops short of the rat does not count (one ray from the lens, only when it points at it).
+  const aimPt: Vec3Tuple = [target.pos[0], target.pos[1] + TARGET_AIM_HEIGHT, target.pos[2]];
+  let reach = observer.beam ? beamReach(observer.beam, aimPt) : 0;
+  if (reach > 0 && observer.beam && env.occluded(observer.beam.pos, aimPt)) reach = 0;
+  const none = (reason: Perception['reason']): Perception => ({ rate: 0, zone: 'none', reason, distance: dist, angleDeg, elevDeg, beam: reach });
 
   if (target.hidden) {
     const s = observer.searchAt;
@@ -140,15 +150,24 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
     zone = 'peripheral';
     falloff = PERIPHERAL_GAIN * rangeFalloff(dist, a.peripheralRange);
   }
+  // P2-020: inside his beam the rat is in his central vision out to the beam's reach, whatever the head and the band do.
+  if (reach > 0 && observer.beam) {
+    const inBeam = reach * rangeFalloff(dist, Math.max(a.visionRange, observer.beam.range + 0.5));
+    if (inBeam > falloff) {
+      zone = 'central';
+      falloff = inBeam;
+    }
+  }
   if (zone === 'none') return none(dist >= Math.max(a.visionRange, a.peripheralRange) ? 'out_of_range' : 'out_of_cone');
   // P2-065: the vertical gaze band (both cones): a rat on a high shelf above it, or right at his shoes below it, is not seen.
   // A searching observer looks down round his shoes as well (the floor of the spot he searches).
   const band = observer.band ?? (observer.searchAt ? { down: 90, up: gazeBandOf(observer.archetype).up } : gazeBandOf(observer.archetype));
-  if (!inBand(elevDeg, band)) return none('out_of_band');
+  if (reach <= 0 && !inBand(elevDeg, band)) return none('out_of_band');
 
   const to: Vec3Tuple = [target.pos[0], target.pos[1] + TARGET_AIM_HEIGHT, target.pos[2]];
   if (env.occluded(eye, to)) return none('blocked');
 
-  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * MOVE_MULT[target.movement] * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale);
-  return { rate, zone, reason: 'seen', distance: dist, angleDeg, elevDeg };
+  const move = reach > 0 ? Math.max(MOVE_MULT[target.movement], BEAM_SIGHT.moveFloor) : MOVE_MULT[target.movement];
+  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * move * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale);
+  return { rate, zone, reason: 'seen', distance: dist, angleDeg, elevDeg, beam: reach };
 }

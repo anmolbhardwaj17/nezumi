@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LIGHTING_PRESETS } from './look';
-import { LightingRig, READABILITY_DECAY, RIM_WALL_CLEAR, fillWallScale, patchPointLightLoop, rimReach, rimWallScale, tunnelScale } from './lightingRig';
+import { CARRIED_DECAY, LightingRig, READABILITY_DECAY, patchSpotLightLoop, RIM_WALL_CLEAR, fillWallScale, patchPointLightLoop, rimReach, rimWallScale, tunnelScale } from './lightingRig';
 
 describe('LightingRig shadow box follow', () => {
   const make = () => {
@@ -91,5 +91,14 @@ describe('readability lights near walls and in tunnels (P2-047)', () => {
     expect(patchPointLightLoop(chunk)).toBe(chunk);
     expect(patchPointLightLoop('nothing')).toBe('nothing');
     expect(new LightingRig(new THREE.Scene(), 512).fill.decay).toBe(READABILITY_DECAY);
+  });
+
+  it('patches the spot light loop once for carried lights (P2-020), with a marker no readability light uses', () => {
+    const chunk = THREE.ShaderChunk.lights_fragment_begin;
+    expect(chunk.split('nzSpotSpec').length - 1).toBe(2);
+    expect(chunk).toContain('spotLight.decay - 1.004');
+    expect(patchSpotLightLoop(chunk)).toBe(chunk);
+    expect(patchSpotLightLoop('nothing')).toBe('nothing');
+    expect(Math.abs(CARRIED_DECAY - READABILITY_DECAY)).toBeGreaterThan(0.1);
   });
 });

@@ -6,6 +6,12 @@ import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders
 import { HumanActor } from '../human/actor';
 import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
+import { FLASHLIGHT_HOLD, FLASHLIGHT_PITCH, Flashlight, handMount } from '../human/flashlight';
+import type { LightSource } from '../../systems/light';
+import type { Beam } from './beam';
+import { BikeRider } from './bikeRider';
+import type { BikeEvent, BikePhase } from './bikeRide';
+import type { CarrierHost } from './carrierLights';
 import { Brain, bearing, type AiState, type BrainCommand } from './brain';
 import { AIM_OFFSET, Attack, COMBAT, type AttackPhase } from './combat';
 import { ConeView } from './coneView';
@@ -45,6 +51,8 @@ export interface GuardEnv {
   masking(): readonly MaskingZone[];
   /** Hide spots and room corners a guard checks after losing the rat (positions at feet height). */
   searchSpots?(): readonly SearchCandidate[];
+  /** P2-020: registers a carried light (flashlight, headlight) with the region's stealth light sampler; returns the remover. */
+  addLight?(src: LightSource): () => void;
 }
 
 /** Read only snapshot of a guard for the debug API and the autopilot (`region('aiState')`). */
@@ -88,9 +96,24 @@ export interface GuardInfo {
   /** The spot being searched, and the spots chosen when the search started. */
   searchAt: Vec3Tuple | null;
   searchSpots: Vec3Tuple[];
+  /** P2-020: the rat is inside his own beam now (flashlight or headlight; 0 outside, up to 1 in its core). */
+  beam: number;
+  /** P2-020: his flashlight (lens, direction, on), or null. */
+  flashlight: { on: boolean; pos: Vec3Tuple; dir: Vec3Tuple; calls: number } | null;
+  /** P2-020: a bicycle patrol's ride (phase, lap slot, metres along the lane and its length, speed, next lap start). */
+  bike: { phase: BikePhase; lap: number; s: number; length: number; speed: number; nextStart: number } | null;
+  /** Off stage (a bicycle patrol between laps): not drawn, sees and hears nothing, no HUD eye. */
+  away: boolean;
 }
 
 const BODY_RADIUS = 0.22;
+/** Mori's baked torch points this far down in his hold (items.ts, d = (0, -0.28, 0.96)). */
+const BAKED_TORCH_PITCH = Math.atan2(0.28, 0.96);
+const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
+const smoothK = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
 
 /**
  * One AI human in the world: the actor kit body, a kinematic collider in the `ai` group, a brain (pure state machine),
@@ -131,12 +154,24 @@ export class Guard {
   onAlert: ((g: Guard, at: Vec3Tuple) => void) | null = null;
   private readonly offBus: () => void;
   private readonly tmp = new THREE.Vector3();
+  /** P2-020: the flashlight in his right hand (a pooled carrier light), its light and the sampler registration. */
+  readonly torch: Flashlight | null = null;
+  private readonly torchLight: THREE.SpotLight | null = null;
+  private readonly torchOff: (() => void) | null = null;
+  /** P2-020: a bicycle patrol's bike, and the senses he has while riding (`officer_bike`). */
+  readonly bike: BikeRider | null = null;
+  private readonly rideTuning: ArchetypeTuning | null = null;
+  /** What the guard system puts in the scene: the body, or a holder with the body and the bike. */
+  readonly object: THREE.Object3D;
+  /** Where he steps off and back on (beside the bike), while the bike is parked. */
+  private side: { pos: Vec3Tuple; yaw: number } | null = null;
 
   constructor(
     readonly spec: ResolvedSpawn,
     private readonly bus: EventBus<GameEvents>,
     private readonly physics: PhysicsWorld | null,
     private readonly nav: HumanNav | null,
+    private readonly carriers: CarrierHost | null = null,
   ) {
     const variant = HUMAN_VARIANTS[spec.archetype];
     const { walkSpeed, ...senses } = spec.overrides;
@@ -144,6 +179,40 @@ export class Guard {
     this.walkSpeed = walkSpeed ?? FOLLOW.walkSpeed;
     this.actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7);
     this.actor.object.name = `guard:${spec.id}`;
+    this.object = this.actor.object;
+    // P2-020: a flashlight in the right hand. Mori's torch (and its drawn beam) is part of his body: he only gets the light.
+    if (spec.flashlight && carriers) {
+      const opt = typeof spec.flashlight === 'object' ? spec.flashlight : {};
+      const baked = variant.holdR?.item === 'flashlight';
+      const hold = baked && variant.holdR ? variant.holdR.pose : FLASHLIGHT_HOLD;
+      if (!baked) this.actor.anim.setHold('R', hold, 0.2);
+      this.torchLight = carriers.take();
+      this.torch = new Flashlight(
+        {
+          ...(baked ? { torch: false, beamAlpha: 0 } : {}),
+          ...(opt.intensity !== undefined ? { intensity: opt.intensity } : {}),
+          ...(opt.angle !== undefined ? { angle: opt.angle } : {}),
+          ...(opt.range !== undefined ? { range: opt.range } : {}),
+        },
+        this.torchLight,
+        `flashlight:${spec.id}`,
+      );
+      const m = handMount('R', hold, opt.pitch ?? (baked ? BAKED_TORCH_PITCH : FLASHLIGHT_PITCH));
+      this.torch.object.position.copy(m.pos);
+      this.torch.object.quaternion.copy(m.quat);
+      this.actor.model.sockets.handR.add(this.torch.object);
+      this.torchOff = carriers.register(this.torch.source);
+    }
+    // P2-020: a bicycle patrol. The holder carries the body and the bike; he starts off stage at the head of his lane.
+    if (spec.bike && carriers) {
+      this.bike = new BikeRider(spec.bike, carriers, spec.id);
+      this.rideTuning = { ...ARCHETYPES.officer_bike, ...senses };
+      const holder = new THREE.Group();
+      holder.name = `patrol:${spec.id}`;
+      holder.add(this.actor.object, this.bike.object);
+      this.object = holder;
+      this.actor.object.visible = false;
+    }
     // Stand on the navmesh when there is one (the anchor may sit a few cm off it).
     const snapped = nav?.closestPoint(spec.pos) ?? null;
     this.pos = snapped ? [snapped[0], spec.pos[1], snapped[2]] : [...spec.pos];
@@ -157,9 +226,35 @@ export class Guard {
     this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw } });
     this.cone = new ConeView(this.tuning);
     this.body = physics ? physics.createKinematicCylinder(this.pos, BODY_RADIUS, 1.7) : null;
+    if (this.bike) {
+      this.pos = [...this.bike.pos];
+      this.prev = [...this.pos];
+      this.yaw = this.bike.yaw;
+      this.cone.setSuppressed(true);
+    }
     this.place();
+    this.updateTorch();
     this.actor.object.add(this.shadow.object);
     this.offBus = bus.on('noise:emit', (e) => this.onNoise(e));
+  }
+
+  /** The senses he has now: the archetype's, or the bicycle's while he rides (P2-020). */
+  senses(): ArchetypeTuning {
+    return this.rideTuning && this.bike?.ride.mounted ? this.rideTuning : this.tuning;
+  }
+
+  /** The beam his eyes use now: the headlight while riding, else his flashlight (P2-020). */
+  private beamNow(): Beam | null {
+    if (this.bike?.ride.mounted) return this.bike.beam();
+    if (this.bike && this.bike.ride.phase !== 'onfoot') return null;
+    return this.torch?.beam() ?? null;
+  }
+
+  /** Re-reads the flashlight's world lens and direction (after the body's pose or root moved). */
+  private updateTorch(): void {
+    if (!this.torch) return;
+    this.actor.object.updateMatrixWorld(true);
+    this.torch.update();
   }
 
   /** Debug staging (review shots): fills the meter as if the rat had just been seen at `at`. */
@@ -186,10 +281,6 @@ export class Guard {
     if (this.caught) return;
     this.meter.stimulate(DISTRACTION_GAIN, [at[0], at[1], at[2]]);
     this.heard = true;
-  }
-
-  get object(): THREE.Group {
-    return this.actor.object;
   }
 
   private occ: ActorOccluder | null = null;
@@ -221,8 +312,11 @@ export class Guard {
   private onNoise(e: GameEvents['noise:emit']): void {
     // Humans do not investigate each other's footsteps or stomps.
     if ((e.source ?? '').startsWith('human:')) return;
+    // Off stage (a bicycle patrol between laps) he hears nothing in the region.
+    if (this.bike?.ride.away) return;
     const stim = stimulusFromNoise(e);
-    const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: this.tuning.hearing, height: this.tuning.eyeHeight }, this.maskingZones);
+    const sn = this.senses();
+    const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: sn.hearing, height: sn.eyeHeight }, this.maskingZones);
     // P2-065: a noise he hears from 1 m or more above his feet makes him look up at it (turn, band, head), whatever it adds.
     if (h.heard && !this.caught) this.lookUp.hear(e.pos, this.pos[1]);
     const gain = guardGain(stim, h);
@@ -237,7 +331,8 @@ export class Guard {
   step(dt: number, env: GuardEnv): void {
     this.age += dt;
     this.maskingZones = env.masking();
-    const a = this.tuning;
+    if (this.bike?.ride.away) return this.stepAway(dt);
+    const a = this.senses();
     const pv = env.player();
     if (this.caught) {
       // The rat is caught: he holds the pose. A mission turns the catch into a failed run and rebuilds the region on Retry; where nothing
@@ -270,7 +365,7 @@ export class Guard {
     this.perception = null;
     if (pv) {
       const per = perceive(
-        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band() },
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band(), beam: this.beamNow() },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
         { light: env.light(), occluded: env.occluded },
       );
@@ -298,6 +393,8 @@ export class Guard {
       searchSpots: () => this.pickSearchSpots(env),
     });
     if (t) this.onTransition(t, pv);
+    // P2-020: the bike runs its ride (brakes when he is no longer calm, takes him back on once he is home beside it).
+    if (this.bike) this.stepBikeRide(dt);
     const c = this.brain.command;
     if (c.goalSerial !== this.serial) {
       this.serial = c.goalSerial;
@@ -313,11 +410,12 @@ export class Guard {
       !!pv &&
       (env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], [pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]]) || env.occluded([pv.pos[0], pv.pos[1] + 0.06, pv.pos[2]], [pv.pos[0], pv.pos[1] + 0.25, pv.pos[2]]));
     const visible = !!pv && !pv.hidden && !walled && (this.meter.unseenFor < 0.5 || hypot2(this.pos, pv.pos) <= COMBAT.pointBlank);
+    const onBike = !!this.bike?.ride.controls;
     const events = this.attack.tick(
       dt,
       { pos: this.pos, yaw: this.yaw },
       pv && !walled ? { pos: pv.pos, rise: pv.pos[1] - this.pos[1] } : null,
-      this.brain.state === 'alert' && visible,
+      this.brain.state === 'alert' && visible && !onBike,
     );
     for (const e of events) {
       if (e.type === 'windup') {
@@ -330,16 +428,110 @@ export class Guard {
 
     // ---- Move.
     this.prev = [...this.pos];
-    const engaged = this.brain.state === 'alert' && visible && !!pv && hypot2(this.pos, pv.pos) <= COMBAT.standOff && pv.pos[1] - this.pos[1] <= COMBAT.maxRise;
-    const motion = this.attack.busy ? this.attackMotion(pv) : engaged && pv ? this.faceRat(dt, pv) : this.move(dt, c);
+    const engaged = !onBike && this.brain.state === 'alert' && visible && !!pv && hypot2(this.pos, pv.pos) <= COMBAT.standOff && pv.pos[1] - this.pos[1] <= COMBAT.maxRise;
+    const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(pv) : engaged && pv ? this.faceRat(dt, pv) : this.move(dt, c);
     motion.lookUp = this.lookUp.pitch;
-    this.stickToFloor();
+    if (!onBike) this.stickToFloor();
     this.arrived = c.goal === null || this.follower.done;
     this.place();
     this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
     this.actor.update(dt, motion);
+    if (this.bike?.ride.mounted) this.bike.setCrank(this.actor.anim.cycle);
+    this.updateTorch();
     this.shadow.update(this.attack, this.pos[1]);
     this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded);
+  }
+
+  /**
+   * P2-020: off stage between laps. The ride's clock runs (the bell, the next lap); the meter cools; nothing is seen or
+   * heard; the body waits at the head of the lane, hidden.
+   */
+  private stepAway(dt: number): void {
+    const bike = this.bike as BikeRider;
+    this.meter.update(dt, null);
+    this.prev = [...this.pos];
+    this.perception = null;
+    const ev = bike.step(dt, this.age, { stop: false, mount: false });
+    this.onBikeEvents(ev);
+    if (!bike.ride.away) {
+      // He rides in this step.
+      this.pos = [...bike.pos];
+      this.prev = [...this.pos];
+      this.yaw = bike.yaw;
+      this.actor.object.visible = true;
+      this.cone.setSuppressed(false);
+    }
+    this.place();
+    this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+  }
+
+  /** P2-020: one step of the ride while he is on stage (riding, braking, stepping off, on foot, getting back on). */
+  private stepBikeRide(dt: number): void {
+    const bike = this.bike as BikeRider;
+    const home = this.brain.cfg.home.pos;
+    const calm = this.brain.state === 'idle';
+    const mount = bike.ride.phase === 'onfoot' && calm && this.arrived && hypot2(this.pos, home) < 0.35;
+    const ev = bike.step(dt, this.age, { stop: !calm, mount });
+    if (bike.ride.phase === 'dismounting' && !this.side) this.side = bike.sideSpot();
+    this.onBikeEvents(ev);
+  }
+
+  private onBikeEvents(ev: BikeEvent[]): void {
+    const bike = this.bike as BikeRider;
+    for (const e of ev) {
+      const at: Vec3Tuple = [...bike.pos];
+      this.bus.emit('ai:bike', { id: this.spec.id, phase: e.type, lap: e.lap, pos: at });
+      if (e.type === 'bell') this.bus.emit('sfx:play', { id: 'sfx_bicycle_bell', pos: [at[0], at[1] + 1, at[2]] });
+      else if (e.type === 'enter') this.bus.emit('sfx:play', { id: 'sfx_bicycle_pass', pos: [at[0], at[1] + 0.5, at[2]] });
+      else if (e.type === 'dismounted') {
+        // On foot now: home is beside the bike; whatever the brain wants (a point to investigate, home) is planned from here.
+        const side = this.side ?? bike.sideSpot();
+        this.pos = [...side.pos];
+        this.brain.setHome(side.pos, side.yaw);
+        this.serial = -1;
+        this.arrived = false;
+      } else if (e.type === 'mounted') {
+        this.side = null;
+        this.pos = [...bike.pos];
+        this.yaw = bike.yaw;
+      } else if (e.type === 'exit') {
+        this.side = null;
+        this.pos = [...bike.pos];
+        this.prev = [...this.pos];
+        this.yaw = bike.yaw;
+        this.actor.object.visible = false;
+        this.cone.setSuppressed(true);
+        this.meter.calm(0);
+        // Calm and at home at the head of the lane for the next lap.
+        this.brain.setHome(this.pos, this.yaw);
+      }
+    }
+  }
+
+  /** P2-020: the pose while the bike places him: pedalling, braking, stepping off to the side, stepping back on. */
+  private bikeMotion(): HumanMotion {
+    const bike = this.bike as BikeRider;
+    const r = bike.ride;
+    this.mode = 'idle';
+    this.turn = 0;
+    if (r.phase === 'riding' || r.phase === 'braking') {
+      this.pos = [...bike.pos];
+      this.yaw = bike.yaw;
+      return { state: 'ride', speed: r.speed };
+    }
+    const side = this.side ?? bike.sideSpot();
+    if (r.phase === 'dismounting') {
+      // A beat with the feet still on the pedals, then a sideways step off.
+      const k = smoothK((r.t - 0.3) / Math.max(0.1, r.cfg.dismount - 0.3));
+      this.pos = [bike.pos[0] + (side.pos[0] - bike.pos[0]) * k, bike.pos[1], bike.pos[2] + (side.pos[2] - bike.pos[2]) * k];
+      this.yaw = bike.yaw;
+      return r.t < 0.3 ? { state: 'ride', speed: 0 } : { state: 'turn', turn: 0 };
+    }
+    // Mounting: a step back over the frame, then the ride pose.
+    const k = smoothK(r.t / Math.max(0.1, r.cfg.mount * 0.6));
+    this.pos = [side.pos[0] + (bike.pos[0] - side.pos[0]) * k, bike.pos[1], side.pos[2] + (bike.pos[2] - side.pos[2]) * k];
+    this.yaw = bike.yaw;
+    return k < 1 ? { state: 'turn', turn: 0 } : { state: 'ride', speed: 0 };
   }
 
   /** Close to a rat he can reach: stands his ground and turns to face it (the stomp or the grab starts from here). */
@@ -504,6 +696,11 @@ export class Guard {
     this.tmp.set(this.prev[0] + (this.pos[0] - this.prev[0]) * k, this.prev[1] + (this.pos[1] - this.prev[1]) * k, this.prev[2] + (this.pos[2] - this.prev[2]) * k);
     this.actor.object.position.copy(this.tmp);
     this.cone.place(this.tmp.x, this.tmp.y, this.tmp.z);
+    if (this.bike) {
+      this.bike.sync(alpha);
+      if (this.bike.ride.mounted) this.actor.object.rotation.y = this.bike.object.rotation.y;
+    }
+    if (this.torch) this.updateTorch();
   }
 
   info(): GuardInfo {
@@ -537,6 +734,12 @@ export class Guard {
       band: this.band(),
       searchAt: this.brain.command.searchAt ? [...this.brain.command.searchAt] : null,
       searchSpots: this.lastSpots.map((p) => [...p] as Vec3Tuple),
+      beam: Number((per?.beam ?? 0).toFixed(3)),
+      flashlight: this.torch ? { on: this.torch.on, pos: r3(this.torch.source.pos), dir: r3(this.torch.source.dir ?? [0, 0, 1]), calls: this.torch.drawCalls } : null,
+      bike: this.bike
+        ? { phase: this.bike.ride.phase, lap: this.bike.ride.lap, s: Number(this.bike.ride.s.toFixed(3)), length: Number(this.bike.lane.length.toFixed(3)), speed: Number(this.bike.ride.speed.toFixed(3)), nextStart: Number(this.bike.ride.nextStart.toFixed(3)) }
+        : null,
+      away: !!this.bike?.ride.away,
     };
   }
 
@@ -558,6 +761,11 @@ export class Guard {
     this.shadow.dispose();
     this.cone.dispose();
     this.body?.dispose();
+    this.torchOff?.();
+    this.torch?.dispose();
+    if (this.torchLight) this.carriers?.give(this.torchLight);
+    this.bike?.dispose();
+    this.object.removeFromParent();
     this.actor.object.removeFromParent();
     this.actor.dispose();
   }

@@ -32,6 +32,10 @@ const guardInfo = (over: Partial<GuardInfo> = {}): GuardInfo => ({
   band: { down: 60, up: 20 },
   searchAt: null,
   searchSpots: [],
+  beam: 0,
+  flashlight: null,
+  bike: null,
+  away: false,
   ...over,
 });
 

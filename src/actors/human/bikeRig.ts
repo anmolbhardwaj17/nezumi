@@ -13,11 +13,15 @@ export class BicycleRig {
   readonly frame: THREE.Group;
   readonly wheels: THREE.Group[] = [];
   readonly crank: THREE.Group;
-  /** Warm white headlight beam (a real light: the stealth light sampler can read it once the region collects it). */
-  readonly light: THREE.SpotLight;
+  /**
+   * Warm white headlight beam (a real light: the stealth light sampler can read it once the region collects it). Null with
+   * `light: false`: the bicycle patrol (P2-020) drives a pooled carrier light through a `Flashlight` instead, since a light
+   * added to a live scene recompiles every shader.
+   */
+  readonly light: THREE.SpotLight | null;
   private wheelAngle = 0;
 
-  constructor(kit: PropKit) {
+  constructor(kit: PropKit, opts: { light?: boolean } = {}) {
     kit.register(BICYCLE_PIECES);
     this.object.name = 'bicycle_rig';
     this.frame = kit.object('bicycle_frame');
@@ -37,10 +41,13 @@ export class BicycleRig {
     c.position.set(0, -BIKE.crank.y, -BIKE.crank.z);
     this.crank.add(c);
     this.object.add(this.crank);
-    this.light = new THREE.SpotLight(0xffe2b0, 2.2, 9, 0.5, 0.7, 2);
-    this.light.position.set(0, BIKE.headlight.y, BIKE.headlight.z + 0.03);
-    this.light.target.position.set(0, 0.2, BIKE.headlight.z + 4);
-    this.object.add(this.light, this.light.target);
+    if (opts.light === false) this.light = null;
+    else {
+      this.light = new THREE.SpotLight(0xffe2b0, 2.2, 9, 0.5, 0.7, 2);
+      this.light.position.set(0, BIKE.headlight.y, BIKE.headlight.z + 0.03);
+      this.light.target.position.set(0, 0.2, BIKE.headlight.z + 4);
+      this.object.add(this.light, this.light.target);
+    }
   }
 
   /** Spins the wheels with the ground speed and sets the crank to the rider's cycle (revolutions). */
@@ -51,7 +58,7 @@ export class BicycleRig {
   }
 
   dispose(): void {
-    this.light.dispose();
+    this.light?.dispose();
     this.object.removeFromParent();
   }
 }

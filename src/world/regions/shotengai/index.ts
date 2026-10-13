@@ -18,6 +18,7 @@ import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
 import { streetBackdropPixels, vendingPixels } from './pixels';
+import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import {
   ALLEY,
   AWNING_RAMEN,
@@ -690,6 +691,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addLight('alley', [(ALLEY.x0 + ALLEY.x1) / 2, 1.7, SG.front + ALLEY.depth - 1.0], 0xff9e3d, 3.6, 4.2, 0.15);
   // Coloured spill from the neon signs that have one (the izakaya's pink onto the tile in front of it).
   for (const s of SHOTENGAI_SIGNS) if (s.spill) addLight(`spill_${s.id}`, [s.pos[0] + s.spill.offset[0], s.pos[1] + s.spill.offset[1], s.pos[2] + s.spill.offset[2]], new THREE.Color(s.spec.color).getHex(), s.spill.intensity, s.spill.distance, 0.04);
+
+  // P2-020: one pooled carrier light for the bicycle patrol's headlight (spawned by M04 or a scenario): built here at
+  // intensity 0 so the load's warm up compiles every shader with it; the patrol only changes its intensity.
+  addCarrierLights(root, 1);
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];

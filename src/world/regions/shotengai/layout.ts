@@ -171,6 +171,26 @@ export const SHOTENGAI_POLES: ClimbPole[] = [
   },
 ];
 
+// ---- Bicycle patrol (P2-020) ---------------------------------------------------------------------------------------------
+
+/**
+ * The patrol officer's loop (M04: a lap every 60 s): in from the street past the west end, east along the south side 1.4 m
+ * off the centre line (past the vending row, the tobacconist and the bicycle rack, 1.7 m off the machine fronts), a U turn
+ * at the east end, west along the north side and out again. Starts and ends off stage on the street (x -4.5). Anchors
+ * `bike_lane_<i>`; `BIKE_LANE_X_VENDING` is where an eastbound lap passes the vending row.
+ */
+export const BIKE_LANE_Z = 1.4;
+export const BIKE_LANE: Vec3Tuple[] = (() => {
+  const pts: Vec3Tuple[] = [[-4.5, 0, BIKE_LANE_Z], [0, 0, BIKE_LANE_Z], [20, 0, BIKE_LANE_Z], [37.4, 0, BIKE_LANE_Z]];
+  for (let i = 1; i < 10; i++) {
+    const th = (i / 10) * Math.PI;
+    pts.push([Number((37.4 + BIKE_LANE_Z * Math.sin(th)).toFixed(3)), 0, Number((BIKE_LANE_Z * Math.cos(th)).toFixed(3))]);
+  }
+  pts.push([37.4, 0, -BIKE_LANE_Z], [20, 0, -BIKE_LANE_Z], [0, 0, -BIKE_LANE_Z], [-4.5, 0, -BIKE_LANE_Z]);
+  return pts;
+})();
+export const BIKE_LANE_X_VENDING = 6.13;
+
 // ---- Anchors -------------------------------------------------------------------------------------------------------------
 
 type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
@@ -211,6 +231,8 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   b_bin: A(RECYCLE_BIN.x0 - 0.45, 0, BIKES.rail.z, HALF_PI),
   b_bin_top: A(11.62, RECYCLE_BIN.h, BIKES.rail.z, HALF_PI),
   b_rail_end: A(BIKES.rail.x1 - 0.05, BIKES.rail.top, BIKES.rail.z, HALF_PI),
+  /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
+  ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),
 };
 
 // ---- Stealth data ----------------------------------------------------------------------------------------------------------

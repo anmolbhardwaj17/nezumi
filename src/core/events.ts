@@ -82,6 +82,12 @@ export interface GameEvents {
    * down, `hit` says it caught the rat), `grab_start`, `grab_abort`. Scripts assert attacks from these instead of sampling state.
    */
   'ai:attack': { id: string; phase: 'windup' | 'contact' | 'grab_start' | 'grab_abort' | 'pounce'; spot?: Vec3Tuple; hit?: boolean };
+  /**
+   * P2-020: a bicycle patrol's ride moved on: `bell` (rung before he enters), `enter` (on stage at the head of his lane),
+   * `brake` (no longer calm), `stopped`, `dismounted` (a normal human now), `mount`, `mounted` (riding on), `exit` (off stage).
+   * `lap` is the lap slot (lap k starts `offset + k * period` s after the spawn).
+   */
+  'ai:bike': { id: string; phase: 'bell' | 'enter' | 'brake' | 'stopped' | 'dismounted' | 'mount' | 'mounted' | 'exit'; lap: number; pos: Vec3Tuple };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
   /** A cat's state changed (P2-023, `actors/cat`): asleep, stirred, awake, crouch, pounce, land, caught, return, settle. */

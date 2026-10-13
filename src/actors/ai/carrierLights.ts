@@ -1,0 +1,102 @@
+import * as THREE from 'three';
+import type { LightSource } from '../../systems/light';
+
+/**
+ * Carrier lights (P2-020): the spot lights flashlights and bicycle headlights borrow. A light added to or hidden in a live
+ * scene recompiles every shader (knowledge.md "Rendering and lights"), so a region that expects carried lights builds them
+ * up front, under its root and at intensity 0 (`addCarrierLights`), where the load's warm up (and a connector's
+ * background precompile) sees them; a guard takes one when he spawns and gives it back when he goes. Only the
+ * intensity, colour, cone and position of a carrier light ever change. A guard spawned with none left gets a new light
+ * (it costs one recompile, at a load it is free).
+ *
+ * The STYLE_BIBLE limit stays: one spot light per carrier, no shadow.
+ */
+export const CARRIER_TAG = 'carrierLight';
+
+/** Builds `n` carrier lights under a region's root (intensity 0, no shadow, ignored by `collectRegionLights`). */
+export function addCarrierLights(root: THREE.Object3D, n: number): THREE.SpotLight[] {
+  const out: THREE.SpotLight[] = [];
+  for (let i = 0; i < n; i++) {
+    const l = makeCarrierLight(`carrier_${i}`);
+    root.add(l, l.target);
+    out.push(l);
+  }
+  return out;
+}
+
+function makeCarrierLight(name: string): THREE.SpotLight {
+  const l = new THREE.SpotLight(0xffffff, 0, 6, 0.4, 0.5, 1);
+  l.name = name;
+  l.castShadow = false;
+  l.userData['noLight'] = true;
+  l.userData[CARRIER_TAG] = true;
+  l.target.name = `${name}_target`;
+  return l;
+}
+
+/** The carrier lights a built region made (`addCarrierLights`). */
+export function findCarrierLights(root: THREE.Object3D): THREE.SpotLight[] {
+  const out: THREE.SpotLight[] = [];
+  root.traverse((o) => {
+    if ((o as THREE.SpotLight).isSpotLight && o.userData[CARRIER_TAG] === true) out.push(o as THREE.SpotLight);
+  });
+  return out;
+}
+
+/** What a guard needs to carry a light: a spot light to drive and a way to register its stealth source. */
+export interface CarrierHost {
+  take(): THREE.SpotLight;
+  give(light: THREE.SpotLight): void;
+  /** Registers a live light source with the region's stealth light sampler; returns the remover. */
+  register(src: LightSource): () => void;
+}
+
+/** The pool of one region (owned by `GuardSystem`). */
+export class CarrierLights implements CarrierHost {
+  private readonly free: THREE.SpotLight[];
+  private readonly made: THREE.SpotLight[] = [];
+  private n = 0;
+
+  constructor(
+    private readonly scene: THREE.Object3D,
+    pooled: readonly THREE.SpotLight[],
+    private readonly registerFn: ((src: LightSource) => () => void) | null,
+  ) {
+    this.free = [...pooled];
+  }
+
+  take(): THREE.SpotLight {
+    const l = this.free.pop();
+    if (l) return l;
+    // None left: a new one (a recompile if the scene is already drawn). Regions with carried lights pool enough.
+    const m = makeCarrierLight(`carrier_extra_${this.n++}`);
+    this.scene.add(m, m.target);
+    this.made.push(m);
+    return m;
+  }
+
+  give(light: THREE.SpotLight): void {
+    light.intensity = 0;
+    if (!this.free.includes(light)) this.free.push(light);
+  }
+
+  register(src: LightSource): () => void {
+    return this.registerFn ? this.registerFn(src) : () => undefined;
+  }
+
+  /** Lights left in the pool, and lights made beyond it. */
+  stats(): { free: number; extra: number } {
+    return { free: this.free.length, extra: this.made.length };
+  }
+
+  /** Frees the lights this pool made (the pooled ones belong to the region's root and go with it). */
+  dispose(): void {
+    for (const l of this.made) {
+      l.removeFromParent();
+      l.target.removeFromParent();
+      l.dispose();
+    }
+    this.made.length = 0;
+    this.free.length = 0;
+  }
+}
