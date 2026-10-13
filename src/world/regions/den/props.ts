@@ -28,10 +28,11 @@ function cap(b: PartBuilder, color: number, at: V3, rot?: V3): void {
 
 function shrineAndDais(b: PartBuilder): void {
   const { hx, hz, h } = SHRINE;
-  // Dais: sewer brick base under an old wooden top, a lacquer red band between them.
-  b.box('brick', 0xe6d8cc, [hx * 2, 0.3, hz * 2], { at: [0, 0.15, 0] });
-  b.box('lacquer', 0xd8d0c8, [hx * 2 + 0.004, 0.012, hz * 2 + 0.004], { at: [0, 0.306, 0] });
-  b.box('wood', 0xeadcc4, [hx * 2, 0.094, hz * 2], { at: [0, 0.353, 0] });
+  // Dais: sewer brick base under an old wooden top, a lacquer red band between them (P2-066: 70 cm, the brick grew).
+  const brickH = h - 0.1;
+  b.box('brick', 0xe6d8cc, [hx * 2, brickH, hz * 2], { at: [0, brickH / 2, 0] });
+  b.box('lacquer', 0xd8d0c8, [hx * 2 + 0.004, 0.012, hz * 2 + 0.004], { at: [0, brickH + 0.006, 0] });
+  b.box('wood', 0xeadcc4, [hx * 2, 0.094, hz * 2], { at: [0, h - 0.047, 0] });
   // Shrine plate at the back, the torii in front of it, then the cap pile.
   const pz = -0.22;
   b.box('lacquer', 0xffffff, [0.34, 0.025, 0.18], { at: [0, h + 0.0125, pz] });
@@ -61,10 +62,13 @@ function shrineAndDais(b: PartBuilder): void {
   // A stick of incense burning in the thimble.
   b.cyl('wood', 0xc9a46a, 0.0007, 0.0007, 0.05, { at: [-0.11, h + 0.025 + 0.03, pz + 0.05], rot: [0.08, 0, 0.1] }, 4);
   b.sphere('glow', 0xff7a3a, 0.0015, { at: [-0.1085, h + 0.025 + 0.057, pz + 0.0505] }, 5);
-  // The chopstick ladder on the south face: two rails, eight rungs, red thread at every crossing.
+  // The chopstick ladder on the south face: two rails (chopsticks lashed end to end), a rung every 4.7 cm, red thread at
+  // every crossing and round the lashings.
   const lz = LADDER.faceZ - SHRINE.cz + 0.0055;
   for (const x of [-0.05, 0.05]) b.cyl('wood', 0xe0c88e, 0.0036, 0.0046, h + 0.01, { at: [x, (h + 0.01) / 2, lz] }, 6);
-  for (let i = 0; i < 8; i++) {
+  for (const x of [-0.05, 0.05]) b.cyl('cloth', RED, 0.0052, 0.0052, 0.012, { at: [x, h * 0.5, lz] }, 6);
+  const rungs = Math.floor((h - 0.04) / 0.047) + 1;
+  for (let i = 0; i < rungs; i++) {
     const y = 0.04 + i * 0.047;
     b.cyl('wood', 0xe8d4a4, 0.0026, 0.0026, 0.108, { at: [0, y, lz + 0.0035], rot: [0, 0, HALF_PI] }, 6);
     for (const x of [-0.05, 0.05]) b.sphere('cloth', RED, 0.0048, { at: [x, y, lz + 0.0035], scale: [1, 1.2, 1] }, 6);
@@ -75,7 +79,7 @@ const shrineDef = def({
   id: 'den_shrine',
   label: 'bottle-cap shrine on its dais, with the chopstick ladder',
   family: 'masonry',
-  size: [1.004, 0.601, 0.715],
+  size: [SHRINE.hx * 2 + 0.004, SHRINE.h + 0.201, 0.715],
   usedBy: ['den'],
   surface: 'wood',
   shadow: true,
@@ -268,11 +272,10 @@ function pantry(b: PartBuilder): void {
   }
   b.cyl('metal', 0xc8c2b0, 0.04, 0.04, 0.06, { at: [0.09, 0.352 + 0.03, zc] }, 14);
   b.cyl('paint', 0xb0281c, 0.0405, 0.0405, 0.022, { at: [0.09, 0.352 + 0.03, zc] }, 14);
-  // Top shelf: dried fish on a string and an oil bottle.
-  b.lathe('glass', 0xc8a24a, [[0, 0], [0.018, 0], [0.02, 0.01], [0.02, 0.07], [0.009, 0.1], [0.009, 0.13], [0, 0.13]], { at: [0.11, 0.527, zc] }, 10);
-  for (let i = 0; i < 2; i++) {
-    b.sphere('paper', 0xb8a888, 0.03, { at: [-0.11 + i * 0.07, 0.527 + 0.012, zc + 0.02], scale: [1.4, 0.3, 0.55] }, 8);
-  }
+  // Top shelf: dried fish on a string and an oil bottle, at the back of the west end (P2-066: the rat climbs onto the east
+  // half and runs on along the wall shelves).
+  b.lathe('glass', 0xc8a24a, [[0, 0], [0.018, 0], [0.02, 0.01], [0.02, 0.07], [0.009, 0.1], [0.009, 0.13], [0, 0.13]], { at: [-0.13, 0.527, zc - 0.06] }, 10);
+  b.sphere('paper', 0xb8a888, 0.03, { at: [-0.075, 0.527 + 0.008, zc - 0.07], scale: [1.4, 0.3, 0.5] }, 8);
 }
 
 const pantryDef = def({
@@ -355,21 +358,23 @@ function bench(b: PartBuilder): void {
     b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [x, top, -0.08] }, 10);
     for (let k = 0; k < 3; k++) b.cyl('rubber', pick([0xff3d8b, 0x2ee6d6, 0xffb347], i + k), 0.0009, 0.0009, 0.03, { at: [x + (k - 1) * 0.003, top + 0.034, -0.08], rot: [(k - 1) * 0.25, 0, (k - 1) * 0.2] }, 4);
   }
-  // Bench lamp: disc base, bent wire arm, cone head, cold bulb.
-  b.cyl('steel', 0x6a6e76, 0.03, 0.032, 0.008, { at: [0.36, top + 0.004, 0.06] }, 12);
-  b.tube('steel', 0x8c9098, [[0.36, top + 0.008, 0.06], [0.36, top + 0.1, 0.06], [0.33, top + 0.19, 0.04], [0.29, top + 0.21, 0.02]], 0.0028, undefined, 5, 14);
-  b.cyl('paint', 0x23282e, 0.006, 0.03, 0.045, { at: [0.275, top + 0.205, 0.015], rot: [0, 0, 0.9] }, 12);
-  b.sphere('glow', 0xbfeaff, 0.013, { at: [0.282, top + 0.19, 0.018] }, 8);
+  // Bench lamp: disc base, bent wire arm, cone head, cold bulb. P2-066: at the back and up high, off the front strip the rat
+  // runs along to the LED string, its bulb 0.3 m over the top (closer, its light burnt a rat on the bench white).
+  b.cyl('steel', 0x6a6e76, 0.03, 0.032, 0.008, { at: [0.4, top + 0.004, -0.13] }, 12);
+  b.tube('steel', 0x8c9098, [[0.4, top + 0.008, -0.13], [0.4, top + 0.17, -0.13], [0.37, top + 0.28, -0.15], [0.335, top + 0.31, -0.16]], 0.0028, undefined, 5, 14);
+  b.cyl('paint', 0x23282e, 0.006, 0.03, 0.045, { at: [0.32, top + 0.305, -0.165], rot: [0, 0, 0.9] }, 12);
+  b.sphere('glow', 0xbfeaff, 0.013, { at: [0.327, top + 0.29, -0.163] }, 8);
   // A chewed cable end and a half built gadget (tin with wires).
   b.cyl('metal', 0xc8c2b0, 0.03, 0.03, 0.025, { at: [0.12, top + 0.0125, 0.1] }, 12);
-  b.tube('rubber', 0x181a1f, [[0.12, top + 0.025, 0.1], [0.16, top + 0.06, 0.12], [0.2, top + 0.02, 0.15], [0.3, top + 0.003, 0.14]], 0.0022, undefined, 5, 14);
+  // (P2-066: the cable's end stays off the front 9 cm strip, where the rat runs to the LED string.)
+  b.tube('rubber', 0x181a1f, [[0.12, top + 0.025, 0.1], [0.16, top + 0.06, 0.1], [0.2, top + 0.02, 0.09], [0.3, top + 0.003, 0.08]], 0.0022, undefined, 5, 14);
 }
 
 const benchDef = def({
   id: 'den_bench',
   label: "Denki's workbench",
   family: 'furniture',
-  size: [1.0, 0.45, 0.4],
+  size: [1.0, 0.554, 0.4],
   usedBy: ['den'],
   surface: 'wood',
   shadow: true,

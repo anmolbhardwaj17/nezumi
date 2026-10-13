@@ -18,9 +18,9 @@ const H = P / 2;
 // view: rat feet, yaw (0 faces +z, the camera sits behind), pitch; close: camera pos and target for the close up.
 const REGIONS = {
   den: [
-    { name: 'culvert', feet: [0.65, -0.1, 1.45], yaw: 0, pitch: 0.22, close: { pos: [0.75, 0.04, 1.55], target: [0.62, 0.08, 2.05] } },
+    { name: 'culvert', feet: [1.55, -0.1, 1.45], yaw: 0, pitch: 0.22, close: { pos: [1.65, 0.04, 1.55], target: [1.52, 0.08, 2.05] } },
     { name: 'kitchen_pipe', feet: [0.02, 0, -1.45], yaw: P, pitch: 0.2, close: { pos: [0.1, 0.12, -1.6], target: [0, 0.08, -2.0] } },
-    { name: 'hatch', feet: [2.55, 0, -0.3], yaw: H, pitch: 0.2, close: { pos: [2.62, 0.16, -0.18], target: [3.0, 0.13, -0.32] } },
+    { name: 'hatch', feet: [4.35, 0, -0.3], yaw: H, pitch: 0.2, close: { pos: [4.42, 0.16, -0.18], target: [4.8, 0.13, -0.32] } },
     { name: 'chest_slot', feet: [-0.5, 0, 1.285], yaw: -H, pitch: 0.16, close: { pos: [-0.5, 0.07, 1.18], target: [-0.7, 0.045, 1.29] } },
     { name: 'chest_slot_west', feet: [-1.2, 0, 1.285], yaw: H, pitch: 0.16, close: { pos: [-1.2, 0.07, 1.39], target: [-1.0, 0.045, 1.28] } },
     { name: 'mouse_hole', feet: [-2.66, 0, 0.02], yaw: -H + 0.1, pitch: 0.18, close: { pos: [-2.72, 0.07, 0.38], target: [-3.0, 0.06, 0.3] } },

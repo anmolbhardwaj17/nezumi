@@ -1,3 +1,4 @@
+import type { BalanceLine } from '../../../systems/balance';
 import type { Climbable } from '../../../systems/climb';
 import type { HideSpot } from '../../../systems/hide';
 import type { SqueezeGap } from '../../../systems/squeeze';
@@ -5,17 +6,24 @@ import type { Vec3Tuple } from '../../../core/events';
 
 /**
  * The den (Nezumi-gumi home) in meters: pure data shared by the build, the unit tests and the verbs script.
- * x runs west (-) to east (+), z north (-) to south (+), y up. One 6 x 4 m brick chamber with a barrel vault 2.5 m high.
+ * x runs west (-) to east (+), z north (-) to south (+), y up. One 7.8 x 4 m brick chamber with a barrel vault 2.5 m high.
  *
- *   west room (x -3 to -1)   Haru's nest, the wardrobe, the shrine dais with the chopstick ladder
+ *   west room (x -3 to -1)   Haru's nest, the wardrobe, the shrine dais (70 cm) with the chopstick ladder
  *   brick pier (x -1 to -0.7) with an arch opening (z 0.7 to 2) filled by Miso's matchbox drawer chest: the squeeze gap
  *   middle room (x -0.7 to 0.45)  the stove and pantry on the north wall, Miso's shop stall on the south wall
- *   drain trench (x 0.45 to 0.85)  10 cm deep, a wet pipe bridges it, a ramp at the north end gets you out
- *   east room (x 0.85 to 3)   Denki's bench (north), the pups' nests, Tetsu's tatami under the grate (south), the hatch (east wall)
+ *   drain basin (x 0.45 to 2.65)  10 cm deep and 2.2 m wide (P2-066: no jump clears it), the wet pipe is a balance line
+ *                                 across it, a ramp at the north end gets you out, shelves on the north wall over it
+ *   east room (x 2.65 to 4.8)   Denki's bench (north), the pups' nests, Tetsu's tatami under the grate (south), the hatch (east wall)
+ *
+ * P2-066: the drain was 40 cm wide, which the double jump (and a plain sprint jump) cleared. It is 2.2 m now (TECH.md "Level
+ * design rules": gaps over 2.1 m are never jumpable), so the den grew 1.8 m east and the east room moved with it (`EAST`).
  */
+/** P2-066: how far the east room moved east when the drain widened from 0.4 to 2.2 m. */
+const EAST = 1.8;
+
 export const DEN = {
   x0: -3,
-  x1: 3,
+  x1: 3 + EAST,
   z0: -2,
   z1: 2,
   /** Where the side walls end and the vault starts. */
@@ -39,17 +47,22 @@ export function ceilingAt(z: number): number {
   return v.centerY + Math.sqrt(Math.max(0, v.radius * v.radius - z * z));
 }
 
-export const TRENCH = { x0: 0.45, x1: 0.85, depth: 0.1, rampZ0: -2, rampZ1: -1.4 } as const;
+export const TRENCH = { x0: 0.45, x1: 0.85 + EAST, depth: 0.1, rampZ0: -2, rampZ1: -1.4 } as const;
 
 /**
- * P2-144: in the den hub only (between missions), an old crate lid lies across the drain trench: three slats along x, 1.2 cm
- * thick (inside the 2 cm auto step), so the walks from the hub spawn and from Ginko to Miso cross it instead of dropping in.
- * Missions never have it (M01's crossing is the wet pipe). Shown and given its collider by the `den:plank` event.
+ * P2-144: in the den hub only (between missions), old crate lids lie across the drain: slats along x, 1.2 cm thick (inside
+ * the 2 cm auto step), so the walks from the hub spawn and from Ginko to Miso cross it instead of dropping in. Missions never
+ * have it (M01's crossing is the wet pipe). Shown and given its collider by the `den:plank` event. P2-066: as long as the
+ * wider drain and 48 cm wide (the straight walks cross it between z -0.6 and -1.0).
  */
-export const HUB_PLANK = { x0: 0.34, x1: 0.96, z0: -0.98, z1: -0.72, top: 0.012 } as const;
+export const HUB_PLANK = { x0: 0.34, x1: TRENCH.x1 + 0.11, z0: -1.08, z1: -0.6, top: 0.012 } as const;
 
-/** The wet pipe across the trench (M01: sprint across it). Its top is 6 cm above the floor. */
-export const BRIDGE = { z: -0.5, x0: 0.3, x1: 1.0, radius: 0.055, topH: 0.06 } as const;
+/**
+ * The wet pipe across the drain (M01 beat 4). P2-066: a 6 cm balance line (`DEN_BALANCE` wet_pipe), its top 1.5 cm over
+ * the floor so the rat walks onto it from the bank (TECH.md: a walk on needs the top within 2 cm), its ends sunk into both
+ * banks 20 cm past the edges.
+ */
+export const BRIDGE = { z: -0.5, x0: TRENCH.x0 - 0.2, x1: TRENCH.x1 + 0.2, radius: 0.03, topH: 0.015 } as const;
 
 /** The brick pier splits the west room from the rest. The arch opening at z 0.7 to 2 is closed up to 0.45 m by the chest. */
 export const PIER = { x0: -1, x1: -0.7, z0: -2, z1: 0.7, archBottom: 1.5 } as const;
@@ -73,7 +86,13 @@ export const CHEST = {
   gapW: 0.12,
 } as const;
 
-export const SHRINE = { cx: -1.95, cz: -1.63, hx: 0.5, hz: 0.35, h: 0.4 } as const;
+/**
+ * The shrine dais. P2-066: 70 cm tall (was 40): over the full jump with a ledge grab (0.65 m), under the double jump with a
+ * grab (0.86 m), so beat 2 is the ladder or a double jump plus grab, and the drop off it (over 0.6 m) is a landing roll. It
+ * is 18 cm narrower (was cx -1.95, hx 0.5): the alley to the pier is 60 cm (between a 70 cm wall and the pier the camera
+ * had no room in 45 or 55 cm, the rat half the frame) and the north west corner keeps 58 cm (the camera behind a rat in it).
+ */
+export const SHRINE = { cx: -2.01, cz: -1.63, hx: 0.41, hz: 0.35, h: 0.7 } as const;
 /** The chopstick ladder on the dais' south face (normal +z). */
 export const LADDER = { x: SHRINE.cx, faceZ: SHRINE.cz + SHRINE.hz, halfWidth: 0.07, height: SHRINE.h } as const;
 
@@ -81,11 +100,11 @@ export const STOVE = { cx: -0.4, cz: -1.72 } as const;
 /** 34 cm wide, between the kitchen pipe (x 0.1) and the trench (x 0.45). */
 export const PANTRY = { cx: 0.272, cz: -1.88 } as const;
 export const STALL = { cx: -0.05, cz: 1.8 } as const;
-export const BENCH = { cx: 2.0, cz: -1.78 } as const;
+export const BENCH = { cx: 2.0 + EAST, cz: -1.78 } as const;
 /** Tetsu's raised tatami: dais plus mat, top 7.5 cm above the floor, under the grate. */
-export const TETSU = { cx: 1.95, cz: 1.3, hx: 0.55, hz: 0.35, top: 0.075 } as const;
+export const TETSU = { cx: 1.95 + EAST, cz: 1.3, hx: 0.55, hz: 0.35, top: 0.075 } as const;
 export const WARDROBE = { cx: -2.85, cz: -0.35 } as const;
-export const HATCH = { x: 3, z: -0.3 } as const;
+export const HATCH = { x: DEN.x1, z: -0.3 } as const;
 export const KITCHEN_PIPE = { x: 0, z: -2 } as const;
 export const NESTS = {
   haru: { x: -2.1, z: 1.05 },
@@ -95,9 +114,9 @@ export const NESTS = {
   ],
   /** The sleeping pups M01 sneaks past: either side of the path to the hatch. */
   pups: [
-    { x: 2.3, z: 0.25 },
-    { x: 2.45, z: -0.85 },
-    { x: 2.7, z: 0.7 },
+    { x: 2.3 + EAST, z: 0.25 },
+    { x: 2.45 + EAST, z: -0.85 },
+    { x: 2.7 + EAST, z: 0.7 },
   ],
 } as const;
 /** The sleepers of M01: belly height on the nest, nest angle and fur (three pups, three furs). */
@@ -112,6 +131,72 @@ export const NEST_CANDLE = { x: NESTS.haru.x + 0.35, z: NESTS.haru.z - 0.16 } as
 /** The ceiling grate above Tetsu's mat. */
 export const GRATE = { x: TETSU.cx + 0.18, z: TETSU.cz + 0.2, w: 0.5, d: 0.34 } as const;
 
+/** Denki's bench: the top of its board (collider top, `den_bench`). */
+export const BENCH_TOP = 0.23;
+/** Miso's pantry shelf (`den_pantry`): its footprint and the top the rat stands on. */
+export const PANTRY_BOX = { x0: PANTRY.cx - 0.17, x1: PANTRY.cx + 0.17, z0: -2.0, z1: -1.8, top: 0.53 } as const;
+
+/**
+ * P2-066 traversal routes (GAME.md "Traversal routes in every region"): two alternative paths, listed in regions.json den notes.
+ *
+ * Pantry shelf run (`ROUTE_PANTRY`): from the middle room floor a full jump and a ledge grab put the rat on Miso's pantry
+ * (0.53 m), then three wall shelves with her jars run east along the north wall over the drain (gaps 0.18 to 0.28 m, single
+ * jumps), and a jump down lands on Denki's bench (0.23 m): the drain crossed high and dry, away from the flooding pipe.
+ *
+ * LED bead string (`LED_STRING`): from the bench's east end Denki's string of LED beads runs to a chopstick post by the hatch,
+ * a balance line 20 cm over the pups' corner (sneak on it: its steps are half a footstep, on metal), and off its end onto the
+ * hatch towel. Together with the pantry shelves it is a high way from the middle room to the hatch that never touches the
+ * floor by the pups.
+ */
+export const SHELF = { z0: DEN.z0, z1: DEN.z0 + 0.22, thick: 0.025 } as const;
+export const SHELVES = [
+  { id: 'shelf_jars_1', x0: 0.62, x1: 1.22, top: 0.58 },
+  { id: 'shelf_jars_2', x0: 1.48, x1: 2.08, top: 0.58 },
+  { id: 'shelf_jars_3', x0: 2.3, x1: 3.02, top: 0.5 },
+] as const;
+/** Where the rat walks along the shelves (z) and where a scripted run of the pantry route starts (x, z). */
+export const ROUTE_PANTRY = { lineZ: -1.89, start: [0.36, -1.15] as [number, number] } as const;
+/** The LED string: centre line from the bench's east end down to the post by the hatch, its radius, and the post. */
+export const LED_STRING = { from: [4.26, BENCH_TOP + 0.003, -1.62] as Vec3Tuple, to: [4.6, 0.205, -0.7] as Vec3Tuple, radius: 0.003, postGap: 0.035 } as const;
+/** Where a scripted run of the LED route starts: on the floor in front of the bench's east end, facing it. */
+export const ROUTE_BENCH = { start: [4.2, -1.22] as [number, number] } as const;
+/**
+ * The chopstick post the LED string is tied to: a little past the line's end and 5 cm to its east side, so a rat running
+ * off the end goes past it (the drawn string bends round to it).
+ */
+export const LED_POST = (() => {
+  const [ax, , az] = LED_STRING.from;
+  const [bx, , bz] = LED_STRING.to;
+  const l = Math.hypot(bx - ax, bz - az);
+  const ux = (bx - ax) / l;
+  const uz = (bz - az) / l;
+  return { x: bx + ux * LED_STRING.postGap + uz * 0.05, z: bz + uz * LED_STRING.postGap - ux * 0.05, top: LED_STRING.to[1] + 0.02 };
+})();
+
+/**
+ * The soft route (M01 beat 5): an old cloth runner from the pipe's east end to the hatch, between the pups, and a folded towel
+ * in front of the hatch (where the LED string drops the rat). Cloth steps are a quarter of a concrete step's noise, so a rat
+ * walking on it does not wake a pup 0.4 m away; on bare concrete it would.
+ */
+export const SOFT_ROUTE = {
+  runner: [[TRENCH.x1 + 0.27, -0.5], [3.6, -0.45], [4.6, -0.32]] as Array<[number, number]>,
+  width: 0.24,
+  towel: { x0: 4.46, x1: 4.76, z0: -0.8, z1: -0.18 },
+  top: 0.004,
+} as const;
+
+/**
+ * A bare bulb hanging from the vault over the drain (P2-066): the flood light (floodFx), warm and dim while the drain is dry,
+ * teal and bright as it floods. It lights the pipe crossing and the shelves; its 2.4 m reach stops short of the stove corner.
+ */
+export const DRAIN_LAMP = { x: TRENCH.x0 + 1.3, y: 1.05, z: -1.1, distance: 2.4 } as const;
+
+/** Balance lines (P2-066): the wet pipe (removed while the flood covers it) and Denki's LED bead string. */
+export const DEN_BALANCE: BalanceLine[] = [
+  { id: 'wet_pipe', points: [[BRIDGE.x0, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], [BRIDGE.x1, BRIDGE.topH - BRIDGE.radius, BRIDGE.z]], radius: BRIDGE.radius, surface: 'metal' },
+  { id: 'led_string', points: [LED_STRING.from, LED_STRING.to], radius: LED_STRING.radius, surface: 'metal' },
+];
+
 type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number; camYaw?: number; arm?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 const HALF_PI = Math.PI / 2;
@@ -124,8 +209,8 @@ const HALF_PI = Math.PI / 2;
 export const DEN_HUB = {
   // P2-144: 0.4 m further north than before, so the straight walk to Miso (and the one from Ginko) crosses the drain on
   // the hub's crate lid (HUB_PLANK) instead of dropping into the trench beside the pipe.
-  spawn: { x: 1.5, z: -0.7, yaw: HALF_PI },
-  ginko: { x: 2.55, y: 0, z: -0.32, yaw: -HALF_PI },
+  spawn: { x: 1.5 + EAST, z: -0.7, yaw: HALF_PI },
+  ginko: { x: 2.55 + EAST, y: 0, z: -0.32, yaw: -HALF_PI },
   miso: { x: -0.5, y: 0, z: -1.1, yaw: 0.35 },
   // Clear of the tea tray (west), the pillow (east) and the folded haori behind him (P2-026 shots: nose and tail touch nothing).
   tetsu: { x: TETSU.cx - 0.12, y: TETSU.top, z: TETSU.cz - 0.02, yaw: Math.PI },
@@ -157,7 +242,11 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   a_chest_east: A(CHEST.cx + CHEST.thickness / 2 + 0.1, 0, CHEST.gapZ, HALF_PI),
   a_bridge_west: A(BRIDGE.x0 - 0.25, 0, BRIDGE.z, HALF_PI),
   a_bridge_east: A(BRIDGE.x1 + 0.25, 0, BRIDGE.z, HALF_PI),
-  a_pups: A(1.9, 0, -0.3, HALF_PI),
+  a_pups: A(1.9 + EAST, 0, -0.3, HALF_PI),
+  // P2-066 traversal routes (ROUTES below): where each starts and ends.
+  a_route_pantry: A(ROUTE_PANTRY.start[0], 0, ROUTE_PANTRY.start[1], Math.PI),
+  a_route_bench: A(ROUTE_BENCH.start[0], 0, ROUTE_BENCH.start[1], Math.PI),
+  a_route_led: A(LED_STRING.from[0], BENCH_TOP, LED_STRING.from[2] - 0.12, 0.35),
   // Den hub spots (P2-026, not in regions.json).
   ...hubAnchors(),
 };
@@ -191,7 +280,7 @@ export const DEN_CLIMBABLES: Climbable[] = [
 export const DEN_HIDE_SPOTS: HideSpot[] = [
   { id: 'hide_stall_cloth', kind: 'cloth', pos: [STALL.cx, 0, STALL.cz - 0.12], radius: 0.22 },
   { id: 'hide_paper_bag', kind: 'bag', pos: [-2.7, 0, 1.75], radius: 0.2 },
-  { id: 'hide_cans', kind: 'cans', pos: [0.38, 0, -1.55], radius: 0.18 },
+  { id: 'hide_cans', kind: 'cans', pos: [0.2, 0, -1.6], radius: 0.16 },
   { id: 'hide_nest', kind: 'paper', pos: [NESTS.haru.x, 0, NESTS.haru.z], radius: 0.26 },
   { id: 'hide_bench', kind: 'under', pos: [BENCH.cx, 0, BENCH.cz + 0.02], radius: 0.3 },
 ];
@@ -210,6 +299,9 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [TRENCH.x0 - 0.02, -2], max: [TRENCH.x1 + 0.02, 2] },
   { min: [HUB_PLANK.x0 - 0.03, HUB_PLANK.z0 - 0.03], max: [HUB_PLANK.x1 + 0.03, HUB_PLANK.z1 + 0.03] },
   { min: [BENCH.cx - 0.6, -2], max: [BENCH.cx + 0.6, -1.4] },
+  // P2-066 routes: the soft runner and the hatch towel (a cap or a coin on the cloth would be stepped on), the LED post.
+  { min: [SOFT_ROUTE.runner[0]![0] - 0.05, -0.68], max: [SOFT_ROUTE.towel.x1, -0.18] },
+  { min: [SOFT_ROUTE.towel.x0 - 0.03, SOFT_ROUTE.towel.z0 - 0.03], max: [SOFT_ROUTE.towel.x1, SOFT_ROUTE.towel.z1] },
   { min: [TETSU.cx - TETSU.hx - 0.4, TETSU.cz - TETSU.hz], max: [TETSU.cx + TETSU.hx, TETSU.cz + TETSU.hz] },
   { min: [HATCH.x - 0.2, HATCH.z - 0.2], max: [HATCH.x, HATCH.z + 0.2] },
   // The receipt nests (P2-114): a hard crumpled receipt on the soft paper read as a faceted lump in the opening shot.

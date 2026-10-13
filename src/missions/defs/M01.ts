@@ -1,10 +1,14 @@
 import { createM01Script, FINALE_ID, M01, M01_INSTRUCTIONS, M01_LINE_OBJECTIVES } from '../m01/script';
 import type { MissionDef } from '../runtime/def';
+import { NESTS, SHRINE } from '../../world/regions/den/layout';
 
 /**
- * M01 "Rain on Tin" (chapter 1 tutorial, den at night in the rain). Five beats, each teaches a verb:
- *  1 move and camera (walk to the ladder), 2 climb (chopstick ladder to the shrine), 3 squeeze (matchbox drawer),
- *  4 sprint and stamina (the wet pipe before the drip floods it), 5 sneak and the noise ring (past the sleeping pups).
+ * M01 "Rain on Tin" (chapter 1 tutorial, den at night in the rain). Five beats, each teaches a verb (P2-066: retuned to
+ * the new movement):
+ *  1 move and camera (walk to the ladder), 2 climb or double jump (the chopstick ladder, or a double jump and a grab of the
+ *  70 cm dais edge), 3 the landing roll and squeeze (the long drop off the dais, the matchbox drawer), 4 balance and sprint
+ *  (the wet pipe, a balance line over the 2.2 m drain, before the drip floods it), 5 rear up, sneak and the noise ring
+ *  (spot the pups over the nest rims, then the quiet way past them: sneak, the soft cloth runner, or Denki's LED string).
  * The director in `m01/script.ts` plays Ginko's lines, runs the flood and reacts to the pups; a woken pup counts as a
  * detection, so "do not wake any pups" is the standard never_detected optional.
  */
@@ -16,10 +20,10 @@ export const M01_MISSION: MissionDef = {
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
     { id: M01.move, type: 'reach', text: 'Look around, then walk to the chopstick ladder', hint: '{look} Look around  ·  {move} Walk', anchor: 'a_ladder', region: 'den' },
-    { id: M01.climb, type: 'reach', text: 'Climb the chopsticks up to the shrine (walk into them, or jump and hold on)', hint: 'Walk into them, or {jump} jump on', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
-    { id: M01.squeeze, type: 'reach', text: 'Squeeze through the matchbox drawer (push into the slot)', hint: '{move} Push into the slot', anchor: 'a_chest_east', region: 'den', after: [M01.climb] },
-    { id: M01.pipe, type: 'reach', text: 'Hop on the wet pipe and sprint across before the drip floods it', hint: 'Hold {sprint} to sprint', anchor: 'a_bridge_east', region: 'den', after: [M01.squeeze] },
-    { id: M01.pups, type: 'reach', text: 'Sneak past the sleeping pups to Ginko at the hatch (hold sneak)', hint: 'Hold {sneak} to sneak', anchor: 'hatch', region: 'den', after: [M01.pipe] },
+    { id: M01.climb, type: 'reach', text: 'Up to the shrine: climb the chopsticks, or jump, jump again in the air and grab the edge', hint: 'Walk into them, or {jump} twice', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
+    { id: M01.squeeze, type: 'reach', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', anchor: 'a_chest_east', region: 'den', after: [M01.climb] },
+    { id: M01.pipe, type: 'reach', text: 'Walk onto the wet pipe and balance across, sprint if you dare, before the drip floods it', hint: 'Stick along the pipe  ·  {sprint} Sprint', anchor: 'a_bridge_east', region: 'den', after: [M01.squeeze] },
+    { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  Hold {sneak} to sneak', anchor: 'hatch', region: 'den', after: [M01.pipe] },
     { id: M01.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M01.pups] },
   ],
   checkpoints: [
@@ -32,9 +36,9 @@ export const M01_MISSION: MissionDef = {
   ],
   // Three wedges: on the shrine dais behind the candle, in front of Miso's stall, and between two sleeping pups.
   cheese: [
-    { id: 'cheese_shrine', region: 'den', at: [-2.3, 0.4, -1.58] },
+    { id: 'cheese_shrine', region: 'den', at: [-2.3, SHRINE.h, -1.58] },
     { id: 'cheese_stall', region: 'den', at: [-0.3, 0, 1.4] },
-    { id: 'cheese_pups', region: 'den', at: [2.2, 0, 0.65] },
+    { id: 'cheese_pups', region: 'den', at: [NESTS.pups[0].x - 0.1, 0, 0.65] },
   ],
   lines: M01_LINE_OBJECTIVES,
   instructions: M01_INSTRUCTIONS,

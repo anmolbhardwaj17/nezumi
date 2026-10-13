@@ -9,13 +9,15 @@ const cfg = Object.assign({ prefix: auto, only: null, high: true }, window.__den
 const P = Math.PI;
 const views = [
   { name: 'spawn', feet: [-2.3, 0, 0.95], yaw: P / 2, pitch: 0.2 },
-  { name: 'ladder', feet: [-1.95, 0, -0.85], yaw: P, pitch: 0.34 },
+  { name: 'ladder', feet: [-2.01, 0, -0.85], yaw: P, pitch: 0.34 },
   { name: 'chest', feet: [-1.45, 0, 1.285], yaw: P / 2, pitch: 0.2 },
   { name: 'stove', feet: [-0.25, 0, -0.75], yaw: P, pitch: 0.3 },
   { name: 'bridge', feet: [-0.1, 0, -0.1], yaw: 1.19, pitch: 0.22 },
-  { name: 'tetsu', feet: [1.15, 0, 0.85], yaw: 1.08, pitch: 0.28 },
-  { name: 'hatch', feet: [1.6, 0, -0.3], yaw: P / 2, pitch: 0.22 },
-  { name: 'bench', feet: [1.85, 0, -0.85], yaw: P, pitch: 0.34 },
+  // P2-066: the east room moved 1.8 m east (the drain is 2.2 m wide); a ninth view looks along the pipe over it.
+  { name: 'tetsu', feet: [2.95, 0, 0.85], yaw: 1.08, pitch: 0.28 },
+  { name: 'hatch', feet: [3.4, 0, -0.3], yaw: P / 2, pitch: 0.22 },
+  { name: 'bench', feet: [3.65, 0, -0.85], yaw: P, pitch: 0.34 },
+  { name: 'drain', feet: [0.2, 0, -0.75], yaw: 1.85, pitch: 0.3 },
 ];
 // P2-114 opening probe: the drawn rat's screen height as a share of the frame (`ratDrawn`: the posed fur and eyes, the
 // tail excluded; attempt 1 measured the 12 x 23 cm proxy box, which doubles the height from a high camera), no drawn mesh

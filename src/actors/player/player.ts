@@ -696,8 +696,10 @@ export class PlayerSystem {
     }
 
     // Rear up: only standing on the ground; any move input (or a jump, a verb) drops it at once.
+    const wasReared = this.rear.up;
     this.rear = stepRear(this.rear, { down: this.input.down('rear'), move: len, can: this.mode === 'ground' && this.controller.grounded && this.hideRequest === null && !stunned }, dt);
     const reared = this.rear.up;
+    if (reared !== wasReared) this.ctx?.bus.emit('player:rear', { up: reared });
     // A landing this step may have just stunned the rat: it acts on that at once.
     const held = this.stunT > 0 || this.knockedOut;
 

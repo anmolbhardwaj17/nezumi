@@ -17,8 +17,8 @@
     {"id": "M01", "chapter": 1, "title": "Rain on Tin", "types": ["tutorial"], "time": "night", "weather": "rain", "era": "present", "play_as": "haru", "core": true,
      "regions": ["den"], "start": "den.spawn_nest", "end": "den.hatch",
      "summary": "Haru wakes in the den to rain drumming on the grate. Ginko calls him to the hatch. A short obstacle path through the den teaches every basic verb.",
-     "beats": ["Wake up to drips; Ginko calls from the hatch (move, camera).", "Climb the chopstick ladder up to the bottle-cap shrine (jump, climb).", "Take the matchbox-drawer shortcut (squeeze).", "Sprint across the wet pipe before the drip floods it (sprint, stamina).", "Sneak past sleeping pups without waking them to reach Ginko (sneak, noise ring)."],
-     "introduces": ["move", "camera", "jump", "climb", "squeeze", "sprint", "stamina", "sneak", "noise"], "enemies": [],
+     "beats": ["Wake up to drips; Ginko calls from the hatch (move, camera).", "Up the chopstick ladder to the bottle-cap shrine on its 70 cm dais, or jump, jump again in the air and grab the ledge (climb, double jump, ledge grab).", "Drop off the dais with a landing roll, then take the matchbox-drawer shortcut (roll, squeeze).", "Balance across the wet pipe over the 2.2 m drain before the drip floods it; sprint on it if you dare (balance, sprint).", "Rear up over the nest rims to spot the sleeping pups, then take the quiet way to Ginko: sneak, the soft cloth runner, or Denki's LED string (rear up, sneak, noise ring)."],
+     "introduces": ["move", "camera", "jump", "climb", "squeeze", "sprint", "stamina", "sneak", "noise", "double_jump", "ledge_grab", "roll", "balance", "rear_up"], "enemies": [],
      "reward": {"cheese": 10}, "optional": "Do not wake any pups.", "length_min": [5, 6]},
 
     {"id": "M02", "chapter": 1, "title": "Kitchen After Close", "types": ["scavenge", "stealth"], "time": "night", "weather": "rain", "era": "present", "play_as": "haru", "core": true,

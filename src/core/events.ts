@@ -22,6 +22,8 @@ export interface GameEvents {
   'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop' };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
+  /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */
+  'player:rear': { up: boolean };
   /** The rat tucked into (hidden true) or left (false) a hide spot. */
   'player:hide': { hidden: boolean; spot: string; kind: string };
   /**

@@ -76,7 +76,7 @@ try {
   };
   const w1 = await walkToMiso('spawn to Miso', 'den_hub_plank');
   if (w1) return fail(w1);
-  D.region('cameraPlace', { feet: [2.2, 0, -0.32], yaw: Math.atan2(MISO[0] - 2.2, MISO[1] + 0.32), pitch: 0.2 });
+  D.region('cameraPlace', { feet: [4.0, 0, -0.32], yaw: Math.atan2(MISO[0] - 4.0, MISO[1] + 0.32), pitch: 0.2 });
   await S.waitSim(0.3);
   const w2 = await walkToMiso('Ginko to Miso');
   if (w2) return fail(w2);

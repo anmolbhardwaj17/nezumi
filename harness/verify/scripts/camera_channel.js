@@ -36,7 +36,7 @@ const toward = (x, z) => () => {
   move(x - p[0], z - p[2]);
 };
 // The hub spawn before P2-144 (it moved north to cross on the hub's crate lid; the den here has no lid): the walk that drops in.
-const HUB_SPAWN = [1.5, 0, -0.3];
+const HUB_SPAWN = [3.3, 0, -0.3]; // P2-066: the east room moved 1.8 m east
 const MISO = [-0.5, 0, -1.1];
 const MIN_ARM = 0.25;
 /** Under the wet pipe (P2-144): the full tight space minimum (CAMERA.minArm). */
@@ -114,7 +114,7 @@ try {
       const r = await watch(`${preset} ${leg.name}`, 100, toward(0.65, leg.to), pipe);
       const z = r.last.rat[2];
       // Stopped by the pipe, not under or past it, and up against it (the walk reached it).
-      if (leg.from < -0.5 ? !(z < -0.55 && z > -0.7) : !(z > -0.45 && z < -0.3)) problems.push(`${preset} ${leg.name}: the rat ended at z ${z} (want it stopped against the pipe at z -0.5)`);
+      if (leg.from < -0.5 ? !(z < -0.52 && z > -0.7) : !(z > -0.48 && z < -0.3)) problems.push(`${preset} ${leg.name}: the rat ended at z ${z} (want it stopped against the pipe at z -0.5)`);
       clearInput();
       await watch(`${preset} ${leg.name}, still`, 30, () => {});
     }

@@ -154,9 +154,11 @@ export class Pilot {
           try {
             this.d.input('jump', false);
             await this.runToTakeoff(from, to, !!step.sprint);
+            const pressed = this.simNow();
             this.d.input('jump', true);
             await this.simFor(step.hold ?? 0.06);
             this.d.input('jump', false);
+            if (step.double !== undefined) await this.doubleJump(pressed, step.double, step.doubleHold ?? 0.15);
             await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
             await this.simFor(0.1);
           } finally {
@@ -164,8 +166,10 @@ export class Pilot {
             this.d.timeScale(this.scale);
           }
         } else {
+          const pressed = this.simNow();
           if (step.hold !== undefined) await this.simTap('jump', step.hold);
           else await this.tap('jump', 60);
+          if (step.double !== undefined) await this.doubleJump(pressed, step.double, step.doubleHold ?? 0.15);
           await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
         }
         this.d.input('move', [0, 0]);
@@ -326,12 +330,15 @@ export class Pilot {
         for (const sub of s.steps) await this.play(sub);
       } catch (e) {
         if (!(e instanceof PilotFail)) throw e;
+        // P2-066: the report's step list says why each try failed (a retry that ends "still not done" hid it).
+        this.stepLog.push(`${this.simNow().toFixed(0)} try ${n} failed: ${e.message}`);
         if (n === tries && !s.soft) throw e;
         this.release();
         await this.deps.sleep(200);
         continue;
       }
       if (s.until(this.world)) return;
+      if (!s.soft) this.stepLog.push(`${this.simNow().toFixed(0)} try ${n} ran through, not done yet`);
       this.release();
     }
     if (!s.soft && !s.until(this.world)) throw new PilotFail(`still not done after ${tries} tries`);
@@ -467,6 +474,17 @@ export class Pilot {
     await this.simFor((ms / 1000) * this.scale);
     this.d.input(action, false);
     await this.simFor(0);
+  }
+
+  /**
+   * P2-066: the second press of a double jump, `after` sim seconds after the first press (`pressed`), held `hold` sim
+   * seconds. Skipped when the rat already stands, hangs or climbs (the first jump was enough).
+   */
+  private async doubleJump(pressed: number, after: number, hold: number): Promise<void> {
+    const at = pressed + after;
+    await this.waitFor('the double jump', () => this.simNow() >= at || this.d.state().player?.mode !== 'air', after + 4);
+    if (this.d.state().player?.mode !== 'air') return;
+    await this.simTap('jump', hold);
   }
 
   /** Like `tap`, with the hold given in sim seconds (at least one fixed step). */

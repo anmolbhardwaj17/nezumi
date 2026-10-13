@@ -173,9 +173,9 @@ describe('den hub rules', () => {
       for (const r of [0.033, 0.066, TWO_SHOT_SLACK]) for (let i = 0; i < 12; i++) out.push([(h[0] ?? 0) + Math.cos((i / 12) * Math.PI * 2 + 0.13) * r, 0, (h[2] ?? 0) + Math.sin((i / 12) * Math.PI * 2 + 0.13) * r]);
       return out;
     };
-    // Stops on the walk from the hub spawn or Obaa Miso (west and south west of Ginko). den_hub_flow stops at (2.127, -0.384),
+    // Stops on the walk from the hub spawn or Obaa Miso (west and south west of Ginko). den_hub_flow stopped at (2.127, -0.384) before P2-066 moved the east room 1.8 m east,
     // where the old first-clear rule had one clear pose and none 2 cm away: stable there (same framing from any stop nearby).
-    const approach: number[][] = [[2.127, 0, -0.384]];
+    const approach: number[][] = [[DEN_HUB.ginko.x - 0.423, 0, -0.384]];
     for (let deg = -90; deg <= 10; deg += 10) for (const r of [0.35, 0.45, 0.55]) approach.push(at(deg, r));
     for (const h of approach) {
       const c = chooseTwoShot(h, ginko, opts, pick)!;
@@ -211,7 +211,7 @@ describe('den hub rules', () => {
 
   it('P2-148: a pose the world blocks is skipped; with nothing clear the least cluttered one is kept', () => {
     const ginko = [DEN_HUB.ginko.x, 0, DEN_HUB.ginko.z];
-    const haru = [2.127, 0, -0.384];
+    const haru = [DEN_HUB.ginko.x - 0.423, 0, -0.384];
     const aspect = 16 / 9;
     const opts = { aspect, screenX: 0.27, side: 1, back: 0 };
     const free = chooseTwoShot(haru, ginko, opts, { aspect, band: [0.03, 0.49], clutter: TALK_CLUTTER })!;
@@ -219,7 +219,7 @@ describe('den hub rules', () => {
     expect(blocked.index).not.toBe(free.index);
     expect(blocked.stable).toBe(true);
     // A nest right between every camera and the pair: no clear pose, the least cluttered one comes back flagged.
-    const walls = [0.3, 0.6, 0.9, 1.2].flatMap((r) => Array.from({ length: 16 }, (_, i) => ({ x: 2.34 + Math.cos((i / 16) * Math.PI * 2) * r, z: -0.35 + Math.sin((i / 16) * Math.PI * 2) * r, r: 0.12, h: 0.3 })));
+    const walls = [0.3, 0.6, 0.9, 1.2].flatMap((r) => Array.from({ length: 16 }, (_, i) => ({ x: DEN_HUB.ginko.x - 0.21 + Math.cos((i / 16) * Math.PI * 2) * r, z: -0.35 + Math.sin((i / 16) * Math.PI * 2) * r, r: 0.12, h: 0.3 })));
     const crowded = chooseTwoShot(haru, ginko, opts, { aspect, band: [0.03, 0.49], clutter: walls })!;
     expect(crowded.clutter).toBeGreaterThan(0);
     expect(crowded.robust).toBe(false);

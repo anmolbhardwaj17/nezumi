@@ -6,13 +6,13 @@
       "name": "Nezumi-gumi Den",
       "jp": "鼠組のアジト",
       "description": "The clan's home in an old brick sewer chamber under Hotaru Ramen. Candle stubs, a shrine built from bottle caps and an omamori, sleeping nests of shredded receipts, Obaa Miso's bottle-cap stove kitchen, Denki's workshop of chewed wires and LED beads, Tetsu's raised tatami (a sushi mat) under a dripping grate.",
-      "size_m": [6, 2.5, 4],
+      "size_m": [7.8, 2.5, 4],
       "anchors": ["spawn_nest", "hatch", "shrine", "stove", "pantry", "shop_stall", "tetsu_mat", "denki_bench", "wardrobe", "drain_exit", "kitchen_pipe"],
       "links": [{"to": "ramen_kitchen", "via": "kitchen_pipe"}, {"to": "back_alley", "via": "drain_exit"}, {"to": "storm_drains", "via": "drain_exit"}],
       "times": ["night", "day"], "weathers": ["clear", "rain", "storm"], "eras": ["present", "past"],
       "props": ["bottle-cap shrine", "candle stubs", "receipt nests", "thimble cups", "matchbox drawers", "chopstick ladders", "LED bead strings", "sushi-mat tatami"],
       "hazards": [], "ambience": ["drip", "distant_traffic", "kitchen_above"],
-      "notes": "Hub between missions. Must feel warm: sodium candlelight against the cold sewer. Past era: younger clan, no Denki workshop, flood marks fresh."
+      "notes": "Hub between missions. Must feel warm: sodium candlelight against the cold sewer. Past era: younger clan, no Denki workshop, flood marks fresh. P2-066: the drain basin is 2.2 m wide (no jump clears it), so the den is 7.8 m long; the wet pipe (balance line wet_pipe, a_bridge_west to a_bridge_east) is the floor crossing, flooded in M01 beat 4; the shrine dais is 70 cm (the chopstick ladder, or a double jump and a ledge grab; its drop is a landing roll). Traversal routes (scenario den_routes): (1) Pantry shelf run: a_route_pantry, a full jump and a grab onto Miso's pantry (0.53 m), wall shelves shelf_jars_1, shelf_jars_2, shelf_jars_3 along the north wall over the drain (single jumps), a jump down onto Denki's bench (denki_bench): crosses the drain high and dry. (2) LED bead string: a_route_bench, a hop onto the bench, a_route_led, the string (balance line led_string, modern era only) over the pups' corner to a chopstick post, off its end onto the hatch towel, hatch: the quiet way past the pups (used by the M01 solution). Also the soft route of M01 beat 5: a cloth runner and towel from a_bridge_east to hatch (cloth steps are a quarter of concrete)."
     },
     {
       "id": "ramen_kitchen",

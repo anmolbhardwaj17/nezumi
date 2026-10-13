@@ -14,7 +14,17 @@ import type { BuiltRegion, RegionVariant } from '../../region';
 import { den } from './index';
 import {
   BENCH,
+  BENCH_TOP,
   BRIDGE,
+  DEN_BALANCE,
+  LED_POST,
+  LED_STRING,
+  NESTS,
+  PANTRY_BOX,
+  ROUTE_PANTRY,
+  SHELF,
+  SHELVES,
+  SOFT_ROUTE,
   HUB_PLANK,
   CHEST,
   CHEST_GAP,
@@ -106,11 +116,55 @@ describe('den layout (pure data)', () => {
     for (const k of ['cloth', 'bag', 'cans']) expect(kinds.has(k as never), k).toBe(true);
   });
 
-  it('the pipe bridge spans the trench with a 6 cm top and the trench is 10 cm deep', () => {
+  it('P2-066: the drain is too wide to jump, the wet pipe is a balance line walked onto from the bank, the trench is 10 cm deep', () => {
+    // TECH.md "Level design rules": gaps over 2.1 m are never jumpable (the double jump long jump is 1.5 to 1.9 m).
+    expect(TRENCH.x1 - TRENCH.x0).toBeGreaterThan(2.1);
     expect(BRIDGE.x0).toBeLessThan(TRENCH.x0);
     expect(BRIDGE.x1).toBeGreaterThan(TRENCH.x1);
-    expect(BRIDGE.topH).toBeCloseTo(0.06, 6);
+    // A walk onto a line needs its top within 2 cm over the floor; a balance line is 2 mm to 3 cm in radius.
+    expect(BRIDGE.topH).toBeGreaterThan(0);
+    expect(BRIDGE.topH).toBeLessThanOrEqual(0.02);
+    expect(BRIDGE.radius).toBeLessThanOrEqual(0.03);
+    const pipe = DEN_BALANCE.find((l) => l.id === 'wet_pipe');
+    expect(pipe?.points[0]?.[1]).toBeCloseTo(BRIDGE.topH - BRIDGE.radius, 6);
     expect(TRENCH.depth).toBeCloseTo(0.1, 6);
+  });
+
+  it('P2-066: the dais is out of reach of a jump and a grab (0.65 m) and in reach of a double jump and a grab (0.86 m); its drop rolls', () => {
+    expect(SHRINE.h).toBeGreaterThan(0.65 + 0.03);
+    expect(SHRINE.h).toBeLessThan(0.86 - 0.05);
+    expect(SHRINE.h).toBeGreaterThan(0.6); // TECH.md "Landings and falls": 0.6 m or more at speed is a roll
+    expect(LADDER.height).toBe(SHRINE.h);
+  });
+
+  it('P2-066: the pantry shelf run is single jumps (gaps 0.15 to 0.45 m), over the drain, ending over the bench', () => {
+    const tops = [PANTRY_BOX.top, ...SHELVES.map((s) => s.top), BENCH_TOP];
+    const xs: Array<[number, number]> = [[PANTRY_BOX.x0, PANTRY_BOX.x1], ...SHELVES.map((s) => [s.x0, s.x1] as [number, number]), [BENCH.cx - 0.5, BENCH.cx + 0.5]];
+    for (let i = 1; i < xs.length; i++) {
+      const gap = (xs[i]?.[0] ?? 0) - (xs[i - 1]?.[1] ?? 0);
+      expect(gap, `gap ${i}`).toBeGreaterThan(0.15);
+      expect(gap, `gap ${i}`).toBeLessThan(0.45);
+      // Never more than a full jump up (0.5 m apex) from the board before.
+      expect((tops[i] ?? 0) - (tops[i - 1] ?? 0), `rise ${i}`).toBeLessThan(0.2);
+    }
+    expect(SHELVES.some((s) => s.x0 < TRENCH.x1 && s.x1 > TRENCH.x0)).toBe(true);
+    expect(ROUTE_PANTRY.lineZ).toBeGreaterThan(SHELF.z0 + 0.06);
+    expect(ROUTE_PANTRY.lineZ).toBeLessThan(SHELF.z1 - 0.06);
+  });
+
+  it('P2-066: the LED string starts on the bench top (walk on), ends over the hatch towel clear of the post, never in a solid', () => {
+    const led = DEN_BALANCE.find((l) => l.id === 'led_string');
+    const a = led?.points[0] ?? [0, 0, 0];
+    const b = led?.points.at(-1) ?? [0, 0, 0];
+    expect((a[1] ?? 0) + LED_STRING.radius - BENCH_TOP).toBeGreaterThan(0);
+    expect((a[1] ?? 0) + LED_STRING.radius - BENCH_TOP).toBeLessThan(0.02);
+    expect(Math.abs((a[0] ?? 0) - BENCH.cx)).toBeLessThan(0.5);
+    expect(b[0] ?? 0).toBeGreaterThan(SOFT_ROUTE.towel.x0);
+    expect(b[0] ?? 0).toBeLessThan(SOFT_ROUTE.towel.x1);
+    expect(b[2] ?? 0).toBeGreaterThan(SOFT_ROUTE.towel.z0);
+    expect(Math.hypot(LED_POST.x - (b[0] ?? 0), LED_POST.z - (b[2] ?? 0))).toBeGreaterThan(0.03);
+    // 20 cm or more from every pup's nest centre on the floor plan.
+    for (const n of NESTS.pups) for (let t = 0; t <= 1; t += 0.05) expect(Math.hypot((a[0] ?? 0) + ((b[0] ?? 0) - (a[0] ?? 0)) * t - n.x, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * t - n.z)).toBeGreaterThan(0.2);
   });
 });
 
@@ -194,12 +248,16 @@ describe('den region (built in Node, physics queried for real)', () => {
     expect(present.links ?? []).toEqual([]);
   });
 
-  it('floor heights: floor 0, dais 0.4, Tetsu mat 7.5 cm, pipe 6 cm, trench bed 10 cm down, chest 45 cm', () => {
+  it('floor heights: floor 0, dais 0.7, Tetsu mat 7.5 cm, pipe 1.5 cm, trench bed 10 cm down, chest 45 cm, shelves, runner', () => {
     const h = (x: number, z: number): number | null => world.groundHeight(x, z, 5);
     expect(h(-2.3, 0.95)).toBeCloseTo(0, 3);
     expect(h(SHRINE.cx, SHRINE.cz)).toBeCloseTo(SHRINE.h, 3);
     expect(h(TETSU.cx, TETSU.cz)).toBeCloseTo(TETSU.top, 3);
-    expect(h((BRIDGE.x0 + BRIDGE.x1) / 2 + 0.2, BRIDGE.z)).toBeCloseTo(BRIDGE.topH, 3);
+    expect(h((BRIDGE.x0 + BRIDGE.x1) / 2 + 0.2, BRIDGE.z)).toBeCloseTo(BRIDGE.topH - 0.005, 3);
+    for (const sh of SHELVES) expect(h((sh.x0 + sh.x1) / 2, ROUTE_PANTRY.lineZ)).toBeCloseTo(sh.top, 3);
+    expect(h(PANTRY_BOX.x1 - 0.05, ROUTE_PANTRY.lineZ)).toBeCloseTo(PANTRY_BOX.top, 2);
+    expect(h(BENCH.cx + 0.3, -1.62)).toBeCloseTo(BENCH_TOP, 3);
+    expect(h(3.6, -0.45)).toBeCloseTo(SOFT_ROUTE.top, 3);
     expect(h((TRENCH.x0 + TRENCH.x1) / 2, 0.5)).toBeCloseTo(-TRENCH.depth, 3);
     expect(world.groundHeight(CHEST.cx, CHEST.cz + 0.4, 1.2)).toBeCloseTo(CHEST.height, 2);
   });
@@ -234,21 +292,15 @@ describe('den region (built in Node, physics queried for real)', () => {
   });
 
   it('past era: no Denki bench, an old crate in its place, no LED garland, and the flood left different dressing', async () => {
-    const pi = past.debugCommand?.('denInfo', {}) as { bench: string; garlands: number; era: string };
-    const ci = present.debugCommand?.('denInfo', {}) as { bench: string; garlands: number; era: string };
+    const pi = past.debugCommand?.('denInfo', {}) as { bench: string; garlands: number; era: string; ledBeads: number };
+    const ci = present.debugCommand?.('denInfo', {}) as { bench: string; garlands: number; era: string; ledBeads: number };
     expect(ci.bench).toBe('den_bench');
     expect(pi.bench).toBe('den_bench_past');
     expect(ci.garlands).toBeGreaterThan(0);
     expect(pi.garlands).toBeGreaterThan(0); // placed as data...
-    // ...but dropped from the built meshes: the past root has fewer meshes than the present one with garland and bench.
-    const count = (r: BuiltRegion): number => {
-      let n = 0;
-      r.root.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) n++;
-      });
-      return n;
-    };
-    expect(count(past)).not.toBe(count(present));
+    // ...but dropped from the batch: the past places fewer props (no garlands, bench gadgets or LED beads). P2-066: the mesh
+    // count (merged by material) came out equal by chance once the routes were added, so the placements are compared.
+    expect(pi.ledBeads).toBeLessThan(ci.ledBeads);
     // The bench footprint is still solid in both (a crate or the bench), so nothing changes for the verbs.
     const wp = new PhysicsWorld();
     wp.addStatics(past.colliders);
@@ -304,6 +356,17 @@ describe('den region (built in Node, physics queried for real)', () => {
     bus.emit('world:flood', { level: 0, blocked: false });
     expect(calls).toEqual(['remove wet_pipe', 'add wet_pipe']);
     expect(past.debugCommand?.('flood', {})).toMatchObject({ level: 0, blocked: false });
+    // P2-066: the flooded pipe is no balance line either; the past has no LED string (no Denki yet).
+    expect(past.balanceLines?.map((l) => l.id)).toEqual(['wet_pipe']);
+    expect(present.balanceLines?.map((l) => l.id)).toEqual(['wet_pipe', 'led_string']);
+    const ids: string[][] = [];
+    const bus2 = new EventBus<GameEvents>();
+    present.onPhysics?.({ bus: bus2, removeStatics: () => 1, addStatics: () => undefined });
+    bus2.emit('world:flood', { level: 0.9, blocked: true });
+    ids.push(present.balanceLines?.map((l) => l.id) ?? []);
+    bus2.emit('world:flood', { level: 0.2, blocked: false });
+    ids.push(present.balanceLines?.map((l) => l.id) ?? []);
+    expect(ids).toEqual([['led_string'], ['wet_pipe', 'led_string']]);
   });
 
   it('the wet pipe blocks the trench under it: its collider reaches its underside, 5 cm over the bed (P2-144)', () => {
@@ -312,9 +375,9 @@ describe('den region (built in Node, physics queried for real)', () => {
     const hit = world.castSphere({ x, y: -TRENCH.depth + 0.03, z: BRIDGE.z - 0.5 }, { x: 0, y: 0, z: 1 }, 1, 0.025);
     expect(hit).not.toBeNull();
     expect(hit ?? 9).toBeLessThan(0.5 - 0.05 + 1e-3);
-    // Its top is still the 6 cm the M01 hop lands on, and it is no wider than before.
-    expect(world.groundHeight(x, BRIDGE.z + 0.04, 1)).toBeCloseTo(BRIDGE.topH, 3);
-    expect(world.groundHeight(x, BRIDGE.z + 0.07, 1)).toBeCloseTo(-TRENCH.depth, 3);
+    // Its top is just under the balance line's top (P2-066), and it is no wider than the pipe.
+    expect(world.groundHeight(x, BRIDGE.z + 0.02, 1)).toBeCloseTo(BRIDGE.topH - 0.005, 3);
+    expect(world.groundHeight(x, BRIDGE.z + BRIDGE.radius + 0.02, 1)).toBeCloseTo(-TRENCH.depth, 3);
   });
 
   it('the hub crate lid is not there by default; den:plank lays it with its collider and takes it away (P2-144)', () => {
@@ -332,7 +395,7 @@ describe('den region (built in Node, physics queried for real)', () => {
     expect(HUB_PLANK.x0).toBeLessThan(TRENCH.x0 - 0.05);
     expect(HUB_PLANK.x1).toBeGreaterThan(TRENCH.x1 + 0.05);
     expect(HUB_PLANK.top).toBeLessThan(0.02);
-    expect(HUB_PLANK.z1).toBeLessThan(BRIDGE.z - 0.12);
+    expect(HUB_PLANK.z1).toBeLessThan(BRIDGE.z - BRIDGE.radius - 0.05);
   });
 
   it('disposes cleanly twice built (no throw)', () => {

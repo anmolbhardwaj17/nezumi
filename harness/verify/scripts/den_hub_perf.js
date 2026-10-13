@@ -55,7 +55,7 @@ try {
   }
   // Room corners where both floor puddles and the whole clan are in view (a sweep of the room: 1.06 M before the puddles
   // took turns).
-  for (const [name, feet, yaw] of [['ne_corner', [3, 0, 1.5], (5 * Math.PI) / 4], ['nw_corner', [-1.5, 0, 1.5], (3 * Math.PI) / 4], ['se_corner', [2.5, 0, -1.5], (7 * Math.PI) / 4]]) {
+  for (const [name, feet, yaw] of [['ne_corner', [4.6, 0, 1.5], (5 * Math.PI) / 4], ['nw_corner', [-1.5, 0, 1.5], (3 * Math.PI) / 4], ['se_corner', [4.4, 0, -1.4], (7 * Math.PI) / 4]]) {
     D.region('cameraPlace', { feet, yaw, pitch: 0.3 });
     await S.frames(4);
     const p = await D.perf(600);

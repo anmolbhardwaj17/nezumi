@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TRENCH, BRIDGE, DEN } from './layout';
+import { TRENCH, BRIDGE, DEN, DRAIN_LAMP } from './layout';
 
 /** Teal water light, on style (STYLE_BIBLE: teal and cyan practical light on water). */
 const TEAL = 0x4fe8d8;
@@ -30,9 +30,12 @@ void main() {
   float streak2 = pow(max(0.0, sin(flow2)), 10.0);
   float edge = min(across, 1.0 - across) * uSize.x;
   float foam = smoothstep(0.075, 0.0, edge) * (0.65 + 0.35 * sin(uTime * 5.0 + p.y * 34.0 + across * 20.0));
-  float a = uLevel * (0.12 + 0.5 * streak + 0.35 * streak2 + 1.0 * foam);
+  // P2-066: the drain is 2.2 m wide now: the sheet's base and streaks are toned down (at the 40 cm trench's values the whole
+  // basin became one bright cyan blow-out); the foam rims at the banks keep their strength.
+  float a = uLevel * (0.025 + 0.11 * streak + 0.07 * streak2 + 0.9 * foam);
   vec3 col = mix(vec3(0.1, 0.78, 0.82), vec3(0.7, 1.0, 0.95), clamp(foam * 0.85 + streak * 0.4, 0.0, 1.0));
-  gl_FragColor = vec4(col * 1.25, clamp(a, 0.0, 1.0));
+  // Only the foam rims go over 1 (the bloom outlines the banks); the open water stays under it.
+  gl_FragColor = vec4(col * (0.85 + 0.45 * foam), clamp(a, 0.0, 1.0));
 }`;
 
 export interface FloodFx {
@@ -101,6 +104,10 @@ export class SplashPool {
   }
 }
 
+/** The drain bulb while dry (sRGB hex) and its intensity (cd); the flood adds to it. */
+const DRY_COLOR = 0xffb36a;
+const DRY_INTENSITY = 1.5;
+
 /** Builds the flood read: flowing foam overlay, a teal light over the trench, splash droplets. Adds to `root`, tracks geometry in `geos`. */
 export function createFloodFx(root: THREE.Object3D, geos: THREE.BufferGeometry[], track: <T extends THREE.Material>(m: T) => T): FloodFx {
   const len = DEN.z1 - DEN.z0 - 0.02;
@@ -124,10 +131,13 @@ export function createFloodFx(root: THREE.Object3D, geos: THREE.BufferGeometry[]
   flow.visible = false;
   root.add(flow);
 
-  // Always present (a light that appears recompiles every shader), dark until the water rises.
-  const light = new THREE.PointLight(TEAL, 0, 3.2, 1.6);
-  light.position.set((TRENCH.x0 + TRENCH.x1) / 2, 0.16, BRIDGE.z);
+  // Always present (a light that appears recompiles every shader). P2-066: the bare bulb over the 2.2 m drain (DRAIN_LAMP):
+  // warm and dim while it is dry (the shelves and the pipe crossing were black), teal and bright as the water rises.
+  const light = new THREE.PointLight(DRY_COLOR, DRY_INTENSITY, DRAIN_LAMP.distance, 1.6);
+  light.position.set(DRAIN_LAMP.x, DRAIN_LAMP.y - 0.04, DRAIN_LAMP.z);
   root.add(light);
+  const teal = new THREE.Color(TEAL);
+  const dry = new THREE.Color(DRY_COLOR);
 
   const pool = new SplashPool();
   const pgeo = new THREE.BufferGeometry();
@@ -149,7 +159,8 @@ export function createFloodFx(root: THREE.Object3D, geos: THREE.BufferGeometry[]
       flowMat.uniforms['uTime']!.value = t;
       flowMat.uniforms['uLevel']!.value = Math.min(1, level * 1.6);
       flow.position.y = waterY + 0.0015;
-      light.intensity = 2.4 * level * level + 0.25 * level + (blocked ? 0.5 : 0);
+      light.intensity = DRY_INTENSITY + 2.4 * level * level + 0.25 * level + (blocked ? 0.5 : 0);
+      light.color.copy(dry).lerp(teal, Math.min(1, level * 1.4));
       const rate = 34 * Math.min(1, Math.max(0, (level - 0.08) / 0.5)) * (blocked ? 1.5 : 1);
       pool.step(dt, rate, waterY, [(TRENCH.x0 + TRENCH.x1) / 2, BRIDGE.z]);
       (pgeo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;

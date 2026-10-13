@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import m01Dialogue from '../../data/dialogue/M01.json';
+import missionsJson from '../../../harness/data/missions.json';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import { DEN, DEN_ANCHORS, NESTS, SHRINE } from '../../world/regions/den/layout';
 import { validateObjectives } from '../runtime/graph';
@@ -49,7 +50,19 @@ describe('M01 def', () => {
     }
     // The shrine cheese lies on the dais.
     expect(m.cheese[0]?.at).toEqual([-2.3, SHRINE.h, -1.58]);
+    expect(SHRINE.h).toBeCloseTo(0.7, 6);
     expect(new Set(m.cheese.map((c) => c.id)).size).toBe(3);
+  });
+
+  it('P2-066: missions.json keeps five beats and lists the new movement verbs, and the objectives name them', () => {
+    const d = (missionsJson.missions as Array<{ id: string; beats: string[]; introduces: string[] }>).find((x) => x.id === 'M01');
+    expect(d?.beats).toHaveLength(5);
+    for (const v of ['double_jump', 'ledge_grab', 'roll', 'balance', 'rear_up', 'climb', 'sneak']) expect(d?.introduces, v).toContain(v);
+    const text = (id: string): string => m.objectives.find((o) => o.id === id)?.text.toLowerCase() ?? '';
+    expect(text(M01.climb)).toMatch(/jump again/);
+    expect(text(M01.squeeze)).toMatch(/roll/);
+    expect(text(M01.pipe)).toMatch(/balance/);
+    expect(text(M01.pups)).toMatch(/rear up/);
   });
 
   it('the optional is "do not wake any pups" and reads detections', () => {
@@ -67,7 +80,7 @@ describe('M01 dialogue file', () => {
   const trig = triggersOf(m01Dialogue);
 
   it('every trigger from the brief has dialogue behind it', () => {
-    for (const t of ['start', 'beat:2', 'beat:3', 'beat:4', 'beat:5', 'event:reached_shrine', 'event:pup_stirred', 'event:pup_woke', 'event:no_pups_woken', 'event:fell', 'idle:25', 'idle:40', 'end', 'ai:idle', 'ai:suspicious']) {
+    for (const t of ['start', 'beat:2', 'beat:3', 'beat:4', 'beat:5', 'event:reached_shrine', 'event:pup_stirred', 'event:pup_woke', 'event:no_pups_woken', 'event:fell', 'idle:25', 'idle:40', 'end', 'ai:idle', 'ai:suspicious', 'event:ladder_ledge', 'event:pipe_balance', 'event:dais_drop', 'event:rear_pups']) {
       expect(trig[t]?.length, t).toBeGreaterThan(0);
       for (const id of trig[t] ?? []) expect(defs.has(id), `${t} -> ${id}`).toBe(true);
     }

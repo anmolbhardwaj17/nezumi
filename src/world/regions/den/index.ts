@@ -24,7 +24,15 @@ import { DEN_PREFABS } from './props';
 import { createFloodFx } from './floodFx';
 import {
   BENCH,
+  BENCH_TOP,
   BRIDGE,
+  DEN_BALANCE,
+  DRAIN_LAMP,
+  LED_POST,
+  LED_STRING,
+  SHELF,
+  SHELVES,
+  SOFT_ROUTE,
   CHEST,
   CHEST_GAP,
   DEN,
@@ -55,12 +63,13 @@ import { HARU_NEST_SCALE, NEST } from './nest';
 import { buildDampPatches } from './damp';
 
 /**
- * The Nezumi-gumi den (regions.json "den"): a 6 x 4 m brick sewer chamber under Hotaru Ramen. Layout and numbers live in
+ * The Nezumi-gumi den (regions.json "den"): a 7.8 x 4 m brick sewer chamber under Hotaru Ramen. Layout and numbers live in
  * `layout.ts`, the den only props in `props.ts`. Warm candle pools (shrine, stove, nest, lantern) against cold sewer
  * blue; the grate over Tetsu's mat drips; the era `past` is the younger clan: no Denki workshop, fresh flood marks, mud.
  */
 
 const HALF_PI = Math.PI / 2;
+const pick = <T>(list: readonly T[], i: number): T => list[((i % list.length) + list.length) % list.length] as T;
 /** Edge of the den's planar puddle reflection target on High (P2-119: 1024 before). */
 const DEN_REFLECTION_PX = 512;
 /** The den puddles' look (P2-135, `PuddleLook`): see the puddle build. */
@@ -153,6 +162,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
 
   const T = DEN.wallThickness;
+  /** Middle of the chamber along x (P2-066: the den is no longer centred on x 0). */
+  const MID_X = (DEN.x0 + DEN.x1) / 2;
   const top = DEN.vaultTop + WALL_EXTRA;
   // ---- Floor: west and east of the trench, the trench bed in slime brick.
   solid([DEN.x0, -0.3, DEN.z0], [TRENCH.x0, 0, DEN.z1], concrete, 'floor_west', 'concrete');
@@ -241,13 +252,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       m.side = THREE.BackSide;
       return m;
     })());
-    vault.position.set(0, v.centerY, 0);
+    vault.position.set(MID_X, v.centerY, 0);
     vault.receiveShadow = true;
     geos.push(g);
     root.add(vault);
   }
   // Arch ribs over the pilasters, and the pilasters themselves (10 cm proud of the side walls).
-  const ribX = [-2.25, 1.2, 2.75];
+  // P2-066: none over the drain (a north pilaster there would stand in the pantry shelf run); the east one moved with the room.
+  const ribX = [-2.25, 4.55];
   for (const x of ribX) {
     const arcLen = 2 * v.halfAngle;
     const rib = new THREE.TorusGeometry(v.radius - 0.04, 0.05, 5, 28, arcLen);
@@ -291,8 +303,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     );
     const level = past ? 0.62 : 0.5;
     const walls: Array<{ len: number; pos: V3; yaw: number }> = [
-      { len: DEN.x1 - DEN.x0, pos: [0, 0, DEN.z0 + 0.003], yaw: 0 },
-      { len: DEN.x1 - DEN.x0, pos: [0, 0, DEN.z1 - 0.003], yaw: Math.PI },
+      { len: DEN.x1 - DEN.x0, pos: [MID_X, 0, DEN.z0 + 0.003], yaw: 0 },
+      { len: DEN.x1 - DEN.x0, pos: [MID_X, 0, DEN.z1 - 0.003], yaw: Math.PI },
       { len: DEN.z1 - DEN.z0, pos: [DEN.x0 + 0.003, 0, 0], yaw: HALF_PI },
       { len: DEN.z1 - DEN.z0, pos: [DEN.x1 - 0.003, 0, 0], yaw: -HALF_PI },
     ];
@@ -308,30 +320,36 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     });
   }
 
-  // ---- Wet pipe across the trench (M01 sprint). Its top is 6 cm over the floor; the ends sink into the banks.
-  // P2-144: the collider reaches down to the pipe's underside (5 cm over the trench bed). It stopped at the floor, so a rat
-  // walked under the pipe along the trench with the pipe drawn through its back (and the camera collapsed in the slot).
-  const pipeBox = (): ColliderDesc => boxFromBounds([BRIDGE.x0, BRIDGE.topH - 2 * BRIDGE.radius, BRIDGE.z - 0.05], [BRIDGE.x1, BRIDGE.topH, BRIDGE.z + 0.05], { tag: 'wet_pipe', surface: 'metal' });
+  // ---- Wet pipe across the drain (M01 beat 4). P2-066: a 6 cm balance line (`DEN_BALANCE` wet_pipe) 2.6 m long over the 2.2 m
+  // drain, its top 1.5 cm over the floor, the ends half sunk into both banks so the rat walks onto it. Two iron saddles on
+  // posts hold it over the water. Nothing stands on its top (the paws walk there): no collars, the bolts are on the underside.
+  // P2-144: the collider fills the drain under it (bed to just under the top), so nobody walks under the pipe in the trench.
+  const pipeY = BRIDGE.topH - BRIDGE.radius;
+  const pipeBox = (): ColliderDesc => boxFromBounds([TRENCH.x0, -TRENCH.depth, BRIDGE.z - BRIDGE.radius], [TRENCH.x1, BRIDGE.topH - 0.005, BRIDGE.z + BRIDGE.radius], { tag: 'wet_pipe', surface: 'metal' });
   {
     const len = BRIDGE.x1 - BRIDGE.x0;
     const g = new THREE.CylinderGeometry(BRIDGE.radius, BRIDGE.radius, len, 18);
     const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.35, uv.getY(i) * (len / tileOf('tex_metal_rust')));
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.25, uv.getY(i) * (len / tileOf('tex_metal_rust')));
     g.rotateZ(HALF_PI);
     const cx = (BRIDGE.x0 + BRIDGE.x1) / 2;
-    mesh(g, rust, [cx, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], { cast: true });
+    mesh(g, rust, [cx, pipeY, BRIDGE.z], { cast: true });
     colliders.push(pipeBox());
-    for (const x of [BRIDGE.x0 + 0.05, cx, BRIDGE.x1 - 0.05]) {
-      const ring = new THREE.TorusGeometry(BRIDGE.radius + 0.004, 0.009, 6, 18);
-      ring.rotateY(HALF_PI);
-      mesh(ring, steel, [x, BRIDGE.topH - BRIDGE.radius, BRIDGE.z], { cast: true });
+    const sb = new PartBuilder();
+    for (const x of [TRENCH.x0 + (TRENCH.x1 - TRENCH.x0) / 3, TRENCH.x0 + (2 * (TRENCH.x1 - TRENCH.x0)) / 3]) {
+      // A flat iron post from the drain bed to the pipe, and a strap round the pipe's lower half with a bolt each side.
+      const postH = pipeY - BRIDGE.radius + TRENCH.depth;
+      sb.box('rust', 0x8a6a58, [0.012, postH, 0.03], { at: [x, -TRENCH.depth + postH / 2, BRIDGE.z] });
+      sb.box('rust', 0x7a5c4c, [0.05, 0.006, 0.05], { at: [x, -TRENCH.depth + 0.003, BRIDGE.z] });
+      const strap = new THREE.TorusGeometry(BRIDGE.radius + 0.003, 0.0035, 5, 12, Math.PI);
+      strap.rotateZ(Math.PI); // the lower half
+      strap.rotateY(HALF_PI);
+      mesh(strap, rust, [x, pipeY, BRIDGE.z], { cast: true });
+      for (const s of [-1, 1]) sb.sphere('rust', 0x5a4a40, 0.0045, { at: [x, pipeY - 0.006, BRIDGE.z + s * (BRIDGE.radius + 0.004)] }, 6);
     }
-    // Green slime on the pipe's underside where it drips, and a bolt row on the coupling.
-    for (let i = 0; i < 6; i++) {
-      const bolt = new THREE.SphereGeometry(0.006, 6, 5);
-      const a = (i / 6) * Math.PI * 2;
-      mesh(bolt, steel, [cx + 0.011 * 0 + 0.0, BRIDGE.topH - BRIDGE.radius + Math.cos(a) * (BRIDGE.radius + 0.012), BRIDGE.z + Math.sin(a) * (BRIDGE.radius + 0.012)]);
-    }
+    // Green slime on the underside where it drips (a long thin smear under the middle).
+    sb.box('rust', 0x3e5a3a, [len * 0.5, 0.004, 0.02], { at: [cx, pipeY - BRIDGE.radius + 0.002, BRIDGE.z] });
+    for (const [mat, geo] of sb.build()) mesh(geo, propKit.material(mat), [0, 0, 0], { cast: true });
   }
 
   // ---- Hub crate lid over the drain (P2-144, HUB_PLANK): built hidden, shown with its collider on `den:plank` (the den hub).
@@ -344,7 +362,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   {
     const pb = new PartBuilder();
     const P = HUB_PLANK;
-    const n = 3;
+    const n = 5;
     const gap = 0.01;
     const w = (P.z1 - P.z0 - gap * (n - 1)) / n;
     const th = P.top;
@@ -358,7 +376,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       // The split end: a sliver of the missing piece still hangs on.
       if (short > 0) pb.box('wood', 0x8f7a5e, [short * 0.6, th * 0.8, w * 0.35], { at: [P.x1 - short * 0.3, th * 0.4, z - w * 0.3], rot: [0, 0.12, 0] });
     }
-    for (const bx of [TRENCH.x0 + 0.025, TRENCH.x1 - 0.025]) {
+    // P2-066: the drain is 2.2 m wide, so two more battens stand on stub posts in the water.
+    const third = (TRENCH.x1 - TRENCH.x0) / 3;
+    for (const bx of [TRENCH.x0 + third, TRENCH.x0 + 2 * third]) for (const s of [-1, 1]) pb.box('wood', 0x6f5c44, [0.024, TRENCH.depth - 0.016, 0.024], { at: [bx, -TRENCH.depth / 2 - 0.008, (P.z0 + P.z1) / 2 + s * (P.z1 - P.z0) * 0.3] });
+    for (const bx of [TRENCH.x0 + 0.025, TRENCH.x0 + third, TRENCH.x0 + 2 * third, TRENCH.x1 - 0.025]) {
       pb.box('wood', 0x7f6a50, [0.024, 0.016, P.z1 - P.z0 - 0.01], { at: [bx, -0.008, (P.z0 + P.z1) / 2] });
       for (let i = 0; i < n; i++) {
         const z = P.z0 + w / 2 + i * (w + gap);
@@ -423,6 +444,98 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     colliders.push(boxFromBounds([x - 0.07, 0.17, z0], [x + 0.07, 1.9, z0 + 0.145], { tag: 'kitchen_pipe_rise', surface: 'metal' }));
   }
 
+  // ---- P2-066 traversal routes (layout.ts SHELVES, LED_STRING, SOFT_ROUTE; regions.json den notes).
+  /** A box collider turned by `yaw` about y (for the soft runner's segments). */
+  const yawBox = (cx: number, cy: number, cz: number, half: [number, number, number], yaw: number, tag: string, surface: Surface): ColliderDesc => {
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    return { shape: 'box', pos: [cx, cy, cz], half, rot: [q.x, q.y, q.z, q.w], tag, surface };
+  };
+  {
+    const rb = new PartBuilder();
+    // Pantry shelf run: three boards on iron brackets along the north wall over the drain, Miso's spare jars at the back.
+    const depth = SHELF.z1 - SHELF.z0;
+    const zc = (SHELF.z0 + SHELF.z1) / 2;
+    const jarColors = [0x6a8a5a, 0x9a6a3a, 0x7a8aa0, 0xa0583a];
+    SHELVES.forEach((sh, i) => {
+      const len = sh.x1 - sh.x0;
+      const cx = (sh.x0 + sh.x1) / 2;
+      rb.box('wood', i === 1 ? 0xc8b08e : 0xd2bd9c, [len, SHELF.thick, depth], { at: [cx, sh.top - SHELF.thick / 2, zc] });
+      // A darker front lip so the edge reads from the floor.
+      rb.box('wood', 0x9c8462, [len, SHELF.thick + 0.004, 0.012], { at: [cx, sh.top - SHELF.thick / 2 - 0.002, SHELF.z1 - 0.006] });
+      for (const bx of [sh.x0 + 0.07, sh.x1 - 0.07]) {
+        rb.box('steel', 0x4a4e56, [0.012, 0.13, 0.012], { at: [bx, sh.top - SHELF.thick - 0.065, SHELF.z0 + 0.006] });
+        rb.box('steel', 0x4a4e56, [0.012, 0.012, depth * 0.8], { at: [bx, sh.top - SHELF.thick - 0.006, SHELF.z0 + depth * 0.4] });
+        rb.box('steel', 0x4a4e56, [0.01, 0.012, depth * 0.85], { at: [bx, sh.top - SHELF.thick - 0.07, SHELF.z0 + depth * 0.36], rot: [0.72, 0, 0] });
+      }
+      // Two or three jars with bottle cap lids against the wall, clear of the 8 cm the rat runs along (z -1.89 +- 4 cm).
+      for (let k = 0; k < 2 + (i % 2); k++) {
+        const x = sh.x0 + 0.12 + k * ((len - 0.24) / Math.max(1, 1 + (i % 2)));
+        const h = 0.06 + 0.02 * ((i + k) % 2);
+        rb.lathe('glass', pick(jarColors, i * 3 + k), [[0, 0], [0.022, 0], [0.025, 0.01], [0.025, h - 0.012], [0.017, h - 0.004], [0.014, h], [0, h]], { at: [x, sh.top, SHELF.z0 + 0.03] }, 10);
+        rb.cyl('metal', pick([0xe2382b, 0xd9b98a, 0xc0c4cc], i + k), 0.0145, 0.0145, 0.006, { at: [x, sh.top + h + 0.003, SHELF.z0 + 0.03] }, 12);
+      }
+      colliders.push(boxFromBounds([sh.x0, sh.top - SHELF.thick, SHELF.z0], [sh.x1, sh.top, SHELF.z1], { tag: sh.id, surface: 'wood' }));
+    });
+    // The soft route (M01 beat 5): a worn indigo runner from the pipe to the hatch and a folded towel by the hatch. Cloth steps
+    // are a quarter of a concrete step, so walking here does not wake the pups either side.
+    const R = SOFT_ROUTE;
+    for (let i = 0; i + 1 < R.runner.length; i++) {
+      const a = R.runner[i] as [number, number];
+      const b = R.runner[i + 1] as [number, number];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + (i + 2 < R.runner.length ? R.width * 0.3 : 0);
+      const yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+      const cx = (a[0] + b[0]) / 2;
+      const cz = (a[1] + b[1]) / 2;
+      const t = R.top - i * 0.0005;
+      rb.box('cloth', i === 0 ? 0x2e3a52 : 0x293449, [len, t, R.width], { at: [cx, t / 2, cz], rot: [0, yaw, 0] });
+      // Faded woven bands across it every 45 cm (an old tenugui pattern, grey with dirt, not white).
+      for (let k = 0.22; k < len - 0.1; k += 0.45) {
+        const u = k - len / 2;
+        rb.box('cloth', 0x6e6a5e, [0.014, t + 0.0006, R.width * 0.96], { at: [cx + Math.cos(yaw) * u, (t + 0.0006) / 2, cz - Math.sin(yaw) * u], rot: [0, yaw, 0] });
+      }
+      colliders.push(yawBox(cx, t / 2, cz, [len / 2, t / 2, R.width / 2], yaw, `soft_runner_${i}`, 'cloth'));
+    }
+    const tw = R.towel;
+    rb.box('cloth', 0x9c917c, [tw.x1 - tw.x0, 0.008, tw.z1 - tw.z0], { at: [(tw.x0 + tw.x1) / 2, 0.004, (tw.z0 + tw.z1) / 2] });
+    rb.box('cloth', 0x6e3a30, [tw.x1 - tw.x0 + 0.002, 0.0085, 0.025], { at: [(tw.x0 + tw.x1) / 2, 0.004, tw.z0 + 0.06] });
+    colliders.push(boxFromBounds([tw.x0, 0, tw.z0], [tw.x1, 0.008, tw.z1], { tag: 'soft_towel', surface: 'cloth' }));
+    if (!past) {
+      // Denki's LED bead string (a balance line): a black wire tied at the bench's front corner, beads hanging under it (the paws
+      // walk the top), tied off on a chopstick post that stands in a thimble of bottle caps by the hatch.
+      const [ax, ay, az] = LED_STRING.from;
+      const [bx, by, bz] = LED_STRING.to;
+      const steps = Math.round(Math.hypot(bx - ax, bz - az) / 0.055);
+      const pts: V3[] = [];
+      for (let i = 0; i <= steps + 1; i++) {
+        const t = i / steps;
+        const x = i <= steps ? ax + (bx - ax) * t : LED_POST.x;
+        const z = i <= steps ? az + (bz - az) * t : LED_POST.z;
+        const y = i <= steps ? ay + (by - ay) * t : LED_POST.top - 0.008;
+        pts.push([x, y, z]);
+      }
+      rb.tube('rubber', 0x181a1f, pts, LED_STRING.radius, undefined, 5, steps * 2);
+      const beadColors = [0xff3d8b, 0x2ee6d6, 0xffb347, 0x7dff6a];
+      for (let i = 1; i < steps; i++) {
+        const p = pts[i] as V3;
+        rb.cyl('plastic', 0xe8e8e8, 0.0035, 0.0035, 0.004, { at: [p[0], p[1] - 0.006, p[2]] }, 8);
+        rb.sphere('glow', pick(beadColors, i), 0.0048, { at: [p[0], p[1] - 0.011, p[2]] }, 6);
+      }
+      // The tie at the bench: a knot and a nail in the board's front edge.
+      rb.sphere('rubber', 0x181a1f, 0.006, { at: [ax, ay, az] }, 6);
+      rb.cyl('steel', 0x8c9098, 0.002, 0.002, 0.02, { at: [ax, BENCH_TOP - 0.008, az + 0.035] }, 5);
+      // The post: a chopstick in a thimble full of caps.
+      rb.cyl('wood', 0xe0c88e, 0.0035, 0.005, LED_POST.top, { at: [LED_POST.x, LED_POST.top / 2, LED_POST.z] }, 6);
+      rb.lathe('metal', 0xd4d4dc, [[0, 0.03], [0.012, 0.027], [0.014, 0.005], [0.016, 0], [0, 0]], { at: [LED_POST.x, 0, LED_POST.z] }, 12);
+      rb.sphere('rubber', 0x181a1f, 0.005, { at: [LED_POST.x, LED_POST.top - 0.008, LED_POST.z] }, 6);
+      colliders.push(boxFromBounds([LED_POST.x - 0.016, 0, LED_POST.z - 0.016], [LED_POST.x + 0.016, 0.03, LED_POST.z + 0.016], { tag: 'led_post_base', surface: 'metal' }));
+      colliders.push(boxFromBounds([LED_POST.x - 0.005, 0.03, LED_POST.z - 0.005], [LED_POST.x + 0.005, LED_POST.top, LED_POST.z + 0.005], { tag: 'led_post', surface: 'wood' }));
+    }
+    for (const [mat, geo] of rb.build()) mesh(geo, propKit.material(mat), [0, 0, 0], { cast: mat !== 'cloth' && mat !== 'glow', receive: true });
+  }
+  // The balance lines of this build (the flood takes the wet pipe out of the list while it covers it; no LED string in the past).
+  const balanceLines = DEN_BALANCE.filter((l) => !(past && l.id === 'led_string'));
+  const wetPipeLine = balanceLines.find((l) => l.id === 'wet_pipe');
+
   // ---- Props: every placement goes through one batch (instanced when repeated, merged otherwise).
   const batch = new PropBatch(propKit, { origin: [DEN.x0, DEN.z0], cell: 20 });
   const place: Placement[] = [];
@@ -445,8 +558,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('den_lantern', STALL.cx + 0.2, 0.5, STALL.cz - 0.19);
   at('den_lantern', STOVE.cx + 0.45, 1.1, STOVE.cz + 0.45, 0, { scale: 0.8 });
   at('den_lantern', -1.75, 1.05, 0.35, 0.6, { scale: 1.2 });
-  at('den_led_garland', 1.9, 1.85, -0.95);
-  at('den_led_garland', 1.9, 1.95, 0.6);
+  at('den_led_garland', BENCH.cx - 0.1, 1.85, -0.95);
+  at('den_led_garland', BENCH.cx - 0.1, 1.95, 0.6);
   // Receipt nests: Haru's bed, two spare ones in the west room, three pups' nests by the hatch.
   at('den_nest', NESTS.haru.x, 0, NESTS.haru.z, 0.3, { scale: HARU_NEST_SCALE });
   for (const [i, n] of NESTS.extra.entries()) at('den_nest', n.x, 0, n.z, i * 1.9, { scale: 0.8 });
@@ -470,9 +583,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('candle_stub', SHRINE.cx - 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz - 0.22);
   at('candle_stub', TETSU.cx + 0.35, TETSU.top, TETSU.cz + 0.22, 0, { scale: 0.8 });
-  // (P2-142: the gold can stands at x 0.4, clear of the trench edge at 0.45; at 0.46 it hung over the trench and stopped a
-  // rat walking the channel wall to the ramp.)
-  for (const [i, p] of ([[0.38, -1.5], [0.4, -1.4], [0.3, -1.6]] as const).entries()) at('can_drink', p[0], 0, p[1], i * 2, { tint: i === 1 ? 0xe0a040 : 0xd8433a, rot: i === 2 ? [0, 0, HALF_PI] : [0, 0, 0] });
+  // (P2-142: clear of the trench edge at 0.45.) P2-066: against the pantry's west half (x 0.12 to 0.26), so the run up to
+  // the pantry shelf run (x 0.36) is clear and the M02 walk to the kitchen pipe (x 0) passes them by 5 cm.
+  for (const [i, p] of ([[0.15, -1.68], [0.24, -1.6], [0.2, -1.5]] as const).entries()) at('can_drink', p[0], 0, p[1], i * 2, { tint: i === 1 ? 0xe0a040 : 0xd8433a, rot: i === 2 ? [0, 0, HALF_PI] : [0, 0, 0] });
   place.push({ id: 'trash_bag', pos: [-2.7, 0, 1.78], yaw: 0.4, scale: 0.42 });
   // Denki's LED bead strings lie across his bench (modern: dropped in the past).
   at('led_beads', BENCH.cx - 0.05, 0.23, BENCH.cz - 0.05, 0.3);
@@ -517,12 +630,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     cord(STOVE.cx + 0.45, STOVE.cz + 0.45, 1.1 + 0.08 * 0.8);
     cord(-1.75, 0.35, 1.05 + 0.098 * 1.2);
     cord(STALL.cx + 0.2, STALL.cz - 0.19, 0.5 + 0.098);
+    // P2-066: the bare bulb over the drain (its light is the flood light, floodFx).
+    cord(DRAIN_LAMP.x, DRAIN_LAMP.z, DRAIN_LAMP.y + 0.035);
     if (!past) {
-      cord(1.1, -0.95, 1.85 + 0.156);
-      cord(2.7, -0.95, 1.85 + 0.156);
-      cord(1.1, 0.6, 1.95 + 0.156);
-      cord(2.7, 0.6, 1.95 + 0.156);
+      for (const dx of [-0.9, 0.7]) {
+        cord(BENCH.cx + dx, -0.95, 1.85 + 0.156);
+        cord(BENCH.cx + dx, 0.6, 1.95 + 0.156);
+      }
     }
+  }
+
+  {
+    const bb = new PartBuilder();
+    bb.cyl('metal', 0x3a3a40, 0.009, 0.009, 0.022, { at: [DRAIN_LAMP.x, DRAIN_LAMP.y + 0.024, DRAIN_LAMP.z] }, 10);
+    bb.sphere('glow', 0xffc890, 0.016, { at: [DRAIN_LAMP.x, DRAIN_LAMP.y, DRAIN_LAMP.z], scale: [1, 1.25, 1] }, 10);
+    for (const [mat, geo] of bb.build()) mesh(geo, propKit.material(mat), [0, 0, 0]);
   }
 
   // ---- Decals (the delivered grime, ring, receipt and footprint art).
@@ -534,7 +656,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   decals.addAll([
     d('decal_water_ring', STOVE.cx + 0.05, STOVE.cz + 0.38, 0.4, 1.1),
     d('decal_water_ring', TETSU.cx + 0.4, TETSU.cz + 0.62, 1.3, 1.4),
-    d('decal_water_ring', 1.5, -0.3, 0.2, 1.0),
+    d('decal_water_ring', TRENCH.x1 + 0.65, 0.3, 0.2, 1.0),
     d('decal_receipt_crumpled', NESTS.haru.x + 0.5, NESTS.haru.z - 0.5, 0.7, 0.9),
     d('decal_receipt_crumpled', -1.3, 1.0, 2.0, 0.9),
     d('decal_receipt_crumpled', NESTS.pups[0].x - 0.5, NESTS.pups[0].z - 0.4, 0.3, 0.9),
@@ -542,9 +664,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   ]);
   if (past) {
     // The flood left mud: footprints and smears along the middle of the floor.
-    for (let i = 0; i < 12; i++) decals.add(d('decal_muddy_footprint', -2.2 + i * 0.42, -0.2 + Math.sin(i * 1.7) * 0.8, i * 1.3, 1.1));
+    // P2-066: the prints skip the drain (they are on the banks either side of it).
+    for (let i = 0; i < 12; i++) {
+      const x = -2.2 + i * 0.42;
+      decals.add(d('decal_muddy_footprint', x < TRENCH.x0 ? x : x + (TRENCH.x1 - TRENCH.x0), -0.2 + Math.sin(i * 1.7) * 0.8, i * 1.3, 1.1));
+    }
     decals.add(d('decal_grime_smudge', -0.5, -0.2, 0.9, 3.4));
-    decals.add(d('decal_grime_smudge', 1.8, 0.2, 2.2, 3.2));
+    decals.add(d('decal_grime_smudge', TRENCH.x1 + 0.95, 0.2, 2.2, 3.2));
   }
   // Wall decals: rust streaks under the pipes, the pups' scribbles by the nests.
   const wallDecal = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', ...(roll ? { roll } : {}) });
@@ -575,11 +701,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const damp = buildDampPatches([
       { x: -1.5, z: 0.2, rx: 0.32, rz: 0.22, yaw: 0.5 },
       { x: 0.1, z: 0.4, rx: 0.28, rz: 0.2, yaw: 2.1 },
-      { x: 2.2, z: -0.2, rx: 0.3, rz: 0.24, yaw: 1.1 },
+      { x: TRENCH.x1 + 1.35, z: 0.25, rx: 0.3, rz: 0.24, yaw: 1.1 },
       { x: TRENCH.x0 - 0.12, z: -1.0, rx: 0.16, rz: 0.4, yaw: 0.1 },
       { x: TRENCH.x1 + 0.14, z: 0.6, rx: 0.15, rz: 0.36, yaw: -0.15 },
       { x: -2.2, z: DEN.z0 + 0.16, rx: 0.45, rz: 0.13, yaw: 0.05 },
-      { x: 1.2, z: DEN.z1 - 0.15, rx: 0.4, rz: 0.12, yaw: -0.08 },
+      { x: TRENCH.x1 + 0.35, z: DEN.z1 - 0.15, rx: 0.4, rz: 0.12, yaw: -0.08 },
       { x: DEN.x1 - 0.15, z: 1.0, rx: 0.12, rz: 0.38, yaw: 0.06 },
       // P2-128 attempt 2: wet slab in the candle pools, so the flames glint on it and the floor reads damp, not clean.
       { x: STOVE.cx + 0.15, z: STOVE.cz + 0.55, rx: 0.34, rz: 0.22, yaw: 0.3 },
@@ -598,7 +724,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     { x: TETSU.cx + 0.5, z: TETSU.cz + 0.58, rx: 0.18, rz: 0.12, seed: 2.1 },
     { x: 0.05, z: 0.9, rx: 0.2, rz: 0.14, seed: 4.4 },
   ];
-  if (past) puddleSpots.push({ x: -1.8, z: -0.2, rx: 0.5, rz: 0.3, seed: 1.2 }, { x: 1.8, z: -0.35, rx: 0.45, rz: 0.25, seed: 7.2 });
+  if (past) puddleSpots.push({ x: -1.8, z: -0.2, rx: 0.5, rz: 0.3, seed: 1.2 }, { x: TRENCH.x1 + 0.95, z: 0.1, rx: 0.45, rz: 0.25, seed: 7.2 });
   {
     // P2-135: a thin film on the concrete, not tar: the floor shows through (opacity), the reflection is warm (the candles
     // and lanterns) and the shop sign's red is desaturated and capped, so it never reads as blood. Medium and Low get a
@@ -702,7 +828,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   candle([SHRINE.cx, SHRINE.h + 0.32, SHRINE.cz - 0.05], 0xffa04a, 2.8, 4.4, 1.7);
   candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 2.3, 3.4, 2.9);
   candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xffb061, 1.45, 3.0, 6.1);
-  candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.3, 0.46, BENCH.cz + 0.1], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.7, 3.2, 5.3);
+  // P2-066: the lamp's bulb is 0.3 m over the bench top at its back (the rat runs along the bench's front to the LED string).
+  candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.327, BENCH_TOP + 0.285, BENCH.cz - 0.163], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.5, 3.2, 5.3);
   // Cold light leaking in through the culvert from the drain beyond (P2-048): it lights the tunnel bricks, the bars and the
   // water at the trench's south end, which was a black hole before. Small and short so the stealth light map barely moves.
   {
@@ -730,7 +857,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     };
     addSign({ style: 'wood', lines: ['本部'], orientation: 'h', width: 0.34, height: 0.15, color: '#efe6cf', seed: 31 }, [DEN.x1 - 0.03, 0.56, HATCH.z], -HALF_PI);
     addSign({ style: 'plate', lines: ['厨房'], orientation: 'h', width: 0.3, height: 0.11, color: '#d9d4c8', seed: 32 }, [KITCHEN_PIPE.x - 0.3, 0.8, DEN.z0 + 0.004], 0);
-    addSign({ style: 'plate', lines: ['鼠', '組'], orientation: 'h', width: 0.22, height: 0.22, color: '#8f2a22', ground: '#8f2a22', ink: '#e8e0d0', seed: 33 }, [SHRINE.cx, 0.95, DEN.z0 + 0.004], 0);
+    // P2-066: over the taller dais' torii (its top is about 0.92 m).
+    addSign({ style: 'plate', lines: ['鼠', '組'], orientation: 'h', width: 0.22, height: 0.22, color: '#8f2a22', ground: '#8f2a22', ink: '#e8e0d0', seed: 33 }, [SHRINE.cx, SHRINE.h + 0.52, DEN.z0 + 0.004], 0);
   }
 
   // P2-119: merge the static hand built meshes by material (walls, ribs, pipes, rings, bolts, straps, cords, grate, bowl).
@@ -746,15 +874,18 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: BuiltRegion['cameraPoses'] = {
-    overview: pose([0.1, 2.45, 1.7], [0.1, 0, -0.3]),
+    overview: pose([MID_X, 2.45, 1.7], [MID_X, 0, -0.3]),
     nest: pose([-1.5, 0.22, 0.3], [-2.4, 0.1, 1.0]),
-    ladder: pose([-1.4, 0.2, -0.4], [-1.95, 0.25, -1.6]),
+    ladder: pose([SHRINE.cx + 0.55, 0.2, -0.4], [SHRINE.cx, 0.35, -1.6]),
     chest: pose([-1.9, 0.18, 1.0], [-0.85, 0.15, 1.3]),
     stove: pose([-0.1, 0.22, -0.4], [-0.45, 0.12, -1.7]),
-    bridge: pose([0.1, 0.2, -0.1], [1.0, 0.04, -0.5]),
-    tetsu: pose([0.9, 0.2, 0.55], [1.9, 0.1, 1.3]),
-    hatch: pose([1.6, 0.22, 0.2], [2.9, 0.12, -0.3]),
-    bench: pose([1.4, 0.2, -0.6], [2.0, 0.2, -1.7]),
+    bridge: pose([0.1, 0.25, 0.15], [1.55, 0.0, -0.5]),
+    tetsu: pose([TETSU.cx - 1.05, 0.2, 0.55], [TETSU.cx - 0.05, 0.1, TETSU.cz]),
+    hatch: pose([HATCH.x - 1.4, 0.22, 0.2], [HATCH.x - 0.1, 0.12, HATCH.z]),
+    bench: pose([BENCH.cx - 0.6, 0.2, -0.6], [BENCH.cx, 0.2, -1.7]),
+    // P2-066 routes: the pantry shelves seen across the drain, and the LED string from the hatch side.
+    shelves: pose([1.6, 0.35, -0.55], [1.5, 0.45, -1.95]),
+    led: pose([HATCH.x - 0.25, 0.3, 0.25], [BENCH.cx + 0.3, 0.2, -1.2]),
   };
 
   const waterTint = new THREE.Color(0x0f3d44);
@@ -798,7 +929,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     waterPlane.position.y = Math.min(0.004, baseWater + flood.shown * (0.004 - baseWater)) + Math.sin(t * 1.3) * 0.0015;
     // The rising water glows: brighter, greener surface, foam rim, light and splashes (floodFx) so it reads from behind the rat.
     water.emissive.setHex(0x1fb0a6);
-    water.emissiveIntensity = 0.05 + 0.75 * flood.shown;
+    water.emissiveIntensity = 0.05 + 0.25 * flood.shown; // P2-066: 0.75 lit the whole 2.2 m drain into a glow sheet
     water.color.setHex(WATER.color).lerp(waterTint, flood.shown);
     water.opacity = WATER.opacity + (0.9 - WATER.opacity) * flood.shown;
     floodFx.update(t, dt, flood.shown, flood.blocked, waterPlane.position.y);
@@ -811,6 +942,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     anchors,
     cameraPoses,
     climbables: DEN_CLIMBABLES,
+    balanceLines,
     squeezeGaps: [CHEST_GAP],
     hideSpots: DEN_HIDE_SPOTS,
     indoor: true,
@@ -829,8 +961,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       pups.attach(api.bus);
       const off = api.bus.on('world:flood', (e) => {
         flood.level = Math.max(0, Math.min(1, e.level));
-        if (e.blocked && !flood.blocked) api.removeStatics('wet_pipe');
-        else if (!e.blocked && flood.blocked) api.addStatics([pipeCollider]);
+        // P2-066: the flooded pipe is no balance line either (the script never floods it under the rat).
+        if (e.blocked && !flood.blocked) {
+          api.removeStatics('wet_pipe');
+          const i = wetPipeLine ? balanceLines.indexOf(wetPipeLine) : -1;
+          if (i >= 0) balanceLines.splice(i, 1);
+        } else if (!e.blocked && flood.blocked) {
+          api.addStatics([pipeCollider]);
+          if (wetPipeLine && !balanceLines.includes(wetPipeLine)) balanceLines.unshift(wetPipeLine);
+        }
         flood.blocked = e.blocked;
       });
       disposers.push(off);

@@ -87,7 +87,8 @@ try {
   await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
   D.hud(false);
   clearInput();
-  D.region('cameraPlace', { feet: [-1.95, 0, -0.95], yaw: Math.PI, pitch: 0.16 });
+  // P2-066: the dais is 70 cm and centred at x -2.01 (the ladder's line).
+  D.region('cameraPlace', { feet: [-2.01, 0, -0.95], yaw: Math.PI, pitch: 0.16 });
   await S.waitSim(0.3);
   let shot = 0;
   const shots = [];
@@ -118,7 +119,7 @@ try {
     if (!(c.length >= 0.3)) problems.push(`alley corner: camera arm ${c.length} m 0.6 s after the stop`);
   }
   // The shots are taken after the run (a shot holds the sim): the same places, framed again from a settled stop.
-  for (const [i, feet] of [[-1.95, 0.4, -1.95], [-2.2, 0.4, -1.95], [-1.75, 0.4, -1.93]].entries()) {
+  for (const [i, feet] of [[-2.01, 0.7, -1.95], [-2.25, 0.7, -1.95], [-1.8, 0.7, -1.93]].entries()) {
     D.region('cameraPlace', { feet, yaw: Math.PI, pitch: 0.16 });
     await S.waitSim(0.4);
     const rec = check(`shrine place ${i + 1}`, {});

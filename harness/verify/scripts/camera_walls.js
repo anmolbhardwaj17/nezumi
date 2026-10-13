@@ -27,7 +27,7 @@ const POSES = [
   { region: 'move_course', name: 'jump_wall', feet: [-6.4, 0, 0.85], yaw: P / 2, move: [0.3, 1] },
   { region: 'move_course', name: 'chimney', feet: [-1.275, 0, 4.15], yaw: 0, move: [0, 1] },
   { region: 'den', name: 'den_stove', feet: [-0.25, 0, -0.75], yaw: P, move: [0, 1] },
-  { region: 'den', name: 'den_hatch', feet: [1.6, 0, -0.3], yaw: P / 2, move: [0.4, 1] },
+  { region: 'den', name: 'den_hatch', feet: [3.4, 0, -0.3], yaw: P / 2, move: [0.4, 1] },
 ];
 try {
   let region = null;

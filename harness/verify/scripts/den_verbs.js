@@ -1,8 +1,9 @@
 // The den's verbs with real input only (P1-007; M01 teaches exactly these). Page-side: the body of an async function.
 // Rules (VERIFY.md autopilot): it drives the game ONLY through window.__nezumi.debug.input and reads state and events.
 // No respawn, no camera hacks, no teleports: the rat starts at spawn_nest and walks the M01 route:
-//   1 climb the chopstick ladder to the shrine dais, 2 squeeze through the matchbox drawer slot, 3 jump onto the wet pipe
-//   and cross the trench, 4 sneak past the sleeping pups to the hatch. Hide spots are data until the P2 hide verb lands.
+//   1 climb the chopstick ladder to the shrine dais (70 cm since P2-066) and walk off it (a landing roll), 2 squeeze through
+//   the matchbox drawer slot, 3 walk onto the wet pipe (a balance line since P2-066) and along it over the 2.2 m drain,
+//   4 sneak past the sleeping pups to the hatch.
 // Timing (P2-122): the scenario runs in lockstep, the script steers once per render frame and every wait is a game
 // condition or sim time with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js). Shots hold the sim.
 const D = window.__nezumi.debug;
@@ -96,18 +97,21 @@ try {
   move(0, -1);
   await until('climb start', () => player().mode === 'climb', 8);
   note('climbing the chopstick ladder');
-  await until('near the top', () => pos()[1] > 0.36, 12);
+  await until('near the top', () => pos()[1] > 0.62, 12);
   await shot('den_verb_climb');
-  await until('on the dais', () => player().mode === 'ground' && pos()[1] > 0.38, 16);
+  await until('on the dais', () => player().mode === 'ground' && pos()[1] > 0.68, 16);
   stop();
   await S.waitSim(0.4);
   const shrine = anchor('shrine');
   if (Math.abs(pos()[0] - shrine[0]) > 0.6 || Math.abs(pos()[2] - shrine[2]) > 0.4) return fail(`not on the shrine dais after the climb: ${JSON.stringify(pos())}`);
   note(`on the dais at ${pos().map((n) => +n.toFixed(2))}`);
-  // Walk off the front and down to the floor (a 40 cm drop: fall noise, no damage in P1).
+  // Walk off the front and down to the floor: a 70 cm drop at a walk is a landing roll (TECH.md "Landings and falls").
   move(0, 1);
   await until('back on the floor', () => player().mode === 'ground' && pos()[1] < 0.03 && pos()[2] > -1.2, 12);
   stop();
+  const drop = player().lastLanding;
+  if (!drop || drop.kind !== 'roll' || drop.height < 0.6) return fail(`the walk off the 70 cm dais should land in a roll: ${JSON.stringify(drop)}`);
+  note(`off the dais: ${drop.kind} from ${drop.height} m`);
 
   // ---- 2. Squeeze through the matchbox drawer slot.
   const west = anchor('a_chest_west');
@@ -124,24 +128,23 @@ try {
   if (!modes().some((m) => m.includes('squeeze'))) return fail('no squeeze mode event');
   note(`through the chest at ${pos().map((n) => +n.toFixed(2))}`);
 
-  // ---- 3. Jump onto the wet pipe and cross the trench.
+  // ---- 3. Walk onto the wet pipe (a balance line, P2-066) and along it over the drain, sprinting once on it.
   const bw = anchor('a_bridge_west');
   const be = anchor('a_bridge_east');
   await goto(bw[0] - 0.3, bw[2], { tol: 0.05 });
   await goto(bw[0], bw[2], { tol: 0.03 });
-  D.input('sprint', true);
-  move(1, 0);
-  // Run up and hop in sim time (P2-057: a wall clock hold is a bigger jump on a loaded page): 0.24 s, then 0.14 s held,
-  // what the old 120 ms and 70 ms gave at time scale 2.
-  await simPress('jump', 0.14, 0.24);
+  const m0 = events().length;
   let onPipe = false;
   let maxDrop = 0;
   const t0 = now();
   while (now() - t0 < 12 && pos()[0] < be[0] - 0.02) {
     const p = pos();
-    if (p[0] > 0.5 && p[0] < 0.8) {
-      if (!onPipe && p[1] > 0.04) await shot('den_verb_pipe');
-      onPipe = onPipe || p[1] > 0.04;
+    const balancing = player().mode === 'balance';
+    D.input('sprint', balancing);
+    move(1, (bw[2] - p[2]) * 2);
+    if (balancing && !onPipe && p[0] > 0.9) {
+      onPipe = true;
+      await shot('den_verb_pipe');
     }
     maxDrop = Math.min(maxDrop, p[1]);
     await S.frames(1);
@@ -149,9 +152,10 @@ try {
   D.input('sprint', false);
   stop();
   await S.waitSim(0.6);
-  if (pos()[0] < be[0] - 0.1) return fail(`did not cross the trench: ${JSON.stringify(pos())} (lowest y ${maxDrop.toFixed(3)})`);
-  if (!onPipe) return fail(`crossed the trench x range without being on the pipe (lowest y ${maxDrop.toFixed(3)}): it must be the pipe, not the trench bed`);
-  note(`crossed the wet pipe, lowest y ${maxDrop.toFixed(3)}`);
+  if (pos()[0] < be[0] - 0.1) return fail(`did not cross the drain: ${JSON.stringify(pos())} (lowest y ${maxDrop.toFixed(3)})`);
+  if (!onPipe || !modes().slice(0).some((m) => m.startsWith('ground>balance'))) return fail(`crossed the drain x range without balancing on the pipe (lowest y ${maxDrop.toFixed(3)})`);
+  if (maxDrop < -0.02) return fail(`the rat dipped into the drain (lowest y ${maxDrop.toFixed(3)})`);
+  note(`balanced across the wet pipe, lowest y ${maxDrop.toFixed(3)}, modes ${events().slice(m0).filter((e) => e.type === 'player:mode').map((e) => e.data.to).join('>')}`);
 
   // ---- 4. Sneak to the hatch past the sleeping pups.
   const hatch = anchor('hatch');

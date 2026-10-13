@@ -35,9 +35,11 @@ export const sneak = (on = true): Step => ({ kind: 'sneak', on });
  * `runUp`: sim seconds of running before the press. `takeoff` (P2-143, needs `toward`): run along the line from `takeoff` to
  * `toward` (steering back onto it) and press when the rat passes the take-off point, so where it leaves the ground does not
  * depend on frame timing or on the speed it started with. `hold`: sim seconds the jump is held (default 60 ms of wall time
- * at the run's time scale; 0.06 s is a 0.2 m hop).
+ * at the run's time scale; 0.06 s is a 0.2 m hop). `double` (P2-066): press jump again this many sim seconds after the
+ * first press (the double jump, once the rat has its 0.1 s of air), held `doubleHold` sim seconds (default 0.15). The step
+ * ends when the rat stands again, so a jump that catches a ledge ends on top of it (the held move pulls up).
  */
-export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number } = {}): Step => ({ kind: 'jump', ...o });
+export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number } = {}): Step => ({ kind: 'jump', ...o });
 
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
 export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climb', toward, ...o });

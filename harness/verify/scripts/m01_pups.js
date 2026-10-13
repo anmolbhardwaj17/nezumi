@@ -28,10 +28,10 @@ const stop = () => {
   D.input('move', [0, 0]);
   D.input('sprint', false);
 };
-// pup1 lies at (2.3, 0.25); the rat paces between a point just short of it and a point back toward the start.
-const PUP1 = [2.3, 0.25];
-const NEAR = [2.08, 0.16];
-const FAR = [1.6, 0.0];
+// pup1 lies at (4.1, 0.25) (P2-066: the east room moved 1.8 m east); the rat paces between a point just short of it and a point back toward the start.
+const PUP1 = [4.1, 0.25];
+const NEAR = [3.88, 0.16];
+const FAR = [3.4, 0.0];
 /** Sprints between NEAR and FAR (steered each frame) until `cond` holds; fails after `simSec` of sim. */
 const pace = async (what, cond, simSec) => {
   let goal = NEAR;
@@ -59,15 +59,15 @@ try {
   note('3 pups asleep');
 
   // Close-ups from a fixed camera (debug camera, like the den stills).
-  D.setCamera({ pos: [2.1, 0.1, -0.35], target: [2.45, 0.03, -0.85] });
+  D.setCamera({ pos: [3.9, 0.1, -0.35], target: [4.25, 0.03, -0.85] });
   await S.waitSim(0.2);
   await S.shot('m01_pups_asleep_close');
-  D.setCamera({ pos: [2.2, 0.35, 0.2], target: [2.5, 0.0, 0.5] });
+  D.setCamera({ pos: [4.0, 0.35, 0.2], target: [4.3, 0.0, 0.5] });
   await S.waitSim(0.2);
   await S.shot('m01_pups_asleep_top');
 
   // Walk up to pup1. The camera is the follow camera facing it.
-  D.region('cameraPlace', { feet: [1.55, 0, 0.0], yaw: 1.08, pitch: 0.26 });
+  D.region('cameraPlace', { feet: [3.35, 0, 0.0], yaw: 1.08, pitch: 0.26 });
   await S.waitSim(0.5);
   await S.shot('m01_pups_approach');
   if (pups()[0].state !== 'asleep') return fail(`pup1 is ${pups()[0].state} before the rat moved`);
@@ -89,7 +89,7 @@ try {
     return false;
   }, 10);
   stop();
-  D.setCamera({ pos: [1.95, 0.1, -0.1], target: [2.3, 0.05, 0.25] });
+  D.setCamera({ pos: [3.75, 0.1, -0.1], target: [4.1, 0.05, 0.25] });
   await S.waitSim(0.5);
   await S.shot('m01_pups_awake_close');
   const f = D.mission('state');

@@ -4,7 +4,8 @@ import m01Dialogue from '../../data/dialogue/M01.json';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { loadDialogue } from '../../narrative/dialogueData';
 import type { MissionScriptHost } from '../runtime/def';
-import { BEAT_OF, composeFinale, createM01Script, FINALE_ID, inTrench, M01, onWetPipe } from './script';
+import { BEAT_OF, composeFinale, createM01Script, FINALE_ID, inTrench, M01, nearPups, onWetPipe } from './script';
+import { BRIDGE, NESTS, SHRINE } from '../../world/regions/den/layout';
 
 function setup(opts: { fresh?: boolean; current?: string } = {}) {
   const bus = new EventBus<GameEvents>();
@@ -206,7 +207,7 @@ describe('M01 director', () => {
 
   it('never takes the pipe away from under the rat', async () => {
     const a = setup({ current: M01.pipe });
-    a.st.feet = [0.6, 0.06, -0.5];
+    a.st.feet = [1.5, BRIDGE.topH, BRIDGE.z];
     await a.run(40);
     expect(a.floods.some((f) => f.level > 0.9)).toBe(true);
     expect(a.floods.every((f) => !f.blocked)).toBe(true);
@@ -223,12 +224,74 @@ describe('M01 director', () => {
     expect(a.played).toContain('M01_fall');
   });
 
-  it('geometry helpers', () => {
+  it('P2-066: the double jump lines follow the ladder lines; the dais drop plays only on the dais', async () => {
+    const a = setup({ current: M01.climb });
+    await a.run(0.3);
+    expect(a.played).toEqual(['M01_ladder', 'M01_ladder_ledge']);
+    const b = setup({ current: M01.climb });
+    await b.run(0.1);
+    b.st.feet = [SHRINE.cx, SHRINE.h, SHRINE.cz];
+    b.st.current = M01.squeeze;
+    await b.run(0.4);
+    expect(b.played.slice(-3)).toEqual(['M01_shrine', 'M01_dais_drop', 'M01_squeeze']);
+    // The drop line is stale once the rat is down: the filter skips it (and Haru's answer) off the dais.
+    type Filter = (line: { id?: string }, index: number, lines: Array<{ id?: string }>) => boolean;
+    const filters: Filter[] = [];
+    const d = setup({ current: M01.climb });
+    const play = d.dialogue.play;
+    d.dialogue.play = ((id: string, filter?: Filter) => {
+      if (filter) filters.push(filter);
+      return play(id);
+    }) as typeof d.dialogue.play;
+    await d.run(0.1);
+    const f = filters[0];
+    d.st.feet = [SHRINE.cx, SHRINE.h, SHRINE.cz];
+    expect(f?.({ id: 'M01_340' }, 0, [])).toBe(true);
+    expect(f?.({ id: 'M01_350' }, 1, [])).toBe(true);
+    d.st.feet = [SHRINE.cx + 0.6, 0, SHRINE.cz];
+    expect(f?.({ id: 'M01_340' }, 0, [])).toBe(false);
+    expect(f?.({ id: 'M01_350' }, 1, [])).toBe(false);
+    const c = setup({ current: M01.squeeze, fresh: false });
+    await c.run(0.3);
+    expect(c.played).toEqual(['M01_squeeze']); // on the floor (a restart at the drawer): no drop line
+  });
+
+  it('P2-066: the pipe balance lines play once when the rat steps onto the wet pipe', async () => {
+    const a = setup({ current: M01.pipe });
+    await a.run(0.2);
+    a.bus.emit('player:mode', { from: 'ground', to: 'balance', reason: 'walk_on' });
+    await a.run(0.2);
+    expect(a.played).not.toContain('M01_pipe_balance'); // still on the bank: another line (the LED string) is no pipe
+    a.st.feet = [BRIDGE.x0 + 0.3, BRIDGE.topH, BRIDGE.z];
+    a.bus.emit('player:mode', { from: 'ground', to: 'balance', reason: 'walk_on' });
+    a.bus.emit('player:mode', { from: 'balance', to: 'ground', reason: 'off' });
+    a.bus.emit('player:mode', { from: 'ground', to: 'balance', reason: 'walk_on' });
+    await a.run(0.3);
+    expect(a.played.filter((id) => id === 'M01_pipe_balance')).toHaveLength(1);
+  });
+
+  it('P2-066: beat 5 asks for a rear up; rearing near the nests spots the pups (once)', async () => {
+    const a = setup({ current: M01.pups });
+    await a.run(0.3);
+    expect(a.played).toEqual(['M01_pups', 'M01_rear_pups']);
+    a.bus.emit('player:rear', { up: true }); // far from the nests
+    expect(a.events.some((e) => e.type === 'pups_spotted')).toBe(false);
+    const n = NESTS.pups[0];
+    a.st.feet = [n.x - 1.2, 0, n.z - 0.6];
+    a.bus.emit('player:rear', { up: true });
+    a.bus.emit('player:rear', { up: true });
+    expect(a.events.filter((e) => e.type === 'pups_spotted')).toHaveLength(1);
+  });
+
+    it('geometry helpers', () => {
     expect(onWetPipe([0.6, 0.06, -0.5])).toBe(true);
     expect(onWetPipe([0.6, 0, -0.5])).toBe(false);
     expect(onWetPipe([0.6, 0.06, -0.2])).toBe(false);
     expect(inTrench([0.6, -0.1, 0])).toBe(true);
     expect(inTrench([0.2, -0.1, 0])).toBe(false);
     expect(BEAT_OF[M01.pups]).toBe(5);
+    expect(onWetPipe([BRIDGE.x1 - 0.1, BRIDGE.topH, BRIDGE.z])).toBe(true);
+    expect(nearPups([NESTS.pups[0].x, 0, NESTS.pups[0].z - 2])).toBe(true);
+    expect(nearPups([0, 0, 0])).toBe(false);
   });
 });

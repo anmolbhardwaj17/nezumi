@@ -3,7 +3,7 @@ import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
-import { BRIDGE, TRENCH } from '../../world/regions/den/layout';
+import { BRIDGE, NESTS, SHRINE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { FloodCycle, FloodSound, type FloodCue } from './flood';
 
@@ -78,6 +78,12 @@ export function onWetPipe(feet: readonly number[]): boolean {
   return x >= BRIDGE.x0 && x <= BRIDGE.x1 && Math.abs(z - BRIDGE.z) < 0.07 && y > BRIDGE.topH * 0.5;
 }
 
+/** True when the rat is near the pups' nests (within `r` m of one, on the floor plan): where rearing up spots them (beat 5). */
+export function nearPups(feet: readonly number[], r = 2.2): boolean {
+  const [x = 0, , z = 0] = feet;
+  return NESTS.pups.some((n) => Math.hypot(n.x - x, n.z - z) <= r);
+}
+
 /** True when the rat is down in the trench bed (it fell off the pipe). */
 export function inTrench(feet: readonly number[]): boolean {
   const [x = 0, y = 0] = feet;
@@ -90,6 +96,11 @@ const COOLDOWN = { stir: 20, woke: 30, fell: 25, bark: 22 } as const;
  * M01 director. Plays Ginko's lines from the triggers in M01.json, floods the pipe on a cycle during beat 4, sends the
  * rat back to the last checkpoint when it falls into the trench, and reacts to the pups' wake meters (a woken pup counts
  * as a detection, which is what the optional objective "do not wake any pups" and the grade read).
+ *
+ * P2-066 (the new movement): beat 2 adds the double jump to the dais ledge (`event:ladder_ledge`), beat 3 opens with the
+ * long drop off the dais and its roll (`event:dais_drop`), beat 4 plays the balance lines the moment the rat steps onto the
+ * wet pipe (`event:pipe_balance`), beat 5 asks for a rear up over the nest rims (`event:rear_pups`) and logs the mission
+ * event `pups_spotted` when the rat rears near the pups.
  */
 export function createM01Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m01Dialogue);
@@ -106,7 +117,18 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   // A lead-in line before the beat's instruction plays only when the instruction still starts within the pace limit (the
   // opening beat is not judged: the wake up story comes first there).
   const leadIn = leadInFits(M01_INSTRUCTIONS, () => { const c = host.current(); return c === M01.move ? null : c; }, () => host.elapsed() - enteredAt);
-  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines);
+  // P2-066: "Long drop. Roll when you land" only while the rat is still up on the dais (stale once it dropped); Haru's answer
+  // follows only when Ginko's line played.
+  let daisSaid = false;
+  const daisOk = (line: FilterLine): boolean => {
+    if (line.id === 'M01_340') {
+      const f = host.feet();
+      daisSaid = !!f && f[1] > SHRINE.h - 0.15;
+      return daisSaid;
+    }
+    return line.id === 'M01_350' ? daisSaid : true;
+  };
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => daisOk(line) && instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines);
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M01_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
   const flood = new FloodCycle();
   const floodSound = new FloodSound();
@@ -119,6 +141,8 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   let lastFell = -Infinity;
   let lastBark = host.elapsed();
   let barkIndex = 0;
+  let pipeLines = false;
+  let spotted = false;
   const idleFired = new Set<string>();
   registerDialogue(composeFinale(m01Dialogue, false));
 
@@ -158,18 +182,27 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
         break;
       case M01.climb:
         fire('beat:2', beat);
+        // P2-066: the dais is 70 cm now: the ladder, or a double jump and a grab of its edge.
+        fire('event:ladder_ledge', beat);
         break;
-      case M01.squeeze:
+      case M01.squeeze: {
         if (prev === M01.climb) fire('event:reached_shrine', beat);
+        // P2-066: on the dais (after the climb or at its checkpoint) the way down is a 70 cm drop: the landing roll.
+        const f = host.feet();
+        if (f && f[1] > SHRINE.h - 0.15) fire('event:dais_drop', beat);
         fire('beat:3', beat);
         break;
+      }
       case M01.pipe:
         flood.reset();
+        pipeLines = false;
         fire('beat:4', beat);
         break;
       case M01.pups:
         sendFlood(0, false, true);
+        spotted = false;
         fire('beat:5', beat);
+        fire('event:rear_pups', beat);
         break;
       case M01.end:
         queue.clear(); // the finale is played by its own objective
@@ -208,6 +241,23 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     if (e.type !== 'objective_start') return;
     syncObjective();
     queue.step();
+  });
+
+  // P2-066: the balance lines play when the rat steps onto the wet pipe (once per try of beat 4).
+  const offMode = host.bus.on('player:mode', (e) => {
+    if (e.to !== 'balance' || cur !== M01.pipe || pipeLines) return;
+    const f = host.feet();
+    if (!f || !onWetPipe(f)) return;
+    pipeLines = true;
+    fire('event:pipe_balance', BEAT_OF[M01.pipe] ?? 4);
+  });
+  // P2-066: reared up near the nests in beat 5, the rat sees over their rims: the pups are spotted.
+  const offRear = host.bus.on('player:rear', (e) => {
+    if (!e.up || cur !== M01.pups || spotted) return;
+    const f = host.feet();
+    if (!f || !nearPups(f)) return;
+    spotted = true;
+    host.emit('pups_spotted', {});
   });
 
   const offPups = host.bus.on('pup:state', (e) => {
@@ -263,6 +313,8 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     },
     dispose(): void {
       offGiven();
+      offMode();
+      offRear();
       offPups();
       offObjective();
       queue.clear();

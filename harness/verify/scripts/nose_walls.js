@@ -98,10 +98,10 @@ try {
     D.hud(false);
     for (const w of WALLS.filter((x) => x.region === region)) {
       if (w.id === 'den_east') {
-        // The den's east wall (brick, x 3) in the east room between the pups' nests and Tetsu's tatami.
-        w.feet = [2.3, 0, 0.55];
-        w.aim = [3.5, 0.55];
-        w.plane = { x: 3.0, nx: -1, nz: 0 };
+        // The den's east wall (brick, x 4.8 since P2-066) in the east room between the pups' nests and Tetsu's tatami.
+        w.feet = [4.1, 0, 0.55];
+        w.aim = [5.3, 0.55];
+        w.plane = { x: 4.8, nx: -1, nz: 0 };
       }
       for (const preset of ['weighty', 'balanced', 'snappy']) {
         D.region('movePreset', { name: preset });

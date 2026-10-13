@@ -2610,6 +2610,42 @@
    ]
   },
   {
+   "name": "den_routes",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/den_routes.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-066: the den's two traversal routes (pantry shelf run, LED bead string) driven end to end with real input, rat height shots (GAME.md 'Traversal routes in every region')."
+  },
+  {
    "name": "region_leak",
    "steps": [
     {

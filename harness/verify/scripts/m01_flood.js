@@ -1,5 +1,8 @@
 // M01 beat 4: the drip floods the wet pipe on a cycle, the pipe cannot be used while flooded, a fall sends the rat back to the
 // last checkpoint (event fell) and the flood starts over. Page-side script; debug placement only sets the scene up.
+// P2-066: the drain is 2.2 m wide and the pipe is a balance line: a sprint jump with a double jump from the bank comes down
+// in the drain well short of the far bank (the old crossing is gone), the dry pipe is walked onto from the bank (balance
+// mode), and the flooded pipe is no line (walking east drops into the drain).
 // Timing (P2-122): every wait is sim time or a game condition with a timeout in sim seconds (window.__sim); shots hold the sim.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -27,15 +30,63 @@ try {
   D.setCamera('den.bridge');
   await wait(0.3);
   await shot('m01_flood_dry_side');
-  // Control: while it is dry the pipe is a 6 cm wall for a walking rat (autostep is 2 cm), so walking east stops against it.
-  D.timeScale(2);
-  D.input('move', [0, 1]);
-  await wait(3); // 1.5 s at time scale 2
+  // (a) The old crossing: a sprint along the middle room, a full jump at the bank's edge and the double jump near its top.
+  // The drain is 2.2 m wide (a double jump long jump is 1.5 to 1.9 m): the rat comes down in it, short of the far bank.
+  const DRAIN = { x0: 0.45, x1: 2.65 };
+  const lineZ = -0.25;
+  D.region('cameraPlace', { feet: [-0.62, 0, lineZ], yaw: Math.PI / 2, pitch: 0.2 });
+  await wait(0.5);
+  const camYaw = () => D.region('cameraYaw');
+  const steer = (dx, dz) => {
+    const len = Math.hypot(dx, dz) || 1;
+    const yaw = camYaw();
+    const fwd = [Math.sin(yaw), Math.cos(yaw)];
+    const right = [-Math.cos(yaw), Math.sin(yaw)];
+    D.input('move', [(dx / len) * right[0] + (dz / len) * right[1], (dx / len) * fwd[0] + (dz / len) * fwd[1]]);
+  };
+  const ev0 = D.events().length;
+  D.input('sprint', true);
+  for (let i = 0; i < 600; i++) {
+    const p = pos();
+    if (p[0] >= DRAIN.x0 - 0.04) break;
+    steer(1, (lineZ - p[2]) * 3);
+    await S.frames(1);
+  }
+  const take = pos();
+  await S.simPress('jump', 0.3);
+  await S.simPress('jump', 0.25);
+  // The double jump spent (state().player.airJumps 0 in the air after the second press).
+  const spent = D.state().player.mode === 'air' && D.state().player.airJumps === 0;
+  await shot('m01_flood_double_jump');
+  let down = null;
+  await until('the jump to come down in the drain', () => {
+    const p = pos();
+    if (!down && p[1] < -0.05) down = [...p];
+    steer(1, (lineZ - p[2]) * 3);
+    return D.events().slice(ev0).some((e) => e.type === 'fell') || (down && p[0] > DRAIN.x1);
+  }, 6);
   D.input('move', [0, 0]);
-  D.timeScale(1);
-  const stuck = pos();
-  note(`dry pipe, walked east: x ${stuck[0].toFixed(2)} y ${stuck[1].toFixed(2)}`);
-  if (stuck[0] > 0.34 || stuck[1] < -0.02 || D.events().some((e) => e.type === 'fell')) return fail(`a walking rat should stop at the dry pipe, got ${JSON.stringify(stuck)}`);
+  D.input('sprint', false);
+  note(`sprint double jump from x ${take[0].toFixed(2)} (double jump spent: ${spent}), came down in the drain at x ${down ? down[0].toFixed(2) : '-'} (${down ? (down[0] - DRAIN.x0).toFixed(2) : '-'} m out of 2.2), fell ${D.events().slice(ev0).some((e) => e.type === 'fell')}`);
+  if (!spent) return fail(`the double jump did not fire (mode ${D.state().player.mode}, air jumps left ${D.state().player.airJumps})`);
+  if (!down || down[0] > DRAIN.x1 - 0.2) return fail(`a sprint double jump should come down in the drain, short of the far bank: ${JSON.stringify(down)}`);
+  if (!D.events().slice(ev0).some((e) => e.type === 'fell')) return fail('the fall into the drain should send the rat back (event fell)');
+  await wait(0.5);
+  await shot('m01_flood_jump_short');
+
+  // (b) Dry, the pipe is a balance line walked onto from the bank.
+  D.region('cameraPlace', { feet: [west[0], 0, west[2]], yaw: Math.PI / 2, pitch: 0.2 });
+  await wait(0.4);
+  const ev1 = D.events().length;
+  await until('the rat on the dry pipe', () => {
+    const p = pos();
+    steer(1, (west[2] - p[2]) * 3);
+    return D.state().player.mode === 'balance' && p[0] > DRAIN.x0 + 0.1;
+  }, 4);
+  D.input('move', [0, 0]);
+  note(`dry pipe: walked onto it from the bank (${D.events().slice(ev1).filter((e) => e.type === 'player:mode').map((e) => e.data.to).join('>')}) at x ${pos()[0].toFixed(2)}`);
+  await wait(0.3);
+  await shot('m01_flood_dry_balance');
   D.region('cameraPlace', { feet: [west[0], 0, west[2]], yaw: Math.PI / 2, pitch: 0.2 });
   await wait(0.3);
 
@@ -62,9 +113,11 @@ try {
   await wait(0.3);
   note(`blocked: ${JSON.stringify(flood())}`);
 
-  // Walk east into the (now gone) pipe: it is not there, so the rat walks off the bank into the trench and is sent back with event fell.
+  // Walk east onto the (now gone) pipe: it is no line and no collider, so the rat walks off the bank into the drain and is
+  // sent back with event fell.
+  const ev2 = D.events().length;
   D.input('move', [0, 1]);
-  await until('the fall', () => D.events().some((e) => e.type === 'fell'), 8);
+  await until('the fall', () => D.events().slice(ev2).some((e) => e.type === 'fell'), 8);
   D.input('move', [0, 0]);
   await wait(0.5);
   // cp_drawer restarts at the pipe's west foot (P2-133: a_bridge_west, facing the pipe), not at the drawer's mouth.
