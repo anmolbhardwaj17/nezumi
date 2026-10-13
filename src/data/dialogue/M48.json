@@ -1,0 +1,604 @@
+{
+  "mission": "M48",
+  "triggers": {
+    "M48_open": "start",
+    "M48_walk": "event:tetsu_walks",
+    "M48_tail": "beat:0",
+    "M48_threat": "beat:1",
+    "M48_officer": "event:officer_ahead",
+    "M48_distract": "event:officer_distracted",
+    "M48_crows": "event:crows_ahead",
+    "M48_scared": "event:crows_scared",
+    "M48_door": "event:stuck_door",
+    "M48_opened": "event:door_opened",
+    "M48_ignored": "event:threat_ignored",
+    "M48_seen": "event:tetsu_stops",
+    "M48_rooftop": "beat:2",
+    "M48_yak": "event:yakuza_guard_ahead",
+    "M48_door2": "beat:3",
+    "M48_end": "end",
+    "M48_caught": "event:detected",
+    "M48_tetsufail": "event:tetsu_sees_haru",
+    "M48_retry": "event:retry",
+    "M48_idle": "idle:30",
+    "M48_opt": "event:optional_goal",
+    "M48_optdone": "event:optional_done"
+  },
+  "dialogues": {
+    "M48_open": {
+      "lines": [
+        {
+          "id": "M48_010",
+          "speaker": "ginko",
+          "text": "Tetsu walks alone tonight. He told me not to follow him.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M48_010",
+          "note": "low"
+        },
+        {
+          "id": "M48_020",
+          "speaker": "haru",
+          "text": "So we follow him.",
+          "emotion": "warm",
+          "trigger": "start",
+          "voice": "vo_M48_020",
+          "note": "quiet, resolute"
+        },
+        {
+          "id": "M48_030",
+          "speaker": "ginko",
+          "text": "Unseen. If he sees you, he will send you home. Clear his path instead.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M48_030",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M48_walk": {
+      "lines": [
+        {
+          "id": "M48_040",
+          "speaker": "tetsu",
+          "text": "Long walk. Slow knees. Let the rain have its say.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_walks",
+          "voice": "vo_M48_040",
+          "note": "slow, murmuring"
+        }
+      ]
+    },
+    "M48_tail": {
+      "lines": [
+        {
+          "id": "M48_050",
+          "speaker": "ginko",
+          "text": "Watch the tail meter. Stay behind him, out of his sight.",
+          "emotion": "tense",
+          "trigger": "beat:0",
+          "voice": "vo_M48_050",
+          "note": "low"
+        },
+        {
+          "id": "M48_060",
+          "speaker": "haru",
+          "text": "Quiet paws. Quiet paws.",
+          "emotion": "nervous",
+          "trigger": "beat:0",
+          "voice": "vo_M48_060",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M48_threat": {
+      "lines": [
+        {
+          "id": "M48_070",
+          "speaker": "ginko",
+          "text": "Threats ahead of him: an officer, crows, a stuck door.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M48_070",
+          "note": "low"
+        },
+        {
+          "id": "M48_080",
+          "speaker": "denki",
+          "text": "Two officers, two crows, one door with a rusty latch! Count them!",
+          "emotion": "excited",
+          "trigger": "beat:1",
+          "voice": "vo_M48_080",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M48_officer": {
+      "lines": [
+        {
+          "id": "M48_090",
+          "speaker": "haru",
+          "text": "An officer on his path. Distract him.",
+          "emotion": "tense",
+          "trigger": "event:officer_ahead",
+          "voice": "vo_M48_090",
+          "note": "whisper"
+        },
+        {
+          "id": "M48_100",
+          "speaker": "officer_foot",
+          "text": "Taifuu da. Kaerou ka.",
+          "emotion": "bored",
+          "trigger": "event:officer_ahead",
+          "voice": "vo_M48_100",
+          "note": "tired"
+        }
+      ]
+    },
+    "M48_distract": {
+      "lines": [
+        {
+          "id": "M48_110",
+          "speaker": "haru",
+          "text": "A tin can. Works every time.",
+          "emotion": "happy",
+          "trigger": "event:officer_distracted",
+          "voice": "vo_M48_110",
+          "note": "small laugh"
+        }
+      ]
+    },
+    "M48_crows": {
+      "lines": [
+        {
+          "id": "M48_120",
+          "speaker": "haru",
+          "text": "Crows. If they spot him, he is dinner.",
+          "emotion": "scared",
+          "trigger": "event:crows_ahead",
+          "voice": "vo_M48_120",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M48_scared": {
+      "lines": [
+        {
+          "id": "M48_130",
+          "speaker": "karasu",
+          "text": "Kaa. A new kind of rooftop friend. Go on, scatter them.",
+          "emotion": "dry",
+          "trigger": "event:crows_scared",
+          "voice": "vo_M48_130",
+          "note": "sly, croaky"
+        }
+      ]
+    },
+    "M48_door": {
+      "lines": [
+        {
+          "id": "M48_140",
+          "speaker": "haru",
+          "text": "The door is stuck. It will slow him. I cannot allow that.",
+          "emotion": "tense",
+          "trigger": "event:stuck_door",
+          "voice": "vo_M48_140",
+          "note": "strained"
+        }
+      ]
+    },
+    "M48_opened": {
+      "lines": [
+        {
+          "id": "M48_150",
+          "speaker": "haru",
+          "text": "One, two, push! Open.",
+          "emotion": "happy",
+          "trigger": "event:door_opened",
+          "voice": "vo_M48_150",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M48_ignored": {
+      "lines": [
+        {
+          "id": "M48_160",
+          "speaker": "ginko",
+          "text": "You left one behind. It is moving toward his path.",
+          "emotion": "tense",
+          "trigger": "event:threat_ignored",
+          "voice": "vo_M48_160",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M48_seen": {
+      "lines": [
+        {
+          "id": "M48_170",
+          "speaker": "tetsu",
+          "text": "Who is there? ...Hm. Only the wind.",
+          "emotion": "wary",
+          "trigger": "event:tetsu_stops",
+          "voice": "vo_M48_170",
+          "note": "slow, suspicious"
+        }
+      ]
+    },
+    "M48_rooftop": {
+      "lines": [
+        {
+          "id": "M48_180",
+          "speaker": "ginko",
+          "text": "The Kurosawa building. Roof door ahead.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M48_180",
+          "note": "low"
+        },
+        {
+          "id": "M48_190",
+          "speaker": "yakuza_guard",
+          "text": "Taifuu ga kuru zo.",
+          "emotion": "wary",
+          "trigger": "beat:2",
+          "voice": "vo_M48_190",
+          "note": "low, Japanese only"
+        }
+      ]
+    },
+    "M48_yak": {
+      "lines": [
+        {
+          "id": "M48_200",
+          "speaker": "haru",
+          "text": "A guard at the door. He cannot see Tetsu. Not yet.",
+          "emotion": "tense",
+          "trigger": "event:yakuza_guard_ahead",
+          "voice": "vo_M48_200",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M48_door2": {
+      "lines": [
+        {
+          "id": "M48_210",
+          "speaker": "tetsu",
+          "text": "Haru is a good boy. He will understand.",
+          "emotion": "warm",
+          "trigger": "beat:3",
+          "voice": "vo_M48_210",
+          "note": "slow, to himself"
+        },
+        {
+          "id": "M48_220",
+          "speaker": "haru",
+          "text": "I do. I do, Tetsu.",
+          "emotion": "somber",
+          "trigger": "beat:3",
+          "voice": "vo_M48_220",
+          "note": "whisper, thick"
+        }
+      ]
+    },
+    "M48_end": {
+      "lines": [
+        {
+          "id": "M48_230",
+          "speaker": "tetsu",
+          "text": "Thirty years I have climbed these stairs in my head. Tonight I climb them.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M48_230",
+          "note": "slow, gravelly"
+        },
+        {
+          "id": "M48_240",
+          "speaker": "ginko",
+          "text": "He is through the door. Follow. Quietly. As always.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M48_240",
+          "note": "low"
+        },
+        {
+          "id": "M48_250",
+          "speaker": "haru",
+          "text": "Not quietly enough, I hope. Not tonight.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M48_250",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M48_caught": {
+      "lines": [
+        {
+          "id": "M48_260",
+          "speaker": "ginko",
+          "text": "You were seen. Out of sight, quickly.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M48_260",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M48_tetsufail": {
+      "lines": [
+        {
+          "id": "M48_270",
+          "speaker": "tetsu",
+          "text": "Haru. I told you to stay home. Go back.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_sees_haru",
+          "voice": "vo_M48_270",
+          "note": "slow, firm"
+        },
+        {
+          "id": "M48_280",
+          "speaker": "ginko",
+          "text": "He saw you. Again. Stay hidden this time.",
+          "emotion": "dry",
+          "trigger": "event:tetsu_sees_haru",
+          "voice": "vo_M48_280",
+          "note": "flat"
+        }
+      ]
+    },
+    "M48_retry": {
+      "lines": [
+        {
+          "id": "M48_290",
+          "speaker": "ginko",
+          "text": "Again. He walks the same road. Be a better shadow.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M48_290",
+          "note": "calm"
+        }
+      ]
+    },
+    "M48_idle": {
+      "lines": [
+        {
+          "id": "M48_300",
+          "speaker": "denki",
+          "text": "Tetsu is walking at one point one meters per second! Keep up! Do not catch up!",
+          "emotion": "excited",
+          "trigger": "idle:30",
+          "voice": "vo_M48_300",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M48_opt": {
+      "lines": [
+        {
+          "id": "M48_310",
+          "speaker": "ginko",
+          "text": "Do not make him stop. He never stops walking.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M48_310",
+          "note": "flat"
+        }
+      ]
+    },
+    "M48_optdone": {
+      "lines": [
+        {
+          "id": "M48_320",
+          "speaker": "ginko",
+          "text": "He never stopped. Neither did you. Otsukare.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M48_320",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M48_bark_officer_foot_suspicious",
+      "speaker": "officer_foot",
+      "text": "Nan da, ima no wa?",
+      "romaji": "Nan da, ima no wa?",
+      "meaning": "What was that just now?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_foot_suspicious",
+      "note": "officer_foot; Japanese only; suspicious"
+    },
+    {
+      "id": "M48_bark_officer_foot_investigating",
+      "speaker": "officer_foot",
+      "text": "Dare ka iru?",
+      "romaji": "Dare ka iru?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_foot_investigating",
+      "note": "officer_foot; Japanese only; investigating"
+    },
+    {
+      "id": "M48_bark_officer_foot_alert",
+      "speaker": "officer_foot",
+      "text": "Tomare!",
+      "romaji": "Tomare!",
+      "meaning": "Stop!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_foot_alert",
+      "note": "officer_foot; Japanese only; alert"
+    },
+    {
+      "id": "M48_bark_officer_foot_lost",
+      "speaker": "officer_foot",
+      "text": "Nigeta ka.",
+      "romaji": "Nigeta ka.",
+      "meaning": "Did he get away?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_foot_lost",
+      "note": "officer_foot; Japanese only; lost"
+    },
+    {
+      "id": "M48_bark_officer_foot_back_to_work",
+      "speaker": "officer_foot",
+      "text": "Junkai ni modoru.",
+      "romaji": "Junkai ni modoru.",
+      "meaning": "Back to patrol.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_foot_back_to_work",
+      "note": "officer_foot; Japanese only; back_to_work"
+    },
+    {
+      "id": "M48_bark_crow_suspicious",
+      "speaker": "crow",
+      "text": "Caw? What crawls there?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_crow_suspicious",
+      "note": "crow; suspicious"
+    },
+    {
+      "id": "M48_bark_crow_investigating",
+      "speaker": "crow",
+      "text": "I see you, small one.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_crow_investigating",
+      "note": "crow; investigating"
+    },
+    {
+      "id": "M48_bark_crow_alert",
+      "speaker": "crow",
+      "text": "Rat in the sun! Mine!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_crow_alert",
+      "note": "crow; alert"
+    },
+    {
+      "id": "M48_bark_crow_lost",
+      "speaker": "crow",
+      "text": "Hm. Gone.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_crow_lost",
+      "note": "crow; lost"
+    },
+    {
+      "id": "M48_bark_crow_back_to_work",
+      "speaker": "crow",
+      "text": "Back to the wires.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_crow_back_to_work",
+      "note": "crow; back_to_work"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_suspicious",
+      "speaker": "yakuza_guard",
+      "text": "Nan da, omae?",
+      "romaji": "Nan da, omae?",
+      "meaning": "What are you?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_yakuza_guard_suspicious",
+      "note": "yakuza_guard; Japanese only; suspicious"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_investigating",
+      "speaker": "yakuza_guard",
+      "text": "Okashii zo.",
+      "romaji": "Okashii zo.",
+      "meaning": "That is strange.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_yakuza_guard_investigating",
+      "note": "yakuza_guard; Japanese only; investigating"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_alert",
+      "speaker": "yakuza_guard",
+      "text": "Dare da!",
+      "romaji": "Dare da!",
+      "meaning": "Who is there!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_yakuza_guard_alert",
+      "note": "yakuza_guard; Japanese only; alert"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_lost",
+      "speaker": "yakuza_guard",
+      "text": "Dare mo inai ka.",
+      "romaji": "Dare mo inai ka.",
+      "meaning": "Nobody here, then.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_yakuza_guard_lost",
+      "note": "yakuza_guard; Japanese only; lost"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_back_to_work",
+      "speaker": "yakuza_guard",
+      "text": "Shikkari mihare.",
+      "romaji": "Shikkari mihare.",
+      "meaning": "Keep a sharp watch.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_yakuza_guard_back_to_work",
+      "note": "yakuza_guard; Japanese only; back_to_work"
+    },
+    {
+      "id": "M48_bark_officer_foot_kaerou",
+      "speaker": "officer_foot",
+      "text": "Taifuu da. Kaerou ka.",
+      "romaji": "Taifuu da. Kaerou ka.",
+      "meaning": "A typhoon. Shall we go home?",
+      "emotion": "tired",
+      "trigger": "event:officer_ahead",
+      "voice": "vo_bark_officer_foot_kaerou",
+      "note": "tired; Japanese only"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_taifuu",
+      "speaker": "yakuza_guard",
+      "text": "Taifuu ga kuru zo.",
+      "romaji": "Taifuu ga kuru zo.",
+      "meaning": "A typhoon is coming.",
+      "emotion": "wary",
+      "trigger": "event:rooftop",
+      "voice": "vo_bark_yakuza_guard_taifuu",
+      "note": "low; Japanese only"
+    },
+    {
+      "id": "M48_bark_crow_storm",
+      "speaker": "crow",
+      "text": "Kaa! The storm is mine tonight!",
+      "emotion": "shouting",
+      "trigger": "event:crows_ahead",
+      "voice": "vo_bark_crow_storm",
+      "note": "cackling"
+    },
+    {
+      "id": "M48_bark_yakuza_guard_ue",
+      "speaker": "yakuza_guard",
+      "text": "Oyabun wa ue da.",
+      "romaji": "Oyabun wa ue da.",
+      "meaning": "The boss is upstairs.",
+      "emotion": "bored",
+      "trigger": "idle:30",
+      "voice": "vo_bark_yakuza_guard_ue",
+      "note": "low; Japanese only"
+    }
+  ]
+}

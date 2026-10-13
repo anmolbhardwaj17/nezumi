@@ -1,0 +1,603 @@
+{
+  "mission": "M47",
+  "triggers": {
+    "M47_open": "start",
+    "M47_alley": "beat:0",
+    "M47_flood": "event:flood_rising",
+    "M47_shutter": "event:shutter_squeeze",
+    "M47_market": "beat:1",
+    "M47_eel": "event:eel_found",
+    "M47_bonito": "event:bonito_found",
+    "M47_cat": "event:cat_stirs",
+    "M47_pantry": "beat:2",
+    "M47_dab": "event:miso_dab_found",
+    "M47_sake": "event:sake_found",
+    "M47_cook": "beat:3",
+    "M47_step1": "event:cook_step_1",
+    "M47_step2": "event:cook_step_2",
+    "M47_step3": "event:cook_step_3",
+    "M47_step4": "event:cook_step_4",
+    "M47_step5": "event:cook_step_5",
+    "M47_bad": "event:cook_mistake",
+    "M47_feast": "beat:4",
+    "M47_toast": "event:oath_toast",
+    "M47_slip": "event:cutscene_tetsu_slips",
+    "M47_end": "end",
+    "M47_caught": "event:detected",
+    "M47_retry": "event:retry",
+    "M47_idle": "idle:30",
+    "M47_opt": "event:optional_goal",
+    "M47_optdone": "event:optional_done"
+  },
+  "dialogues": {
+    "M47_open": {
+      "lines": [
+        {
+          "id": "M47_010",
+          "speaker": "miso",
+          "text": "Tomorrow Tetsu may be gone, and tonight we eat. Do not argue with me.",
+          "emotion": "warm",
+          "trigger": "start",
+          "voice": "vo_M47_010",
+          "note": "raspy, loud then soft"
+        },
+        {
+          "id": "M47_020",
+          "speaker": "haru",
+          "text": "Obaa Miso, there is a typhoon outside.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M47_020",
+          "note": "quick, small laugh"
+        },
+        {
+          "id": "M47_030",
+          "speaker": "miso",
+          "text": "Typhoon, shmyphoon. The Oath Feast needs eel, bonito and miso dab.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M47_030",
+          "note": "scolding"
+        },
+        {
+          "id": "M47_040",
+          "speaker": "miso",
+          "text": "Fish market first. Squeeze under the shutters. Go!",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M47_040",
+          "note": "loud"
+        }
+      ]
+    },
+    "M47_alley": {
+      "lines": [
+        {
+          "id": "M47_050",
+          "speaker": "denki",
+          "text": "The alley is flooding! Eight centimeters! Plus flying lids!",
+          "emotion": "excited",
+          "trigger": "beat:0",
+          "voice": "vo_M47_050",
+          "note": "very fast"
+        },
+        {
+          "id": "M47_060",
+          "speaker": "haru",
+          "text": "Lids! Duck! Jump! Okay, that was close.",
+          "emotion": "scared",
+          "trigger": "beat:0",
+          "voice": "vo_M47_060",
+          "note": "breathless"
+        }
+      ]
+    },
+    "M47_flood": {
+      "lines": [
+        {
+          "id": "M47_070",
+          "speaker": "miso",
+          "text": "If you drown, I will never forgive you!",
+          "emotion": "dry",
+          "trigger": "event:flood_rising",
+          "voice": "vo_M47_070",
+          "note": "shouting, worried"
+        }
+      ]
+    },
+    "M47_shutter": {
+      "lines": [
+        {
+          "id": "M47_080",
+          "speaker": "haru",
+          "text": "Tight. Very tight. My ears, my poor ears.",
+          "emotion": "nervous",
+          "trigger": "event:shutter_squeeze",
+          "voice": "vo_M47_080",
+          "note": "strained"
+        }
+      ]
+    },
+    "M47_market": {
+      "lines": [
+        {
+          "id": "M47_090",
+          "speaker": "haru",
+          "text": "Closed fish market. It smells like every dream I ever had.",
+          "emotion": "happy",
+          "trigger": "beat:1",
+          "voice": "vo_M47_090",
+          "note": "quiet, dry"
+        },
+        {
+          "id": "M47_100",
+          "speaker": "ginko",
+          "text": "Eel scrap, bonito flakes. Quick. A cat sleeps here.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M47_100",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M47_eel": {
+      "lines": [
+        {
+          "id": "M47_110",
+          "speaker": "haru",
+          "text": "Eel scrap. Miso will cry.",
+          "emotion": "happy",
+          "trigger": "event:eel_found",
+          "voice": "vo_M47_110",
+          "note": "quick"
+        }
+      ]
+    },
+    "M47_bonito": {
+      "lines": [
+        {
+          "id": "M47_120",
+          "speaker": "haru",
+          "text": "Bonito flakes. Light as a feather and twice as tasty.",
+          "emotion": "happy",
+          "trigger": "event:bonito_found",
+          "voice": "vo_M47_120",
+          "note": "quick"
+        }
+      ]
+    },
+    "M47_cat": {
+      "lines": [
+        {
+          "id": "M47_130",
+          "speaker": "market_cat",
+          "text": "Mmm... rain. Rats. Dinner?",
+          "emotion": "bored",
+          "trigger": "event:cat_stirs",
+          "voice": "vo_M47_130",
+          "note": "sleepy, soft"
+        },
+        {
+          "id": "M47_140",
+          "speaker": "haru",
+          "text": "Not tonight, whiskers.",
+          "emotion": "nervous",
+          "trigger": "event:cat_stirs",
+          "voice": "vo_M47_140",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M47_pantry": {
+      "lines": [
+        {
+          "id": "M47_150",
+          "speaker": "miso",
+          "text": "The den pantry has my miso dab and the good sake. Hurry!",
+          "emotion": "dry",
+          "trigger": "beat:2",
+          "voice": "vo_M47_150",
+          "note": "loud"
+        },
+        {
+          "id": "M47_160",
+          "speaker": "haru",
+          "text": "Back through the flood. Of course.",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M47_160",
+          "note": "dry"
+        }
+      ]
+    },
+    "M47_dab": {
+      "lines": [
+        {
+          "id": "M47_170",
+          "speaker": "haru",
+          "text": "Miso dab. I could eat this on its own.",
+          "emotion": "happy",
+          "trigger": "event:miso_dab_found",
+          "voice": "vo_M47_170",
+          "note": "quick"
+        },
+        {
+          "id": "M47_180",
+          "speaker": "miso",
+          "text": "Do not even think it!",
+          "emotion": "dry",
+          "trigger": "event:miso_dab_found",
+          "voice": "vo_M47_180",
+          "note": "shouting from far"
+        }
+      ]
+    },
+    "M47_sake": {
+      "lines": [
+        {
+          "id": "M47_190",
+          "speaker": "haru",
+          "text": "A thimble of sake. For the oath, not for me.",
+          "emotion": "nervous",
+          "trigger": "event:sake_found",
+          "voice": "vo_M47_190",
+          "note": "small laugh"
+        }
+      ]
+    },
+    "M47_cook": {
+      "lines": [
+        {
+          "id": "M47_200",
+          "speaker": "miso",
+          "text": "Right. Five steps. Wash, chop, simmer, season, plate. I stand behind you.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M47_200",
+          "note": "stern, warm"
+        },
+        {
+          "id": "M47_210",
+          "speaker": "haru",
+          "text": "You will be watching every second?",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M47_210",
+          "note": "quick"
+        },
+        {
+          "id": "M47_220",
+          "speaker": "miso",
+          "text": "Every. Second.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M47_220",
+          "note": "flat, grim"
+        }
+      ]
+    },
+    "M47_step1": {
+      "lines": [
+        {
+          "id": "M47_230",
+          "speaker": "miso",
+          "text": "Wash the eel. Gently. He is not your enemy.",
+          "emotion": "dry",
+          "trigger": "event:cook_step_1",
+          "voice": "vo_M47_230",
+          "note": "scolding"
+        }
+      ]
+    },
+    "M47_step2": {
+      "lines": [
+        {
+          "id": "M47_240",
+          "speaker": "miso",
+          "text": "Chop. Small. Smaller. Is that small? That is not small.",
+          "emotion": "dry",
+          "trigger": "event:cook_step_2",
+          "voice": "vo_M47_240",
+          "note": "scolding"
+        }
+      ]
+    },
+    "M47_step3": {
+      "lines": [
+        {
+          "id": "M47_250",
+          "speaker": "miso",
+          "text": "Simmer. Slowly. Slowly! Stirring is a love language.",
+          "emotion": "warm",
+          "trigger": "event:cook_step_3",
+          "voice": "vo_M47_250",
+          "note": "raspy"
+        }
+      ]
+    },
+    "M47_step4": {
+      "lines": [
+        {
+          "id": "M47_260",
+          "speaker": "miso",
+          "text": "Season now. A pinch. A pinch is not a handful, Haru.",
+          "emotion": "dry",
+          "trigger": "event:cook_step_4",
+          "voice": "vo_M47_260",
+          "note": "scolding"
+        }
+      ]
+    },
+    "M47_step5": {
+      "lines": [
+        {
+          "id": "M47_270",
+          "speaker": "miso",
+          "text": "Plate it like you mean it. Pretty is respect.",
+          "emotion": "warm",
+          "trigger": "event:cook_step_5",
+          "voice": "vo_M47_270",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M47_bad": {
+      "lines": [
+        {
+          "id": "M47_280",
+          "speaker": "miso",
+          "text": "Baka! That goes in the pot, not on the floor!",
+          "emotion": "dry",
+          "trigger": "event:cook_mistake",
+          "voice": "vo_M47_280",
+          "note": "shouting"
+        }
+      ]
+    },
+    "M47_feast": {
+      "lines": [
+        {
+          "id": "M47_290",
+          "speaker": "kobu",
+          "text": "It smells so good! Can I eat now? Can I?",
+          "emotion": "excited",
+          "trigger": "beat:4",
+          "voice": "vo_M47_290",
+          "note": "squeaky"
+        },
+        {
+          "id": "M47_300",
+          "speaker": "denki",
+          "text": "Itadakimasu! Calories! Joy! Chemistry!",
+          "emotion": "excited",
+          "trigger": "beat:4",
+          "voice": "vo_M47_300",
+          "note": "very fast"
+        },
+        {
+          "id": "M47_310",
+          "speaker": "ginko",
+          "text": "Sit. One meal, all together. Itadakimasu.",
+          "emotion": "warm",
+          "trigger": "beat:4",
+          "voice": "vo_M47_310",
+          "note": "calm, rare smile"
+        }
+      ]
+    },
+    "M47_toast": {
+      "lines": [
+        {
+          "id": "M47_320",
+          "speaker": "tetsu",
+          "text": "I have eaten with this clan for many winters. This feast is the best.",
+          "emotion": "warm",
+          "trigger": "event:oath_toast",
+          "voice": "vo_M47_320",
+          "note": "slow, gravelly"
+        },
+        {
+          "id": "M47_330",
+          "speaker": "miso",
+          "text": "Of course it is. I made it. Well. Haru helped.",
+          "emotion": "warm",
+          "trigger": "event:oath_toast",
+          "voice": "vo_M47_330",
+          "note": "raspy, proud"
+        },
+        {
+          "id": "M47_340",
+          "speaker": "haru",
+          "text": "Itadakimasu.",
+          "emotion": "warm",
+          "trigger": "event:oath_toast",
+          "voice": "vo_M47_340",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M47_slip": {
+      "lines": [
+        {
+          "id": "M47_350",
+          "speaker": "haru",
+          "text": "Tetsu? His bowl is still warm.",
+          "emotion": "scared",
+          "trigger": "event:cutscene_tetsu_slips",
+          "voice": "vo_M47_350",
+          "note": "quiet, rising"
+        },
+        {
+          "id": "M47_360",
+          "speaker": "miso",
+          "text": "Old fool. He ate slowly so we would not notice.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_tetsu_slips",
+          "voice": "vo_M47_360",
+          "note": "cracked, soft"
+        }
+      ]
+    },
+    "M47_end": {
+      "lines": [
+        {
+          "id": "M47_370",
+          "speaker": "ginko",
+          "text": "He is going to the Kurosawa roof. We go after him. Now.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M47_370",
+          "note": "low, firm"
+        },
+        {
+          "id": "M47_380",
+          "speaker": "miso",
+          "text": "Take the rest of the dab. Come back, all of you.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M47_380",
+          "note": "raspy, soft"
+        }
+      ]
+    },
+    "M47_caught": {
+      "lines": [
+        {
+          "id": "M47_390",
+          "speaker": "ginko",
+          "text": "The cat sees you. Get behind the crates.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M47_390",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M47_retry": {
+      "lines": [
+        {
+          "id": "M47_400",
+          "speaker": "miso",
+          "text": "Again. Fish does not cook itself.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M47_400",
+          "note": "stern"
+        }
+      ]
+    },
+    "M47_idle": {
+      "lines": [
+        {
+          "id": "M47_410",
+          "speaker": "miso",
+          "text": "If you are daydreaming, go dream faster!",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M47_410",
+          "note": "raspy, loud"
+        }
+      ]
+    },
+    "M47_opt": {
+      "lines": [
+        {
+          "id": "M47_420",
+          "speaker": "miso",
+          "text": "I want a grade S. S for Soup. S for Satisfied. S for Miso.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M47_420",
+          "note": "proud"
+        }
+      ]
+    },
+    "M47_optdone": {
+      "lines": [
+        {
+          "id": "M47_430",
+          "speaker": "miso",
+          "text": "Grade S. I knew you had it in you. Eat. You are thin.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M47_430",
+          "note": "raspy, tender"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M47_bark_market_cat_suspicious",
+      "speaker": "market_cat",
+      "text": "I smell rat. Fresh rat.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_market_cat_suspicious",
+      "note": "market_cat; suspicious"
+    },
+    {
+      "id": "M47_bark_market_cat_investigating",
+      "speaker": "market_cat",
+      "text": "Come out, little thief.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_market_cat_investigating",
+      "note": "market_cat; investigating"
+    },
+    {
+      "id": "M47_bark_market_cat_alert",
+      "speaker": "market_cat",
+      "text": "Rat! Mine!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_market_cat_alert",
+      "note": "market_cat; alert"
+    },
+    {
+      "id": "M47_bark_market_cat_lost",
+      "speaker": "market_cat",
+      "text": "Hm. Gone. Shame.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_market_cat_lost",
+      "note": "market_cat; lost"
+    },
+    {
+      "id": "M47_bark_market_cat_back_to_work",
+      "speaker": "market_cat",
+      "text": "Back to my crate.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_market_cat_back_to_work",
+      "note": "market_cat; back_to_work"
+    },
+    {
+      "id": "M47_bark_market_cat_sleepy",
+      "speaker": "market_cat",
+      "text": "Zzz... fish... zzz...",
+      "emotion": "sleepy",
+      "trigger": "ai:idle",
+      "voice": "vo_bark_market_cat_sleepy",
+      "note": "sleepy"
+    },
+    {
+      "id": "M47_bark_miso_storm",
+      "speaker": "miso",
+      "text": "This storm will take my roof, I swear!",
+      "emotion": "angry",
+      "trigger": "event:storm_den",
+      "voice": "vo_bark_miso_storm",
+      "note": "shouting"
+    },
+    {
+      "id": "M47_bark_miso_nagashi",
+      "speaker": "miso",
+      "text": "The soup! Do not let it boil over!",
+      "emotion": "dry",
+      "trigger": "event:cook_boil",
+      "voice": "vo_bark_miso_nagashi",
+      "note": "shouting"
+    }
+  ]
+}

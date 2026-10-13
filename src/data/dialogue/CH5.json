@@ -1,0 +1,212 @@
+{
+  "mission": "CH5",
+  "triggers": {
+    "CH5_intro": "event:ch5_intro",
+    "CH5_between1": "event:ch5_between_facility",
+    "CH5_between2": "event:ch5_between_typhoon",
+    "CH5_outro": "event:ch5_outro",
+    "CH5_den_ginko_1": "event:den_ginko_ch5_1",
+    "CH5_den_ginko_2": "event:den_ginko_ch5_2",
+    "CH5_den_miso_1": "event:den_miso_ch5_1",
+    "CH5_den_miso_2": "event:den_miso_ch5_2",
+    "CH5_den_denki": "event:den_denki_ch5",
+    "CH5_den_tetsu": "event:den_tetsu_ch5",
+    "CH5_den_kobu": "event:den_kobu_ch5",
+    "CH5_den_haru": "event:den_haru_ch5"
+  },
+  "dialogues": {
+    "CH5_intro": {
+      "lines": [
+        {
+          "id": "CH5_010",
+          "speaker": "ginko",
+          "text": "Mori and Kujo have the arcade. They have Tetsu. We have each other.",
+          "emotion": "tense",
+          "trigger": "event:ch5_intro",
+          "voice": "vo_CH5_010",
+          "note": "low"
+        },
+        {
+          "id": "CH5_020",
+          "speaker": "miso",
+          "text": "Out the back. Pups first. Quickly, quickly!",
+          "emotion": "dry",
+          "trigger": "event:ch5_intro",
+          "voice": "vo_CH5_020",
+          "note": "raspy, loud"
+        }
+      ]
+    },
+    "CH5_between1": {
+      "lines": [
+        {
+          "id": "CH5_030",
+          "speaker": "ginko",
+          "text": "The facility is open and the cages are empty. Now the harbor.",
+          "emotion": "dry",
+          "trigger": "event:ch5_between_facility",
+          "voice": "vo_CH5_030",
+          "note": "calm"
+        },
+        {
+          "id": "CH5_040",
+          "speaker": "haru",
+          "text": "The blue boat. Tetsu is on it.",
+          "emotion": "tense",
+          "trigger": "event:ch5_between_facility",
+          "voice": "vo_CH5_040",
+          "note": "quiet"
+        }
+      ]
+    },
+    "CH5_between2": {
+      "lines": [
+        {
+          "id": "CH5_050",
+          "speaker": "denki",
+          "text": "Typhoon landfall in two hours! Isn't weather exciting!",
+          "emotion": "excited",
+          "trigger": "event:ch5_between_typhoon",
+          "voice": "vo_CH5_050",
+          "note": "very fast"
+        },
+        {
+          "id": "CH5_060",
+          "speaker": "ginko",
+          "text": "Everything is decided on the Kurosawa roof.",
+          "emotion": "somber",
+          "trigger": "event:ch5_between_typhoon",
+          "voice": "vo_CH5_060",
+          "note": "low"
+        }
+      ]
+    },
+    "CH5_outro": {
+      "lines": [
+        {
+          "id": "CH5_070",
+          "speaker": "tetsu",
+          "text": "The water is calm now. Let it stay that way.",
+          "emotion": "warm",
+          "trigger": "event:ch5_outro",
+          "voice": "vo_CH5_070",
+          "note": "slow, gravelly"
+        },
+        {
+          "id": "CH5_080",
+          "speaker": "ginko",
+          "text": "Morning, Kurohama. Time to run.",
+          "emotion": "warm",
+          "trigger": "event:ch5_outro",
+          "voice": "vo_CH5_080",
+          "note": "calm"
+        }
+      ]
+    },
+    "CH5_den_ginko_1": {
+      "lines": [
+        {
+          "id": "CH5_090",
+          "speaker": "ginko",
+          "text": "Kujo vans, Mori's men, the typhoon. Everything is stacked against us.",
+          "emotion": "dry",
+          "trigger": "event:den_ginko_ch5_1",
+          "voice": "vo_CH5_090",
+          "note": "flat"
+        }
+      ]
+    },
+    "CH5_den_ginko_2": {
+      "lines": [
+        {
+          "id": "CH5_100",
+          "speaker": "ginko",
+          "text": "I do not want to be oyabun. I want Tetsu back.",
+          "emotion": "somber",
+          "trigger": "event:den_ginko_ch5_2",
+          "voice": "vo_CH5_100",
+          "note": "quiet, rare honesty"
+        }
+      ]
+    },
+    "CH5_den_miso_1": {
+      "lines": [
+        {
+          "id": "CH5_110",
+          "speaker": "miso",
+          "text": "Eat. Even in the end of the world, you eat.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_ch5_1",
+          "voice": "vo_CH5_110",
+          "note": "raspy, scolding"
+        }
+      ]
+    },
+    "CH5_den_miso_2": {
+      "lines": [
+        {
+          "id": "CH5_120",
+          "speaker": "miso",
+          "text": "If Tetsu does not come back, I will bake him a cake and throw it at him.",
+          "emotion": "dry",
+          "trigger": "event:den_miso_ch5_2",
+          "voice": "vo_CH5_120",
+          "note": "raspy, loud"
+        }
+      ]
+    },
+    "CH5_den_denki": {
+      "lines": [
+        {
+          "id": "CH5_130",
+          "speaker": "denki",
+          "text": "I built a wind meter! It broke! The wind was too strong! Great data!",
+          "emotion": "excited",
+          "trigger": "event:den_denki_ch5",
+          "voice": "vo_CH5_130",
+          "note": "very fast"
+        }
+      ]
+    },
+    "CH5_den_tetsu": {
+      "lines": [
+        {
+          "id": "CH5_140",
+          "speaker": "tetsu",
+          "text": "The sakazuki was never about rank, Haru. It was about who sits beside you.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_ch5",
+          "voice": "vo_CH5_140",
+          "note": "slow, gravelly"
+        }
+      ]
+    },
+    "CH5_den_kobu": {
+      "lines": [
+        {
+          "id": "CH5_150",
+          "speaker": "kobu",
+          "text": "Is it scary on the boat, Haru? Is Tetsu okay? Please bring him back.",
+          "emotion": "scared",
+          "trigger": "event:den_kobu_ch5",
+          "voice": "vo_CH5_150",
+          "note": "squeaky, small"
+        }
+      ]
+    },
+    "CH5_den_haru": {
+      "lines": [
+        {
+          "id": "CH5_160",
+          "speaker": "haru",
+          "text": "I came here to earn a cup. Now I am afraid to lose the people.",
+          "emotion": "somber",
+          "trigger": "event:den_haru_ch5",
+          "voice": "vo_CH5_160",
+          "note": "quiet"
+        }
+      ]
+    }
+  },
+  "barks": []
+}

@@ -478,3 +478,12 @@ Why: replaying Haru's own driven motion gives Kobu exactly the moves Haru made (
 ## 2026-10-14 P2-174 cutscene shots with lines keep the rat above the subtitle box
 A cutscene shot that plays lines tips its camera view down (never moves the camera) by exactly the angle that puts the rat's proxy box bottom at NDC -0.6, for the whole shot, capped so its top stays under the letterbox (`liftOverSubtitle`, `CUT_FRAME`). Shots without lines and shots where the rat is not in frame are untouched.
 Why: cutscene_test_s2 failed in the 213f704 sweep, and it was not a flake: it failed on an idle machine too, deterministically, since P2-066 raised the shrine dais from 40 to 70 cm: the TEST_cut s2 rail rises to look at the shrine, so the look went up and Haru sank to the bottom edge (sweep c8406c6 passed, 213f704 failed). P1-023 already says the camera, not the box, makes room for the rat; doing it in the cutscene camera covers every authored shot (CH1_intro, CH1_end) instead of hand fixing rails after each region change. Whole shot, not per line, so the framing never pops when a line comes up.
+
+## 2026-10-14 Ch5 dialogue story calls (M46 to M50, CH5)
+- M46: Haru frees the Dobu-kai prisoners on the boat with "Tonight we are all rats" (echo of M44); Tetsu slips into the storm to face Shiro alone.
+- M47: Tetsu leaves the Oath Feast quietly; Miso says he ate slowly so they would not notice.
+- M48: Ginko briefs, Denki hints, Karasu cameos; Tetsu speaks only to himself and sends Haru home if he sees him (retry).
+- M49: Haru: "Because someone raised you in a boot. And he missed you." (pays off CH4). Ending: Tetsu "I chose wrong once. Not again."; Shiro "The flood was cold, Tetsu" and "I remember the boot too. It was warm."; Shiro leaves the silent bell, Tetsu keeps it.
+- M50: courier run with a thank-you note and a bottle cap for Karasu; Tetsu gives his father's haori to Ginko, who becomes oyabun; Haru is named wakagashira; credits on event:credits.
+- CH5: Ginko says in the den she does not want to be oyabun and wants Tetsu back.
+Why: content-writer run-ahead, keeps the Ch5 arc consistent with the earlier calls (M41 to M45).

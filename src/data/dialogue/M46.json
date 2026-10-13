@@ -1,0 +1,674 @@
+{
+  "mission": "M46",
+  "triggers": {
+    "M46_open": "start",
+    "M46_gust": "event:gust_warning",
+    "M46_shelter": "event:shelter_reached",
+    "M46_debris": "event:debris_near",
+    "M46_hit": "event:debris_hit",
+    "M46_blown": "event:blown_off",
+    "M46_rope": "beat:1",
+    "M46_climb": "event:rope_climb",
+    "M46_deck": "event:boat_deck",
+    "M46_cage": "beat:2",
+    "M46_gnaw": "event:string_gnawing",
+    "M46_freed": "event:cage_opened",
+    "M46_others": "event:others_freed",
+    "M46_allfree": "event:all_cages_open",
+    "M46_leave": "event:boat_leaving",
+    "M46_jump": "event:jump_to_dock",
+    "M46_cut": "event:cutscene_tetsu_goes",
+    "M46_end": "end",
+    "M46_caught": "event:detected",
+    "M46_retry": "event:retry",
+    "M46_idle": "idle:30",
+    "M46_opt": "event:optional_goal",
+    "M46_optdone": "event:optional_done"
+  },
+  "dialogues": {
+    "M46_open": {
+      "lines": [
+        {
+          "id": "M46_010",
+          "speaker": "ginko",
+          "text": "The blue boat sails at midnight. Tetsu is in its hold.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M46_010",
+          "note": "low, urgent"
+        },
+        {
+          "id": "M46_020",
+          "speaker": "denki",
+          "text": "Typhoon at forty knots! Gusts, flying crates! Stay low! Stay behind containers!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M46_020",
+          "note": "very fast"
+        },
+        {
+          "id": "M46_030",
+          "speaker": "ginko",
+          "text": "Shelter between gusts. Move when the wind drops.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M46_030",
+          "note": "flat"
+        },
+        {
+          "id": "M46_040",
+          "speaker": "haru",
+          "text": "Understood. Try not to get blown into the sea.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M46_040",
+          "note": "quick, nervous laugh"
+        }
+      ]
+    },
+    "M46_gust": {
+      "lines": [
+        {
+          "id": "M46_050",
+          "speaker": "denki",
+          "text": "Gust incoming! Three seconds! Two! Get behind something!",
+          "emotion": "excited",
+          "trigger": "event:gust_warning",
+          "voice": "vo_M46_050",
+          "note": "very fast"
+        },
+        {
+          "id": "M46_060",
+          "speaker": "haru",
+          "text": "Behind the crate. Behind the crate.",
+          "emotion": "scared",
+          "trigger": "event:gust_warning",
+          "voice": "vo_M46_060",
+          "note": "whisper, fast"
+        }
+      ]
+    },
+    "M46_shelter": {
+      "lines": [
+        {
+          "id": "M46_070",
+          "speaker": "haru",
+          "text": "Okay. Okay. Breathe. Next container.",
+          "emotion": "nervous",
+          "trigger": "event:shelter_reached",
+          "voice": "vo_M46_070",
+          "note": "small breath"
+        }
+      ]
+    },
+    "M46_debris": {
+      "lines": [
+        {
+          "id": "M46_080",
+          "speaker": "ginko",
+          "text": "Flying debris. Watch the sky, not the ground.",
+          "emotion": "tense",
+          "trigger": "event:debris_near",
+          "voice": "vo_M46_080",
+          "note": "sharp"
+        },
+        {
+          "id": "M46_090",
+          "speaker": "haru",
+          "text": "That was a bucket! A whole bucket!",
+          "emotion": "scared",
+          "trigger": "event:debris_near",
+          "voice": "vo_M46_090",
+          "note": "shouting whisper"
+        }
+      ]
+    },
+    "M46_hit": {
+      "lines": [
+        {
+          "id": "M46_100",
+          "speaker": "haru",
+          "text": "Ow! Okay, I deserved that.",
+          "emotion": "scared",
+          "trigger": "event:debris_hit",
+          "voice": "vo_M46_100",
+          "note": "strained"
+        }
+      ]
+    },
+    "M46_blown": {
+      "lines": [
+        {
+          "id": "M46_110",
+          "speaker": "ginko",
+          "text": "The wind took you. Back to the last shelter.",
+          "emotion": "dry",
+          "trigger": "event:blown_off",
+          "voice": "vo_M46_110",
+          "note": "calm"
+        }
+      ]
+    },
+    "M46_rope": {
+      "lines": [
+        {
+          "id": "M46_120",
+          "speaker": "ginko",
+          "text": "The mooring rope. It runs from the dock up to the deck.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M46_120",
+          "note": "low"
+        },
+        {
+          "id": "M46_130",
+          "speaker": "haru",
+          "text": "A rope in a storm. Great. Love ropes.",
+          "emotion": "nervous",
+          "trigger": "beat:1",
+          "voice": "vo_M46_130",
+          "note": "dry"
+        }
+      ]
+    },
+    "M46_climb": {
+      "lines": [
+        {
+          "id": "M46_140",
+          "speaker": "haru",
+          "text": "Paw over paw. Do not look down.",
+          "emotion": "tense",
+          "trigger": "event:rope_climb",
+          "voice": "vo_M46_140",
+          "note": "strained"
+        },
+        {
+          "id": "M46_150",
+          "speaker": "denki",
+          "text": "The rope sways at point four hertz! Time your steps to the swing!",
+          "emotion": "excited",
+          "trigger": "event:rope_climb",
+          "voice": "vo_M46_150",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M46_deck": {
+      "lines": [
+        {
+          "id": "M46_160",
+          "speaker": "haru",
+          "text": "I am aboard. Everything is moving. Everything.",
+          "emotion": "nervous",
+          "trigger": "event:boat_deck",
+          "voice": "vo_M46_160",
+          "note": "whisper"
+        },
+        {
+          "id": "M46_170",
+          "speaker": "ginko",
+          "text": "Cages are below the cargo hatch. Find Tetsu.",
+          "emotion": "tense",
+          "trigger": "event:boat_deck",
+          "voice": "vo_M46_170",
+          "note": "low"
+        }
+      ]
+    },
+    "M46_cage": {
+      "lines": [
+        {
+          "id": "M46_180",
+          "speaker": "haru",
+          "text": "So many cages. Eel, rat, rat, rat... Tetsu?",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M46_180",
+          "note": "whisper"
+        },
+        {
+          "id": "M46_190",
+          "speaker": "tetsu",
+          "text": "Haru... you should not be here, boy.",
+          "emotion": "somber",
+          "trigger": "beat:2",
+          "voice": "vo_M46_190",
+          "note": "slow, gravelly, surprised"
+        },
+        {
+          "id": "M46_200",
+          "speaker": "haru",
+          "text": "I am always where I should not be. Hold still.",
+          "emotion": "warm",
+          "trigger": "beat:2",
+          "voice": "vo_M46_200",
+          "note": "quick, small laugh"
+        }
+      ]
+    },
+    "M46_gnaw": {
+      "lines": [
+        {
+          "id": "M46_210",
+          "speaker": "ginko",
+          "text": "Kujo ties the locks with tarred string. Gnaw it through.",
+          "emotion": "dry",
+          "trigger": "event:string_gnawing",
+          "voice": "vo_M46_210",
+          "note": "flat"
+        },
+        {
+          "id": "M46_220",
+          "speaker": "haru",
+          "text": "Tastes like old boots. Which I know too well.",
+          "emotion": "nervous",
+          "trigger": "event:string_gnawing",
+          "voice": "vo_M46_220",
+          "note": "dry"
+        }
+      ]
+    },
+    "M46_freed": {
+      "lines": [
+        {
+          "id": "M46_230",
+          "speaker": "tetsu",
+          "text": "Good. Slowly now. The rest first.",
+          "emotion": "somber",
+          "trigger": "event:cage_opened",
+          "voice": "vo_M46_230",
+          "note": "slow"
+        },
+        {
+          "id": "M46_240",
+          "speaker": "haru",
+          "text": "The rest first. Right.",
+          "emotion": "warm",
+          "trigger": "event:cage_opened",
+          "voice": "vo_M46_240",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M46_others": {
+      "lines": [
+        {
+          "id": "M46_250",
+          "speaker": "dobu_grunt",
+          "text": "You? A clan rat? Freeing us again?",
+          "emotion": "puzzled",
+          "trigger": "event:others_freed",
+          "voice": "vo_M46_250",
+          "note": "rough, grudging"
+        },
+        {
+          "id": "M46_260",
+          "speaker": "haru",
+          "text": "Tonight we are all rats. Go. Quietly.",
+          "emotion": "warm",
+          "trigger": "event:others_freed",
+          "voice": "vo_M46_260",
+          "note": "quick, firm"
+        }
+      ]
+    },
+    "M46_allfree": {
+      "lines": [
+        {
+          "id": "M46_270",
+          "speaker": "ginko",
+          "text": "That is every cage. The crew is casting off. Get out of there.",
+          "emotion": "tense",
+          "trigger": "event:all_cages_open",
+          "voice": "vo_M46_270",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M46_leave": {
+      "lines": [
+        {
+          "id": "M46_280",
+          "speaker": "denki",
+          "text": "The boat is moving! Engine on! Jump to the dock! Jump!",
+          "emotion": "excited",
+          "trigger": "event:boat_leaving",
+          "voice": "vo_M46_280",
+          "note": "very fast, shouting"
+        },
+        {
+          "id": "M46_290",
+          "speaker": "haru",
+          "text": "Tetsu, can you run?",
+          "emotion": "scared",
+          "trigger": "event:boat_leaving",
+          "voice": "vo_M46_290",
+          "note": "shouting whisper"
+        },
+        {
+          "id": "M46_300",
+          "speaker": "tetsu",
+          "text": "Run? I have run for sixty years. Go.",
+          "emotion": "warm",
+          "trigger": "event:boat_leaving",
+          "voice": "vo_M46_300",
+          "note": "slow, small smile"
+        }
+      ]
+    },
+    "M46_jump": {
+      "lines": [
+        {
+          "id": "M46_310",
+          "speaker": "haru",
+          "text": "Three. Two. One... jump!",
+          "emotion": "tense",
+          "trigger": "event:jump_to_dock",
+          "voice": "vo_M46_310",
+          "note": "strained"
+        }
+      ]
+    },
+    "M46_cut": {
+      "lines": [
+        {
+          "id": "M46_320",
+          "speaker": "tetsu",
+          "text": "Haru. I thank you. This far, and no further.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_tetsu_goes",
+          "voice": "vo_M46_320",
+          "note": "slow, gravelly"
+        },
+        {
+          "id": "M46_330",
+          "speaker": "haru",
+          "text": "What? No. We go home. All of us.",
+          "emotion": "scared",
+          "trigger": "event:cutscene_tetsu_goes",
+          "voice": "vo_M46_330",
+          "note": "rising"
+        },
+        {
+          "id": "M46_340",
+          "speaker": "tetsu",
+          "text": "Shiro waits for me. The flood is mine to answer.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_tetsu_goes",
+          "voice": "vo_M46_340",
+          "note": "slow, pauses"
+        },
+        {
+          "id": "M46_350",
+          "speaker": "tetsu",
+          "text": "I must face him alone. Tell Ginko... she knows.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_tetsu_goes",
+          "voice": "vo_M46_350",
+          "note": "slow, soft"
+        },
+        {
+          "id": "M46_360",
+          "speaker": "haru",
+          "text": "Tetsu! Wait!",
+          "emotion": "scared",
+          "trigger": "event:cutscene_tetsu_goes",
+          "voice": "vo_M46_360",
+          "note": "shouting, cracking"
+        }
+      ]
+    },
+    "M46_end": {
+      "lines": [
+        {
+          "id": "M46_370",
+          "speaker": "ginko",
+          "text": "The boat is gone. So is Tetsu. Back to the den.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M46_370",
+          "note": "low, quiet"
+        },
+        {
+          "id": "M46_380",
+          "speaker": "haru",
+          "text": "He is going to the roof. I know he is.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M46_380",
+          "note": "quiet, resolute"
+        },
+        {
+          "id": "M46_390",
+          "speaker": "ginko",
+          "text": "Then we do not let him go alone. Otsukare, Haru.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M46_390",
+          "note": "calm, a little warm"
+        }
+      ]
+    },
+    "M46_caught": {
+      "lines": [
+        {
+          "id": "M46_400",
+          "speaker": "ginko",
+          "text": "Crew has seen you. Break line of sight. Go.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M46_400",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M46_retry": {
+      "lines": [
+        {
+          "id": "M46_410",
+          "speaker": "ginko",
+          "text": "Again. The wind waits for no one, but it does pause.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M46_410",
+          "note": "calm"
+        }
+      ]
+    },
+    "M46_idle": {
+      "lines": [
+        {
+          "id": "M46_420",
+          "speaker": "denki",
+          "text": "Fun fact! Typhoons spin counterclockwise here! Not that it helps you!",
+          "emotion": "excited",
+          "trigger": "idle:30",
+          "voice": "vo_M46_420",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M46_opt": {
+      "lines": [
+        {
+          "id": "M46_430",
+          "speaker": "ginko",
+          "text": "Do not get blown off a single ledge. Hold on.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M46_430",
+          "note": "flat"
+        }
+      ]
+    },
+    "M46_optdone": {
+      "lines": [
+        {
+          "id": "M46_440",
+          "speaker": "ginko",
+          "text": "Not once. I would call that sticky paws. Otsukare.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M46_440",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M46_bark_kujo_staff_suspicious",
+      "speaker": "kujo_staff",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_kujo_staff_suspicious",
+      "note": "kujo_staff; Japanese only; suspicious"
+    },
+    {
+      "id": "M46_bark_kujo_staff_investigating",
+      "speaker": "kujo_staff",
+      "text": "Nanika iru.",
+      "romaji": "Nanika iru.",
+      "meaning": "Something is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_kujo_staff_investigating",
+      "note": "kujo_staff; Japanese only; investigating"
+    },
+    {
+      "id": "M46_bark_kujo_staff_alert",
+      "speaker": "kujo_staff",
+      "text": "Iru zo! Nezumi da!",
+      "romaji": "Iru zo! Nezumi da!",
+      "meaning": "It is here! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_kujo_staff_alert",
+      "note": "kujo_staff; Japanese only; alert"
+    },
+    {
+      "id": "M46_bark_kujo_staff_lost",
+      "speaker": "kujo_staff",
+      "text": "Doko da?",
+      "romaji": "Doko da?",
+      "meaning": "Where is it?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_kujo_staff_lost",
+      "note": "kujo_staff; Japanese only; lost"
+    },
+    {
+      "id": "M46_bark_kujo_staff_back_to_work",
+      "speaker": "kujo_staff",
+      "text": "Mondai nai. Tsuzukeru.",
+      "romaji": "Mondai nai. Tsuzukeru.",
+      "meaning": "No problem. Carry on.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_kujo_staff_back_to_work",
+      "note": "kujo_staff; Japanese only; back_to_work"
+    },
+    {
+      "id": "M46_bark_dock_worker_suspicious",
+      "speaker": "dock_worker",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dock_worker_suspicious",
+      "note": "dock_worker; Japanese only; suspicious"
+    },
+    {
+      "id": "M46_bark_dock_worker_investigating",
+      "speaker": "dock_worker",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dock_worker_investigating",
+      "note": "dock_worker; Japanese only; investigating"
+    },
+    {
+      "id": "M46_bark_dock_worker_alert",
+      "speaker": "dock_worker",
+      "text": "Oi! Nezumi da!",
+      "romaji": "Oi! Nezumi da!",
+      "meaning": "Hey! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dock_worker_alert",
+      "note": "dock_worker; Japanese only; alert"
+    },
+    {
+      "id": "M46_bark_dock_worker_lost",
+      "speaker": "dock_worker",
+      "text": "Doko e itta?",
+      "romaji": "Doko e itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dock_worker_lost",
+      "note": "dock_worker; Japanese only; lost"
+    },
+    {
+      "id": "M46_bark_dock_worker_back_to_work",
+      "speaker": "dock_worker",
+      "text": "Shigoto, shigoto.",
+      "romaji": "Shigoto, shigoto.",
+      "meaning": "Work, work.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dock_worker_back_to_work",
+      "note": "dock_worker; Japanese only; back_to_work"
+    },
+    {
+      "id": "M46_bark_kujo_staff_typhoon",
+      "speaker": "kujo_staff",
+      "text": "Taifuu da! Isoge!",
+      "romaji": "Taifuu da! Isoge!",
+      "meaning": "Typhoon! Hurry!",
+      "emotion": "shouting",
+      "trigger": "event:typhoon_gust",
+      "voice": "vo_bark_kujo_staff_typhoon",
+      "note": "hurried; Japanese only"
+    },
+    {
+      "id": "M46_bark_kujo_staff_shuppatsu",
+      "speaker": "kujo_staff",
+      "text": "Shuppatsu da!",
+      "romaji": "Shuppatsu da!",
+      "meaning": "We are leaving!",
+      "emotion": "shouting",
+      "trigger": "event:boat_leaving",
+      "voice": "vo_bark_kujo_staff_shuppatsu",
+      "note": "shouting; Japanese only"
+    },
+    {
+      "id": "M46_bark_dock_worker_kaze",
+      "speaker": "dock_worker",
+      "text": "Kaze ga tsuyoi na.",
+      "romaji": "Kaze ga tsuyoi na.",
+      "meaning": "The wind is strong.",
+      "emotion": "tired",
+      "trigger": "event:gust_warning",
+      "voice": "vo_bark_dock_worker_kaze",
+      "note": "tired; Japanese only"
+    },
+    {
+      "id": "M46_bark_kujo_staff_ropu",
+      "speaker": "kujo_staff",
+      "text": "Ropu o hazuse!",
+      "romaji": "Ropu o hazuse!",
+      "meaning": "Release the ropes!",
+      "emotion": "shouting",
+      "trigger": "event:boat_leaving",
+      "voice": "vo_bark_kujo_staff_ropu",
+      "note": "shouting; Japanese only"
+    }
+  ]
+}
