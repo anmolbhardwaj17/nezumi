@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T16:09:48.691Z",
+  "updated": "2026-10-13T16:28:22.265Z",
   "phases": [
     {
       "id": "P0",
@@ -3123,13 +3123,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2-057: the autopilot runner's press('jump', 60) is wall clock and ramen_kitchen_route.js:146 uses the same press; give the autopilot a sim-timed tap the anti-cheat guard allows when retuning the mission solutions."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-10-13T16:25:00.436Z"
     },
     {
       "id": "P2-067",
@@ -6051,11 +6052,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-13T11:35:21.824Z",
-      "started": "2026-10-13T16:09:48.691Z"
+      "started": "2026-10-13T16:09:48.691Z",
+      "done": "2026-10-13T16:28:22.210Z",
+      "summary": "Logo in code (src/ui/logo): NEZUMI condensed wordmark, tail from the Z bar, vermilion ネズミ hanko seal, keyline and one-colour variants, on title, loading screen and chapter cards. Verifier on 9d99d95: crisp at 1920 and DPR2, readable at 200 px and on a 390x800 phone, flat (no gradient or filter, unit tested), menu readable, 1618 tests, quick FRESH OK, title/loading/chapter scenarios OK.",
+      "commit": "9d99d95"
     },
     {
       "id": "P2-166",
@@ -6156,6 +6160,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T16:09:44.747Z"
+    },
+    {
+      "id": "P7-094",
+      "phase": "P7",
+      "title": "Logo polish: Z to U gap, thicker tail flick at small sizes, smaller title logo under 1400 px, seal tilt, recheck on the new key art",
+      "desc": "From P2-165 verifier: the Z bottom bar fuses into the U and the tail so ZU reads as a ligature at small sizes; tail flick thin on the 200 px loading and chapter card logos; at 1280x720 the title logo overlaps the cat, shrink about 10 percent at 16:9 under 1400 px; seal tilt of a few degrees reads as slightly off, make it intentional or straight. Also shoot the title again once the winning B9b key art is ingested (keyline variant ready for light art).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T16:28:22.265Z"
     }
   ]
 }
