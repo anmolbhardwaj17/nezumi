@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T21:36:38.754Z",
+  "updated": "2026-10-13T21:52:10.613Z",
   "phases": [
     {
       "id": "P0",
@@ -6281,11 +6281,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-13T21:01:55.797Z",
-      "started": "2026-10-13T21:23:26.088Z"
+      "started": "2026-10-13T21:23:26.088Z",
+      "done": "2026-10-13T21:52:10.593Z",
+      "summary": "MissionScriptHost.keep/kept (Run.kept) carries script facts over checkpoint restarts; M05 keeps m05_cat_stirred, so a stir then restart loses 'The cat never stirs'. cheeseReach.test.ts drives headless routes to all 12 hidden cheese of M01, M02, M04, M05 with the real pickup rule; all reachable. Self-check: m05.restart.test.ts and cheeseReach.test.ts 17/17 (orchestrator re-ran), builder quick OK 0 console errors, --mission M05 OK, 1712 tests.",
+      "commit": "fff21e8"
     }
   ]
 }
