@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import m01Dialogue from '../../data/dialogue/M01.json';
 import m02Dialogue from '../../data/dialogue/M02.json';
+import m04Dialogue from '../../data/dialogue/M04.json';
 import type { MissionDef } from '../runtime/def';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
+import { M04_MISSION } from './M04';
+import { M04_COMPOSED } from '../m04/script';
 
 /**
  * P2-116: a line that tells the player what to do plays only while the objective that asks for the same thing is active.
- * Every M01 and M02 line with an action word must be allowed (`MissionDef.lines`) only during objectives whose text names
+ * Every M01, M02 and M04 line with an action word must be allowed (`MissionDef.lines`) only during objectives whose text names
  * the same action, so the objective panel and the subtitle never disagree (m01_beat5_pups: "sneak past the pups" on the
  * panel while Ginko said "Sprint across before the drip floods it").
  */
@@ -30,6 +33,7 @@ interface RawFile {
 const CASES: Array<[MissionDef, RawFile, string[]]> = [
   [M01_MISSION, m01Dialogue as RawFile, ['M01_end_final']],
   [M02_MISSION, m02Dialogue as RawFile, []],
+  [M04_MISSION, m04Dialogue as RawFile, [M04_COMPOSED.go, M04_COMPOSED.arcade]],
 ];
 
 describe.each(CASES)('%s lines and objectives', (def, file, composed) => {

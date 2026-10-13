@@ -1,8 +1,8 @@
 // P2-160 Core 30: the story skips held back side jobs. Debug only to get there (reset the save, start M02, force its
 // objectives done, skip Miso's talk); from the results screen on, the keyboard like a player.
-// - The results after M02 on a fresh save offer "Next: Paper in a Capsule" (M04, not M03 Obaa Miso's Stove), disabled as
-//   Coming soon because M04 is not built; Back to den is focused (shot core_next_results).
-// - Enter goes to the den hub; Ginko's card (staged open) names M04 too, Start says Coming soon (shot core_next_briefing).
+// - The results after M02 on a fresh save offer "Next: Paper in a Capsule" (M04, not M03 Obaa Miso's Stove), enabled and
+//   focused since M04 is built (P2-021); Back to den is one row down (shot core_next_results).
+// - Back to den goes to the den hub; Ginko's card (staged open) names M04 too, Start is enabled (shot core_next_briefing).
 // - A debug save adds M01 and the held back M03 as done: Mission select shows a Chapter 1 heading with "2 of 7" and only
 //   the core rows M01 and M02, never M03 (shot core_next_select).
 // - With M04 done (debug save), the next hub visit plays Obaa Miso's runner invite (den:event den_miso_runner, CH1_260)
@@ -41,19 +41,21 @@ try {
   if (!(save0.dishes || []).includes('cheese_rind_ramen')) return fail(`M02 did not teach Cheese Rind Ramen (moved from M03): dishes ${JSON.stringify(save0.dishes)}`);
   note(`save after M02: dishes ${JSON.stringify(save0.dishes)}, rank ${save0.rank}`);
 
-  // ---- Results: Next names M04 (Coming soon), never M03.
+  // ---- Results: Next names M04 (built, enabled), never M03.
   await S.until('the results screen', () => ui().screen === 'results', 6, { paused: true });
   await S.uiIdle('the results to draw in');
   const r = ui().results;
   note(`results rows ${JSON.stringify(r.items.map((it) => `${it.id} ${it.label}${it.tag ? ` [${it.tag}]` : ''}${it.disabled ? ' disabled' : ''}`))}, focus ${r.focus}`);
   const next = r.items.find((it) => it.id === 'next');
   if (!next || next.label !== 'Next: Paper in a Capsule') return fail(`results Next is not M04: ${JSON.stringify(next)}`);
-  if (!next.disabled || next.tag !== 'Coming soon') return fail(`results Next on unbuilt M04 should be disabled Coming soon: ${JSON.stringify(next)}`);
+  if (next.disabled || next.tag) return fail(`results Next on the built M04 should be enabled: ${JSON.stringify(next)}`);
   if (r.items.some((it) => /Stove|Fifty Yen|Two Drops/.test(it.label))) return fail('the results name a held back mission');
-  if (r.focus !== 'den') return fail(`Back to den is not focused: ${r.focus}`);
+  if (r.focus !== 'next') return fail(`Next is not focused: ${r.focus}`);
   await window.__shot('core_next_results');
 
-  // ---- Enter: the den hub; Ginko's card names M04 as well.
+  // ---- Back to den (rows by id): the den hub; Ginko's card names M04 as well.
+  for (let i = 0; i < 6 && ui().results.focus !== 'den'; i++) await S.key('ArrowDown');
+  if (ui().results.focus !== 'den') return fail(`could not focus Back to den: ${ui().results.focus}`);
   await S.key('Enter');
   await S.until('the den hub', () => den().active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
   const b = den().next;
@@ -66,7 +68,7 @@ try {
   note(`card ${card.title}: ${JSON.stringify(card.items)}`);
   if (card.title !== 'Paper in a Capsule') return fail(`card title ${card.title}`);
   const start = card.items.find((it) => it.id === 'start');
-  if (!start || start.tag !== 'Coming soon' || !start.disabled) return fail(`Start on M04 should be Coming soon: ${JSON.stringify(start)}`);
+  if (!start || start.tag === 'Coming soon' || start.disabled) return fail(`Start on the built M04 should be enabled: ${JSON.stringify(start)}`);
   await window.__shot('core_next_briefing');
 
   // ---- Mission select: core rows per chapter only (a debug save adds M01 and the held back M03).

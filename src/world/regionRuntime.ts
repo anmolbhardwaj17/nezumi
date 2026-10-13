@@ -290,6 +290,30 @@ export class RegionRuntime {
     };
   }
 
+  /**
+   * Mission hook (P2-021): adds a carryable prop to the current region straight into the rat's mouth (a carry does not
+   * survive a region change: M04 gives the capsule back after the noren link or a checkpoint load). Returns the remover
+   * (safe after the region changed; it empties the mouth first when the prop is still in it).
+   */
+  carryProp(spec: PropSpec): () => void {
+    const world = this.props;
+    const player = this.player;
+    if (!world || !player) return () => undefined;
+    world.add(spec);
+    const prop = world.pickup(spec.id);
+    if (prop) player.holdInMouth(prop);
+    return () => {
+      if (world !== this.props) return;
+      if (player === this.player && player.carriedId() === spec.id) player.holdInMouth(null);
+      world.remove(spec.id);
+    };
+  }
+
+  /** Mission hook (P2-021): id of the prop in the rat's mouth, or null. */
+  carryingId(): string | null {
+    return this.player?.carriedId() ?? null;
+  }
+
   /** Mission hook: sends guard `id` to search these spots. */
   tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
     return this.guards?.tipOff(id, spots, maxSeconds) ?? false;

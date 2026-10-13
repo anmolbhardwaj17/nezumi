@@ -76,12 +76,12 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/core/input/manager.ts`, `actions.ts`, `bindings.ts`, `padFamily.ts`, `rumble.ts`, `src/core/settings.ts`, `src/ui/menu/model.ts`, `shell.ts`, `settingsPages.ts`, `gameMenus.ts`, `src/ui/settingsApply.ts`, `src/ui/hud/hud.ts`, `layout.ts`, `eyes.ts`, `src/ui/glyphs/`, `src/ui/dialogue/subtitles.ts`, `src/ui/title.ts`, `keyart.ts`, `keyartFit.ts`, `fullscreen.ts`, `styles.css`; scripts `ui_*.js`.
 
 ## Missions, dialogue and autopilot
-- ARCH: "Mission runtime, save, dialogue, audio (P1-009)", "M01 \"Rain on Tin\" (P1-012)", "M02 \"Kitchen After Close\" (P2-015)", "P2-090 (script and autopilot timing)".
+- ARCH: "Mission runtime, save, dialogue, audio (P1-009)", "M01 \"Rain on Tin\" (P1-012)", "M02 \"Kitchen After Close\" (P2-015)", "M04 \"Paper in a Capsule\" (P2-021)" (carry across regions, capsule rule), "P2-090 (script and autopilot timing)".
 - TECH: "Missions", "Audio", "Save".
 - GAME: "Core loop", "Missions", "Cooking (minigame)", "Progression and economy".
 - VERIFY: "Autopilot rules (anti-cheat for our own bot)", "Levels", "Final gate".
 - Also: the mission's entry in `harness/data/missions.json` (beat by beat), `harness/design/STORY.md` "Chapters" and "Cast", its dialogue file `src/data/dialogue/Mxx.json` plus the chapter file `CHn.json`.
-- Source: `src/missions/runtime/mission.ts`, `graph.ts`, `def.ts`, `triggers.ts`, `checkpoints.ts`, `results.ts`, `testHost.ts`, `src/missions/defs/` (one file per mission), `src/missions/m01/`, `src/missions/m02/` (script examples), `src/missions/solutions/`, `src/debug/autopilot/index.ts`, `runner.ts`, `steps.ts`, `src/narrative/queue.ts`, `dialogueSystem.ts`, `dialogueData.ts`, `barks.ts`, `src/meta/save.ts`, `progress.ts`; scripts `mission_test.js`, `m01_*.js`, `m02_*.js`.
+- Source: `src/missions/runtime/mission.ts`, `graph.ts`, `def.ts`, `triggers.ts`, `checkpoints.ts`, `results.ts`, `testHost.ts`, `src/missions/defs/` (one file per mission), `src/missions/m01/`, `src/missions/m02/`, `src/missions/m04/` (script examples), `src/missions/solutions/`, `src/debug/autopilot/index.ts`, `runner.ts`, `steps.ts`, `src/narrative/queue.ts`, `dialogueSystem.ts`, `dialogueData.ts`, `barks.ts`, `src/meta/save.ts`, `progress.ts`; scripts `mission_test.js`, `m01_*.js`, `m02_*.js`.
 
 ## Verify scripts and harness tooling
 - ARCH: "Tooling (outside `src/`)", "Movement test course, metrics probe and frame sequences (P2-049)".

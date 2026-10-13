@@ -1,9 +1,8 @@
 // P2-110: the results Next button after M02 on a fresh save. Page-side: the body of an async function.
 // Debug only to get there (reset the save, start M02, force its objectives done, skip Miso's talk); from the results screen
 // on, input only (the keyboard like a player). Core 30 (P2-160): the story goes on with M04 (M03 is a held back side job);
-// M04 is not built, so Next names it disabled as Coming soon (the old bug showed "Next: Rain on Tin", back to M01 which a
-// fresh save has not done) and Back to den is focused (P2-026: the den hub replaced Quit to title as the way forward);
-// Enter goes to the den hub.
+// M04 is built since P2-021, so Next names it, enabled and focused (the old bug showed "Next: Rain on Tin", back to M01
+// which a fresh save has not done); Back to den is one row down (P2-026), and Enter on it goes to the den hub.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -36,9 +35,10 @@ try {
   const labels = r.items.map((it) => it.label);
   note(`results rows ${JSON.stringify(labels)}, focus ${r.focus}`);
   const next = r.items.find((it) => it.id === 'next');
-  if (next && (next.label !== 'Next: Paper in a Capsule' || !next.disabled)) return fail(`Next after M02 must be M04, disabled while it is not built: ${JSON.stringify(next)}`);
+  if (!next || next.label !== 'Next: Paper in a Capsule' || next.disabled || next.tag) return fail(`Next after M02 must be M04, enabled (it is built): ${JSON.stringify(next)}`);
   if (labels.some((l) => /Rain on Tin/i.test(l))) return fail(`the results offer M01: ${JSON.stringify(labels)}`);
-  if (r.focus !== 'den') return fail(`Back to den is not focused: ${r.focus}`);
+  if (r.focus !== 'next') return fail(`Next is not focused: ${r.focus}`);
+  if (!r.items.some((it) => it.id === 'den')) return fail('Back to den is gone from the results');
   if (!r.items.some((it) => it.id === 'quit')) return fail('Quit to title is gone from the results');
   // The optional row follows Objectives (rows by label, not by count: P2-113 added Times caught).
   const dts = [...document.querySelectorAll('.results-list .results-row dt')];
@@ -46,7 +46,9 @@ try {
   note(`optional row label "${optional ? optional.textContent : 'none'}"`);
   if (!optional || optional.textContent !== 'Never fully detected') return fail(`optional row label is "${optional ? optional.textContent : 'none'}"`);
   await window.__shot('results_next_m02');
-  // Input only from here: Enter on the focused Back to den.
+  // Input only from here: down to Back to den (rows by id, never by count), Enter.
+  for (let i = 0; i < 6 && ui().results.focus !== 'den'; i++) await S.key('ArrowDown');
+  if (ui().results.focus !== 'den') return fail(`could not focus Back to den: ${ui().results.focus}`);
   await S.key('Enter');
   await S.until('the den hub', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
   note(`Enter on the focused row went to the den hub (next job ${D.ui('den').next.id})`);

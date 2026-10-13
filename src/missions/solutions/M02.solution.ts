@@ -90,7 +90,7 @@ const proof = { searchedNear: false, alert: false };
 const walk = (...legs: P[]): Step[] => legs.map((to) => goto(to, { tol: 0.12, holdWhile: wait4(to), timeout: 60 }));
 
 /** P2-076: the den to kitchen connector (src/world/regions/connectors/denKitchenLayout.ts, anchors there). */
-const CONNECTOR = 'conn_den_kitchen';
+export const CONNECTOR = 'conn_den_kitchen';
 
 /** The newest end of a drip burst in the event log when a wait for the next one began (null: no wait running). */
 let dripSince: number | null = null;
@@ -116,7 +116,7 @@ const dripBurstEnded = (w: World): boolean => {
   return false;
 };
 /** The rat stands in the connector (the trip's first steps), or already arrived in the den. */
-const inConnectorOrDen = (w: World): boolean => w.region() === 'den' || (w.region() === CONNECTOR && w.state().player?.grounded === true && w.state().player?.mode === 'ground');
+export const inConnectorOrDen = (w: World): boolean => w.region() === 'den' || (w.region() === CONNECTOR && w.state().player?.grounded === true && w.state().player?.mode === 'ground');
 const onFooting = (w: World): boolean => (w.pos()?.[1] ?? 0) > 0.5 && w.state().player?.mode === 'ground';
 
 /**
@@ -125,7 +125,7 @@ const onFooting = (w: World): boolean => (w.pos()?.[1] ?? 0) > 0.5 && w.state().
  * burst to end and cross it, to the foot of the vent stack. A repeat trip starts at the stack (the first part is skipped).
  * Then up the stack onto the shelf (camera facing it: the climb is camera relative) and into the drain's light.
  */
-const connectorUp: Step[] = [
+export const connectorUp: Step[] = [
   optionally([
     waitUntil('a first trip (in the pipe)', (w) => (w.pos()?.[1] ?? 1) < 0.2 && (w.pos()?.[2] ?? 9) < 1.0, { timeout: 0.2 }),
     goto([0, 1.55], { tol: 0.08, timeout: 10 }),

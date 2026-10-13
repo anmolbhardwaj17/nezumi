@@ -44,3 +44,18 @@ export function missionRewards(id: string): { unlocks: string[]; rank: string | 
 export function movedUnlocks(id: string): string[] {
   return [...(RAW.find((x) => x.id === id)?.moved_in?.unlocks ?? [])];
 }
+
+/** P2-021: the display name of an unlock (a dish, a cosmetic or a gadget in items.json), or the id when it has none. */
+export function unlockName(id: string): string {
+  const lists = [itemsJson.dishes, itemsJson.cosmetics, itemsJson.gadgets] as Array<Array<{ id: string; name?: string }>>;
+  for (const l of lists) {
+    const hit = l.find((x) => x.id === id);
+    if (hit?.name) return hit.name;
+  }
+  return id;
+}
+
+/** P2-021: the display name of a rank (items.json `ranks`), or the id when it is unknown. */
+export function rankName(id: string): string {
+  return (itemsJson.ranks as Array<{ id: string; name: string }>).find((r) => r.id === id)?.name ?? id;
+}

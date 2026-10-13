@@ -72,10 +72,13 @@ describe('den hub rules', () => {
     expect(b.firstObjective).toBe(getMissionDef('M02')?.objectives[0]?.text);
     expect(b.ginko).toBe('Hotaru Ramen is closed. The cook is not.');
     expect(b.built).toBe(true);
-    // Core 30 (P2-160): M03 is a held back side job, so the next job is M04. It is not built yet: no objective, Start says
-    // coming soon; Ginko's first line comes from M04.json.
+    // Core 30 (P2-160): M03 is a held back side job, so the next job is M04 (built since P2-021): its first objective, and
+    // Ginko's first line from M04.json.
     const c = briefingFor(saveWith(['M01', 'M02']), info);
-    expect(c).toMatchObject({ id: 'M04', title: 'Paper in a Capsule', built: false, firstObjective: null, ginko: 'Your first message, Haru. Sit. Listen.' });
+    expect(c).toMatchObject({ id: 'M04', title: 'Paper in a Capsule', built: true, firstObjective: getMissionDef('M04')?.objectives[0]?.text, ginko: 'Your first message, Haru. Sit. Listen.' });
+    // The next one after M04 (M05) is not built yet: no objective, Start says coming soon.
+    const d = briefingFor(saveWith(['M01', 'M02', 'M04']), info);
+    expect(d).toMatchObject({ id: 'M05', built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });
 

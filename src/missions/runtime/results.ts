@@ -58,6 +58,12 @@ export interface MissionResults {
   newBest: boolean;
   /** Why a failed run failed (`caught`, a timer, `debug`); undefined for a completed run. */
   failReason?: string;
+  /**
+   * P2-021: what this completion gave beyond the cheese (`applyRun` rewards, first completion only): display names of the
+   * unlocks (dishes taught, cosmetics opened in Miso's shop) and the new rank's name.
+   */
+  unlocked?: string[];
+  rankUp?: string | null;
 }
 
 export const formatTime = (sec: number): string => {

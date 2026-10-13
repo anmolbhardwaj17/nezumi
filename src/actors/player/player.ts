@@ -2351,6 +2351,19 @@ export class PlayerSystem {
     };
   }
 
+  /**
+   * Mission hook (P2-021, `RegionRuntime.carryProp`): puts a prop already picked up from the prop world in the mouth (it
+   * emits `item:pickup` like a real pickup), or empties the mouth (null) without a drop.
+   */
+  holdInMouth(prop: Prop | null): string | null {
+    return this.debugCarry(prop);
+  }
+
+  /** Id of the prop in the mouth, or null (cheap: the travel gate asks every step). */
+  carriedId(): string | null {
+    return this.carried?.spec.id ?? null;
+  }
+
   /** Debug (`region('playerCarry')`): puts a picked up prop in the mouth, or empties the mouth (null) without a drop. */
   debugCarry(prop: Prop | null): string | null {
     if (prop) this.carry(prop);

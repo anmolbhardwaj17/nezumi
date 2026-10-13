@@ -116,6 +116,9 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     list.append(row('Objectives', `${r.objectives.done} of ${r.objectives.total}`, iconImg(opts.imageUrl('icon_objective'), 22, '')));
     if (r.optional) list.append(row(r.optional.text, r.optional.done ? 'Done' : 'Missed', null, r.optional.done ? 'ok' : 'miss'));
     if (done) list.append(row('Cheese earned', `+${r.cheeseGained}`, iconImg(opts.imageUrl('icon_cheese'), 22, ''), 'earn'));
+    // P2-021: a first completion's new rank and unlocks (Miso's shop opens its first cosmetics after M04).
+    if (done && r.rankUp) list.append(row('New rank', r.rankUp, null, 'ok'));
+    if (done && r.unlocked && r.unlocked.length) list.append(row('Unlocked', r.unlocked.join(', '), null, 'ok'));
     body.append(grade, list);
     wrap.append(body);
     return wrap;

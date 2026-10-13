@@ -6,6 +6,7 @@ import type { Interactable } from '../../systems/interact';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
+import { rankName, unlockName } from '../../meta/rewards';
 import { seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
@@ -50,6 +51,10 @@ export interface MissionHost {
   placePlayer?(anchor: string): boolean;
   /** Adds loose props (carryable scraps) to the current region's prop world; returns the remover. Optional so tests need none. */
   addProps?(specs: readonly PropSpec[]): () => void;
+  /** P2-021: adds a prop straight into the rat's mouth (`MissionScriptHost.carryProp`); returns the remover. Optional so tests need none. */
+  carryProp?(spec: PropSpec): () => void;
+  /** P2-021: id of the prop in the rat's mouth, or null. Optional so tests need none. */
+  carrying?(): string | null;
   /** Read only snapshot of the AI humans of the current region. */
   guardInfo?(): GuardInfo[];
   /** Sends a guard to search these spots (a scripted tip off); false when there is no such guard or it is busy. */
@@ -702,6 +707,8 @@ export class MissionRuntime {
       complete: (id) => void run.graph.forceComplete(id),
       spawnActors: (list) => host.spawnActors?.(list) ?? (() => undefined),
       addProps: (specs) => host.addProps?.(specs) ?? (() => undefined),
+      carryProp: (spec) => host.carryProp?.(spec) ?? (() => undefined),
+      carrying: () => host.carrying?.() ?? null,
       addObject: (o) => host.addObject(o),
       addInteractable: (i) => host.addInteractable(i),
       guards: () => host.guardInfo?.() ?? [],
@@ -785,6 +792,8 @@ export class MissionRuntime {
       });
       this.deps.save.update((s) => Object.assign(s, applied.save));
       results.cheeseGained = applied.gained;
+      results.unlocked = applied.rewards.unlocked.map(unlockName);
+      results.rankUp = applied.rewards.rankUp ? rankName(applied.rewards.rankUp) : null;
       results.newBest = before?.bestTimeSec == null || run.elapsed < before.bestTimeSec;
     }
     this.results = results;
@@ -938,7 +947,7 @@ export class MissionRuntime {
     for (const id of cheeseInReach(run.cheeseSpots, run.cheeseFound, feet)) this.collectCheese(run, id);
     for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
     const gate = run.def.travelGate;
-    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id) }) : undefined);
+    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null }) : undefined);
     if (link) {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });

@@ -146,6 +146,8 @@
     { "path": "src/missions/", "scenarios": ["m02_caught_flow", "m02_lid", "m01_flood", "results_next", "checkpoint_facing", "caught_flow_reasons"] },
     { "path": "src/missions/m01", "scenarios": ["m01_flood", "m01_subtitles", "results_next_m01", "camera_m01_jump"] },
     { "path": "src/missions/m02", "scenarios": ["m02_caught_flow", "m02_lid", "caught_flow_reasons", "loading_m01_m02"] },
+    { "path": "src/missions/m04", "scenarios": ["m04_capsule_seen", "m04_capsule_tight", "caught_flow_reasons"] },
+    { "path": "src/missions/defs/M04.ts", "scenarios": ["m04_capsule_seen", "m04_capsule_tight"] },
     { "path": "src/missions/defs/CUT", "scenarios": ["cutscene_test"] },
     { "path": "src/missions/runtime", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "checkpoint_facing", "results_next", "beat_overlap"] },
     { "path": "src/missions/solutions", "scenarios": [] },

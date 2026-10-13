@@ -7661,7 +7661,7 @@
      "timeout": 120000
     }
    ],
-   "_note": "P2-110 input only after debug completing M02 on a fresh save: the results never offer M01 (the old bug offered 'Next: Rain on Tin'); Core 30 (P2-160): Next names M04 Paper in a Capsule, disabled as Coming soon while M04 is not built, Back to den is focused, the optional row reads 'Never fully detected' with no period (P2-116), Enter goes to the den hub. Shot results_next_m02."
+   "_note": "P2-110 input only after debug completing M02 on a fresh save: the results never offer M01 (the old bug offered 'Next: Rain on Tin'); Core 30 (P2-160): Next names M04 Paper in a Capsule, enabled and focused (built since P2-021), Back to den one row down, the optional row reads 'Never fully detected' with no period (P2-116), ArrowDown to Back to den and Enter go to the den hub. Shot results_next_m02."
   },
   {
    "name": "core_next",
@@ -7675,7 +7675,7 @@
      "timeout": 180000
     }
    ],
-   "_note": "P2-160 Core 30: a fresh save that finishes M02 (debug) shows results Next on M04 (Coming soon, never M03) and Ginko's card Start on M04 (shots core_next_results, core_next_briefing); with M01 and the held back M03 added, Mission select shows a Chapter 1 heading '2 of 7' with only the core rows M01 and M02 (shot core_next_select); with M04 done the next hub visit plays Obaa Miso's runner invite CH1_260 once (den:event den_miso_runner, shot core_next_miso_runner) and not on the visit after."
+   "_note": "P2-160 Core 30: a fresh save that finishes M02 (debug) shows results Next on M04 (enabled since P2-021, never M03) and Ginko's card Start on M04 (enabled) (shots core_next_results, core_next_briefing); with M01 and the held back M03 added, Mission select shows a Chapter 1 heading '2 of 7' with only the core rows M01 and M02 (shot core_next_select); with M04 done the next hub visit plays Obaa Miso's runner invite CH1_260 once (den:event den_miso_runner, shot core_next_miso_runner) and not on the visit after."
   },
   {
    "name": "results_next_m01",
@@ -8777,6 +8777,68 @@
     }
    ],
    "_note": "P2-022 leak check: the alley in heavy rain (the flood, its shader, signs, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "m04_capsule_seen",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M04",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M04' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m04_capsule_seen.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-021: M04 from its arcade checkpoint (capsule back in the mouth). Input only: the rat stands in the bicycle officer's lane with the capsule; his headlight finds it, he goes alert and the run fails with reason capsule_seen through the caught flow (no results page, toast 'Seen with the capsule', control back within 2 s, back at the noren checkpoint with the capsule in the mouth, Times caught 1). Then the capsule is dropped and a staged alert (aiAlert) does not fail the run. Shots m04_seen_officer, m04_capsule_seen."
+  },
+  {
+   "name": "m04_capsule_tight",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M04",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M04' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m04_capsule_tight.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-021: M04 from its arcade checkpoint. Input only: with the capsule in its mouth the rat pushes into the 9 cm slot under the first vending machine; the squeeze is refused (player:blocked squeeze bulky, mission event capsule_too_big), no squeeze mode, the rat stays out of the slot and keeps the capsule, and Ginko's 'It will not fit. Find another way around.' plays (M04_120). Shot m04_capsule_tight."
   }
  ]
 }

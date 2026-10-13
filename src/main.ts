@@ -214,6 +214,8 @@ async function boot(): Promise<void> {
       addObject: (o) => regions.addObject(o),
       spawnActors: (list) => regions.spawnActors(list),
       addProps: (specs) => regions.addProps(specs),
+      carryProp: (spec) => regions.carryProp(spec),
+      carrying: () => regions.carryingId(),
       guardInfo: () => regions.aiInfo(),
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),
       setNeeded: (ids) => regions.manager.setNeeded(ids),

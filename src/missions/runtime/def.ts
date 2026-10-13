@@ -50,8 +50,12 @@ export interface MissionDef {
    * mission start with the rest (`preloadMissionPortraits`). Region guards are read from the loaded region.
    */
   barkers?: string[];
-  /** Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every link in `regions` is open. */
-  travelGate?(link: LinkSpot, now: { done: string[]; active: string[] }): boolean;
+  /**
+   * Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every
+   * link in `regions` is open. `now.carrying` (P2-021) is the prop id in the rat's mouth (M04: the noren opens only with the
+   * capsule), null when the mouth is empty or the host cannot tell.
+   */
+  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null }): boolean;
   /**
    * P2-116: dialogue id to the objective ids during which it may start. A started dialogue is never cut mid sentence; its
    * flavour lines may finish under a later objective. The runtime logs a listed dialogue that starts outside them
@@ -105,6 +109,13 @@ export interface MissionScriptHost {
   spawnActors(list: readonly ActorSpawn[]): () => void;
   /** Adds carryable props to the current region; returns the remover. */
   addProps(specs: readonly PropSpec[]): () => void;
+  /**
+   * P2-021: adds a carryable prop to the current region straight into the rat's mouth (M04's capsule after a link or a
+   * checkpoint load: a carry does not survive a region change). Returns the remover. Optional so script tests need none.
+   */
+  carryProp?(spec: PropSpec): () => void;
+  /** P2-021: id of the prop in the rat's mouth now, or null. Optional so script tests need none. */
+  carrying?(): string | null;
   addObject(o: Object3D): () => void;
   addInteractable(i: Interactable): () => void;
   /** Read only snapshot of the AI humans of the current region. */
