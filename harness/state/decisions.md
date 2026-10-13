@@ -382,3 +382,7 @@ Why: test_course_run started from whatever state the wall clock pre-roll (a 200 
 - Only feet standing in the water count (5 cm under the floor to 1.5 cm over the surface): a rat on a crate, a pipe or a line over a flood is dry. The alley flood is 3 cm, 0.5 m/s east, slow factor 0.61: a still rat drifts 1.45 m in 3 s, a walk upstream barely gains (a sprint does), so the route goes up and over. Swept off the curb the rat climbs out on the stairs' first step (`w_reset`), never on a link anchor (a mission's link trigger would fire).
 - The M05 cat is not spawned by the region (free roam and the route scenario stay quiet); `ALLEY_CAT` in the layout is its spot for the mission. drain_entrance lists den first in the built links (regions.json also lists the unbuilt storm_drains on the same anchor).
 
+
+## 2026-10-13 Models and session size to save weekly usage
+Decision: verifier moves from Opus to Sonnet (art-director and content-writer were already Sonnet); builders stay on Opus. Phase gates, the final gate and third attempts use the verifier with Opus. Shots read by agents are downscaled to about 1600 px. task.mjs status warns when the orchestrator session log passes 15 MB.
+Why: Anmol saw 11% of the weekly limit used in one day. The biggest costs were a 59 MB session log full of screenshots, large contact sheets, and repeated Opus verifier runs. Verifying is mostly running commands and checking numbers, so Sonnet fits; the high stakes checks keep Opus.

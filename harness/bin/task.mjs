@@ -3,6 +3,7 @@
 // Run with no arguments for help.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, readJSON, writeJSON, readJSONL, appendJSONL, appendJournal, nowISO, git, parseArgs, splitList } from './lib.mjs';
 import { loadMissions, solutionIds, phaseRequired, requiredMissions, missionReasons } from './missionset.mjs';
@@ -129,6 +130,18 @@ function checkReport(missionIds, label) {
   return reasons;
 }
 
+// The orchestrator's Claude Code log: every turn resends it, so a big one burns usage (a 59 MB one froze the
+// terminal on 2026-10-13). Past 15 MB, suggest a fresh session; all state lives in files.
+function sessionLogHint(limitMB = 15) {
+  try {
+    const dir = path.join(os.homedir(), '.claude', 'projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'));
+    const logs = fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).map((f) => fs.statSync(path.join(dir, f)));
+    const newest = logs.sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+    const mb = newest ? newest.size / 1024 / 1024 : 0;
+    return mb > limitMB ? [`session log: ${mb.toFixed(0)} MB, over ${limitMB} MB: finish the current task, then start a fresh session (/clear, then /goal again)`] : [];
+  } catch { return []; }
+}
+
 function print(s) { process.stdout.write(s.endsWith('\n') ? s : s + '\n'); }
 
 switch (cmd) {
@@ -174,6 +187,7 @@ switch (cmd) {
       `last verify: ${out.last_verify}`,
       `art pass due: ${out.art_pass_due ? 'YES (' + intents + ' intents waiting for prompts)' : 'no'}`,
       `art review due: ${out.art_review_due ? 'YES (' + unreviewed + ' delivered images not reviewed)' : 'no'}${out.art_fit_pending ? `  (in-game fit not confirmed yet: ${out.art_fit_pending})` : ''}`,
+      ...sessionLogHint(),
     ].join('\n'));
     break;
   }
