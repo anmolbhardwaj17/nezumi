@@ -161,6 +161,23 @@ export const CAMERA = {
    * never with Camera follow Off (see `wallSwing`).
    */
   wallSwing: { below: 0.4, steep: 0.45, clear: 0.85, ahead: 1.4, predict: 0.35, minSpeed: 0.3, steps: 8, tau: 0.18, minRate: 2.5, rate: 5, idle: 1.0 },
+  /**
+   * Ledge overlook (P2-163): the rat stands on a ledge with its back to a wall (something within `behind` m behind it, level
+   * at the pivot) and a drop ahead (nothing within `ahead` m in front, and no ground within `drop` m under the feet there):
+   * the M02 spice shelf, 7 cm deep in front of the north wall, facing the room. The arm behind it can only lift straight up
+   * (a top down view of its back and the board, the cook below never in frame). Then, while the state holds (eased with
+   * `tau`): the wall hugging swing (CAMERA.wallSwing) turns the camera to the side along the wall even for a still rat
+   * (first to `out` rad round from the side toward the front, the side with the longer clear arm, so the camera keeps off the
+   * wall and its window; else straight to the side; else the usual nearest open direction), and the yaw, look input
+   * included, stops there: the camera never goes round behind the rat into the wall (`overlookYaw`); the
+   * view turns toward the rat's facing by up to `side` rad (less on a narrow screen: the rat keeps `edge` rad from the side
+   * of the frame; none once the camera is more than `front[0]` to `front[1]` rad round in front of the rat), so the room
+   * below fills the frame beside the rat, and move input follows that view; the view tips down by `tilt` rad; and the view
+   * pitch is never steeper than `maxView` rad, whatever the lift, the anchoring or the framing guard want (also while the
+   * camera is still behind the rat, before the swing or right after look input). Not hiding, squeezed, in a tunnel or a
+   * tube, a cutscene, rear up or a ledge drop; only on a support.
+   */
+  overlook: { behind: 0.3, ahead: 0.3, drop: 0.2, radius: 0.02, tau: 0.2, side: 0.5, edge: 0.32, tilt: 0.3, maxView: -0.88, front: [2.0, 2.6], out: Math.PI / 16 },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -471,6 +488,12 @@ export class CameraRig {
   private tubeHeading: number | null = null;
   /** P2-076 attempt 3 (probe): the last step's rail point (x, z), or null. */
   private tubeRailIn: [number, number] | null = null;
+  /** P2-163 ledge overlook (CAMERA.overlook): on this step, its smoothed weight and the view's eased turn toward the facing (rad). */
+  private overOn = false;
+  private overS = 0;
+  private sideS = 0;
+  /** Aspect of the camera the rig was last applied to (the overlook's view turn keeps the rat inside a narrow frame). */
+  private aspect = 16 / 9;
 
   constructor(
     private readonly probe: CameraProbe,
@@ -510,7 +533,8 @@ export class CameraRig {
 
   /** The yaw move input (stick x right, y forward) is relative to this step: the camera yaw, locked while a direction is held. */
   moveYaw(stickX: number, stickY: number): number {
-    const ref = this.moveRef.yawFor(stickX, stickY, this.yaw);
+    // P2-163: in a ledge overlook the view is turned toward the rat's facing (`sideS`): move input follows the view.
+    const ref = this.moveRef.yawFor(stickX, stickY, wrapAngle(this.yaw + this.sideS));
     if (this.tubeHeading === null) return ref;
     // P2-076 attempt 3: in a tube, along the pipe (the direction nearest the reference); a held reference follows the bends.
     const along = nearestAlong(this.tubeHeading, ref);
@@ -520,7 +544,7 @@ export class CameraRig {
 
   /** The yaw move input is relative to right now (debug `cameraYaw`: the held reference, else what `moveYaw` would take). */
   get moveBase(): number {
-    const ref = this.moveRef.locked ?? this.yaw;
+    const ref = this.moveRef.locked ?? wrapAngle(this.yaw + this.sideS);
     return this.tubeHeading === null ? ref : nearestAlong(this.tubeHeading, ref);
   }
 
@@ -603,6 +627,8 @@ export class CameraRig {
     this.swingTo = null;
     this.squeezeTo = null;
     this.apexS = this.apexFovS = 0;
+    this.overOn = false;
+    this.overS = this.sideS = 0;
     this.shakeAge = 9;
     // P2-151: every eased value starts from the same place, so a respawn frames bit for bit the same whatever came before
     // (the settle's 40 steps leave a residue of the old value, and move_feel's runs after it read it).
@@ -788,6 +814,9 @@ export class CameraRig {
       const diff = wrapAngle((input.guide as number) - this.yaw);
       this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), CAMERA.guide.rate * step));
     }
+    // Ledge overlook (CAMERA.overlook, last step's state): the camera cannot go round behind the rat into the wall; the yaw
+    // (look input included) stops at the side, `out` rad toward the front where that arm is clear, else straight at the side.
+    if (this.overOn && input.facing !== undefined && !this.shot) this.yaw = this.overlookYaw(this.yaw, input.feet, input.facing);
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
     if (input.avoid && hide > 0.3 && tight < 0.5) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
@@ -986,6 +1015,8 @@ export class CameraRig {
     const minWant = Math.min(desired, CAMERA.minArm);
     // Wall hugging framing (CAMERA.wallSwing): set below when the arm has no room where it points.
     let cramped = false;
+    // P2-163: the best lift left the arm short or steep (before any through spot): with a ledge overlook the swing turns a still rat's camera too.
+    let steepArm = false;
     let swingArm = desired;
     let liftTarget = 0;
     // P2-157: under a tunnel ceiling (the pivot in a 9 cm slot) the 4 cm sphere touches the lintel at the pivot and every
@@ -1021,6 +1052,10 @@ export class CameraRig {
     if (!dropAllowed || (!blocked0 && !pathBlocked && !(path > 0 && this.dropOn) && !landedHold)) this.dropOn = false;
     else if (path > 0) this.dropOn = true;
     this.dropS = approach(this.dropS, this.dropOn ? 1 : 0, step, this.dropOn ? CAMERA.drop.tauIn : CAMERA.drop.tauOut);
+    // Ledge overlook (CAMERA.overlook, P2-163): on a ledge with the back to a wall, facing a drop.
+    this.overOn = !!m && m.supported && m.free && !this.shot && !tube && hide < 0.02 && sq < 0.05 && rear < 0.5 && !this.dropOn && input.facing !== undefined && this.ledgeOverlook(input.feet, input.facing);
+    this.overS = approach(this.overS, this.overOn ? 1 : 0, step, CAMERA.overlook.tau);
+    if (this.overS < 1e-4) this.overS = 0;
     // In a tunnel the small sphere along the level arm comes first: a 9 cm slot only fits the 2.2 cm sphere, and lifting
     // straight up the face of the furniture would win otherwise (the camera popping up over the chest as the rat comes out).
     const tunnelArm = (): { lift: number; len: number } | null => {
@@ -1090,6 +1125,7 @@ export class CameraRig {
           radius = CAMERA.tight.radius;
         }
       }
+      steepArm = !tun && (r.len < CAMERA.wallSwing.below || r.lift >= CAMERA.wallSwing.steep);
       if (r.len < minWant - 1e-3 && this.probe.sphereTouchesWorld) {
         // No direction has room for the minimum arm: keep the arm out beyond the obstacle where the spot is free (dithered).
         for (const l of offsets) {
@@ -1105,7 +1141,13 @@ export class CameraRig {
       liftTarget = r.lift;
       if (!tun && !throughWanted && (r.len < CAMERA.wallSwing.below || r.lift >= CAMERA.wallSwing.steep)) cramped = true;
     }
-    this.wallSwing(step, swingArm, cramped, hide, sq, m, input.follow ?? 'off');
+    {
+      const f = input.facing;
+      const o = CAMERA.overlook.out;
+      const H = Math.PI / 2;
+      const prefer = this.overOn && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
+      this.wallSwing(step, swingArm, cramped || (this.overOn && steepArm), hide, sq, m, input.follow ?? 'off', prefer);
+    }
     // Held out past a thin thing last step (see the final sweep): no lift while it passes, it is dithered.
     // (Not when the rate cap held it: then the arm lifts over the thing as it closes in.)
     if (this.state.through && !this.armHeld && !throughWanted && !this.dropOn) liftTarget = Math.min(liftTarget, this.lift);
@@ -1245,7 +1287,21 @@ export class CameraRig {
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
     this.subtitleS = this.subtitleOn && this.sinceSnap < CAMERA.subtitleCut ? 1 : approach(this.subtitleS, this.subtitleHold > 0 ? 1 : 0, step, CAMERA.tau.subtitle);
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS, this.sYaw + Math.PI + this.tubeLookS, 0, 'YXZ');
+    // Ledge overlook (CAMERA.overlook): the view turns toward the rat's facing (the room below it) and tips down.
+    {
+      const O = CAMERA.overlook;
+      let want = 0;
+      if (this.overS > 0 && input.facing !== undefined) {
+        const d = wrapAngle(input.facing - this.sYaw);
+        const half = Math.atan(Math.tan((this.fov * Math.PI) / 360) * this.aspect);
+        const room = Math.max(0, Math.min(O.side, half - O.edge));
+        const front = Math.min(1, Math.max(0, (O.front[1] - Math.abs(d)) / (O.front[1] - O.front[0])));
+        want = Math.sign(d) * Math.min(Math.abs(d), room) * front * this.overS;
+      }
+      this.sideS = this.fresh ? want : approach(this.sideS, want, step, O.tau);
+      if (Math.abs(this.sideS) < 1e-5 && want === 0) this.sideS = 0;
+    }
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS - CAMERA.overlook.tilt * this.overS, this.sYaw + Math.PI + this.tubeLookS + this.sideS, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
     // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.
@@ -1333,6 +1389,15 @@ export class CameraRig {
           this.euler.x = Math.max(want, this.euler.x + ang + lim);
           s.quaternion.setFromEuler(this.euler);
         }
+      }
+    }
+    // Ledge overlook (CAMERA.overlook): never steeper than `maxView`, whatever the lift, the anchoring or the guard want.
+    if ((this.overOn || this.overS > 0) && !this.shot) {
+      // On: the cap at once (a camera that was already top down when the state began, a teleport onto the ledge); easing out: blended.
+      const lim = this.overOn ? CAMERA.overlook.maxView : -Math.PI / 2 + (CAMERA.overlook.maxView + Math.PI / 2) * this.overS;
+      if (this.euler.x < lim) {
+        this.euler.x = lim;
+        s.quaternion.setFromEuler(this.euler);
       }
     }
     s.guard = this.guardS;
@@ -1467,16 +1532,31 @@ export class CameraRig {
    * with Camera follow Off, or within `idle` s of look input (look input always wins and drops the target); in a ledge drop
    * only once the rat has landed.
    */
-  private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode): void {
+  private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode, prefer: number[][] | null = null): void {
     const W = CAMERA.wallSwing;
     if (step <= 0) return;
     if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle) {
       this.swingTo = null;
       return;
     }
-    // A new target only while the rat moves (like auto follow, the camera keeps still for a rat standing by a wall).
+    // A new target only while the rat moves (like auto follow, the camera keeps still for a rat standing by a wall), or
+    // (`prefer`, P2-163) in a ledge overlook, where the only room is to the side: the preferred yaws first (in groups, the
+    // longest clear arm of a group wins).
     const sp = m ? Math.hypot(m.vx, m.vz) : 0;
-    if (this.swingTo === null && cramped && sp > W.minSpeed) {
+    if (this.swingTo === null && cramped && prefer) {
+      for (const group of prefer) {
+        let bestLen = arm * W.clear - 1e-4;
+        for (const y of group) {
+          const len = this.clearLength(y, this.sPitch, arm * W.ahead, CAMERA.probeRadius);
+          if (len > bestLen + 1e-3) {
+            bestLen = len;
+            this.swingTo = y;
+          }
+        }
+        if (this.swingTo !== null) break;
+      }
+    }
+    if (this.swingTo === null && cramped && (sp > W.minSpeed || prefer)) {
       const pick = (len: number): number | null => {
         for (let k = 1; k <= W.steps; k++) {
           for (const sgn of [1, -1]) {
@@ -1634,6 +1714,45 @@ export class CameraRig {
     return Math.min(behind, ahead);
   }
 
+  /**
+   * P2-163 (CAMERA.overlook): true when the rat with feet at `feet`, facing `facing`, stands with its back to a wall (a hit
+   * within `behind` m behind the pivot, level) and a drop ahead (nothing within `ahead` m in front, and no ground within
+   * `drop` m under the feet's height there).
+   */
+  private ledgeOverlook(feet: { x: number; y: number; z: number }, facing: number): boolean {
+    const O = CAMERA.overlook;
+    const fx = Math.sin(facing);
+    const fz = Math.cos(facing);
+    const p = { x: feet.x, y: feet.y + CAMERA.pivotHeight, z: feet.z };
+    if (this.probe.castSphere(p, { x: -fx, y: 0, z: -fz }, O.behind, O.radius) === null) return false;
+    if (this.probe.castSphere(p, { x: fx, y: 0, z: fz }, O.ahead, O.radius) !== null) return false;
+    const q = { x: p.x + fx * O.ahead, y: p.y, z: p.z + fz * O.ahead };
+    return this.probe.castSphere(q, { x: 0, y: -1, z: 0 }, CAMERA.pivotHeight + O.drop, O.radius) === null;
+  }
+
+  /**
+   * P2-163 (CAMERA.overlook): `yaw` limited to the side of the rat (facing `facing`) or in front of it: at least `PI/2 + out`
+   * round from straight behind when that arm (the walk arm at the orbit pitch) is clear for `minArm`, else `PI/2` when that
+   * one is, else unchanged. The nearer side wins.
+   */
+  private overlookYaw(yaw: number, feet: { x: number; y: number; z: number }, facing: number): number {
+    const d = wrapAngle(yaw - facing);
+    const H = Math.PI / 2;
+    const sgn = d >= 0 ? 1 : -1;
+    for (const lim of [H + CAMERA.overlook.out, H]) {
+      if (Math.abs(d) >= lim) return yaw;
+      this.pivot.set(feet.x, feet.y + CAMERA.pivotHeight, feet.z);
+      const y = wrapAngle(facing + sgn * lim);
+      if (this.clearLength(y, this.sPitch, CAMERA.distance.walk, CAMERA.probeRadius) >= CAMERA.minArm) return y;
+    }
+    return yaw;
+  }
+
+  /** P2-163 (probe): the ledge overlook is on this step, its weight and the view's turn toward the facing (rad). */
+  get overlookInfo(): { on: boolean; weight: number; side: number } {
+    return { on: this.overOn, weight: this.overS, side: this.sideS };
+  }
+
   /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */
   private freeAt(yaw: number, elevation: number, len: number, radius: number): boolean {
     armDirection(yaw, elevation, this.dir);
@@ -1695,6 +1814,7 @@ export class CameraRig {
    */
   applyTo(camera: THREE.PerspectiveCamera, alpha = 1): void {
     const a = Math.min(1, Math.max(0, alpha));
+    if (camera.aspect > 0 && Number.isFinite(camera.aspect)) this.aspect = camera.aspect;
     camera.position.lerpVectors(this.prev.position, this.state.position, a);
     camera.quaternion.slerpQuaternions(this.prev.quaternion, this.state.quaternion, a);
     const fov = this.prev.fov + (this.state.fov - this.prev.fov) * a;

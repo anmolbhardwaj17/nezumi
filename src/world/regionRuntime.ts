@@ -1983,6 +1983,8 @@ export class RegionRuntime {
       camYaw: p.rig.camYaw,
       moveYaw: p.rig.moveRef.locked,
       /** P2-076 attempt 3: on a tube rail the view's look offset (rad, eased; it springs back to 0) and whether it rides one. */
+      /** P2-163: the ledge overlook (on, weight, the view's turn toward the facing in rad). */
+      overlook: p.rig.overlookInfo,
       tube: { rail: p.rig.railOn, look: Number(p.rig.tubeView.toFixed(4)), heading: p.rig.tubeRail.heading, at: p.rig.tubeRail.rail },
       follow: { mode: settings.camera.follow, lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? Number(p.rig.follow.lookIdle.toFixed(3)) : null, rate: Number(p.rig.follow.rate.toFixed(4)) },
       lead: [p.rig.lead.x, p.rig.lead.z],

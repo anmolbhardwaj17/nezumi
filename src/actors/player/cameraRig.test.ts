@@ -868,3 +868,70 @@ describe('tube hold (P2-076 attempt 2, CAMERA.tube)', () => {
     expect(short).toBe(true);
   });
 });
+
+describe('ledge overlook on a shelf against a wall (P2-163)', () => {
+  /** The M02 spice shelf in miniature: floor, north wall at z -2, counter (top 0.9) and two 14 cm boards (tops 1.2, 1.55). */
+  const kitchen = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([
+      boxFromBounds([-3, -0.3, -3], [3, 0, 3]),
+      boxFromBounds([-3, 0, -2.2], [3, 3, -2]),
+      boxFromBounds([-2.5, 0, -2], [-0.3, 0.9, -1.4]),
+      boxFromBounds([-1.35, 1.175, -2], [-0.35, 1.2, -1.86]),
+      boxFromBounds([-1.35, 1.525, -2], [-0.35, 1.55, -1.86]),
+    ]);
+    w.step();
+    return w;
+  };
+  const DT = 1 / 60;
+  const still = { vx: 0, vy: 0, vz: 0, supported: true, free: true };
+  const view = (s: ReturnType<CameraRig['update']>): number => Math.asin(new THREE.Vector3(0, 0, -1).applyQuaternion(s.quaternion).y);
+
+  it('facing the room: never steeper than the cap, swings to the side along the wall, the view turned toward the room', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    let steepest = 0;
+    let s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    for (let i = 0; i < 180; i++) {
+      s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+      steepest = Math.min(steepest, view(s));
+      expect(w.sphereTouchesWorld(s.position, 0.02)).toBe(false);
+    }
+    expect(steepest).toBeGreaterThanOrEqual(CAMERA.overlook.maxView - 1e-3);
+    expect(rig.overlookInfo.on).toBe(true);
+    expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
+    expect(s.length).toBeGreaterThanOrEqual(CAMERA.minArm);
+    // The view turns from along the wall toward the rat's facing (the room), and move input follows the view.
+    expect(Math.abs(rig.overlookInfo.side)).toBeGreaterThan(0.3);
+    expect(Math.abs(rig.moveYaw(0, 1))).toBeLessThan(Math.abs(rig.camYaw) - 0.3);
+  });
+
+  it('look input cannot turn the camera round behind the rat into the wall', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(Math.PI / 2, CAMERA.pitch.default);
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    for (let i = 0; i < 60; i++) rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    const cam = defaultSettings().camera;
+    for (let i = 0; i < 60; i++) {
+      rig.applyLook({ x: -0.05 * Math.sign(rig.yaw), y: 0 }, { ...cam, invertX: false });
+      const s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+      expect(view(s)).toBeGreaterThanOrEqual(CAMERA.overlook.maxView - 1e-3);
+    }
+    expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
+  });
+
+  it('facing the wall, and on the floor with the back to the wall (no drop): no overlook', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, Math.PI);
+    rig.snap(Math.PI, CAMERA.pitch.default);
+    for (let i = 0; i < 30; i++) rig.update(DT, { feet: { x: -1.05, y: 1.2, z: -1.93 }, motion: still, follow: 'strong', facing: Math.PI });
+    expect(rig.overlookInfo.on).toBe(false);
+    rig.snap(0, CAMERA.pitch.default);
+    for (let i = 0; i < 30; i++) rig.update(DT, { feet: { x: 1.5, y: 0, z: -1.93 }, motion: still, follow: 'strong', facing: 0 });
+    expect(rig.overlookInfo.on).toBe(false);
+    expect(rig.overlookInfo.side).toBe(0);
+  });
+});

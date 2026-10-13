@@ -4919,6 +4919,20 @@
    "_note": "P2-059: the platformer follow camera stays clear of geometry (cameraInfo.clear every 2 steps) while the rat sprints and jumps next to walls: move_course west wall, south west corner, along the jump wall, inside the chimney; den toward the south wall by the stove and the east wall by the hatch. camwall_<n>.png at the top of each jump."
   },
   {
+   "name": "camera_ledge_overlook",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_ledge_overlook.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-163: the follow camera on the M02 spice shelf facing the room (back to the north wall, a drop ahead). The ledge overlook swings the camera to the side, turns the view toward the room and keeps the view pitch at -0.9 rad or above on every second step, also while look input pushes the camera toward the wall (the yaw stops at the side). Also checked: cameraInfo.clear, the cook below in frame, look up and down still move the view, facing the wall unchanged. Shots shelf_room, shelf_room_look, shelf_room_back, shelf_room_look_y1, shelf_room_look_y2, shelf_wall."
+  },
+  {
    "name": "camera_walls_w",
    "lockstep": true,
    "steps": [
