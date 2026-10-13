@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T19:52:52.226Z",
+  "updated": "2026-10-13T20:37:14.475Z",
   "phases": [
     {
       "id": "P0",
@@ -6209,6 +6209,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T19:52:52.187Z"
+    },
+    {
+      "id": "P2-171",
+      "phase": "P2",
+      "title": "Den to kitchen connector: player stuck at the hanging line, way up not readable",
+      "desc": "Anmol 2026-10-14 playing M04 step 1: stuck on the wooden plank in the den to kitchen connector shaft, 'not able to climb that rope in front'. His shot: a thin vertical line hangs ahead from the broken ceiling hole (with chunks that look like they float in mid-air), a pipe to the right. The bot route (M02.solution connectorUp) goes a_stack, face north, climb to a_shelf_east, then to_kitchen, so the line is probably not the way up. Find what the line is. Either make it a real climbable rope (isThin climbable, reaches the hole, grabbed by pushing into it like the kitchen cord) or remove it. Make the real way up obvious at rat height: a climbable surface that reads as climbable (STYLE: fibrous or grippy), a climb cue or light on it. Fix the floating ceiling chunks so they sit on something or read as hanging debris. Check by a human-style route: a scenario that walks the player from the plank to the kitchen with plain inputs (push forward into the climbable, no bot-only steps), and a shot at rat height from the plank showing the way up.",
+      "accept": [
+        "Scenario drives the rat from the plank where Anmol stood up to the kitchen with plain move and jump inputs, ok",
+        "Rat height shot from the plank: the way up reads as climbable and the line is either climbable or gone (Read it)",
+        "No chunks floating in mid-air in the shot (Read it)",
+        "--mission M02 and --mission M04 still pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T20:37:14.474Z"
     }
   ]
 }
