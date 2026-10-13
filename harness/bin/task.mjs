@@ -3,6 +3,7 @@
 // Run with no arguments for help.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, readJSON, writeJSON, readJSONL, appendJSONL, appendJournal, nowISO, git, parseArgs, splitList } from './lib.mjs';
 import { loadMissions, solutionIds, phaseRequired, requiredMissions, missionReasons } from './missionset.mjs';
 
@@ -134,6 +135,8 @@ switch (cmd) {
   case undefined: case 'help': case '--help': print(HELP); break;
 
   case 'status': {
+    // Keep Claude's temp screenshots for this repo under the cap (prints only when it deletes).
+    try { spawnSync(process.execPath, [path.join(ROOT, 'harness/bin/tmpclean.mjs'), '--quiet'], { stdio: 'inherit', timeout: 60000 }); } catch {}
     const b = loadBacklog();
     const ap = activePhase(b);
     const count = (st) => b.tasks.filter((t) => t.status === st).length;
