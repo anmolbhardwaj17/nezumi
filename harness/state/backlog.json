@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T06:54:53.761Z",
+  "updated": "2026-10-13T07:56:58.332Z",
   "phases": [
     {
       "id": "P0",
@@ -1791,7 +1791,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference.",
@@ -1799,7 +1799,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 120,
-      "started": "2026-10-13T06:44:39.240Z"
+      "started": "2026-10-13T06:44:39.240Z",
+      "done": "2026-10-13T07:56:58.262Z",
+      "summary": "Back alley region (12 anchors, AC stack, laundry line, stairs, cat_crate, junction box, denki_vent, links to kitchen back door, den drain and arcade both ways) plus src/systems/water.ts flow zones (wading slow, carry, sweep to reset). Routes A 26 s and B 15 s (loud steel AC tops), never touch the flood. Verifier on 7cb3091: 9 heavy rain views read, lightcheck OK, push 1.45 m in 3 s, upstream 0.07 vs down 1.59 m, perf 60 fps 122 calls 184k tris 197 MB, region_leak exact, 1547 tests, quick 113 OK.",
+      "commit": "7cb3091"
     },
     {
       "id": "P2-023",
@@ -1890,7 +1893,8 @@
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
         "Core 30 (2026-10-13, docs/CORE_30.md): menma_crunch now unlocks after M05 (moved from M06; applied by P2-160).",
-        "From P2-162: M05 must emit denki_recipe at the end (optional Denki line, menma crunch recipe)."
+        "From P2-162: M05 must emit denki_recipe at the end (optional Denki line, menma crunch recipe).",
+        "From P2-022: M05 must spawn the cat at layout ALLEY_CAT on cat_crate (the region does not spawn it) and drive the sweeper hose as a 'stream' zone through RegionRuntime.water.set every step. Wading upstream is near impossible at walk speed on purpose (sprint works)."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 130
@@ -3443,15 +3447,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 2,
+      "status": "doing",
+      "attempts": 3,
       "notes": [
         "attempt 1 failed: Verifier on 4f31d5b: all numbers pass (first trip 15.2 s, repeats 1.7/3.9 s, hand-over worst 33 ms, 6 exact round trips, M01 and M02 ok, quick 31/31). FAIL on rubric 13 tight-space camera: any look input in the pipe (0.13 rad at the bend) makes the arm drop to 0.22-0.27 m, lift above the slab and point 64-90 deg down, rat 63-90% of frame height (vv_conn_squeeze_smalllook.png, vv_conn_bend_side.png). Fix: in tubes and squeezes keep arm about 0.3 m behind at rat height, fade or dither walls or clamp look yaw to the tube axis, never lift above the pipe; add look nudges (+-0.15, +-0.5 rad) at the bend and in the squeeze to connector_kitchen_pipe, asserting rat frame height under 40% and arm over 0.25 m. Also: M02 step 1 'Climb the pipe' must complete on arrival at the floor drain, not on entering the pipe (connector trip shows STEP 2 OF 8 now). Hide the 3D noise ring in tubes or drape it on the tube floor (flat disc cuts into pipe walls). Tail tip swings into the camera in the squeeze with no look (vv_conn_squeeze_nolook.png).",
         "attempt 2 failed: Verifier attempt 2 on 4e00648: numbers all pass (15.07 s first trip, repeats 1.68/3.88 s, hand-over worst 66 ms, region_travel exact, M01 and M02 ok, M02 step 1 now at the drain), still-look and crawl-look cases fixed (frac 0.30 or less). FAIL rubric 13/14 when the player holds forward AND looks: the yaw is held in the tube but does not stay behind the rat's heading, so the rat turns broadside to a 0.33 m camera and rump or tail hits the lens. Straight pipe fwd+look 0.5: frac 2.17, arm 0.21 m (vq5_s2_fwd_look05.png); pipe middle fwd+look 0.3: frac 1.50; bend fwd+look 0.25: worst 0.51; bend fwd+look -0.5: arm 0.17 m, rat stretched. Fix: in tubes the camera yaw follows the rat heading or pipe axis, and look adds only a small offset that springs back (or look is heavily damped); treat the arm as a minimum distance to the nearest rat body or tail point, not only the pivot. Add scenario checks: forward plus look +-0.25 and +-0.5 held 1 s in the straight pipe, the bend and the squeeze, assert frac under 0.40 and nearest rat point over 0.25 m every frame. Repro: scratchpad vlook3.js and vlook5.js via shoot.mjs --script (in /private/tmp/claude-501/-Users-apple-code-nezumi-game/f9153c2b-8510-4998-94e9-28d9e2a40434/scratchpad/)."
       ],
       "created": "2026-10-08T15:28:15.099Z",
       "order": 70,
-      "started": "2026-10-13T05:43:26.690Z"
+      "started": "2026-10-13T07:49:26.381Z"
     },
     {
       "id": "P7-008",
@@ -5971,6 +5975,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T05:51:44.524Z"
+    },
+    {
+      "id": "P7-091",
+      "phase": "P7",
+      "title": "Back alley polish: flood foam at low angles and wading ripple, camera under AC4 on the crates, dark denki vent inside, kitchen back door handle and 厨房 plate, day windows, w_reset notes",
+      "desc": "From the P2-022 verifier: flood streaks barely show at grazing angles and there is no ripple at a wading rat (ba_water_wading.png); the follow camera passes through AC4 after the drop onto the crates (ba_route_a_crates.png, vf_ba_crates_east.png); the denki vent is lit tan inside, not dark; the kitchen back door is a flat tan panel; day upper windows are flat grey; w_reset sits at y 0 x 23.7 but the notes say the first stair step; add a general jump gap check across the layout.",
+      "accept": [
+        "Shots of each case read and fixed"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T07:56:58.331Z"
     }
   ]
 }
