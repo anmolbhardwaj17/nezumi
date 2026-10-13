@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T15:22:46.120Z",
+  "updated": "2026-10-13T16:09:44.748Z",
   "phases": [
     {
       "id": "P0",
@@ -6130,13 +6130,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Orchestrator flakecheck on the attempt 1 tree (connector_kitchen_pipe --runs 5 --jobs 3 --load 2): 4/5. Run #1 failed at 31 s with a 116.6 ms frame during the hand over to the den (limit 100), the other four ok. Much better than before (2/5, up to 317 ms) but not reliable. Run #1 was the first page of the pool, so look for a cold first-run cost (shader cache cold, first texture uploads, first pose) at the den swap. Log: harness/reports/recovery/p2169_flake.log and harness/reports/flakecheck/last.json. Builder's own run was 5/5, so run at least 2 x 5 runs before reporting."
       ],
       "created": "2026-10-13T14:23:36.483Z",
-      "started": "2026-10-13T15:22:46.120Z"
+      "started": "2026-10-13T15:22:46.120Z",
+      "done": "2026-10-13T16:09:44.693Z",
+      "summary": "Attempt 1 kept the noise ring programs across the swap (relink waits 15 to 130 ms), set the rat bounding sphere up front and cached hull points. Attempt 2 compiles the shadow depth programs ahead in a depth phase. Self-check: builder 41/41 flakecheck runs (load 2 and 4), orchestrator 5/5 at jobs 3 load 2, hand overs 16.8 to 33.4 ms with 0 programs made or linked, quick 42 OK, 1607 tests. The one 116 ms den frame was not reproduced; logging now shows per-frame GPU and wall time if it returns.",
+      "commit": "0f65e60"
+    },
+    {
+      "id": "P7-093",
+      "phase": "P7",
+      "title": "First connector trip walk hitches: slice buildHumanNav, decode textures off the main thread",
+      "desc": "From P2-169: under load the first trip shows 150 to 180 ms main thread when the kitchen becomes ready (likely buildHumanNav in prebuildNav: slice it or move it to a worker) and 118 to 228 ms in the kitchen textures and geometry phases (decode file textures to ImageBitmap off the main thread). Logged only, not failing.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T16:09:44.747Z"
     }
   ]
 }
