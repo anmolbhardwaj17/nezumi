@@ -47,12 +47,12 @@ import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager } from './regionManager';
-import type { BuiltRegion, RegionAnchor } from './region';
+import type { BuiltRegion, RegionAnchor, RegionHint } from './region';
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
 import { RatBodyBox, type RatScreenRect } from '../ui/hud/ratBox';
-import { CONNECTORS, connectorFor, connectorSeenKey, type ConnectorRoute } from './connectors/defs';
+import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -800,6 +800,15 @@ export class RegionRuntime {
     return this.cats?.eyes() ?? [];
   }
 
+  /** P2-171: the context hint of the region's place the rat stands in (`BuiltRegion.hints`), or null. */
+  contextHint(): RegionHint | null {
+    const hints = this.manager.currentRegion?.hints;
+    const p = hints && hints.length > 0 ? this.player?.snapshot().pos : undefined;
+    if (!hints || !p) return null;
+    const toward = this.trip?.route.to.region;
+    return hints.find((h) => (h.toward === undefined || toward === undefined || h.toward === toward) && p[0] >= h.min[0] && p[0] <= h.max[0] && p[1] >= h.min[1] && p[1] <= h.max[1] && p[2] >= h.min[2] && p[2] <= h.max[2]) ?? null;
+  }
+
   /** P2-065: a cat has the rat in its sight now (cats see in the dark; the light gem shows it). */
   catWatching(): boolean {
     return this.cats?.watching() ?? false;
@@ -1321,7 +1330,7 @@ export class RegionRuntime {
     if (!trip || trip.handing || !trip.ready) return;
     const p = this.player?.snapshot();
     const elapsed = this.game.loop.simTime - trip.startSim;
-    const arrived = trip.style === 'pass' ? elapsed >= PASS_MIN_SEC : !!p && p.grounded && atExit(p.pos, trip.exit, trip.route.def);
+    const arrived = trip.style === 'pass' ? elapsed >= PASS_MIN_SEC : !!p && p.grounded && atExit(p.pos, trip.exit, exitZone(trip.route.def, trip.route.to));
     if (!arrived) return;
     trip.handing = true;
     trip.record.seconds = Number(elapsed.toFixed(3));
@@ -1409,7 +1418,7 @@ export class RegionRuntime {
     const t = this.trip;
     const seen = this.saveStore?.get().eventsSeen ?? [];
     return {
-      active: t ? { id: t.route.def.id, from: t.fromRegion, to: t.route.to.region, mode: t.mode, style: t.style, elapsed: Number((this.game.loop.simTime - t.startSim).toFixed(3)), ready: t.ready, handing: t.handing, exit: t.exit, hits: t.record.hits } : null,
+      active: t ? { id: t.route.def.id, from: t.fromRegion, to: t.route.to.region, mode: t.mode, style: t.style, elapsed: Number((this.game.loop.simTime - t.startSim).toFixed(3)), ready: t.ready, handing: t.handing, exit: t.exit, exitRadius: exitZone(t.route.def, t.route.to).exitRadius, hits: t.record.hits } : null,
       last: this.lastTrip,
       seen: CONNECTORS.filter((d) => seen.includes(connectorSeenKey(d.id))).map((d) => d.id),
       prewarm: this.lastPrewarm,

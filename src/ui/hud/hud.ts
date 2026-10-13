@@ -53,6 +53,11 @@ export interface HudSource {
   noiseRing?(s: NoiseRingState | null): void;
   /** Whether a knock out shows its own toast at once (free roam); in a mission the caught flow names it (P2-113). */
   knockoutToast?(): boolean;
+  /**
+   * P2-171: the context hint of the place the rat stands in (a region's `hints`: "{move} Push into the pipe to climb"), or
+   * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
+   */
+  contextHint?(): string | null;
 }
 
 export interface HudPlayer {
@@ -353,10 +358,19 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
       if (f.objective.timerLeft !== undefined) sub = formatClock(f.objective.timerLeft);
     }
-    tracker.hidden = text === '';
-    wantedHint = text === '' ? '' : hint;
+    // P2-171: a context hint for the place wins over the objective's hint, and shows alone when there is no objective.
+    const place = src.contextHint?.() ?? null;
+    if (place) hint = place;
+    const hintOnly = text === '' && place !== null;
+    tracker.hidden = text === '' && !hintOnly;
+    trackerKick.hidden = hintOnly;
+    trackerText.hidden = hintOnly;
+    wantedHint = text === '' && !hintOnly ? '' : hint;
     drawHint(wantedHint);
-    if (text === '') return;
+    if (text === '') {
+      trackerSub.hidden = true;
+      return;
+    }
     trackerKick.textContent = kicker;
     trackerText.textContent = text;
     trackerSub.textContent = sub;

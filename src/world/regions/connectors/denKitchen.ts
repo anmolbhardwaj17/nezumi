@@ -19,6 +19,11 @@ import { BEND_R, CAVITY, CONNECTOR_ANCHORS, DRIP, DRIP_HIT, DRIP_SPEC, FOOTING, 
  */
 
 const ID = 'conn_den_kitchen';
+/** Smoothstep from 0 to 1 over u in [0, 1]. */
+const smooth01 = (u: number): number => {
+  const t = Math.max(0, Math.min(1, u));
+  return t * t * (3 - 2 * t);
+};
 const HALF_PI = Math.PI / 2;
 /** Colours of the light: warm den lantern light behind, the kitchen's cool fluorescent light ahead (the goal reads teal-white). */
 const DEN_WARM = 0xc06a24;
@@ -127,6 +132,15 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     k.solid([gx0, ceiling, z0 - wallT], [gx1, top, gz0], 'soot', 0x8a8780, { tag: 'slab' });
     k.solid([gx0, ceiling, gz1], [gx1, top, z1 + wallT], 'soot', 0x8a8780, { tag: 'slab' });
     drainGrateExit(k, { x: GRATE.x, z: GRATE.z, y: ceiling, w: GRATE.w, depth: GRATE.depth, light: KITCHEN_COOL, seed: 13 });
+    // P2-171: the pool of kitchen light on the shelf under the grate, the size of the exit zone (`exitRadius` 0.35 m): a
+    // player walks into the bright patch, and there the kitchen takes over. Additive haze on the board, kept on its top.
+    {
+      const pool = new THREE.PlaneGeometry(0.76, SHELF.z1 - SHELF.z0 - 0.012, 16, 6);
+      pool.rotateX(-HALF_PI);
+      const poolFrom = pb.parts.length;
+      pb.add('haze', 0xcfe8f0, pool, { at: [GRATE.x, SHELF.top + 0.0025, (SHELF.z0 + SHELF.z1) / 2] });
+      pb.shade(poolFrom, (px, _py, pz) => 0.5 * (1 - smooth01(Math.hypot(px - GRATE.x, (pz - GRATE.z) * 1.15) / 0.37)));
+    }
     // The grate is a lid for the camera too: nothing goes up through the pit into the kitchen's floor.
     k.solid([gx0 - 0.05, ceiling + GRATE.depth - 0.012, gz0 - 0.05], [gx1 + 0.05, ceiling + GRATE.depth + 0.2, gz1 + 0.05], 'soot', 0, { draw: false, tag: 'grate_lid' });
   }
@@ -156,14 +170,13 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     g.rotateY(-HALF_PI);
     pb.add('scratch', 0xd8c8b0, g, { at: [FOOTING.x0 - 0.002, FOOTING.top - 0.08, 2.18 + i * 0.03], rot: [0.12 * (i - 2), 0, 0] });
   }
-  // Cobwebs in the top corners (soft grey films) and a spider's thread down from the slab.
+  // Cobwebs in the top corners (soft grey films). P2-171: no spider's thread down from the slab any more: seen from the
+  // shelf beyond the grate it read as a rope to climb out by (Anmol jumped at it).
   for (const [cx, cz, ry] of [[x0, z1, Math.PI * 0.75], [x1, z0, -Math.PI * 0.25], [x0, z0, Math.PI * 0.25]] as const) {
     const web = new THREE.CircleGeometry(0.16, 3, 0, Math.PI / 2);
     web.rotateX(Math.PI);
     pb.add('dust', 0xb8b4ac, web, { at: [cx, ceiling - 0.004, cz], rot: [0, ry, 0] });
   }
-  pb.cyl('glass', 0xd8d8d0, 0.0006, 0.0006, 0.55, { at: [x0 + 0.22, ceiling - 0.275, 2.75] }, 3);
-  pb.sphere('rubber', 0x1a1612, 0.006, { at: [x0 + 0.22, ceiling - 0.55, 2.75] }, 6);
 
   // ---- The vent stack (pole) from the step to the shelf, and its exit onto the shelf under the drain.
   verticalClimb(k, {
@@ -175,8 +188,15 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     wall: [1, 0],
     exit: [STACK.x - 0.03, SHELF.top, SHELF.z0 + 0.12],
     arc: { mid: Math.PI + 0.5, half: 1.1 },
+    lagging: true,
     seed: 3,
   });
+  // P2-171: claw scratches and a worn patch at the stack's foot (rats went up here), on the step's top.
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.PlaneGeometry(0.004, 0.05 + 0.02 * ((i * 0.37) % 1));
+    g.rotateX(-HALF_PI);
+    pb.add('scratch', 0xd8c8b0, g, { at: [STACK.x - 0.05 - 0.012 * i, STEP.top + 0.0015, STACK.z - 0.07], rot: [0, 0.5 + 0.15 * (i - 1.5), 0] });
+  }
 
   // ---- Small things (the small-detail rule): in the pipe, on the cavity floor, the footing, the step and the shelf.
   const smalls: Placement[] = [
@@ -250,7 +270,8 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     if (look.fall !== null) {
       const f = look.fall * look.fall;
       drop.position.set(DRIP.x, dripTop + (dripBottom - dripTop) * f, DRIP.z);
-      drop.scale.set(1, 1 + 2.2 * look.fall, 1);
+      // A round drop that only stretches a little as it speeds up (P2-171: a long streak read as a line).
+      drop.scale.set(1, 1 + 0.6 * look.fall, 1);
     }
     splash.visible = look.splash !== null;
     if (look.splash !== null) {
@@ -286,6 +307,15 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
   root.add(shaft, shaft.target);
   practicals.push({ light: shaft, lightBase: 7, minOn: 1 });
   addPoint([STACK.x - 0.3, 1.38, 2.5], 0xb8d8f0, 0.9, 1.7);
+  // P2-171: a cool pool of light on the step round the stack's foot and up its lagging (the way on reads from the footing).
+  {
+    const l = new THREE.SpotLight(0xd2e8ff, 3.2, 2.2, 0.42, 0.75, 1.3);
+    l.position.set(STACK.x - 0.42, 1.45, STACK.z - 0.62);
+    l.target.position.set(STACK.x, 0.75, STACK.z - 0.02);
+    l.castShadow = false;
+    root.add(l, l.target);
+    practicals.push({ light: l, lightBase: 3.2, minOn: 1 });
+  }
   addPoint([x0 + 0.45, 1.25, 2.75], 0x8aa6d8, 1.1, 2.3);
   addPoint([x0 + 0.35, 0.7, 2.15], 0xffb070, 0.45, 1.5);
   // In the pipe: the den's lantern light coming in behind the start (a narrow warm cone down the straight) and the
@@ -403,6 +433,14 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     balanceLines: k.balanceLines,
     squeezeGaps: [{ id: 'slab_gap', a: [SLAB.x0 - 0.04, 0, PIPE_C.z], b: [SLAB.x1 + 0.04, 0, PIPE_C.z], height: SLAB.gap, width: 0.2 }],
     hazards: [hazard],
+    // P2-171: what to do next at each place of the way up (the HUD's hint line; up trips only, the first box wins).
+    hints: [
+      { id: 'footing', min: [x0, -0.25, z0], max: [FOOTING.x0, 0.3, z1], text: '{jump} Jump at the ledge to grab it', toward: 'ramen_kitchen' },
+      { id: 'trough', min: [TROUGH.x0, -0.25, z0], max: [TROUGH.x1, 0.3, z1], text: '{jump} Jump at the ledge to grab it', toward: 'ramen_kitchen' },
+      { id: 'conduit', min: [FOOTING.x0, FOOTING.top - 0.08, z0], max: [STEP.x0, FOOTING.top + 0.35, z1], text: 'Cross the pipe when the drip stops', toward: 'ramen_kitchen' },
+      { id: 'stack', min: [STEP.x0, STEP.top - 0.08, z0], max: [x1, STEP.top + 0.45, z1], text: '{move} Push into the vent pipe to climb', toward: 'ramen_kitchen' },
+      { id: 'grate', min: [SHELF.x0, SHELF.top - 0.06, SHELF.z0 - 0.03], max: [SHELF.x1, SHELF.top + 0.4, SHELF.z1], text: '{move} Walk into the light to climb out', toward: 'ramen_kitchen' },
+    ],
     cameraGuide,
     tubeAt,
     ambience: [

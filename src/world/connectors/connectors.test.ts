@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONNECTORS, connectorFor, connectorSeenKey, connectorsFrom, isConnectorRegion } from './defs';
+import { CONNECTORS, connectorFor, connectorSeenKey, connectorsFrom, exitZone, isConnectorRegion } from './defs';
+import { CONNECTOR_ANCHORS, GRATE, SHELF, STACK } from '../regions/connectors/denKitchenLayout';
 import { dripFallTime, dripLandings, dripLook, dripPeriod, type DripSpec } from './drip';
 import { atExit, tripMode, tripSpawn } from './trip';
 import { REGION_LOADERS } from '../regions';
@@ -48,6 +49,33 @@ describe('connector definitions (P2-076)', () => {
     expect(atExit([1, 1.75, 2], [1.1, 1.75, 2.05], def)).toBe(true);
     expect(atExit([1, 1.75, 2], [1.2, 1.75, 2], def)).toBe(false);
     expect(atExit([1, 1.4, 2], [1, 1.75, 2], def)).toBe(false);
+  });
+
+  it('P2-171: the kitchen exit covers the lit patch on the shelf under the grate, never the stack top or the pipe', () => {
+    const up = connectorFor('den', 'kitchen_pipe');
+    if (!up) throw new Error('no connector');
+    const zone = exitZone(up.def, up.to);
+    expect(zone.exitRadius).toBeGreaterThanOrEqual(0.3);
+    const exit = CONNECTOR_ANCHORS[up.to.exit]?.pos;
+    if (!exit) throw new Error('no exit anchor');
+    // Anywhere on the shelf within 0.3 m of the grate's middle (the bright patch), from every side, hands over.
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+      for (const r of [0.1, 0.2, 0.3]) {
+        const x = GRATE.x + Math.sin(a) * r;
+        const z = Math.min(SHELF.z1 - 0.03, Math.max(SHELF.z0 + 0.03, GRATE.z + Math.cos(a) * r));
+        expect(atExit([x, SHELF.top, z], exit, zone)).toBe(true);
+      }
+    }
+    // Not at the top of the stack (where the climb lands on the shelf), nor anywhere down in the cavity.
+    const stackTop = CONNECTOR_ANCHORS['a_shelf_east']?.pos;
+    if (!stackTop) throw new Error('no a_shelf_east');
+    expect(atExit(stackTop, exit, zone)).toBe(false);
+    expect(atExit([STACK.x - 0.06, SHELF.top, STACK.z + 0.1], exit, zone)).toBe(false);
+    expect(atExit([GRATE.x, 0.55, GRATE.z - 0.5], exit, zone)).toBe(false);
+    // The den end keeps a zone a walk down the pipe (floor 0.21 m wide) always crosses.
+    const down = connectorFor('ramen_kitchen', 'floor_drain');
+    if (!down) throw new Error('no connector');
+    expect(exitZone(down.def, down.to).exitRadius).toBeGreaterThan(0.11);
   });
 });
 

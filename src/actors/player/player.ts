@@ -5,7 +5,7 @@ import type { RatController } from '../../physics/ratController';
 import { settings } from '../../core/settings';
 import type { SfxId } from '../../assets/ids.generated';
 import type { NoiseKind, Vec3Tuple } from '../../core/events';
-import { atBottom, atTop, CLIMB, climbFeet, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
+import { atBottom, atTop, CLIMB, climbFeet, climbStickAxes, climbStickLatch, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
@@ -310,7 +310,10 @@ export class PlayerSystem {
    * state and the latched circling direction (`dir`, +1 when stick right turns theta up, 0 while the stick is centred);
    * `from` and `t` ease the feet from where the grab caught them onto the climb line (`CLIMB.catch`).
    */
-  private climbing: { c: Climbable; s: ClimbState; pole?: { p: ClimbPole; s: PoleState; dir: number }; from: Vec3Tuple | null; t: number } | null = null;
+  /** `stick`: the stick direction that is "up" on this climb (P2-171, latched at the grab: `climbStickLatch`). */
+  private climbing: { c: Climbable; s: ClimbState; pole?: { p: ClimbPole; s: PoleState; dir: number }; from: Vec3Tuple | null; t: number; stick: [number, number] } | null = null;
+  /** P2-171: the raw move stick of this step (the climb's up latch is taken from it at the grab). */
+  private stickRaw = { x: 0, y: 0 };
   /** One face object per pole (P2-062), so the surface follow keeps the same climbable while the rat circles. */
   private readonly poleFaces = new Map<string, Climbable>();
   /** The climbable a climb_top mantle goes over (P2-081: the surface follow keeps arching the body over its edge). */
@@ -515,6 +518,9 @@ export class PlayerSystem {
     if (!this.input.pressed('interact')) this.interactFresh = true;
     this.interactSpent = false;
     const mv = this.input.axis('move');
+    this.stickRaw = { x: mv.x, y: mv.y };
+    // P2-171: on a climb the stick is read in the frame latched at the grab (forward when the camera faced the surface).
+    const climbAxes = (): { up: number; side: number } => (this.climbing ? climbStickAxes(mv, this.climbing.stick) : { up: mv.y, side: mv.x });
     // Move input is relative to the camera yaw locked when the direction started (P2-059): auto follow never bends the path.
     const refYaw = this.rig.moveYaw(mv.x, mv.y);
     const [fx, fz] = forwardOf(refYaw);
@@ -551,7 +557,7 @@ export class PlayerSystem {
     // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
     const footed = this.mode === 'ground' || this.mode === 'balance';
     // P2-062: the sprint climb (up only, not while sliding) spends stamina like a gallop.
-    const climbSprint = this.mode === 'climb' && mv.y > 0.15 && !this.input.down('sneak');
+    const climbSprint = this.mode === 'climb' && climbAxes().up > 0.15 && !this.input.down('sneak');
     const wantsSprint = this.input.down('sprint') && (climbSprint || (!this.sneakWanted && len > 0.1 && footed));
     const wasExhausted = this.stamina.exhausted;
     const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul });
@@ -640,7 +646,7 @@ export class PlayerSystem {
     if (this.mode === 'mantle') sense.mantleDone = (this.mantle?.t ?? 1) >= 1;
     if (this.mode === 'climb' && this.climbing) {
       // Sneak held slides down (P2-062): it steps off at the bottom like pushing down.
-      const up = this.input.down('sneak') ? -1 : mv.y;
+      const up = this.input.down('sneak') ? -1 : climbAxes().up;
       const pl = this.climbing.pole;
       sense.climbTop = pl ? poleAtTop(pl.p, pl.s, up) : atTop(this.climbing.c, this.climbing.s, up);
       sense.climbBottom = atBottom(this.climbing.s, up);
@@ -717,9 +723,15 @@ export class PlayerSystem {
       case 'mantle':
         this.runMantle(dt);
         break;
-      case 'climb':
-        this.runClimb(dt, mv.y, mv.x * (this.climbing ? rx * tangentOf(this.climbing.c)[0] + rz * tangentOf(this.climbing.c)[1] : 0), mv.x, [rx, rz], sprintActive);
+      case 'climb': {
+        // The latched frame's right on the screen, in the world (the camera's right for a forward latch).
+        const st = this.climbing?.stick ?? [0, 1];
+        const sr: [number, number] = [rx * st[1] - fx * st[0], rz * st[1] - fz * st[0]];
+        const tan = this.climbing ? tangentOf(this.climbing.c) : ([0, 0] as const);
+        const ax = climbAxes();
+        this.runClimb(dt, ax.up, ax.side * (sr[0] * tan[0] + sr[1] * tan[1]), ax.side, sr, sprintActive);
         break;
+      }
       case 'squeeze':
         this.runSqueeze(dt, dx, dz);
         break;
@@ -1056,13 +1068,13 @@ export class PlayerSystem {
       case 'climb_start':
         if (s.climbTarget) {
           const l = toLocal(s.climbTarget, s.feet);
-          this.climbing = { c: s.climbTarget, s: { u: l.u, h: Math.max(0, l.h) }, from: [...s.feet], t: 0 };
+          this.climbing = { c: s.climbTarget, s: { u: l.u, h: Math.max(0, l.h) }, from: [...s.feet], t: 0, stick: climbStickLatch(this.stickRaw) };
           this.facing = Math.atan2(-s.climbTarget.normal[0], -s.climbTarget.normal[1]);
         } else if (s.poleHit) {
           // P2-062: on a pole the rat faces its axis; its face (the climb look and the surface follow) turns with it.
           const p = s.poleHit.pole;
           const ps = { ...s.poleHit.s };
-          this.climbing = { c: this.poleFaceOf(p, ps.theta), s: { u: 0, h: ps.h }, pole: { p, s: ps, dir: 0 }, from: [...s.feet], t: 0 };
+          this.climbing = { c: this.poleFaceOf(p, ps.theta), s: { u: 0, h: ps.h }, pole: { p, s: ps, dir: 0 }, from: [...s.feet], t: 0, stick: climbStickLatch(this.stickRaw) };
           this.facing = ps.theta + Math.PI;
         }
         if (this.climbing) {

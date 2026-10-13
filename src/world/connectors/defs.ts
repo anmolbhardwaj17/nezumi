@@ -23,6 +23,11 @@ export interface ConnectorEnd {
    * wall: the rat comes out a step into the room, facing it, the camera in front of the mouth.
    */
   arrive?: string;
+  /**
+   * P2-171: this end's own exit zone radius (m), when the default `ConnectorDef.exitRadius` is too small for the place: an
+   * exit under a light must cover the whole lit patch (a player stops where it is bright, not on the anchor's spot).
+   */
+  exitRadius?: number;
 }
 
 export interface ConnectorDef {
@@ -43,12 +48,21 @@ export const CONNECTORS: readonly ConnectorDef[] = [
     name: 'den kitchen pipe to the ramen kitchen drain',
     ends: [
       { region: 'den', via: 'kitchen_pipe', spawn: 'from_den', short: 'short_from_den', exit: 'to_den', arrive: 'a_pipe_out' },
-      { region: 'ramen_kitchen', via: 'floor_drain', spawn: 'from_kitchen', short: 'short_from_kitchen', exit: 'to_kitchen' },
+      // P2-171: the kitchen exit is the lit patch on the shelf under the grate (0.35 m round it), not a 13 cm spot: Anmol
+      // stood in the light under the hole and nothing happened. The stack top (0.52 m east) stays outside it.
+      { region: 'ramen_kitchen', via: 'floor_drain', spawn: 'from_kitchen', short: 'short_from_kitchen', exit: 'to_kitchen', exitRadius: 0.35 },
     ],
-    exitRadius: 0.13,
+    // The den exit is in the pipe (floor 0.21 m wide): any walk down it crosses a 0.2 m circle.
+    exitRadius: 0.2,
     exitHeight: 0.2,
   },
 ];
+
+/** The exit zone of the end `end` (a trip toward it hands over inside it): the end's own radius or the connector's. */
+export const exitZone = (def: Pick<ConnectorDef, 'exitRadius' | 'exitHeight'>, end: Pick<ConnectorEnd, 'exitRadius'>): { exitRadius: number; exitHeight: number } => ({
+  exitRadius: end.exitRadius ?? def.exitRadius,
+  exitHeight: def.exitHeight,
+});
 
 /** A trip through a connector: the connector, the end it starts from and the end it leads to. */
 export interface ConnectorRoute {

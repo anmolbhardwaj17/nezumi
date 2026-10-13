@@ -2785,6 +2785,19 @@
    ]
   },
   {
+   "name": "connector_exit_approach",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/connector_exit_approach.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
    "name": "camera_tube_look",
    "lockstep": true,
    "steps": [

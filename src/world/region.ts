@@ -62,6 +62,20 @@ export interface RegionHazard {
   hitSfx?: SfxId;
 }
 
+/**
+ * P2-171: a short context hint (prompt text with `{action}` tokens, "{move} Push into the pipe to climb") the HUD shows in
+ * the objective tracker's hint line while the rat's feet are inside the box. For a place whose next move does not read
+ * on its own (a connector's climb, an exit into a light).
+ */
+export interface RegionHint {
+  id: string;
+  min: [number, number, number];
+  max: [number, number, number];
+  text: string;
+  /** Shown only on a connector trip toward this region (a connector's way up is not its way down); always outside a trip. */
+  toward?: string;
+}
+
 /** An axis aligned trigger box. Entering it once emits `mission:event` type `checkpoint` with `{id}`. */
 export interface CheckpointZone {
   id: string;
@@ -157,6 +171,8 @@ export interface BuiltRegion {
   killVolumes?: KillVolume[];
   /** Timed hazards (P2-076: a drip to time in a connector). */
   hazards?: RegionHazard[];
+  /** P2-171: context hints by place (the first box holding the feet wins). */
+  hints?: RegionHint[];
   /**
    * Water flow zones (P2-022, `systems/water.ts`): moving water that slows a wading rat, carries it along the flow and
    * sweeps it to a reset anchor off the zone's end (the back alley floor in heavy rain). Missions add their own (a hose)

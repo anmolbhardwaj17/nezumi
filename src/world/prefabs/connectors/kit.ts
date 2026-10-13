@@ -395,10 +395,24 @@ export function pipeEnd(k: ConnectorKit, o: { at: P2; yaw: number; r: number; cy
  * on to `drawTop` (the ceiling it runs into), with a collar at each joint and straps to the wall behind it (`wall`: the
  * horizontal direction from the pipe to the wall). Adds the collider and the pole; `exit` mantles the rat onto a ledge.
  */
-export function verticalClimb(k: ConnectorKit, o: { id: string; foot: V3; top: V3; drawTop: number; r: number; wall: P2; exit?: V3; arc?: { mid: number; half: number }; seed: number }): ClimbPole {
+export function verticalClimb(k: ConnectorKit, o: { id: string; foot: V3; top: V3; drawTop: number; r: number; wall: P2; exit?: V3; arc?: { mid: number; half: number }; lagging?: boolean; seed: number }): ClimbPole {
   const [x, , z] = o.foot;
   const h = o.drawTop - o.foot[1];
   k.pb.cyl('rust', 0xb08e78, o.r, o.r, h, { at: [x, o.foot[1] + h / 2, z] }, 18);
+  // P2-171: old hessian lagging wound round the climbable part (foot to top), so the way up reads fibrous and grippy at rat
+  // height, not as a smooth black pipe: hand wrapped bands (each a little askew, two tones), loose fibres at their ends.
+  if (o.lagging) {
+    const band = 0.075;
+    let i = 0;
+    for (let y = o.foot[1] + 0.02; y + band <= o.top[1] - 0.01; y += band + 0.006, i++) {
+      const tone = [0x9a7c56, 0x8a6c4a, 0xa4865e][i % 3] as number;
+      k.pb.cyl('burlap', tone, o.r + 0.0035, o.r + 0.0032, band, { at: [x, y + band / 2, z], rot: [(rnd(i + 31, o.seed) - 0.5) * 0.08, rnd(i + 37, o.seed) * Math.PI, (rnd(i + 41, o.seed) - 0.5) * 0.08] }, 18);
+      // A tuft of loose fibres off the band's lower edge, on the side the rat sees.
+      const a = Math.PI + (rnd(i + 43, o.seed) - 0.5) * 2.2;
+      const len = 0.012 + 0.012 * rnd(i + 47, o.seed);
+      k.pb.box('burlap', 0xb09068, [0.0016, len, 0.0012], { at: [x + Math.sin(a) * (o.r + 0.004), y - len * 0.35, z + Math.cos(a) * (o.r + 0.004)], rot: [0.25, a, 0.15] });
+    }
+  }
   // Collars at the joints and the strap brackets bolted to the wall.
   for (let y = o.foot[1] + 0.32; y < o.drawTop - 0.08; y += 0.42) {
     k.pb.cyl('rust', 0x8a6a56, o.r + 0.008, o.r + 0.008, 0.035, { at: [x, y, z] }, 18);
@@ -469,12 +483,17 @@ export function drainGrateExit(k: ConnectorKit, o: { x: number; z: number; y: nu
   const skyFrom = k.pb.parts.length;
   k.pb.add('haze', o.light, sky, { at: [o.x, o.y + o.depth + 0.12, o.z] });
   k.pb.shade(skyFrom, (x, _y, z) => 0.55 * (1 - smoothstep(0, o.w * 0.75, Math.hypot(x - o.x, z - o.z))));
-  // The broken lip round the opening on the ceiling: chipped concrete chunks and a crack.
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2 + rnd(i, o.seed) * 0.3;
-    const rr = hw * 1.15 + 0.02 * rnd(i + 3, o.seed);
-    const c = 0.012 + 0.012 * rnd(i + 7, o.seed);
-    k.pb.box('concrete', 0x8a8478, [c * 1.6, c, c * 1.2], { at: [o.x + Math.cos(a) * rr, o.y - c * 0.4, o.z + Math.sin(a) * rr], rot: [rnd(i + 9, o.seed), a, rnd(i + 11, o.seed)] });
+  // The broken lip round the opening on the ceiling: chipped concrete chunks still stuck to the slab's underside along the
+  // four edges, outside the opening (P2-171: a ring of chunks at 1.15 half widths put the corner ones under the open pit,
+  // floating in the air). Flat ones, barely tilted, their tops sunk into the slab.
+  for (let i = 0; i < 16; i++) {
+    const side = i % 4;
+    const along = (rnd(i, o.seed) * 2 - 1) * hw * 1.05;
+    const c = 0.01 + 0.01 * rnd(i + 7, o.seed);
+    const out = hw + c * 0.9 + 0.025 * rnd(i + 3, o.seed);
+    const [dx, dz] = side === 0 ? [along, -out] : side === 1 ? [along, out] : side === 2 ? [-out, along] : [out, along];
+    const yaw = (side < 2 ? 0 : Math.PI / 2) + (rnd(i + 13, o.seed) - 0.5) * 0.6;
+    k.pb.box('concrete', 0x8a8478, [c * 1.7, c * 0.7, c * 1.2], { at: [o.x + dx, o.y - c * 0.15, o.z + dz], rot: [(rnd(i + 9, o.seed) - 0.5) * 0.2, yaw, (rnd(i + 11, o.seed) - 0.5) * 0.2] });
   }
 }
 

@@ -380,6 +380,8 @@ async function boot(): Promise<void> {
     noiseRing: (s) => regions.setNoiseRing(s),
     // P2-113: in a mission the caught flow names a knock out after its fade; free roam keeps the old message.
     knockoutToast: () => missions.facts().id === null,
+    // P2-171: a region's context hint for the place the rat stands in (a connector's climb, the exit light).
+    contextHint: () => regions.contextHint()?.text ?? null,
   });
   // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
   const retryFlow = new RetryFlow({

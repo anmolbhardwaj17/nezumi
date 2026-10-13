@@ -310,3 +310,19 @@ export function stepClimb(c: Climbable, s: ClimbState, i: ClimbInput, dt: number
 
 export const atTop = (c: Climbable, s: ClimbState, up: number): boolean => up > 0.3 && s.h >= c.height - CLIMB.topEpsilon;
 export const atBottom = (s: ClimbState, down: number): boolean => down < -0.3 && s.h <= CLIMB.topEpsilon;
+
+/**
+ * P2-171: the stick direction that means "up" for a climb, latched at the grab: the stick held then (it pushed the rat into
+ * the surface, whatever the camera yaw), snapped to the nearest of forward, back, left and right. With the camera facing
+ * the wall that is forward, as before; a rat that took a pole by pushing left (camera side on) climbs with left.
+ */
+export function climbStickLatch(stick: { x: number; y: number }): [number, number] {
+  if (Math.hypot(stick.x, stick.y) < 0.2) return [0, 1];
+  if (Math.abs(stick.y) >= Math.abs(stick.x)) return [0, stick.y >= 0 ? 1 : -1];
+  return [stick.x >= 0 ? 1 : -1, 0];
+}
+
+/** The stick read in a climb's latched frame: `up` along the latch, `side` to its right (forward latch: the plain stick). */
+export function climbStickAxes(stick: { x: number; y: number }, latch: readonly [number, number]): { up: number; side: number } {
+  return { up: stick.x * latch[0] + stick.y * latch[1], side: stick.x * latch[1] - stick.y * latch[0] };
+}

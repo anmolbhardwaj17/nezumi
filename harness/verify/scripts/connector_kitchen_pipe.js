@@ -464,8 +464,9 @@ try {
   const w = walk.worst;
   if (w) note(`worst walk frame ${w.ms} ms: frame ${w.frame} of the trip, ${w.tripSec} s in (sim ${w.sim} s), rat at ${JSON.stringify(w.pos)} mode ${w.mode}, kitchen ready ${w.kitchenReady}, precompile ${JSON.stringify(w.precompile)}, gpu ${gpuAround(w.gi)}, main thread gap ${w.lag} ms, after "${w.stage}"`);
   const exitA = anchor('to_kitchen');
-  // West along the shelf into the drain's light: the shot from behind the rat, half way, the light ahead.
-  await goto(exitA[0] + 0.28, exitA[2], { tol: 0.04, keep: true });
+  // West along the shelf into the drain's light: the shot from behind the rat, the light ahead. P2-171: the exit zone is the
+  // lit patch (0.35 m round the anchor), so the shot is taken just outside it (inside it the hand over's fade has begun).
+  await goto(exitA[0] + 0.42, exitA[2], { tol: 0.04, keep: true });
   await shot('conn_up_exit');
   recStart();
   await goto(exitA[0], exitA[2], { tol: 0.06, keep: true, done: () => region() !== ID });
