@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T10:20:39.549Z",
+  "updated": "2026-10-13T11:20:20.426Z",
   "phases": [
     {
       "id": "P0",
@@ -1724,14 +1724,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-010: Mori's flashlight is only a visual beam (5 nested additive cones, no light cast); add a real SpotLight registered via RegionRuntime.addLight so it affects stealth light; BicycleRig headlight SpotLight also needs addLight."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 100,
-      "started": "2026-10-13T10:10:33.888Z"
+      "started": "2026-10-13T10:10:33.888Z",
+      "done": "2026-10-13T11:20:20.369Z",
+      "summary": "Flashlight (carried spot light from region pool, no shadow, 2 draw calls, light sampler source, vision along beam, Mori sweep) and bike patrol (60 s loop lane, bell, headlight pool, brake/dismount/AI/remount). Verifier on 679c988: passes 60.0 s apart, pool light 0.836 detected, under vending meter 0, flashlight_lab 0.2 to 0.81 suspicious at 0.31 s, full state chain with ai:bike events, 1570 tests, quick OK, 4 shots read.",
+      "commit": "679c988"
     },
     {
       "id": "P2-021",
@@ -1764,7 +1767,8 @@
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
-        "Core 30 (2026-10-13, docs/CORE_30.md): sunglasses and toothpick now unlock after M04 (moved from M06; applied by P2-160). Results show them unlocked; the den hub hint to the stall is P2-153 plus Miso's CH1_den_miso_runner line from P2-162."
+        "Core 30 (2026-10-13, docs/CORE_30.md): sunglasses and toothpick now unlock after M04 (moved from M06; applied by P2-160). Results show them unlocked; the den hub hint to the stall is P2-153 plus Miso's CH1_den_miso_runner line from P2-162.",
+        "From P2-020: spawn the patrol with ActorSpawn.bike {lane: bike_lane_*, period: 60}; shotengai already pools one carrier light. Mori in a mission needs addCarrierLights in his region."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 110
@@ -5977,7 +5981,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-020: bike headlight pool is a flat yellow wash with a hard edge at low camera angles, soften edge falloff and close-range intensity; dismount is a sideways slide, needs a real dismount pose; flashlight pool has no shadow (table leg unshadowed)."
+      ],
       "created": "2026-10-13T05:51:44.524Z"
     },
     {
@@ -6011,6 +6017,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T10:20:39.548Z"
+    },
+    {
+      "id": "P2-164",
+      "phase": "P2",
+      "title": "Flake: loading_m01_m02 pipe to kitchen plain black 288 ms under full quick pool",
+      "desc": "Seen in the P2-020 quick run (97 scenarios): loading_m01_m02 failed with 'pipe to kitchen: plain black for 288 ms', then passed alone with no code change. Possibly the carried spot light shader patch slows the connector hand-over compile. Find the cause (shader warmup or precompile of the kitchen programs before the grate) and make it pass reliably: flakecheck 5 runs under load.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T11:10:47.518Z"
     }
   ]
 }
