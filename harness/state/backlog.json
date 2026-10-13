@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-12T23:27:58.441Z",
+  "updated": "2026-10-13T00:14:02.688Z",
   "phases": [
     {
       "id": "P0",
@@ -3141,7 +3141,8 @@
         "From the P2-015 verifier: after leaving the fridge pocket the camera yaw can be up to 90 degrees from where the player left it; check feel during the M02 retune and the playtest.",
         "From the P2-047 verifier: in m02_beat4_hide.png the camera sits right against the rat in the fridge pocket and the tail end looks blunt (rubric 10 and 13); check during the M02 retune.",
         "Launchers moved to P4 (P2-064) on 2026-10-10: build the kitchen routes from shelf runs, ledges (P2-109), balance lines (P2-061), poles and the towel (P2-062). No spoon launcher in Chapter 1.",
-        "From the P2-062 verifier: turn the ramen kitchen cord (and any free cables) into BuiltRegion.poles so the wrap pose applies (the rat sits beside the cord today); give the towel row 1 to 2 sim steps of headroom (1.98 of 2.0 s)."
+        "From the P2-062 verifier: turn the ramen kitchen cord (and any free cables) into BuiltRegion.poles so the wrap pose applies (the rat sits beside the cord today); give the towel row 1 to 2 sim steps of headroom (1.98 of 2.0 s).",
+        "From P2-065 (M02 retune): landings are much quieter (0.5 m on steel 2.1 m, was 6.6; 0.9 m counter to tile 2.0 m crouch, 1.4 m roll, was 4.6; spice shelf 2.6/1.8; fridge top 2.8/1.95); gallop 3.0 m; a calm cook does not see a rat within 0.86 m of his shoes, an alert one does; look up only for noise 1 m or more above his feet (spice shelf, fridge top). Consider showing the blind ring at the feet in the floor vision cone."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 80
