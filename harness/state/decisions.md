@@ -409,3 +409,7 @@ Why: the content-writer made these calls to fit the mission beats; mission build
 ## 2026-10-13 Builders run during the sweep
 Decision: the regression sweep no longer holds back the next builder. A perf or fps failure in a sweep that overlapped a builder still gets one rerun of that scenario alone before it becomes a bug.
 Why: Anmol prefers less waiting; the sweep takes 45 to 60 min and costs almost no usage.
+
+## 2026-10-13 Sweep every 10 tasks
+Decision: the regression sweep runs after every 10 done tasks instead of 5 (about once a day).
+Why: Anmol wanted fewer sweeps; 10 halves the machine load while keeping the list of suspect tasks short when one fails.

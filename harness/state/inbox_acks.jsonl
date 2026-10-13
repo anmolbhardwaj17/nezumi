@@ -131,3 +131,4 @@
 {"id":"mmv6hsf9u","ts":"2026-10-13T09:42:28.802Z","reply":"Recovered. No git lock, no leftover repo processes, all state JSON parses. P2-076 builds, so it resumes. Freeze cause: the old session grew to 59 MB of inline screenshots. Lesson added to knowledge.md.","tasks":[]}
 {"id":"mmv6ltbv6","ts":"2026-10-13T11:35:27.498Z","reply":"Agreed, they are the same posed shot six times with a generic AI gloss. Plan: 3 title style tests on your dashboard (woodblock, screen print, gouache), you pick one, then the chapters get redone in it with real action. The logo gets built in code.","tasks":["P2-165"]}
 {"id":"mmv6njhj5","ts":"2026-10-13T12:23:20.044Z","reply":"Done. Builders now run while the sweep runs; a perf failure gets one solo rerun before it counts.","tasks":[]}
+{"id":"mmv6oh2u9","ts":"2026-10-13T12:49:27.286Z","reply":"Done: the sweep now runs every 10 tasks.","tasks":[]}

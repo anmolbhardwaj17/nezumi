@@ -2,7 +2,7 @@
 // Regression sweep (Anmol, 2026-10-08): run verify.mjs --all on the latest commit in a separate git worktree,
 // never in the main checkout, so the builder's working tree and harness/reports/latest.json stay untouched.
 // Usage: node harness/bin/sweep.mjs [--due] [--force]
-//   --due    only run when at least 5 tasks were marked done since the last sweep (prints SWEEP NOT DUE otherwise)
+//   --due    only run when at least 10 tasks were marked done since the last sweep (prints SWEEP NOT DUE otherwise)
 //   --force also runs when another sweep holds the lock.
 // Writes harness/reports/sweep/<sha>.json (summary) and <sha>.log, and harness/state/sweep.json (last sweep).
 // Prints SWEEP OK or SWEEP FAIL with the failing scenarios and missions.
@@ -22,8 +22,8 @@ const sh = (c, cwd = ROOT) => execSync(c, { cwd, encoding: 'utf8', stdio: ['igno
 const backlog = readJSON(R('harness', 'state', 'backlog.json'));
 const doneCount = backlog.tasks.filter((t) => t.status === 'done').length;
 const state = readJSON(STATE, { lastDoneCount: 0, runs: [] });
-if (args.includes('--due') && doneCount - state.lastDoneCount < 5) {
-  console.log(`SWEEP NOT DUE: ${doneCount - state.lastDoneCount} of 5 tasks done since the last sweep`);
+if (args.includes('--due') && doneCount - state.lastDoneCount < 10) {
+  console.log(`SWEEP NOT DUE: ${doneCount - state.lastDoneCount} of 10 tasks done since the last sweep`);
   process.exit(0);
 }
 // Anmol 2026-10-13: the sweep runs alongside builders and verifiers (it used to wait for a gap). A perf or fps
