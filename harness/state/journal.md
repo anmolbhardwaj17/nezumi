@@ -718,3 +718,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-13 04:48 [P2-161] start (attempt 1): Gates, verify and the dashboard count the 30 core missions
 - 2026-10-13 04:57 [P2-161] done: missionset.mjs: a mission counts if core, or a side job that is side_ready or has a solution file; gate <P> and gate --final use it; dashboard shows core x/30 and side jobs y/20, ETA on counted missions. Self-check: missionset selftest OK (held-back missions not required, a side_ready job without a solution blocks, final gate lists 30), harness tests, quick OK.
 - 2026-10-13 04:57 [P2-065] start (attempt 1): Stealth balance for the new moves: landing noise by height and surface, speed noise, guards look up
+- 2026-10-13 05:44 [P2-076] start (attempt 1): Playable connectors between regions: connector kit and the den to kitchen pipe

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T00:14:02.688Z",
+  "updated": "2026-10-13T00:14:21.928Z",
   "phases": [
     {
       "id": "P0",
@@ -3433,11 +3433,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-08T15:28:15.099Z",
-      "order": 70
+      "order": 70,
+      "started": "2026-10-13T00:14:21.927Z"
     },
     {
       "id": "P7-008",
