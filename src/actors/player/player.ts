@@ -1967,7 +1967,8 @@ export class PlayerSystem {
     const bz = Math.cos(this.facing) * this.drawnBack;
     const tail = { x: tip.x - at.x - bx, y: tip.y - at.y, z: tip.z - at.z - bz };
     const guide = this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
-    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(avoid ? { avoid } : {}) };
+    const tube = !!this.ctx?.tubeAt?.([feet.x, feet.y, feet.z]);
+    return { feet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, tube, ...(avoid ? { avoid } : {}) };
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */

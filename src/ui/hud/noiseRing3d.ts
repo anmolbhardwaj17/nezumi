@@ -12,7 +12,13 @@ export interface NoiseRingState {
   opacity: number;
   /** A loud sound's pulse: the meters it carried and 0..1 through its life, or null. */
   pulse: { meters: number; k: number } | null;
+  /**
+   * P2-076 attempt 2: in a tube the ring is drawn only on its floor strip (the axis yaw through the feet, the floor's half
+   * width), so the flat disc never cuts across the round pipe walls. Null or missing: the whole ring.
+   */
+  strip?: { yaw: number; halfWidth: number } | null;
 }
+
 
 /** P2-131: how far down the ring looks for the floor under the rat's feet (m). */
 export const RING_FLOOR_RAY = 1.5;
@@ -52,7 +58,12 @@ export class NoiseRingFx {
   /** A thin ink edge just outside the cyan band, so the ring reads on pale floors too (kitchen tiles). */
   private readonly ink: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   /** What was drawn last (for `debug.ui('state')` and the shots). */
-  last: { radius: number; pulse: number | null; visible: boolean; y?: number } = { radius: 0, pulse: null, visible: false };
+  last: { radius: number; pulse: number | null; visible: boolean; y?: number; strip?: number | null } = { radius: 0, pulse: null, visible: false };
+
+  /** Rest positions of each mesh's geometry, for the floor strip (`strip`), keyed by mesh. */
+  private readonly base = new Map<THREE.Mesh, Float32Array>();
+  /** True while the geometry is pressed into a strip (else the rest shape). */
+  private stripOn = false;
 
   constructor() {
     const mat = (color: number, opacity: number): THREE.MeshBasicMaterial =>
@@ -85,6 +96,7 @@ export class NoiseRingFx {
     }
     this.object.visible = true;
     this.object.position.set(s.pos[0], s.pos[1] + LIFT, s.pos[2]);
+
     const showRing = s.opacity > 0.01;
     const r = noiseRingMeters(s.level);
     this.ring.visible = showRing;
@@ -103,7 +115,53 @@ export class NoiseRingFx {
       this.pulse.scale.setScalar(pr);
       this.pulse.material.opacity = 0.65 * (1 - s.pulse.k);
     } else this.pulse.visible = false;
-    this.last = { radius: showRing ? Number(r.toFixed(3)) : 0, pulse: pr === null ? null : Number(pr.toFixed(3)), visible: showRing || pr !== null, y: Number(s.pos[1].toFixed(4)) };
+    // P2-076 attempt 2: in a tube every vertex off the floor strip is pressed onto its edge (the ring becomes two arcs
+    // joined along the floor's edges), so the flat ring never cuts across the round walls. Geometry only: a shader clip
+    // made a program of its own that region_travel counted as a leak.
+    if (s.strip) {
+      for (const m of [this.ink, this.ring, this.fill, this.pulse]) if (m.visible) this.pressToStrip(m, s.strip.yaw, s.strip.halfWidth);
+      this.stripOn = true;
+    } else if (this.stripOn) {
+      for (const m of [this.ink, this.ring, this.fill, this.pulse]) this.restore(m);
+      this.stripOn = false;
+    }
+    this.last = { radius: showRing ? Number(r.toFixed(3)) : 0, pulse: pr === null ? null : Number(pr.toFixed(3)), visible: showRing || pr !== null, y: Number(s.pos[1].toFixed(4)), strip: s.strip ? Number(s.strip.halfWidth.toFixed(3)) : null };
+  }
+
+  /**
+   * Presses the mesh's rest shape into the strip |across| <= halfWidth (world meters) round the ring's centre. The mesh
+   * lies flat (rotation.x -PI/2: geometry (x, y) is world (x, -z)) and is scaled by its own radius.
+   */
+  private pressToStrip(m: THREE.Mesh, yaw: number, halfWidth: number): void {
+    const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute;
+    let base = this.base.get(m);
+    if (!base) {
+      base = Float32Array.from(pos.array as ArrayLike<number>);
+      this.base.set(m, base);
+    }
+    // World across (cos yaw, -sin yaw) is geometry (cos yaw, sin yaw).
+    const cx = Math.cos(yaw);
+    const cy = Math.sin(yaw);
+    const lim = halfWidth / Math.max(1e-4, m.scale.x);
+    const arr = pos.array as Float32Array;
+    for (let i = 0; i < base.length; i += 3) {
+      const x = base[i] ?? 0;
+      const y = base[i + 1] ?? 0;
+      const d = x * cx + y * cy;
+      const over = Math.abs(d) > lim ? d - Math.sign(d) * lim : 0;
+      arr[i] = x - over * cx;
+      arr[i + 1] = y - over * cy;
+      arr[i + 2] = base[i + 2] ?? 0;
+    }
+    pos.needsUpdate = true;
+  }
+
+  private restore(m: THREE.Mesh): void {
+    const base = this.base.get(m);
+    if (!base) return;
+    const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute;
+    (pos.array as Float32Array).set(base);
+    pos.needsUpdate = true;
   }
 
   dispose(): void {

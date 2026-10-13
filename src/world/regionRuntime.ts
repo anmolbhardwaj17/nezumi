@@ -481,6 +481,7 @@ export class RegionRuntime {
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
+      ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple) => built.tubeAt?.(f) ?? null } : {}),
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -1607,7 +1608,13 @@ export class RegionRuntime {
       const b = p.model.poseBounds();
       const at = (name: 'skull' | 'spine2' | 'hips'): number[] => p.model.bone(name).getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4));
       const mid = at('spine2');
-      return { feet: b.feet, head: at('skull'), back: [mid[0] ?? 0, +(b.feet[1] + b.bodyTop).toFixed(4), mid[2] ?? 0], hips: at('hips'), bodyTop: b.bodyTop };
+      // P2-076 attempt 2: the drawn tail's points (root to tip, world), for near lens checks.
+      const tail: number[][] = [];
+      for (let i = 0; i < p.model.tail.n; i++) {
+        const q = p.model.tail.point(i);
+        tail.push([+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]);
+      }
+      return { feet: b.feet, head: at('skull'), back: [mid[0] ?? 0, +(b.feet[1] + b.bodyTop).toFixed(4), mid[2] ?? 0], hips: at('hips'), bodyTop: b.bodyTop, tail };
     }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
@@ -1670,7 +1677,9 @@ export class RegionRuntime {
     const under = this.player?.mode === 'balance' ? 2 * (this.player.lineRadius() ?? 0) + 0.004 : -0.02;
     const hit = this.physics?.raycastWorld({ x, y: y - under, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
     const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
-    this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null });
+    // P2-076 attempt 2: in a tube (a connector's pipe) only on the floor strip.
+    const strip = this.built?.tubeAt?.([x, y, z]) ?? null;
+    this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null, strip });
   }
 
   /** What the floor noise ring shows now (debug and the HUD's describe). */

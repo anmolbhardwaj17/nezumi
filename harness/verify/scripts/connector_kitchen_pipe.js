@@ -35,6 +35,7 @@ const move = (dx, dz) => {
   D.input('move', [wx * right[0] + wz * right[1], wx * fwd[0] + wz * fwd[1]]);
 };
 let lookSign = 0;
+let radPerFrame = 0;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const turnTo = async (target) => {
   if (lookSign === 0) {
@@ -125,6 +126,19 @@ try {
   await D.loadRegion('den', { time: 'night', weather: 'rain' });
   await until('the den', () => region() === 'den' && player() && player().grounded, 12);
   D.region('connectorSeen', { id: ID, seen: false });
+  // The look rate: how far the camera turns per frame at look 1 (open floor in the den), for the look nudges in the pipe.
+  {
+    const y0 = camYaw();
+    D.input('look', [1, 0]);
+    await S.frames(8);
+    D.input('look', [0, 0]);
+    await S.frames(4);
+    const turned = wrap(camYaw() - y0);
+    lookSign = Math.sign(turned) || 1;
+    radPerFrame = Math.abs(turned) / 8;
+    note(`look rate ${radPerFrame.toFixed(4)} rad per frame at look 1`);
+    if (!(radPerFrame > 0.002)) return fail(`look input did not turn the camera in the den (${turned})`);
+  }
   const pipe = anchor('kitchen_pipe');
   D.region('cameraPlace', { feet: pipe, yaw: Math.PI, pitch: 0.3 });
   await S.waitSim(0.3);
@@ -143,7 +157,38 @@ try {
   await shot('conn_up_slab');
   // The squeeze under the fallen slab: keep pushing east; the crawl takes the rat through.
   let squeezed = false;
-  await goto(slabE[0], slabE[2], { tol: 0.06, timeout: 14, done: () => (player().mode === 'squeeze' ? ((squeezed = true), false) : false) });
+  {
+    // Steered every frame; two shots in the crawl (0.25 s and 0.75 s in, no look: the tail must stay out of the lens).
+    const t0 = now();
+    let sqAt = null;
+    let shots = 0;
+    for (;;) {
+      const p = pos();
+      const dx = slabE[0] - p[0];
+      const dz = slabE[2] - p[2];
+      if (Math.hypot(dx, dz) <= 0.06) break;
+      if (now() - t0 > 14) throw new Error(`goto the slab's east end timed out at ${JSON.stringify(r3(p))} mode ${player().mode}`);
+      if (player().mode === 'squeeze') {
+        squeezed = true;
+        if (sqAt === null) sqAt = now();
+        if (shots === 0 && now() - sqAt >= 0.25) {
+          shots = 1;
+          await shot('conn_up_squeeze');
+          // The nearest tail point to the lens (the fur shader dithers the tail out from 0.2 m in, gone by 0.1 m).
+          const cp = D.region('cameraInfo').pos;
+          const near = Math.min(...D.region('ratPoints').tail.map((q) => Math.hypot(q[0] - cp[0], q[1] - cp[1], q[2] - cp[2])));
+          note(`in the squeeze the tail comes to ${near.toFixed(3)} m from the camera`);
+        } else if (shots === 1 && now() - sqAt >= 0.75) {
+          shots = 2;
+          await shot('conn_up_squeeze2');
+        }
+      }
+      move(dx, dz);
+      await S.frames(1);
+    }
+    stop();
+    await S.waitSim(0.15);
+  }
   note(`through the slab (squeeze seen ${squeezed}) at ${JSON.stringify(r3(pos()))}`);
   if (!squeezed) return fail('the rat never squeezed under the slab');
   await shot('conn_up_cavity');
@@ -266,6 +311,67 @@ try {
   if (againRec.mode !== 'short' || !(againRec.seconds < upRec.seconds)) return fail(`the repeat trip up was not shorter: ${JSON.stringify(againRec)}`);
   if (loadingSeen) return fail(`the loading screen showed during a connector trip: ${JSON.stringify(loadingSeen)}`);
   note('no loading screen on any trip');
+
+  // ---- Look nudges in the pipe (P2-076 attempt 2, rubric 13): at the bend and in the squeeze under the slab, a look of
+  // +-0.15 and +-0.5 rad keeps the camera behind the rat at its height: every frame the drawn rat under 40% of the frame
+  // height, the arm over 0.25 m, the camera under the pipe's crown. The rat walks there with input from the trip's start.
+  await D.loadRegion(ID, { time: 'night', weather: 'rain' });
+  await until('the connector', () => region() === ID && player() && player().grounded, 10);
+  await S.waitSim(0.4);
+  const lay0 = D.region('connectorLayout');
+  const nudgeLog = [];
+  const nudges = async (tag) => {
+    for (const a of [0.15, -0.15, 0.5, -0.5]) {
+      const worst = { frac: 0, arm: 9, camUp: -9, off: false };
+      const sample = () => {
+        const d = D.region('ratDrawn');
+        const c = D.region('cameraInfo') || {};
+        const p = pos();
+        if (!d || !d.visible) worst.off = true;
+        else worst.frac = Math.max(worst.frac, d.frac);
+        worst.arm = Math.min(worst.arm, c.length);
+        worst.camUp = Math.max(worst.camUp, c.pos[1] - p[1]);
+      };
+      const n = Math.max(1, Math.round(Math.abs(a) / radPerFrame));
+      D.input('look', [Math.sign(a) * lookSign, 0]);
+      for (let i = 0; i < n; i++) {
+        await S.frames(1);
+        sample();
+      }
+      D.input('look', [0, 0]);
+      for (let i = 0; i < 24; i++) {
+        await S.frames(1);
+        sample();
+      }
+      const name = `${tag} ${a > 0 ? '+' : ''}${a}`;
+      const ring = D.ui('state').hud.noiseRingWorld;
+      nudgeLog.push(`${name}: frac ${worst.frac.toFixed(3)}, arm ${worst.arm.toFixed(3)} m, camera up to ${worst.camUp.toFixed(3)} m over the feet, ring strip ${ring && ring.strip}`);
+      if (Math.abs(a) > 0.3) await shot(`conn_look_${tag}_${a > 0 ? 'p' : 'm'}5`);
+      if (worst.off) return `${name}: the rat went off screen`;
+      if (worst.frac >= 0.4) return `${name}: the drawn rat filled ${(worst.frac * 100).toFixed(1)}% of the frame height (limit 40%)`;
+      if (worst.arm <= 0.25) return `${name}: the arm closed to ${worst.arm.toFixed(3)} m (want over 0.25)`;
+      if (worst.camUp > lay0.pipe.ceiling - 0.02) return `${name}: the camera rose ${worst.camUp.toFixed(3)} m over the feet, under the pipe's crown`;
+      // The guide brings the camera back along the pipe before the next nudge.
+      await S.waitSim(1.8);
+    }
+    return null;
+  };
+  await goto(0, 1.55, { keep: true, tol: 0.08 });
+  await goto(0.06, 1.95, { tol: 0.06, settle: 0.4 });
+  const bendBad = await nudges('bend');
+  if (bendBad) return fail(`look at the bend: ${bendBad}; ${nudgeLog.join('; ')}`);
+  await goto(0.2, 2.3, { keep: true, tol: 0.06 });
+  const sW = anchor('a_slab_west');
+  const sE = anchor('a_slab_east');
+  await goto(sW[0] - 0.2, sW[2], { keep: true, tol: 0.05 });
+  await goto(sE[0], sE[2], { tol: 0.05, timeout: 8, done: () => player().mode === 'squeeze' && pos()[0] > lay0.slab.x0 + 0.06 });
+  stop();
+  await S.waitSim(0.4);
+  if (player().mode !== 'squeeze') return fail(`not in the squeeze for the look nudges: ${player().mode} at ${JSON.stringify(r3(pos()))}`);
+  await shot('conn_look_squeeze_still');
+  const sqBad = await nudges('squeeze');
+  if (sqBad) return fail(`look in the squeeze: ${sqBad}; ${nudgeLog.join('; ')}`);
+  for (const l of nudgeLog) note(l);
 
   // ---- The drip does what it shows (setup: the rat staged on the conduit under the joint): a drop knocks it off the line.
   await D.loadRegion('conn_den_kitchen', { time: 'night', weather: 'rain' });

@@ -268,6 +268,14 @@ export class RatModel {
           vec3 ratTip = diffuseColor.rgb * vec3(1.4, 1.28, 1.1);
           diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + min(ratLock, 0.0) * 1.1 * ratLockAa), ratTip, smoothstep(0.05, 0.3, ratLock) * 0.5 * ratLockAa);
         } else {
+          // P2-076 attempt 2: a tail swung right up to the lens (a pipe, a squeeze: the camera 0.36 m behind the feet, the
+          // tail tip 0.1 to 0.17 m from it) is dithered out from 20 cm in, gone by 10 cm, so it never shows as a thick hose
+          // at the frame edge (rubric 14). The body never comes that close (the arm is at least 0.3 m). Same ordered
+          // pattern as the occluder dither (src/render/occluderDither.ts).
+          float ratNearCut = smoothstep(0.1, 0.2, length(vViewPosition));
+          vec2 ratFc = floor(gl_FragCoord.xy);
+          float ratBay = fract(floor(0.5 * ratFc.x) / 2.0 + floor(0.5 * ratFc.y) * floor(0.5 * ratFc.y) * 0.75) * 0.25 + fract(ratFc.x / 2.0 + ratFc.y * ratFc.y * 0.75);
+          if (ratNearCut < 1.0 && ratNearCut < ratBay + 0.001) discard;
           // Tail: fine scale rings (one every 3.2 mm of rest length), soft grooves, faded out where a ring gets under
           // about two pixels so it never shimmers; the root end fades in from the fur.
           float ratRing = vRatTail / 0.0032;
@@ -312,7 +320,7 @@ export class RatModel {
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);`,
         );
     };
-    furMat.customProgramCacheKey = (): string => 'rat_fur_v8_locks';
+    furMat.customProgramCacheKey = (): string => 'rat_fur_v9_nearcut';
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
     eyeMat.onBeforeCompile = (shader): void => patchEyeShader(shader, this.eyeU);
     eyeMat.customProgramCacheKey = (): string => 'rat_eye_v1_face';

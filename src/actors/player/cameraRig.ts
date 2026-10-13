@@ -92,6 +92,14 @@ export const CAMERA = {
    * `afterLook` s have passed since the last look input (look input always wins). The squeeze swing waits while it guides.
    */
   guide: { rate: 2.6, afterLook: 1.2 },
+  /**
+   * P2-076 attempt 2: in a tube (a connector's pipe, `BuiltRegion.tubeAt`, in tunnel framing) the camera stays behind the
+   * rat at about its height: the yaw (target and smoothed) is held to the nearest yaw whose arm has `arm` m of room, level
+   * or at the tunnel pitch (judged with the small sphere, searched in `step` rad steps out to `span`), and the arm never
+   * lifts over the rat. Why: a 0.13 rad look at the bend cut the level arm on the pipe wall and the lift search put the
+   * camera under the pipe's crown looking 64 degrees down, the rat filling 63% of the frame.
+   */
+  tube: { arm: 0.32, step: 0.04, span: 1.6 },
   squeezeSwing: { from: 0.05, clear: 0.9, ahead: 0.12, look: 1.0, tie: 0.03, steps: 16, minRate: 2, rate: 4.5, tau: 0.15 },
   /**
    * Ledge drops (P2-092): the rat walked or fell off a support and the normal arm behind it is blocked by that support
@@ -253,6 +261,8 @@ export interface CameraFrameInput {
   follow?: FollowMode;
   /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
   guide?: number | null;
+  /** P2-076 attempt 2: the rat is in a tube (`CAMERA.tube`). */
+  tube?: boolean;
   /** The rat's facing (rad, as `rotation.y`): with it the framing guard keeps the rat's box inside the middle of the frame. */
   facing?: number;
   /** P2-136: the tail tip relative to the feet (m, world axes, from the last drawn pose); the guard keeps it in frame in the air. */
@@ -434,6 +444,8 @@ export class CameraRig {
   private squeezeTo: number | null = null;
   /** Seconds of sim since the last look input (P2-076, the camera guide waits for it). */
   private sinceLook = 99;
+  /** P2-076 attempt 2: the last step framed a tube (CAMERA.tube): look input is held to where the arm fits. */
+  private inTube = false;
 
   constructor(
     private readonly probe: CameraProbe,
@@ -459,8 +471,11 @@ export class CameraRig {
       this.openingArm = 0;
       this.squeezeTo = null;
     }
-    this.moveRef.look(d.dyaw);
-    this.yaw = wrapAngle(this.yaw + d.dyaw);
+    // In a tube (CAMERA.tube) the look turns the camera only as far as its arm fits along the pipe (judged from the last
+    // step's pivot), and a held move direction turns only by as much.
+    const yaw1 = this.inTube ? this.tubeFit(wrapAngle(this.yaw + d.dyaw)) : wrapAngle(this.yaw + d.dyaw);
+    this.moveRef.look(wrapAngle(yaw1 - this.yaw));
+    this.yaw = yaw1;
     this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + d.dpitch));
   }
 
@@ -498,6 +513,7 @@ export class CameraRig {
     this.openingArm = 0;
     this.tunnelS = 0;
     this.tightS = 0;
+    this.inTube = false;
     this.rearS = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
@@ -805,6 +821,13 @@ export class CameraRig {
       lz + (off?.[2] ?? 0) + Math.sin(this.sYaw) * sh - Math.cos(this.sYaw) * back,
     );
     this.state.goal.set(this.pivot.x + this.lagD.x, this.pivot.y, this.pivot.z + this.lagD.z);
+    // P2-076 attempt 2: in a tube the yaw is held where the arm fits along the pipe (CAMERA.tube); no lift, no swing.
+    const tube = !!input.tube && sq > 0.5 && !this.shot;
+    this.inTube = tube;
+    if (tube) {
+      this.yaw = this.tubeFit(this.yaw);
+      this.sYaw = this.tubeFit(this.sYaw);
+    }
 
     if (tight > 0.5 && hide > 0.3 && !this.shot) {
       // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
@@ -827,7 +850,7 @@ export class CameraRig {
       }
     }
     // Squeeze swing (CAMERA.squeezeSwing): in a squeeze gap the yaw turns to where the arm has room along the gap.
-    if (!this.shot && !guided && (input.squeeze ?? 0) > CAMERA.squeezeSwing.from) this.squeezeSwing(step, input.facing);
+    if (!this.shot && !guided && !tube && (input.squeeze ?? 0) > CAMERA.squeezeSwing.from) this.squeezeSwing(step, input.facing);
     else this.squeezeTo = null;
     // Fast run pull back: 0 at walk speed, 1 at sprint top speed (eased in over 0.4 s, out over 0.6 s).
     const kWant = m ? (m.free ? speedK(Math.hypot(m.vx, m.vz)) : 0) : input.sprint ? 1 : 0;
@@ -852,7 +875,8 @@ export class CameraRig {
     const offsets: number[] = [0];
     const level = -this.sPitch;
     if (sq > 0.5 && level < -1e-3) offsets.push(level);
-    for (const l of CAMERA.lifts) if (l > 0) offsets.push(l);
+    // In a tube (CAMERA.tube) never lifted over the rat: level or the tunnel pitch only.
+    if (!tube) for (const l of CAMERA.lifts) if (l > 0) offsets.push(l);
     if (sq <= 0.5 && level < -1e-3) offsets.push(level);
     const search = (radius: number): { lift: number; len: number } => {
       let best = 0;
@@ -1070,7 +1094,7 @@ export class CameraRig {
       if (!through && this.length > clear) {
         // No free spot on the way in: a small lift at the same arm first (riding over an edge the camera trails into).
         let bumped = false;
-        for (const d of CAMERA.armRate.bump) {
+        for (const d of tube ? [] : CAMERA.armRate.bump) {
           const e = elevation + d;
           if (e > CAMERA.armRate.bumpMax) break;
           if (this.freeAt(this.sYaw, e, this.length, radius) && this.moveFree(e, this.length, radius)) {
@@ -1443,6 +1467,37 @@ export class CameraRig {
     const d = Math.min(Math.abs(diff), Math.max(Q.minRate * step, Math.abs(diff) * (1 - Math.exp(-step / Q.tau))), Q.rate * step);
     this.yaw = wrapAngle(this.yaw + Math.sign(diff) * d);
     if (Math.abs(diff) - d < 1e-3) this.squeezeTo = null;
+  }
+
+  /**
+   * P2-076 attempt 2 (CAMERA.tube): the yaw nearest `yaw` whose arm has `tube.arm` m of room from this step's pivot, level
+   * or at the current pitch, with the small sphere; where none has, the roomiest one in the span.
+   */
+  private tubeFit(yaw: number): number {
+    const T = CAMERA.tube;
+    const r = CAMERA.tight.radius;
+    const elevs = [this.sPitch, 0];
+    const room = (y: number): number => {
+      let best = 0;
+      for (const e of elevs) best = Math.max(best, this.clearLength(y, e, T.arm, r));
+      return best;
+    };
+    let best = room(yaw);
+    if (best >= T.arm - 1e-3) return yaw;
+    let bestYaw = yaw;
+    const n = Math.ceil(T.span / T.step);
+    for (let k = 1; k <= n; k++) {
+      for (const sgn of [1, -1]) {
+        const y = wrapAngle(yaw + sgn * k * T.step);
+        const len = room(y);
+        if (len >= T.arm - 1e-3) return y;
+        if (len > best + 1e-4) {
+          best = len;
+          bestYaw = y;
+        }
+      }
+    }
+    return bestYaw;
   }
 
   /**

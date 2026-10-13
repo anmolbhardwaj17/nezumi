@@ -35,6 +35,8 @@ export interface VerbContext {
    * space auto follow is off, so without it the camera stayed looking down the pipe's first leg after a bend.
    */
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | null;
+  /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */
+  tubeAt?: (feet: Vec3Tuple) => { yaw: number; halfWidth: number } | null;
 }
 
 /** An axis aligned box (world meters). */

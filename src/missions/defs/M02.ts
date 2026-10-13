@@ -5,7 +5,7 @@ import type { MissionDef } from '../runtime/def';
 /**
  * M02 "Kitchen After Close" (chapter 1, night, rain, present; play as Haru; den, then Hotaru Ramen's kitchen). The five beats
  * of missions.json and the objectives that carry them:
- *  1 Climb the pipe and pop out of the floor drain      m02_pipe (reach the den's kitchen_pipe; the link carries the rat up and out of the drain)
+ *  1 Climb the pipe and pop out of the floor drain      m02_pipe (through the connector; done on arrival at the kitchen's floor_drain)
  *  2 The cook mops: learn his vision cone and the light  m02_shadow (reach the sink counter, `shade_a`, along the walls the cook's
  *    gem, move through shadow under the counters           cone leaves free; Ginko explains the cone on the floor and the gem)
  *  3 Collect chashu, noodles and a cheese rind (carry,   m02_scraps (deliver 2 of the 3 scraps to the floor drain, one at a time;
@@ -31,7 +31,8 @@ export const M02_MISSION: MissionDef = {
   start: { region: 'den', anchor: 'a_pipe_foot' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
-    { id: M02.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'kitchen_pipe', radius: 0.28, region: 'den' },
+    // P2-076 attempt 2: done on arrival at the kitchen's floor drain (the connector's far end), not at the den's pipe mouth.
+    { id: M02.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
     { id: M02.shadow, type: 'reach', text: 'Sneak past the night cook to the sink counter', anchor: 'shade_a', radius: 0.3, region: 'ramen_kitchen', after: [M02.pipe] },
     { id: M02.scraps, type: 'deliver', text: 'Carry the scraps to the floor drain, one at a time', at: DRAIN_DROP, count: 2, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.shadow] },
     { id: M02.lid, type: 'scripted', text: 'Stay out of the cook\'s sight', region: 'ramen_kitchen', after: [M02.scraps] },

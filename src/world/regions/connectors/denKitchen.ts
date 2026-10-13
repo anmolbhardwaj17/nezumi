@@ -369,6 +369,23 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     return off(yaw) <= off(back) ? yaw : Math.atan2(Math.sin(back), Math.cos(back));
   };
 
+  // P2-076 attempt 2: in the pipe (not the cavity): its axis here and the half width of the silt floor (the bed meets the
+  // liner at sqrt(r^2 - cy^2) = 0.113 m off the axis).
+  const floorHalf = Math.sqrt(PIPE.r * PIPE.r - PIPE.cy * PIPE.cy) - 0.006;
+  const tubeAt = (f: [number, number, number]): { yaw: number; halfWidth: number } | null => {
+    if (f[1] > PIPE.ceiling || f[0] > CAVITY.x0 + 0.02) return null;
+    let best = Infinity;
+    let yaw = 0;
+    for (const q of path) {
+      const d = (q.p[0] - f[0]) ** 2 + (q.p[1] - f[2]) ** 2;
+      if (d < best) {
+        best = d;
+        yaw = q.yaw;
+      }
+    }
+    return best > 0.2 * 0.2 ? null : { yaw, halfWidth: floorHalf };
+  };
+
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     drawDrip(t);
     // The den's lantern light flickers a little behind the start; the kitchen tube light is steady.
@@ -386,6 +403,7 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     squeezeGaps: [{ id: 'slab_gap', a: [SLAB.x0 - 0.04, 0, PIPE_C.z], b: [SLAB.x1 + 0.04, 0, PIPE_C.z], height: SLAB.gap, width: 0.2 }],
     hazards: [hazard],
     cameraGuide,
+    tubeAt,
     ambience: [
       { id: 'sfx_kitchen_through_grate', pos: [GRATE.x, ceiling + 0.2, GRATE.z], radius: 4 },
       { id: 'sfx_amb_sewer_drips', pos: [1.9, 0.3, 2.4], radius: 3 },

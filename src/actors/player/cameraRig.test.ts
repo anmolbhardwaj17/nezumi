@@ -766,3 +766,53 @@ describe('opening arm (P2-114)', () => {
     expect(rig.opening).toBe(0);
   });
 });
+
+describe('tube hold (P2-076 attempt 2, CAMERA.tube)', () => {
+  /** A straight pipe along +z: floor at 0, crown at 0.262, walls 0.1 m off the axis (x 0), solid all round. */
+  function pipeWorld(): PhysicsWorld {
+    const w = new PhysicsWorld();
+    w.addStatics([
+      boxFromBounds([-1, -0.3, -2], [1, 0, 3]),
+      boxFromBounds([-1, 0.262, -2], [1, 1, 3]),
+      boxFromBounds([-1, 0, -2], [-0.1, 0.262, 3]),
+      boxFromBounds([0.1, 0, -2], [1, 0.262, 3]),
+    ]);
+    w.step();
+    return w;
+  }
+
+  for (const look of [0.15, -0.15, 0.5, -0.5]) {
+    it(`a look of ${look} rad keeps the arm behind the rat at its height, never lifted over it`, () => {
+      const w = pipeWorld();
+      const rig = new CameraRig(w, 0);
+      const input = { feet: feetAt(0, 0.5), squeeze: 0, facing: 0, tube: true, guide: 0 };
+      rig.settle(input, 60);
+      const cam = { ...defaultSettings().camera, invertX: false, invertY: false, sensitivity: 1 };
+      for (let i = 0; i < 60; i++) {
+        // About `look` rad over half a second, then still.
+        if (i < 30) rig.applyLook({ x: look / 30, y: 0 }, cam);
+        const s = rig.update(1 / 60, input);
+        expect(s.length, `arm at step ${i}`).toBeGreaterThan(0.25);
+        expect(s.position.y, `camera height at step ${i}`).toBeLessThan(0.15);
+        expect(w.sphereTouchesWorld(s.position, 0.01)).toBe(false);
+      }
+      // Held to where the arm fits along the pipe: well short of the full look.
+      expect(Math.abs(rig.camYaw)).toBeLessThan(Math.abs(look) + 1e-6);
+    });
+  }
+
+  it('without the tube flag the same look lifts the arm (the old behaviour this replaces)', () => {
+    const w = pipeWorld();
+    const rig = new CameraRig(w, 0);
+    const input = { feet: feetAt(0, 0.5), squeeze: 0, facing: 0 };
+    rig.settle(input, 60);
+    const cam = { ...defaultSettings().camera, invertX: false, invertY: false, sensitivity: 1 };
+    let short = false;
+    for (let i = 0; i < 60; i++) {
+      if (i < 30) rig.applyLook({ x: 0.5 / 30, y: 0 }, cam);
+      const s = rig.update(1 / 60, input);
+      if (s.length < 0.3) short = true;
+    }
+    expect(short).toBe(true);
+  });
+});

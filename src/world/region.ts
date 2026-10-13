@@ -158,6 +158,12 @@ export interface BuiltRegion {
   hazards?: RegionHazard[];
   /** P2-076: the camera yaw to look along at a place (a connector's pipe: along it the way the rat faces), or null. */
   cameraGuide?(feet: [number, number, number], facing: number): number | null;
+  /**
+   * P2-076 attempt 2: the tube the rat is in here (a connector's pipe), or null: the pipe axis yaw (either way along it) and
+   * the half width of its floor. In a tube the camera keeps its arm level along the pipe (the look yaw is held to where the
+   * arm fits, never lifted over the rat) and the noise ring is drawn only on the floor strip, not across the curved walls.
+   */
+  tubeAt?(feet: [number, number, number]): { yaw: number; halfWidth: number } | null;
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */
