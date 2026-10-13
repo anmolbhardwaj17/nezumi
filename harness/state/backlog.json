@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T14:06:55.657Z",
+  "updated": "2026-10-13T14:23:36.483Z",
   "phases": [
     {
       "id": "P0",
@@ -6086,13 +6086,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Acceptance (full list): 1) verify --quick on a typical one-file change (a src/actors/player camera file, a src/world/regions file, a src/ui file) runs 30 to 45 scenarios in about 5 minutes or less, numbers in the summary. 2) quick.json mapping documented in docs/ARCHITECTURE.md and VERIFY.md; harness tests for the selection pass. 3) npm run typecheck && npm test && verify --quick pass."
       ],
       "created": "2026-10-13T13:28:01.438Z",
-      "started": "2026-10-13T13:59:41.431Z"
+      "started": "2026-10-13T13:59:41.431Z",
+      "done": "2026-10-13T14:23:36.422Z",
+      "summary": "quickset.mjs: 30 core plus at most 12 mapped extras from about 150 narrow areas, reasons and skipped printed, --dry --changed. Self-check: 1600 tests pass; dry runs 34 to 42 scenarios; timed camera change run 42 scenarios in 289 s all OK; final quick 31 scenarios about 180 s, all OK except connector_kitchen_pipe, a pre-existing pool-load failure reproduced on the unmodified script (P2-169). Also logs the worst walking frame (P2-166).",
+      "commit": "f2e57cf"
     },
     {
       "id": "P2-168",
@@ -6112,6 +6115,25 @@
         "From P2-163 verifier (pre-existing, same at 814177a): walking off the spice shelf east end onto counter A (about x -0.15, z -1.89) gives view -1.10 to -1.23 and arm 0.01 to 0.2 m for about 1 s. Include this corner nook. Polish: holding up from the overlook orbits the camera 70 deg in 0.3 s; ease it."
       ],
       "created": "2026-10-13T13:59:41.393Z"
+    },
+    {
+      "id": "P2-169",
+      "phase": "P2",
+      "title": "connector_kitchen_pipe fails when other scenarios run beside it (hand-over to the den 133 to 317 ms)",
+      "desc": "From P2-167: connector_kitchen_pipe passes alone but fails in any quick pool: frames of 216.6 and 316.7 ms (and 133.3 ms in a load run) during the hand-over back to the den, limit 100 ms. The unmodified script at HEAD fails the same way, last passed in a pool at 7ec3cc2 (10:07). P2-164 fixed the kitchen side (arrivalFor, precompile with GPU fence); the den side probably lacks the same prewarm. Worst walking frame 66 to 150 ms comes 0.3 to 1.0 s into the first trip while the background precompile compiles. Logs: harness/reports/p2-167-*.log.",
+      "accept": [
+        "connector_kitchen_pipe passes in verify --quick and in flakecheck 5 runs with jobs 3 load 2, numbers for both hand-overs",
+        "den hand-over compiles no program and has no frame over 100 ms",
+        "typecheck, test, quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T14:23:36.483Z"
     }
   ]
 }
