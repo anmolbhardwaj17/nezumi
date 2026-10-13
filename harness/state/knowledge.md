@@ -151,3 +151,4 @@ Short, durable gotchas builders learned the hard way. One line each, grouped by 
 - Shotengai is one region in two halves (`shotengai_west`/`_east`, one prop and decal batch per half). Medium DPR 2 texture budget is tight (234 of 256 MB, each texture plus normal about 11 MB): reuse loaded textures before adding one.
 - Weighty stops slide 3 to 7 cm and balance lines catch feet only within 7 cm sideways: scripts sneak the last bit onto a line start. Ledge grab scripts need a run up and a position based jump 0.4 m short of the face, not a timed press after a goto.
 - `poster` signs fill the top half with `color`; if `ink` is the same colour the text vanishes. Neon env washes big wet floors teal and magenta: use `env: 'lantern'` plus `exposureBoost`.
+- A snapshot worktree's dist/ can be older than its commit: in .worktrees/verify run one build (or a verify without --no-build) before any --no-build run.
