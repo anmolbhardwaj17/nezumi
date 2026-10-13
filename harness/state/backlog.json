@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T11:20:20.426Z",
+  "updated": "2026-10-13T11:35:21.825Z",
   "phases": [
     {
       "id": "P0",
@@ -6032,6 +6032,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T11:10:47.518Z"
+    },
+    {
+      "id": "P2-165",
+      "phase": "P2",
+      "title": "Game logo: NEZUMI wordmark with ネズミ, built in code, on title, loading and chapter cards",
+      "desc": "Anmol 2026-10-13: the key art is generic and there is no logo. Design a real logo in code (SVG or CSS, no image request): NEZUMI in a bold condensed latin face plus ネズミ (or 鼠) as a stamp or hanko seal, a small motif (rat tail, drain grate or sunglasses) worked in, works in one colour and at thumbnail size. Place it on the title screen over the key art (dark left side), on the loading screen and on chapter cards with the chapter kanji. Shots of title at 1920x1080 and 1280x720, loading screen, chapter card; Read them. typecheck, test, verify --quick pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T11:35:21.824Z"
     }
   ]
 }

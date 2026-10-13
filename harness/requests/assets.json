@@ -2962,16 +2962,15 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-09T18:03:46.632Z",
-        "verdict": "ok",
-        "note": "Style B, warm kitchen light and steam, rat seen from behind so the sunglasses barely show. Fine for a chapter card.",
+        "at": "2026-10-13T11:36:03.962Z",
+        "verdict": "redo",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
         "ingestedAt": "2026-10-08T21:40:31.824Z",
-        "fit": "ok",
-        "fitNote": "Art bench: chapter card and title panel both read, rat stays clear of the panel."
+        "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:34:42.067Z",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
+        "at": "2026-10-13T11:36:03.962Z",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
       },
       "promptAt": "2026-10-08T19:34:42.068Z"
     },
@@ -3002,16 +3001,15 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-09T18:03:46.672Z",
-        "verdict": "ok",
-        "note": "Style B, railway arches, train windows, lantern stall, rat on a red crate. Good.",
+        "at": "2026-10-13T11:36:04.003Z",
+        "verdict": "redo",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
         "ingestedAt": "2026-10-08T21:40:33.533Z",
-        "fit": "ok",
-        "fitNote": "Art bench: card text sits on the calm dark left, rat on the right is clear."
+        "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:34:42.139Z",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
+        "at": "2026-10-13T11:36:04.002Z",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
       },
       "promptAt": "2026-10-08T19:34:42.140Z"
     },
@@ -3042,16 +3040,15 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-09T18:03:46.711Z",
-        "verdict": "ok",
-        "note": "Style B, Shiro with red collar and pale green eyes on the fox statue, red torii at dawn. The tail reads fluffy rather than bobbed, small detail.",
+        "at": "2026-10-13T11:36:04.042Z",
+        "verdict": "redo",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
         "ingestedAt": "2026-10-08T21:40:35.266Z",
-        "fit": "ok",
-        "fitNote": "Art bench: card and panel both read, cat and rat stay right of the panel."
+        "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:34:42.225Z",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
+        "at": "2026-10-13T11:36:04.042Z",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
       },
       "promptAt": "2026-10-08T19:34:42.226Z"
     },
@@ -3082,16 +3079,15 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-09T18:03:46.749Z",
-        "verdict": "ok",
-        "note": "Style B, Gonzo on the junk tower with gold tooth and pull tab chain, one flame accent. Good.",
+        "at": "2026-10-13T11:36:04.081Z",
+        "verdict": "redo",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
         "ingestedAt": "2026-10-08T21:40:36.612Z",
-        "fit": "ok",
-        "fitNote": "Art bench: card text on the dark tunnel, Gonzo and the rat stay clear on the right."
+        "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:34:42.302Z",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
+        "at": "2026-10-13T11:36:04.080Z",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
       },
       "promptAt": "2026-10-08T19:34:42.303Z"
     },
@@ -3122,16 +3118,15 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-09T18:03:46.788Z",
-        "verdict": "ok",
-        "note": "Style B, Shiro and the rat face off in the typhoon rain, blank red sign, thread trailing. Good.",
+        "at": "2026-10-13T11:36:04.118Z",
+        "verdict": "redo",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
         "ingestedAt": "2026-10-08T21:40:37.565Z",
-        "fit": "ok",
-        "fitNote": "Art bench: card and panel read, the face off sits right of the panel."
+        "removed": false
       },
       "redo": {
-        "at": "2026-10-08T19:34:42.366Z",
-        "note": "Note: Style B, same as the title. Make it in the same ChatGPT chat as the title and add: same style as the first image."
+        "at": "2026-10-13T11:36:04.117Z",
+        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
       },
       "promptAt": "2026-10-08T19:34:42.367Z"
     },
@@ -8620,6 +8615,84 @@
       "batch": "B-textures-shotengai",
       "created": "2026-10-13T02:44:05.867Z",
       "promptAt": "2026-10-13T09:42:13.642Z"
+    },
+    {
+      "id": "keyart_title_test_a",
+      "kind": "keyart",
+      "intent": "Title screen key art STYLE TEST A: ukiyo-e woodblock print. Same story beat in all three tests (Haru mid-leap over a rain gutter in the shotengai, tiny under a stamping human shoe and bicycle wheel, flashlight beam just missing him, Shiro crouched above as the threat, left third calm for the menu). Anmol makes all three, picks one style, then the title and the five chapter cards are redone in the winner. The logo is drawn in code, so no text in the image.",
+      "prompt": "Japanese ukiyo-e and shin-hanga woodblock print in the manner of Hiroshige and Kawase Hasui, a single printed sheet, not a painting. The scene, wide landscape: a covered Japanese shopping arcade street (shotengai) at night in rain, seen from just above the ground. Closed metal shop shutters, paper lanterns, a vending machine, a parked bicycle, overhead cables, puddles. In the center right of the frame, Haru the rat is caught mid-leap across a gap: a gutter channel full of rushing rain water between two curb edges. He is small, lean and scrappy, a young brown-grey sewer rat, not cute and not round like a hamster: stretched out flat in the air, front paws reaching for the far curb, hind legs pushed back, long thin pink tail streaming behind. His silhouette features must be clear: big round ears with a nick cut out of the LEFT ear, round dark sunglasses, a thin gold chain around his neck, and a small brass cylinder message capsule strapped across his back. Scale is the point: the rat is tiny, no taller than one tenth of the image height. Right behind him a huge human foot in a heavy black work shoe is stamping down, the shoe alone much bigger than the rat, and a big bicycle wheel looms beside it. A hard beam of flashlight light cuts diagonally through the rain and has just missed him, lighting the spot where he jumped from. Up on a shop awning at the top right, a large pure white cat with a short bobbed tail, one notched ear and a red collar with a small brass bell crouches low, eyes locked on the rat, ready to pounce: the real threat. The LEFT third of the image is calm and simple (dark shutter wall, rain, a few lantern shapes, no characters and no busy detail) so a game menu can sit there. All shop signs, lanterns, banners and the vending machine are blank shapes with no writing on them. Style details: flat areas of color with no gradients except a printed bokashi fade in the sky band, bold black key-block outlines of even weight, visible wood grain texture in the flat color areas and soft off-white washi paper fiber showing through, slight misregistration at the edges of colors. Limited palette of only indigo (deep and pale), vermilion red, off-white paper and black. The rain is drawn as many straight, thin, parallel printed lines slanting across the whole picture, the classic woodblock rain. The flashlight beam is a flat pale wedge of paper color, not a glow. Water in the gutter is stylized printed wave and ripple lines. The rat fur is a few flat tones with fine carved line hatching, the cat is flat paper white with a black outline. Avoid the usual AI illustration look: matte surfaces, no glossy fur highlights, no wet shiny over-rendered fur, no volumetric fog glow, no bokeh, no lens flare, no orange and teal color grading, no soft photographic depth of field. No text, no letters, no numbers, no logos, no symbols, no Japanese characters or kanji anywhere, including on signs, lanterns, shutters and banners. No watermark, no signature, no border. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_title_test_a.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "title"
+      ],
+      "priority": 1,
+      "batch": "B9b key art style test",
+      "created": "2026-10-13T11:36:03.846Z"
+    },
+    {
+      "id": "keyart_title_test_b",
+      "kind": "keyart",
+      "intent": "Title screen key art STYLE TEST B: 1960s screen print poster. Same story beat in all three tests (Haru mid-leap over a rain gutter in the shotengai, tiny under a stamping human shoe and bicycle wheel, flashlight beam just missing him, Shiro crouched above as the threat, left third calm for the menu). Anmol makes all three, picks one style, then the title and the five chapter cards are redone in the winner. The logo is drawn in code, so no text in the image.",
+      "prompt": "Bold graphic screen print poster in the style of a 1960s Japanese movie poster and a modern silkscreen gig poster. The scene, wide landscape: a covered Japanese shopping arcade street (shotengai) at night in rain, seen from just above the ground. Closed metal shop shutters, paper lanterns, a vending machine, a parked bicycle, overhead cables, puddles. In the center right of the frame, Haru the rat is caught mid-leap across a gap: a gutter channel full of rushing rain water between two curb edges. He is small, lean and scrappy, a young brown-grey sewer rat, not cute and not round like a hamster: stretched out flat in the air, front paws reaching for the far curb, hind legs pushed back, long thin pink tail streaming behind. His silhouette features must be clear: big round ears with a nick cut out of the LEFT ear, round dark sunglasses, a thin gold chain around his neck, and a small brass cylinder message capsule strapped across his back. Scale is the point: the rat is tiny, no taller than one tenth of the image height. Right behind him a huge human foot in a heavy black work shoe is stamping down, the shoe alone much bigger than the rat, and a big bicycle wheel looms beside it. A hard beam of flashlight light cuts diagonally through the rain and has just missed him, lighting the spot where he jumped from. Up on a shop awning at the top right, a large pure white cat with a short bobbed tail, one notched ear and a red collar with a small brass bell crouches low, eyes locked on the rat, ready to pounce: the real threat. The LEFT third of the image is calm and simple (dark shutter wall, rain, a few lantern shapes, no characters and no busy detail) so a game menu can sit there. All shop signs, lanterns, banners and the vending machine are blank shapes with no writing on them. Style details: only four flat inks: deep navy ink, signal red ink, warm off-white paper, and black. Hard-edged shapes with no blending, hard cast shadows as solid black areas, big simple silhouettes that read at thumbnail size. Strong diagonal composition: the flashlight beam is a huge flat off-white wedge cutting from the top left corner region down to the right, the rat is a crisp black and red silhouette inside the edge of the beam, the giant shoe and bicycle wheel are massive solid black shapes. Halftone dot texture in the mid tones and in the sky, slight ink misregistration and rough screen print grain, the rain as sharp straight white slashes. The cat is a stark white shape with two small eye slits, outlined against navy. Avoid the usual AI illustration look: matte surfaces, no glossy fur highlights, no wet shiny over-rendered fur, no volumetric fog glow, no bokeh, no lens flare, no orange and teal color grading, no soft photographic depth of field. No text, no letters, no numbers, no logos, no symbols, no Japanese characters or kanji anywhere, including on signs, lanterns, shutters and banners. No watermark, no signature, no border. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_title_test_b.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "title"
+      ],
+      "priority": 1,
+      "batch": "B9b key art style test",
+      "created": "2026-10-13T11:36:03.885Z"
+    },
+    {
+      "id": "keyart_title_test_c",
+      "kind": "keyart",
+      "intent": "Title screen key art STYLE TEST C: restrained gouache. Same story beat in all three tests (Haru mid-leap over a rain gutter in the shotengai, tiny under a stamping human shoe and bicycle wheel, flashlight beam just missing him, Shiro crouched above as the threat, left third calm for the menu). Anmol makes all three, picks one style, then the title and the five chapter cards are redone in the winner. The logo is drawn in code, so no text in the image.",
+      "prompt": "Restrained gouache painting, like a background painter for a hand-drawn Japanese animation studio or the cover of a modern indie game, painted with opaque matte gouache on paper. The scene, wide landscape: a covered Japanese shopping arcade street (shotengai) at night in rain, seen from just above the ground. Closed metal shop shutters, paper lanterns, a vending machine, a parked bicycle, overhead cables, puddles. In the center right of the frame, Haru the rat is caught mid-leap across a gap: a gutter channel full of rushing rain water between two curb edges. He is small, lean and scrappy, a young brown-grey sewer rat, not cute and not round like a hamster: stretched out flat in the air, front paws reaching for the far curb, hind legs pushed back, long thin pink tail streaming behind. His silhouette features must be clear: big round ears with a nick cut out of the LEFT ear, round dark sunglasses, a thin gold chain around his neck, and a small brass cylinder message capsule strapped across his back. Scale is the point: the rat is tiny, no taller than one tenth of the image height. Right behind him a huge human foot in a heavy black work shoe is stamping down, the shoe alone much bigger than the rat, and a big bicycle wheel looms beside it. A hard beam of flashlight light cuts diagonally through the rain and has just missed him, lighting the spot where he jumped from. Up on a shop awning at the top right, a large pure white cat with a short bobbed tail, one notched ear and a red collar with a small brass bell crouches low, eyes locked on the rat, ready to pounce: the real threat. The LEFT third of the image is calm and simple (dark shutter wall, rain, a few lantern shapes, no characters and no busy detail) so a game menu can sit there. All shop signs, lanterns, banners and the vending machine are blank shapes with no writing on them. Style details: flat confident brush strokes with visible brush edges, simplified shapes, little texture detail, clean crisp silhouettes for the rat, the shoe, the wheel and the cat. A deliberate three color palette: deep blue-grey night, muted brick red (lanterns, the cat collar, the shoe laces), and warm cream (the flashlight beam, lantern light, the cat), plus near-black for darks. Light is shown as flat painted shapes of lighter color, not glow. Rain as thin painted strokes. The rat fur is painted in two or three flat tones with a few dry brush marks, matte, never shiny. Avoid the usual AI illustration look: matte surfaces, no glossy fur highlights, no wet shiny over-rendered fur, no volumetric fog glow, no bokeh, no lens flare, no orange and teal color grading, no soft photographic depth of field. No text, no letters, no numbers, no logos, no symbols, no Japanese characters or kanji anywhere, including on signs, lanterns, shutters and banners. No watermark, no signature, no border. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_title_test_c.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "title"
+      ],
+      "priority": 1,
+      "batch": "B9b key art style test",
+      "created": "2026-10-13T11:36:03.923Z"
     }
   ]
 }

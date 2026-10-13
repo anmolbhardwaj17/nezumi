@@ -394,3 +394,7 @@ Why: Anmol saw 11% of the weekly limit used in one day. The biggest costs were a
 - Mori keeps his baked torch and cone (P2-010); he only gets the light, aimed along the baked torch. The sweep while searching is the look pose's torso yaw (about plus or minus 0.5 rad at the hand), so torch, cone and light move together.
 - The bicycle patrol is a `Guard` with a `BikeRider` (one actor, one brain): laps start on a fixed grid (`offset + k * period`, 60 s for M04); not calm brakes and steps off, home is beside the bike, back home and calm he rides on; an interrupted lap waits for the next free slot. Why: the brief's "continues as a normal human AI, then rides again" is the existing brain with a moving home; a second actor type would duplicate perception, hearing, barks and HUD eyes.
 
+
+## 2026-10-13 Key art redo: style test first, logo in code
+Decision: the title and chapter key art (style B painted cover) is replaced. First a 3-image style test on the title only (B9b: A woodblock print, B screen print poster, C restrained gouache), same action beat, then the chapters are redone in the winning style, each with its own action beat. The logo is built in code (P2-165), never baked into images.
+Why: Anmol called the current art bad. All six cards are the same shot (rat posing on the right third, wet ground, orange lantern), with a generic glossy AI painting look, no action, no sense of scale and no logo.
