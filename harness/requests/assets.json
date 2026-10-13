@@ -8598,7 +8598,7 @@
       "id": "tex_tile_arcade_wet",
       "kind": "texture",
       "intent": "shopping arcade floor: 30 cm square ceramic paving tiles in warm grey and faded terracotta, laid in a simple band pattern, dark grimy grout, scuffs and wet shoe traffic, seen from above, seamless",
-      "prompt": null,
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, shopping arcade floor of 30 cm square ceramic paving tiles in warm grey and faded terracotta laid in a simple alternating band pattern, dark grimy grout lines, evenly spread scuffs, fine chips and a damp dull sheen from wet shoe traffic, worn edges on each tile, even detail spread across the whole surface, no single standout feature (no one big stain, crack or patch), uniform brightness edge to edge, matte, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -8616,9 +8616,10 @@
       "used_by": [
         "shotengai"
       ],
-      "priority": 2,
-      "batch": null,
-      "created": "2026-10-13T02:44:05.867Z"
+      "priority": 1,
+      "batch": "B-textures-shotengai",
+      "created": "2026-10-13T02:44:05.867Z",
+      "promptAt": "2026-10-13T09:42:13.642Z"
     }
   ]
 }

@@ -1197,7 +1197,7 @@
     {
       "id": "sfx_human_step_sandals",
       "desc": "wooden sandals slapping on wet concrete, slow and flat, one step",
-      "prompt": null,
+      "prompt": "One footstep of a person in wooden sandals on wet concrete: a flat wooden slap with a little water squish. Close, 0.5 seconds, dry with no reverb, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1205,12 +1205,14 @@
         "shopkeeper"
       ],
       "priority": 2,
-      "created": "2026-10-07T13:46:02.578Z"
+      "created": "2026-10-07T13:46:02.578Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:13.692Z"
     },
     {
       "id": "sfx_hide_rustle",
       "desc": "small soft cloth and paper rustle as a rat tucks itself under cloth, close, quiet, under one second",
-      "prompt": null,
+      "prompt": "Soft cloth and paper rustle as a small animal tucks under a cloth. Fabric and paper, very close, quiet, under 1 second, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1218,12 +1220,14 @@
         "P2-013"
       ],
       "priority": 2,
-      "created": "2026-10-08T01:24:09.440Z"
+      "created": "2026-10-08T01:24:09.440Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:13.767Z"
     },
     {
       "id": "sfx_amb_fridge_hum",
       "desc": "old kitchen fridge compressor hum, low steady loop with a faint rattle",
-      "prompt": null,
+      "prompt": "Old kitchen fridge compressor hum, low steady drone with a faint metal rattle. Close, 10 seconds, small room reverb, seamless loop.",
       "duration_s": 8,
       "loop": true,
       "mood": null,
@@ -1231,12 +1235,14 @@
         "ramen_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-08T02:40:06.132Z"
+      "created": "2026-10-08T02:40:06.132Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:13.833Z"
     },
     {
       "id": "sfx_amb_pot_simmer",
       "desc": "big stock pot at a slow simmer, soft bubbling and a little lid rattle, loopable",
-      "prompt": null,
+      "prompt": "Large steel stock pot at a slow simmer, soft bubbling and an occasional light lid rattle. Medium distance, 10 seconds, small kitchen room tone, seamless loop.",
       "duration_s": 8,
       "loop": true,
       "mood": null,
@@ -1244,12 +1250,14 @@
         "ramen_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-08T02:40:06.171Z"
+      "created": "2026-10-08T02:40:06.171Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:13.882Z"
     },
     {
       "id": "sfx_amb_rain_on_window",
       "desc": "steady rain on a small kitchen window glass, close, with the odd heavy drop, loopable",
-      "prompt": null,
+      "prompt": "Steady rain on a small glass kitchen window, with an odd heavy drop now and then. Close, 10 seconds, dry, seamless loop.",
       "duration_s": 8,
       "loop": true,
       "mood": null,
@@ -1257,12 +1265,14 @@
         "ramen_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-08T02:40:06.206Z"
+      "created": "2026-10-08T02:40:06.206Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:13.932Z"
     },
     {
       "id": "sfx_pot_lid_clang",
       "desc": "a steel pot lid knocked off a gas range, hits tile, bounces twice and rattles flat, loud in a quiet kitchen",
-      "prompt": null,
+      "prompt": "A steel pot lid knocked off a gas range, hits tile floor, bounces twice and rattles flat. Close, loud, 3 seconds, tiled kitchen reverb, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1270,12 +1280,14 @@
         "M02"
       ],
       "priority": 2,
-      "created": "2026-10-08T04:40:06.525Z"
+      "created": "2026-10-08T04:40:06.525Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:13.974Z"
     },
     {
       "id": "sfx_scrap_drop_drain",
       "desc": "a small food scrap dropped through a metal floor drain grate, soft tick then a wet plop far below",
-      "prompt": null,
+      "prompt": "A small food scrap dropped through a metal floor drain grate: a soft tick on the grate, then a wet plop far below. Close then far, 2 seconds, pipe echo, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1283,12 +1295,14 @@
         "M02"
       ],
       "priority": 2,
-      "created": "2026-10-08T04:40:06.565Z"
+      "created": "2026-10-08T04:40:06.565Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.029Z"
     },
     {
       "id": "sfx_rat_flip_whoosh",
       "desc": "tiny fast air whoosh of a small rat doing a forward somersault in mid air, soft, close",
-      "prompt": null,
+      "prompt": "Tiny fast air whoosh of a small animal doing a forward somersault in mid air. Soft, close, 0.5 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1296,12 +1310,14 @@
         "P2-057"
       ],
       "priority": 2,
-      "created": "2026-10-09T07:41:14.350Z"
+      "created": "2026-10-09T07:41:14.350Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.096Z"
     },
     {
       "id": "sfx_rat_land_roll",
       "desc": "small rat landing and rolling on a hard floor, quick soft tumble with a light patter of paws, close",
-      "prompt": null,
+      "prompt": "Small animal landing and rolling on a hard floor: a quick soft tumble with light paw patter. Close, 0.8 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1309,12 +1325,14 @@
         "P2-058"
       ],
       "priority": 2,
-      "created": "2026-10-09T07:41:14.391Z"
+      "created": "2026-10-09T07:41:14.391Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.156Z"
     },
     {
       "id": "sfx_rat_land_hard",
       "desc": "small rat landing hard on a floor from high up, dull body thump and a short pained squeak, close",
-      "prompt": null,
+      "prompt": "Small animal landing hard on a floor from high up: a dull body thump and a short pained squeak. Close, 0.7 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1322,12 +1340,14 @@
         "P2-058"
       ],
       "priority": 2,
-      "created": "2026-10-09T07:41:14.425Z"
+      "created": "2026-10-09T07:41:14.425Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.209Z"
     },
     {
       "id": "sfx_rat_knockout",
       "desc": "small rat knocked out by a long fall, heavy little thump, dizzy cartoon ring fading out, close",
-      "prompt": null,
+      "prompt": "Small animal knocked out by a long fall: a heavy little thump, then a dizzy cartoon ringing tone that fades out. Close, 2.5 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1335,12 +1355,14 @@
         "P2-058"
       ],
       "priority": 2,
-      "created": "2026-10-09T07:41:14.461Z"
+      "created": "2026-10-09T07:41:14.461Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.257Z"
     },
     {
       "id": "sfx_cook_perfect",
       "desc": "bright small wooden chime with a soft sparkle, a perfect press in the cooking minigame, short, close",
-      "prompt": null,
+      "prompt": "Bright small wooden chime with a soft sparkle, a success sound for a cooking game. Close, 0.8 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1348,12 +1370,14 @@
         "cooking"
       ],
       "priority": 2,
-      "created": "2026-10-10T06:51:03.696Z"
+      "created": "2026-10-10T06:51:03.696Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.300Z"
     },
     {
       "id": "sfx_cook_miss",
       "desc": "dull soft wooden thunk with a tiny sour pluck, a missed press in the cooking minigame, short, close",
-      "prompt": null,
+      "prompt": "Dull soft wooden thunk with a tiny sour pluck, a miss sound for a cooking game. Close, 0.5 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1361,12 +1385,14 @@
         "cooking"
       ],
       "priority": 2,
-      "created": "2026-10-10T06:51:03.739Z"
+      "created": "2026-10-10T06:51:03.739Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.345Z"
     },
     {
       "id": "sfx_small_bell_ring",
       "desc": "a tiny brass bell rung once by a small paw, bright short ting with a short shimmer, close",
-      "prompt": null,
+      "prompt": "A tiny brass bell rung once: bright short ting with a brief shimmer. Close, 1.5 seconds, light room reverb, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1374,12 +1400,14 @@
         "move_course"
       ],
       "priority": 2,
-      "created": "2026-10-10T22:19:48.365Z"
+      "created": "2026-10-10T22:19:48.365Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.393Z"
     },
     {
       "id": "sfx_pipe_drip_plink",
       "desc": "a single fat water drop falling onto an iron pipe in a dark cavity under a floor, a short metallic plink with a small echo",
-      "prompt": null,
+      "prompt": "A single fat water drop falling onto an iron pipe in a dark cavity under a floor: a short metallic plink. Far, 2 seconds, echoing cavity reverb, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1387,12 +1415,14 @@
         "conn_den_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-13T00:34:25.507Z"
+      "created": "2026-10-13T00:34:25.507Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.438Z"
     },
     {
       "id": "sfx_drip_splash",
       "desc": "a cold water drop splatting onto a small rat's back, a tiny wet slap and a startled flinch of fur, close",
-      "prompt": null,
+      "prompt": "A cold water drop splatting onto fur: a tiny wet slap. Close, 0.4 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1400,12 +1430,14 @@
         "conn_den_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-13T00:34:25.543Z"
+      "created": "2026-10-13T00:34:25.543Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.487Z"
     },
     {
       "id": "sfx_kitchen_through_grate",
       "desc": "a ramen kitchen at night heard from below through a floor drain grate: muffled fluorescent hum, a pot lid tapping, a radio far off, short loopable",
-      "prompt": null,
+      "prompt": "A ramen kitchen at night heard from below through a floor drain grate: muffled fluorescent hum, a pot lid tapping, a radio far off. Far and muffled, 10 seconds, hollow pipe reverb, seamless loop.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1413,12 +1445,14 @@
         "conn_den_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-13T00:34:25.579Z"
+      "created": "2026-10-13T00:34:25.579Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.553Z"
     },
     {
       "id": "sfx_roof_drip_puddle",
       "desc": "fat rain drops falling from a high broken glass roof and splatting into a shallow puddle on tile, steady irregular dripping, close",
-      "prompt": null,
+      "prompt": "Fat rain drops falling from a high broken glass roof into a shallow puddle on tile, steady irregular dripping. Close, 10 seconds, large hall reverb, seamless loop.",
       "duration_s": 1.5,
       "loop": true,
       "mood": null,
@@ -1426,12 +1460,14 @@
         "shotengai"
       ],
       "priority": 2,
-      "created": "2026-10-13T02:44:05.905Z"
+      "created": "2026-10-13T02:44:05.905Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.602Z"
     },
     {
       "id": "sfx_amb_vending_hum",
       "desc": "drink vending machines at night: low compressor hum, faint electrical buzz of a lit panel, steady, close",
-      "prompt": null,
+      "prompt": "Drink vending machines at night: low compressor hum with a faint electrical buzz. Close, 10 seconds, outdoor dry, seamless loop.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1439,12 +1475,14 @@
         "shotengai"
       ],
       "priority": 2,
-      "created": "2026-10-13T05:03:37.553Z"
+      "created": "2026-10-13T05:03:37.553Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.666Z"
     },
     {
       "id": "sfx_amb_neon_buzz",
       "desc": "old neon sign buzzing and ticking softly in a covered shopping arcade at night, steady loop",
-      "prompt": null,
+      "prompt": "Old neon sign buzzing and ticking softly in a covered shopping arcade at night. Medium distance, 10 seconds, arcade reverb, seamless loop.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1452,12 +1490,14 @@
         "shotengai"
       ],
       "priority": 2,
-      "created": "2026-10-13T05:03:37.590Z"
+      "created": "2026-10-13T05:03:37.590Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.720Z"
     },
     {
       "id": "sfx_amb_ac_hum",
       "desc": "back alley air conditioner outdoor units humming and rattling, a fan ticking, steady low drone, close",
-      "prompt": null,
+      "prompt": "Outdoor air conditioner units humming, a fan ticking, steady low drone. Close, 10 seconds, alley reverb, seamless loop.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -1465,12 +1505,14 @@
         "back_alley"
       ],
       "priority": 2,
-      "created": "2026-10-13T06:59:20.835Z"
+      "created": "2026-10-13T06:59:20.835Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.778Z"
     },
     {
       "id": "sfx_amb_distant_tv",
       "desc": "a television heard through a second floor window across a rainy alley, muffled voices and a laugh track, distant",
-      "prompt": null,
+      "prompt": "A television heard through a second floor window across a rainy alley: muffled voices and a laugh track, no clear words. Far, 10 seconds, rain and alley reverb, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -1478,12 +1520,14 @@
         "back_alley"
       ],
       "priority": 2,
-      "created": "2026-10-13T06:59:20.871Z"
+      "created": "2026-10-13T06:59:20.871Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.836Z"
     },
     {
       "id": "sfx_water_swept",
       "desc": "a small animal swept off its feet by fast shallow street flood water, a splash and a rushing gurgle, close",
-      "prompt": null,
+      "prompt": "A small animal swept off its feet by fast shallow street flood water: a splash then a rushing gurgle. Close, 2 seconds, wet, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1492,7 +1536,9 @@
         "M05"
       ],
       "priority": 2,
-      "created": "2026-10-13T06:59:20.905Z"
+      "created": "2026-10-13T06:59:20.905Z",
+      "batch": "B-sfx-ch1",
+      "promptAt": "2026-10-13T09:42:14.882Z"
     }
   ]
 }
