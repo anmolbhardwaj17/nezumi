@@ -789,3 +789,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 03:22 [P2-029] start (attempt 1): Escort: Kobu follows Haru's trail
 - 2026-10-14 03:26 [P2-170] done: The floor 'capsule' was a red drink can lying on its side; it now stands upright. The tobacco machine at yaw PI mirrored its front, so the cup sat 0.48 m from the drop spot; the front is mirrored back so cup, drop interactable, anchor and light line up, the cup has a collider, and the delivered capsule now sits in the cup (also after a cp_delivered restart). Verifier on fff21e8: delivery shot and 3 own angles show the capsule in the cup, no stray capsule, DROP prompt at the lit cup, --mission M04 2/2, quick FRESH, 1712 tests.
 - 2026-10-14 04:03 [P2-174] added: Sweep 213f704: cutscene_test subtitle box covers the rat
+- 2026-10-14 04:14 [P2-174] start (attempt 1): Sweep 213f704: cutscene_test subtitle box covers the rat

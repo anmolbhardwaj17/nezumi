@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T22:33:56.334Z",
+  "updated": "2026-10-13T22:44:25.658Z",
   "phases": [
     {
       "id": "P0",
@@ -2070,7 +2070,8 @@
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
-        "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button."
+        "Caught flow (Anmol 2026-10-10, P2-113): a mission fail no longer opens the results screen. Check fails by the fail event reason, the toast text and the quick restart at the checkpoint (back in control within 2 s), not by a results page or a Retry button.",
+        "From P2-029 (escort): M07 must spawn Kobu per region load (MissionScriptHost.spawnEscort), build the glue trap stick and free via the stuck state plus a mission event, and add region('escort') to the autopilot whitelist. Prebuild Kobu's RatModel before play so his shaders do not compile mid-play. Known gaps to fix here or as notes: Kobu has no collider (Haru walks through him), cats and pups do not perceive Kobu and his squeaks make no AI noise, after a teleport he sits on Haru's spot until Haru walks off, escort_spotted fires on any alert while Kobu is in sight."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 150
@@ -6308,10 +6309,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-13T22:33:56.333Z"
+      "created": "2026-10-13T22:33:56.333Z",
+      "started": "2026-10-13T22:44:25.658Z"
     }
   ]
 }
