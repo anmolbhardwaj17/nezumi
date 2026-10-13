@@ -39,10 +39,15 @@ if (!args.includes('--force')) {
 }
 fs.mkdirSync(OUT, { recursive: true });
 const lock = path.join(OUT, '.running');
-if (fs.existsSync(lock) && !args.includes('--force')) { console.log(`SWEEP BUSY: another sweep is running (${fs.readFileSync(lock, 'utf8')})`); process.exit(0); }
+// The lock holds the sweep's pid; a lock left by a killed sweep (dead pid, or an old lock with no pid) is stale.
+const lockAlive = () => { const pid = Number((fs.readFileSync(lock, 'utf8').match(/pid (\d+)/) || [])[1]); if (!pid) return false; try { process.kill(pid, 0); return true; } catch { return false; } };
+if (fs.existsSync(lock) && !args.includes('--force')) {
+  if (lockAlive()) { console.log(`SWEEP BUSY: another sweep is running (${fs.readFileSync(lock, 'utf8')})`); process.exit(0); }
+  console.log(`sweep: removing stale lock (${fs.readFileSync(lock, 'utf8')})`);
+}
 
 const sha = sh('git rev-parse --short HEAD');
-fs.writeFileSync(lock, `${sha} since ${new Date().toISOString()}`);
+fs.writeFileSync(lock, `${sha} since ${new Date().toISOString()} pid ${process.pid}`);
 try {
   // One detached worktree, reused between sweeps. Leftovers (dist/, harness/reports/) are rebuilt by verify.
   if (!fs.existsSync(path.join(WT, '.git'))) { sh('git worktree prune'); sh(`git worktree add --detach "${WT}" ${sha}`); }
