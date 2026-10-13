@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T16:28:22.265Z",
+  "updated": "2026-10-13T17:38:03.829Z",
   "phases": [
     {
       "id": "P0",
@@ -1175,7 +1175,9 @@
       "notes": [
         "From P1-026 verifier: rat front view still leans mouse or hamster: shrink ears 15 to 20 percent, tilt outward, narrow cheeks and brow so the head is a wedge head-on; darker or more saturated fur on face and nose bridge. Follow camera shows the rat small in frame (camera distance).",
         "Moved from P2-001 (art fit recheck at the P1 gate): Den wall grime decals look pasted on: In the den (den_day_spawn, den_night_spawn shots) decal_grime_smudge on the brick walls (wallDecal calls near DEN.z0 and PIER.x0, sizes 1.3 to 1.9) reads as two big brown mud splats with a pale rim at rat eye height, like stickers. The image is fine on floors. On walls use decal_rust_streak or smaller (0.5 to 0.8) darker, lower-opacity grime placed near the floor line and pipes, so walls get soft staining, not splats.",
-        "From P2-010 verifier: Mori's coat panels hang like a block in the deep crouch (human_pose_peer); bicycle rider head reads long and pitched down from the low angle."
+        "From P2-010 verifier: Mori's coat panels hang like a block in the deep crouch (human_pose_peer); bicycle rider head reads long and pitched down from the low angle.",
+        "From P2-066: the den cloth runner (beat 5 quiet route) reads as a flat grey-blue strip in day light, needs a cloth texture. The dais-drop roll line plays only if the player stays on the dais about 5 s; consider triggering it on the first drop.",
+        "From P2-066 verify: the bench lamp turns the rat's fur pale cream (soften it); m01_flood_jump_short shot should be taken at the landing frame; den_route_pantry shot should show the rat on top of the pantry."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -3123,14 +3125,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-057: the autopilot runner's press('jump', 60) is wall clock and ramen_kitchen_route.js:146 uses the same press; give the autopilot a sim-timed tap the anti-cheat guard allows when retuning the mission solutions."
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 60,
-      "started": "2026-10-13T16:25:00.436Z"
+      "started": "2026-10-13T16:25:00.436Z",
+      "done": "2026-10-13T17:38:03.742Z",
+      "summary": "Den grew to 7.8 m with a 2.2 m drain; wet pipe is a balance line the flood removes; 70 cm dais teaches the roll; rear up spots the pups; 2 den routes (pantry shelves to bench, LED bead string to hatch). Verifier on 91d7034: M01 ok (mission clock 94 s, 0 detections), m01_flood shows a sprint double jump falls short at x 2.10 of 2.2, den_routes ok both routes, M01 shots pass the rubric, quick FRESH 42 ok, 0 console errors.",
+      "commit": "91d7034"
     },
     {
       "id": "P2-067",
