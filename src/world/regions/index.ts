@@ -12,6 +12,7 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   den: () => import('./den').then((m) => m.den),
   ramen_kitchen: () => import('./ramen_kitchen').then((m) => m.ramenKitchen),
   shotengai: () => import('./shotengai').then((m) => m.shotengai),
+  back_alley: () => import('./back_alley').then((m) => m.backAlley),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),

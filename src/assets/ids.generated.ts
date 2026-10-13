@@ -281,7 +281,9 @@ export const Model_IDS = [
 export type ModelId = never;
 
 export const Sfx_IDS = [
+  'sfx_amb_ac_hum',
   'sfx_amb_alley_rain',
+  'sfx_amb_distant_tv',
   'sfx_amb_drains_water',
   'sfx_amb_fish_market',
   'sfx_amb_fridge_hum',
@@ -390,6 +392,7 @@ export const Sfx_IDS = [
   'sfx_ui_purchase',
   'sfx_water_drain',
   'sfx_water_rush',
+  'sfx_water_swept',
   'sfx_water_trickle_loop',
 ] as const;
 export type SfxId = (typeof Sfx_IDS)[number];

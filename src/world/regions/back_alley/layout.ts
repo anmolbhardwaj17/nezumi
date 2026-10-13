@@ -1,0 +1,322 @@
+import type { Vec3Tuple } from '../../../core/events';
+import type { CatSpawn } from '../../../actors/cat/cat';
+import type { BalanceLine } from '../../../systems/balance';
+import type { Climbable } from '../../../systems/climb';
+import type { HideSpot } from '../../../systems/hide';
+import type { FlowZone } from '../../../systems/water';
+import type { SignSpec } from '../../signage/draw';
+
+/**
+ * The back alley (regions.json "back_alley", P2-022) in meters: pure data shared by the build, the unit tests and the
+ * verify scripts. x runs west (0, the arcade's back) to east (25, the street), z north (-1.5, the backs of the arcade's
+ * shops) to south (+1.5, the apartment block), y up. The alley is 3 m wide and about 10 m tall: a vertical route.
+ *
+ *   west end: the arcade's back service step (a dry concrete landing 0.2 m up across the whole width, arcade_back)
+ *   north wall (arcade backs): the AC stack (AC1 on blocks, AC2 on a bracket over it, AC3 high up), gas meters, the
+ *     Hotaru Ramen kitchen's back door on its stoop under the sodium lamp, the police junction box, trash bags, the drain
+ *     culvert (drain_entrance, down to the den), the roof ladder
+ *   south wall (apartments): the low gas pipe along the wall foot, the meter box, AC4 on a bracket, the beer crate stack
+ *     (cat_crate), the broken vent (denki_vent, Denki's workshop), the external steel stairs to the second floor
+ *   across: the laundry line, from the top of AC2 diagonally over the alley to the top of AC4, clothes hanging under it
+ *   east end: the curb down to the street (street_end); in heavy rain the flood pours off it there
+ */
+export const BA = {
+  x0: 0,
+  x1: 25,
+  /** Wall faces. */
+  zN: -1.5,
+  zS: 1.5,
+  /** Wall heights: the arcade backs (two floors) and the apartment block (three floors and a parapet). */
+  hN: 7.4,
+  hS: 9.6,
+  /** Where the alley floor ends at the curb down to the street. */
+  curbX: 24.0,
+  /** The street is this far under the alley floor. */
+  street: -0.12,
+} as const;
+
+const HALF_PI = Math.PI / 2;
+
+/** The arcade's back service landing at the west end (dry, over the flood). */
+export const WEST_LANDING = { x0: 0, x1: 1.25, top: 0.2 } as const;
+/** The arcade's back door in the west wall (ajar, warm light inside). */
+export const ARCADE_DOOR = { z0: -0.55, z1: 0.35, h: 2.0 } as const;
+
+/**
+ * AC units (outdoor units: a steel housing, a fan grille on the front, the coil guard on the west side). Each is a box
+ * against its wall (x0..x1, y0..y1, depth d from the wall).
+ *   AC1 stands on two concrete blocks against the north wall; AC2 hangs on a steel bracket over AC1's east half, its west
+ *   side 0.5 m in from AC1's (AC1's top is a step); AC3 is high on the wall (out of reach, its LEDs light the stack); AC4
+ *   hangs on a bracket on the south wall and takes the laundry line's south end.
+ */
+export interface AcUnit {
+  id: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  d: number;
+  /** -1 north wall (front faces +z), +1 south wall (front faces -z). */
+  row: -1 | 1;
+}
+export const AC_DEPTH = 0.33;
+export const AC1: AcUnit = { id: 'ac1', x0: 1.25, x1: 2.05, y0: 0.1, y1: 0.7, d: AC_DEPTH, row: -1 };
+export const AC2: AcUnit = { id: 'ac2', x0: 1.75, x1: 2.55, y0: 0.98, y1: 1.4, d: AC_DEPTH, row: -1 };
+export const AC3: AcUnit = { id: 'ac3', x0: 2.9, x1: 3.7, y0: 2.92, y1: 3.36, d: AC_DEPTH, row: -1 };
+export const AC4: AcUnit = { id: 'ac4', x0: 5.5, x1: 6.3, y0: 0.98, y1: 1.4, d: AC_DEPTH, row: 1 };
+export const AC_UNITS: readonly AcUnit[] = [AC1, AC2, AC3, AC4];
+/** The wall side z range of a unit (min, max). */
+export const acZ = (u: AcUnit): [number, number] => (u.row < 0 ? [BA.zN, BA.zN + u.d] : [BA.zS - u.d, BA.zS]);
+
+/** The south wall's low steel meter box under AC4's west side: Route B jumps onto it off the gas pipe. */
+export const METER_BOX = { x0: 5.0, x1: 5.5, z0: 1.18, z1: BA.zS, top: 0.3 } as const;
+
+/** The gas pipe along the foot of the south wall (Route B's balance line): over the west landing to the meter box. */
+export const GAS_PIPE = { x0: 0.95, x1: 5.1, y: 0.178, z: 1.42, r: 0.025 } as const;
+
+/** The kitchen back door (north wall) on its concrete stoop, the sodium lamp over it. */
+export const KITCHEN_DOOR = { x0: 4.6, x1: 5.5, h: 2.0, stoop: { x0: 4.4, x1: 5.7, z1: -1.05, top: 0.18 } } as const;
+export const KITCHEN_DOOR_X = (KITCHEN_DOOR.x0 + KITCHEN_DOOR.x1) / 2;
+
+/** The beer crate stack against the south wall east of AC4 (cat_crate): two columns of two crates. */
+export const CRATES = { x0: 6.32, x1: 7.12, z0: 1.16, z1: 1.48, h: 0.36, rows: 2 } as const;
+/** The stack's top: the crates plus the flattened cardboard laid over them. */
+export const CRATE_TOP = CRATES.h * CRATES.rows + 0.006;
+
+/** The concrete ledge (an old AC pad) under the broken vent east of the crates, and the vent in the wall over it. */
+export const VENT_SILL = { x0: 7.14, x1: 7.76, z0: 1.24, top: 0.64 } as const;
+export const VENT = { x: 7.45 } as const;
+
+/** The police junction box on the north wall (a grey box on a conduit, the blue tag). */
+export const JUNCTION_BOX = { x0: 8.0, x1: 8.5, y0: 0.95, y1: 1.55, d: 0.18 } as const;
+
+/** The drain culvert in the foot of the north wall (drain_entrance, down to the den's drain_exit). */
+export const CULVERT = { x: 12.5 } as const;
+
+/**
+ * External steel stairs on the south wall: a lower flight rising east from the floor to a landing at 1.44 m, an upper
+ * flight on to the second floor door landing at 2.88 m. 8 risers of 0.18 m, treads 0.25 m, 0.75 m wide.
+ */
+export const STAIRS = { x0: 9.6, run: 0.25, rise: 0.18, steps: 8, z0: 0.75, landing: { x0: 11.6, x1: 12.8 }, top: { x0: 14.8, x1: 15.8 } } as const;
+export const STAIR_LANDING_Y = STAIRS.rise * STAIRS.steps;
+
+/** The steel ladder up the north wall to the roof (roof_ladder, link rooftops). */
+export const ROOF_LADDER = { x: 21.5, w: 0.42, top: 7.4 } as const;
+
+/**
+ * The laundry line: a cotton rope about 3 cm wide strung from the top of AC2 (north) diagonally across the alley to the
+ * top of AC4 (south) at about 1.4 m. It lies on each unit's top for its first and last stretch (so the rat walks onto it
+ * from the unit) and sags 7 cm in the middle of the span.
+ */
+export const LAUNDRY = {
+  radius: 0.015,
+  /** The line's centre sits this far over the AC tops where it lies on them (its top is 1.8 cm over the unit). */
+  lift: 0.003,
+  from: [2.0, -1.45] as [number, number],
+  to: [6.05, 1.45] as [number, number],
+  sag: 0.07,
+} as const;
+
+const lineY = AC2.y1 + LAUNDRY.lift;
+const lerp2 = (a: [number, number], b: [number, number], u: number): [number, number] => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+/** Where the line leaves AC2's front (north unit) and reaches AC4's front (south unit), as fractions along it. */
+const uLeave = (BA.zN + AC2.d - LAUNDRY.from[1]) / (LAUNDRY.to[1] - LAUNDRY.from[1]);
+const uReach = (BA.zS - AC4.d - LAUNDRY.from[1]) / (LAUNDRY.to[1] - LAUNDRY.from[1]);
+export const LAUNDRY_SPAN = { uLeave, uReach } as const;
+
+/** The laundry line's centre at fraction `u` along it (0 on AC2, 1 on AC4). Level over the units, sagging between them. */
+export function laundryAt(u: number): Vec3Tuple {
+  const [x, z] = lerp2(LAUNDRY.from, LAUNDRY.to, u);
+  const k = u <= uLeave || u >= uReach ? 0 : (u - uLeave) / (uReach - uLeave);
+  return [x, lineY - LAUNDRY.sag * 4 * k * (1 - k), z];
+}
+
+/** The line as a polyline: the stretch on AC2, the sagging span in `n` pieces, the stretch on AC4. */
+export function laundryPoints(n = 14): Vec3Tuple[] {
+  const us = [0, uLeave];
+  for (let i = 1; i < n; i++) us.push(uLeave + ((uReach - uLeave) * i) / n);
+  us.push(uReach, 1);
+  return us.map((u) => laundryAt(u));
+}
+
+/**
+ * Clothes pegged on the line: [fraction along the line, kind, colour, drop below the line (m)]. Shirts, towels, a pair
+ * of trousers and socks; their hems stay over 0.85 m so the line reads from rat height and the rat's drop to the crates
+ * is clear.
+ */
+export const CLOTHES: ReadonlyArray<{ u: number; kind: 'shirt' | 'towel' | 'trousers' | 'socks' | 'tshirt'; color: number; drop: number }> = [
+  { u: 0.2, kind: 'towel', color: 0xd8c8a8, drop: 0.42 },
+  { u: 0.31, kind: 'shirt', color: 0x6a8aa8, drop: 0.5 },
+  { u: 0.42, kind: 'socks', color: 0xe8e0d0, drop: 0.14 },
+  { u: 0.5, kind: 'trousers', color: 0x3a3e4a, drop: 0.52 },
+  { u: 0.62, kind: 'tshirt', color: 0xc8402e, drop: 0.4 },
+  { u: 0.73, kind: 'towel', color: 0x4a7a6a, drop: 0.38 },
+];
+
+export const BACK_ALLEY_BALANCE: BalanceLine[] = [
+  // The laundry line: cotton rope, quiet under the paws. Strung taut (the drawn rope is the line itself).
+  { id: 'laundry_line', points: laundryPoints(), radius: LAUNDRY.radius, surface: 'cloth' },
+  // The gas pipe along the south wall's foot: painted steel, every step rings.
+  {
+    id: 'gas_pipe',
+    points: [
+      [GAS_PIPE.x0, GAS_PIPE.y, GAS_PIPE.z],
+      // The line ends at the meter box's face (the drawn pipe runs on into the box): the rat is driven along a line without
+      // collisions, so it must never lead into a solid.
+      [METER_BOX.x0 - 0.04, GAS_PIPE.y, GAS_PIPE.z],
+    ],
+    radius: GAS_PIPE.r,
+    surface: 'metal',
+  },
+];
+
+/**
+ * Climbable faces: the coil guards and refrigerant pipes up the west side of AC1 (from the landing) and AC2 (from AC1's
+ * top), the bracket upright and pipes up AC4's west side (from the meter box), and the bath towel hung over AC4's east
+ * side from the laundry line's tie (from the crate stack: the way back up).
+ */
+const acSide = (u: AcUnit, fromY: number, kind: Climbable['kind'] = 'pipe'): Climbable => {
+  const [z0, z1] = acZ(u);
+  return { id: `${u.id}_side`, kind, base: [u.x0, fromY, (z0 + z1) / 2], normal: [-1, 0], halfWidth: (z1 - z0) / 2 - 0.035, height: u.y1 - fromY };
+};
+export const TOWEL_AC4 = { x: AC4.x1, z: (BA.zS - AC4.d + BA.zS) / 2, w: 0.3, color: 0xc8a050 } as const;
+export const BACK_ALLEY_CLIMBABLES: Climbable[] = [
+  acSide(AC1, WEST_LANDING.top),
+  acSide(AC2, AC1.y1),
+  acSide(AC4, METER_BOX.top),
+  { id: 'towel_ac4', kind: 'cloth', base: [TOWEL_AC4.x, CRATE_TOP, TOWEL_AC4.z], normal: [1, 0], halfWidth: TOWEL_AC4.w / 2 - 0.03, height: AC4.y1 - CRATE_TOP },
+];
+
+// ---- Water (heavy rain and storm) -------------------------------------------------------------------------------------
+
+/** The flood: 3 cm of dark water running east along the whole alley floor and off the curb into the street. */
+export const FLOOD = { depth: 0.03, strength: 0.5, x0: WEST_LANDING.x1, x1: BA.curbX + 0.05, sweepFrom: BA.curbX - 0.3 } as const;
+
+/** The alley floor's flow zone in heavy rain and storm: swept off the curb, the rat climbs out on the stairs' first step. */
+export const FLOOD_ZONE: FlowZone = {
+  id: 'alley_flood',
+  shape: { kind: 'box', min: [FLOOD.x0, BA.zN], max: [FLOOD.x1, BA.zS] },
+  floorY: 0,
+  depth: FLOOD.depth,
+  dir: [1, 0],
+  strength: FLOOD.strength,
+  sweep: { min: [FLOOD.sweepFrom, BA.zN], max: [FLOOD.x1, BA.zS], anchor: 'w_reset' },
+};
+
+/** True when the weather floods the alley floor. */
+export const floods = (weather: string): boolean => weather === 'heavy_rain' || weather === 'storm';
+
+// ---- Anchors -------------------------------------------------------------------------------------------------------------
+
+type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
+const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
+const stepTop = (i: number): number => STAIRS.rise * (i + 1);
+const lineMid = laundryAt(0.5);
+
+/** Every anchor harness/data/regions.json lists for the alley, plus helpers. Yaw 0 faces +z (south). */
+export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
+  /** On the arcade's back landing, facing east down the alley (link shotengai.alley_mouth). */
+  arcade_back: A(0.62, WEST_LANDING.top, 0.05, HALF_PI, 0.25),
+  /** On the floor in front of the AC stack, facing it. */
+  ac_units: A(2.0, 0, -0.55, Math.PI, 0.3),
+  trash_bags: A(9.9, 0, -0.6, Math.PI, 0.25),
+  /** On the laundry line, half way across (a respawn here starts on the line). */
+  laundry_line: A(lineMid[0], lineMid[1] + LAUNDRY.radius, lineMid[2], 0.95),
+  /** At the foot of the external stairs, facing up them. */
+  stairs: A(STAIRS.x0 - 0.35, 0, 1.12, HALF_PI, 0.25),
+  junction_box: A((JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2, 0, -0.85, Math.PI, 0.35),
+  /** On the vent's ledge, facing the broken vent (the end of M05: Denki's workshop). */
+  denki_vent: A(VENT.x, VENT_SILL.top, 1.37, 0, 0.2),
+  /** On the beer crates (where the cat sleeps in M05). */
+  cat_crate: A(6.52, CRATE_TOP, 1.32, HALF_PI, 0.3),
+  /** In front of the drain culvert, coming out of it (link den.drain_exit). */
+  drain_entrance: A(CULVERT.x, 0, -1.08, 0, 0.25),
+  /** On the kitchen's back stoop, coming out of the door (link ramen_kitchen.back_door_gap). */
+  kitchen_back_door: A(KITCHEN_DOOR_X, KITCHEN_DOOR.stoop.top, -1.22, 0, 0.25),
+  /** At the foot of the roof ladder, facing it (link rooftops). */
+  roof_ladder: A(ROOF_LADDER.x, 0, -1.12, Math.PI, 0.35),
+  /** On the street past the curb, facing back up the alley. */
+  street_end: A(24.55, BA.street, 0.1, -HALF_PI, 0.2),
+  // Helpers (not in regions.json).
+  start: A(0.62, WEST_LANDING.top, 0.05, HALF_PI, 0.25),
+  /** Where a rat swept off the curb by the flood climbs out: the stairs' first step. */
+  w_reset: A(STAIRS.x0 + STAIRS.run / 2, stepTop(0), 1.12, -HALF_PI, 0.3),
+  /** Route A: facing AC1's coil guard on the landing, on AC1's top facing AC2's side, on AC2 at the line's start, on AC4. */
+  a_ac1: A(WEST_LANDING.x1 - 0.06, WEST_LANDING.top, -1.335, HALF_PI),
+  a_ac1_top: A(AC2.x0 - 0.06, AC1.y1, -1.335, HALF_PI),
+  a_line_start: A(LAUNDRY.from[0] + 0.06, AC2.y1, -1.405, Math.atan2(LAUNDRY.to[0] - LAUNDRY.from[0], LAUNDRY.to[1] - LAUNDRY.from[1])),
+  a_ac4_top: A(6.15, AC4.y1, 1.33, HALF_PI),
+  /** Route B: on the landing at the gas pipe's start (facing along it), on the meter box facing AC4's side. */
+  b_pipe_start: A(1.05, WEST_LANDING.top, GAS_PIPE.z, HALF_PI),
+  b_box: A(METER_BOX.x1 - 0.07, METER_BOX.top, 1.335, HALF_PI),
+  /** In the flood (heavy rain): mid alley on the floor, for the push scenario. */
+  w_flood: A(14.0, 0, -0.2, HALF_PI, 0.3),
+};
+
+// ---- Stealth data ----------------------------------------------------------------------------------------------------------
+
+export const BACK_ALLEY_HIDE_SPOTS: HideSpot[] = [
+  // Between the trash bags against the north wall, and behind the meter box.
+  { id: 'hide_trash_bags', kind: 'bag', pos: [9.55, 0, -1.28], radius: 0.18 },
+  { id: 'hide_under_stairs', kind: 'under', pos: [11.9, 0, 1.3], radius: 0.2 },
+];
+
+/** The sleeping cat's spot on the crates (P2-023 cat): M05 spawns it here (the region itself has none, so free roam is safe). */
+export const ALLEY_CAT: CatSpawn = { id: 'alley_cat', at: [6.92, CRATE_TOP, 1.32], yaw: -HALF_PI, seed: 5 };
+
+/** Footprints the clutter scatter must leave alone (x then z). */
+export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number] }> = [
+  { min: [0, BA.zN], max: [WEST_LANDING.x1 + 0.1, BA.zS] },
+  { min: [AC1.x0 - 0.05, BA.zN], max: [AC1.x1 + 0.1, BA.zN + AC_DEPTH + 0.1] },
+  { min: [KITCHEN_DOOR.stoop.x0 - 0.1, BA.zN], max: [KITCHEN_DOOR.stoop.x1 + 0.1, KITCHEN_DOOR.stoop.z1 + 0.1] },
+  { min: [METER_BOX.x0 - 0.05, METER_BOX.z0 - 0.08], max: [VENT_SILL.x1 + 0.05, BA.zS] },
+  { min: [STAIRS.x0 - 0.15, STAIRS.z0 - 0.1], max: [STAIRS.top.x1 + 0.1, BA.zS] },
+  { min: [CULVERT.x - 0.5, BA.zN], max: [CULVERT.x + 0.5, -0.9] },
+  { min: [9.1, BA.zN], max: [10.8, -0.95] },
+  { min: [ROOF_LADDER.x - 0.4, BA.zN], max: [ROOF_LADDER.x + 0.4, -1.0] },
+  { min: [BA.curbX - 0.2, BA.zN], max: [BA.x1 + 1, BA.zS] },
+];
+
+// ---- Signs -----------------------------------------------------------------------------------------------------------------
+
+export interface PlacedSign {
+  id: string;
+  spec: SignSpec;
+  pos: Vec3Tuple;
+  yaw: number;
+}
+
+/** Signs. Every text is a word from src/data/signage/words.json (the tests check it). Wall plates face into the alley. */
+export const BACK_ALLEY_SIGNS: PlacedSign[] = [
+  // The kitchen's back door: staff only, and the kitchen's name plate.
+  { id: 'kitchen_staff_only', spec: { style: 'plate', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.5, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#c8281f', seed: 301 }, pos: [KITCHEN_DOOR_X, 1.55, BA.zN + 0.03], yaw: 0 },
+  { id: 'kitchen_plate', spec: { style: 'wood', lines: ['厨房'], orientation: 'v', width: 0.1, height: 0.24, color: '#efe6cf', seed: 302 }, pos: [KITCHEN_DOOR.x1 + 0.12, 1.4, BA.zN + 0.012], yaw: 0 },
+  // The gas meters: no open flame.
+  { id: 'gas_no_flame', spec: { style: 'plate', lines: ['火気厳禁'], orientation: 'h', width: 0.26, height: 0.09, color: '#e3b916', hazard: true, seed: 303 }, pos: [3.4, 1.55, BA.zN + 0.02], yaw: 0 },
+  // The trash corner and the junction box's danger plate.
+  { id: 'trash_plate', spec: { style: 'plate', lines: ['ゴミ'], orientation: 'h', width: 0.24, height: 0.1, color: '#2a62c8', ground: '#e8e0d0', ink: '#173f73', seed: 304 }, pos: [9.9, 1.05, BA.zN + 0.012], yaw: 0 },
+  { id: 'junction_danger', spec: { style: 'sticker', lines: ['危険'], orientation: 'h', width: 0.1, height: 0.05, color: '#c8281f', ground: '#e3b916', seed: 305 }, pos: [(JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2, 1.42, BA.zN + JUNCTION_BOX.d + 0.003], yaw: 0 },
+  // The roof ladder: rooftop. The apartment stairs: caution (slippery when wet).
+  { id: 'ladder_roof', spec: { style: 'plate', lines: ['屋上'], orientation: 'h', width: 0.2, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 306 }, pos: [ROOF_LADDER.x + 0.42, 1.6, BA.zN + 0.012], yaw: 0 },
+  { id: 'stairs_caution', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.2, height: 0.09, color: '#e3b916', hazard: true, seed: 307 }, pos: [STAIRS.x0 - 0.3, 1.1, BA.zS - 0.012], yaw: Math.PI },
+  // At the street end: one way (the street the alley runs onto).
+  { id: 'street_one_way', spec: { style: 'plate', lines: ['一方通行'], orientation: 'h', width: 0.42, height: 0.14, color: '#2a62c8', ground: '#2a62c8', ink: '#f4f4f4', seed: 308 }, pos: [23.6, 2.3, BA.zS - 0.012], yaw: Math.PI },
+];
+
+// ---- Traversal routes (GAME.md "Traversal routes in every region") ---------------------------------------------------------
+
+/**
+ * Two routes off the floor from arcade_back to denki_vent, each a real choice against wading the flood:
+ *   A "AC stack and laundry line" (quiet, above the eye line, slow): climb AC1's coil guard, mantle onto AC1, climb AC2's
+ *     side, mantle onto AC2 (steel tops: they ring under a run, so sneak), walk onto the laundry line and balance 4.9 m
+ *     across the alley over the water, step off onto AC4, drop 0.68 m onto the beer crates (cat_crate), step down onto the
+ *     vent's ledge, denki_vent. Rope, cloth and plastic under the paws: almost silent if the steel is sneaked.
+ *   B "gas pipe" (fast, low, loud): from the landing onto the gas pipe at the south wall's foot and sprint it 4 m just over
+ *     the water (steel, every step rings, at a guard's eye level), jump onto the steel meter box, climb AC4's bracket and
+ *     pipes, mantle onto AC4, then the same drop to the crates and the vent.
+ *   Back up from the vent: climb the towel hung over AC4's east side from the crates, then either way back.
+ */
+export const ROUTES = {
+  A: { from: 'arcade_back', to: 'denki_vent', via: 'ac_units, laundry_line, cat_crate', moves: ['climb (coil guard)', 'mantle', 'climb (AC bracket)', 'mantle', 'balance line (rope)', 'drop onto the crates'], surfaces: ['metal (sneak)', 'cloth', 'plastic'] },
+  B: { from: 'arcade_back', to: 'denki_vent', via: 'gas pipe, meter box, AC4, cat_crate', moves: ['balance line (sprint, steel)', 'jump', 'climb (AC bracket)', 'mantle', 'drop onto the crates'], surfaces: ['metal', 'metal', 'plastic'] },
+} as const;

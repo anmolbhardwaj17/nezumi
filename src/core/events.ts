@@ -50,6 +50,8 @@ export interface GameEvents {
   'connector:trip': { phase: 'start' | 'end' | 'abort'; id: string; from: string; to: string; mode: 'full' | 'short'; seconds?: number | null };
   /** A timed region hazard struck (P2-076, a connector's drip): where, its index in the burst, the burst's last, and whether it hit the rat. */
   'hazard:strike': { id: string; pos: Vec3Tuple; n: number; last: boolean; hit: boolean };
+  /** P2-022: a flow zone swept the rat off its end (`zone`); it is carried to the reset anchor `anchor` (from `pos`). */
+  'water:swept': { zone: string; anchor: string; pos: Vec3Tuple };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
   'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number; /** P2-129: the line answers the question just before it (the pair is one block). */ answers?: boolean };
   'dialogue:end': { id: string };

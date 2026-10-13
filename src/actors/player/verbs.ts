@@ -6,6 +6,7 @@ import type { Interactable } from '../../systems/interact';
 import type { HideSpot } from '../../systems/hide';
 import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
+import type { WaterSample } from '../../systems/water';
 
 /** Everything in the world the player verbs act on. Built by the region runtime from the built region. */
 export interface VerbContext {
@@ -37,6 +38,8 @@ export interface VerbContext {
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | null;
   /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */
   tubeAt?: (feet: Vec3Tuple) => { yaw: number; halfWidth: number } | null;
+  /** P2-022: the water at the feet (a flow zone: wading slows the rat, the flow carries it), or null when dry. */
+  water?: (feet: Vec3Tuple) => WaterSample | null;
 }
 
 /** An axis aligned box (world meters). */

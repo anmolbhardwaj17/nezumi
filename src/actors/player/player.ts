@@ -34,6 +34,7 @@ import { DustPuffs } from './dust';
 import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
+import { stepCarry, type WaterSample } from '../../systems/water';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -125,6 +126,11 @@ export interface PlayerSnapshot {
   flipping: boolean;
   /** The landing clip playing now (land_squash, land_roll, crouch_land, hard_land), or null. */
   landClip: string | null;
+  /** P2-022: the flow zone the rat is wading in (its id), or null when dry; the water depth over the feet (m). */
+  wading: string | null;
+  waterDepth: number;
+  /** P2-022: the speed the water is carrying the rat at (m/s, x and z). */
+  waterCarry: [number, number];
 }
 
 export interface PlayerLanding {
@@ -293,6 +299,10 @@ export class PlayerSystem {
   private stickNow = 0;
   /** Horizontal speed added by a wall kick, fading out (m/s along x, z). */
   private kick: [number, number] = [0, 0];
+  /** P2-022: the speed a flow zone carries the rat at (m/s along x, z), easing to the water's flow and fading out of it. */
+  private waterCarry: [number, number] = [0, 0];
+  /** P2-022: the water at the feet this step (wading), or null. */
+  private wading: WaterSample | null = null;
   private climbLock = 0;
   private ledgeLock = 0;
   /**
@@ -772,7 +782,10 @@ export class PlayerSystem {
   private moveFree(dt: number, dx: number, dz: number, len: number, mag: number, sprintActive: boolean): void {
     const air = this.mode === 'air';
     const sprint = air ? this.airSprint : sprintActive;
-    const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
+    // P2-022: wading in a flow zone slows every ground speed, and the water carries the rat along (`waterCarry`).
+    const water = air ? null : (this.ctx?.water?.(this.controller.feetPosition()) ?? null);
+    this.wading = water;
+    const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1) * (water ? water.slow : 1);
     let speed = (sprint ? PLAYER_SPEED.sprint : this.sneakWanted && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk) * mul;
     // In the air the top speed is the take off speed or a walk, whichever is more.
     if (air) speed = Math.max(PLAYER_SPEED.walk * mul, this.takeoffSpeed);
@@ -845,7 +858,9 @@ export class PlayerSystem {
     this.airGravity = g;
     // A bulky carry runs into the squeeze mouth blockers (P2-091): the refusal is physical, not only the prompt.
     this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
-    this.controller.step(dt, this.vel[0] + this.kick[0], this.vel[1] + this.kick[1], g, MOVE.jump.terminal);
+    // The water's push rides on top of the rat's own run (out of the water, and in the air, it fades in a few frames).
+    this.waterCarry = stepCarry(this.waterCarry, water ? water.flow : null, dt);
+    this.controller.step(dt, this.vel[0] + this.kick[0] + this.waterCarry[0], this.vel[1] + this.kick[1] + this.waterCarry[1], g, MOVE.jump.terminal);
     if (this.jumpKind === 'ground') this.jumpHeld += dt;
   }
 
@@ -1601,7 +1616,7 @@ export class PlayerSystem {
       const ax = (this.cur.x - this.prev.x) / dt;
       const az = (this.cur.z - this.prev.z) / dt;
       const want = Math.hypot(this.vel[0], this.vel[1]);
-      const kicked = Math.abs(this.kick[0]) + Math.abs(this.kick[1]) > 0.02;
+      const kicked = Math.abs(this.kick[0]) + Math.abs(this.kick[1]) + Math.abs(this.waterCarry[0]) + Math.abs(this.waterCarry[1]) > 0.02;
       // Not on the touch down step: the floor contact can shave that step's horizontal move, which is no wall, and the
       // landing (roll or crouch) reads this speed (P2-058: a loaded run once rolled at 0.56 m/s and was a crouch).
       if (this.mode === 'air' && !this.controller.grounded && !kicked && this.velocity < want - 1e-3) this.vel = [ax, az];
@@ -1624,6 +1639,8 @@ export class PlayerSystem {
       while (this.supportHist.length > 0 && (this.supportHist[0] as [number, number])[0] <= this.stepN - SUPPORT_STEPS) this.supportHist.shift();
     } else {
       this.vel = [0, 0];
+      this.waterCarry = [0, 0];
+      this.wading = null;
       this.groundAcc = 0;
       this.turnKindNow = 'none';
       this.peakY = f[1];
@@ -2155,6 +2172,8 @@ export class PlayerSystem {
     this.leanW = 0;
     this.surfaceDriver.reset();
     this.kick = [0, 0];
+    this.waterCarry = [0, 0];
+    this.wading = null;
     this.facing = yaw;
     this.rear = newRear();
     // A squeeze slot is too low to stand in: placed inside one, the rat is crawling through it.
@@ -2278,6 +2297,9 @@ export class PlayerSystem {
       airJumps: this.airJumps,
       flipping: this.flipT > 0,
       landClip: LAND_CLIPS.find((c) => this.animator.clips.isPlaying(c)) ?? null,
+      wading: this.wading?.zone.id ?? null,
+      waterDepth: Math.round((this.wading?.depth ?? 0) * 1000) / 1000,
+      waterCarry: [Math.round(this.waterCarry[0] * 1000) / 1000, Math.round(this.waterCarry[1] * 1000) / 1000],
     };
   }
 

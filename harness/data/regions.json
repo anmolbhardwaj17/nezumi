@@ -54,7 +54,7 @@
       "props": ["AC units", "trash bags", "beer crates", "laundry", "gas meters", "pipes", "puddles", "cables"],
       "hazards": ["sleeping cat", "exterminators", "live wires", "crows (day)"],
       "ambience": ["ac_hum", "rain_gutter", "distant_tv"],
-      "notes": "Vertical: laundry lines and pipes are climb routes. Past era: no junction box, a dogcatcher van parks here."
+      "notes": "Vertical: laundry lines and pipes are climb routes. Past era: no junction box, a dogcatcher van parks here. Built in P2-022: x 0 (arcade back) to 25 (street), z -1.5 (arcade backs) to +1.5 (apartments). In heavy_rain and storm the floor is a water flow zone (3 cm, flowing east at 0.5 m/s; a rat swept off the curb climbs out on the stairs' first step). Routes off the floor: A AC stack and laundry line (quiet, above the eye line, slow): arcade_back, climb AC1's coil guard, mantle, climb AC2's side, mantle onto its steel top (sneak it), balance the laundry_line rope across the alley (cloth), step off onto AC4, drop onto the beer crates (cat_crate), step down onto the vent ledge, denki_vent. B gas pipe (fast, low, loud): arcade_back, the gas pipe at the south wall's foot (steel balance line, sprint, at a guard's eye level), jump onto the steel meter box, climb AC4's bracket and pipes, mantle, the same drop to cat_crate, denki_vent. Back up from the vent: hop onto the crates and climb the towel hung over AC4 (climbable laundry). Proof: scenario back_alley_route."
     },
     {
       "id": "pachinko",

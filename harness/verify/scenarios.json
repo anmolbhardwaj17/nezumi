@@ -2663,7 +2663,7 @@
     },
     {
      "script": "harness/verify/scripts/region_travel.js",
-     "timeout": 120000
+     "timeout": 180000
     }
    ]
   },
@@ -8339,6 +8339,241 @@
     }
    ],
    "_note": "P2-019 leak check: the arcade (both halves, signs, puddle sets, the vending and backdrop pictures) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "back_alley_night_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { window.__baShots = { prefix: 'ba_heavy', only: null, high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_shots.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-022: the back alley at night in heavy rain (the floor flooded), 8 rat height views (arcade back, AC units, laundry line, stairs, junction box, cat crate, denki vent, kitchen back door) and a high overview. FAILS when a camera is not clear, no small prop lies within 2 m of the rat, or a sign was not built (every sign text is a words.json entry: back_alley.test.ts)."
+  },
+  {
+   "name": "back_alley_rain_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { window.__baShots = { prefix: 'ba_rain', only: ['arcade_back', 'laundry_line', 'denki_vent'], high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_shots.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-022: plain rain variant (no flood, puddles), three views and the overview."
+  },
+  {
+   "name": "back_alley_day_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { window.__baShots = { prefix: 'ba_day', only: ['ac_units', 'laundry_line', 'cat_crate'], high: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_shots.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2-022: day variant (clear, dry), three views and the overview."
+  },
+  {
+   "name": "back_alley_route",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-022: both routes off the flooded floor with real input only (GAME.md 'Traversal routes in every region'): A arcade_back > climb AC1 > mantle > climb AC2 > mantle > laundry line (balance) > AC4 > drop on the beer crates > vent ledge > denki_vent (quiet, slow); B arcade_back > gas pipe (balance, sprint, steel) > jump onto the meter box > climb AC4 > mantle > the same drop > denki_vent (fast, loud). FAILS when a route touches the flooded floor (wading), does not reach denki_vent, a move does not happen, or A is not quieter and slower than B."
+  },
+  {
+   "name": "back_alley_water",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_water.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-022: the heavy rain floor is a flow zone: a rat stepping off the stairs into the flood and standing still is carried at least 1 m downstream in 3 s; walking upstream is slower than downstream; a rat carried to the curb is swept to the reset anchor (w_reset, water:swept)."
+  },
+  {
+   "name": "back_alley_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view east along the alley from the AC stack: the line, the clothes, the flood, the stairs */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [1.55, 0.7, -1.3], yaw: 1.35, pitch: 0.15 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "back_alley_medium_dpr2"
+    }
+   ],
+   "_note": "P2-022 perf: the alley in heavy rain at Medium, DPR 2, a pinned view east from the AC stack. Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "region_leak_back_alley",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['back_alley', 'ramen_kitchen', 'test_course'], cycles: 4, variant: { time: 'night', weather: 'heavy_rain' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-022 leak check: the alley in heavy rain (the flood, its shader, signs, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
   }
  ]
 }

@@ -1,0 +1,588 @@
+import * as THREE from 'three';
+import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
+import type { Surface } from '../../../systems/noise';
+import { practicalLevel, type Practical } from '../../../render/materials';
+import type { ResolvedLook } from '../../../render/look';
+import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
+import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
+import { PropBatch } from '../../prefabs/batch';
+import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
+import { SurfaceKit, tileForMaterial, tiledBox } from '../../prefabs/geom';
+import type { V3 } from '../../prefabs/parts';
+import { holedSlab, openingShape, OPENING_PREFABS, wallSlab } from '../../prefabs/openings';
+import type { Placement } from '../../prefabs/placement';
+import { PropKit } from '../../prefabs/propKit';
+import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
+import { buildSign, type SignBuild } from '../../prefabs/sign';
+import { ensureSignageFonts } from '../../signage/draw';
+import { BACK_ALLEY_PREFABS } from './props';
+import { createAlleyFlood, type FloodFx } from './flood';
+import {
+  AC1,
+  AC2,
+  AC3,
+  AC4,
+  acZ,
+  ARCADE_DOOR,
+  BA,
+  BACK_ALLEY_ANCHORS,
+  BACK_ALLEY_BALANCE,
+  BACK_ALLEY_CLIMBABLES,
+  BACK_ALLEY_HIDE_SPOTS,
+  BACK_ALLEY_SIGNS,
+  CRATES,
+  CULVERT,
+  FLOOD_ZONE,
+  floods,
+  GAS_PIPE,
+  JUNCTION_BOX,
+  KITCHEN_DOOR,
+  KITCHEN_DOOR_X,
+  LAUNDRY,
+  laundryPoints,
+  METER_BOX,
+  ROOF_LADDER,
+  ROUTES,
+  SCATTER_AVOID,
+  STAIRS,
+  STAIR_LANDING_Y,
+  VENT,
+  VENT_SILL,
+  WEST_LANDING,
+  type AcUnit,
+} from './layout';
+
+/**
+ * The back alley (regions.json "back_alley", P2-022): 25 m long, 3 m wide and about 10 m tall behind the arcade. Numbers
+ * live in `layout.ts`, the alley only props in `props.ts`, the heavy rain flood's look in `flood.ts`, the water's push in
+ * `systems/water.ts` (the floor is a flow zone in heavy rain and storm: `BuiltRegion.water`).
+ *
+ * Light (STYLE_BIBLE "Back alley"): one sodium lamp over the kitchen back door, green LEDs on the AC units, a warm window
+ * high up, a cold blue TV flicker from a second floor window, a bulkhead lamp on the stairs, the street lamp at the far
+ * end, the warm passage behind the arcade's back door and the teal glow in the broken vent (the goal). Lights are never
+ * added or hidden at runtime; the TV only changes intensity.
+ */
+const HALF_PI = Math.PI / 2;
+
+async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
+  const day = variant.time === 'day';
+  const past = variant.era === 'past';
+  const flood = floods(variant.weather);
+  const rainy = flood || variant.weather === 'rain';
+  const root = new THREE.Group();
+  root.name = 'back_alley';
+  const propKit = new PropKit().register(BACK_ALLEY_PREFABS).register(OPENING_PREFABS);
+  const kit: SurfaceKit = propKit.surfaces;
+  const colliders: ColliderDesc[] = [];
+  const geos: THREE.BufferGeometry[] = [];
+  const textures: THREE.Texture[] = [];
+  const practicals: Practical[] = [];
+  const disposers: Array<() => void> = [];
+  const hasDom = typeof document !== 'undefined';
+  const lightNames: string[] = [];
+
+  // ---- Materials (STYLE_BIBLE: tex_concrete_wet, tex_asphalt_wet, tex_corrugated_metal, tex_metal_rust). Textured
+  // surfaces take tile size, roughness, metalness and wetness from materials.json. GPU memory (256 MB at Medium DPR 2):
+  // five delivered textures, everything else plain or procedural.
+  const floorMat = kit.surface({ texture: 'tex_concrete_wet', tint: day ? 0xc8c4bc : 0xb4b0a8 });
+  const stepMat = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd0ccc4 });
+  const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
+  const wallN = kit.surface({ texture: 'tex_concrete_soot', tint: 0xa49c92 });
+  const wallS = kit.surface({ texture: 'tex_concrete_soot', tint: 0x8e8478 });
+  const corrugated = kit.surface({ texture: 'tex_corrugated_metal', tint: 0x9aa4a8 });
+  const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xb0a090 });
+  const bracketMat = kit.surface({ color: 0x3a3e44, roughness: 0.55, metalness: 0.45 });
+  const railMat = kit.surface({ color: 0x2e3238, roughness: 0.5, metalness: 0.5 });
+  const insul = kit.surface({ color: 0x5a5e62, roughness: 0.9, wet: false });
+  const copper = kit.surface({ color: 0xb07040, roughness: 0.45, metalness: 0.6 });
+  const pipeMat = kit.surface({ color: 0xc8b040, roughness: 0.55, metalness: 0.3 });
+  const rope = kit.surface({ color: 0xc9b088, roughness: 1, wet: false });
+  const black = kit.surface({ color: 0x0a0b0d, roughness: 0.9, wet: false });
+  const cable = kit.surface({ color: 0x15171c, roughness: 0.7, wet: false });
+  const frameMat = kit.surface({ color: 0x2a2c30, roughness: 0.6, metalness: 0.3 });
+  // A warm window high on the apartments and the TV's cold flicker in another (lit from inside).
+  const warmWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a120a, emissive: 0xffa858, emissiveIntensity: 0.75, roughness: 1 }));
+  const tvWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e18, emissive: 0x6a90ff, emissiveIntensity: 0.7, roughness: 1 }));
+  practicals.push({ material: warmWin, emissiveBase: 0.75, minOn: 0.6 }, { material: tvWin, emissiveBase: 0.7, minOn: 0.6 });
+
+  const statics: THREE.Mesh[] = [];
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3; dynamic?: boolean } = {}): THREE.Mesh => {
+    geos.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    if (opts.rot) m.rotation.set(...opts.rot);
+    m.castShadow = opts.cast ?? false;
+    m.receiveShadow = opts.receive ?? true;
+    root.add(m);
+    if (!opts.dynamic) statics.push(m);
+    return m;
+  };
+  /** An axis aligned box: the drawn tiled box, and its collider unless `surface` is null. */
+  const solid = (min: V3, max: V3, mat: THREE.Material, tag: string, surface: Surface | null = 'concrete', cast = false): THREE.Mesh => {
+    if (surface) colliders.push(boxFromBounds(min, max, { tag, surface }));
+    return mesh(tiledBox(max[0] - min[0], max[1] - min[1], max[2] - min[2], tileForMaterial(mat)), mat, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], { cast });
+  };
+  const cyl = (r: number, from: V3, to: V3, mat: THREE.Material, seg = 8): THREE.Mesh => {
+    const a = new THREE.Vector3(...from);
+    const b = new THREE.Vector3(...to);
+    const d = b.clone().sub(a);
+    const geo = new THREE.CylinderGeometry(r, r, d.length(), seg);
+    const m = mesh(geo, mat, [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2]);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  };
+
+  // ---- Floor: wet concrete with the flood's surface tag in heavy rain (wading steps sound like water), the west landing
+  // and the kitchen stoop over it, the curb and the street past the east end. The human navmesh floor is a hidden box.
+  const floorSurface: Surface = flood ? 'water' : 'concrete';
+  solid([WEST_LANDING.x1, -0.3, BA.zN], [BA.curbX, 0, BA.zS], floorMat, 'floor', floorSurface);
+  solid([WEST_LANDING.x0, -0.3, BA.zN], [WEST_LANDING.x1, WEST_LANDING.top, BA.zS], stepMat, 'west_landing', 'concrete');
+  const S = KITCHEN_DOOR.stoop;
+  solid([S.x0, 0, BA.zN], [S.x1, S.top, S.z1], stepMat, 'kitchen_stoop', 'concrete');
+  solid([BA.curbX, -0.3, -4], [BA.x1 + 6, BA.street, 4], asphalt, 'street', 'concrete');
+  colliders.push(boxFromBounds([BA.x1 + 0.6, BA.street, -4], [BA.x1 + 0.7, 3, 4], { tag: 'end_barrier' }));
+  const navFloor = new THREE.Mesh(tiledBox(BA.curbX - 1.6, 0.3, BA.zS - BA.zN - 0.1, 1), floorMat);
+  geos.push(navFloor.geometry);
+  navFloor.position.set((1.4 + BA.curbX) / 2, -0.15, 0);
+  navFloor.userData['nav'] = 'floor';
+  navFloor.visible = false;
+  root.add(navFloor);
+  // A shallow gutter channel down the middle of the alley (a darker strip of worn concrete) and the curb's edge.
+  mesh(new THREE.BoxGeometry(BA.curbX - WEST_LANDING.x1, 0.002, 0.14), kit.surface({ texture: 'tex_concrete_wet', tint: 0x6a6660 }), [(WEST_LANDING.x1 + BA.curbX) / 2, 0.001, 0.05]);
+  solid([BA.curbX - 0.12, -0.3, BA.zN], [BA.curbX, 0.004, BA.zS], stepMat, 'curb', 'concrete');
+
+  // ---- Walls: the arcade backs (north) with the drain culvert cut in their foot, the apartments (south) with the broken
+  // vent cut over its ledge, the west end with the arcade's back door. Real holes (P2-048), box colliders kept.
+  const culvertCut = { x: CULVERT.x, z: BA.zN, y: 0, outline: openingShape('open_culvert').cut };
+  mesh(holedSlab(wallSlab([BA.x0 - 0.3, -0.02, BA.zN - 0.6], [BA.x1, BA.hN, BA.zN], '+z', [culvertCut], tileForMaterial(wallN))), wallN, [0, 0, 0]);
+  colliders.push(boxFromBounds([BA.x0 - 0.3, -0.3, BA.zN - 0.6], [BA.x1, BA.hN, BA.zN], { tag: 'wall_north', surface: 'concrete' }));
+  const ventCut = { x: VENT.x, z: BA.zS, y: VENT_SILL.top, outline: openingShape('open_vent_broken').cut };
+  mesh(holedSlab(wallSlab([BA.x0 - 0.3, -0.02, BA.zS], [BA.x1, BA.hS, BA.zS + 0.5], '-z', [ventCut], tileForMaterial(wallS))), wallS, [0, 0, 0]);
+  colliders.push(boxFromBounds([BA.x0 - 0.3, -0.3, BA.zS], [BA.x1, BA.hS, BA.zS + 0.5], { tag: 'wall_south', surface: 'concrete' }));
+  solid([BA.x0 - 0.3, -0.3, BA.zN], [BA.x0, BA.hN, BA.zS], wallN, 'wall_west', 'concrete');
+  // Corrugated sheet cladding over the arcade backs' lower wall east of the culvert (a storeroom's fence).
+  mesh(tiledBox(6.6, 2.4, 0.02, tileForMaterial(corrugated)), corrugated, [16.9, 1.2, BA.zN + 0.012]);
+  // Plinths: a darker damp band at the foot of both walls (the flood line), a stained wet band in rain.
+  for (const z of [BA.zN + 0.004, BA.zS - 0.004]) mesh(new THREE.BoxGeometry(BA.curbX - WEST_LANDING.x1, 0.22, 0.004), kit.surface({ texture: 'tex_concrete_soot', tint: 0x4a4640 }), [(WEST_LANDING.x1 + BA.curbX) / 2, 0.11, z]);
+  // The street's far side: a low dark backdrop wall of buildings with lit windows, past the barrier.
+  solid([BA.x1 + 5.5, -0.3, -8], [BA.x1 + 6, 10, 8], wallS, 'street_far', null);
+  // Across the street: a shop's closed shutter with a warm light under it and its fascia.
+  mesh(tiledBox(0.03, 2.5, 5.0, tileForMaterial(corrugated)), corrugated, [BA.x1 + 5.48, 1.25, 0.4]);
+  mesh(new THREE.PlaneGeometry(5.0, 0.05), warmWin, [BA.x1 + 5.46, 0.03, 0.4], { rot: [0, -HALF_PI, 0], receive: false });
+  mesh(new THREE.BoxGeometry(0.12, 0.5, 5.4), frameMat, [BA.x1 + 5.44, 2.75, 0.4]);
+  // The two buildings' street faces either side of the alley mouth.
+  for (const [z0, z1] of [[-8, BA.zN], [BA.zS, 8]] as const) solid([BA.x1 - 0.3, -0.3, z0], [BA.x1, 9, z1], wallS, 'street_corner', 'concrete');
+  for (let k = 0; k < 6; k++) mesh(new THREE.PlaneGeometry(0.9, 0.7), k % 3 === 1 && !day ? warmWin : frameMat, [BA.x1 + 5.49, 2.2 + (k % 2) * 1.6, -2.6 + Math.floor(k / 2) * 2.4], { rot: [0, -HALF_PI, 0], receive: false });
+
+  // ---- Upper floors: window frames on both walls, a warm window and the TV window on the apartments, two balconies' rails.
+  {
+    const winGeo = new THREE.PlaneGeometry(0.9, 0.75);
+    geos.push(winGeo);
+    const winMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const list: Array<{ x: number; y: number; z: number; yaw: number; c: number }> = [];
+    for (const [z, yaw, ys] of [[BA.zN + 0.006, 0, [3.6, 5.6]], [BA.zS - 0.006, Math.PI, [3.6, 5.6, 7.6]]] as Array<[number, number, number[]]>) {
+      for (const y of ys) for (let x = 1.4; x < BA.x1 - 0.5; x += 2.6) {
+        if (z > 0 && y === 3.6 && (Math.abs(x - 6.6) < 0.5 || Math.abs(x - 17.0) < 0.5)) continue;
+        const k = Math.round(x * 5 + y * 3 + (z > 0 ? 1 : 0));
+        list.push({ x, y, z, yaw, c: day ? 0x6a7078 : k % 7 === 0 ? 0x5a4430 : 0x0c0f14 });
+      }
+    }
+    const inst = new THREE.InstancedMesh(winGeo, winMat, list.length);
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    list.forEach((w, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), w.yaw);
+      m4.compose(new THREE.Vector3(w.x, w.y, w.z), q, new THREE.Vector3(1, 1, 1));
+      inst.setMatrixAt(i, m4);
+      inst.setColorAt(i, new THREE.Color(w.c));
+    });
+    inst.name = 'windows';
+    root.add(inst);
+    for (const w of list) mesh(new THREE.BoxGeometry(1.0, 0.05, 0.08), frameMat, [w.x, w.y - 0.4, w.z + (w.z < 0 ? 0.03 : -0.03)]);
+    // The warm window over the vent and the TV window over the stairs (their own lit planes, a sill each).
+    mesh(new THREE.PlaneGeometry(0.9, 0.75), warmWin, [6.6, 3.6, BA.zS - 0.006], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
+    mesh(new THREE.PlaneGeometry(0.9, 0.75), tvWin, [17.0, 3.6, BA.zS - 0.006], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
+    for (const x of [6.6, 17.0]) mesh(new THREE.BoxGeometry(1.0, 0.05, 0.08), frameMat, [x, 3.2, BA.zS - 0.03]);
+  }
+
+  // ---- The AC units: housings from the prop batch, their brackets and refrigerant pipes here (the climbable sides).
+  const place: Placement[] = [];
+  const at = (id: string, x: number, y: number, z: number, yaw = 0, extra: Partial<Placement> = {}): void => {
+    place.push({ id, pos: [x, y, z], yaw, ...extra });
+  };
+  const acAt = (u: AcUnit, id: string): void => {
+    const [z0, z1] = acZ(u);
+    at(id, (u.x0 + u.x1) / 2, id === 'ba_ac_floor' ? 0 : u.y0, u.row < 0 ? z0 : z1, u.row < 0 ? 0 : Math.PI);
+  };
+  acAt(AC1, 'ba_ac_floor');
+  acAt(AC2, 'ba_ac_wall_w');
+  acAt(AC3, 'ba_ac_wall_w');
+  acAt(AC4, 'ba_ac_wall_e');
+  /** A wall bracket under a unit: two steel L arms off the wall, an upright on the climb side from `fromY` with the pipes. */
+  const bracket = (u: AcUnit, fromY: number | null): void => {
+    const [z0, z1] = acZ(u);
+    const wallZ = u.row < 0 ? z0 : z1;
+    const out = u.row < 0 ? 1 : -1;
+    for (const x of [u.x0 + 0.08, u.x1 - 0.08]) {
+      mesh(new THREE.BoxGeometry(0.04, 0.04, u.d + 0.02), bracketMat, [x, u.y0 - 0.02, wallZ + (out * (u.d + 0.02)) / 2]);
+      // The diagonal brace back to the wall.
+      const m = mesh(new THREE.BoxGeometry(0.03, 0.03, Math.hypot(u.d, 0.3)), bracketMat, [x, u.y0 - 0.17, wallZ + (out * u.d) / 2]);
+      m.rotation.x = out * Math.atan2(0.3, u.d);
+      mesh(new THREE.BoxGeometry(0.08, 0.1, 0.012), bracketMat, [x, u.y0 - 0.3, wallZ + out * 0.006]);
+    }
+    if (fromY === null) return;
+    // The climb side (the west face): a steel upright from the step below to the unit, the pipes and their insulation.
+    const h = u.y0 - fromY;
+    if (h > 0.01) {
+      solid([u.x0 - 0.012, fromY, Math.min(z0, z1)], [u.x0 + 0.004, u.y0, Math.max(z0, z1)], bracketMat, `${u.id}_upright`, 'metal');
+      for (const k of [0.25, 0.5, 0.75]) mesh(new THREE.BoxGeometry(0.018, 0.012, u.d - 0.02), bracketMat, [u.x0 - 0.014, fromY + h * k, (z0 + z1) / 2]);
+    }
+    const pz = wallZ + out * 0.06;
+    cyl(0.017, [u.x0 - 0.035, fromY + 0.02, pz], [u.x0 - 0.035, u.y1 - 0.05, pz], insul, 10);
+    cyl(0.009, [u.x0 - 0.03, fromY + 0.02, pz + out * 0.045], [u.x0 - 0.03, u.y1 - 0.12, pz + out * 0.045], copper, 8);
+    for (const y of [fromY + 0.15, (fromY + u.y1) / 2, u.y1 - 0.12]) mesh(new THREE.BoxGeometry(0.05, 0.02, 0.1), bracketMat, [u.x0 - 0.03, y, pz + out * 0.02]);
+  };
+  bracket(AC2, AC1.y1);
+  bracket(AC3, null);
+  bracket(AC4, METER_BOX.top);
+  // AC1's pipes up the wall beside it from the landing, into the wall.
+  cyl(0.016, [AC1.x0 - 0.035, WEST_LANDING.top, BA.zN + 0.06], [AC1.x0 - 0.035, AC1.y1 - 0.06, BA.zN + 0.06], insul, 10);
+  cyl(0.009, [AC1.x0 - 0.03, WEST_LANDING.top, BA.zN + 0.105], [AC1.x0 - 0.03, AC1.y1 - 0.12, BA.zN + 0.105], copper, 8);
+  // AC3's pipe run down the wall to AC2 and a drip pan.
+  cyl(0.014, [AC3.x0 + 0.1, AC3.y0, BA.zN + 0.05], [AC2.x1 - 0.1, AC2.y1 + 0.02, BA.zN + 0.05], insul, 8);
+
+  // ---- The south wall's gas pipe (Route B's balance line): over the landing and along the wall foot into the meter box.
+  {
+    const len = GAS_PIPE.x1 - GAS_PIPE.x0;
+    const pipe = mesh(new THREE.CylinderGeometry(GAS_PIPE.r, GAS_PIPE.r, len, 14), pipeMat, [(GAS_PIPE.x0 + GAS_PIPE.x1) / 2, GAS_PIPE.y, GAS_PIPE.z], { cast: true });
+    pipe.rotation.z = HALF_PI;
+    // Collider only where it is over the floor (over the landing the step itself carries the rat).
+    const cx0 = WEST_LANDING.x1;
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), HALF_PI);
+    colliders.push({ shape: 'cylinder', pos: [(cx0 + METER_BOX.x0) / 2, GAS_PIPE.y, GAS_PIPE.z], halfHeight: (METER_BOX.x0 - cx0) / 2, radius: GAS_PIPE.r, rot: [q.x, q.y, q.z, q.w], tag: 'gas_pipe', surface: 'metal' });
+    // Wall clips every metre and a union at the west end where it comes out of the wall.
+    for (let x = 1.6; x < METER_BOX.x0; x += 1.0) mesh(new THREE.BoxGeometry(0.02, 0.06, 0.08), bracketMat, [x, GAS_PIPE.y + 0.01, GAS_PIPE.z + 0.04]);
+    mesh(new THREE.CylinderGeometry(GAS_PIPE.r + 0.008, GAS_PIPE.r + 0.008, 0.05, 14), pipeMat, [GAS_PIPE.x0 + 0.02, GAS_PIPE.y, GAS_PIPE.z], { rot: [0, 0, HALF_PI] });
+  }
+
+  // ---- The external stairs: steel treads with colliders, stringers, the landing and the door landing, railings.
+  {
+    const z0 = STAIRS.z0;
+    const z1 = BA.zS;
+    const flight = (x0: number, y0: number, tag: string): void => {
+      for (let i = 0; i < STAIRS.steps; i++) {
+        const xa = x0 + i * STAIRS.run;
+        const top = y0 + STAIRS.rise * (i + 1);
+        solid([xa, top - 0.03, z0], [xa + STAIRS.run, top, z1], rust, `${tag}_${i}`, 'metal', true);
+      }
+      // Stringers (the side beams) on the alley side and against the wall.
+      for (const z of [z0 + 0.02, z1 - 0.02]) {
+        const len = Math.hypot(STAIRS.run * STAIRS.steps, STAIRS.rise * STAIRS.steps);
+        const m = mesh(new THREE.BoxGeometry(len, 0.12, 0.02), railMat, [x0 + (STAIRS.run * STAIRS.steps) / 2, y0 + (STAIRS.rise * STAIRS.steps) / 2 - 0.05, z]);
+        m.rotation.z = Math.atan2(STAIRS.rise, STAIRS.run);
+      }
+      // Hand rail along the alley side on posts.
+      for (let i = 0; i <= STAIRS.steps; i += 2) {
+        const x = x0 + i * STAIRS.run + 0.05;
+        const y = y0 + STAIRS.rise * Math.max(1, i);
+        cyl(0.012, [x, y, z0 + 0.02], [x, y + 0.9, z0 + 0.02], railMat, 6);
+      }
+      cyl(0.016, [x0 + 0.05, y0 + STAIRS.rise + 0.9, z0 + 0.02], [x0 + STAIRS.run * STAIRS.steps + 0.05, y0 + STAIRS.rise * STAIRS.steps + 0.9, z0 + 0.02], railMat, 8);
+    };
+    flight(STAIRS.x0, 0, 'stair_lo');
+    solid([STAIRS.landing.x0, STAIR_LANDING_Y - 0.04, z0], [STAIRS.landing.x1, STAIR_LANDING_Y, z1], rust, 'stair_landing', 'metal', true);
+    flight(STAIRS.landing.x1, STAIR_LANDING_Y, 'stair_hi');
+    const topY = STAIR_LANDING_Y * 2;
+    solid([STAIRS.top.x0, topY - 0.04, z0], [STAIRS.top.x1, topY, z1], rust, 'stair_top', 'metal', true);
+    // Landing rails and the posts down to the floor.
+    for (const [xa, xb, y] of [[STAIRS.landing.x0, STAIRS.landing.x1, STAIR_LANDING_Y], [STAIRS.top.x0, STAIRS.top.x1, topY]] as const) {
+      cyl(0.016, [xa, y + 0.9, z0 + 0.02], [xb, y + 0.9, z0 + 0.02], railMat, 8);
+      cyl(0.012, [xa, y + 0.45, z0 + 0.02], [xb, y + 0.45, z0 + 0.02], railMat, 6);
+      for (const x of [xa + 0.03, xb - 0.03]) {
+        cyl(0.012, [x, y, z0 + 0.02], [x, y + 0.9, z0 + 0.02], railMat, 6);
+        cyl(0.03, [x, 0, z0 + 0.04], [x, y - 0.04, z0 + 0.04], railMat, 8);
+        colliders.push(boxFromBounds([x - 0.03, 0, z0 + 0.01], [x + 0.03, y - 0.04, z0 + 0.07], { tag: 'stair_post', surface: 'metal' }));
+      }
+    }
+    // The second floor door at the top landing, a bulkhead lamp by it.
+    mesh(new THREE.BoxGeometry(0.85, 1.95, 0.04), kit.surface({ color: 0x6a5a4a, roughness: 0.6 }), [(STAIRS.top.x0 + STAIRS.top.x1) / 2, topY + 0.975, BA.zS - 0.02]);
+  }
+
+  // ---- The laundry line: a cotton rope (a tube along the line) on the two units' tops, its colliders by segment.
+  {
+    const pts = laundryPoints(24).map((p) => new THREE.Vector3(...p));
+    const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), 72, LAUNDRY.radius, 7, false);
+    mesh(tube, rope, [0, 0, 0], { cast: true });
+    const lp = laundryPoints(8);
+    for (let i = 1; i < lp.length; i++) {
+      const a = new THREE.Vector3(...(lp[i - 1] as V3));
+      const b = new THREE.Vector3(...(lp[i] as V3));
+      const d = b.clone().sub(a);
+      if (d.length() < 1e-4) continue;
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      colliders.push({ shape: 'cylinder', pos: [mid.x, mid.y, mid.z], halfHeight: d.length() / 2, radius: LAUNDRY.radius, rot: [q.x, q.y, q.z, q.w], tag: 'laundry_line', surface: 'cloth' });
+    }
+  }
+
+  // ---- Overhead: cables sagging across the alley between the walls, a downpipe on each wall.
+  for (const [x, y, sag, r] of [[3.4, 4.6, 0.25, 0.008], [9.2, 5.1, 0.35, 0.01], [9.4, 5.2, 0.3, 0.006], [15.6, 4.4, 0.3, 0.009], [20.4, 5.4, 0.4, 0.008]] as const) {
+    const pts: V3[] = [];
+    for (let k = 0; k <= 10; k++) {
+      const u = k / 10;
+      pts.push([x + (u - 0.5) * 0.4, y - sag * 4 * u * (1 - u), BA.zN + 0.02 + u * (BA.zS - BA.zN - 0.04)]);
+    }
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    mesh(new THREE.TubeGeometry(curve, 24, r, 5, false), cable, [0, 0, 0]);
+  }
+  at('ba_downpipe', 3.9, 0, BA.zS, Math.PI);
+  at('ba_downpipe', 19.2, 0, BA.zN, 0);
+
+  // ---- Props: one batch (instanced when repeated, merged otherwise).
+  at('ba_gas_meters', 3.4, 0.86, BA.zN, 0);
+  at('ba_meter_box', (METER_BOX.x0 + METER_BOX.x1) / 2, 0, BA.zS, Math.PI);
+  if (!past) at('ba_junction_box', (JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2, JUNCTION_BOX.y0, BA.zN, 0);
+  at('ba_crates', (CRATES.x0 + CRATES.x1) / 2, 0, (CRATES.z0 + CRATES.z1) / 2, 0);
+  at('ba_roof_ladder', ROOF_LADDER.x, 0, BA.zN, 0);
+  at('ba_kitchen_door', KITCHEN_DOOR_X, S.top, BA.zN, 0);
+  at('ba_arcade_door', BA.x0, WEST_LANDING.top, (ARCADE_DOOR.z0 + ARCADE_DOOR.z1) / 2, HALF_PI);
+  at('ba_laundry', 0, 0, 0, 0);
+  at('open_culvert', CULVERT.x, 0, BA.zN, 0);
+  at('open_vent_broken', VENT.x, VENT_SILL.top, BA.zS, Math.PI);
+  // The trash corner, a bin, cardboard, a bicycle under the stairs, crates by the kitchen door.
+  at('trash_bag', 9.4, 0, -1.22, 0.4);
+  at('trash_bag', 9.95, 0, -1.25, 2.1);
+  at('trash_bag', 10.45, 0, -1.2, 1.2, { tint: 0x9ab0c8 });
+  at('trash_bin', 10.95, 0, -1.22, 0.3);
+  at('cardboard_flat', 13.4, 0.002, -1.1, 0.25);
+  at('bicycle', 12.15, 0, 1.12, HALF_PI + 0.04);
+  at('crate_wood', 4.15, 0, -1.3, 0.15);
+  at('bucket', 5.52, S.top, -1.28, 0.4);
+  at('drum_steel', 22.6, 0, 1.12, 0.6);
+  at('pallet', 20.2, 0, 1.0, HALF_PI + 0.06);
+  // Small things on the dry places a rat stands (in a flood the floor's lie under the water): butts and caps on the
+  // landing and the stoop, a lighter on the vent's ledge, a cap on an AC top, a can on the meter box, coins by the stairs.
+  at('cigarette_butt', 0.3, WEST_LANDING.top, -1.2, 0.4);
+  at('cigarette_butt', 0.42, WEST_LANDING.top, -1.06, 2.0);
+  at('bottle_cap', 0.4, WEST_LANDING.top, 0.7, 0, { tint: 0xc8281f });
+  at('cigarette_butt', 4.75, S.top, -1.15, 1.0);
+  at('cigarette_butt', 4.9, S.top, -1.12, 2.6);
+  at('pull_tab', 5.35, S.top, -1.2, 0.8);
+  at('lighter', 7.66, VENT_SILL.top, 1.43, 0.3, { tint: 0x3a9aa0 });
+  at('bottle_cap', 7.68, VENT_SILL.top, 1.29, 0, { tint: 0x2ee6d6 });
+  at('rubber_band', 2.3, AC2.y1, -1.3, 0.5, { tint: 0xd8433a });
+  at('bottle_cap', 1.92, AC1.y1, -1.45, 0, { tint: 0xe8e0d0 });
+  at('cigarette_butt', 5.62, AC4.y1, 1.22, 0.7);
+  at('can_crushed', 4.7, 0, 1.3, 0.9);
+  at('coin', 9.4, 0, 1.25, 0.3, { tint: 0xd8b04a });
+  at('can_drink', 8.7, 0, 0.6, 0.4, { rot: [HALF_PI, 0, 0], tint: 0xd8433a });
+  at('paper_ball', 11.3, 0, -0.4, 0.3);
+  // Clutter: seeded scatter of the alley theme along the floor.
+  const scattered: ScatterItem[] = scatter({ seed: 'back_alley', area: { min: [WEST_LANDING.x1 + 0.2, BA.zN + 0.1], max: [BA.curbX - 0.3, BA.zS - 0.1] }, theme: 'alley', density: 1.1, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
+  const split = splitScatter(scattered);
+  place.push(...split.props);
+  const batch = new PropBatch(propKit, { origin: [-2, -10], cell: 30 });
+  batch.placeAll(place);
+  const built = batch.build();
+  root.add(built.group);
+  colliders.push(...built.colliders);
+  disposers.push(() => built.dispose());
+
+  // ---- The vent's ledge (an old AC pad on two brackets), the denki vent's LED glow (the goal, teal).
+  solid([VENT_SILL.x0, VENT_SILL.top - 0.05, VENT_SILL.z0], [VENT_SILL.x1, VENT_SILL.top, BA.zS], stepMat, 'vent_sill', 'concrete', true);
+  for (const x of [VENT_SILL.x0 + 0.06, VENT_SILL.x1 - 0.06]) mesh(new THREE.BoxGeometry(0.03, 0.2, BA.zS - VENT_SILL.z0 - 0.02), bracketMat, [x, VENT_SILL.top - 0.15, (VENT_SILL.z0 + BA.zS) / 2]);
+  const ledGlow = kit.track(new THREE.MeshBasicMaterial({ color: 0x2ee6d6, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  {
+    // A small glow deep in the duct and two LED beads on a wire (Denki's), kept small (bloom only on small emissives).
+    const g = new THREE.PlaneGeometry(0.16, 0.09);
+    mesh(g, ledGlow, [VENT.x, VENT_SILL.top + 0.15, BA.zS + 0.25], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
+    const beadMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a1a18, emissive: 0x2ee6d6, emissiveIntensity: 2.4 }));
+    practicals.push({ material: beadMat, emissiveBase: 2.4, minOn: 1 });
+    for (const [dx, dy] of [[-0.05, 0.12], [0.04, 0.17]] as const) mesh(new THREE.SphereGeometry(0.006, 8, 6), beadMat, [VENT.x + dx, VENT_SILL.top + dy, BA.zS + 0.06], { receive: false });
+    cyl(0.0012, [VENT.x - 0.05, VENT_SILL.top + 0.12, BA.zS + 0.06], [VENT.x + 0.04, VENT_SILL.top + 0.17, BA.zS + 0.06], black, 4);
+  }
+  // AC LEDs light their fronts a little: green emissive is in the prefab; AC3's gets a dim green spill on the stack.
+
+  // ---- Decals: grime, rust under the units, water rings and receipts on the floor, flyers on the walls.
+  const decals: DecalPlacement[] = [];
+  const dg = (id: string, x: number, z: number, yaw: number, scale = 1, y = 0): void => {
+    decals.push({ id, pos: [x, y, z], yaw, scale, orient: 'ground' });
+  };
+  for (const it of split.decals) if (it.id !== 'decal_grime_smudge' || !flood) dg(it.id, it.pos[0], it.pos[2], it.yaw, it.scale);
+  dg('decal_receipt_crumpled', 0.75, 0.6, 1.1, 1, WEST_LANDING.top);
+  dg('decal_water_ring', 5.1, -1.25, 0.4, 0.8, S.top);
+  const wallDecal = (id: string, x: number, y: number, row: -1 | 1, scale: number, roll = 0): void => {
+    decals.push({ id, pos: [x, y, row < 0 ? BA.zN + 0.012 : BA.zS - 0.012], yaw: row < 0 ? 0 : Math.PI, scale, orient: 'wall', roll });
+  };
+  wallDecal('decal_rust_streak', 1.65, 0.62, -1, 1.0);
+  wallDecal('decal_rust_streak', 2.15, 1.05, -1, 1.1);
+  wallDecal('decal_rust_streak', 5.9, 0.75, 1, 1.0);
+  wallDecal('decal_rust_streak', 3.3, 2.75, -1, 1.2);
+  wallDecal('decal_torn_flyer', 7.2, 1.25, -1, 0.75);
+  wallDecal('decal_torn_flyer', 14.6, 1.2, 1, 0.7);
+  wallDecal('decal_torn_flyer', 11.2, 1.35, -1, 0.7, 0.1);
+  wallDecal('decal_rust_streak', 12.8, 0.55, -1, 0.9);
+  wallDecal('decal_rust_streak', 21.5, 1.4, -1, 1.1);
+  const decalBatch = new DecalBatch(30, [-2, -10]).addAll(decals).build();
+  root.add(decalBatch.group);
+  disposers.push(() => decalBatch.dispose());
+
+  // ---- Water: the flood in heavy rain and storm; puddles otherwise (one set, cheap env reflections only: a planar set
+  // would re-render the whole alley).
+  let floodFx: FloodFx | null = null;
+  if (flood) floodFx = createAlleyFlood(root, geos, (m) => kit.track(m));
+  else if (rainy || variant.weather === 'fog') {
+    const spots: PuddleSpot[] = [
+      { x: 3.0, z: 0.3, rx: 0.5, rz: 0.3, seed: 1.7, yaw: 0.2 },
+      { x: 7.9, z: -0.2, rx: 0.42, rz: 0.26, seed: 4.2 },
+      { x: 11.8, z: 0.2, rx: 0.6, rz: 0.34, seed: 6.1, yaw: -0.3 },
+      { x: 16.4, z: -0.4, rx: 0.38, rz: 0.22, seed: 2.9, yaw: 0.5 },
+      { x: 21.0, z: 0.1, rx: 0.55, rz: 0.3, seed: 8.8 },
+    ];
+    const set = createPuddleSet({ ...ctx.quality, planarPuddles: false }, spots, { y: 0.003, opacity: 0.6, reflectTint: 0xb0bccc, tint: 0x3a4652 });
+    set.name = 'puddles';
+    root.add(set);
+    geos.push(set.geometry);
+  }
+
+  // ---- Light. Motivated practicals only (STYLE_BIBLE "Back alley"); never added or hidden at runtime.
+  const addLight = (name: string, pos: V3, color: number, intensity: number, distance: number, minOn = 0.9, decay = 1.7): THREE.PointLight => {
+    const light = new THREE.PointLight(color, intensity, distance, decay);
+    light.position.set(...pos);
+    light.name = name;
+    root.add(light);
+    practicals.push({ light, lightBase: intensity, minOn });
+    lightNames.push(name);
+    return light;
+  };
+  // The sodium lamp over the kitchen's back door (its fitting below), the arcade passage's warm spill at the west end.
+  addLight('kitchen_sodium', [KITCHEN_DOOR_X, 2.25, -0.95], 0xffa04a, day ? 1 : 14, 9, 0.1, 1.5);
+  addLight('arcade_spill', [0.75, 1.5, -0.1], 0xffb36a, 4.0, 4.5, 0.6);
+  // The warm window high over the vent lights the line and AC4 from above; the TV flickers cold blue over the stairs.
+  addLight('warm_window', [6.6, 3.0, 0.7], 0xff9e5a, 5.0, 6.0, 0.5);
+  const tvLight = addLight('tv_flicker', [17.0, 3.0, 0.7], 0x7a9aff, 5.0, 7.0, 0.5);
+  // A bulkhead lamp on the stairs' landing wall, the street lamp past the east end, the teal glow in the broken vent.
+  addLight('stairs_bulkhead', [12.2, STAIR_LANDING_Y + 0.9, 1.1], 0xffe2b0, 7.0, 6.5, 0.3);
+  addLight('street_lamp', [BA.x1 + 0.6, 3.6, 0.2], 0xffa04a, day ? 2 : 16, 11, 0.1, 1.5);
+  addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.2, 1.05], 0x2ee6d6, 1.0, 1.6, 0.8);
+  // A green spill from the AC stack's LEDs (AC3 high up) so the units read in the dark; dim.
+  addLight('ac_green', [2.4, 2.0, -0.7], 0x8affb0, 0.7, 2.6, 0.6);
+  // Fittings for the two wall lamps.
+  {
+    const lampMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa04a, emissiveIntensity: 3 }));
+    const bulkMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a3428, emissive: 0xffe2b0, emissiveIntensity: 2.2 }));
+    practicals.push({ material: lampMat, emissiveBase: 3, minOn: 0.1 }, { material: bulkMat, emissiveBase: 2.2, minOn: 0.3 });
+    mesh(new THREE.BoxGeometry(0.03, 0.03, 0.42), frameMat, [KITCHEN_DOOR_X, 2.5, BA.zN + 0.21]);
+    const shade = mesh(new THREE.ConeGeometry(0.13, 0.08, 14, 1, true), frameMat, [KITCHEN_DOOR_X, 2.44, BA.zN + 0.42]);
+    (shade.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    mesh(new THREE.SphereGeometry(0.035, 10, 8), lampMat, [KITCHEN_DOOR_X, 2.41, BA.zN + 0.42], { receive: false });
+    mesh(new THREE.BoxGeometry(0.16, 0.1, 0.06), bulkMat, [12.2, STAIR_LANDING_Y + 1.25, BA.zS - 0.03], { receive: false });
+    mesh(new THREE.BoxGeometry(0.03, 2.2, 0.03), frameMat, [BA.x1 + 0.6, 2.5, 0.6]);
+    mesh(new THREE.SphereGeometry(0.06, 10, 8), lampMat, [BA.x1 + 0.6, 3.62, 0.25], { receive: false });
+  }
+
+  // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
+  const signs: SignBuild[] = [];
+  if (hasDom) {
+    await ensureSignageFonts();
+    for (const s of BACK_ALLEY_SIGNS) {
+      const b = buildSign(s.spec, kit);
+      b.group.position.set(...s.pos);
+      b.group.rotation.y = s.yaw;
+      root.add(b.group);
+      signs.push(b);
+      if (b.practical) practicals.push(b.practical);
+    }
+  }
+
+  // ---- Merge the static hand built meshes by material.
+  const merged = mergeStaticMeshes(root, statics, 'back_alley_static');
+  geos.push(...merged.geos);
+
+  // ---- Anchors, camera poses.
+  const anchors: BuiltRegion['anchors'] = {};
+  for (const [name, a] of Object.entries(BACK_ALLEY_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
+  const cameraPoses: BuiltRegion['cameraPoses'] = {
+    overview: pose([0.35, 4.6, 0.1], [9.5, 0.3, 0.0]),
+    overview_east: pose([12.0, 5.6, -1.1], [21.0, 0.3, 0.6]),
+    ac_stack: pose([2.4, 0.5, 0.9], [2.0, 1.0, -1.4]),
+    laundry: pose([7.4, 0.9, -0.8], [3.6, 1.4, 0.0]),
+    vent: pose([7.2, 0.7, 0.2], [7.45, 0.75, 1.5]),
+  };
+
+  const ambience: AmbienceSpec[] = [
+    { id: 'sfx_amb_ac_hum', pos: [2.2, 1.0, -1.3], radius: 5 },
+    { id: 'sfx_amb_distant_tv', pos: [17.0, 3.6, 1.5], radius: 7 },
+    ...(rainy ? [{ id: 'sfx_amb_alley_rain' as const, pos: [12, 4, 0] as V3, radius: 25 }] : []),
+    ...(flood ? [{ id: 'sfx_water_rush' as const, pos: [BA.curbX, 0, 0] as V3, radius: 6 }, { id: 'sfx_water_drain' as const, pos: [CULVERT.x, 0.1, BA.zN] as V3, radius: 3 }] : []),
+  ];
+
+  const tvBase = tvLight.intensity;
+  const tvPractical = practicals.find((p) => p.light === tvLight);
+  const update = (t: number, _dt: number, look: ResolvedLook): void => {
+    floodFx?.update(t);
+    // The TV flickers: cuts and brightness jumps at a few Hz, a slow scene change under it.
+    if (tvPractical) {
+      const k = 0.7 + 0.2 * Math.sin(t * 0.7) + 0.12 * Math.sign(Math.sin(t * 5.3 + Math.sin(t * 1.7) * 3)) * Math.abs(Math.sin(t * 11.0));
+      tvLight.intensity = tvBase * practicalLevel(tvPractical, look.lighting.practicals) * k;
+      tvWin.emissiveIntensity = 0.7 * Math.max(0.3, k) * practicalLevel({ material: tvWin, emissiveBase: 0.7, minOn: 0.6 }, look.lighting.practicals);
+    }
+  };
+
+  const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'lighter', 'bottle_beer']);
+  return {
+    id: 'back_alley',
+    root,
+    colliders,
+    navSources: [navFloor],
+    anchors,
+    cameraPoses,
+    // drain_entrance also lists storm_drains in regions.json (not built yet): the den link goes first.
+    links: [{ to: 'den', via: 'drain_entrance' }],
+    climbables: BACK_ALLEY_CLIMBABLES,
+    balanceLines: BACK_ALLEY_BALANCE,
+    hideSpots: BACK_ALLEY_HIDE_SPOTS,
+    water: flood ? [{ ...FLOOD_ZONE }] : [],
+    ambience,
+    practicals,
+    // Night lift (render only): the alley is lit by a handful of practicals and must stay readable (lightcheck).
+    exposureBoost: 1.85,
+    // The wet alley reflects its sodium lamps; the street neon env washed the walls teal.
+    env: 'lantern',
+    shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },
+    groundY: 0,
+    debugCommand: (cmd) => {
+      if (cmd === 'hideSpots') return BACK_ALLEY_HIDE_SPOTS;
+      // The small things (butts, caps, coins, cans, clutter) with their positions: the views check some lie within 2 m.
+      if (cmd === 'backAlleySmall') return place.filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
+      if (cmd === 'backAlleySigns') return BACK_ALLEY_SIGNS.map((s) => ({ id: s.id, lines: s.spec.lines, pos: s.pos, built: hasDom }));
+      if (cmd !== 'backAlleyInfo') return undefined;
+      return {
+        time: variant.time,
+        weather: variant.weather,
+        era: variant.era,
+        flood,
+        placed: place.length,
+        batchMeshes: built.stats.meshes,
+        lights: [...lightNames],
+        signs: signs.length,
+        routes: ROUTES,
+      };
+    },
+    update,
+    dispose: () => {
+      for (const fn of disposers) fn();
+      for (const g of geos) g.dispose();
+      for (const t of textures) t.dispose();
+      for (const s of signs) s.dispose();
+      propKit.dispose();
+    },
+  };
+}
+
+export const backAlley: RegionModule = {
+  id: 'back_alley',
+  build: (ctx, variant) => build(ctx, variant),
+};

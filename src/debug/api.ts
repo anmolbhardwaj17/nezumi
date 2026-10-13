@@ -81,6 +81,10 @@ export interface PlayerFacts {
   stun?: number;
   knockedOut?: boolean;
   airJumps?: number;
+  /** P2-022: the flow zone waded in (or null), the water over the feet (m), the speed the water carries the rat at. */
+  wading?: string | null;
+  waterDepth?: number;
+  waterCarry?: [number, number];
 }
 
 export interface NezumiDebugState {
@@ -120,6 +124,10 @@ export interface NezumiDebugState {
     knockedOut?: boolean;
     /** Double jumps left in this air time (P2-057). */
     airJumps?: number;
+    /** P2-022: the water flow zone the rat is wading in (null when dry), the depth over the feet (m), its carried speed (m/s). */
+    wading?: string | null;
+    waterDepth?: number;
+    waterCarry?: [number, number];
     /** The active movement preset (P2-101): weighty, balanced or snappy. The autopilot plans its stops with it (P2-106). */
     movePreset?: string;
   };
@@ -323,6 +331,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.lastLanding !== undefined ? { lastLanding: p.lastLanding } : {}),
                   ...(p.stun !== undefined ? { stun: p.stun, knockedOut: p.knockedOut ?? false } : {}),
                   ...(p.airJumps !== undefined ? { airJumps: p.airJumps } : {}),
+                  ...(p.wading !== undefined ? { wading: p.wading, waterDepth: p.waterDepth ?? 0, waterCarry: p.waterCarry ?? [0, 0] } : {}),
                 },
               }
             : {}),

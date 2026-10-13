@@ -29,6 +29,7 @@ import type { ActorSpawn } from '../actors/ai/spawn';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
+import { WaterZones, type FlowZone } from '../systems/water';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
@@ -202,6 +203,11 @@ export class RegionRuntime {
   private tripLoading = false;
   lastTrip: TripRecord | null = null;
   private hazardLast = 0;
+  /**
+   * P2-022: the live water flow zones of the current region (its `BuiltRegion.water` plus whatever a mission sets, a hose):
+   * the player wades in them, and a rat swept off a zone's end is carried to its reset anchor (`stepWater`).
+   */
+  water = new WaterZones();
   private moveSupport = 0;
   private movePrevFeet: Vec3Tuple | null = null;
   /** Debug sim hold (`region('simHold')`): pause the loop at the end of the first step at or after this sim time. */
@@ -463,6 +469,7 @@ export class RegionRuntime {
     const props = new PropWorld(physics, this.game.bus, built.root);
     this.props = props;
     this.liveInteractables = [...(built.interactables ?? [])];
+    this.water = new WaterZones(built.water ?? []);
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
@@ -482,6 +489,7 @@ export class RegionRuntime {
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple) => built.tubeAt?.(f) ?? null } : {}),
+      water: (f: Vec3Tuple) => this.water.sample(f),
     };
     for (const spec of built.props ?? []) props.add(spec);
     built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
@@ -544,6 +552,7 @@ export class RegionRuntime {
       physics.step(dt);
       props.step(dt);
       this.player?.postStep(dt);
+      this.stepWater();
       if (this.pendingAim) {
         const a0 = performance.now();
         this.applyAim();
@@ -1220,6 +1229,22 @@ export class RegionRuntime {
     trip.resolve(result === 'arrived' ? value : null);
   }
 
+  /**
+   * P2-022: a rat wading into a flow zone's sweep box (the water pouring off the zone's end) is carried off: it is placed
+   * on the zone's reset anchor (`respawn`, the camera snaps with it) and `water:swept` tells the mission and the HUD.
+   */
+  private stepWater(): void {
+    const p = this.player;
+    if (!p || this.water.list().length === 0) return;
+    const s = p.snapshot();
+    if (s.knockedOut || (s.mode !== 'ground' && s.mode !== 'air')) return;
+    const zone = this.water.sweptAt(s.pos);
+    const anchor = zone?.sweep?.anchor;
+    if (!zone || !anchor) return;
+    this.game.bus.emit('water:swept', { zone: zone.id, anchor, pos: s.pos });
+    if (!this.respawn(anchor)) this.respawn('start');
+  }
+
   /** P2-076: every strike of the region's timed hazards this step: its sound, the event, and a splash on a rat inside its box. */
   private stepHazards(built: BuiltRegion): void {
     const list = built.hazards;
@@ -1435,6 +1460,19 @@ export class RegionRuntime {
     if (cmd === 'travel') return this.travel(String(a['via'] ?? ''), { style: (a['style'] as TripStyle | undefined) ?? 'pass', ...(a['mode'] === 'full' || a['mode'] === 'short' ? { mode: a['mode'] } : {}) });
     // Read only (P2-076): the connector trip now, the last one and the connectors crossed.
     if (cmd === 'connector') return this.connectorInfo();
+    // P2-022 water: read the live flow zones and the water at the rat; `waterZone` sets ({zone}) or removes ({remove: id}) one.
+    if (cmd === 'water') {
+      const feet = this.player?.snapshot().pos ?? null;
+      const at = feet ? this.water.sample(feet) : null;
+      return { zones: this.water.list().map((z) => ({ ...z })), at: at ? { zone: at.zone.id, depth: at.depth, slow: at.slow, flow: at.flow } : null };
+    }
+    if (cmd === 'waterZone') {
+      if (typeof a['remove'] === 'string') return this.water.remove(a['remove']);
+      const z = a['zone'] as FlowZone | undefined;
+      if (!z || typeof z.id !== 'string') return null;
+      this.water.set(z);
+      return z.id;
+    }
     if (cmd === 'loadProfile') return this.loadProfile;
     // Negative control (P2-076): no background shader compile before a connector swap.
     if (cmd === 'prewarmOff') return (this.prewarmOff = a['on'] === true);

@@ -1453,6 +1453,46 @@
       ],
       "priority": 2,
       "created": "2026-10-13T05:03:37.590Z"
+    },
+    {
+      "id": "sfx_amb_ac_hum",
+      "desc": "back alley air conditioner outdoor units humming and rattling, a fan ticking, steady low drone, close",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T06:59:20.835Z"
+    },
+    {
+      "id": "sfx_amb_distant_tv",
+      "desc": "a television heard through a second floor window across a rainy alley, muffled voices and a laugh track, distant",
+      "prompt": null,
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T06:59:20.871Z"
+    },
+    {
+      "id": "sfx_water_swept",
+      "desc": "a small animal swept off its feet by fast shallow street flood water, a splash and a rushing gurgle, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "M05"
+      ],
+      "priority": 2,
+      "created": "2026-10-13T06:59:20.905Z"
     }
   ]
 }

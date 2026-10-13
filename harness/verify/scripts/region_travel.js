@@ -161,4 +161,57 @@ for (let i = 1; i <= 4; i++) {
   if (m.regions.length !== 1) return fail(`noren trip ${i}: resident regions ${m.regions}`);
 }
 log.push('4 arcade <> kitchen round trips through the noren: memory exactly back to baseline');
+
+// ---- back_alley (P2-022): ramen_kitchen.back_door_gap <-> back_alley.kitchen_back_door (the kitchen's back door),
+// den.drain_exit <-> back_alley.drain_entrance (the drain culvert; a plain link until its connector is built) and
+// shotengai.alley_mouth <-> back_alley.arcade_back, each both ways onto the other side's anchor, then exact memory after 3
+// kitchen <> alley round trips (the alley in heavy rain: the flood, its shader, the flow zone).
+const hop = async (via, to, spawn) => {
+  const r = await D.region('travel', { via });
+  log.push(`${via} -> ${JSON.stringify({ to: r && r.to, spawn: r && r.spawn })}`);
+  if (!r || r.to !== to || r.spawn !== spawn) throw new Error(`bad travel via ${via}: ${JSON.stringify(r)} (wanted ${to}.${spawn})`);
+  await frames(5);
+  const pl = D.state().player;
+  const at = D.region('anchorPos', { name: spawn });
+  if (D.state().region !== to || !pl || !near(pl.pos, at[0], at[2], 0.25)) throw new Error(`arrival in ${to} at ${spawn} wrong: ${D.state().region} ${JSON.stringify(pl && pl.pos)} vs ${JSON.stringify(at)}`);
+};
+try {
+  await D.loadRegion('ramen_kitchen', { time: 'night', weather: 'heavy_rain' });
+  await frames(5);
+  await hop('back_door_gap', 'back_alley', 'kitchen_back_door');
+  const al = D.region('links').map((l) => `${l.via}>${l.to}`);
+  log.push(`back_alley links ${al.join(',')}`);
+  for (const want of ['kitchen_back_door>ramen_kitchen', 'drain_entrance>den', 'arcade_back>shotengai']) if (!al.includes(want)) return fail(`the alley has no ${want} link: ${al}`);
+  const water = D.region('water');
+  log.push(`alley water zones ${water.zones.map((z) => z.id).join(',')}`);
+  await hop('kitchen_back_door', 'ramen_kitchen', 'back_door_gap');
+  await D.loadRegion('den', { time: 'night', weather: 'rain' });
+  await frames(5);
+  await hop('drain_exit', 'back_alley', 'drain_entrance');
+  await hop('drain_entrance', 'den', 'drain_exit');
+  await D.loadRegion('shotengai', { time: 'night', weather: 'rain' });
+  await frames(5);
+  await hop('alley_mouth', 'back_alley', 'arcade_back');
+  await hop('arcade_back', 'shotengai', 'alley_mouth');
+  await D.loadRegion('ramen_kitchen', { time: 'night', weather: 'heavy_rain' });
+  await frames(5);
+  for (let i = 0; i < 2; i++) {
+    await D.region('travel', { via: 'back_door_gap' });
+    await D.region('travel', { via: 'kitchen_back_door' });
+  }
+  const abase = await mem();
+  log.push(`alley baseline ${KEYS.map((k) => `${k}=${abase[k]}`).join(' ')}`);
+  for (let i = 1; i <= 3; i++) {
+    const a = await D.region('travel', { via: 'back_door_gap' });
+    if (!a || a.to !== 'back_alley') return fail(`alley trip ${i}: travel out failed ${JSON.stringify(a)}`);
+    const b = await D.region('travel', { via: 'kitchen_back_door' });
+    if (!b || b.to !== 'ramen_kitchen') return fail(`alley trip ${i}: travel back failed ${JSON.stringify(b)}`);
+    const m = await mem();
+    for (const k of KEYS) if (m[k] !== abase[k]) return fail(`alley trip ${i}: ${k} ${abase[k]} -> ${m[k]} (leak)`);
+    if (m.regions.length !== 1) return fail(`alley trip ${i}: resident regions ${m.regions}`);
+  }
+  log.push('3 kitchen <> alley round trips through the back door: memory exactly back to baseline');
+} catch (e) {
+  return fail(String(e && e.message ? e.message : e));
+}
 return { ok: true, log, baseline: base };

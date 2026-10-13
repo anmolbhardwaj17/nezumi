@@ -17,6 +17,7 @@ import type { ActorSpawn } from '../actors/ai/spawn';
 import type { CatSpawn } from '../actors/cat/cat';
 import type { MaskingZone } from '../actors/ai/hearing';
 import type { KillVolume } from '../actors/player/verbs';
+import type { FlowZone } from '../systems/water';
 
 export type { RegionVariant } from '../render/look';
 
@@ -156,6 +157,12 @@ export interface BuiltRegion {
   killVolumes?: KillVolume[];
   /** Timed hazards (P2-076: a drip to time in a connector). */
   hazards?: RegionHazard[];
+  /**
+   * Water flow zones (P2-022, `systems/water.ts`): moving water that slows a wading rat, carries it along the flow and
+   * sweeps it to a reset anchor off the zone's end (the back alley floor in heavy rain). Missions add their own (a hose)
+   * through the runtime (`RegionRuntime.water`).
+   */
+  water?: FlowZone[];
   /** P2-076: the camera yaw to look along at a place (a connector's pipe: along it the way the rat faces), or null. */
   cameraGuide?(feet: [number, number, number], facing: number): number | null;
   /**
