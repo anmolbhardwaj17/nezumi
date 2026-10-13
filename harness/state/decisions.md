@@ -398,3 +398,10 @@ Why: Anmol saw 11% of the weekly limit used in one day. The biggest costs were a
 ## 2026-10-13 Key art redo: style test first, logo in code
 Decision: the title and chapter key art (style B painted cover) is replaced. First a 3-image style test on the title only (B9b: A woodblock print, B screen print poster, C restrained gouache), same action beat, then the chapters are redone in the winning style, each with its own action beat. The logo is built in code (P2-165), never baked into images.
 Why: Anmol called the current art bad. All six cards are the same shot (rat posing on the right third, wet ground, orange lantern), with a generic glossy AI painting look, no action, no sense of scale and no logo.
+
+## 2026-10-13 Chapter 5 story calls from the M41 to M45 dialogue draft
+- M41: Tetsu stays behind ("The clan is not a place, Haru. It is the ones who run."); Obaa Miso pushes the pups out the back.
+- M43: Karasu gives a short briefing in the vent, as the mission data asks.
+- M44: the Dobu-kai prisoners tell Haru that Tetsu went on the "blue boat" at dusk; Haru says "Tonight we are all rats", setting up the alliance.
+- M45: Kurosawa has no voice; a yakuza guard says "Oyabun, kore wa..." and his reaction stays offscreen.
+Why: the content-writer made these calls to fit the mission beats; mission builders must emit the new event: triggers named in each file.

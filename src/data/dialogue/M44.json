@@ -1,0 +1,497 @@
+{
+  "mission": "M44",
+  "triggers": {
+    "M44_open": "start",
+    "M44_wire": "event:wire_chewed",
+    "M44_cages": "event:cages_open",
+    "M44_prisoners": "event:prisoners_freed",
+    "M44_sprinkler": "beat:2",
+    "M44_sprinkler_on": "event:sprinklers_on",
+    "M44_escort": "beat:3",
+    "M44_conveyor": "event:conveyor",
+    "M44_dock": "event:loading_dock",
+    "M44_lost_rat": "event:rat_lost",
+    "M44_empty_cage": "event:cutscene_empty_cage",
+    "M44_end": "end",
+    "M44_caught": "event:detected",
+    "M44_retry": "event:retry",
+    "M44_idle": "idle:30",
+    "M44_optional": "event:optional_goal",
+    "M44_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M44_open": {
+      "lines": [
+        {
+          "id": "M44_010",
+          "speaker": "ginko",
+          "text": "Security office. Chew the wires and the cages unlock.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M44_010",
+          "note": "calm"
+        },
+        {
+          "id": "M44_020",
+          "speaker": "denki",
+          "text": "Red wire, then blue, then red again! Or green! I forgot!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M44_020",
+          "note": "very fast"
+        },
+        {
+          "id": "M44_030",
+          "speaker": "haru",
+          "text": "Which one?",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M44_030",
+          "note": "whisper"
+        },
+        {
+          "id": "M44_040",
+          "speaker": "ginko",
+          "text": "The thick one. Always the thick one.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M44_040",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M44_wire": {
+      "lines": [
+        {
+          "id": "M44_050",
+          "speaker": "denki",
+          "text": "Sparks! Beautiful sparks! You have my respect!",
+          "emotion": "excited",
+          "trigger": "event:wire_chewed",
+          "voice": "vo_M44_050",
+          "note": "very fast"
+        },
+        {
+          "id": "M44_060",
+          "speaker": "haru",
+          "text": "Ow, ow, ow. Tastes like metal.",
+          "emotion": "nervous",
+          "trigger": "event:wire_chewed",
+          "voice": "vo_M44_060",
+          "note": "quick, yelp"
+        }
+      ]
+    },
+    "M44_cages": {
+      "lines": [
+        {
+          "id": "M44_070",
+          "speaker": "ginko",
+          "text": "Cages are opening. All of them.",
+          "emotion": "tense",
+          "trigger": "event:cages_open",
+          "voice": "vo_M44_070",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M44_prisoners": {
+      "lines": [
+        {
+          "id": "M44_080",
+          "speaker": "dobu_grunt",
+          "text": "You freed us? You are the courier!",
+          "emotion": "confused",
+          "trigger": "event:prisoners_freed",
+          "voice": "vo_M44_080",
+          "note": "rough, rat speech"
+        },
+        {
+          "id": "M44_090",
+          "speaker": "haru",
+          "text": "Quiet and follow my squeak. Go.",
+          "emotion": "tense",
+          "trigger": "event:prisoners_freed",
+          "voice": "vo_M44_090",
+          "note": "whisper, firm"
+        },
+        {
+          "id": "M44_100",
+          "speaker": "dobu_grunt",
+          "text": "Why help us? We hunted you.",
+          "emotion": "suspicious",
+          "trigger": "event:prisoners_freed",
+          "voice": "vo_M44_100",
+          "note": "rough"
+        },
+        {
+          "id": "M44_110",
+          "speaker": "haru",
+          "text": "Tonight we are all rats.",
+          "emotion": "warm",
+          "trigger": "event:prisoners_freed",
+          "voice": "vo_M44_110",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M44_sprinkler": {
+      "lines": [
+        {
+          "id": "M44_120",
+          "speaker": "ginko",
+          "text": "Open the sprinkler valve. Water blinds the cameras.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M44_120",
+          "note": "sharp"
+        },
+        {
+          "id": "M44_130",
+          "speaker": "denki",
+          "text": "Everything wet! Nothing short-circuits! Okay, some things short-circuit!",
+          "emotion": "excited",
+          "trigger": "beat:2",
+          "voice": "vo_M44_130",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M44_sprinkler_on": {
+      "lines": [
+        {
+          "id": "M44_140",
+          "speaker": "ginko",
+          "text": "Staff are running outside. Move the line now.",
+          "emotion": "tense",
+          "trigger": "event:sprinklers_on",
+          "voice": "vo_M44_140",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M44_escort": {
+      "lines": [
+        {
+          "id": "M44_150",
+          "speaker": "haru",
+          "text": "Everyone, to me! Squeak and follow!",
+          "emotion": "shouting",
+          "trigger": "beat:3",
+          "voice": "vo_M44_150",
+          "note": "urgent whisper-shout"
+        },
+        {
+          "id": "M44_160",
+          "speaker": "ginko",
+          "text": "Eight prisoners. Count them as they pass.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M44_160",
+          "note": "calm"
+        }
+      ]
+    },
+    "M44_conveyor": {
+      "lines": [
+        {
+          "id": "M44_170",
+          "speaker": "haru",
+          "text": "Conveyor belt! Jump on, one at a time!",
+          "emotion": "tense",
+          "trigger": "event:conveyor",
+          "voice": "vo_M44_170",
+          "note": "urgent"
+        },
+        {
+          "id": "M44_180",
+          "speaker": "dobu_grunt",
+          "text": "It is moving too fast!",
+          "emotion": "scared",
+          "trigger": "event:conveyor",
+          "voice": "vo_M44_180",
+          "note": "rough, panicked"
+        }
+      ]
+    },
+    "M44_dock": {
+      "lines": [
+        {
+          "id": "M44_190",
+          "speaker": "ginko",
+          "text": "Loading dock. Staff at the left, crates at the right.",
+          "emotion": "tense",
+          "trigger": "event:loading_dock",
+          "voice": "vo_M44_190",
+          "note": "low"
+        }
+      ]
+    },
+    "M44_lost_rat": {
+      "lines": [
+        {
+          "id": "M44_200",
+          "speaker": "ginko",
+          "text": "You lost one. Go back for them.",
+          "emotion": "tense",
+          "trigger": "event:rat_lost",
+          "voice": "vo_M44_200",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M44_empty_cage": {
+      "lines": [
+        {
+          "id": "M44_210",
+          "speaker": "haru",
+          "text": "The cage is empty. Tetsu is gone.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_empty_cage",
+          "voice": "vo_M44_210",
+          "note": "shocked, quiet"
+        },
+        {
+          "id": "M44_220",
+          "speaker": "dobu_grunt",
+          "text": "They took the old rat out at dusk. Onto the blue boat.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_empty_cage",
+          "voice": "vo_M44_220",
+          "note": "rough, quiet"
+        },
+        {
+          "id": "M44_230",
+          "speaker": "haru",
+          "text": "The Kujo boat.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_empty_cage",
+          "voice": "vo_M44_230",
+          "note": "low"
+        }
+      ]
+    },
+    "M44_end": {
+      "lines": [
+        {
+          "id": "M44_240",
+          "speaker": "ginko",
+          "text": "Tetsu is on the water. The typhoon is almost here.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M44_240",
+          "note": "quiet, tense"
+        },
+        {
+          "id": "M44_250",
+          "speaker": "haru",
+          "text": "Then we go after the boat.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M44_250",
+          "note": "low, resolute"
+        },
+        {
+          "id": "M44_260",
+          "speaker": "ginko",
+          "text": "The Dobu-kai prisoners are ours tonight. Do not forget what that means.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M44_260",
+          "note": "calm"
+        }
+      ]
+    },
+    "M44_caught": {
+      "lines": [
+        {
+          "id": "M44_270",
+          "speaker": "ginko",
+          "text": "You are seen. Break away or you will lose the line.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M44_270",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M44_retry": {
+      "lines": [
+        {
+          "id": "M44_280",
+          "speaker": "ginko",
+          "text": "Again. Free all of them this time.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M44_280",
+          "note": "calm"
+        }
+      ]
+    },
+    "M44_idle": {
+      "lines": [
+        {
+          "id": "M44_290",
+          "speaker": "dobu_grunt",
+          "text": "Hey. Hey, courier. What is the plan?",
+          "emotion": "suspicious",
+          "trigger": "idle:30",
+          "voice": "vo_M44_290",
+          "note": "rough, whispering"
+        },
+        {
+          "id": "M44_300",
+          "speaker": "haru",
+          "text": "Do not move. I am thinking.",
+          "emotion": "nervous",
+          "trigger": "idle:30",
+          "voice": "vo_M44_300",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M44_optional": {
+      "lines": [
+        {
+          "id": "M44_310",
+          "speaker": "ginko",
+          "text": "Every prisoner. No exceptions.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M44_310",
+          "note": "calm"
+        }
+      ]
+    },
+    "M44_optional_done": {
+      "lines": [
+        {
+          "id": "M44_320",
+          "speaker": "ginko",
+          "text": "Everyone out. That is a first for this clan.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M44_320",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M44_b01",
+      "speaker": "kujo_staff",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_kujo_staff_suspicious",
+      "note": "suspicious; Japanese only; kujo staff"
+    },
+    {
+      "id": "M44_b02",
+      "speaker": "kujo_staff",
+      "text": "Nanika iru.",
+      "romaji": "Nanika iru.",
+      "meaning": "Something is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_kujo_staff_investigating",
+      "note": "wary; Japanese only; kujo staff"
+    },
+    {
+      "id": "M44_b03",
+      "speaker": "kujo_staff",
+      "text": "Iru zo! Nezumi da!",
+      "romaji": "Iru zo! Nezumi da!",
+      "meaning": "It is here! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_kujo_staff_alert",
+      "note": "shouting; Japanese only; kujo staff"
+    },
+    {
+      "id": "M44_b04",
+      "speaker": "kujo_staff",
+      "text": "Doko da?",
+      "romaji": "Doko da?",
+      "meaning": "Where is it?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_kujo_staff_lost",
+      "note": "puzzled; Japanese only; kujo staff"
+    },
+    {
+      "id": "M44_b05",
+      "speaker": "kujo_staff",
+      "text": "Mondai nai. Tsuzukeru.",
+      "romaji": "Mondai nai. Tsuzukeru.",
+      "meaning": "No problem. Carry on.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_kujo_staff_back_to_work",
+      "note": "bored; Japanese only; kujo staff"
+    },
+    {
+      "id": "M44_b06",
+      "speaker": "kujo_staff",
+      "text": "Mizu da! Mizu ga!",
+      "romaji": "Mizu da! Mizu ga!",
+      "meaning": "Water! The water!",
+      "emotion": "shouting",
+      "trigger": "event:sprinklers_on",
+      "voice": "vo_bark_kujo_staff_mizu",
+      "note": "shouting, alarmed; Japanese only"
+    },
+    {
+      "id": "M44_b07",
+      "speaker": "kujo_staff",
+      "text": "Abunai!",
+      "romaji": "Abunai!",
+      "meaning": "Danger!",
+      "emotion": "shouting",
+      "trigger": "event:wires_sparking",
+      "voice": "vo_bark_kujo_staff_abunai",
+      "note": "sharp, alarmed; Japanese only"
+    },
+    {
+      "id": "M44_b08",
+      "speaker": "kujo_staff",
+      "text": "Oe! Nigeta zo!",
+      "romaji": "Oe! Nigeta zo!",
+      "meaning": "Chase! They escaped!",
+      "emotion": "shouting",
+      "trigger": "event:prisoners_escaping",
+      "voice": "vo_bark_kujo_staff_nigeta",
+      "note": "shouting, urgent; Japanese only"
+    },
+    {
+      "id": "M44_b09",
+      "speaker": "dobu_grunt",
+      "text": "Go, go, go!",
+      "emotion": "shouting",
+      "trigger": "event:escort_run",
+      "voice": "vo_M44_b09",
+      "note": "rough, urgent, rat speech"
+    },
+    {
+      "id": "M44_b10",
+      "speaker": "dobu_grunt",
+      "text": "We are free!",
+      "emotion": "happy",
+      "trigger": "event:prisoners_freed",
+      "voice": "vo_M44_b10",
+      "note": "rough, relieved, rat speech"
+    },
+    {
+      "id": "M44_b11",
+      "speaker": "dobu_grunt",
+      "text": "Wait! My leg!",
+      "emotion": "scared",
+      "trigger": "event:rat_stuck",
+      "voice": "vo_M44_b11",
+      "note": "rough, panicked, rat speech"
+    }
+  ]
+}

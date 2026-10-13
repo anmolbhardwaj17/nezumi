@@ -2769,9 +2769,9 @@
       "id": "vo_bark_mori_hm",
       "speaker": "mori",
       "text": "Hm.",
-      "direction": "short thoughtful hum, Japanese style",
-      "mission": "M09",
-      "updated": "2026-10-07T12:48:48.956Z"
+      "direction": "short thoughtful hum; Japanese only",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.239Z"
     },
     {
       "id": "vo_M10_010",
@@ -4345,17 +4345,17 @@
       "id": "vo_bark_exterminator_kaishi",
       "speaker": "exterminator",
       "text": "Yoshi, kaishi da.",
-      "direction": "flat, businesslike",
-      "mission": "M16",
-      "updated": "2026-10-08T12:25:31.770Z"
+      "direction": "flat, businesslike; Japanese only",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.277Z"
     },
     {
       "id": "vo_bark_exterminator_inai",
       "speaker": "exterminator",
       "text": "Nezumi wa inai ka?",
-      "direction": "low, scanning",
-      "mission": "M16",
-      "updated": "2026-10-08T12:25:31.810Z"
+      "direction": "low, scanning; Japanese only",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.316Z"
     },
     {
       "id": "vo_bark_pup_wait",
@@ -5009,9 +5009,9 @@
       "id": "vo_bark_officer_foot_hito",
       "speaker": "officer_foot",
       "text": "Hito ga ooi na.",
-      "direction": "dry, tired mutter, Japanese only",
-      "mission": "M19",
-      "updated": "2026-10-08T12:25:35.132Z"
+      "direction": "dry, tired mutter; Japanese only",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.358Z"
     },
     {
       "id": "vo_bark_dobu_comehere",
@@ -12172,6 +12172,1550 @@
       "direction": "fast, bubbly, proud of his snack",
       "mission": "M05",
       "updated": "2026-10-12T22:47:35.708Z"
+    },
+    {
+      "id": "vo_M41_b20",
+      "speaker": "kobu",
+      "text": "Haru, wait for me!",
+      "direction": "squeaky",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.399Z"
+    },
+    {
+      "id": "vo_M41_010",
+      "speaker": "miso",
+      "text": "Hotaru Ramen is closed tonight. Nobody told the police.",
+      "direction": "dry, raspy, loud, tense",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.439Z"
+    },
+    {
+      "id": "vo_M41_020",
+      "speaker": "ginko",
+      "text": "They are in the kitchen. Gas in the pipes. We leave now.",
+      "direction": "tense, low, fast",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.479Z"
+    },
+    {
+      "id": "vo_M41_030",
+      "speaker": "tetsu",
+      "text": "Take the scroll. It holds every oath this clan has sworn.",
+      "direction": "somber, slow, gravelly",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.519Z"
+    },
+    {
+      "id": "vo_M41_040",
+      "speaker": "haru",
+      "text": "It is huge! How do I carry that?",
+      "direction": "nervous, whisper, a little panicked",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.559Z"
+    },
+    {
+      "id": "vo_M41_050",
+      "speaker": "ginko",
+      "text": "Slowly. It is bulky. You will not squeeze through gaps.",
+      "direction": "dry, teacherly",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.598Z"
+    },
+    {
+      "id": "vo_M41_060",
+      "speaker": "kobu",
+      "text": "Haru! Haru! The lights are scary!",
+      "direction": "scared, squeaky",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.638Z"
+    },
+    {
+      "id": "vo_M41_070",
+      "speaker": "haru",
+      "text": "Stay on my tail, Kobu. Do not let go.",
+      "direction": "warm, quiet, firm",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.679Z"
+    },
+    {
+      "id": "vo_M41_080",
+      "speaker": "kobu",
+      "text": "Okay! Okay. I am holding your tail. And my breath.",
+      "direction": "scared, squeaky, tiny",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.718Z"
+    },
+    {
+      "id": "vo_M41_090",
+      "speaker": "denki",
+      "text": "Flashlights! Six! No, eight! Sweeping left! Stay in the shadows!",
+      "direction": "excited, very fast",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.757Z"
+    },
+    {
+      "id": "vo_M41_100",
+      "speaker": "ginko",
+      "text": "Wait for the beam to pass. Then move.",
+      "direction": "tense, calm, clipped",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.795Z"
+    },
+    {
+      "id": "vo_M41_110",
+      "speaker": "ginko",
+      "text": "Gas. Do not breathe it. Go around.",
+      "direction": "tense, sharp",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.833Z"
+    },
+    {
+      "id": "vo_M41_120",
+      "speaker": "denki",
+      "text": "It is just smoke! Very bad smoke! Go around!",
+      "direction": "excited, very fast",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.875Z"
+    },
+    {
+      "id": "vo_M41_130",
+      "speaker": "haru",
+      "text": "The scroll is stuck. It does not fit through there.",
+      "direction": "nervous, whisper",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.917Z"
+    },
+    {
+      "id": "vo_M41_140",
+      "speaker": "ginko",
+      "text": "Find the wider way. Drain pipe, east side.",
+      "direction": "dry, calm",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.955Z"
+    },
+    {
+      "id": "vo_M41_150",
+      "speaker": "miso",
+      "text": "My kitchen! My noodles! Exterminators! Baka, baka, baka!",
+      "direction": "angry, raspy, shouting in a whisper",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:08.995Z"
+    },
+    {
+      "id": "vo_M41_160",
+      "speaker": "haru",
+      "text": "Obaa, come with us!",
+      "direction": "scared, urgent whisper",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.035Z"
+    },
+    {
+      "id": "vo_M41_170",
+      "speaker": "miso",
+      "text": "Go! I will push the pups out the back. Move, boy!",
+      "direction": "warm, scolding, tender underneath",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.074Z"
+    },
+    {
+      "id": "vo_M41_180",
+      "speaker": "ginko",
+      "text": "Police in the arcade. Mori is with them.",
+      "direction": "tense, low",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.114Z"
+    },
+    {
+      "id": "vo_M41_190",
+      "speaker": "haru",
+      "text": "Mori. The one with the notebook.",
+      "direction": "nervous, whisper",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.153Z"
+    },
+    {
+      "id": "vo_M41_200",
+      "speaker": "ginko",
+      "text": "Keep Kobu quiet and keep to the gutters.",
+      "direction": "dry, calm",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.192Z"
+    },
+    {
+      "id": "vo_M41_210",
+      "speaker": "kobu",
+      "text": "Haru, the man is looking at us.",
+      "direction": "scared, tiny squeak",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.232Z"
+    },
+    {
+      "id": "vo_M41_220",
+      "speaker": "haru",
+      "text": "Shh. Freeze. Do not squeak.",
+      "direction": "tense, barely audible",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.272Z"
+    },
+    {
+      "id": "vo_M41_230",
+      "speaker": "ginko",
+      "text": "East exit ahead. Almost out.",
+      "direction": "tense, quiet",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.313Z"
+    },
+    {
+      "id": "vo_M41_240",
+      "speaker": "tetsu",
+      "text": "Haru. Over here. Come to me a moment.",
+      "direction": "somber, slow, calm",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.353Z"
+    },
+    {
+      "id": "vo_M41_250",
+      "speaker": "tetsu",
+      "text": "They will search until they find a rat. Let it be me.",
+      "direction": "somber, slow, gravelly, steady",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.392Z"
+    },
+    {
+      "id": "vo_M41_260",
+      "speaker": "haru",
+      "text": "No! You come with us!",
+      "direction": "scared, breaking",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.432Z"
+    },
+    {
+      "id": "vo_M41_270",
+      "speaker": "tetsu",
+      "text": "The clan is not a place, Haru. It is the ones who run.",
+      "direction": "warm, gentle, low",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.474Z"
+    },
+    {
+      "id": "vo_M41_280",
+      "speaker": "tetsu",
+      "text": "Go. Take Kobu. Take the scroll. Find Ginko.",
+      "direction": "somber, slow, final",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.513Z"
+    },
+    {
+      "id": "vo_M41_290",
+      "speaker": "haru",
+      "text": "Tetsu!",
+      "direction": "shouting, raw, cracking",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.553Z"
+    },
+    {
+      "id": "vo_M41_300",
+      "speaker": "ginko",
+      "text": "Haru. Do not look back. Run.",
+      "direction": "tense, hard, shaking slightly",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.590Z"
+    },
+    {
+      "id": "vo_M41_310",
+      "speaker": "ginko",
+      "text": "The cage is Kujo. The van is Kujo. We follow it.",
+      "direction": "somber, quiet, serious",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.630Z"
+    },
+    {
+      "id": "vo_M41_320",
+      "speaker": "haru",
+      "text": "We get him back.",
+      "direction": "somber, low, resolute",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.667Z"
+    },
+    {
+      "id": "vo_M41_330",
+      "speaker": "kobu",
+      "text": "Is Tetsu-san coming home?",
+      "direction": "scared, tiny, hopeful",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.709Z"
+    },
+    {
+      "id": "vo_M41_340",
+      "speaker": "haru",
+      "text": "Yes. I promise.",
+      "direction": "warm, quiet, shaky",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.748Z"
+    },
+    {
+      "id": "vo_M41_350",
+      "speaker": "ginko",
+      "text": "Spotted! Break line of sight!",
+      "direction": "tense, sharp",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.789Z"
+    },
+    {
+      "id": "vo_M41_360",
+      "speaker": "haru",
+      "text": "Not now! Not now!",
+      "direction": "scared, panicked whisper",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.829Z"
+    },
+    {
+      "id": "vo_M41_370",
+      "speaker": "ginko",
+      "text": "Again. Kobu stays close. Scroll stays dry.",
+      "direction": "dry, calm",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.870Z"
+    },
+    {
+      "id": "vo_M41_380",
+      "speaker": "denki",
+      "text": "The lights move in patterns! Count the sweeps! Count!",
+      "direction": "excited, very fast",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.909Z"
+    },
+    {
+      "id": "vo_M41_390",
+      "speaker": "ginko",
+      "text": "The beam passes every four seconds. Be somewhere else.",
+      "direction": "dry, flat",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.949Z"
+    },
+    {
+      "id": "vo_M41_400",
+      "speaker": "ginko",
+      "text": "If Kobu is never spotted, I will be impressed.",
+      "direction": "dry, rare smile audible",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:09.989Z"
+    },
+    {
+      "id": "vo_M41_410",
+      "speaker": "kobu",
+      "text": "I was so quiet! Even my tummy was quiet!",
+      "direction": "happy, squeaky, proud",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:10.028Z"
+    },
+    {
+      "id": "vo_M41_420",
+      "speaker": "ginko",
+      "text": "Not one sighting. Well done, both of you.",
+      "direction": "warm, small smile",
+      "mission": "M41",
+      "updated": "2026-10-13T12:14:10.068Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_suspicious",
+      "speaker": "kujo_staff",
+      "text": "Nan da?",
+      "direction": "suspicious; Japanese only; kujo staff",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.116Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_investigating",
+      "speaker": "kujo_staff",
+      "text": "Nanika iru.",
+      "direction": "wary; Japanese only; kujo staff",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.157Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_alert",
+      "speaker": "kujo_staff",
+      "text": "Iru zo! Nezumi da!",
+      "direction": "sharp, shouting; Japanese only; kujo staff",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.196Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_lost",
+      "speaker": "kujo_staff",
+      "text": "Doko da?",
+      "direction": "puzzled; Japanese only; kujo staff",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.241Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_back_to_work",
+      "speaker": "kujo_staff",
+      "text": "Mondai nai. Tsuzukeru.",
+      "direction": "bored; Japanese only; kujo staff",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.279Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_suspicious",
+      "speaker": "dock_worker",
+      "text": "Nan da?",
+      "direction": "suspicious; Japanese only; dock worker",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.320Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_investigating",
+      "speaker": "dock_worker",
+      "text": "Ki no sei ka.",
+      "direction": "wary; Japanese only; dock worker",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.358Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_alert",
+      "speaker": "dock_worker",
+      "text": "Oi! Nezumi da!",
+      "direction": "sharp, shouting; Japanese only; dock worker",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.396Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_lost",
+      "speaker": "dock_worker",
+      "text": "Doko e itta?",
+      "direction": "puzzled; Japanese only; dock worker",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.437Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_back_to_work",
+      "speaker": "dock_worker",
+      "text": "Shigoto, shigoto.",
+      "direction": "bored; Japanese only; dock worker",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.476Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_nimotsu",
+      "speaker": "dock_worker",
+      "text": "Nimotsu da.",
+      "direction": "flat, workmanlike; Japanese only",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.518Z"
+    },
+    {
+      "id": "vo_bark_dock_worker_kiotsukero",
+      "speaker": "dock_worker",
+      "text": "Ki o tsukero.",
+      "direction": "gruff warning; Japanese only",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.557Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_ikou",
+      "speaker": "kujo_staff",
+      "text": "Yoshi, ikou.",
+      "direction": "flat, businesslike; Japanese only",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.597Z"
+    },
+    {
+      "id": "vo_M42_010",
+      "speaker": "ginko",
+      "text": "Kujo vans took Tetsu. We cannot chase them on foot.",
+      "direction": "dry, calm, brisk",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.637Z"
+    },
+    {
+      "id": "vo_M42_020",
+      "speaker": "denki",
+      "text": "Vans stop at lights! Hitch a ride! Hop on, hop off! Easy!",
+      "direction": "excited, very fast",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.675Z"
+    },
+    {
+      "id": "vo_M42_030",
+      "speaker": "haru",
+      "text": "Easy. Sure. Easy.",
+      "direction": "nervous, dry laugh",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.716Z"
+    },
+    {
+      "id": "vo_M42_040",
+      "speaker": "ginko",
+      "text": "Bicycle basket. Delivery cart. Then the truck. Do not lose the van.",
+      "direction": "dry, teacherly",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.756Z"
+    },
+    {
+      "id": "vo_M42_050",
+      "speaker": "haru",
+      "text": "A basket! Warm, a little squashed. Not bad.",
+      "direction": "happy, quick, cheeky",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.795Z"
+    },
+    {
+      "id": "vo_M42_060",
+      "speaker": "ginko",
+      "text": "Watch the street. Hop when the cart pulls alongside.",
+      "direction": "tense, clipped",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.835Z"
+    },
+    {
+      "id": "vo_M42_070",
+      "speaker": "ginko",
+      "text": "Now. Jump.",
+      "direction": "tense, sharp",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.873Z"
+    },
+    {
+      "id": "vo_M42_080",
+      "speaker": "haru",
+      "text": "Whoa! Whoa! Okay, not that one!",
+      "direction": "scared, shouting, breathless",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.915Z"
+    },
+    {
+      "id": "vo_M42_090",
+      "speaker": "haru",
+      "text": "Cabbages. Cabbages everywhere. Hello, cabbages.",
+      "direction": "happy, cheeky, whisper",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.955Z"
+    },
+    {
+      "id": "vo_M42_100",
+      "speaker": "denki",
+      "text": "The van is two blocks ahead! Keep it in sight!",
+      "direction": "excited, very fast",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:10.996Z"
+    },
+    {
+      "id": "vo_M42_110",
+      "speaker": "haru",
+      "text": "On the bumper. Hang on. Hang on!",
+      "direction": "tense, breathless",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.038Z"
+    },
+    {
+      "id": "vo_M42_120",
+      "speaker": "ginko",
+      "text": "Hold on tight. This is the long stretch.",
+      "direction": "dry, calm",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.075Z"
+    },
+    {
+      "id": "vo_M42_130",
+      "speaker": "ginko",
+      "text": "Van is slipping away. Find a faster ride.",
+      "direction": "tense, sharp",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.117Z"
+    },
+    {
+      "id": "vo_M42_140",
+      "speaker": "haru",
+      "text": "The sea. Cranes. Containers like a city of boxes.",
+      "direction": "awed, quiet",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.164Z"
+    },
+    {
+      "id": "vo_M42_150",
+      "speaker": "ginko",
+      "text": "Dock workers are on shift. Stay between the stacks.",
+      "direction": "tense, low",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.214Z"
+    },
+    {
+      "id": "vo_M42_160",
+      "speaker": "denki",
+      "text": "Twelve alleys! Five dead ends! I made a map! The map is wrong!",
+      "direction": "excited, very fast, cheerful",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.254Z"
+    },
+    {
+      "id": "vo_M42_170",
+      "speaker": "ginko",
+      "text": "Ignore him. Follow the gaps in the shadows.",
+      "direction": "dry, deadpan",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.295Z"
+    },
+    {
+      "id": "vo_M42_180",
+      "speaker": "haru",
+      "text": "Gate ahead. Kujo Pest Control, on the sign.",
+      "direction": "tense, whisper",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.336Z"
+    },
+    {
+      "id": "vo_M42_190",
+      "speaker": "ginko",
+      "text": "That is our door. Not yet. Look for another way in.",
+      "direction": "dry, quiet",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.376Z"
+    },
+    {
+      "id": "vo_M42_200",
+      "speaker": "ginko",
+      "text": "The van is inside. So is Tetsu, I think.",
+      "direction": "somber, quiet",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.413Z"
+    },
+    {
+      "id": "vo_M42_210",
+      "speaker": "haru",
+      "text": "Then we go in.",
+      "direction": "somber, low, resolute",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.453Z"
+    },
+    {
+      "id": "vo_M42_220",
+      "speaker": "ginko",
+      "text": "Seen. Break away from the workers.",
+      "direction": "tense, sharp",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.495Z"
+    },
+    {
+      "id": "vo_M42_230",
+      "speaker": "ginko",
+      "text": "Again. Mind the stops. Mind the lights.",
+      "direction": "dry, calm",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.536Z"
+    },
+    {
+      "id": "vo_M42_240",
+      "speaker": "denki",
+      "text": "Containers stack in fives! I counted! Then I counted again!",
+      "direction": "excited, very fast",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.576Z"
+    },
+    {
+      "id": "vo_M42_250",
+      "speaker": "ginko",
+      "text": "Keep the van in sight the whole way.",
+      "direction": "dry, calm",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.617Z"
+    },
+    {
+      "id": "vo_M42_260",
+      "speaker": "ginko",
+      "text": "You never lost it. Otsukare.",
+      "direction": "warm, small smile",
+      "mission": "M42",
+      "updated": "2026-10-13T12:14:11.656Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_gasu",
+      "speaker": "kujo_staff",
+      "text": "Gasu, kaishi.",
+      "direction": "flat, mechanical; Japanese only",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.696Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_kamera",
+      "speaker": "kujo_staff",
+      "text": "Kamera o kakunin.",
+      "direction": "flat, businesslike; Japanese only",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.736Z"
+    },
+    {
+      "id": "vo_M43_b09",
+      "speaker": "tetsu",
+      "text": "Easy, Haru. Slowly.",
+      "direction": "low, slow, gravelly",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.777Z"
+    },
+    {
+      "id": "vo_M43_010",
+      "speaker": "karasu",
+      "text": "Kujo vans came to this place. I counted. Cheaply.",
+      "direction": "sly, slow, theatrical",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.815Z"
+    },
+    {
+      "id": "vo_M43_020",
+      "speaker": "haru",
+      "text": "What do you want, Karasu?",
+      "direction": "dry, tired, wary",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.855Z"
+    },
+    {
+      "id": "vo_M43_030",
+      "speaker": "karasu",
+      "text": "Only the shiny thing you do not have yet. Take the vent.",
+      "direction": "sly, croaky laugh",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.897Z"
+    },
+    {
+      "id": "vo_M43_040",
+      "speaker": "ginko",
+      "text": "Cold light, cameras, staff who see well. Hear poorly. Remember that.",
+      "direction": "dry, teacherly",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.938Z"
+    },
+    {
+      "id": "vo_M43_050",
+      "speaker": "denki",
+      "text": "Vents! Dust! Metal! I love it! Mind the screws!",
+      "direction": "excited, very fast",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:11.978Z"
+    },
+    {
+      "id": "vo_M43_060",
+      "speaker": "haru",
+      "text": "It is so bright in here.",
+      "direction": "nervous, whisper",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.018Z"
+    },
+    {
+      "id": "vo_M43_070",
+      "speaker": "ginko",
+      "text": "Cameras sweep slowly. Stay below the arc.",
+      "direction": "tense, low",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.059Z"
+    },
+    {
+      "id": "vo_M43_080",
+      "speaker": "denki",
+      "text": "Red light means it is looking! Green means it is blinking!",
+      "direction": "excited, very fast, wrong",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.099Z"
+    },
+    {
+      "id": "vo_M43_090",
+      "speaker": "ginko",
+      "text": "Ignore Denki on that one.",
+      "direction": "dry, deadpan",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.138Z"
+    },
+    {
+      "id": "vo_M43_100",
+      "speaker": "ginko",
+      "text": "Hazmat suits. Thick hoods. They hear almost nothing.",
+      "direction": "dry, calm",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.180Z"
+    },
+    {
+      "id": "vo_M43_110",
+      "speaker": "haru",
+      "text": "But they see everything.",
+      "direction": "nervous, whisper",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.218Z"
+    },
+    {
+      "id": "vo_M43_120",
+      "speaker": "ginko",
+      "text": "Then be behind something.",
+      "direction": "dry, flat",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.256Z"
+    },
+    {
+      "id": "vo_M43_130",
+      "speaker": "denki",
+      "text": "The chamber cycles! Gas on, gas off, gas on! Count the beats!",
+      "direction": "excited, very fast",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.296Z"
+    },
+    {
+      "id": "vo_M43_140",
+      "speaker": "ginko",
+      "text": "Ten seconds of clear air. Do not be slow.",
+      "direction": "tense, sharp",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.339Z"
+    },
+    {
+      "id": "vo_M43_150",
+      "speaker": "ginko",
+      "text": "Now. Go.",
+      "direction": "tense, sharp",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.379Z"
+    },
+    {
+      "id": "vo_M43_160",
+      "speaker": "ginko",
+      "text": "Too slow. Back. Wait for the next cycle.",
+      "direction": "tense, sharp",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.417Z"
+    },
+    {
+      "id": "vo_M43_170",
+      "speaker": "haru",
+      "text": "Cages. So many cages.",
+      "direction": "somber, quiet",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.454Z"
+    },
+    {
+      "id": "vo_M43_180",
+      "speaker": "ginko",
+      "text": "Look for the oldest rat.",
+      "direction": "somber, quiet",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.494Z"
+    },
+    {
+      "id": "vo_M43_190",
+      "speaker": "haru",
+      "text": "Tetsu!",
+      "direction": "shouting, whisper-shout, relief",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.534Z"
+    },
+    {
+      "id": "vo_M43_200",
+      "speaker": "tetsu",
+      "text": "Haru. You are early. I was still deciding on dinner.",
+      "direction": "warm, weary, dry humor",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.575Z"
+    },
+    {
+      "id": "vo_M43_210",
+      "speaker": "haru",
+      "text": "Open the cage. I will chew it.",
+      "direction": "nervous, fast, urgent",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.616Z"
+    },
+    {
+      "id": "vo_M43_220",
+      "speaker": "tetsu",
+      "text": "Kujo locks. Not chewing steel. The master switch is in the security office.",
+      "direction": "somber, slow, patient",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.657Z"
+    },
+    {
+      "id": "vo_M43_230",
+      "speaker": "tetsu",
+      "text": "Glass room, top floor. One switch opens every cage.",
+      "direction": "somber, slow, low",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.696Z"
+    },
+    {
+      "id": "vo_M43_240",
+      "speaker": "tetsu",
+      "text": "Be careful, Haru. They set cages for the Dobu-kai as well.",
+      "direction": "somber, low",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.736Z"
+    },
+    {
+      "id": "vo_M43_250",
+      "speaker": "haru",
+      "text": "I will be back.",
+      "direction": "warm, quiet, firm",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.775Z"
+    },
+    {
+      "id": "vo_M43_260",
+      "speaker": "ginko",
+      "text": "Security office. Top floor. Gas runs through there too.",
+      "direction": "tense, calm",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.816Z"
+    },
+    {
+      "id": "vo_M43_270",
+      "speaker": "denki",
+      "text": "I will find the wiring diagram! I will find all of the diagrams!",
+      "direction": "excited, very fast",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.857Z"
+    },
+    {
+      "id": "vo_M43_280",
+      "speaker": "ginko",
+      "text": "Camera saw you. Get out of its line.",
+      "direction": "tense, sharp",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.895Z"
+    },
+    {
+      "id": "vo_M43_290",
+      "speaker": "denki",
+      "text": "Alarm! A tiny alarm! Not the big one yet!",
+      "direction": "excited, very fast",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.936Z"
+    },
+    {
+      "id": "vo_M43_300",
+      "speaker": "ginko",
+      "text": "Again. Stay in the vent shadows.",
+      "direction": "dry, calm",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:12.976Z"
+    },
+    {
+      "id": "vo_M43_310",
+      "speaker": "denki",
+      "text": "Pipe pressure is rising! Probably fine! Do not stand near it!",
+      "direction": "excited, very fast",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:13.017Z"
+    },
+    {
+      "id": "vo_M43_320",
+      "speaker": "ginko",
+      "text": "No cameras, no hazmats, no alarms. A clean sneak.",
+      "direction": "dry, calm",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:13.057Z"
+    },
+    {
+      "id": "vo_M43_330",
+      "speaker": "ginko",
+      "text": "Never detected. That is rare. Otsukare.",
+      "direction": "warm, small smile",
+      "mission": "M43",
+      "updated": "2026-10-13T12:14:13.097Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_mizu",
+      "speaker": "kujo_staff",
+      "text": "Mizu da! Mizu ga!",
+      "direction": "shouting, alarmed; Japanese only",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.135Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_abunai",
+      "speaker": "kujo_staff",
+      "text": "Abunai!",
+      "direction": "sharp, alarmed; Japanese only",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.175Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_nigeta",
+      "speaker": "kujo_staff",
+      "text": "Oe! Nigeta zo!",
+      "direction": "shouting, urgent; Japanese only",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.216Z"
+    },
+    {
+      "id": "vo_M44_b09",
+      "speaker": "dobu_grunt",
+      "text": "Go, go, go!",
+      "direction": "rough, urgent, rat speech",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.256Z"
+    },
+    {
+      "id": "vo_M44_b10",
+      "speaker": "dobu_grunt",
+      "text": "We are free!",
+      "direction": "rough, relieved, rat speech",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.299Z"
+    },
+    {
+      "id": "vo_M44_b11",
+      "speaker": "dobu_grunt",
+      "text": "Wait! My leg!",
+      "direction": "rough, panicked, rat speech",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.339Z"
+    },
+    {
+      "id": "vo_M44_010",
+      "speaker": "ginko",
+      "text": "Security office. Chew the wires and the cages unlock.",
+      "direction": "dry, calm",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.377Z"
+    },
+    {
+      "id": "vo_M44_020",
+      "speaker": "denki",
+      "text": "Red wire, then blue, then red again! Or green! I forgot!",
+      "direction": "excited, very fast",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.417Z"
+    },
+    {
+      "id": "vo_M44_030",
+      "speaker": "haru",
+      "text": "Which one?",
+      "direction": "nervous, whisper",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.456Z"
+    },
+    {
+      "id": "vo_M44_040",
+      "speaker": "ginko",
+      "text": "The thick one. Always the thick one.",
+      "direction": "dry, deadpan",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.497Z"
+    },
+    {
+      "id": "vo_M44_050",
+      "speaker": "denki",
+      "text": "Sparks! Beautiful sparks! You have my respect!",
+      "direction": "excited, very fast",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.536Z"
+    },
+    {
+      "id": "vo_M44_060",
+      "speaker": "haru",
+      "text": "Ow, ow, ow. Tastes like metal.",
+      "direction": "nervous, quick, yelp",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.577Z"
+    },
+    {
+      "id": "vo_M44_070",
+      "speaker": "ginko",
+      "text": "Cages are opening. All of them.",
+      "direction": "tense, quiet",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.616Z"
+    },
+    {
+      "id": "vo_M44_080",
+      "speaker": "dobu_grunt",
+      "text": "You freed us? You are the courier!",
+      "direction": "confused, rough, rat speech",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.655Z"
+    },
+    {
+      "id": "vo_M44_090",
+      "speaker": "haru",
+      "text": "Quiet and follow my squeak. Go.",
+      "direction": "tense, whisper, firm",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.694Z"
+    },
+    {
+      "id": "vo_M44_100",
+      "speaker": "dobu_grunt",
+      "text": "Why help us? We hunted you.",
+      "direction": "suspicious, rough",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.732Z"
+    },
+    {
+      "id": "vo_M44_110",
+      "speaker": "haru",
+      "text": "Tonight we are all rats.",
+      "direction": "warm, quiet",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.771Z"
+    },
+    {
+      "id": "vo_M44_120",
+      "speaker": "ginko",
+      "text": "Open the sprinkler valve. Water blinds the cameras.",
+      "direction": "tense, sharp",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.810Z"
+    },
+    {
+      "id": "vo_M44_130",
+      "speaker": "denki",
+      "text": "Everything wet! Nothing short-circuits! Okay, some things short-circuit!",
+      "direction": "excited, very fast",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.852Z"
+    },
+    {
+      "id": "vo_M44_140",
+      "speaker": "ginko",
+      "text": "Staff are running outside. Move the line now.",
+      "direction": "tense, sharp",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.893Z"
+    },
+    {
+      "id": "vo_M44_150",
+      "speaker": "haru",
+      "text": "Everyone, to me! Squeak and follow!",
+      "direction": "shouting, urgent whisper-shout",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.934Z"
+    },
+    {
+      "id": "vo_M44_160",
+      "speaker": "ginko",
+      "text": "Eight prisoners. Count them as they pass.",
+      "direction": "tense, calm",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:13.977Z"
+    },
+    {
+      "id": "vo_M44_170",
+      "speaker": "haru",
+      "text": "Conveyor belt! Jump on, one at a time!",
+      "direction": "tense, urgent",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.018Z"
+    },
+    {
+      "id": "vo_M44_180",
+      "speaker": "dobu_grunt",
+      "text": "It is moving too fast!",
+      "direction": "scared, rough, panicked",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.056Z"
+    },
+    {
+      "id": "vo_M44_190",
+      "speaker": "ginko",
+      "text": "Loading dock. Staff at the left, crates at the right.",
+      "direction": "tense, low",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.097Z"
+    },
+    {
+      "id": "vo_M44_200",
+      "speaker": "ginko",
+      "text": "You lost one. Go back for them.",
+      "direction": "tense, sharp",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.136Z"
+    },
+    {
+      "id": "vo_M44_210",
+      "speaker": "haru",
+      "text": "The cage is empty. Tetsu is gone.",
+      "direction": "somber, shocked, quiet",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.178Z"
+    },
+    {
+      "id": "vo_M44_220",
+      "speaker": "dobu_grunt",
+      "text": "They took the old rat out at dusk. Onto the blue boat.",
+      "direction": "somber, rough, quiet",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.217Z"
+    },
+    {
+      "id": "vo_M44_230",
+      "speaker": "haru",
+      "text": "The Kujo boat.",
+      "direction": "somber, low",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.257Z"
+    },
+    {
+      "id": "vo_M44_240",
+      "speaker": "ginko",
+      "text": "Tetsu is on the water. The typhoon is almost here.",
+      "direction": "somber, quiet, tense",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.296Z"
+    },
+    {
+      "id": "vo_M44_250",
+      "speaker": "haru",
+      "text": "Then we go after the boat.",
+      "direction": "somber, low, resolute",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.337Z"
+    },
+    {
+      "id": "vo_M44_260",
+      "speaker": "ginko",
+      "text": "The Dobu-kai prisoners are ours tonight. Do not forget what that means.",
+      "direction": "warm, calm",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.377Z"
+    },
+    {
+      "id": "vo_M44_270",
+      "speaker": "ginko",
+      "text": "You are seen. Break away or you will lose the line.",
+      "direction": "tense, sharp",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.417Z"
+    },
+    {
+      "id": "vo_M44_280",
+      "speaker": "ginko",
+      "text": "Again. Free all of them this time.",
+      "direction": "dry, calm",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.457Z"
+    },
+    {
+      "id": "vo_M44_290",
+      "speaker": "dobu_grunt",
+      "text": "Hey. Hey, courier. What is the plan?",
+      "direction": "suspicious, rough, whispering",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.496Z"
+    },
+    {
+      "id": "vo_M44_300",
+      "speaker": "haru",
+      "text": "Do not move. I am thinking.",
+      "direction": "nervous, whisper",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.535Z"
+    },
+    {
+      "id": "vo_M44_310",
+      "speaker": "ginko",
+      "text": "Every prisoner. No exceptions.",
+      "direction": "dry, calm",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.576Z"
+    },
+    {
+      "id": "vo_M44_320",
+      "speaker": "ginko",
+      "text": "Everyone out. That is a first for this clan.",
+      "direction": "warm, small smile",
+      "mission": "M44",
+      "updated": "2026-10-13T12:14:14.618Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_suspicious",
+      "speaker": "yakuza_guard",
+      "text": "Nan da, omae?",
+      "direction": "suspicious; Japanese only; yakuza guard",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.657Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_investigating",
+      "speaker": "yakuza_guard",
+      "text": "Okashii zo.",
+      "direction": "wary; Japanese only; yakuza guard",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.696Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_alert",
+      "speaker": "yakuza_guard",
+      "text": "Dare da!",
+      "direction": "sharp, shouting; Japanese only; yakuza guard",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.738Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_lost",
+      "speaker": "yakuza_guard",
+      "text": "Dare mo inai ka.",
+      "direction": "puzzled; Japanese only; yakuza guard",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.777Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_back_to_work",
+      "speaker": "yakuza_guard",
+      "text": "Shikkari mihare.",
+      "direction": "bored; Japanese only; yakuza guard",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.819Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_naisho",
+      "speaker": "yakuza_guard",
+      "text": "Oyabun ni wa naisho da.",
+      "direction": "low, secretive; Japanese only",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.858Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_hai",
+      "speaker": "yakuza_guard",
+      "text": "Hai, oyabun.",
+      "direction": "respectful, flat; Japanese only",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.898Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_ame",
+      "speaker": "yakuza_guard",
+      "text": "Kyou mo ame da na.",
+      "direction": "dry, tired mutter; Japanese only",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.940Z"
+    },
+    {
+      "id": "vo_bark_yakuza_guard_korewa",
+      "speaker": "yakuza_guard",
+      "text": "Oyabun, kore wa...",
+      "direction": "hushed, shocked; Japanese only",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:14.981Z"
+    },
+    {
+      "id": "vo_M45_b10",
+      "speaker": "haru",
+      "text": "Eep. Do not step on the laces.",
+      "direction": "whisper",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.021Z"
+    },
+    {
+      "id": "vo_M45_010",
+      "speaker": "ginko",
+      "text": "Gonzo kept a ledger. It names Mori's informant. Inside the Kurosawa-gumi.",
+      "direction": "dry, calm, low",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.060Z"
+    },
+    {
+      "id": "vo_M45_020",
+      "speaker": "haru",
+      "text": "A traitor in Kurosawa's own house?",
+      "direction": "nervous, whisper",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.099Z"
+    },
+    {
+      "id": "vo_M45_030",
+      "speaker": "ginko",
+      "text": "Deliver it to the kamidana. Old Kurosawa will see it himself.",
+      "direction": "dry, teacherly",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.139Z"
+    },
+    {
+      "id": "vo_M45_040",
+      "speaker": "denki",
+      "text": "The genkan has seventy-two shoes! I counted! Do not step on any!",
+      "direction": "excited, very fast",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.180Z"
+    },
+    {
+      "id": "vo_M45_050",
+      "speaker": "haru",
+      "text": "So many shoes. Which ones belong to the traitor?",
+      "direction": "nervous, whisper, dry",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.220Z"
+    },
+    {
+      "id": "vo_M45_060",
+      "speaker": "ginko",
+      "text": "Not your job. Cross them quietly.",
+      "direction": "dry, flat",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.259Z"
+    },
+    {
+      "id": "vo_M45_070",
+      "speaker": "denki",
+      "text": "Left shoe, right shoe, left shoe! A path! Maybe!",
+      "direction": "excited, very fast",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.302Z"
+    },
+    {
+      "id": "vo_M45_080",
+      "speaker": "haru",
+      "text": "They smell terrible.",
+      "direction": "nervous, whisper",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.343Z"
+    },
+    {
+      "id": "vo_M45_090",
+      "speaker": "ginko",
+      "text": "Guards in the tatami office. Tatami is quiet. You are quieter.",
+      "direction": "tense, low",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.382Z"
+    },
+    {
+      "id": "vo_M45_100",
+      "speaker": "haru",
+      "text": "Quiet. I can do quiet.",
+      "direction": "nervous, whisper",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.423Z"
+    },
+    {
+      "id": "vo_M45_110",
+      "speaker": "ginko",
+      "text": "The pond. Koi lunge at anything near the edge.",
+      "direction": "tense, low",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.461Z"
+    },
+    {
+      "id": "vo_M45_120",
+      "speaker": "haru",
+      "text": "Fish with teeth? Fish with opinions.",
+      "direction": "nervous, whisper, dry",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.501Z"
+    },
+    {
+      "id": "vo_M45_130",
+      "speaker": "haru",
+      "text": "Whoa! Okay, not the edge.",
+      "direction": "scared, shouting whisper",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.542Z"
+    },
+    {
+      "id": "vo_M45_140",
+      "speaker": "haru",
+      "text": "This ledger is heavy. Tetsu would call that a good sign.",
+      "direction": "nervous, quiet, small laugh",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.581Z"
+    },
+    {
+      "id": "vo_M45_150",
+      "speaker": "ginko",
+      "text": "The shelf above the shrine. Place it where he will see it.",
+      "direction": "tense, quiet",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.619Z"
+    },
+    {
+      "id": "vo_M45_160",
+      "speaker": "haru",
+      "text": "I can reach. Almost. Almost.",
+      "direction": "tense, strained",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.658Z"
+    },
+    {
+      "id": "vo_M45_170",
+      "speaker": "haru",
+      "text": "Done. Just sitting there. Pretty.",
+      "direction": "happy, quick, small laugh",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.697Z"
+    },
+    {
+      "id": "vo_M45_180",
+      "speaker": "ginko",
+      "text": "Quiet exit. Do not wait to see his face.",
+      "direction": "dry, calm",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.735Z"
+    },
+    {
+      "id": "vo_M45_190",
+      "speaker": "yakuza_guard",
+      "text": "Oyabun, kore wa...",
+      "direction": "suspicious, Japanese only, hushed",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.772Z"
+    },
+    {
+      "id": "vo_M45_200",
+      "speaker": "ginko",
+      "text": "Kurosawa will read it by morning. Someone in his house will not sleep.",
+      "direction": "dry, low, a little pleased",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.810Z"
+    },
+    {
+      "id": "vo_M45_210",
+      "speaker": "haru",
+      "text": "One debt paid. Tetsu next.",
+      "direction": "somber, quiet, resolute",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.848Z"
+    },
+    {
+      "id": "vo_M45_220",
+      "speaker": "ginko",
+      "text": "Tetsu next. The typhoon waits for nobody.",
+      "direction": "somber, calm",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.886Z"
+    },
+    {
+      "id": "vo_M45_230",
+      "speaker": "ginko",
+      "text": "Spotted! Out of the guard's sight line.",
+      "direction": "tense, sharp",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.925Z"
+    },
+    {
+      "id": "vo_M45_240",
+      "speaker": "ginko",
+      "text": "Again. Slowly. Shoes first.",
+      "direction": "dry, calm",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:15.966Z"
+    },
+    {
+      "id": "vo_M45_250",
+      "speaker": "denki",
+      "text": "Tatami is made of rice straw! Edible! I am not recommending it!",
+      "direction": "excited, very fast",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:16.004Z"
+    },
+    {
+      "id": "vo_M45_260",
+      "speaker": "ginko",
+      "text": "Finish under six minutes. Slow is safe. Fast is fun.",
+      "direction": "dry, flat",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:16.043Z"
+    },
+    {
+      "id": "vo_M45_270",
+      "speaker": "ginko",
+      "text": "Under six. I did not time it. I did. Otsukare.",
+      "direction": "warm, small smile",
+      "mission": "M45",
+      "updated": "2026-10-13T12:14:16.085Z"
     }
   ]
 }

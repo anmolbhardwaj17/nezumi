@@ -1,0 +1,440 @@
+{
+  "mission": "M45",
+  "triggers": {
+    "M45_open": "start",
+    "M45_genkan": "event:genkan_enter",
+    "M45_shoes": "event:shoe_maze",
+    "M45_tatami": "beat:2",
+    "M45_pond": "beat:3",
+    "M45_koi": "event:koi_lunge",
+    "M45_beam": "event:ledger_heavy",
+    "M45_kamidana": "event:kamidana_close",
+    "M45_placed": "event:ledger_placed",
+    "M45_cut": "event:cutscene_kurosawa_reads",
+    "M45_end": "end",
+    "M45_caught": "event:detected",
+    "M45_retry": "event:retry",
+    "M45_idle": "idle:30",
+    "M45_optional": "event:optional_goal",
+    "M45_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M45_open": {
+      "lines": [
+        {
+          "id": "M45_010",
+          "speaker": "ginko",
+          "text": "Gonzo kept a ledger. It names Mori's informant. Inside the Kurosawa-gumi.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M45_010",
+          "note": "calm, low"
+        },
+        {
+          "id": "M45_020",
+          "speaker": "haru",
+          "text": "A traitor in Kurosawa's own house?",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M45_020",
+          "note": "whisper"
+        },
+        {
+          "id": "M45_030",
+          "speaker": "ginko",
+          "text": "Deliver it to the kamidana. Old Kurosawa will see it himself.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M45_030",
+          "note": "teacherly"
+        },
+        {
+          "id": "M45_040",
+          "speaker": "denki",
+          "text": "The genkan has seventy-two shoes! I counted! Do not step on any!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M45_040",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M45_genkan": {
+      "lines": [
+        {
+          "id": "M45_050",
+          "speaker": "haru",
+          "text": "So many shoes. Which ones belong to the traitor?",
+          "emotion": "nervous",
+          "trigger": "event:genkan_enter",
+          "voice": "vo_M45_050",
+          "note": "whisper, dry"
+        },
+        {
+          "id": "M45_060",
+          "speaker": "ginko",
+          "text": "Not your job. Cross them quietly.",
+          "emotion": "dry",
+          "trigger": "event:genkan_enter",
+          "voice": "vo_M45_060",
+          "note": "flat"
+        }
+      ]
+    },
+    "M45_shoes": {
+      "lines": [
+        {
+          "id": "M45_070",
+          "speaker": "denki",
+          "text": "Left shoe, right shoe, left shoe! A path! Maybe!",
+          "emotion": "excited",
+          "trigger": "event:shoe_maze",
+          "voice": "vo_M45_070",
+          "note": "very fast"
+        },
+        {
+          "id": "M45_080",
+          "speaker": "haru",
+          "text": "They smell terrible.",
+          "emotion": "nervous",
+          "trigger": "event:shoe_maze",
+          "voice": "vo_M45_080",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M45_tatami": {
+      "lines": [
+        {
+          "id": "M45_090",
+          "speaker": "ginko",
+          "text": "Guards in the tatami office. Tatami is quiet. You are quieter.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M45_090",
+          "note": "low"
+        },
+        {
+          "id": "M45_100",
+          "speaker": "haru",
+          "text": "Quiet. I can do quiet.",
+          "emotion": "nervous",
+          "trigger": "beat:2",
+          "voice": "vo_M45_100",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M45_pond": {
+      "lines": [
+        {
+          "id": "M45_110",
+          "speaker": "ginko",
+          "text": "The pond. Koi lunge at anything near the edge.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M45_110",
+          "note": "low"
+        },
+        {
+          "id": "M45_120",
+          "speaker": "haru",
+          "text": "Fish with teeth? Fish with opinions.",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M45_120",
+          "note": "whisper, dry"
+        }
+      ]
+    },
+    "M45_koi": {
+      "lines": [
+        {
+          "id": "M45_130",
+          "speaker": "haru",
+          "text": "Whoa! Okay, not the edge.",
+          "emotion": "scared",
+          "trigger": "event:koi_lunge",
+          "voice": "vo_M45_130",
+          "note": "shouting whisper"
+        }
+      ]
+    },
+    "M45_beam": {
+      "lines": [
+        {
+          "id": "M45_140",
+          "speaker": "haru",
+          "text": "This ledger is heavy. Tetsu would call that a good sign.",
+          "emotion": "nervous",
+          "trigger": "event:ledger_heavy",
+          "voice": "vo_M45_140",
+          "note": "quiet, small laugh"
+        }
+      ]
+    },
+    "M45_kamidana": {
+      "lines": [
+        {
+          "id": "M45_150",
+          "speaker": "ginko",
+          "text": "The shelf above the shrine. Place it where he will see it.",
+          "emotion": "tense",
+          "trigger": "event:kamidana_close",
+          "voice": "vo_M45_150",
+          "note": "quiet"
+        },
+        {
+          "id": "M45_160",
+          "speaker": "haru",
+          "text": "I can reach. Almost. Almost.",
+          "emotion": "tense",
+          "trigger": "event:kamidana_close",
+          "voice": "vo_M45_160",
+          "note": "strained"
+        }
+      ]
+    },
+    "M45_placed": {
+      "lines": [
+        {
+          "id": "M45_170",
+          "speaker": "haru",
+          "text": "Done. Just sitting there. Pretty.",
+          "emotion": "happy",
+          "trigger": "event:ledger_placed",
+          "voice": "vo_M45_170",
+          "note": "quick, small laugh"
+        },
+        {
+          "id": "M45_180",
+          "speaker": "ginko",
+          "text": "Quiet exit. Do not wait to see his face.",
+          "emotion": "dry",
+          "trigger": "event:ledger_placed",
+          "voice": "vo_M45_180",
+          "note": "calm"
+        }
+      ]
+    },
+    "M45_cut": {
+      "lines": [
+        {
+          "id": "M45_190",
+          "speaker": "yakuza_guard",
+          "text": "Oyabun, kore wa...",
+          "emotion": "suspicious",
+          "trigger": "event:cutscene_kurosawa_reads",
+          "voice": "vo_M45_190",
+          "note": "Japanese only, hushed"
+        }
+      ]
+    },
+    "M45_end": {
+      "lines": [
+        {
+          "id": "M45_200",
+          "speaker": "ginko",
+          "text": "Kurosawa will read it by morning. Someone in his house will not sleep.",
+          "emotion": "dry",
+          "trigger": "end",
+          "voice": "vo_M45_200",
+          "note": "low, a little pleased"
+        },
+        {
+          "id": "M45_210",
+          "speaker": "haru",
+          "text": "One debt paid. Tetsu next.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M45_210",
+          "note": "quiet, resolute"
+        },
+        {
+          "id": "M45_220",
+          "speaker": "ginko",
+          "text": "Tetsu next. The typhoon waits for nobody.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M45_220",
+          "note": "calm"
+        }
+      ]
+    },
+    "M45_caught": {
+      "lines": [
+        {
+          "id": "M45_230",
+          "speaker": "ginko",
+          "text": "Spotted! Out of the guard's sight line.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M45_230",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M45_retry": {
+      "lines": [
+        {
+          "id": "M45_240",
+          "speaker": "ginko",
+          "text": "Again. Slowly. Shoes first.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M45_240",
+          "note": "calm"
+        }
+      ]
+    },
+    "M45_idle": {
+      "lines": [
+        {
+          "id": "M45_250",
+          "speaker": "denki",
+          "text": "Tatami is made of rice straw! Edible! I am not recommending it!",
+          "emotion": "excited",
+          "trigger": "idle:30",
+          "voice": "vo_M45_250",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M45_optional": {
+      "lines": [
+        {
+          "id": "M45_260",
+          "speaker": "ginko",
+          "text": "Finish under six minutes. Slow is safe. Fast is fun.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M45_260",
+          "note": "flat"
+        }
+      ]
+    },
+    "M45_optional_done": {
+      "lines": [
+        {
+          "id": "M45_270",
+          "speaker": "ginko",
+          "text": "Under six. I did not time it. I did. Otsukare.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M45_270",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M45_b01",
+      "speaker": "yakuza_guard",
+      "text": "Nan da, omae?",
+      "romaji": "Nan da, omae?",
+      "meaning": "What are you?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_yakuza_guard_suspicious",
+      "note": "suspicious; Japanese only; yakuza guard"
+    },
+    {
+      "id": "M45_b02",
+      "speaker": "yakuza_guard",
+      "text": "Okashii zo.",
+      "romaji": "Okashii zo.",
+      "meaning": "That is strange.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_yakuza_guard_investigating",
+      "note": "wary; Japanese only; yakuza guard"
+    },
+    {
+      "id": "M45_b03",
+      "speaker": "yakuza_guard",
+      "text": "Dare da!",
+      "romaji": "Dare da!",
+      "meaning": "Who is there!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_yakuza_guard_alert",
+      "note": "shouting; Japanese only; yakuza guard"
+    },
+    {
+      "id": "M45_b04",
+      "speaker": "yakuza_guard",
+      "text": "Dare mo inai ka.",
+      "romaji": "Dare mo inai ka.",
+      "meaning": "Nobody here, then.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_yakuza_guard_lost",
+      "note": "puzzled; Japanese only; yakuza guard"
+    },
+    {
+      "id": "M45_b05",
+      "speaker": "yakuza_guard",
+      "text": "Shikkari mihare.",
+      "romaji": "Shikkari mihare.",
+      "meaning": "Keep a sharp watch.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_yakuza_guard_back_to_work",
+      "note": "bored; Japanese only; yakuza guard"
+    },
+    {
+      "id": "M45_b06",
+      "speaker": "yakuza_guard",
+      "text": "Oyabun ni wa naisho da.",
+      "romaji": "Oyabun ni wa naisho da.",
+      "meaning": "Keep this from the boss.",
+      "emotion": "wary",
+      "trigger": "event:guard_whisper",
+      "voice": "vo_bark_yakuza_guard_naisho",
+      "note": "low, secretive; Japanese only"
+    },
+    {
+      "id": "M45_b07",
+      "speaker": "yakuza_guard",
+      "text": "Hai, oyabun.",
+      "romaji": "Hai, oyabun.",
+      "meaning": "Yes, boss.",
+      "emotion": "bored",
+      "trigger": "event:guard_answer",
+      "voice": "vo_bark_yakuza_guard_hai",
+      "note": "respectful, flat; Japanese only"
+    },
+    {
+      "id": "M45_b08",
+      "speaker": "yakuza_guard",
+      "text": "Kyou mo ame da na.",
+      "romaji": "Kyou mo ame da na.",
+      "meaning": "Rain again today.",
+      "emotion": "bored",
+      "trigger": "event:guard_idle",
+      "voice": "vo_bark_yakuza_guard_ame",
+      "note": "dry, tired mutter; Japanese only"
+    },
+    {
+      "id": "M45_b09",
+      "speaker": "yakuza_guard",
+      "text": "Oyabun, kore wa...",
+      "romaji": "Oyabun, kore wa...",
+      "meaning": "Boss, this is...",
+      "emotion": "suspicious",
+      "trigger": "event:cutscene_kurosawa_reads",
+      "voice": "vo_bark_yakuza_guard_korewa",
+      "note": "hushed, shocked; Japanese only"
+    },
+    {
+      "id": "M45_b10",
+      "speaker": "haru",
+      "text": "Eep. Do not step on the laces.",
+      "emotion": "nervous",
+      "trigger": "event:shoe_lace",
+      "voice": "vo_M45_b10",
+      "note": "whisper"
+    }
+  ]
+}

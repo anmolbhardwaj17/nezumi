@@ -1,0 +1,690 @@
+{
+  "mission": "M41",
+  "triggers": {
+    "M41_open": "start",
+    "M41_kobu": "event:found_kobu",
+    "M41_raid": "beat:1",
+    "M41_gas": "event:gas_vent",
+    "M41_scroll": "event:scroll_bulky",
+    "M41_kitchen": "beat:2",
+    "M41_arcade": "beat:3",
+    "M41_mori_close": "event:mori_near",
+    "M41_exit": "event:east_exit_close",
+    "M41_cut1": "event:cutscene_tetsu_stays",
+    "M41_cut2": "event:cutscene_caught",
+    "M41_end": "end",
+    "M41_caught": "event:detected",
+    "M41_retry": "event:retry",
+    "M41_idle": "idle:30",
+    "M41_optional": "event:optional_goal",
+    "M41_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M41_open": {
+      "lines": [
+        {
+          "id": "M41_010",
+          "speaker": "miso",
+          "text": "Hotaru Ramen is closed tonight. Nobody told the police.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M41_010",
+          "note": "raspy, loud, tense"
+        },
+        {
+          "id": "M41_020",
+          "speaker": "ginko",
+          "text": "They are in the kitchen. Gas in the pipes. We leave now.",
+          "emotion": "tense",
+          "trigger": "start",
+          "voice": "vo_M41_020",
+          "note": "low, fast"
+        },
+        {
+          "id": "M41_030",
+          "speaker": "tetsu",
+          "text": "Take the scroll. It holds every oath this clan has sworn.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M41_030",
+          "note": "slow, gravelly"
+        },
+        {
+          "id": "M41_040",
+          "speaker": "haru",
+          "text": "It is huge! How do I carry that?",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M41_040",
+          "note": "whisper, a little panicked"
+        },
+        {
+          "id": "M41_050",
+          "speaker": "ginko",
+          "text": "Slowly. It is bulky. You will not squeeze through gaps.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M41_050",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M41_kobu": {
+      "lines": [
+        {
+          "id": "M41_060",
+          "speaker": "kobu",
+          "text": "Haru! Haru! The lights are scary!",
+          "emotion": "scared",
+          "trigger": "event:found_kobu",
+          "voice": "vo_M41_060",
+          "note": "squeaky"
+        },
+        {
+          "id": "M41_070",
+          "speaker": "haru",
+          "text": "Stay on my tail, Kobu. Do not let go.",
+          "emotion": "warm",
+          "trigger": "event:found_kobu",
+          "voice": "vo_M41_070",
+          "note": "quiet, firm"
+        },
+        {
+          "id": "M41_080",
+          "speaker": "kobu",
+          "text": "Okay! Okay. I am holding your tail. And my breath.",
+          "emotion": "scared",
+          "trigger": "event:found_kobu",
+          "voice": "vo_M41_080",
+          "note": "squeaky, tiny"
+        }
+      ]
+    },
+    "M41_raid": {
+      "lines": [
+        {
+          "id": "M41_090",
+          "speaker": "denki",
+          "text": "Flashlights! Six! No, eight! Sweeping left! Stay in the shadows!",
+          "emotion": "excited",
+          "trigger": "beat:1",
+          "voice": "vo_M41_090",
+          "note": "very fast"
+        },
+        {
+          "id": "M41_100",
+          "speaker": "ginko",
+          "text": "Wait for the beam to pass. Then move.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M41_100",
+          "note": "calm, clipped"
+        }
+      ]
+    },
+    "M41_gas": {
+      "lines": [
+        {
+          "id": "M41_110",
+          "speaker": "ginko",
+          "text": "Gas. Do not breathe it. Go around.",
+          "emotion": "tense",
+          "trigger": "event:gas_vent",
+          "voice": "vo_M41_110",
+          "note": "sharp"
+        },
+        {
+          "id": "M41_120",
+          "speaker": "denki",
+          "text": "It is just smoke! Very bad smoke! Go around!",
+          "emotion": "excited",
+          "trigger": "event:gas_vent",
+          "voice": "vo_M41_120",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M41_scroll": {
+      "lines": [
+        {
+          "id": "M41_130",
+          "speaker": "haru",
+          "text": "The scroll is stuck. It does not fit through there.",
+          "emotion": "nervous",
+          "trigger": "event:scroll_bulky",
+          "voice": "vo_M41_130",
+          "note": "whisper"
+        },
+        {
+          "id": "M41_140",
+          "speaker": "ginko",
+          "text": "Find the wider way. Drain pipe, east side.",
+          "emotion": "dry",
+          "trigger": "event:scroll_bulky",
+          "voice": "vo_M41_140",
+          "note": "calm"
+        }
+      ]
+    },
+    "M41_kitchen": {
+      "lines": [
+        {
+          "id": "M41_150",
+          "speaker": "miso",
+          "text": "My kitchen! My noodles! Exterminators! Baka, baka, baka!",
+          "emotion": "angry",
+          "trigger": "beat:2",
+          "voice": "vo_M41_150",
+          "note": "raspy, shouting in a whisper"
+        },
+        {
+          "id": "M41_160",
+          "speaker": "haru",
+          "text": "Obaa, come with us!",
+          "emotion": "scared",
+          "trigger": "beat:2",
+          "voice": "vo_M41_160",
+          "note": "urgent whisper"
+        },
+        {
+          "id": "M41_170",
+          "speaker": "miso",
+          "text": "Go! I will push the pups out the back. Move, boy!",
+          "emotion": "warm",
+          "trigger": "beat:2",
+          "voice": "vo_M41_170",
+          "note": "scolding, tender underneath"
+        }
+      ]
+    },
+    "M41_arcade": {
+      "lines": [
+        {
+          "id": "M41_180",
+          "speaker": "ginko",
+          "text": "Police in the arcade. Mori is with them.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M41_180",
+          "note": "low"
+        },
+        {
+          "id": "M41_190",
+          "speaker": "haru",
+          "text": "Mori. The one with the notebook.",
+          "emotion": "nervous",
+          "trigger": "beat:3",
+          "voice": "vo_M41_190",
+          "note": "whisper"
+        },
+        {
+          "id": "M41_200",
+          "speaker": "ginko",
+          "text": "Keep Kobu quiet and keep to the gutters.",
+          "emotion": "dry",
+          "trigger": "beat:3",
+          "voice": "vo_M41_200",
+          "note": "calm"
+        }
+      ]
+    },
+    "M41_mori_close": {
+      "lines": [
+        {
+          "id": "M41_210",
+          "speaker": "kobu",
+          "text": "Haru, the man is looking at us.",
+          "emotion": "scared",
+          "trigger": "event:mori_near",
+          "voice": "vo_M41_210",
+          "note": "tiny squeak"
+        },
+        {
+          "id": "M41_220",
+          "speaker": "haru",
+          "text": "Shh. Freeze. Do not squeak.",
+          "emotion": "tense",
+          "trigger": "event:mori_near",
+          "voice": "vo_M41_220",
+          "note": "barely audible"
+        }
+      ]
+    },
+    "M41_exit": {
+      "lines": [
+        {
+          "id": "M41_230",
+          "speaker": "ginko",
+          "text": "East exit ahead. Almost out.",
+          "emotion": "tense",
+          "trigger": "event:east_exit_close",
+          "voice": "vo_M41_230",
+          "note": "quiet"
+        },
+        {
+          "id": "M41_240",
+          "speaker": "tetsu",
+          "text": "Haru. Over here. Come to me a moment.",
+          "emotion": "somber",
+          "trigger": "event:east_exit_close",
+          "voice": "vo_M41_240",
+          "note": "slow, calm"
+        }
+      ]
+    },
+    "M41_cut1": {
+      "lines": [
+        {
+          "id": "M41_250",
+          "speaker": "tetsu",
+          "text": "They will search until they find a rat. Let it be me.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_tetsu_stays",
+          "voice": "vo_M41_250",
+          "note": "slow, gravelly, steady"
+        },
+        {
+          "id": "M41_260",
+          "speaker": "haru",
+          "text": "No! You come with us!",
+          "emotion": "scared",
+          "trigger": "event:cutscene_tetsu_stays",
+          "voice": "vo_M41_260",
+          "note": "breaking"
+        },
+        {
+          "id": "M41_270",
+          "speaker": "tetsu",
+          "text": "The clan is not a place, Haru. It is the ones who run.",
+          "emotion": "warm",
+          "trigger": "event:cutscene_tetsu_stays",
+          "voice": "vo_M41_270",
+          "note": "gentle, low"
+        },
+        {
+          "id": "M41_280",
+          "speaker": "tetsu",
+          "text": "Go. Take Kobu. Take the scroll. Find Ginko.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_tetsu_stays",
+          "voice": "vo_M41_280",
+          "note": "slow, final"
+        }
+      ]
+    },
+    "M41_cut2": {
+      "lines": [
+        {
+          "id": "M41_290",
+          "speaker": "haru",
+          "text": "Tetsu!",
+          "emotion": "shouting",
+          "trigger": "event:cutscene_caught",
+          "voice": "vo_M41_290",
+          "note": "raw, cracking"
+        },
+        {
+          "id": "M41_300",
+          "speaker": "ginko",
+          "text": "Haru. Do not look back. Run.",
+          "emotion": "tense",
+          "trigger": "event:cutscene_caught",
+          "voice": "vo_M41_300",
+          "note": "hard, shaking slightly"
+        }
+      ]
+    },
+    "M41_end": {
+      "lines": [
+        {
+          "id": "M41_310",
+          "speaker": "ginko",
+          "text": "The cage is Kujo. The van is Kujo. We follow it.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M41_310",
+          "note": "quiet, serious"
+        },
+        {
+          "id": "M41_320",
+          "speaker": "haru",
+          "text": "We get him back.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M41_320",
+          "note": "low, resolute"
+        },
+        {
+          "id": "M41_330",
+          "speaker": "kobu",
+          "text": "Is Tetsu-san coming home?",
+          "emotion": "scared",
+          "trigger": "end",
+          "voice": "vo_M41_330",
+          "note": "tiny, hopeful"
+        },
+        {
+          "id": "M41_340",
+          "speaker": "haru",
+          "text": "Yes. I promise.",
+          "emotion": "warm",
+          "trigger": "end",
+          "voice": "vo_M41_340",
+          "note": "quiet, shaky"
+        }
+      ]
+    },
+    "M41_caught": {
+      "lines": [
+        {
+          "id": "M41_350",
+          "speaker": "ginko",
+          "text": "Spotted! Break line of sight!",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M41_350",
+          "note": "sharp"
+        },
+        {
+          "id": "M41_360",
+          "speaker": "haru",
+          "text": "Not now! Not now!",
+          "emotion": "scared",
+          "trigger": "event:detected",
+          "voice": "vo_M41_360",
+          "note": "panicked whisper"
+        }
+      ]
+    },
+    "M41_retry": {
+      "lines": [
+        {
+          "id": "M41_370",
+          "speaker": "ginko",
+          "text": "Again. Kobu stays close. Scroll stays dry.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M41_370",
+          "note": "calm"
+        }
+      ]
+    },
+    "M41_idle": {
+      "lines": [
+        {
+          "id": "M41_380",
+          "speaker": "denki",
+          "text": "The lights move in patterns! Count the sweeps! Count!",
+          "emotion": "excited",
+          "trigger": "idle:30",
+          "voice": "vo_M41_380",
+          "note": "very fast"
+        },
+        {
+          "id": "M41_390",
+          "speaker": "ginko",
+          "text": "The beam passes every four seconds. Be somewhere else.",
+          "emotion": "dry",
+          "trigger": "idle:30",
+          "voice": "vo_M41_390",
+          "note": "flat"
+        }
+      ]
+    },
+    "M41_optional": {
+      "lines": [
+        {
+          "id": "M41_400",
+          "speaker": "ginko",
+          "text": "If Kobu is never spotted, I will be impressed.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M41_400",
+          "note": "rare smile audible"
+        }
+      ]
+    },
+    "M41_optional_done": {
+      "lines": [
+        {
+          "id": "M41_410",
+          "speaker": "kobu",
+          "text": "I was so quiet! Even my tummy was quiet!",
+          "emotion": "happy",
+          "trigger": "event:optional_done",
+          "voice": "vo_M41_410",
+          "note": "squeaky, proud"
+        },
+        {
+          "id": "M41_420",
+          "speaker": "ginko",
+          "text": "Not one sighting. Well done, both of you.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M41_420",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M41_b01",
+      "speaker": "exterminator",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_exterminator_suspicious",
+      "note": "suspicious; Japanese only; exterminator"
+    },
+    {
+      "id": "M41_b02",
+      "speaker": "exterminator",
+      "text": "Nanika ugoita zo.",
+      "romaji": "Nanika ugoita zo.",
+      "meaning": "Something moved.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_exterminator_investigating",
+      "note": "wary; Japanese only; exterminator"
+    },
+    {
+      "id": "M41_b03",
+      "speaker": "exterminator",
+      "text": "Nezumi da! Kujo da!",
+      "romaji": "Nezumi da! Kujo da!",
+      "meaning": "A rat! Exterminate!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_exterminator_alert",
+      "note": "shouting; Japanese only; exterminator"
+    },
+    {
+      "id": "M41_b04",
+      "speaker": "exterminator",
+      "text": "Doko e itta?",
+      "romaji": "Doko e itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_exterminator_lost",
+      "note": "puzzled; Japanese only; exterminator"
+    },
+    {
+      "id": "M41_b05",
+      "speaker": "exterminator",
+      "text": "Yoshi, tsuzukeru zo.",
+      "romaji": "Yoshi, tsuzukeru zo.",
+      "meaning": "Alright, continue.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_exterminator_back_to_work",
+      "note": "bored; Japanese only; exterminator"
+    },
+    {
+      "id": "M41_b06",
+      "speaker": "officer_foot",
+      "text": "Nan da, ima no wa?",
+      "romaji": "Nan da, ima no wa?",
+      "meaning": "What was that just now?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_officer_foot_suspicious",
+      "note": "suspicious; Japanese only; officer foot"
+    },
+    {
+      "id": "M41_b07",
+      "speaker": "officer_foot",
+      "text": "Dare ka iru?",
+      "romaji": "Dare ka iru?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_officer_foot_investigating",
+      "note": "wary; Japanese only; officer foot"
+    },
+    {
+      "id": "M41_b08",
+      "speaker": "officer_foot",
+      "text": "Tomare!",
+      "romaji": "Tomare!",
+      "meaning": "Stop!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_officer_foot_alert",
+      "note": "shouting; Japanese only; officer foot"
+    },
+    {
+      "id": "M41_b09",
+      "speaker": "officer_foot",
+      "text": "Nigeta ka.",
+      "romaji": "Nigeta ka.",
+      "meaning": "It got away.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_officer_foot_lost",
+      "note": "puzzled; Japanese only; officer foot"
+    },
+    {
+      "id": "M41_b10",
+      "speaker": "officer_foot",
+      "text": "Junkai ni modoru.",
+      "romaji": "Junkai ni modoru.",
+      "meaning": "Back to patrol.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_officer_foot_back_to_work",
+      "note": "bored; Japanese only; officer foot"
+    },
+    {
+      "id": "M41_b11",
+      "speaker": "mori",
+      "text": "Hm.",
+      "romaji": "Hm.",
+      "meaning": "Hm.",
+      "emotion": "thoughtful",
+      "trigger": "event:mori_patrol",
+      "voice": "vo_bark_mori_hm",
+      "note": "short thoughtful hum; Japanese only"
+    },
+    {
+      "id": "M41_b12",
+      "speaker": "exterminator",
+      "text": "Yoshi, kaishi da.",
+      "romaji": "Yoshi, kaishi da.",
+      "meaning": "Alright, we begin.",
+      "emotion": "bored",
+      "trigger": "event:exterminators_enter",
+      "voice": "vo_bark_exterminator_kaishi",
+      "note": "flat, businesslike; Japanese only"
+    },
+    {
+      "id": "M41_b13",
+      "speaker": "exterminator",
+      "text": "Nezumi wa inai ka?",
+      "romaji": "Nezumi wa inai ka?",
+      "meaning": "No rats here?",
+      "emotion": "wary",
+      "trigger": "event:exterminators_search",
+      "voice": "vo_bark_exterminator_inai",
+      "note": "low, scanning; Japanese only"
+    },
+    {
+      "id": "M41_b14",
+      "speaker": "officer_foot",
+      "text": "Hito ga ooi na.",
+      "romaji": "Hito ga ooi na.",
+      "meaning": "So many people.",
+      "emotion": "bored",
+      "trigger": "event:arcade_crowd",
+      "voice": "vo_bark_officer_foot_hito",
+      "note": "dry, tired mutter; Japanese only"
+    },
+    {
+      "id": "M41_b15",
+      "speaker": "mori",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What is it?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_mori_suspicious",
+      "note": "suspicious; Japanese only; mori"
+    },
+    {
+      "id": "M41_b16",
+      "speaker": "mori",
+      "text": "Dare ka iru na.",
+      "romaji": "Dare ka iru na.",
+      "meaning": "Someone is here, aren't they.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_mori_investigating",
+      "note": "wary; Japanese only; mori"
+    },
+    {
+      "id": "M41_b17",
+      "speaker": "mori",
+      "text": "Dare da!",
+      "romaji": "Dare da!",
+      "meaning": "Who is there!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_mori_alert",
+      "note": "shouting; Japanese only; mori"
+    },
+    {
+      "id": "M41_b18",
+      "speaker": "mori",
+      "text": "Okashii na.",
+      "romaji": "Okashii na.",
+      "meaning": "Strange.",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_mori_lost",
+      "note": "puzzled; Japanese only; mori"
+    },
+    {
+      "id": "M41_b19",
+      "speaker": "mori",
+      "text": "Sate, tsugi da.",
+      "romaji": "Sate, tsugi da.",
+      "meaning": "Well, on to the next.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_mori_back_to_work",
+      "note": "bored; Japanese only; mori"
+    },
+    {
+      "id": "M41_b20",
+      "speaker": "kobu",
+      "text": "Haru, wait for me!",
+      "emotion": "scared",
+      "trigger": "event:kobu_falls_behind",
+      "voice": "vo_M41_b20",
+      "note": "squeaky"
+    }
+  ]
+}

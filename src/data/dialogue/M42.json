@@ -1,0 +1,466 @@
+{
+  "mission": "M42",
+  "triggers": {
+    "M42_open": "start",
+    "M42_bike": "event:hitch_bike",
+    "M42_hop": "event:hop_ready",
+    "M42_hop_miss": "event:hop_missed",
+    "M42_cart": "event:hitch_cart",
+    "M42_truck": "event:hitch_truck",
+    "M42_lost_van": "event:van_far",
+    "M42_harbor": "beat:3",
+    "M42_maze": "event:container_maze",
+    "M42_gate": "event:facility_gate_close",
+    "M42_end": "end",
+    "M42_caught": "event:detected",
+    "M42_retry": "event:retry",
+    "M42_idle": "idle:30",
+    "M42_optional": "event:optional_goal",
+    "M42_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M42_open": {
+      "lines": [
+        {
+          "id": "M42_010",
+          "speaker": "ginko",
+          "text": "Kujo vans took Tetsu. We cannot chase them on foot.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M42_010",
+          "note": "calm, brisk"
+        },
+        {
+          "id": "M42_020",
+          "speaker": "denki",
+          "text": "Vans stop at lights! Hitch a ride! Hop on, hop off! Easy!",
+          "emotion": "excited",
+          "trigger": "start",
+          "voice": "vo_M42_020",
+          "note": "very fast"
+        },
+        {
+          "id": "M42_030",
+          "speaker": "haru",
+          "text": "Easy. Sure. Easy.",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M42_030",
+          "note": "dry laugh"
+        },
+        {
+          "id": "M42_040",
+          "speaker": "ginko",
+          "text": "Bicycle basket. Delivery cart. Then the truck. Do not lose the van.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M42_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M42_bike": {
+      "lines": [
+        {
+          "id": "M42_050",
+          "speaker": "haru",
+          "text": "A basket! Warm, a little squashed. Not bad.",
+          "emotion": "happy",
+          "trigger": "event:hitch_bike",
+          "voice": "vo_M42_050",
+          "note": "quick, cheeky"
+        },
+        {
+          "id": "M42_060",
+          "speaker": "ginko",
+          "text": "Watch the street. Hop when the cart pulls alongside.",
+          "emotion": "tense",
+          "trigger": "event:hitch_bike",
+          "voice": "vo_M42_060",
+          "note": "clipped"
+        }
+      ]
+    },
+    "M42_hop": {
+      "lines": [
+        {
+          "id": "M42_070",
+          "speaker": "ginko",
+          "text": "Now. Jump.",
+          "emotion": "tense",
+          "trigger": "event:hop_ready",
+          "voice": "vo_M42_070",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M42_hop_miss": {
+      "lines": [
+        {
+          "id": "M42_080",
+          "speaker": "haru",
+          "text": "Whoa! Whoa! Okay, not that one!",
+          "emotion": "scared",
+          "trigger": "event:hop_missed",
+          "voice": "vo_M42_080",
+          "note": "shouting, breathless"
+        }
+      ]
+    },
+    "M42_cart": {
+      "lines": [
+        {
+          "id": "M42_090",
+          "speaker": "haru",
+          "text": "Cabbages. Cabbages everywhere. Hello, cabbages.",
+          "emotion": "happy",
+          "trigger": "event:hitch_cart",
+          "voice": "vo_M42_090",
+          "note": "cheeky, whisper"
+        },
+        {
+          "id": "M42_100",
+          "speaker": "denki",
+          "text": "The van is two blocks ahead! Keep it in sight!",
+          "emotion": "excited",
+          "trigger": "event:hitch_cart",
+          "voice": "vo_M42_100",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M42_truck": {
+      "lines": [
+        {
+          "id": "M42_110",
+          "speaker": "haru",
+          "text": "On the bumper. Hang on. Hang on!",
+          "emotion": "tense",
+          "trigger": "event:hitch_truck",
+          "voice": "vo_M42_110",
+          "note": "breathless"
+        },
+        {
+          "id": "M42_120",
+          "speaker": "ginko",
+          "text": "Hold on tight. This is the long stretch.",
+          "emotion": "dry",
+          "trigger": "event:hitch_truck",
+          "voice": "vo_M42_120",
+          "note": "calm"
+        }
+      ]
+    },
+    "M42_lost_van": {
+      "lines": [
+        {
+          "id": "M42_130",
+          "speaker": "ginko",
+          "text": "Van is slipping away. Find a faster ride.",
+          "emotion": "tense",
+          "trigger": "event:van_far",
+          "voice": "vo_M42_130",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M42_harbor": {
+      "lines": [
+        {
+          "id": "M42_140",
+          "speaker": "haru",
+          "text": "The sea. Cranes. Containers like a city of boxes.",
+          "emotion": "awed",
+          "trigger": "beat:3",
+          "voice": "vo_M42_140",
+          "note": "quiet"
+        },
+        {
+          "id": "M42_150",
+          "speaker": "ginko",
+          "text": "Dock workers are on shift. Stay between the stacks.",
+          "emotion": "tense",
+          "trigger": "beat:3",
+          "voice": "vo_M42_150",
+          "note": "low"
+        }
+      ]
+    },
+    "M42_maze": {
+      "lines": [
+        {
+          "id": "M42_160",
+          "speaker": "denki",
+          "text": "Twelve alleys! Five dead ends! I made a map! The map is wrong!",
+          "emotion": "excited",
+          "trigger": "event:container_maze",
+          "voice": "vo_M42_160",
+          "note": "very fast, cheerful"
+        },
+        {
+          "id": "M42_170",
+          "speaker": "ginko",
+          "text": "Ignore him. Follow the gaps in the shadows.",
+          "emotion": "dry",
+          "trigger": "event:container_maze",
+          "voice": "vo_M42_170",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M42_gate": {
+      "lines": [
+        {
+          "id": "M42_180",
+          "speaker": "haru",
+          "text": "Gate ahead. Kujo Pest Control, on the sign.",
+          "emotion": "tense",
+          "trigger": "event:facility_gate_close",
+          "voice": "vo_M42_180",
+          "note": "whisper"
+        },
+        {
+          "id": "M42_190",
+          "speaker": "ginko",
+          "text": "That is our door. Not yet. Look for another way in.",
+          "emotion": "dry",
+          "trigger": "event:facility_gate_close",
+          "voice": "vo_M42_190",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M42_end": {
+      "lines": [
+        {
+          "id": "M42_200",
+          "speaker": "ginko",
+          "text": "The van is inside. So is Tetsu, I think.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M42_200",
+          "note": "quiet"
+        },
+        {
+          "id": "M42_210",
+          "speaker": "haru",
+          "text": "Then we go in.",
+          "emotion": "somber",
+          "trigger": "end",
+          "voice": "vo_M42_210",
+          "note": "low, resolute"
+        }
+      ]
+    },
+    "M42_caught": {
+      "lines": [
+        {
+          "id": "M42_220",
+          "speaker": "ginko",
+          "text": "Seen. Break away from the workers.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M42_220",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M42_retry": {
+      "lines": [
+        {
+          "id": "M42_230",
+          "speaker": "ginko",
+          "text": "Again. Mind the stops. Mind the lights.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M42_230",
+          "note": "calm"
+        }
+      ]
+    },
+    "M42_idle": {
+      "lines": [
+        {
+          "id": "M42_240",
+          "speaker": "denki",
+          "text": "Containers stack in fives! I counted! Then I counted again!",
+          "emotion": "excited",
+          "trigger": "idle:30",
+          "voice": "vo_M42_240",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M42_optional": {
+      "lines": [
+        {
+          "id": "M42_250",
+          "speaker": "ginko",
+          "text": "Keep the van in sight the whole way.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M42_250",
+          "note": "calm"
+        }
+      ]
+    },
+    "M42_optional_done": {
+      "lines": [
+        {
+          "id": "M42_260",
+          "speaker": "ginko",
+          "text": "You never lost it. Otsukare.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M42_260",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M42_b01",
+      "speaker": "kujo_staff",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_kujo_staff_suspicious",
+      "note": "suspicious; Japanese only; kujo staff"
+    },
+    {
+      "id": "M42_b02",
+      "speaker": "kujo_staff",
+      "text": "Nanika iru.",
+      "romaji": "Nanika iru.",
+      "meaning": "Something is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_kujo_staff_investigating",
+      "note": "wary; Japanese only; kujo staff"
+    },
+    {
+      "id": "M42_b03",
+      "speaker": "kujo_staff",
+      "text": "Iru zo! Nezumi da!",
+      "romaji": "Iru zo! Nezumi da!",
+      "meaning": "It is here! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_kujo_staff_alert",
+      "note": "shouting; Japanese only; kujo staff"
+    },
+    {
+      "id": "M42_b04",
+      "speaker": "kujo_staff",
+      "text": "Doko da?",
+      "romaji": "Doko da?",
+      "meaning": "Where is it?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_kujo_staff_lost",
+      "note": "puzzled; Japanese only; kujo staff"
+    },
+    {
+      "id": "M42_b05",
+      "speaker": "kujo_staff",
+      "text": "Mondai nai. Tsuzukeru.",
+      "romaji": "Mondai nai. Tsuzukeru.",
+      "meaning": "No problem. Carry on.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_kujo_staff_back_to_work",
+      "note": "bored; Japanese only; kujo staff"
+    },
+    {
+      "id": "M42_b06",
+      "speaker": "dock_worker",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dock_worker_suspicious",
+      "note": "suspicious; Japanese only; dock worker"
+    },
+    {
+      "id": "M42_b07",
+      "speaker": "dock_worker",
+      "text": "Ki no sei ka.",
+      "romaji": "Ki no sei ka.",
+      "meaning": "Just my imagination?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dock_worker_investigating",
+      "note": "wary; Japanese only; dock worker"
+    },
+    {
+      "id": "M42_b08",
+      "speaker": "dock_worker",
+      "text": "Oi! Nezumi da!",
+      "romaji": "Oi! Nezumi da!",
+      "meaning": "Hey! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dock_worker_alert",
+      "note": "shouting; Japanese only; dock worker"
+    },
+    {
+      "id": "M42_b09",
+      "speaker": "dock_worker",
+      "text": "Doko e itta?",
+      "romaji": "Doko e itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dock_worker_lost",
+      "note": "puzzled; Japanese only; dock worker"
+    },
+    {
+      "id": "M42_b10",
+      "speaker": "dock_worker",
+      "text": "Shigoto, shigoto.",
+      "romaji": "Shigoto, shigoto.",
+      "meaning": "Work, work.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dock_worker_back_to_work",
+      "note": "bored; Japanese only; dock worker"
+    },
+    {
+      "id": "M42_b11",
+      "speaker": "dock_worker",
+      "text": "Nimotsu da.",
+      "romaji": "Nimotsu da.",
+      "meaning": "Cargo.",
+      "emotion": "bored",
+      "trigger": "event:dock_cargo",
+      "voice": "vo_bark_dock_worker_nimotsu",
+      "note": "flat, workmanlike; Japanese only"
+    },
+    {
+      "id": "M42_b12",
+      "speaker": "dock_worker",
+      "text": "Ki o tsukero.",
+      "romaji": "Ki o tsukero.",
+      "meaning": "Be careful.",
+      "emotion": "bored",
+      "trigger": "event:dock_crane",
+      "voice": "vo_bark_dock_worker_kiotsukero",
+      "note": "gruff warning; Japanese only"
+    },
+    {
+      "id": "M42_b13",
+      "speaker": "kujo_staff",
+      "text": "Yoshi, ikou.",
+      "romaji": "Yoshi, ikou.",
+      "meaning": "Alright, let us go.",
+      "emotion": "bored",
+      "trigger": "event:van_departs",
+      "voice": "vo_bark_kujo_staff_ikou",
+      "note": "flat, businesslike; Japanese only"
+    }
+  ]
+}

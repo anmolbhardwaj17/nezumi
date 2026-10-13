@@ -1,0 +1,483 @@
+{
+  "mission": "M43",
+  "triggers": {
+    "M43_open": "start",
+    "M43_vent": "event:vent_entered",
+    "M43_camera": "event:camera_first",
+    "M43_hazmat": "event:hazmat_first",
+    "M43_gas": "event:gas_chamber",
+    "M43_gas_mid": "event:gas_clear",
+    "M43_gas_late": "event:gas_risk",
+    "M43_cage_room": "beat:3",
+    "M43_tetsu_found": "event:found_tetsu",
+    "M43_tetsu_info": "event:tetsu_warns",
+    "M43_end": "end",
+    "M43_caught": "event:detected",
+    "M43_retry": "event:retry",
+    "M43_idle": "idle:30",
+    "M43_optional": "event:optional_goal",
+    "M43_optional_done": "event:optional_done"
+  },
+  "dialogues": {
+    "M43_open": {
+      "lines": [
+        {
+          "id": "M43_010",
+          "speaker": "karasu",
+          "text": "Kujo vans came to this place. I counted. Cheaply.",
+          "emotion": "sly",
+          "trigger": "start",
+          "voice": "vo_M43_010",
+          "note": "slow, theatrical"
+        },
+        {
+          "id": "M43_020",
+          "speaker": "haru",
+          "text": "What do you want, Karasu?",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M43_020",
+          "note": "tired, wary"
+        },
+        {
+          "id": "M43_030",
+          "speaker": "karasu",
+          "text": "Only the shiny thing you do not have yet. Take the vent.",
+          "emotion": "sly",
+          "trigger": "start",
+          "voice": "vo_M43_030",
+          "note": "croaky laugh"
+        },
+        {
+          "id": "M43_040",
+          "speaker": "ginko",
+          "text": "Cold light, cameras, staff who see well. Hear poorly. Remember that.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M43_040",
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M43_vent": {
+      "lines": [
+        {
+          "id": "M43_050",
+          "speaker": "denki",
+          "text": "Vents! Dust! Metal! I love it! Mind the screws!",
+          "emotion": "excited",
+          "trigger": "event:vent_entered",
+          "voice": "vo_M43_050",
+          "note": "very fast"
+        },
+        {
+          "id": "M43_060",
+          "speaker": "haru",
+          "text": "It is so bright in here.",
+          "emotion": "nervous",
+          "trigger": "event:vent_entered",
+          "voice": "vo_M43_060",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M43_camera": {
+      "lines": [
+        {
+          "id": "M43_070",
+          "speaker": "ginko",
+          "text": "Cameras sweep slowly. Stay below the arc.",
+          "emotion": "tense",
+          "trigger": "event:camera_first",
+          "voice": "vo_M43_070",
+          "note": "low"
+        },
+        {
+          "id": "M43_080",
+          "speaker": "denki",
+          "text": "Red light means it is looking! Green means it is blinking!",
+          "emotion": "excited",
+          "trigger": "event:camera_first",
+          "voice": "vo_M43_080",
+          "note": "very fast, wrong"
+        },
+        {
+          "id": "M43_090",
+          "speaker": "ginko",
+          "text": "Ignore Denki on that one.",
+          "emotion": "dry",
+          "trigger": "event:camera_first",
+          "voice": "vo_M43_090",
+          "note": "deadpan"
+        }
+      ]
+    },
+    "M43_hazmat": {
+      "lines": [
+        {
+          "id": "M43_100",
+          "speaker": "ginko",
+          "text": "Hazmat suits. Thick hoods. They hear almost nothing.",
+          "emotion": "dry",
+          "trigger": "event:hazmat_first",
+          "voice": "vo_M43_100",
+          "note": "calm"
+        },
+        {
+          "id": "M43_110",
+          "speaker": "haru",
+          "text": "But they see everything.",
+          "emotion": "nervous",
+          "trigger": "event:hazmat_first",
+          "voice": "vo_M43_110",
+          "note": "whisper"
+        },
+        {
+          "id": "M43_120",
+          "speaker": "ginko",
+          "text": "Then be behind something.",
+          "emotion": "dry",
+          "trigger": "event:hazmat_first",
+          "voice": "vo_M43_120",
+          "note": "flat"
+        }
+      ]
+    },
+    "M43_gas": {
+      "lines": [
+        {
+          "id": "M43_130",
+          "speaker": "denki",
+          "text": "The chamber cycles! Gas on, gas off, gas on! Count the beats!",
+          "emotion": "excited",
+          "trigger": "event:gas_chamber",
+          "voice": "vo_M43_130",
+          "note": "very fast"
+        },
+        {
+          "id": "M43_140",
+          "speaker": "ginko",
+          "text": "Ten seconds of clear air. Do not be slow.",
+          "emotion": "tense",
+          "trigger": "event:gas_chamber",
+          "voice": "vo_M43_140",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M43_gas_mid": {
+      "lines": [
+        {
+          "id": "M43_150",
+          "speaker": "ginko",
+          "text": "Now. Go.",
+          "emotion": "tense",
+          "trigger": "event:gas_clear",
+          "voice": "vo_M43_150",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M43_gas_late": {
+      "lines": [
+        {
+          "id": "M43_160",
+          "speaker": "ginko",
+          "text": "Too slow. Back. Wait for the next cycle.",
+          "emotion": "tense",
+          "trigger": "event:gas_risk",
+          "voice": "vo_M43_160",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M43_cage_room": {
+      "lines": [
+        {
+          "id": "M43_170",
+          "speaker": "haru",
+          "text": "Cages. So many cages.",
+          "emotion": "somber",
+          "trigger": "beat:3",
+          "voice": "vo_M43_170",
+          "note": "quiet"
+        },
+        {
+          "id": "M43_180",
+          "speaker": "ginko",
+          "text": "Look for the oldest rat.",
+          "emotion": "somber",
+          "trigger": "beat:3",
+          "voice": "vo_M43_180",
+          "note": "quiet"
+        }
+      ]
+    },
+    "M43_tetsu_found": {
+      "lines": [
+        {
+          "id": "M43_190",
+          "speaker": "haru",
+          "text": "Tetsu!",
+          "emotion": "shouting",
+          "trigger": "event:found_tetsu",
+          "voice": "vo_M43_190",
+          "note": "whisper-shout, relief"
+        },
+        {
+          "id": "M43_200",
+          "speaker": "tetsu",
+          "text": "Haru. You are early. I was still deciding on dinner.",
+          "emotion": "warm",
+          "trigger": "event:found_tetsu",
+          "voice": "vo_M43_200",
+          "note": "weary, dry humor"
+        },
+        {
+          "id": "M43_210",
+          "speaker": "haru",
+          "text": "Open the cage. I will chew it.",
+          "emotion": "nervous",
+          "trigger": "event:found_tetsu",
+          "voice": "vo_M43_210",
+          "note": "fast, urgent"
+        },
+        {
+          "id": "M43_220",
+          "speaker": "tetsu",
+          "text": "Kujo locks. Not chewing steel. The master switch is in the security office.",
+          "emotion": "somber",
+          "trigger": "event:found_tetsu",
+          "voice": "vo_M43_220",
+          "note": "slow, patient"
+        }
+      ]
+    },
+    "M43_tetsu_info": {
+      "lines": [
+        {
+          "id": "M43_230",
+          "speaker": "tetsu",
+          "text": "Glass room, top floor. One switch opens every cage.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_warns",
+          "voice": "vo_M43_230",
+          "note": "slow, low"
+        },
+        {
+          "id": "M43_240",
+          "speaker": "tetsu",
+          "text": "Be careful, Haru. They set cages for the Dobu-kai as well.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_warns",
+          "voice": "vo_M43_240",
+          "note": "low"
+        },
+        {
+          "id": "M43_250",
+          "speaker": "haru",
+          "text": "I will be back.",
+          "emotion": "warm",
+          "trigger": "event:tetsu_warns",
+          "voice": "vo_M43_250",
+          "note": "quiet, firm"
+        }
+      ]
+    },
+    "M43_end": {
+      "lines": [
+        {
+          "id": "M43_260",
+          "speaker": "ginko",
+          "text": "Security office. Top floor. Gas runs through there too.",
+          "emotion": "tense",
+          "trigger": "end",
+          "voice": "vo_M43_260",
+          "note": "calm"
+        },
+        {
+          "id": "M43_270",
+          "speaker": "denki",
+          "text": "I will find the wiring diagram! I will find all of the diagrams!",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M43_270",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M43_caught": {
+      "lines": [
+        {
+          "id": "M43_280",
+          "speaker": "ginko",
+          "text": "Camera saw you. Get out of its line.",
+          "emotion": "tense",
+          "trigger": "event:detected",
+          "voice": "vo_M43_280",
+          "note": "sharp"
+        },
+        {
+          "id": "M43_290",
+          "speaker": "denki",
+          "text": "Alarm! A tiny alarm! Not the big one yet!",
+          "emotion": "excited",
+          "trigger": "event:detected",
+          "voice": "vo_M43_290",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M43_retry": {
+      "lines": [
+        {
+          "id": "M43_300",
+          "speaker": "ginko",
+          "text": "Again. Stay in the vent shadows.",
+          "emotion": "dry",
+          "trigger": "event:retry",
+          "voice": "vo_M43_300",
+          "note": "calm"
+        }
+      ]
+    },
+    "M43_idle": {
+      "lines": [
+        {
+          "id": "M43_310",
+          "speaker": "denki",
+          "text": "Pipe pressure is rising! Probably fine! Do not stand near it!",
+          "emotion": "excited",
+          "trigger": "idle:30",
+          "voice": "vo_M43_310",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M43_optional": {
+      "lines": [
+        {
+          "id": "M43_320",
+          "speaker": "ginko",
+          "text": "No cameras, no hazmats, no alarms. A clean sneak.",
+          "emotion": "dry",
+          "trigger": "event:optional_goal",
+          "voice": "vo_M43_320",
+          "note": "calm"
+        }
+      ]
+    },
+    "M43_optional_done": {
+      "lines": [
+        {
+          "id": "M43_330",
+          "speaker": "ginko",
+          "text": "Never detected. That is rare. Otsukare.",
+          "emotion": "warm",
+          "trigger": "event:optional_done",
+          "voice": "vo_M43_330",
+          "note": "small smile"
+        }
+      ]
+    }
+  },
+  "barks": [
+    {
+      "id": "M43_b01",
+      "speaker": "kujo_staff",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_kujo_staff_suspicious",
+      "note": "suspicious; Japanese only; kujo staff"
+    },
+    {
+      "id": "M43_b02",
+      "speaker": "kujo_staff",
+      "text": "Nanika iru.",
+      "romaji": "Nanika iru.",
+      "meaning": "Something is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_kujo_staff_investigating",
+      "note": "wary; Japanese only; kujo staff"
+    },
+    {
+      "id": "M43_b03",
+      "speaker": "kujo_staff",
+      "text": "Iru zo! Nezumi da!",
+      "romaji": "Iru zo! Nezumi da!",
+      "meaning": "It is here! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_kujo_staff_alert",
+      "note": "shouting; Japanese only; kujo staff"
+    },
+    {
+      "id": "M43_b04",
+      "speaker": "kujo_staff",
+      "text": "Doko da?",
+      "romaji": "Doko da?",
+      "meaning": "Where is it?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_kujo_staff_lost",
+      "note": "puzzled; Japanese only; kujo staff"
+    },
+    {
+      "id": "M43_b05",
+      "speaker": "kujo_staff",
+      "text": "Mondai nai. Tsuzukeru.",
+      "romaji": "Mondai nai. Tsuzukeru.",
+      "meaning": "No problem. Carry on.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_kujo_staff_back_to_work",
+      "note": "bored; Japanese only; kujo staff"
+    },
+    {
+      "id": "M43_b06",
+      "speaker": "kujo_staff",
+      "text": "Gasu, kaishi.",
+      "romaji": "Gasu, kaishi.",
+      "meaning": "Gas, begin.",
+      "emotion": "bored",
+      "trigger": "event:gas_cycle_start",
+      "voice": "vo_bark_kujo_staff_gasu",
+      "note": "flat, mechanical; Japanese only"
+    },
+    {
+      "id": "M43_b07",
+      "speaker": "kujo_staff",
+      "text": "Kamera o kakunin.",
+      "romaji": "Kamera o kakunin.",
+      "meaning": "Check the cameras.",
+      "emotion": "bored",
+      "trigger": "event:camera_check",
+      "voice": "vo_bark_kujo_staff_kamera",
+      "note": "flat, businesslike; Japanese only"
+    },
+    {
+      "id": "M43_b08",
+      "speaker": "kujo_staff",
+      "text": "Yoshi, ikou.",
+      "romaji": "Yoshi, ikou.",
+      "meaning": "Alright, let us go.",
+      "emotion": "bored",
+      "trigger": "event:patrol_start",
+      "voice": "vo_bark_kujo_staff_ikou",
+      "note": "flat, businesslike; Japanese only"
+    },
+    {
+      "id": "M43_b09",
+      "speaker": "tetsu",
+      "text": "Easy, Haru. Slowly.",
+      "emotion": "warm",
+      "trigger": "event:tetsu_encourages",
+      "voice": "vo_M43_b09",
+      "note": "low, slow, gravelly"
+    }
+  ]
+}
