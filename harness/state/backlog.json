@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T05:03:47.861Z",
+  "updated": "2026-10-13T05:51:48.739Z",
   "phases": [
     {
       "id": "P0",
@@ -1693,7 +1693,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference.",
@@ -1701,7 +1701,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 90,
-      "started": "2026-10-13T02:35:14.734Z"
+      "started": "2026-10-13T02:35:14.734Z",
+      "done": "2026-10-13T05:51:44.453Z",
+      "summary": "Shotengai one region in two halves: full shell, 13 anchors, noren link both ways, west half dressed (Hotaru front, 4 vending machines with squeeze gaps, teal tobacco drop, 4 bikes, umbrella stand, 11 cm shutter gap, drain grate, lanterns, signs from words.json), rain and heavy_rain, routes A (quiet high, 30 s) and B (loud steel rail, 14 s). Verifier on 100ed73: 9 view shots read, lightcheck 0 FAIL 0 WARN, tile 1.40 vs cardboard 0.49 m (2.86x), puddles mirror vending glow, perf 60 fps 215 calls 262k tris 234 MB twice, region_leak exact, 1520 tests, quick OK.",
+      "commit": "100ed73"
     },
     {
       "id": "P2-020",
@@ -1849,7 +1852,8 @@
       "notes": [
         "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
-        "Core 30 (2026-10-13, docs/CORE_30.md): moved from P2 because its only Chapter 1 user was M06 (held back). Core needs the east half for M11 (pachinko entrance) and M18 (roof walkway ladder) in P3, and the day variant for M50 in P6. The dawn variant is only for side jobs (M06): the P3 planner may split it off to P7."
+        "Core 30 (2026-10-13, docs/CORE_30.md): moved from P2 because its only Chapter 1 user was M06 (held back). Core needs the east half for M11 (pachinko entrance) and M18 (roof walkway ladder) in P3, and the day variant for M50 in P6. The dawn variant is only for side jobs (M06): the P3 planner may split it off to P7.",
+        "From P2-019 verifier: the high routes are all quiet (Route A cloth, rope, cardboard). Give the east half's high routes at least one loud segment (steel or glass) so a guard looking up matters. Draw calls are 215 of 250 at Medium DPR 2: merge shutters per material or cull by half before dressing the east half."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 200
@@ -3438,14 +3442,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier on 4f31d5b: all numbers pass (first trip 15.2 s, repeats 1.7/3.9 s, hand-over worst 33 ms, 6 exact round trips, M01 and M02 ok, quick 31/31). FAIL on rubric 13 tight-space camera: any look input in the pipe (0.13 rad at the bend) makes the arm drop to 0.22-0.27 m, lift above the slab and point 64-90 deg down, rat 63-90% of frame height (vv_conn_squeeze_smalllook.png, vv_conn_bend_side.png). Fix: in tubes and squeezes keep arm about 0.3 m behind at rat height, fade or dither walls or clamp look yaw to the tube axis, never lift above the pipe; add look nudges (+-0.15, +-0.5 rad) at the bend and in the squeeze to connector_kitchen_pipe, asserting rat frame height under 40% and arm over 0.25 m. Also: M02 step 1 'Climb the pipe' must complete on arrival at the floor drain, not on entering the pipe (connector trip shows STEP 2 OF 8 now). Hide the 3D noise ring in tubes or drape it on the tube floor (flat disc cuts into pipe walls). Tail tip swings into the camera in the squeeze with no look (vv_conn_squeeze_nolook.png)."
       ],
       "created": "2026-10-08T15:28:15.099Z",
       "order": 70,
-      "started": "2026-10-13T00:14:21.927Z"
+      "started": "2026-10-13T05:43:26.690Z"
     },
     {
       "id": "P7-008",
@@ -5946,6 +5950,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-13T05:03:47.861Z"
+    },
+    {
+      "id": "P7-090",
+      "phase": "P7",
+      "title": "Shotengai polish: split cloth noren with ほたる, shutter tints at night, bike rail camera, umbrella stand see-through, alley stub light, lantern clip, kitchen noren cream on cream",
+      "desc": "From the P2-019 verifier: noren is a stiff flat panel (want 2 or 3 split cloth strips, add ほたる to words.json with glyph test); shutters read near black; bike rail follow camera shows mostly rump; blue umbrella shows through the stand; sg_route_b_alley borderline dark; rat overlaps the paper lantern on the line; kitchen noren poster text is cream on cream (poster ink equals color).",
+      "accept": [
+        "Shots of each case read and fixed"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-13T05:51:44.524Z"
     }
   ]
 }
