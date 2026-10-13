@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-13T21:23:26.090Z",
+  "updated": "2026-10-13T21:35:27.259Z",
   "phases": [
     {
       "id": "P0",
@@ -6233,14 +6233,15 @@
       "priority": 1,
       "kind": "bug",
       "status": "doing",
-      "attempts": 1,
+      "attempts": 2,
       "notes": [
         "Anmol's second shot: he stood right under the thin line and jumped, nothing happened. The line is most likely the drip over the conduit (connectorUp: footing, wait for the drip burst, cross the conduit, vent stack, climb the stack with the camera facing it onto the shelf). A falling drip that reads as a rope is the core problem: make the drip read as drops (broken, beaded, splashes), and make the conduit crossing and the vent stack climb read as the way on (cue, light, climbable look). Also check: the climb is camera relative, so pushing forward with the camera not facing the stack does nothing; consider making the climb work when the rat pushes into the stack regardless of camera.",
         "Anmol's third shot: he got onto the footing and stopped there, not knowing what is next. The black vent stack in front and the shelf high on the right with the teal drain light above are not read as the way on. The objective text still says step 1 'climb up to the ramen kitchen' with no hint. Add a short climb hint or prompt when the rat is near the stack (like 'Push into the pipe to climb'), and light the stack foot.",
-        "Anmol reached the teal light and nothing happened. Cause found: the den-kitchen connector exit to the kitchen (defs.ts exitRadius 0.13 m, exitHeight 0.2 around to_kitchen on the shelf top under the grate) is a 13 cm circle, about one rat body; a player standing 'near the light' misses it. Make the exit zone cover the whole lit patch under the grate (about 0.35 m) and/or a clear prompt (look up, 'Climb up' through the grate) at the light, check the other connector exits for the same tiny radius, and add a scenario where a human-style approach from any side of the light hands over."
+        "Anmol reached the teal light and nothing happened. Cause found: the den-kitchen connector exit to the kitchen (defs.ts exitRadius 0.13 m, exitHeight 0.2 around to_kitchen on the shelf top under the grate) is a 13 cm circle, about one rat body; a player standing 'near the light' misses it. Make the exit zone cover the whole lit patch under the grate (about 0.35 m) and/or a clear prompt (look up, 'Climb up' through the grate) at the light, check the other connector exits for the same tiny radius, and add a scenario where a human-style approach from any side of the light hands over.",
+        "attempt 1 failed: Only defect: the shelf paper_scrap (denKitchen.ts:222, z 2.8, 4 cm from SHELF.z0 2.76) overhangs the shelf edge, so its end pieces float in mid-air beside the light pool in conn_exit_from_plank.png. Fix: move it onto the board (z about 3.0). Everything else passed: thread gone, hessian stack and hints readable, exit zone 0.35 m hands over from 4 sides, M02 and M04 pass."
       ],
       "created": "2026-10-13T20:37:14.474Z",
-      "started": "2026-10-13T20:48:15.346Z"
+      "started": "2026-10-13T21:35:27.258Z"
     },
     {
       "id": "P2-172",

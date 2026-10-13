@@ -219,7 +219,7 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     { id: 'can_crushed', pos: [x0 + 0.22, 0, 1.92], yaw: 2.2 },
     { id: 'bottle_beer', pos: [STEP.x0 + 0.17, STEP.top + 0.03, 1.92], yaw: 0.3, rot: [HALF_PI, 0, 0] },
     { id: 'can_drink', pos: [x0 + 0.1, 0, 3.0], yaw: 0.9 },
-    { id: 'paper_scrap', pos: [GRATE.x + 0.35, SHELF.top + 0.002, 2.8], yaw: 2.6 },
+    { id: 'paper_scrap', pos: [GRATE.x + 0.35, SHELF.top + 0.002, 3.0], yaw: 2.6 },
   ];
   k.props.push(...smalls);
   const batch = new PropBatch(propKit, { origin: [-1, -1], cell: 20 });

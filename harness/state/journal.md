@@ -782,3 +782,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 02:31 [P2-173] added: M05: 'cat never stirs' survives a checkpoint restart; hidden cheese reachability test
 - 2026-10-14 02:53 [P2-170] start (attempt 1): M04: delivered capsule seems to lie on the floor in front of the tobacco machine
 - 2026-10-14 02:53 [P2-173] start (attempt 1): M05: 'cat never stirs' survives a checkpoint restart; hidden cheese reachability test
+- 2026-10-14 03:05 [P2-171] failed attempt 1: Only defect: the shelf paper_scrap (denKitchen.ts:222, z 2.8, 4 cm from SHELF.z0 2.76) overhangs the shelf edge, so its end pieces float in mid-air beside the light pool in conn_exit_from_plank.png. Fix: move it onto the board (z about 3.0). Everything else passed: thread gone, hessian stack and hints readable, exit zone 0.35 m hands over from 4 sides, M02 and M04 pass.
+- 2026-10-14 03:05 [P2-171] start (attempt 2): Den to kitchen connector: player stuck at the hanging line, way up not readable
