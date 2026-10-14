@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T08:18:44.817Z",
+  "updated": "2026-10-14T08:44:21.700Z",
   "phases": [
     {
       "id": "P0",
@@ -2498,7 +2498,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2-175: the M10 stool footrest ring has no collider, the tail can pass through it in m10_stool_air (close-up only)."
+        "From P2-175: the M10 stool footrest ring has no collider, the tail can pass through it in m10_stool_air (close-up only).",
+        "From P2-179: on a board's outside corner, a rat 1.5 cm past both edges is slid off by Rapier before the perch helps; at 1 cm it settles slowly (about 0.75 s)."
       ],
       "created": "2026-10-08T03:32:44.831Z"
     },
@@ -6487,13 +6488,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-176 verifier: also add a small unit test that a jump passing alongside a rim is not held by the lip catch."
       ],
       "created": "2026-10-14T07:41:39.988Z",
-      "started": "2026-10-14T08:18:44.817Z"
+      "started": "2026-10-14T08:18:44.817Z",
+      "done": "2026-10-14T08:44:21.642Z",
+      "summary": "perch.ts: with no floor under the feet point but a top around it, the player raises speed toward the top (0.45 m/s with stick toward it, 0.15 m/s settle with none) until the feet are 1.5 cm in; LIP.square 0.6 so jumps beside a rim are not held. Self-check (movement block rule): typecheck, 1862 tests incl. perch probe (on top in 0.08 to 0.28 s from 5 facings) and side-pass test; builder --only move_feel, snag, ledge, jump, stool scenarios and M02/M10 2/2 ok, quick OK; my run rat_seq_ledge_hang OK; perch_3_on_top.png read (rat on the board).",
+      "commit": "f62717e"
     }
   ]
 }
