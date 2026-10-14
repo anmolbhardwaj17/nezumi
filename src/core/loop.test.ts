@@ -59,6 +59,33 @@ describe('FixedStepLoop', () => {
     expect(slow.dts.length).toBe(30);
   });
 
+  it('a step run ahead (P7-098) is the next frame\'s step: same sim times, one step fewer in that frame', () => {
+    const plain = make();
+    const ahead = make();
+    for (const m of [plain, ahead]) m.loop.setLockstep(true);
+    const times = (m: ReturnType<typeof make>, ahead: boolean): number[] => {
+      const out: number[] = [];
+      for (let f = 0; f < 6; f++) {
+        if (ahead && f === 2) expect(m.loop.stepAhead()).toBe(true);
+        out.push(m.loop.advance(S).steps);
+      }
+      return out;
+    };
+    expect(times(plain, false)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(times(ahead, true)).toEqual([1, 1, 0, 1, 1, 1]);
+    expect(ahead.loop.simTime).toBeCloseTo(plain.loop.simTime, 12);
+    expect(ahead.dts.length).toBe(plain.dts.length);
+    // In real time too: over a second the same steps run, and paused it runs nothing.
+    const rt = make();
+    rt.loop.advance(S);
+    rt.loop.stepAhead();
+    for (let i = 0; i < 59; i++) rt.loop.advance(S);
+    expect(rt.loop.stepCount).toBe(60);
+    rt.loop.setPaused(true);
+    expect(rt.loop.stepAhead()).toBe(false);
+    expect(rt.loop.stepCount).toBe(60);
+  });
+
   it('clamps timeScale to 0.25..4 and ignores NaN', () => {
     const { loop } = make();
     loop.setTimeScale(100);

@@ -400,13 +400,15 @@ export class PlayerSystem {
     yaw: number,
     variant: RatVariantId = 'haru',
     private ctx: VerbContext | null = null,
+    /** P7-098: a model of `variant` built ahead (a connector trip's background build), so the swap does not build one. */
+    model: RatModel | null = null,
   ) {
     this.controller = physics.createRat(feet, 'player');
     this.rig = new CameraRig(physics, yaw);
     this.facing = yaw;
     this.cur = new THREE.Vector3(...feet);
     this.prev = this.cur.clone();
-    this.model = new RatModel(variant);
+    this.model = model ?? new RatModel(variant);
     this.animator = new RatAnimator(this.model);
     this.animator.clipClock = 'step';
     this.model.tailCollide = makeTailCollide(physics);
@@ -1922,8 +1924,16 @@ export class PlayerSystem {
    * tall pole), so the rat's first walk up to one is not a long frame. A connector calls it while its fade is still black.
    */
   warmSurfaces(): void {
-    for (const c of this.ctx?.climbables ?? []) this.surfaceDriver.warm(c, this.ratGround);
-    for (const p of this.ctx?.poles ?? []) if (PlayerSystem.upright(p)) this.surfaceDriver.warm(this.poleFaceOf(p, p.arc?.mid ?? 0), this.ratGround);
+    for (const _ of this.surfaceWarmSteps());
+  }
+
+  /**
+   * P7-098: `warmSurfaces` a slice per `next()` (a tall pole is about 40 ms in one go), so a caller can spread it over
+   * frames. The profiles come out the same.
+   */
+  *surfaceWarmSteps(): Generator<void, void> {
+    for (const c of this.ctx?.climbables ?? []) yield* this.surfaceDriver.warmSteps(c, this.ratGround);
+    for (const p of this.ctx?.poles ?? []) if (PlayerSystem.upright(p)) yield* this.surfaceDriver.warmSteps(this.poleFaceOf(p, p.arc?.mid ?? 0), this.ratGround);
   }
 
   /** Debug read (P2-109): the ledge held or pulled up over (top, wall normal, hang feet), else null. */

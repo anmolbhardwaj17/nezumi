@@ -50,7 +50,8 @@ export class SpineFollow2D {
   maxBend = 0;
   private started = false;
   /** Lead speed limit per path sample (m/s), from how fast the root chord turns along the path. */
-  private readonly vmax: Float64Array;
+  /** Worked out on first use (`limitAt`) or ahead, a slice at a time (`prepareSteps`). */
+  private vmaxArr: Float64Array | null = null;
   private readonly pt: PathPoint = { x: 0, y: 0, tx: 1, ty: 0, nx: 0, ny: 1 };
 
   constructor(
@@ -63,7 +64,27 @@ export class SpineFollow2D {
     for (let i = 1; i < z.length; i++) this.lengths.push((z[i - 1] as number) - (z[i] as number));
     this.raw = makeChainResult(z.length);
     this.angle = new Float64Array(z.length - 1);
-    this.vmax = this.speedTable();
+  }
+
+  private get vmax(): Float64Array {
+    return (this.vmaxArr ??= this.speedTable());
+  }
+
+  /**
+   * P7-098: the speed table worked out ahead, `every` chain solves per `next()` (a tall pole's table is about 40 ms in
+   * one go). The same numbers as the table made on first use; nothing else changes.
+   */
+  *prepareSteps(every = 24): Generator<void, void> {
+    if (this.vmaxArr) return;
+    const n = this.path.count;
+    const ang = new Float64Array(n);
+    const r = makeChainResult(this.stations.z.length);
+    for (let i = 0; i < n; i++) {
+      ang[i] = this.rootOf(this.solveAt(i * this.path.step, r));
+      if ((i + 1) % every === 0 && !this.vmaxArr) yield;
+      if (this.vmaxArr) return;
+    }
+    this.vmaxArr = this.limitsFrom(ang);
   }
 
   /** Total chain length from the lead to the last station (m). */
@@ -104,6 +125,13 @@ export class SpineFollow2D {
     const ang = new Float64Array(n);
     const r = makeChainResult(this.stations.z.length);
     for (let i = 0; i < n; i++) ang[i] = this.rootOf(this.solveAt(i * p.step, r));
+    return this.limitsFrom(ang);
+  }
+
+  /** The lead speed limit per path sample from the root chord angle at each sample. */
+  private limitsFrom(ang: Float64Array): Float64Array {
+    const p = this.path;
+    const n = p.count;
     const v = new Float64Array(n);
     // Turn per meter of lead travel, the worst within a few cm either side (the lead may cross it within a step).
     const rate = new Float64Array(n);

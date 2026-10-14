@@ -54,6 +54,7 @@ export class AudioBus {
 
   /** Plays the bus's `sfx:play` events. Returns the unsubscribe. */
   attach(bus: EventBus<GameEvents>): () => void {
+    this.warmOnGesture();
     return bus.on('sfx:play', (e) => {
       if (e.loop === 'stop') return this.stopLoop(e.id);
       this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}) });
@@ -215,6 +216,29 @@ export class AudioBus {
     osc.start(now);
     osc.stop(now + p.duration + 0.02);
     this.stats.blips++;
+  }
+
+  /**
+   * P7-098: making the AudioContext blocks the main thread for about 150 ms (the audio device starts). Made by the first
+   * blip, that landed in play: the connector's first drip a second into the pipe. It is made in an idle moment after the
+   * first user gesture instead (the same rule: no context before one), usually on the title or a menu.
+   */
+  private warmOnGesture(): void {
+    if (this.deps.context || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const make = (): void => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (typeof idle === 'function') idle(() => void this.getContext(), { timeout: 1000 });
+      else setTimeout(() => void this.getContext(), 0);
+    };
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (ua?.hasBeenActive) return make();
+    const once = (): void => {
+      window.removeEventListener('pointerdown', once, true);
+      window.removeEventListener('keydown', once, true);
+      make();
+    };
+    window.addEventListener('pointerdown', once, true);
+    window.addEventListener('keydown', once, true);
   }
 
   private getContext(): AudioContext | null {

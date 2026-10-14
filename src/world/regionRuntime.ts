@@ -2,6 +2,7 @@ import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDi
 import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePresets';
 import { SlideMeter } from '../actors/rat/locomotion';
+import { RatModel } from '../actors/rat/ratModel';
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
@@ -49,8 +50,8 @@ import { DrawnOccluders } from '../render/drawnOccluders';
 import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
-import { RegionManager } from './regionManager';
-import type { BuiltRegion, RegionAnchor, RegionHint } from './region';
+import { RegionManager, disposeRegion } from './regionManager';
+import type { BuiltRegion, RegionAnchor, RegionBuildHook, RegionHint } from './region';
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
@@ -115,6 +116,28 @@ interface ActiveTrip {
   record: TripRecord;
   resolve: (r: TravelResult | null) => void;
 }
+
+const round1 = (ms: number): number => Math.round(ms * 10) / 10;
+/** The next animation frame (a timer where there is none: tests). */
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
+
+/** Debug (P7-098): how many steps and render poses after a load are timed part by part. */
+const AFTER_LOAD_PROFILE = 3;
+/** Wall ms laps: each call returns the row so far with the time since the last call under `k`. */
+const lapper = (): ((k: string) => Record<string, number>) => {
+  const row: Record<string, number> = {};
+  let t = performance.now();
+  return (k) => {
+    const now = performance.now();
+    row[k] = Math.round((now - t) * 10) / 10;
+    t = now;
+    return row;
+  };
+};
 
 /** What the render system needs from a region besides its objects. */
 const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setScene']>[2]> => ({
@@ -192,6 +215,7 @@ export class RegionRuntime {
         this.lastVariant = this.render.variant;
       },
     }));
+    this.manager.onStage = (id, stage) => this.markTrip(`${id} ${stage}`);
     // Wardrobe: whatever the save says is equipped shows on the rat, now and whenever the save changes.
     this.saveStore?.subscribe(() => this.applyCosmetics());
     // The subtitle box covers the bottom of the screen: the follow camera lifts the rat clear of it while it is up.
@@ -453,10 +477,19 @@ export class RegionRuntime {
     const variant = this.manager.variantFor(id, requested);
     await opts.onProgress?.(0.08, 'region');
     const built = await this.manager.prepare(id, variant, opts.onProgress);
+    // P7-098: the build hooks, unless the background build of a connector trip ran them already.
+    await this.runBuildHooks(id, built, variant, false);
+    // P7-098: textures decode off the main thread (ImageBitmaps): a region is not drawn before its pixels are there (no
+    // surface shows for a few frames without its texture). A background build waited in `prewarm`.
+    const tw = performance.now();
+    if (!this.prewarmed.has(built)) await assets.whenLoaded();
+    const texWaitMs = round1(performance.now() - tw);
     // The last point the screen may repaint: from the teardown to the warm up below everything runs in one go.
     await opts.onProgress?.(0.75, 'world');
     this.lastPoseSim = -1;
     this.shadowFollowing = false;
+    // A region left by the last hand over and still waiting for its disposal goes first.
+    this.disposeLeft();
     // Old region out: its physics and player first, then the manager disposes its meshes, materials and textures.
     const prof: Record<string, number> = {};
     let mark = performance.now();
@@ -467,7 +500,11 @@ export class RegionRuntime {
     };
     this.teardownPhysics();
     lap('teardown');
-    this.manager.commit(built, variant);
+    // P7-098: a region made ready in the background (a connector hand over) is a swap under a held frame: the region left
+    // behind (and the old rat and noise ring below) are disposed two frames later, not in the swap (1.5 ms of 7).
+    const background = this.prewarmed.has(built);
+    const old = this.manager.commit(built, variant, background);
+    if (old) this.leftBehind.push(old);
     lap('commit');
     this.lastVariant = requested;
 
@@ -510,7 +547,9 @@ export class RegionRuntime {
       const m = this.player.model;
       this.render.holdPrograms([this.player.object, ...(this.noiseFx ? [this.noiseFx.object] : [])], [() => (m.setFade(0.5), () => m.setFade(1))]);
     }
-    for (const r of this.retiredModels.splice(0)) r.dispose();
+    if (background) this.leftBehind.push(...this.retiredModels.splice(0));
+    else for (const r of this.retiredModels.splice(0)) r.dispose();
+    if (this.leftBehind.length > 0) void nextFrame().then(nextFrame).then(() => this.disposeLeft());
     // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
     if (!this.prewarmed.has(built)) {
       ratModel?.setFade(0.5);
@@ -520,7 +559,17 @@ export class RegionRuntime {
     lap('warm');
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, ...prof };
+    this.loadProfile = { region: id, texWaitMs, ...prof };
+  }
+
+  /** P7-098: what a background swap left behind (the old region, the old rat model and noise ring), disposed after it. */
+  private readonly leftBehind: Array<BuiltRegion | { dispose(): void }> = [];
+
+  private disposeLeft(): void {
+    for (const x of this.leftBehind.splice(0)) {
+      if ('root' in x && 'anchors' in x) disposeRegion(x);
+      else x.dispose();
+    }
   }
 
   /** Debug: wall ms of each synchronous stage of the last region swap (`region('loadProfile')`). */
@@ -551,6 +600,10 @@ export class RegionRuntime {
   private lastPoseWall = -1;
 
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant, lap: (k: string) => void = () => undefined): void {
+    // P7-098: a rat model built ahead for this region (`prewarm`); one built for another region is dropped.
+    let ahead = this.prebuiltRat?.built === built ? this.prebuiltRat.model : null;
+    if (this.prebuiltRat && !ahead) this.prebuiltRat.model.dispose();
+    this.prebuiltRat = null;
     const physics = new PhysicsWorld();
     physics.addStatics(built.colliders);
     lap('colliders');
@@ -608,7 +661,8 @@ export class RegionRuntime {
       const faced = facePos ? yawToward([pos.x, pos.z], [facePos.x, facePos.z]) : null;
       const yaw = faced ?? opts.yaw ?? ('pos' in start ? start.yaw : 0);
       lap('physicsRest');
-      const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx);
+      const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx, ahead);
+      ahead = null;
       lap('player');
       // P2-108: the drawn meshes without colliders (a shrine's torii and plate, a nest rim) can hide the rat too; the camera
       // asks this index every frame and dithers them like a collider in the way.
@@ -634,6 +688,7 @@ export class RegionRuntime {
       this.appliedCosmetics = {};
       this.applyCosmetics();
     }
+    ahead?.dispose();
     lap('playerRest');
     this.setupGuards(built, scene, physics);
     this.setupCats(built, scene, physics);
@@ -646,13 +701,22 @@ export class RegionRuntime {
     this.hazardLast = this.game.loop.simTime;
     for (const h of built.hazards ?? []) h.start(this.hazardLast);
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
+    this.afterLoad = { steps: [], poses: [] };
+    this.game.profileSteps(AFTER_LOAD_PROFILE);
     this.stopStep = this.game.addSystem((dt) => {
+      // Debug (P7-098): the first steps after a load are timed part by part (`region('loadProfile').after`).
+      const lap = this.afterLoad && this.afterLoad.steps.length < AFTER_LOAD_PROFILE ? lapper() : null;
       this.player?.preStep(dt);
+      lap?.('pre');
       this.guards?.step(dt);
       this.cats?.step(dt);
+      lap?.('actors');
       physics.step(dt);
+      lap?.('physics');
       props.step(dt);
+      lap?.('props');
       this.player?.postStep(dt);
+      lap?.('post');
       this.escort?.step(dt);
       this.stepWater();
       if (this.pendingAim) {
@@ -660,17 +724,20 @@ export class RegionRuntime {
         this.applyAim();
         if (this.loadProfile) this.loadProfile['aim'] = Math.round((performance.now() - a0) * 10) / 10;
       }
+      lap?.('aim');
       if (this.player) this.lightSampler.step(dt, () => this.sampleLight(this.player?.snapshot().pos ?? [0, 0, 0]));
+      lap?.('light');
       this.checkCheckpoints(built);
       this.stepHazards(built);
       this.stepTrip();
       this.stepKnockout(dt, built);
       this.sampleMove(dt);
+      if (lap && this.afterLoad) this.afterLoad.steps.push(lap('rest'));
       if (this.holdAt !== null && this.game.loop.simTime >= this.holdAt - 1e-6) {
         this.holdAt = null;
         this.game.setPaused(true, true);
       }
-    });
+    }, 'region');
   }
 
   /** One movement probe sample after the physics step (only while a recording runs). */
@@ -1023,7 +1090,17 @@ export class RegionRuntime {
     const { input, sig } = this.navInputOf(built);
     if (!input) return;
     const nav = buildHumanNav(input);
-    if (nav) this.navCache = { key: `${built.id}|${variant.time}|${variant.weather}|${variant.era}`, sig, nav };
+    if (!nav) return;
+    this.navCache = { key: `${built.id}|${variant.time}|${variant.weather}|${variant.era}`, sig, nav };
+    // P7-098: the first queries on a new navmesh are slow (a guard's spawn snap and first path, about 1 ms in the first
+    // frame after a hand over): ask one of each now, in the background. Queries change nothing.
+    const at = Object.values(built.anchors).map((a) => ('pos' in a ? a.pos : a));
+    const a = at[0];
+    const b = at[at.length - 1];
+    if (a && b) {
+      nav.closestPoint([a.x, a.y, a.z]);
+      nav.findPath([a.x, a.y, a.z], [b.x, b.y, b.z]);
+    }
   }
 
   private setupNav(built: BuiltRegion, scene: THREE.Scene, variant: RegionVariant): void {
@@ -1264,8 +1341,21 @@ export class RegionRuntime {
 
   /** Per render frame: interpolate the player, follow it with the camera unless a pose was set, refresh debug lines. */
   private pose(world: World, simTime: number): void {
+    const lap = this.afterLoad && this.afterLoad.poses.length < AFTER_LOAD_PROFILE ? lapper() : null;
+    try {
+      this.poseParts(world, simTime, lap);
+    } finally {
+      if (lap && this.afterLoad) this.afterLoad.poses.push(lap('rest'));
+    }
+  }
+
+  /** Debug (P7-098): the first steps and render poses after the last load, wall ms part by part. */
+  private afterLoad: { steps: Array<Record<string, number>>; poses: Array<Record<string, number>> } | null = null;
+
+  private poseParts(world: World, simTime: number, lap: ((k: string) => Record<string, number>) | null): void {
     if (this.guards) this.guards.sync((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
     if (this.cats) this.cats.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
+    lap?.('actors');
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
       const focus = this.built.lightFocus?.();
       if (focus) this.render.setFocus(focus.feet, focus.toCamera);
@@ -1283,6 +1373,7 @@ export class RegionRuntime {
       const animDt = this.lastPoseSim < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, onGrid((simTime - this.lastPoseSim) / this.game.loop.stepSec) * this.game.loop.stepSec));
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
+      lap?.('rat');
       this.escort?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
@@ -1292,6 +1383,7 @@ export class RegionRuntime {
         if (p.rig.setSubtitleFraming(this.subtitleUp) && this.game.loop.paused) p.reframe();
         p.rig.setDialogue(this.storyLineUp);
         p.updateCamera(world.camera, feet, frameDt);
+        lap?.('camera');
       } else clearOccluder();
       if (--this.occluderSweep <= 0) {
         this.occluderSweep = 90;
@@ -1364,17 +1456,26 @@ export class RegionRuntime {
    */
   private async connectorTrip(from: string, route: ConnectorRoute, style: TripStyle, modeOverride?: TripMode): Promise<TravelResult | null> {
     this.travelling = true;
+    this.tripT0 = performance.now();
+    this.tripMarks = [];
+    this.markTrip('start');
     const variant = this.lastVariant ?? this.render.variant;
     const seen = this.saveStore?.get().eventsSeen.includes(connectorSeenKey(route.def.id)) ?? false;
     const mode = tripMode(seen, modeOverride);
     let cover: SwapCover | null = null;
+    let entrySwapMs: number | null = null;
     try {
       // Built and its shaders compiled while the rat is still at the mouth (a moment, no long frame), then a short fade.
       await this.manager.preload(route.def.id, this.manager.variantFor(route.def.id, variant));
       await this.prewarm(route.def.id, variant);
+      this.markTrip('connector ready');
       cover = await this.coverSwap(160);
+      this.markTrip('covered');
       this.tripLoading = true;
+      const s0 = performance.now();
       await this.load(route.def.id, undefined, { spawn: tripSpawn(route.from, mode) });
+      entrySwapMs = round1(performance.now() - s0);
+      this.markTrip('swapped');
     } catch (e) {
       if (cover) void this.uncoverSwap(cover, 0);
       throw e;
@@ -1382,15 +1483,15 @@ export class RegionRuntime {
       this.tripLoading = false;
       this.travelling = false;
     }
-    // Under the black still: the climb profiles of the connector's stack and towels (a long frame the player would
-    // otherwise feel at the first climb).
-    if (style === 'walk') this.player?.warmSurfaces();
+    // The climb profiles of the connector's stack and towels (a long frame the player would otherwise feel at the first
+    // climb). P7-098: one climbable a frame, from the next frame on (all at once they were a 41 ms frame in the dissolve).
+    if (style === 'walk' && this.player) void this.warmSurfacesSpread(this.player);
     // P2-164: the next region's background work (a build when it is not preloaded, its compile, a mission's guards) waits
     // for the fade in: started in the swap task it made the frames under the black longer (the fade in is CSS and keeps
     // going, but the connector's first frames and the screen behind it waited).
     const shown = cover ? this.uncoverSwap(cover, 240) : Promise.resolve();
     const exit = this.anchorPos(route.to.exit) ?? [0, 0, 0];
-    const record: TripRecord = { id: route.def.id, from, to: route.to.region, mode, style, seconds: null, readyAfter: null, hits: 0, swapMs: null, result: 'running' };
+    const record: TripRecord = { id: route.def.id, from, to: route.to.region, mode, style, seconds: null, readyAfter: null, hits: 0, swapMs: null, entrySwapMs, result: 'running' };
     this.lastTrip = record;
     return new Promise<TravelResult | null>((resolve) => {
       const trip: ActiveTrip = { route, fromRegion: from, mode, style, startSim: this.game.loop.simTime, exit, ready: false, handing: false, record, resolve };
@@ -1422,9 +1523,28 @@ export class RegionRuntime {
     // and its draw pass (after the wetness, as things added after a load have none), then leave it again.
     this.dropPrebuilt();
     const arrival = this.arrivalForecast?.(id) ?? null;
-    const looks = (arrival?.actors ?? []).map((spec) => buildGuardLook(spec, this.game.bus));
+    // P7-098: one body a frame (the cook is about 27 ms), then the stand-ins, so no frame of the trip carries them all.
+    const looks: GuardLook[] = [];
+    for (const spec of arrival?.actors ?? []) {
+      looks.push(buildGuardLook(spec, this.game.bus));
+      await nextFrame();
+    }
     const warm = arrival?.warm?.() ?? null;
+    if (looks.length > 0 || warm) await nextFrame();
+    if (this.manager.preloadedRegion(id) !== built || this.prewarmOff) {
+      looks.forEach((l) => l.dispose());
+      warm?.dispose();
+      return;
+    }
+    this.markTrip(`${id} arrival built`);
     if (looks.length > 0 || warm) this.prebuilt = { built, looks, warm };
+    // P7-098: the next rat's model too (1.2 ms of the swap): the region's player takes it at the load. In a frame of its
+    // own: the build's last stage (a merge of all its parts) ends the frame before.
+    if (built.colliders.length > 0) {
+      await nextFrame();
+      if (this.manager.preloadedRegion(id) !== built) return;
+      this.prebuiltRat = { built, model: new RatModel('haru') };
+    }
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? [])];
     const p = this.player;
     const extras: THREE.Object3D[] = [];
@@ -1443,6 +1563,12 @@ export class RegionRuntime {
       ...(ring ? [(): (() => void) => ring.showAll()] : []),
     ];
     const v = this.manager.variantFor(id, variant);
+    // P7-098: what later features add to the build (`addBuildHook`) goes in before the compile and upload below.
+    await this.runBuildHooks(id, built, v, true);
+    // The region's texture files decoded, so the compile below uploads them (not the first frame that draws them).
+    await assets.whenLoaded();
+    if (this.manager.preloadedRegion(id) !== built || this.prewarmOff) return;
+    this.markTrip(`${id} precompile`);
     let stats: Awaited<ReturnType<RenderSystem['precompile']>>;
     try {
       stats = await this.render.precompile(built.root, setupOf(built), v, extras, fade, (scene) => {
@@ -1453,16 +1579,49 @@ export class RegionRuntime {
       for (const o of parts) o.removeFromParent();
     }
     // The navmesh and the drawn occluder index too (each a few ms, in frames of their own).
+    this.markTrip(`${id} precompiled (longest slice ${stats.longest.ms} ms, ${stats.longest.phase}; slowest upload ${JSON.stringify(stats.slowUpload)})`);
     if (this.manager.preloadedRegion(id) === built) {
       this.prewarmed.add(built);
       this.prebuildNav(built, v);
+      this.markTrip(`${id} nav`);
       await new Promise<void>((r) => requestAnimationFrame(() => r()));
       if (!this.drawnIndexes.has(built)) this.drawnIndexes.set(built, DrawnOccluders.build(built.root));
+      this.markTrip(`${id} drawn index`);
     }
     this.lastPrewarm = { id, ...stats, ms: Math.round(performance.now() - t0) };
   }
 
   private prewarmOff = false;
+  private readonly buildHooks: RegionBuildHook[] = [];
+  /** Regions whose build hooks have run (once per built region). */
+  private readonly hooked = new WeakSet<BuiltRegion>();
+
+  /**
+   * P7-098: adds work to every region build that must stay out of the swap frame (`RegionBuildHook`: P2B-010's grade
+   * cross-fade, P2B-006's baked lighting). Returns the remover.
+   */
+  addBuildHook(hook: RegionBuildHook): () => void {
+    this.buildHooks.push(hook);
+    return () => {
+      const i = this.buildHooks.indexOf(hook);
+      if (i >= 0) this.buildHooks.splice(i, 1);
+    };
+  }
+
+  private async runBuildHooks(id: string, built: BuiltRegion, variant: RegionVariant, background: boolean): Promise<void> {
+    if (this.buildHooks.length === 0 || this.hooked.has(built)) return;
+    this.hooked.add(built);
+    for (const h of [...this.buildHooks]) await h({ id, built, variant, background, slice: nextFrame });
+    this.markTrip(`${id} build hooks`);
+  }
+  /** Debug (P7-098): the build hook probe's calls (`region('buildHookProbe', {on})`). */
+  private hookProbe: { off: () => void; calls: Array<{ id: string; background: boolean; precompile: string | null; at: number }> } | null = null;
+  /** Debug (P7-098): wall clock marks of the last connector trip, ms after its start (`region('connector').marks`). */
+  private tripMarks: Array<[string, number]> = [];
+  private tripT0 = 0;
+  private markTrip(what: string): void {
+    if (this.tripMarks.length < 100) this.tripMarks.push([what, Math.round((performance.now() - this.tripT0) * 10) / 10]);
+  }
   /** P2-164: a mission's arrival content built for a preloaded region (`prewarm`), handed over when that region loads. */
   private prebuilt: { built: BuiltRegion; looks: GuardLook[]; warm: { objects: THREE.Object3D[]; dispose(): void } | null } | null = null;
   /** P2-164: the stand-ins of the last arrival, held until the next load. */
@@ -1477,7 +1636,12 @@ export class RegionRuntime {
     this.arrivalForecast = fn;
   }
 
+  /** P7-098: the rat model built with the next region in the background, taken by its player at the load. */
+  private prebuiltRat: { built: BuiltRegion; model: RatModel } | null = null;
+
   private dropPrebuilt(): void {
+    this.prebuiltRat?.model.dispose();
+    this.prebuiltRat = null;
     const pre = this.prebuilt;
     this.prebuilt = null;
     pre?.looks.forEach((l) => l.dispose());
@@ -1501,7 +1665,9 @@ export class RegionRuntime {
 
   /** P2-076: the far end of a connector: a short fade, the swap to the (already built) next region, its link anchor. */
   private async handOver(trip: ActiveTrip): Promise<void> {
+    this.markTrip('hand over');
     const cover = await this.coverSwap(140);
+    this.markTrip('covered');
     if (this.trip !== trip) {
       void this.uncoverSwap(cover, 0);
       return;
@@ -1518,7 +1684,9 @@ export class RegionRuntime {
       throw e;
     }
     this.tripLoading = false;
-    trip.record.swapMs = Math.round(performance.now() - t0);
+    trip.record.swapMs = round1(performance.now() - t0);
+    this.markTrip('swapped');
+    this.firstStepAhead(to.region, trip.record);
     // P2-182: the held frame (or the black) dissolves into the next region's first drawn frame.
     void this.uncoverSwap(cover, 260);
     const spawn = to.arrive ?? (this.built ? (this.manager.arrivalAnchor(this.built, trip.fromRegion) ?? null) : null);
@@ -1528,6 +1696,33 @@ export class RegionRuntime {
       if (!this.saveStore.get().eventsSeen.includes(key)) this.saveStore.update((d) => void d.eventsSeen.push(key));
     }
     this.endTrip('arrived', { from: trip.fromRegion, to: to.region, spawn, connector: trip.record });
+  }
+
+  /** P7-098: the player's climb profiles worked out in the background, about 6 ms a frame. */
+  private async warmSurfacesSpread(p: PlayerSystem): Promise<void> {
+    const steps = p.surfaceWarmSteps();
+    for (;;) {
+      await nextFrame();
+      if (this.player !== p) return;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 6) if (steps.next().done) return;
+    }
+  }
+
+  /**
+   * P7-098: the new region's first fixed step, run in a task of its own right after the swap, before the next frame. That
+   * step carries the mission's arrival (M02: the cook, the lid, the scraps), the guards' and the physics' first steps
+   * (about 8 ms); in the first frame of the new region they came on top of the rat's settle (17 ms in all). The swap's
+   * frame has the room. It is the very step that frame would have run (same sim time, `FixedStepLoop.stepAhead`), so the
+   * first frame shows the same rat and cook; it only runs one step fewer. Skipped when a frame came first or the sim is held.
+   */
+  private firstStepAhead(region: string, record: TripRecord): void {
+    const frame = this.game.loop.frames;
+    setTimeout(() => {
+      if (this.game.loop.frames !== frame || this.regionId !== region || this.trip) return;
+      const t0 = performance.now();
+      if (this.game.loop.stepAhead()) record.stepAheadMs = round1(performance.now() - t0);
+    }, 0);
   }
 
   /**
@@ -1607,6 +1802,8 @@ export class RegionRuntime {
       seen: CONNECTORS.filter((d) => seen.includes(connectorSeenKey(d.id))).map((d) => d.id),
       prewarm: this.lastPrewarm,
       precompile: this.render.precompileState,
+      marks: this.tripMarks,
+      marksAt: this.tripT0,
       resident: this.manager.resident(),
     };
   }
@@ -1822,9 +2019,26 @@ export class RegionRuntime {
       this.water.set(z);
       return z.id;
     }
-    if (cmd === 'loadProfile') return this.loadProfile;
+    if (cmd === 'loadProfile') return this.loadProfile ? { ...this.loadProfile, after: { ...this.afterLoad, game: this.game.stepProfile } } : null;
     // Negative control (P2-076): no background shader compile before a connector swap.
     if (cmd === 'prewarmOff') return (this.prewarmOff = a['on'] === true);
+    // Debug (P7-098): a build hook that only records when it ran ({on: true} adds it, {on: false} removes it; returns the calls).
+    if (cmd === 'buildHookProbe') {
+      if (a['on'] === true && !this.hookProbe) {
+        const calls: Array<{ id: string; background: boolean; precompile: string | null; at: number }> = [];
+        const off = this.addBuildHook(async (job) => {
+          await job.slice();
+          calls.push({ id: job.id, background: job.background, precompile: (this.render.precompileState?.['phase'] as string | undefined) ?? null, at: performance.now() });
+        });
+        this.hookProbe = { off, calls };
+      } else if (a['on'] === false && this.hookProbe) {
+        this.hookProbe.off();
+        const calls = this.hookProbe.calls;
+        this.hookProbe = null;
+        return calls;
+      }
+      return this.hookProbe?.calls ?? [];
+    }
     // Debug, in page only (P2-076): three's program objects (name, cacheKey, usedTimes, the GL handle).
     if (cmd === 'programsRaw') return this.render.renderer.info.programs ?? [];
     if (cmd === 'renderTimes') return { render: [...this.render.renderTimes], cpu: recentCpuMs() };

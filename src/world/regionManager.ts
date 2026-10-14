@@ -88,6 +88,13 @@ export function deepDispose(root: THREE.Object3D): void {
   for (const t of textures) if (!assets.owns(t)) t.dispose();
 }
 
+/** The next animation frame (a timer where there is none: tests). */
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
+
 interface Resident {
   built: BuiltRegion;
   variantKey: string;
@@ -103,6 +110,8 @@ export class RegionManager {
   private readonly preloaded = new Map<string, Resident>();
   private readonly pending = new Map<string, Promise<Resident>>();
   private needed = new Set<string>();
+  /** Debug (P7-098): told when a region's module is imported and when its build finished (the trip's wall clock marks). */
+  onStage: ((id: string, stage: 'imported' | 'built') => void) | null = null;
 
   constructor(
     private readonly loaders: RegionLoaders,
@@ -136,13 +145,16 @@ export class RegionManager {
     return resolveVariant(this.defs[id], v);
   }
 
-  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void): Promise<Resident> {
+  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, background = false): Promise<Resident> {
     const loader = this.loaders[id];
     if (!loader) throw new Error(`unknown region: ${id}`);
     const v = this.variantFor(id, variant);
     const mod = await loader();
+    this.onStage?.(id, 'imported');
     await onProgress?.(0.25, 'build');
-    const built = await mod.build(this.ctx(), v);
+    const ctx = this.ctx();
+    const built = await mod.build(background ? { ...ctx, slice: nextFrame } : ctx, v);
+    this.onStage?.(id, 'built');
     return { built, variantKey: JSON.stringify(v) };
   }
 
@@ -165,12 +177,18 @@ export class RegionManager {
     return (await this.build(id, variant, onProgress)).built;
   }
 
-  /** Makes a prepared region current; disposes the previous one and any preloaded region nothing needs. */
-  commit(built: BuiltRegion, variant: RegionVariant): void {
+  /**
+   * Makes a prepared region current; disposes the previous one and any preloaded region nothing needs. P7-098: with
+   * `keepOld` the previous region is handed back instead of disposed (the caller disposes it after the swap frame).
+   */
+  commit(built: BuiltRegion, variant: RegionVariant, keepOld = false): BuiltRegion | null {
     const prev = this.current;
     this.current = { built, variantKey: JSON.stringify(this.variantFor(built.id, variant)) };
-    if (prev && prev.built !== built) disposeRegion(prev.built);
     this.sweep();
+    if (!prev || prev.built === built) return null;
+    if (keepOld) return prev.built;
+    disposeRegion(prev.built);
+    return null;
   }
 
   async load(id: string, variant: RegionVariant): Promise<BuiltRegion> {
@@ -184,7 +202,7 @@ export class RegionManager {
     if (this.current?.built.id === id || this.preloaded.has(id)) return;
     let p = this.pending.get(id);
     if (!p) {
-      p = this.build(id, variant);
+      p = this.build(id, variant, undefined, true);
       this.pending.set(id, p);
     }
     const r = await p;

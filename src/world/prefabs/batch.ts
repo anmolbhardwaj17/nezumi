@@ -77,6 +77,24 @@ export class PropBatch {
     return this.items.length;
   }
 
+  /**
+   * P7-098: builds every placed prefab's parts ahead (the kit caches them), ending a frame's share with `slice` after
+   * about `budgetMs`, so a region built in the background does not make all its props in one frame. No `slice`: nothing
+   * (`build` makes them as it goes).
+   */
+  async prebuild(slice: (() => Promise<void>) | undefined, budgetMs = 8): Promise<void> {
+    if (!slice) return;
+    let t = performance.now();
+    for (const id of new Set(this.items.map((p) => p.id))) {
+      this.kit.prefab(id);
+      if (performance.now() - t > budgetMs) {
+        await slice();
+        t = performance.now();
+      }
+    }
+    await slice();
+  }
+
   build(): BatchResult {
     const group = new THREE.Group();
     group.name = 'props';

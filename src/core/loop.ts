@@ -38,6 +38,10 @@ export class FixedStepLoop {
   /** Total simulated time in seconds (only advances in whole steps). */
   simTime = 0;
   stepCount = 0;
+  /** Calls of `advance` so far (one per rendered frame). */
+  frames = 0;
+  /** Steps run ahead by `stepAhead` that the next frames' time still owes. */
+  private owed = 0;
 
   constructor(
     private readonly onStep: (dtSec: number) => void,
@@ -91,8 +95,23 @@ export class FixedStepLoop {
     return this.lock || (this.pausedFlag && this.exactPause);
   }
 
+  /**
+   * P7-098: runs the next fixed step now, between two frames (a region hand over runs the new region's first step in the
+   * swap's task, where the frame has room, instead of in the next frame). The step is the one the next frame would have
+   * run, with the same sim time; the next frame's time pays for it (one step fewer). False while paused.
+   */
+  stepAhead(): boolean {
+    if (this.pausedFlag) return false;
+    this.simTime += this.stepSec;
+    this.stepCount++;
+    this.owed++;
+    this.onStep(this.stepSec);
+    return true;
+  }
+
   /** Feed one real frame (seconds). Runs zero or more fixed steps. */
   advance(frameSec: number): AdvanceResult {
+    this.frames++;
     if (this.pausedFlag || (!this.lock && (!Number.isFinite(frameSec) || frameSec <= 0))) {
       return { steps: 0, alpha: this.exactAlpha ? 1 : Math.min(1, this.accumulator / this.stepSec) };
     }
@@ -102,6 +121,11 @@ export class FixedStepLoop {
     // A step may pause the loop (the debug sim hold): no further step runs in this frame, so the hold lands on that exact step.
     while (!this.pausedFlag && this.accumulator >= this.stepSec - 1e-9 && steps < this.maxSteps) {
       this.accumulator -= this.stepSec;
+      // A step already run ahead (`stepAhead`) takes this slot of time.
+      if (this.owed > 0) {
+        this.owed--;
+        continue;
+      }
       this.simTime += this.stepSec;
       this.stepCount++;
       steps++;

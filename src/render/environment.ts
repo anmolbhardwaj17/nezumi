@@ -11,19 +11,10 @@ export type EnvKind = 'neon' | 'overcast' | 'interior' | 'lantern';
  */
 export function buildEnvironment(renderer: THREE.WebGLRenderer, kind: EnvKind): THREE.Texture {
   const scene = new THREE.Scene();
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(20, 32, 16),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: {
-        top: { value: new THREE.Color(kind === 'neon' ? 0x070a12 : kind === 'interior' ? 0x1c2128 : kind === 'lantern' ? 0x15110e : 0xb3bcc6) },
-        bottom: { value: new THREE.Color(kind === 'neon' ? 0x0e1420 : kind === 'interior' ? 0x2a2c30 : kind === 'lantern' ? 0x221b15 : 0x6b7077) },
-      },
-      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);}',
-      fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 bottom; void main(){ float t = smoothstep(-0.4,0.9,normalize(vP).y); gl_FragColor = vec4(mix(bottom, top, t),1.0);}',
-    }),
-  );
+  const kit = bakerFor(renderer);
+  const dome = new THREE.Mesh(kit.domeGeo, kit.dome);
+  kit.dome.uniforms['top']?.value.set(kind === 'neon' ? 0x070a12 : kind === 'interior' ? 0x1c2128 : kind === 'lantern' ? 0x15110e : 0xb3bcc6);
+  kit.dome.uniforms['bottom']?.value.set(kind === 'neon' ? 0x0e1420 : kind === 'interior' ? 0x2a2c30 : kind === 'lantern' ? 0x221b15 : 0x6b7077);
   scene.add(dome);
   if (kind === 'neon') {
     const patch = (hex: number, power: number, w: number, h: number, pos: [number, number, number]): void => {
@@ -64,10 +55,52 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, kind: EnvKind): 
     m.lookAt(0, 0, 0);
     scene.add(m);
   }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(scene, 0.03);
-  pmrem.dispose();
-  dome.geometry.dispose();
-  (dome.material as THREE.Material).dispose();
+  const rt = kit.pmrem.fromScene(scene, 0.03);
+  // The generator's ping pong target (6 MB at this size) gives its memory back; three makes it again on the next bake.
+  (kit.pmrem as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null })._pingPongRenderTarget?.dispose();
+  // The patches' materials stay alive with the kit: their programs (the cube render's) are kept for the next bake.
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m !== dome && m.isMesh) {
+      m.geometry.dispose();
+      kit.held.push(m.material as THREE.Material);
+    }
+  });
   return rt.texture;
+}
+
+/**
+ * P7-098: one PMREM generator and dome per renderer, kept for the page. A bake with a fresh generator compiled and
+ * linked its blur, filter and cube programs and the dome's again (the first frame of every new environment kind waited
+ * on those links: 15 ms idle, 45 to 95 ms under load, in a connector trip's start); kept, a later kind only renders.
+ */
+interface EnvBaker {
+  pmrem: THREE.PMREMGenerator;
+  dome: THREE.ShaderMaterial;
+  domeGeo: THREE.SphereGeometry;
+  /** Materials of the last bakes' patches, kept so their programs stay (a few per kind). */
+  held: THREE.Material[];
+}
+const bakers = new WeakMap<THREE.WebGLRenderer, EnvBaker>();
+function bakerFor(renderer: THREE.WebGLRenderer): EnvBaker {
+  let k = bakers.get(renderer);
+  if (k) {
+    // Only the newest patch materials need to stay: one of each program is enough.
+    for (const m of k.held.splice(0, Math.max(0, k.held.length - 4))) m.dispose();
+    return k;
+  }
+  k = {
+    pmrem: new THREE.PMREMGenerator(renderer),
+    dome: new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);}',
+      fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 bottom; void main(){ float t = smoothstep(-0.4,0.9,normalize(vP).y); gl_FragColor = vec4(mix(bottom, top, t),1.0);}',
+    }),
+    domeGeo: new THREE.SphereGeometry(20, 32, 16),
+    held: [],
+  };
+  bakers.set(renderer, k);
+  return k;
 }

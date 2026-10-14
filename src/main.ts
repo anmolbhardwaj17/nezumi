@@ -183,7 +183,7 @@ async function boot(): Promise<void> {
   const missions = new MissionRuntime({
     host: {
       bus: game.bus,
-      addSystem: (fn) => game.addSystem(fn),
+      addSystem: (fn) => game.addSystem(fn, 'mission'),
       ensurePlaying: startGame,
       regionId: () => regions.regionId,
       loadRegion: async (id, variant, spawn, o) => {

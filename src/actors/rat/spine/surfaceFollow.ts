@@ -177,6 +177,11 @@ export class SurfaceFollow {
     return this.context(spec).spinePath;
   }
 
+  /** P7-098: makes a spec's path and works out its speed table a slice per `next()` (see `SpineFollow2D.prepareSteps`). */
+  *warmSteps(spec: SurfaceSpec): Generator<void, void> {
+    yield* this.context(spec).follow.prepareSteps();
+  }
+
   /** The follow state of a spec (probes). */
   follower(spec: SurfaceSpec): SpineFollow2D {
     return this.context(spec).follow;

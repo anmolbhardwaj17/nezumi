@@ -229,6 +229,8 @@ export class AssetRegistry {
     if (e.refs <= 0) {
       e.texture.dispose();
       e.normal?.dispose();
+      closeBitmap(e.texture);
+      if (e.normal) closeBitmap(e.normal);
       this.textures.delete(id);
     }
   }
@@ -291,12 +293,8 @@ export class AssetRegistry {
   private fromFile(id: string, file: ManifestImage): THREE.Texture {
     const tex = new THREE.Texture();
     tex.name = id;
-    const img = new Image();
-    img.onload = () => {
-      tex.image = img;
-      tex.needsUpdate = true;
-    };
-    img.onerror = () => {
+    this.configure(tex);
+    this.track(loadPixels(tex, this.resolve(file.path), () => {
       // Expected when a manifest entry points at a missing file: show the placeholder pixels instead, silently.
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = PLACEHOLDER_SIZE;
@@ -304,25 +302,46 @@ export class AssetRegistry {
       if (!ctx) return;
       ctx.putImageData(new ImageData(this.placeholderPixels(id) as ImageDataArray, PLACEHOLDER_SIZE, PLACEHOLDER_SIZE), 0, 0);
       tex.image = canvas;
+      tex.flipY = true;
       tex.needsUpdate = true;
-    };
-    img.src = this.resolve(file.path);
-    this.configure(tex);
+    }));
     return tex;
   }
 
   private normalFromFile(id: string, path: string): THREE.Texture {
     const tex = new THREE.Texture();
     tex.name = `${id}:normal`;
-    const img = new Image();
-    img.onload = () => {
-      tex.image = img;
-      tex.needsUpdate = true;
-    };
-    img.src = this.resolve(path);
     this.configure(tex);
     tex.colorSpace = THREE.NoColorSpace;
+    this.track(loadPixels(tex, this.resolve(path), () => undefined));
     return tex;
+  }
+
+  /** P7-098: texture files still loading (fetched and decoded off the main thread). */
+  private loading = 0;
+  private loadWaiters: Array<() => void> = [];
+
+  private track(done: Promise<void>): void {
+    this.loading++;
+    void done.finally(() => {
+      this.loading--;
+      if (this.loading === 0) for (const w of this.loadWaiters.splice(0)) w();
+    });
+  }
+
+  /**
+   * P7-098: resolves once every texture file asked for so far has its pixels (or failed), or after `maxMs`. A region load
+   * waits for it before the region is drawn, so its surfaces never show for a few frames without their textures.
+   */
+  whenLoaded(maxMs = 3000): Promise<void> {
+    if (this.loading === 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      const t = setTimeout(resolve, maxMs);
+      this.loadWaiters.push(() => {
+        clearTimeout(t);
+        resolve();
+      });
+    });
   }
 
   private configure(tex: THREE.Texture): void {
@@ -333,6 +352,47 @@ export class AssetRegistry {
     tex.generateMipmaps = true;
     tex.anisotropy = 4;
   }
+}
+
+/**
+ * P7-098: a texture file decoded off the main thread into an ImageBitmap, already flipped (three leaves pixel store flags
+ * alone for a bitmap). An HTMLImageElement upload with three's flags (flip Y, no colour space conversion) decoded the file
+ * again on the main thread: 25 ms for a 1024 px colour map and 44 ms for its normal map, the long frames of a connector
+ * trip's background compile. Same pixels, checked texel by texel. Falls back to an Image where there is no
+ * createImageBitmap or fetch. `onError` runs when the file cannot be read.
+ */
+function loadPixels(tex: THREE.Texture, url: string, onError: () => void): Promise<void> {
+  const done = (image: ImageBitmap | HTMLImageElement, flipY: boolean): void => {
+    tex.image = image;
+    tex.flipY = flipY;
+    tex.needsUpdate = true;
+  };
+  if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+    return fetch(url)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+      .then((bmp) => done(bmp, false))
+      .catch(() => onError());
+  }
+  if (typeof Image !== 'function') return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      done(img, true);
+      resolve();
+    };
+    img.onerror = () => {
+      onError();
+      resolve();
+    };
+    img.src = url;
+  });
+}
+
+/** Frees a released texture's decoded bitmap (a bitmap is not garbage until closed). */
+function closeBitmap(tex: THREE.Texture): void {
+  const img = tex.image as unknown;
+  if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) img.close();
 }
 
 /** Shared registry instance used by the game. Tests may construct their own `AssetRegistry`. */

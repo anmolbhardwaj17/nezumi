@@ -14,9 +14,41 @@ export class Game {
 
   constructor() {
     this.loop = new FixedStepLoop((dt) => {
+      if (this.profileLeft > 0) return this.profiledStep(dt);
       for (const s of this.systems) s(dt);
       for (const s of this.lateSystems) s(dt);
     });
+  }
+
+  private readonly names = new WeakMap<StepSystem, string>();
+  private profileLeft = 0;
+  /** Debug (P7-098): wall ms of each named system in the steps `profileSteps` asked for (unnamed ones summed as `other`). */
+  readonly stepProfile: Array<Record<string, number>> = [];
+
+  /** Debug (P7-098): times every system in the next `n` steps into `stepProfile` (cleared first). */
+  profileSteps(n: number): void {
+    this.profileLeft = n;
+    this.stepProfile.length = 0;
+  }
+
+  private profiledStep(dt: number): void {
+    this.profileLeft--;
+    const row: Record<string, number> = {};
+    let t = performance.now();
+    const t0 = t;
+    const timed = (s: StepSystem): void => {
+      s(dt);
+      const now = performance.now();
+      const k = this.names.get(s) ?? 'other';
+      row[k] = (row[k] ?? 0) + now - t;
+      t = now;
+    };
+    // The same iteration as an unprofiled step (a system added during the step runs in it too).
+    for (const s of this.systems) timed(s);
+    for (const s of this.lateSystems) timed(s);
+    row['total'] = t - t0;
+    for (const k of Object.keys(row)) row[k] = Math.round((row[k] as number) * 10) / 10;
+    this.stepProfile.push(row);
   }
 
   get scene(): SceneName {
@@ -30,7 +62,9 @@ export class Game {
     this.bus.emit('scene:change', { scene, from });
   }
 
-  addSystem(fn: StepSystem): () => void {
+  /** `name` labels the system in a debug step profile (`profileSteps`). */
+  addSystem(fn: StepSystem, name?: string): () => void {
+    if (name) this.names.set(fn, name);
     this.systems.push(fn);
     return () => {
       this.systems = this.systems.filter((s) => s !== fn);

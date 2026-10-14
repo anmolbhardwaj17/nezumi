@@ -228,6 +228,7 @@ try {
   // and take one frame of at most 100 ms; long main thread tasks are listed to tell a busy main thread from a busy GPU.
   const frames = [];
   const swaps = [];
+  const firstShown = [];
   let sampling = true;
   const longTasks = [];
   let lto = null;
@@ -266,6 +267,14 @@ try {
       const p = probe.tick();
       const f = { t: Math.round(t - w1), dt: Math.round(t - last), region, ...p };
       frames.push(f);
+      // P7-098: what the first kitchen frames show (the rat's feet and drawn pose, the cook): work run ahead of the first
+      // frame must not move them. The frame's sim clock tells runs apart that stepped differently.
+      if (region === 'ramen_kitchen' && firstShown.length < 3) {
+        const r3 = (v) => (v ? v.map((n) => +n.toFixed(4)) : null);
+        const pose = D.region('ratPose', { detail: true });
+        const cook = (D.region('aiState') || [])[0] || null;
+        firstShown.push({ sim: +S.clock().t.toFixed(4), feet: r3(D.state().player.pos), yaw: +D.state().player.yaw.toFixed(4), hips: pose ? r3(pose.hipsW) : null, snout: pose ? r3(pose.snout) : null, tail: pose && pose.tailTip ? r3(pose.tailTip) : null, cook: cook ? { pos: r3(cook.pos), yaw: +cook.yaw.toFixed(4), state: cook.state } : null });
+      }
       if (region !== prevRegion) {
         const made = keys.filter((k) => !prevKeys.has(k));
         swaps.push({ ...f, i: frames.length - 1, from: prevRegion, made: made.map((k) => whyNew(k, prevKeys)), cpu: D.region('renderTimes').cpu.slice(-1)[0] || null });
@@ -276,6 +285,8 @@ try {
     }
     await probe.stop();
   })();
+  // P7-098: a build hook (the way P2B-010 and P2B-006 add their loads) must run in the trip's background build.
+  D.region('buildHookProbe', { on: true });
   const travel = D.region('travel', { via: 'kitchen_pipe' });
   await S.until('the kitchen with the loading screen gone', () => {
     const l = ui().loading;
@@ -295,11 +306,20 @@ try {
   const load2 = ui().loadingLast;
   const conn = D.region('connector');
   note(`trip ${JSON.stringify(conn.last)}; background compile ${JSON.stringify(conn.prewarm)}; swap stages ${JSON.stringify(D.region('loadProfile'))}`);
+  // P7-098: the trip's stages on the same wall clock as the frames (ms after the travel call).
+  const marks = conn.marks || [];
+  note(`trip marks: ${marks.map(([w, at]) => `${Math.round(conn.marksAt + at - w1)} ${w}`).join(', ')}`);
+  const hookCalls = D.region('buildHookProbe', { on: false }) || [];
+  note(`build hook calls: ${JSON.stringify(hookCalls.map((c) => ({ id: c.id, background: c.background, at: Math.round(c.at - w1) })))}`);
+  const markAt = (w) => marks.findIndex(([m]) => m === w);
+  if (!hookCalls.some((c) => c.id === 'ramen_kitchen' && c.background) || markAt('ramen_kitchen build hooks') < 0 || markAt('ramen_kitchen build hooks') > markAt('ramen_kitchen precompile')) {
+    return await fail(`the build hook did not run in the kitchen's background build before its compile (calls ${JSON.stringify(hookCalls)})`);
+  }
   // P2-184: each swap frame and the 3 frames either side: wall ms, the game's CPU ms, the main thread's longest gap, the
   // page's GPU ms, first drawn pipeline states and texture uploads (dt/cpu/gap/gpu/fresh/tex).
   const progName = (prog) => {
     const q = D.region('programsRaw').find((x) => x.program === prog);
-    return q ? `${q.id} ${q.name}` : '?';
+    return q ? `${q.id} ${q.name || (q.cacheKey || '').slice(0, 40)}` : '?';
   };
   const frameText = (f) => `${f.dt}/${f.cpuMs ?? '?'}/${f.lag}/${probe.gpuMs(f.gi)}/${f.fresh}/${f.tex}`;
   for (const w of swaps) {
@@ -329,9 +349,26 @@ try {
   // and the copy of the held frame) plus the swap (the trip's `swapMs`, the synchronous load that runs right after that
   // render), its GPU ms, pipeline states drawn for the first time and programs made. Measured (load 2 to 4): 3 + 7 ms of
   // work in a 22 to 56 ms frame, nothing compiled or first drawn, 1 to 4 small texture uploads.
-  const own = hand.cpuMs != null && conn.last && typeof conn.last.swapMs === 'number' ? Math.round(hand.cpuMs + conn.last.swapMs) : null;
+  // P7-098: the kitchen's first step runs in a task of its own right after the swap, before the next frame
+  // (`stepAheadMs`): it counts in this frame.
+  const ahead = conn.last && typeof conn.last.stepAheadMs === 'number' ? conn.last.stepAheadMs : 0;
+  const own = hand.cpuMs != null && conn.last && typeof conn.last.swapMs === 'number' ? Math.round((hand.cpuMs + conn.last.swapMs + ahead) * 10) / 10 : null;
   const handGpu = probe.gpuMs(hand.gi);
-  note(`hand over frame: ${hand.dt} ms wall; page work ${own ?? '?'} ms (game frame ${hand.cpuMs ?? '?'} ms + swap ${conn.last?.swapMs ?? '?'} ms), GPU ${handGpu} ms, main thread gap ${hand.lag} ms, first draws ${hand.fresh}, texture uploads ${hand.tex}`);
+  note(`hand over frame: ${hand.dt} ms wall; page work ${own ?? '?'} ms (game frame ${hand.cpuMs ?? '?'} ms + swap ${conn.last?.swapMs ?? '?'} ms + first step ${ahead} ms), GPU ${handGpu} ms, main thread gap ${hand.lag} ms, first draws ${hand.fresh}, texture uploads ${hand.tex}`);
+  // P7-098: the first kitchen frame after the hand over (its steps: the mission's arrival, the cook's and the physics' first
+  // steps) and the main thread's longest gap at the trip's start (the den frames and the first 10 in the connector).
+  const after = frames[hand.i + 1] || null;
+  const firstMs = after && after.cpuMs != null ? after.cpuMs : null;
+  note(`first kitchen frames shown: ${JSON.stringify(firstShown)}`);
+  note(`first kitchen frame: page work ${firstMs ?? '?'} ms (${after ? JSON.stringify(after.cpu) : '?'}), GPU ${after ? probe.gpuMs(after.gi) : '?'} ms, first draws ${after ? after.freshList.slice(0, 6).map((d) => `${progName(d.prog)}[${d.key.split('|').slice(1).join('|')}]`).join(' ') || 'none' : '?'}; first steps ${JSON.stringify((D.region('loadProfile') || {}).after || null)}`);
+  const into = swaps.find((w) => w.region === 'conn_den_kitchen');
+  const startFrames = frames.slice(0, into ? into.i + 11 : frames.length);
+  const startGap = startFrames.reduce((m, f) => Math.max(m, f.lag), 0);
+  const startWorst = startFrames.reduce((m, f) => (f.dt > m.dt ? f : m), { dt: 0 });
+  note(`trip start: ${startFrames.length} frames, longest main thread gap ${startGap} ms, worst frame ${startWorst.dt} ms (${startWorst.t !== undefined ? `${frameText(startWorst)} at ${startWorst.t} ms, cpu ${JSON.stringify(startWorst.cpu)}, first draws ${startWorst.freshList.slice(0, 4).map((d) => `${progName(d.prog)}[${d.key.split('|').slice(1).join('|')}]`).join(' ') || 'none'}` : '-'}); entry swap ${conn.last?.entrySwapMs ?? '?'} ms; trip's longest gap ${frames.reduce((m, f) => Math.max(m, f.lag), 0)} ms`);
+  // A frame the trip's own start blocks for 100 ms or more (the connector's 138 ms build in one task, P7-098) fails; under
+  // 100 is reported (a loaded machine stretches gaps; flakecheck runs show the spread).
+  if (startGap >= 100) return { ok: false, reason: `the trip start blocked the main thread for ${startGap} ms (limit 100)`, log };
   if (hand.dt > HANDOVER_MS) {
     // Over the limit counts against the page unless the logs show the time went elsewhere: the page's own work and its GPU
     // ms each under half the limit, nothing made or first drawn. Then the process or the GPU was taken by something else
@@ -342,7 +379,7 @@ try {
   }
   const worst = Math.max(rec.longestBlackMs, rec2.longestBlackMs);
   note(`longest plain black over the M01 to M02 change: ${worst} ms`);
-  return { ok: true, log, summary: { longestBlackMs: worst, framesBlackMs: Math.max(byFrames.longestMs, byFrames2.longestMs), nextToControlMs: controlMs, pipeMs: travelMs, pipeBlackMs: rec2.longestBlackMs, handOverFrameMs: hand.dt, handOverPageMs: own, handOverGpuMs: handGpu, handOverOutside: hand.dt > HANDOVER_MS } };
+  return { ok: true, log, summary: { longestBlackMs: worst, framesBlackMs: Math.max(byFrames.longestMs, byFrames2.longestMs), nextToControlMs: controlMs, pipeMs: travelMs, pipeBlackMs: rec2.longestBlackMs, handOverFrameMs: hand.dt, handOverPageMs: own, handOverGpuMs: handGpu, handOverOutside: hand.dt > HANDOVER_MS, swapMs: conn.last?.swapMs ?? null, stepAheadMs: ahead, firstKitchenFrameMs: firstMs, tripStartGapMs: startGap, tripStartWorstMs: startWorst.dt } };
 } catch (e) {
   return await fail(String(e && e.message ? e.message : e));
 }

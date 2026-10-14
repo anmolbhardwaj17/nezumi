@@ -102,6 +102,31 @@ describe('RegionManager', () => {
     expect(assets.residentCount).toBe(base);
   });
 
+  it('hands the previous region back with keepOld (P7-098) and disposes it only when asked', async () => {
+    const { spy, mgr } = setup();
+    await mgr.load('a', V);
+    const b = await mgr.prepare('b', V);
+    const old = mgr.commit(b, V, true);
+    expect(old?.id).toBe('a');
+    expect(spy.disposed).toEqual([]);
+    expect(mgr.currentId).toBe('b');
+    if (old) disposeRegion(old);
+    expect(spy.disposed).toContain('a:region');
+    expect(mgr.commit(await mgr.prepare('c', V), V)).toBeNull();
+    expect(spy.disposed).toContain('b:region');
+    mgr.disposeAll();
+  });
+
+  it('gives a slice only to a build in the background (P7-098)', async () => {
+    const seen: Array<boolean> = [];
+    const mod = (id: string): RegionModule => ({ id, build: async (c) => (seen.push(typeof c.slice === 'function'), (await fake(id, { disposed: [], built: [] }, ['spawn']).build(c, V))) });
+    const mgr = new RegionManager({ a: async () => mod('a'), b: async () => mod('b') }, ctx, defs);
+    await mgr.preload('b', V);
+    await mgr.load('a', V);
+    expect(seen).toEqual([true, false]);
+    mgr.disposeAll();
+  });
+
   it('never disposes a texture the registry still holds for another region', async () => {
     const { mgr } = setup();
     await mgr.load('a', V);

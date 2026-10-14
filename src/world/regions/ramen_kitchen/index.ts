@@ -227,6 +227,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const ceiling = kit.surface({ color: 0x4a4e54, roughness: 0.95, wet: false, emissive: 0x2a2d32, emissiveIntensity: 1 });
   mesh(tiledPlane(KITCHEN.x1 - KITCHEN.x0 + 0.4, KITCHEN.z1 - KITCHEN.z0 + 0.4, 1), ceiling, [0, H, 0], { rot: [HALF_PI, 0, 0], receive: false });
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Window over the sink: a steel frame with a mullion, a sill and a glass pane that shows the night (or the day) outside.
   const winTex = new THREE.DataTexture(windowPixels(variant.time, rainy), 64, 64, THREE.RGBAFormat);
   winTex.colorSpace = THREE.SRGBColorSpace;
@@ -300,6 +301,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Props: every placement goes through one batch (instanced when repeated, merged otherwise).
   const batch = new PropBatch(propKit, { origin: [VX, KITCHEN.z0], cell: 20 });
   const place: Placement[] = [];
@@ -375,6 +377,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   place.push(...split.props);
   const placed = eraFilter(place, past ? 'past' : 'present', (id) => propKit.def(id));
   batch.placeAll(placed);
+  await batch.prebuild(ctx.slice);
   const built = batch.build();
   // Matte steel (STYLE_BIBLE texture rule): the table's 0.8 metalness mirrors the dark room and turns every counter black, so the kitchen's steel is about half metal with a soft grain, reflecting the interior environment (two fluorescent strips) instead of the street neon.
   const steelProp = propKit.material('steel') as THREE.MeshStandardMaterial;
@@ -424,6 +427,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const [mat, geo] of cb.build()) mesh(geo, propKit.material(mat), [0, 0, 0], { cast: true, receive: true });
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Decals (the delivered grime art): broth, mop arcs, clog prints, rings, receipts, wall grime.
   const decals = new DecalBatch(20, [VX, KITCHEN.z0]);
   const d = (id: string, x: number, z: number, yaw: number, scale = 1, y = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'ground' });
@@ -475,6 +479,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const KITCHEN_NIGHT_EXPOSURE = 0.7;
   // Tube candela at night (P2-088: 7.5 lit the pale tile like a day room; the day and the past keep 7.5).
   const TUBE_CD = past || day ? 7.5 : 5.5;
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Light. Motivated practicals (STYLE_BIBLE): two cool tubes, the range pilot, the fridge glow, the exit sign, the window and the alley.
   const addLight = (pos: V3, color: number, intensity: number, distance: number, minOn = 0.9): THREE.PointLight => {
     const light = new THREE.PointLight(color, intensity, distance, 1.7);
@@ -526,6 +531,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], 0xff9e3d, 2.6, 1.35);
   addLight([VX + 0.25, 1.3, (NOREN.z0 + NOREN.z1) / 2], 0xffb061, 1.0, 2.6);
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
   let norenSign: THREE.Group | null = null;

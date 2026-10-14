@@ -3,7 +3,8 @@ import { initRapier } from '../../../physics/rapier';
 import { PhysicsWorld } from '../../../physics/world';
 import { QUALITY_PRESETS } from '../../../render/quality';
 import { CONNECTORS } from '../../connectors/defs';
-import { ConnectorKit, bendPath, drainGrateExit, gutterRun, openDistance, solidGround, sweepTube, wallGap } from '../../prefabs/connectors/kit';
+import { ConnectorKit, bendPath, drainGrateExit, gutterRun, openDistance, pathCapsules, solidGround, sweepTube, wallGap, type OpenSpace } from '../../prefabs/connectors/kit';
+import type { V3 } from '../../prefabs/parts';
 import { connDenKitchen } from './denKitchen';
 import { BEND_R, CAVITY, CONNECTOR_ANCHORS, DRIP_SPEC, FOOTING, GRATE, LINE, PIPE, PIPE_A, PIPE_C, SHELF, SLAB, STACK, STEP, TROUGH } from './denKitchenLayout';
 import * as THREE from 'three';
@@ -54,6 +55,37 @@ describe('connector kit (P2-076)', () => {
       const inside = [0, 1, 2].every((i) => Math.abs((c.pos[i] as number) - 0) < (c.half[i] as number) + 0.3);
       expect(inside, JSON.stringify(c)).toBe(false);
     }
+  });
+
+  it('solid ground fills exactly the cells every open space is far from (P7-098: the culled fill matches the full scan)', () => {
+    const path = bendPath([-0.4, -0.3], Math.PI / 2, [{ len: 0.1 }, { turn: Math.PI / 2, radius: 0.3 }, { len: 1.7 }, { turn: -Math.PI / 2, radius: 0.35 }, { len: 0.9 }]);
+    const open: OpenSpace[] = [...pathCapsules(path, 0.1, 0.13), { kind: 'box', min: [0.8, -0.12, 1.6], max: [2.4, 1.6, 3.1] }, { kind: 'box', min: [1.9, 1.59, 2.4], max: [2.17, 1.9, 2.67] }];
+    const lo: V3 = [-1.6, -0.6, -1.4];
+    const o = { min: lo, max: [3.6, 2.9, 4.3] as V3, cell: 0.1, margin: 0.02, open };
+    const k = new ConnectorKit();
+    solidGround(k, o);
+    const c = o.cell;
+    const n = [0, 1, 2].map((i) => Math.ceil(((o.max[i] as number) - (o.min[i] as number)) / c)) as [number, number, number];
+    const covered = new Uint8Array(n[0] * n[1] * n[2]);
+    for (const b of k.colliders) {
+      if (b.shape !== 'box') continue;
+      const b0 = [0, 1, 2].map((i) => Math.round(((b.pos[i] as number) - (b.half[i] as number) - (o.min[i] as number)) / c));
+      const b1 = [0, 1, 2].map((i) => Math.round(((b.pos[i] as number) + (b.half[i] as number) - (o.min[i] as number)) / c));
+      for (let l = b0[2] as number; l < (b1[2] as number); l++) for (let j = b0[1] as number; j < (b1[1] as number); j++) for (let i = b0[0] as number; i < (b1[0] as number); i++) { const at = (l * n[1] + j) * n[0] + i; covered[at] = (covered[at] ?? 0) + 1; }
+    }
+    const limit = (c * Math.sqrt(3)) / 2 + o.margin;
+    let solid = 0;
+    for (let l = 0; l < n[2]; l++) {
+      for (let j = 0; j < n[1]; j++) {
+        for (let i = 0; i < n[0]; i++) {
+          const p: V3 = [lo[0] + (i + 0.5) * c, lo[1] + (j + 0.5) * c, lo[2] + (l + 0.5) * c];
+          const want = Math.min(...open.map((sp) => openDistance(sp, p))) > limit ? 1 : 0;
+          solid += want;
+          expect(covered[(l * n[1] + j) * n[0] + i], `cell ${i},${j},${l}`).toBe(want);
+        }
+      }
+    }
+    expect(solid).toBeGreaterThan(1000);
   });
 
   it('open spaces measure signed distance', () => {

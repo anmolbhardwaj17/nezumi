@@ -29,7 +29,7 @@ const HALF_PI = Math.PI / 2;
 const DEN_WARM = 0xc06a24;
 const KITCHEN_COOL = 0x7fb8c8;
 
-async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<BuiltRegion> {
+async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltRegion> {
   const root = new THREE.Group();
   root.name = ID;
   const k = new ConnectorKit();
@@ -198,6 +198,9 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     pb.add('scratch', 0xd8c8b0, g, { at: [STACK.x - 0.05 - 0.012 * i, STEP.top + 0.0015, STACK.z - 0.07], rot: [0, 0.5 + 0.15 * (i - 1.5), 0] });
   }
 
+  // P7-098: a build in the background (a trip starting at the den's pipe) spreads over a few frames.
+  await ctx.slice?.();
+
   // ---- Small things (the small-detail rule): in the pipe, on the cavity floor, the footing, the step and the shelf.
   const smalls: Placement[] = [
     { id: 'bottle_cap', pos: [0.05, 0.002, 0.95], yaw: 0.4, tint: 0xc04030 },
@@ -345,6 +348,7 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     practicals.push({ material: ventMat, emissiveBase: 1.6, minOn: 1 });
   }
 
+  await ctx.slice?.();
   // ---- The ground everything lies in (colliders only): no free space round the pipe or behind the walls for the camera.
   const groundBoxes = solidGround(k, {
     min: [-1.6, -0.6, -1.4],
@@ -358,6 +362,7 @@ async function build(_ctx: BuildContext, _variant: RegionVariant): Promise<Built
     ],
   });
 
+  await ctx.slice?.();
   // ---- Merge the drawn parts by surface.
   const geos = pb.build();
   for (const [mat, geo] of geos) {

@@ -255,8 +255,23 @@ export class RenderSystem {
    * the extras is drawn twice the way the swap frame draws it (the shadow pass picks a skinned body's depth program with
    * the scene's lights), and it resolves only once a GPU fence says the GPU has worked through all of it.
    */
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string }; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null }> {
     const r = this.renderer;
+    this.precompileState = { phase: 'setup' };
+    // P7-098: the longest stretch of work between two frames (it is a frame the player feels), and the phase it was in.
+    let sliceAt = performance.now();
+    const longest = { ms: 0, phase: 'setup' };
+    let frames = 0;
+    const frame = async (): Promise<void> => {
+      const ms = performance.now() - sliceAt;
+      if (ms > longest.ms) {
+        longest.ms = Math.round(ms * 10) / 10;
+        longest.phase = String(this.precompileState?.['phase'] ?? '?');
+      }
+      frames++;
+      await nextFrame();
+      sliceAt = performance.now();
+    };
     this.dropPrepared();
     // The extension must be enabled before the compile for `isReady()` to ask the driver (else it is never true).
     const parallel = r.extensions.get('KHR_parallel_shader_compile') !== null;
@@ -268,9 +283,15 @@ export class RenderSystem {
     const look = this.lookFor(variant, setup);
     rig.setShadowBounds(setup.shadow);
     rig.apply(look.lighting, true);
-    setWetness(staging, look.wetness, { map: this.envFor(setup, look, variant), scale: look.lighting.envIntensity });
+    // P7-098: the scene's reflection environment (a PMREM render the first time a kind is used, 10 to 30 ms) in a frame
+    // of its own, and the setup after it in the next.
+    await frame();
+    const envMap = this.envFor(setup, look, variant);
+    await frame();
+    setWetness(staging, look.wetness, { map: envMap, scale: look.lighting.envIntensity });
     prepare?.(staging);
     const camera = this.camera ?? new THREE.PerspectiveCamera();
+    await frame();
     this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     // The post pipeline's own input buffer when there is one: the driver keys its pipeline states on the target's
     // formats, and a look alike target left every program's first real draw to the swap frame (about 25 ms). The next
@@ -299,11 +320,6 @@ export class RenderSystem {
       }
     };
     const stillOurs = (): boolean => this.prepared?.scene === staging;
-    let frames = 0;
-    const frame = async (): Promise<void> => {
-      frames++;
-      await nextFrame();
-    };
     // One object per material and draw kind (instanced, batched, skinned, points, lines): compiling it compiles that program.
     const reps: THREE.Object3D[] = [];
     const seen = new Set<string>();
@@ -455,15 +471,23 @@ export class RenderSystem {
       await frame();
     }
     this.precompileState = { phase: 'textures', programs: programs.size, waited, textures: textures.size };
+    let slowUpload: { ms: number; name: string; size: string; mips: boolean } | null = null;
     for (const t of textures) {
       if (!stillOurs()) break;
       if ((t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture || !t.image) continue;
       if ((r.properties.get(t) as { __version?: number }).__version === t.version) continue;
       // An image not decoded yet is decoded off the main thread first: a big one decoded inside the upload took 140 ms.
       const img = t.image as { decode?: () => Promise<void> } | null;
-      if (img && typeof img.decode === 'function') await img.decode().catch(() => undefined);
+      if (img && typeof img.decode === 'function') {
+        await img.decode().catch(() => undefined);
+        sliceAt = performance.now();
+      }
       if (!stillOurs()) break;
+      const u0 = performance.now();
       r.initTexture(t);
+      const ums = performance.now() - u0;
+      const im = t.image as { width?: number; height?: number } | null;
+      if (ums > (slowUpload?.ms ?? 0)) slowUpload = { ms: Math.round(ums * 10) / 10, name: t.name || (t as { userData: { id?: string } }).userData.id || t.uuid.slice(0, 8), size: `${im?.width ?? '?'}x${im?.height ?? '?'}`, mips: t.generateMipmaps };
       uploaded++;
       await frame();
     }
@@ -538,8 +562,8 @@ export class RenderSystem {
     // backlog was still running at the swap, and the first frame of the new region waited behind it on the black.
     this.precompileState = { phase: 'gpu', programs: programs.size, waited, textures: uploaded, meshes, frames };
     const gpu = stillOurs() ? await waitGpuIdle(r.getContext(), frame, 120, stillOurs) : { frames: 0, ms: 0, signalled: false };
-    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled };
-    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames };
+    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled, longest, slowUpload };
+    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, longest, slowUpload };
   }
 
   /**

@@ -41,6 +41,13 @@ export interface TripRecord {
   hits: number;
   /** Wall ms of the synchronous region swap at the hand over (the one long frame of the hand over). */
   swapMs: number | null;
+  /**
+   * P7-098: wall ms of the next region's first fixed step, run in its own task right after the swap and before the next
+   * frame (`FixedStepLoop.stepAhead`); absent when a frame came first.
+   */
+  stepAheadMs?: number | null;
+  /** P7-098: wall ms of the swap into the connector at the trip's start. */
+  entrySwapMs?: number | null;
   /** How the trip ended: arrived, or cut short by another load (a restart). */
   result: 'running' | 'arrived' | 'aborted';
 }

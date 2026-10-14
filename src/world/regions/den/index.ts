@@ -238,6 +238,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Vault: a segmental brick arch along x, seen from inside.
   const v = vaultShape();
   {
@@ -352,6 +353,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const [mat, geo] of sb.build()) mesh(geo, propKit.material(mat), [0, 0, 0], { cast: true });
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Hub crate lid over the drain (P2-144, HUB_PLANK): built hidden, shown with its collider on `den:plank` (the den hub).
   // Three weathered slats along x on two battens that hang just inside the trench walls, nail heads over the battens, one
   // slat split short at its east end.
@@ -444,6 +446,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     colliders.push(boxFromBounds([x - 0.07, 0.17, z0], [x + 0.07, 1.9, z0 + 0.145], { tag: 'kitchen_pipe_rise', surface: 'metal' }));
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- P2-066 traversal routes (layout.ts SHELVES, LED_STRING, SOFT_ROUTE; regions.json den notes).
   /** A box collider turned by `yaw` about y (for the soft runner's segments). */
   const yawBox = (cx: number, cy: number, cz: number, half: [number, number, number], yaw: number, tag: string, surface: Surface): ColliderDesc => {
@@ -536,6 +539,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const balanceLines = DEN_BALANCE.filter((l) => !(past && l.id === 'led_string'));
   const wetPipeLine = balanceLines.find((l) => l.id === 'wet_pipe');
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Props: every placement goes through one batch (instanced when repeated, merged otherwise).
   const batch = new PropBatch(propKit, { origin: [DEN.x0, DEN.z0], cell: 20 });
   const place: Placement[] = [];
@@ -614,6 +618,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const split = splitScatter(clutter);
   place.push(...split.props);
   batch.placeAll(eraFilter(place, past ? 'past' : 'present', (id) => propKit.def(id)));
+  await batch.prebuild(ctx.slice);
   const built = batch.build();
   root.add(built.group);
   colliders.push(...built.colliders);
@@ -647,6 +652,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const [mat, geo] of bb.build()) mesh(geo, propKit.material(mat), [0, 0, 0]);
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Decals (the delivered grime, ring, receipt and footprint art).
   const decals = new DecalBatch(20, [DEN.x0, DEN.z0]);
   const d = (id: string, x: number, z: number, yaw: number, scale = 1, y = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale });
@@ -736,6 +742,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     if (typeof r.dispose === 'function') disposers.push(() => r.dispose?.());
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Grate in the vault over Tetsu's mat: a cold panel behind iron bars, a cold light, a drip into the catch bowl.
   const gz = GRATE.z;
   const gy = ceilingAt(gz) - 0.012;
@@ -812,6 +819,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     drips[0]?.ring.position.copy(bowlPos);
   }
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Light. Motivated practicals (STYLE_BIBLE): candle pools, stove fire, lantern, Denki's lamp, the teal hatch lamp.
   const candle = (pos: V3, color: number, intensity: number, distance: number, phase: number): void => {
     const light = new THREE.PointLight(color, intensity, distance, 1.7);
@@ -843,6 +851,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   practicals.push(...hatchLamp.practicals);
   geos.push(...hatchLamp.geos);
 
+  await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
   if (hasDom) {

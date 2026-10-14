@@ -235,7 +235,16 @@ const frameText = (fr) => fr.map((f) => `${f.ms}${f.region === ID ? 'c' : f.regi
 const walk = { frames: [], worst: null };
 // Every frame over 30 ms of the run (wall clock, main thread gap, the page's GPU ms around it), logged at the end.
 const allLong = [];
+// P7-098: the frames of each trip's start (from the travel call until 10 frames after the rat stands in the connector):
+// the main thread's longest gap and the slowest frame. The den start built the connector in one 138 ms task before.
+const start = { on: false, lag: 0, worst: 0, frames: 0, prev: undefined };
 const tick = (t) => {
+  if (start.on) {
+    start.lag = Math.max(start.lag, draws.lag);
+    if (start.prev !== undefined) start.worst = Math.max(start.worst, t - start.prev);
+    start.prev = t;
+    start.frames++;
+  }
   if (walk.last !== undefined && D.state().region === ID && !walk.stop) {
     const ms = +(t - walk.last).toFixed(1);
     walk.frames.push(ms);
@@ -314,15 +323,21 @@ const watchLoading = () => {
 
 /** Starts a trip through the link `via` (walk style) and waits for the rat to stand in the connector. */
 const enter = async (via) => {
+  Object.assign(start, { on: true, lag: 0, worst: 0, frames: 0, prev: undefined });
   const p = D.region('travel', { via, style: 'walk' });
   await until('the rat in the connector', () => {
     watchLoading();
     return region() === ID && player() && player().grounded;
   }, 10);
+  await S.frames(10);
+  start.on = false;
   const c = D.region('connector');
-  note(`entered ${ID} via ${via}: mode ${c.active && c.active.mode}, at ${JSON.stringify(r3(pos()))}`);
+  const gap = Math.round(start.lag);
+  note(`entered ${ID} via ${via}: mode ${c.active && c.active.mode}, at ${JSON.stringify(r3(pos()))}; trip start: ${start.frames} frames, longest main thread gap ${gap} ms, slowest frame ${Math.round(start.worst)} ms`);
+  starts.push({ via, gap, worst: Math.round(start.worst) });
   return { p, t0: now() };
 };
+const starts = [];
 /** Waits for the hand over to `to` and reads the trip record. */
 const arrive = async (trip, to) => {
   await until(`arrival in ${to}`, () => {
@@ -458,6 +473,8 @@ try {
   const before = D.region('connector');
   note(`kitchen ready ${before.active && before.active.ready} (after ${before.last && before.last.readyAfter} s), resident ${before.resident}`);
   if (!before.active || !before.active.ready) return fail('the kitchen was not ready when the rat reached the shelf');
+  // P7-098: the trip's stages on the wall clock (the same clock as "frames over 30 ms" at the end).
+  note(`trip marks (wall): ${(before.marks || []).map(([m, at]) => `${Math.round(performance.timeOrigin + before.marksAt + at)} ${m}`).join(', ')}`);
   walk.stop = true;
   const slow = walk.frames.filter((ms) => ms > 50);
   note(`first trip walk frames: ${walk.frames.length}, worst ${Math.max(...walk.frames)} ms, over 50 ms: ${slow.length} (${slow.join(' ')})`);
@@ -625,7 +642,7 @@ try {
   return {
     ok: true,
     log,
-    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, worstHandoverFrameMs: Math.max(upWorst, downWorst), kitchenHandoverWorstMs: upWorst, denHandoverWorstMs: downWorst, denSwapMs: downRec.swapMs, dripHits: upRec.hits },
+    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, tripStarts: starts, tripStartGapMs: Math.max(...starts.map((x) => x.gap)), worstHandoverFrameMs: Math.max(upWorst, downWorst), kitchenHandoverWorstMs: upWorst, denHandoverWorstMs: downWorst, denSwapMs: downRec.swapMs, dripHits: upRec.hits },
   };
 } catch (e) {
   rec.done = true;

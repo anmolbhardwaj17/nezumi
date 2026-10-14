@@ -656,15 +656,29 @@ export function solidGround(k: ConnectorKit, o: { min: V3; max: V3; cell: number
   const ny = Math.ceil((o.max[1] - o.min[1]) / c);
   const nz = Math.ceil((o.max[2] - o.min[2]) / c);
   const half = (c * Math.sqrt(3)) / 2;
-  const solid = new Uint8Array(nx * ny * nz);
+  const solid = new Uint8Array(nx * ny * nz).fill(1);
   const at = (i: number, j: number, l: number): number => (l * ny + j) * nx + i;
-  for (let l = 0; l < nz; l++) {
-    for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        const p: V3 = [o.min[0] + (i + 0.5) * c, o.min[1] + (j + 0.5) * c, o.min[2] + (l + 0.5) * c];
-        let d = Infinity;
-        for (const sp of o.open) d = Math.min(d, openDistance(sp, p));
-        if (d > half + o.margin) solid[at(i, j, l)] = 1;
+  // A cell is solid when every open space is more than `limit` away from its centre. P7-098: each open space clears only
+  // the cells inside its own box grown by `limit` (no point outside it can be that close), not the whole grid against
+  // every space (90 ms of the connector's build, all in the frame a trip started).
+  const limit = half + o.margin;
+  const p: V3 = [0, 0, 0];
+  for (const sp of o.open) {
+    const lo = sp.kind === 'box' ? sp.min.map((v) => v - limit) : [0, 1, 2].map((k) => Math.min(sp.a[k] as number, sp.b[k] as number) - sp.r - limit);
+    const hi = sp.kind === 'box' ? sp.max.map((v) => v + limit) : [0, 1, 2].map((k) => Math.max(sp.a[k] as number, sp.b[k] as number) + sp.r + limit);
+    // Cell centres min + (n + 0.5) c inside [lo, hi], one cell of slack each side (the exact test below decides).
+    const from = (k: number): number => Math.max(0, Math.floor(((lo[k] as number) - o.min[k]!) / c - 0.5) - 1);
+    const to = (k: number, n: number): number => Math.min(n - 1, Math.ceil(((hi[k] as number) - o.min[k]!) / c - 0.5) + 1);
+    for (let l = from(2); l <= to(2, nz); l++) {
+      for (let j = from(1); j <= to(1, ny); j++) {
+        for (let i = from(0); i <= to(0, nx); i++) {
+          const idx = at(i, j, l);
+          if (solid[idx] === 0) continue;
+          p[0] = o.min[0] + (i + 0.5) * c;
+          p[1] = o.min[1] + (j + 0.5) * c;
+          p[2] = o.min[2] + (l + 0.5) * c;
+          if (!(openDistance(sp, p) > limit)) solid[idx] = 0;
+        }
       }
     }
   }

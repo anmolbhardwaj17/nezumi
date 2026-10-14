@@ -87,7 +87,14 @@ export class ClimbSurfaceDriver {
 
   /** Builds (and caches) the follow profile of a climbable now, so the first walk up to it does not (P2-076). */
   warm(c: Climbable, ground: GroundFn | null): void {
-    this.build(c, ground);
+    for (const _ of this.warmSteps(c, ground));
+  }
+
+  /** P7-098: `warm` a slice per `next()`, so a caller can spread it over frames (a tall pole is about 40 ms in one go). */
+  *warmSteps(c: Climbable, ground: GroundFn | null): Generator<void, void> {
+    const b = this.build(c, ground);
+    yield;
+    yield* this.follow.warmSteps(b.spec);
   }
 
   private build(c: Climbable, ground: GroundFn | null): Built {

@@ -38,7 +38,21 @@ export interface BuildContext {
   quality: QualityPreset;
   /** Switches the look (time, weather, era) of the running game. Only staging and debug regions use it (the art bench). */
   setLook?(partial: Partial<RegionVariant>): void;
+  /**
+   * P7-098: given only to a build in the background (`RegionManager.preload`, while the game runs): awaiting it ends this
+   * frame's share of the work. A region whose build is long awaits it between its stages, so no single frame carries it.
+   */
+  slice?(): Promise<void>;
 }
+
+/**
+ * P7-098: work a later feature adds to a region's build that must not land in a swap frame (a grade cross-fade's look, a
+ * baked light map's textures, P2B-010 and P2B-006). `RegionRuntime.addBuildHook` runs every hook once per built region,
+ * after the build and before anything is drawn: in a connector trip's background build (`prewarm`, before the shader
+ * compile and texture upload, so whatever the hook adds under `built.root` is compiled and uploaded with the region), and
+ * in a plain load before the swap (behind the loading screen). `slice` ends this frame's share of the work.
+ */
+export type RegionBuildHook = (job: { id: string; built: BuiltRegion; variant: RegionVariant; background: boolean; slice: () => Promise<void> }) => Promise<void> | void;
 
 /** A portal to another region: standing on the `via` anchor of this region leads to region `to` (a pipe, a door gap, a drain). */
 export interface RegionLink {
