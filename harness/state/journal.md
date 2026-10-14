@@ -814,3 +814,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 12:09 [P7-096] added: Camera polish: riser shelf bracket and counter A nook framing
 - 2026-10-14 12:09 [P2-176] start (attempt 1): Flake: M10 step 39 retry timed out waiting for focus m10_take_salt
 - 2026-10-14 12:09 [P2-177] start (attempt 1): Flake: lightcheck FAIL on caught_flow_fade.png (m02_caught mid-fade shot)
+- 2026-10-14 12:19 [P2-168] done: cameraRig: a still rat with its back to a wall (or under a low ceiling) gets a side swing and the view is capped at -0.88; the overlook yields to look input (tilt off before orbit pitch), yaw stop eased to 2 rad/s, portrait screens get a view turn. Verifier on f6f760a: camera_wall_back (walls -0.88, nooks -0.32), camera_ledge_overlook, move_feel all cam rows, look_up_shots, camera_walls_w, move_seq_camera_*, tight_spaces_w, M02/M04 ok, 1849 tests.

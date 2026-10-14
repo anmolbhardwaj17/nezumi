@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T06:39:24.364Z",
+  "updated": "2026-10-14T06:49:11.705Z",
   "phases": [
     {
       "id": "P0",
@@ -6168,14 +6168,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-163 verifier (pre-existing, same at 814177a): walking off the spice shelf east end onto counter A (about x -0.15, z -1.89) gives view -1.10 to -1.23 and arm 0.01 to 0.2 m for about 1 s. Include this corner nook. Polish: holding up from the overlook orbits the camera 70 deg in 0.3 s; ease it.",
         "From P2-171: on the den-kitchen connector shelf the ledge overlook (P2-163) tips the follow camera steeply down and look input does not raise it, so the grate hole above is out of frame. Let the player lift the view there (overlook must yield to look input)."
       ],
       "created": "2026-10-13T13:59:41.393Z",
-      "started": "2026-10-14T05:52:50.881Z"
+      "started": "2026-10-14T05:52:50.881Z",
+      "done": "2026-10-14T06:49:11.642Z",
+      "summary": "cameraRig: a still rat with its back to a wall (or under a low ceiling) gets a side swing and the view is capped at -0.88; the overlook yields to look input (tilt off before orbit pitch), yaw stop eased to 2 rad/s, portrait screens get a view turn. Verifier on f6f760a: camera_wall_back (walls -0.88, nooks -0.32), camera_ledge_overlook, move_feel all cam rows, look_up_shots, camera_walls_w, move_seq_camera_*, tight_spaces_w, M02/M04 ok, 1849 tests.",
+      "commit": "89838a2"
     },
     {
       "id": "P2-169",
@@ -6439,7 +6442,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-168 verifier: on the den-kitchen connector shelf east spot, looking up shows only the duct's bottom edge; the grate hole is not in frame (only west is asserted in camera_wall_back.js). Raise the east look-up a little and add an east assert."
+      ],
       "created": "2026-10-14T06:39:13.708Z"
     }
   ]
