@@ -1,9 +1,13 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
+import { webHeadPlugin } from './build/webHeadPlugin.mjs';
 
 export default defineConfig({
   base: './',
+  // P2B-001: favicon, theme colour, description, Open Graph and Twitter tags, icons, web manifest and share image.
+  // The site URL for absolute share links: VITE_SITE_URL, then CF_PAGES_URL, then https://nezumi.pages.dev (src/web/pageHead.ts).
+  plugins: [webHeadPlugin()],
   define: { __BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 19)) },
   build: { outDir: 'dist', chunkSizeWarningLimit: 2000 },
   server: { port: 5173 },

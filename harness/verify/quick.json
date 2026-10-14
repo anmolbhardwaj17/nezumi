@@ -195,6 +195,10 @@
     { "path": "harness/verify/anatomy_targets.json", "scenarios": ["rat_face", "rat_ear_seat"] },
     { "path": "harness/bin/browser.mjs", "scenarios": ["hud_off_rat", "m01_subtitles", "debug_input_overlay", "title_reduced_motion"] },
     { "path": "harness/bin/seqsheet", "scenarios": ["move_seq_w_gait_walk"] },
-    { "path": "harness/bin/screencast", "scenarios": ["loading_m01_m02"] }
+    { "path": "harness/bin/screencast", "scenarios": ["loading_m01_m02"] },
+    { "path": "src/web/", "scenarios": ["web_head"] },
+    { "path": "build/", "scenarios": ["web_head"] },
+    { "path": "index.html", "scenarios": ["web_head", "title"] },
+    { "path": "harness/bin/sharecard.mjs", "scenarios": ["web_head"] }
   ]
 }

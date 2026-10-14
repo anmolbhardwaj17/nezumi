@@ -113,6 +113,13 @@ Every core mission, and every side job once it is added back, must have a matchi
 - Normal maps (P2-072): `ingest.mjs` bakes a texture's normal map from its luminance at strength 1.2 (was 2.5, which made every grain and stain a deep wet bump); a request can set `target.normalStrength` (0.3 to 3) or one run can pass `--normal-strength <n>`. In game, `materials.json` `normalScale` scales it again per texture (default `DEFAULT_NORMAL_SCALE` 0.25, ground textures 0.3 or less, the den concrete 0.12) and `SurfaceKit.surface({ normalScale })` can override it for one material. Rubric 16 in VERIFY.md: real size detail, faint bumps, palette colours.
 - A builder who needs a new asset adds a request with `node harness/bin/assets.mjs add ...` (see that file's help). The art-director turns intents into full prompts later.
 
+### Web page head (P2B-001)
+
+- `build/webHeadPlugin.mjs` (a Vite plugin) puts the favicon links, `theme-color`, the meta description, Open Graph (`og:title`, `og:description`, `og:type` website, `og:url`, `og:image` 1200x630 with `og:image:alt`) and Twitter (`summary_large_image`) tags into index.html, and writes favicon.svg, favicon-32.png, apple-touch-icon.png (180), icon-192.png, icon-512.png, site.webmanifest and og-image.jpg next to it. The tag list and texts live in `src/web/pageHead.ts`.
+- **Site URL:** share images need absolute URLs. The build reads `VITE_SITE_URL` (env or a `.env` file), then `CF_PAGES_URL` (set by Cloudflare Pages builds), then falls back to `https://nezumi.pages.dev`. Set `VITE_SITE_URL` once the real address is known, for example `VITE_SITE_URL=https://nezumi.example npm run build`. Favicon links stay relative (`./favicon.svg`) so `/play/` works.
+- **Art:** the favicon is a procedural rat head SVG and the share image is `src/web/og_share_placeholder.jpg` (re-render with `node harness/bin/sharecard.mjs`). When `icon_favicon` or `keyart_og_share` is ingested, the next build uses that art instead (icons from the icon, the share image cover cropped to 1200x630 JPEG under 1 MB). No code change needed.
+- Checks: `src/web/pageHead.test.ts`, `node harness/bin/headcheck.mjs [--build] [--site <url>]` on dist, and the verify scenario `web_head`.
+
 ### Audio
 
 `AudioBus` channels: master, music, sfx, voice, ambience. `sfx(id, {pos?})`, `voice(id)` (returns duration, used by dialogue to time subtitles; if no file, duration is estimated from text length), `music(id, {layer})`, ambience loops per region. Missing files: sfx plays a soft synthesized blip with pitch derived from the id hash; voice is silent (subtitles still show).

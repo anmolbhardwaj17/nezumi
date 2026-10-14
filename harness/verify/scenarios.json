@@ -70,6 +70,19 @@
    ]
   },
   {
+   "name": "web_head",
+   "_note": "P2B-001: the built page head (favicon links, theme colour, description, Open Graph and Twitter tags with absolute share URLs), every head file served with its type and size, the share image 1200x630 under 1 MB. Shot web_head_icons lays the served favicon out at 16, 32 and 180 px beside the share image.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/web_head.js",
+     "timeout": 20000
+    }
+   ]
+  },
+  {
    "name": "title_keyart_dpr2",
    "dpr": 2,
    "_note": "P2-080: the title on a 2560x1440 Retina screen (devicePixelRatio 2).",
