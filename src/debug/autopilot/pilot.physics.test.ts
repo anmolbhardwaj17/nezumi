@@ -66,7 +66,7 @@ function rig(preset: MovePresetName, load = 1, botScale = 2) {
       return { scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: preset } };
     },
     events: () => [],
-    region: (cmd) => (cmd === 'cameraYaw' ? (player.rig.moveRef.locked ?? player.rig.yaw) : cmd === 'aiState' ? [] : null),
+    region: (cmd) => (cmd === 'cameraYaw' ? player.rig.moveBase : cmd === 'aiState' ? [] : null),
     mission: () => facts(),
     timeScale: (k) => void (scale = k),
     startMission: async () => undefined,

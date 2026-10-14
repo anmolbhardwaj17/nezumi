@@ -4,6 +4,7 @@
 // Options: --runs N (default 10), --jobs N (pages side by side, default 2), --load N (a second verify with N pages runs
 // heavy scenarios over and over in another browser while the check runs, so the GPU and CPU are shared; default 0),
 // --load-set a,b (scenarios for the load run), --no-build (reuse dist; the default builds once first).
+// A mission id in the list (M07, TEST; P2-180) runs `verify --mission <id>` N times, --jobs at a time, beside the scenarios.
 // It never runs typecheck or the unit tests (use npm test), never writes harness/reports/latest.json: the report is
 // harness/reports/flakecheck/last.json (the load run is stopped at the end and keeps no report). Exit 1 if any run failed.
 import path from 'node:path';
@@ -15,7 +16,10 @@ if (args.help || args.h || !args._.length) {
   console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 8).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(args._.length ? 0 : 1);
 }
-const list = args._.join(',');
+const names = args._.join(',').split(',').map((s) => s.trim()).filter(Boolean);
+const isMission = (n) => /^(M\d{2}|TEST|CUT)$/.test(n);
+const list = names.filter((n) => !isMission(n)).join(',');
+const missions = names.filter(isMission);
 const runs = Math.max(1, Number(args.runs || 10) | 0);
 const jobs = Math.max(1, Number(args.jobs || 2) | 0);
 const load = Math.max(0, Number(args.load || 0) | 0);
@@ -37,10 +41,33 @@ if (load) {
 }
 
 const t0 = Date.now();
-const main = spawnSync(process.execPath, [verify, '--only', list, '--repeat', String(runs), '--jobs', String(jobs), '--no-build', '--no-checks'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } });
+const main = list ? spawnSync(process.execPath, [verify, '--only', list, '--repeat', String(runs), '--jobs', String(jobs), '--no-build', '--no-checks'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } }) : { status: 0 };
+const rep = list ? readJSON(path.join(fcDir, 'last.json'), null) : null;
+const table = { ...(rep?.repeat?.table || {}) };
+// Missions (P2-180): each run is its own verify --mission (own browser and report), --jobs of them side by side.
+for (const id of missions) {
+  const row = { pass: 0, runs: 0, reasons: {} };
+  const one = (k) => new Promise((resolve) => {
+    const out = path.join(fcDir, `mission_${id}_${k}.json`);
+    const ch = spawn(process.execPath, [verify, '--mission', id, '--no-build', '--no-checks', '--report', out, '--shots', path.join(fcDir, `mission_shots_${k}`)], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } });
+    ch.on('exit', () => {
+      const r = readJSON(out, null)?.missions?.[id];
+      row.runs++;
+      if (r?.ok) row.pass++;
+      else {
+        const why = String(r?.reason ?? 'no report').slice(0, 200);
+        row.reasons[why] = (row.reasons[why] || 0) + 1;
+      }
+      console.log(`  mission ${id} run ${k}: ${r?.ok ? 'ok' : `FAIL ${r?.reason ?? 'no report'}`}`);
+      resolve();
+    });
+  });
+  const queue = Array.from({ length: runs }, (_, k) => k + 1);
+  await Promise.all(Array.from({ length: Math.min(jobs, runs) }, async () => { while (queue.length) await one(queue.shift()); }));
+  table[`mission ${id}`] = row;
+  console.log(`  mission ${id}: ${row.pass}/${row.runs}${Object.keys(row.reasons).length ? ` ${JSON.stringify(row.reasons)}` : ''}`);
+}
 if (loader) { loader.kill('SIGTERM'); }
-const rep = readJSON(path.join(fcDir, 'last.json'), null);
-const table = rep?.repeat?.table || {};
 let bad = 0;
 for (const r of Object.values(table)) if (r.pass < r.runs) bad++;
 console.log(`\nFLAKECHECK ${bad || main.status ? 'FAIL' : 'OK'}: ${Object.keys(table).length} scenarios x ${runs} runs, --jobs ${jobs}${load ? `, load ${load} page(s) running ${loadSet}` : ''}, ${Math.round((Date.now() - t0) / 1000)} s`);

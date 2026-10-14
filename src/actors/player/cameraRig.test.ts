@@ -1017,4 +1017,58 @@ describe('ledge overlook on a shelf against a wall (P2-163)', () => {
     expect(rig.overlookInfo.on).toBe(true);
     expect(Math.abs(rig.overlookInfo.side)).toBeGreaterThan(0.1);
   });
+
+  it('P2-180: back to a wall with the move stick held (a turn in place, speed under minSpeed): no side swing', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: 1.5, y: 0, z: -1.93 };
+    for (let i = 0; i < 120; i++) {
+      rig.moveYaw(1, 0);
+      rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    }
+    expect(rig.overlookInfo.back).toBe(true);
+    expect(Math.abs(rig.camYaw)).toBeLessThan(0.05);
+  });
+
+  it('P2-180: move input drops a back to a wall swing that has begun; the view cap stays', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: 1.5, y: 0, z: -1.93 };
+    // Still for a few steps: the swing starts.
+    for (let i = 0; i < 6; i++) {
+      rig.moveYaw(0, 0);
+      rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    }
+    const started = rig.camYaw;
+    expect(Math.abs(started)).toBeGreaterThan(0.05);
+    // The stick is pushed: the camera yaw stops where it is (no swing running on under the move), the view stays capped.
+    let s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    let steepest = 0;
+    const yaws: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      rig.moveYaw(0, 1);
+      s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+      yaws.push(rig.yaw);
+      steepest = Math.min(steepest, view(s));
+    }
+    expect(Math.max(...yaws) - Math.min(...yaws)).toBeLessThan(1e-9);
+    expect(Math.abs(rig.yaw)).toBeLessThan(Math.PI / 2);
+    expect(steepest).toBeGreaterThanOrEqual(CAMERA.overlook.maxView - 1e-3);
+  });
+
+  it('P2-180: in the ledge overlook a held stick does not drop the side swing (P2-163 unchanged)', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    for (let i = 0; i < 6; i++) rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    for (let i = 0; i < 120; i++) {
+      rig.moveYaw(1, 0);
+      rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    }
+    expect(rig.overlookInfo.on).toBe(true);
+    expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
+  });
 });

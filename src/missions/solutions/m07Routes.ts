@@ -27,10 +27,12 @@ export const pantryUp = (): Step[] => [
   // The run up starts 8 cm west of the scripted one (`ROUTE_PANTRY.start`) and is walked to from the south west: a Weighty
   // stop slides, and past x 0.45 is the drain trench (10 cm deep, no way out on this side).
   goto([PANTRY_RUN[0] - 0.15, PANTRY_RUN[1] + 0.3], { tol: 0.08, timeout: 20 }),
-  goto(PANTRY_RUN, { tol: 0.05, timeout: 20 }),
+  // P2-180: tol under FINE_TOL, so the last 0.4 m is walked at time scale 1: on a loaded page (a 0.26 s frame at scale 4)
+  // the rat ran 0.15 m past the spot and its Weighty turn back arced east into the trench.
+  goto(PANTRY_RUN, { tol: 0.04, timeout: 20 }),
   face({ yaw: PI }),
   retry(
-    [goto(PANTRY_RUN, { tol: 0.05, timeout: 10 }), face({ yaw: PI }), jump({ takeoff: [PANTRY_RUN[0], -1.42], toward: [PANTRY_RUN[0], -1.95], hold: 0.3 }), waitUntil('up on the pantry', onPantry, { timeout: 4 })],
+    [goto(PANTRY_RUN, { tol: 0.04, timeout: 10 }), face({ yaw: PI }), jump({ takeoff: [PANTRY_RUN[0], -1.42], toward: [PANTRY_RUN[0], -1.95], hold: 0.3 }), waitUntil('up on the pantry', onPantry, { timeout: 4 })],
     onPantry,
     { tries: 4 },
   ),

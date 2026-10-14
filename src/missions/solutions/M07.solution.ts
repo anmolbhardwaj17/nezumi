@@ -1,7 +1,8 @@
 import { face, faceEscort, goto, hold, optionally, retry, shot, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
-import { COOK_ID, DRAIN_GAP, M07 } from '../m07/data';
+import { LINK_ENTER } from '../runtime/triggers';
+import { COOK_ID, DRAIN_GAP, DRAIN_POS, M07, STRING, STRING_POS } from '../m07/data';
 import { CONNECTOR, connectorUp, eyesReach, inConnectorOrDen } from './M02.solution';
 import { pantryDown, pantryUp, pipeToNest } from './m07Routes';
 
@@ -11,6 +12,13 @@ const objective = (id: string) => (w: World): boolean => w.mission().objective?.
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id);
 const at = (name: string): P => [KITCHEN_ANCHORS[name]?.pos[0] ?? 0, KITCHEN_ANCHORS[name]?.pos[2] ?? 0];
 const RANGE = at('cook_range');
+/**
+ * P2-180: where the bot gnaws the cage's string: west of the `m07_string` marker, midway between the string's gnaw reach
+ * (STRING.reach from STRING_POS) and the drain's link zone (LINK_ENTER round the drain). The marker itself is 0.30 m from
+ * the drain, on the zone's edge: a rat that slid a few mm east of it went down the drain the moment the cage was disarmed
+ * with Kobu close, before the bot's beat 4 steps (M07 flaked under load, 'face: could not turn the camera').
+ */
+const STRING_SPOT: P = [(STRING_POS[0] - STRING.reach + DRAIN_POS[0] - LINK_ENTER) / 2, STRING_POS[2]];
 /** The cook's wait at the range (s, `COOK_SPAWN`) and how long before its end the bot stops (his turn takes a moment). */
 const RANGE_WAIT = 10;
 const MARGIN = 1.5;
@@ -111,8 +119,10 @@ export const M07_SOLUTION: Solution = {
     waitUntil('a fresh run', fresh, { timeout: 1 }),
     shot('m07_beat1_den'),
     optionally([...pantryUp(), ...pantryDown()]),
-    goto('a_pipe_foot', { tol: 0.08, timeout: 20 }),
-    goto('kitchen_pipe', { tol: 0.04 }),
+    // P2-180: the drop off the pantry's front can pass through the pipe's link zone (0.3 m round `kitchen_pipe`, the pantry
+    // stands 0.27 m east of it): the trip up has then begun already, and the walk to the pipe ends in the connector.
+    // A failed walk still fails the run at the wait for the connector (the step list keeps the walk's own reason).
+    optionally([goto('a_pipe_foot', { tol: 0.08, timeout: 20 }), goto('kitchen_pipe', { tol: 0.04 })]),
     waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: 20 }),
     waitUntil('standing in the connector', inConnectorOrDen, { timeout: 8 }),
     ...connectorUp,
@@ -157,10 +167,10 @@ export const M07_SOLUTION: Solution = {
 
     // Beat 3: to the cage's back end with Kobu (walking), the string.
     ...walkWithKobu(...[...TO_TRAP].reverse(), [-1.2, 1.1], [-1.55, 1.05]),
-    goto('m07_string', { tol: 0.04, timeout: 15 }),
+    goto(STRING_SPOT, { tol: 0.03, timeout: 15 }),
     face({ yaw: PI / 2 }),
     shot('m07_beat3_cage'),
-    retry([goto('m07_string', { tol: 0.05, timeout: 10 }), hold('gnaw', { until: disarmed, timeout: 10 })], disarmed, { tries: 3 }),
+    retry([goto(STRING_SPOT, { tol: 0.03, timeout: 10 }), hold('gnaw', { until: disarmed, timeout: 10 })], disarmed, { tries: 3 }),
     shot('m07_beat3_cut'),
 
     // Beat 4: down the drain with Kobu close behind (it opens only then), the connector, home through the drawer slot.

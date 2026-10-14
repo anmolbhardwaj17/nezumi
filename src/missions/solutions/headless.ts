@@ -127,7 +127,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
     },
     events: () => [],
     region: (cmd, a) => {
-      if (cmd === 'cameraYaw') return player.rig.moveRef.locked ?? player.rig.yaw;
+      if (cmd === 'cameraYaw') return player.rig.moveBase;
       if (cmd === 'aiState') return [];
       if (cmd === 'anchorPos') return o.anchors[(a as { name: string }).name]?.pos ?? null;
       return null;

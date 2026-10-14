@@ -183,8 +183,11 @@ export const CAMERA = {
    * wall is still stopped at once. (3) The tilt yields to look input: raising the view takes the tilt off first (then the
    * orbit pitch), lowering it puts the tilt back first. (4) On a narrow screen the view turn keeps at least `narrow` of
    * the half width (portrait 390 x 800 had none).
+   * P2-180: "still" for (1) also means no move input (stick under `stickIdle`): a rat turning in place on the stick (its
+   * speed under `minSpeed` mid turn) is not still. A back to a wall swing that has begun is dropped once move input comes
+   * (the player takes over, like look input), so a swing never runs on under a move that has started.
    */
-  overlook: { behind: 0.3, ahead: 0.3, drop: 0.2, radius: 0.02, tau: 0.2, side: 0.5, edge: 0.32, narrow: 0.5, tilt: 0.3, maxView: -0.88, front: [2.0, 2.6], out: Math.PI / 16, yawRate: 2.0, yawTau: 0.25 },
+  overlook: { behind: 0.3, ahead: 0.3, drop: 0.2, radius: 0.02, tau: 0.2, side: 0.5, edge: 0.32, narrow: 0.5, tilt: 0.3, maxView: -0.88, front: [2.0, 2.6], out: Math.PI / 16, yawRate: 2.0, yawTau: 0.25, stickIdle: 0.1 },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -480,6 +483,10 @@ export class CameraRig {
   private apexFovS = 0;
   /** Wall hugging framing: the yaw the camera is turning to (null when none, see `wallSwing`). */
   private swingTo: number | null = null;
+  /** P2-180: the swing in progress is the back to a wall swing of a still rat (dropped on move input). */
+  private swingBack = false;
+  /** P2-180: the move stick's size at the last `moveYaw` (the player's move input this step). */
+  private stickMag = 0;
   /** Squeeze swing (CAMERA.squeezeSwing): the yaw the camera is turning to inside a squeeze gap (null when none). */
   private squeezeTo: number | null = null;
   /** Seconds of sim since the last look input (P2-076, the camera guide waits for it). */
@@ -556,6 +563,7 @@ export class CameraRig {
 
   /** The yaw move input (stick x right, y forward) is relative to this step: the camera yaw, locked while a direction is held. */
   moveYaw(stickX: number, stickY: number): number {
+    this.stickMag = Math.hypot(stickX, stickY);
     // P2-163: in a ledge overlook the view is turned toward the rat's facing (`sideS`): move input follows the view.
     const ref = this.moveRef.yawFor(stickX, stickY, wrapAngle(this.yaw + this.sideS));
     if (this.tubeHeading === null) return ref;
@@ -605,6 +613,7 @@ export class CameraRig {
   /** Sets the target yaw and pitch without snapping the smoothed state (debug: a camera offset the follow then closes). */
   aim(yaw?: number, pitch?: number): void {
     this.swingTo = null;
+    this.swingBack = false;
     this.squeezeTo = null;
     if (yaw !== undefined) this.yaw = wrapAngle(yaw);
     if (pitch !== undefined) this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, pitch));
@@ -648,6 +657,7 @@ export class CameraRig {
     this.sinceSnap = 0;
     this.lagReset();
     this.swingTo = null;
+    this.swingBack = false;
     this.squeezeTo = null;
     this.apexS = this.apexFovS = 0;
     this.overOn = false;
@@ -1190,7 +1200,13 @@ export class CameraRig {
       const o = CAMERA.overlook.out;
       const H = Math.PI / 2;
       // P2-168: back to a wall on plain floor, the same for a still rat (a moving one keeps the nearest open direction).
-      const still = !m || Math.hypot(m.vx, m.vz) <= CAMERA.wallSwing.minSpeed;
+      // P2-180: still means no move input too, and move input drops a back to a wall swing that has begun.
+      const moveIn = this.stickMag >= CAMERA.overlook.stickIdle;
+      const still = (!m || Math.hypot(m.vx, m.vz) <= CAMERA.wallSwing.minSpeed) && !moveIn;
+      if (this.swingBack && moveIn && !this.overOn) {
+        this.swingTo = null;
+        this.swingBack = false;
+      }
       const side = this.overOn || (this.backOn && still);
       const prefer = side && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
       this.wallSwing(step, swingArm, cramped || (side && steepArm), hide, side ? 0 : sq, m, input.follow ?? 'off', prefer);
@@ -1585,12 +1601,14 @@ export class CameraRig {
     if (step <= 0) return;
     if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle) {
       this.swingTo = null;
+      this.swingBack = false;
       return;
     }
     // A new target only while the rat moves (like auto follow, the camera keeps still for a rat standing by a wall), or
     // (`prefer`, P2-163) in a ledge overlook, where the only room is to the side: the preferred yaws first (in groups, the
     // longest clear arm of a group wins).
     const sp = m ? Math.hypot(m.vx, m.vz) : 0;
+    const fresh = this.swingTo === null;
     if (this.swingTo === null && cramped && prefer) {
       for (const group of prefer) {
         let bestLen = arm * W.clear - 1e-4;
@@ -1628,11 +1646,16 @@ export class CameraRig {
       }
       this.swingTo = ahead ?? pick(arm * W.ahead) ?? pick(arm);
     }
+    // P2-180: a swing begun here for a still rat with its back to a wall (not the ledge overlook) yields to move input.
+    if (fresh && this.swingTo !== null) this.swingBack = prefer !== null && !this.overOn;
     if (this.swingTo === null) return;
     const diff = wrapAngle(this.swingTo - this.yaw);
     const d = Math.min(Math.abs(diff), Math.max(W.minRate * step, Math.abs(diff) * (1 - Math.exp(-step / W.tau))), W.rate * step);
     this.yaw = wrapAngle(this.yaw + Math.sign(diff) * d);
-    if (Math.abs(diff) - d < 1e-3) this.swingTo = null;
+    if (Math.abs(diff) - d < 1e-3) {
+      this.swingTo = null;
+      this.swingBack = false;
+    }
   }
 
   /**
