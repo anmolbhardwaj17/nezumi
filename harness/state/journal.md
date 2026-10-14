@@ -817,3 +817,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 12:19 [P2-168] done: cameraRig: a still rat with its back to a wall (or under a low ceiling) gets a side swing and the view is capped at -0.88; the overlook yields to look input (tilt off before orbit pitch), yaw stop eased to 2 rad/s, portrait screens get a view turn. Verifier on f6f760a: camera_wall_back (walls -0.88, nooks -0.32), camera_ledge_overlook, move_feel all cam rows, look_up_shots, camera_walls_w, move_seq_camera_*, tight_spaces_w, M02/M04 ok, 1849 tests.
 - 2026-10-14 12:39 [P2-178] added: Sweep c45ca69: dialogue_pace times out, M02 never finishes (rat stuck at -0.33,0.9,-1.94 in ramen kitchen)
 - 2026-10-14 13:11 [P2-178] start (attempt 1): Sweep c45ca69: dialogue_pace times out, M02 never finishes (rat stuck at -0.33,0.9,-1.94 in ramen kitchen)
+- 2026-10-14 13:11 [P2-179] added: Rat perched on a corner 2 cm past the edge cannot walk on and slides off
+- 2026-10-14 13:11 [P2-153] start (attempt 1): Den hub: a hint and route to the wardrobe once something is owned; makers for missing cosmetics

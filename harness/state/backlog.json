@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T07:41:39.788Z",
+  "updated": "2026-10-14T07:41:40.027Z",
   "phases": [
     {
       "id": "P0",
@@ -5739,12 +5739,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Core 30 (2026-10-13): the first cosmetics now unlock after M04 (not M06), so the wardrobe hint first matters after M04."
       ],
-      "created": "2026-10-10T14:29:02.055Z"
+      "created": "2026-10-10T14:29:02.055Z",
+      "started": "2026-10-14T07:41:40.026Z"
     },
     {
       "id": "P2-154",
@@ -6462,6 +6463,21 @@
       "notes": [],
       "created": "2026-10-14T07:09:49.377Z",
       "started": "2026-10-14T07:41:39.788Z"
+    },
+    {
+      "id": "P2-179",
+      "phase": "P2",
+      "title": "Rat perched on a corner 2 cm past the edge cannot walk on and slides off",
+      "desc": "From P2-176: a rat whose centre sits about 2 cm past a top edge (corner perch) cannot walk forward onto the top and slowly slides off. The lip fix removed the way M10 and M02 got there, but players can still reach such perches. Fix in the controller: a perched rat with stick toward the top steps up onto it. Accept: a headless probe that starts perched on the spice board corner walks onto the top in under 0.5 s; movement rows pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T07:41:39.988Z"
     }
   ]
 }
