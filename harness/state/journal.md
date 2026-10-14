@@ -795,3 +795,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 04:31 [P2-030] start (attempt 1): M07 The Night Cook's Trap
 - 2026-10-14 05:39 [P2-033] start (attempt 1): M09 The Watcher: Inspector Mori
 - 2026-10-14 05:57 [P2-030] done: M07 built: Kobu stuck on a glue trap freed by timed gnawing (Gnaw prompt with progress), cage trap over the drain disarmed by gnawing its string, escort home to den.spawn_nest with Kobu sidestepping and a new cower pose; escort_spotted only on real sightings, kept across restarts. Verifier on 1c7ddfd: --mission M07 3/3 (167 to 172 s, 0 detections, cook never changed state), m07_cage caught flow ok, m07_gnaw_noise suspicious on a bad gnaw, human probes: gnaw prompts at 0.2 to 0.3 m from several sides, M01/M02/M04 pass, quick FRESH, 1759 tests.
+- 2026-10-14 06:48 [P2-034] start (attempt 1): M10 Sakazuki: offerings and the rice ball
