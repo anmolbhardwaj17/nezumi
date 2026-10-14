@@ -4,7 +4,7 @@
 // scripted objective whose place is not declared in MissionDef.spots, or a deliver objective with no spot.
 // It runs the vitest file src/missions/audit/triggerAudit.test.ts (headless: real region builds, mission scripts in a stub host).
 //
-//   node harness/bin/triggers.mjs                     the audited missions (M01, M02, M04, M05, M07, M09 and any added later)
+//   node harness/bin/triggers.mjs                     the audited missions (M01, M02, M04, M05, M07, M09, M10 and any added later)
 //   node harness/bin/triggers.mjs M10,M11             any missions with a def
 //   node harness/bin/triggers.mjs --zones             print only zones and changed rows (no hide/climb/pole/squeeze rows)
 //   node harness/bin/triggers.mjs --save x.json       also write the rows as json (a "before" for a later --before)

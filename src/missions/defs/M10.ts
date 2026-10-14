@@ -1,4 +1,4 @@
-import { COOK_SPAWN, DISH_ID, GRADE_A, M10 } from '../m10/data';
+import { COOK_SPAWN, DISH_ID, GRADE_A, M10, TAKE } from '../m10/data';
 import { createM10Script, FINALE_ID, M10_INSTRUCTIONS, M10_LINE_OBJECTIVES } from '../m10/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -42,7 +42,7 @@ export const M10_MISSION: MissionDef = {
       id: M10.sake,
       type: 'scripted',
       text: "Take a drop from the cook's cup while he looks away. If he sees you, hide",
-      hint: 'Jump onto the empty stool, then onto the counter',
+      hint: 'Jump at the empty stool and hold forward to grab its edge, then onto the counter',
       marker: 'm10_cup',
       region: 'ramen_kitchen',
       after: [M10.salt],
@@ -58,6 +58,14 @@ export const M10_MISSION: MissionDef = {
     // In the shade of counter A's west half, the stools and the cook across the room.
     { id: 'cp_salt', region: 'ramen_kitchen', anchor: 'm10_shade', done: [M10.salt], face: 'm10_cook_seat' },
     { id: 'cp_den', region: 'den', anchor: 'a_pipe_out', done: [M10.home], face: 'stove' },
+  ],
+  // P2-172 / P2-175: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs): the three Take
+  // prompts and the way home (arriving in the den by the drain, a link the audit lists on its own).
+  spots: [
+    { objective: M10.candle, region: 'ramen_kitchen', at: 'm10_candle', radius: TAKE.candle.radius, prompt: TAKE.candle.prompt, note: 'Take prompt at the candle stub by the clogs' },
+    { objective: M10.salt, region: 'ramen_kitchen', at: 'm10_salt', radius: TAKE.salt.radius, prompt: TAKE.salt.prompt, note: "Take prompt at the salt dish on the spice shelf's low board" },
+    { objective: M10.sake, region: 'ramen_kitchen', at: 'm10_cup', radius: TAKE.sake.radius, prompt: TAKE.sake.prompt, note: "Take prompt at the cup's west rim on counter B" },
+    { objective: M10.home, region: 'den', radius: null, note: "state: back in the den by the kitchen drain (the link), then Miso's first stove line" },
   ],
   // Three wedges: on Denki's bench (the den's bench hop, on the way from the mat to the pipe), on the range's steel back
   // shelf (kitchen route 1's hop from the salt board) and on top of the pantry sacks by the radio (climb the burlap).

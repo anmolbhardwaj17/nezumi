@@ -2,6 +2,7 @@ import type { PhysicsWorld } from '../../physics/world';
 import { RAT_BODY } from '../../physics/ratController';
 import type { Vec3Tuple } from '../../core/events';
 import { CLIMB, type Climbable } from '../../systems/climb';
+import { MOVE } from './moveTuning';
 
 /**
  * Ledge sensing for the jump-grab. From the rat's chest a ray goes forward to find a wall, then a ray goes down just
@@ -129,6 +130,94 @@ export function senseLedgeAhead(physics: PhysicsWorld, feet: Vec3Tuple, facing: 
   if (!p || p.above < LEDGE.minAbove) return null;
   const rise = vy > 0 ? (vy * vy) / (2 * Math.max(1, gravity)) : 0;
   return p.above - rise <= LEDGE.reach ? p.hit : null;
+}
+
+/**
+ * P2-175 lip catch: a rising jump heading in under an overhang whose rim it can grab (a stool cushion, a bench top, a
+ * table lip) is held at the rim instead (a person aims at the cushion; going in under it to land on the tile was a 15 cm
+ * take off window in M10). Returns the rim (as a ledge, for the reach look), the underside height and how far (m) the
+ * capsule centre may still move toward the face along its normal; null when nothing like that is ahead (or the feet are
+ * up past the underside: the ledge grab, `senseLedge`, or a landing on top takes over there).
+ */
+export interface LipHit {
+  ledge: LedgeHit;
+  under: number;
+  room: number;
+}
+
+/** Lip catch numbers: how far ahead of the capsule the underside is looked for, the thickest lip, the hold short of the face. */
+export const LIP = { ahead: 0.03, thick: 0.25, gap: 0.004 } as const;
+
+/** How the body is moving for `senseLip`. */
+export interface LipMotion {
+  /** Horizontal speed (m/s) along `dir`. */
+  speed: number;
+  /** How far (m) the body moves this step (the look ahead covers two, so a sprint cannot skip in under the rim). */
+  step: number;
+  /** The last step held at a rim: the hold goes on until the feet pass the underside. */
+  holding: boolean;
+  /** Seconds before the feet leave the floor (a jump still gathering), 0 in the air. */
+  delay?: number;
+}
+
+/** Feet height `t` s from now for a jump rising at `vy` under `gravity` (falling at the fall gravity past the apex) after `delay`. */
+function feetAt(y: number, vy: number, gravity: number, t: number, delay: number): number {
+  const tau = Math.max(0, t - delay);
+  const g = Math.max(1, gravity);
+  const tApex = vy / g;
+  if (tau <= tApex) return y + vy * tau - 0.5 * g * tau * tau;
+  const d = tau - tApex;
+  return y + (vy * vy) / (2 * g) - 0.5 * MOVE.jump.fall * d * d;
+}
+
+/**
+ * A new hold starts only when this jump would reach the face with its feet still under the underside (it would go in under
+ * the rim); a jump that rises past the underside first meets the face as a wall (the ledge grab) or clears the top, as
+ * before. A held one goes on until the feet pass the underside (the capsule's round top would still catch the corner).
+ */
+export function senseLip(physics: PhysicsWorld, feet: Vec3Tuple, dir: [number, number], vy: number, gravity: number, m: LipMotion = { speed: 0, step: 0, holding: false }): LipHit | null {
+  if (vy <= 0) return null;
+  const holding = m.holding;
+  const rise = (vy * vy) / (2 * Math.max(1, gravity));
+  const reach = RAT_BODY.radius + LIP.ahead + 2 * m.step;
+  // The underside over the strip the capsule moves into next.
+  const px = feet[0] + dir[0] * reach;
+  const pz = feet[2] + dir[1] * reach;
+  const up = physics.raycastWorld({ x: px, y: feet[1] + 0.01, z: pz }, { x: 0, y: 1, z: 0 }, RAT_BODY.halfHeight * 2 + rise + 0.02, false);
+  if (!up || up.normal.y > -0.7) return null;
+  const under = up.point.y;
+  // The rim's face, just above the underside, from the body's centre line.
+  const face = physics.raycastWorld({ x: feet[0], y: under + 0.01, z: feet[2] }, { x: dir[0], y: 0, z: dir[1] }, reach + 0.03, true);
+  if (!face || face.toi <= 1e-4 || Math.abs(face.normal.y) > 0.3) return null;
+  const nl = Math.hypot(face.normal.x, face.normal.z);
+  const nx = face.normal.x / nl;
+  const nz = face.normal.z / nl;
+  if (nx * dir[0] + nz * dir[1] > -0.3) return null;
+  const sx = face.point.x - nx * 0.02;
+  const sz = face.point.z - nz * 0.02;
+  const startY = under + LIP.thick + 0.02;
+  const down = physics.raycastWorld({ x: sx, y: startY, z: sz }, { x: 0, y: -1, z: 0 }, LIP.thick + 0.04, true);
+  if (!down || down.toi <= 1e-4) return null;
+  const top = startY - down.toi;
+  // This jump must rise to within the paws' reach of the top, and there must be room on top to pull up.
+  if (top - (feet[1] + rise) > LEDGE.reach) return null;
+  if (physics.raycastWorld({ x: sx - nx * 0.02, y: top + 0.003, z: sz - nz * 0.02 }, { x: 0, y: 1, z: 0 }, LEDGE.headroom, true)) return null;
+  const off = RAT_BODY.radius + RAT_BODY.skin + 0.002;
+  const ledge: LedgeHit = {
+    top,
+    hang: [face.point.x + nx * off, top - LEDGE.hangDrop, face.point.z + nz * off],
+    land: landOnTop(physics, face.point.x, face.point.z, nx, nz, top),
+    normal: [nx, nz],
+  };
+  // Distance from the body's centre to the face along its normal, less the capsule and a small gap.
+  const dn = (feet[0] - face.point.x) * nx + (feet[2] - face.point.z) * nz;
+  const room = dn - RAT_BODY.radius - RAT_BODY.skin - LIP.gap;
+  if (!holding) {
+    const toward = m.speed * -(dir[0] * nx + dir[1] * nz);
+    const t = toward > 1e-3 ? Math.max(0, room) / toward : 0;
+    if (feetAt(feet[1], vy, gravity, t, m.delay ?? 0) >= under) return null;
+  }
+  return { ledge, under, room };
 }
 
 function probeLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, number], wallReach: number, searchUp: number): { hit: LedgeHit; above: number } | null {

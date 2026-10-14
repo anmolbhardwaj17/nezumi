@@ -637,7 +637,35 @@ const HOOD = def({
     b.add('steel', STEEL, g, { at: [0, 1.75, 0.42], scale: [1, 1, 0.708] });
     b.box('steel', STEEL_DARK, [1.2, 0.03, 0.85], { at: [0, 1.6, 0.425] });
     b.box('steel', STEEL, [0.5, 1.1, 0.4], { at: [0, 2.45, 0.2] });
-    b.box('paint', 0x4a5058, [1.1, 0.01, 0.75], { at: [0, 1.584, 0.425] });
+    // P2-175: the underside is the hood's grease filters, lit warm by its own lamps. It was a flat dark grey panel that no
+    // light reached (the tubes are above it): from the spice shelf it read as a black void over the tile wall.
+    // Galvanised sheet ('enamel'): the brushed steel grain read as wooden planks under the lamps' warm wash (as in P2-048).
+    b.box('enamel', 0x5a6068, [1.1, 0.01, 0.75], { at: [0, 1.589, 0.425] });
+    for (const cx of [-0.28, 0.28]) {
+      // A baffle filter: a frame and angled slats along x, the middle ones browned with grease.
+      b.box('enamel', 0x80868e, [0.5, 0.012, 0.012], { at: [cx, 1.578, 0.06] });
+      b.box('enamel', 0x80868e, [0.5, 0.012, 0.012], { at: [cx, 1.578, 0.4] });
+      for (const sx of [-1, 1]) b.box('enamel', 0x80868e, [0.012, 0.012, 0.35], { at: [cx + sx * 0.244, 1.578, 0.23] });
+      for (let i = 0; i < 9; i++) {
+        const z = 0.08 + i * 0.038;
+        b.box('enamel', i >= 3 && i <= 5 ? 0x7e7a72 : 0x9aa0a8, [0.476, 0.022, 0.003], { at: [cx, 1.576, z], rot: [i % 2 === 0 ? 0.6 : -0.6, 0, 0] });
+      }
+    }
+    // The grease gutter along the front of the filters, a drip of old oil at its end.
+    b.box('enamel', 0x80868e, [1.06, 0.018, 0.022], { at: [0, 1.576, 0.43] });
+    b.sphere('enamel', 0x6a4a22, 0.006, { at: [0.5, 1.564, 0.43], scale: [1, 1.8, 1] }, 6);
+    // The lamps' warm wash on the filters and the underside (additive, facing down).
+    for (const x of [-0.3, 0.3]) {
+      const g = new THREE.PlaneGeometry(0.62, 0.7, 8, 4);
+      g.rotateX(HALF_PI);
+      const f = b.parts.length;
+      b.add('haze', 0x6a5236, g, { at: [x, 1.566, 0.4] });
+      b.shade(f, (px, _y, pz) => {
+        const u = Math.min(1, Math.abs(px - x) / 0.31);
+        const v = Math.min(1, Math.abs(pz - 0.45) / 0.35);
+        return 0.4 * (1 - u * u) * (1 - u * u) * (1 - v * v) * (1 - v * v);
+      });
+    }
     // P2-067: a rat on the range's back shelf has its camera under the hood, 20 cm from these bulbs: smaller and a little
     // dimmer, so they do not bloom into a white disc there (from the floor they still read as two warm lamps).
     for (const x of [-0.3, 0.3]) b.sphere('glow', 0xd8b07c, 0.022, { at: [x, 1.575, 0.5], scale: [1, 0.45, 1] }, 8);

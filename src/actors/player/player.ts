@@ -23,7 +23,7 @@ import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn, GroundHit } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
-import { hangFeet, ledgeClimbable, ledgeTangent, senseLedge, senseLedgeAhead, slideLedge, type LedgeHit } from './ledge';
+import { hangFeet, ledgeClimbable, ledgeTangent, senseLedge, senseLedgeAhead, senseLip, slideLedge, type LedgeHit, type LipHit } from './ledge';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
@@ -310,6 +310,9 @@ export class PlayerSystem {
   private wading: WaterSample | null = null;
   private climbLock = 0;
   private ledgeLock = 0;
+  /** P2-175: the rim a rising jump is held at (the lip catch) last step, or null; the stick held toward the facing then. */
+  private lip: LipHit | null = null;
+  private lipStick = false;
   /**
    * The climb: the climbable (a pole's face toward the rat, P2-062) and where on it. On a pole `pole` holds the pole, its
    * state and the latched circling direction (`dir`, +1 when stick right turns theta up, 0 while the stick is centred);
@@ -630,12 +633,14 @@ export class PlayerSystem {
       sense.balanceEnd = this.balanceStep.end;
     }
     const facingVec = forwardOf(this.facing);
+    // P2-175: the stick held toward the facing, as a ledge grab wants it (the lip catch in `moveFree` reads it).
+    this.lipStick = len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5;
     if (this.mode === 'air' && this.ledgeLock <= 0 && world && len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5) {
       ledge = senseLedge(this.physics, feet, facingVec);
       sense.ledge = ledge !== null;
       const vy = this.controller.verticalSpeed;
       // Not while the double jump's flip turns the body (it would fight the surface follow); the grab still snaps on.
-      this.reachFor(this.flipT > 0 ? null : (ledge ?? senseLedgeAhead(this.physics, feet, facingVec, vy, jumpGravity(this.jumpKind, vy, this.jumpCut))));
+      this.reachFor(this.flipT > 0 ? null : (ledge ?? this.lip?.ledge ?? senseLedgeAhead(this.physics, feet, facingVec, vy, jumpGravity(this.jumpKind, vy, this.jumpCut))));
     } else if (this.mode === 'air') this.reachFor(null);
     if (this.mode === 'hang' && this.hanging) {
       // P2-109: forward (into the wall) held pulls up, sideways shimmies along the edge, a jump pulls up or, with the stick
@@ -894,12 +899,41 @@ export class PlayerSystem {
     if (air) this.fallSpeed = Math.max(this.fallSpeed, -this.controller.verticalSpeed);
     const g = jumpGravity(this.mode === 'air' ? this.jumpKind : 'none', this.controller.verticalSpeed, this.jumpCut);
     this.airGravity = g;
+    this.catchLip(dt, air, g);
     // A bulky carry runs into the squeeze mouth blockers (P2-091): the refusal is physical, not only the prompt.
     this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
     // The water's push rides on top of the rat's own run (out of the water, and in the air, it fades in a few frames).
     this.waterCarry = stepCarry(this.waterCarry, water ? water.flow : null, dt);
     this.controller.step(dt, this.vel[0] + this.kick[0] + this.waterCarry[0], this.vel[1] + this.kick[1] + this.waterCarry[1], g, MOVE.jump.terminal);
     if (this.jumpKind === 'ground') this.jumpHeld += dt;
+  }
+
+  /**
+   * P2-175 lip catch: rising toward the rim of an overhang this jump can grab (the stick held toward it, as for a ledge
+   * grab), the body is held at the rim's face instead of going in under it; once the chest is level with the face the
+   * ledge grab (or a landing on top) takes over. Only the speed toward the face is held back. The air speed after it
+   * follows the real move (`postStep`), so the hold also takes the run's momentum out.
+   */
+  private catchLip(dt: number, air: boolean, g: number): void {
+    const holding = this.lip !== null;
+    this.lip = null;
+    // A jump still gathering on the floor counts too, with the take off speed it is about to leave with (pressed with the
+    // snout at the rim, the run carried the feet in under it before they left the floor).
+    const gathering = !air && this.gatherN > 0 && this.mode === 'ground';
+    if (!(air || gathering) || !this.lipStick || this.ledgeLock > 0 || !this.ctx) return;
+    const vy = gathering ? MOVE.jump.v0 : this.controller.verticalSpeed;
+    const sp = Math.hypot(this.vel[0], this.vel[1]);
+    if (vy <= 0 || sp < 0.05) return;
+    const feet = this.controller.feetPosition();
+    const lip = senseLip(this.physics, feet, [this.vel[0] / sp, this.vel[1] / sp], vy, gathering ? MOVE.jump.rise : g, { speed: sp, step: sp * dt, holding, delay: gathering ? (this.gatherN - this.gatherK + 1) * dt : 0 });
+    if (!lip) return;
+    this.lip = lip;
+    const [nx, nz] = lip.ledge.normal;
+    const toward = -(this.vel[0] * nx + this.vel[1] * nz);
+    const allowed = Math.max(0, lip.room) / dt;
+    if (toward <= allowed) return;
+    const cut = toward - allowed;
+    this.vel = [this.vel[0] + nx * cut, this.vel[1] + nz * cut];
   }
 
   /** Counts down the landing aftermath (roll, crouch, stun) and the flip. */
@@ -937,6 +971,8 @@ export class PlayerSystem {
     const from = this.mode;
     const bus = this.ctx?.bus;
     const reach = this.reachLedge;
+    // P2-175: a lip hold lasts only through one free move (a grab, climb or any verb ends it).
+    if (r.mode !== 'air' && r.mode !== 'ground') this.lip = null;
     // Leaving a mode.
     if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
@@ -2265,6 +2301,7 @@ export class PlayerSystem {
    * feet inside a squeeze gap start the crawl there. `pitch` sets the camera's orbit pitch; the camera is settled.
    */
   place(feet: [number, number, number], yaw: number, pitch?: number): void {
+    this.lip = null;
     if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (this.mode === 'hide') this.leaveHide();

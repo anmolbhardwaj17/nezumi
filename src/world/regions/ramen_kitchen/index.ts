@@ -222,8 +222,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const lacquer = kit.surface({ texture: 'tex_red_lacquer', tint: 0x6a3a2a, wet: false });
     mesh(tiledBox(0.1, 0.9, NOREN.z1 - NOREN.z0 + 0.1, tileForMaterial(lacquer)), lacquer, [VX + 0.05, 0.45, (NOREN.z0 + NOREN.z1) / 2], { cast: true });
   }
-  // Ceiling (no collider needed: nobody reaches it, the walls end at it).
-  mesh(tiledPlane(KITCHEN.x1 - KITCHEN.x0 + 0.4, KITCHEN.z1 - KITCHEN.z0 + 0.4, 1), plaster, [0, H, 0], { rot: [HALF_PI, 0, 0], receive: false });
+  // Ceiling (no collider needed: nobody reaches it, the walls end at it). P2-175: the tubes hang 30 cm under it, so away
+  // from them it got only grazing light and read as a black void from the shelves: a faint bounce keeps it grey plaster.
+  const ceiling = kit.surface({ color: 0x4a4e54, roughness: 0.95, wet: false, emissive: 0x2a2d32, emissiveIntensity: 1 });
+  mesh(tiledPlane(KITCHEN.x1 - KITCHEN.x0 + 0.4, KITCHEN.z1 - KITCHEN.z0 + 0.4, 1), ceiling, [0, H, 0], { rot: [HALF_PI, 0, 0], receive: false });
 
   // ---- Window over the sink: a steel frame with a mullion, a sill and a glass pane that shows the night (or the day) outside.
   const winTex = new THREE.DataTexture(windowPixels(variant.time, rainy), 64, 64, THREE.RGBAFormat);

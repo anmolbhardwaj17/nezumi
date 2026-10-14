@@ -9171,6 +9171,37 @@
    "_note": "P2-034: M10 from cp_salt (the salt taken, the cook drinking on his stool at counter B). Input only: across the north lane into the empty stool's lee while he listens to the radio (unseen, calm); he turns back to his cup; a jump and a grab onto the empty stool, a jump onto the counter, toward the cup: he sees the rat (ai:state suspicious or worse) before it takes the sake. Shot m10_cup_seen."
   },
   {
+   "name": "m10_stool",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M10",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M10' && window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m10_stool.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-175: M10 from cp_salt. Input only: while the cook listens to the radio, a plain jump at the empty stool pressed 0.3 m from the cushion's middle (before the lip catch it went in under the cushion) ends up on the cushion; then a placed still of the spice shelf look up (no black void over the tile wall). Shots m10_stool_run, m10_stool_air, m10_stool_hang, m10_stool_up, m10_salt_lookup."
+  },
+  {
    "name": "trigger_spots",
    "lockstep": true,
    "steps": [
