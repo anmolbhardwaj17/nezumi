@@ -17,7 +17,7 @@ import { PortraitCache } from './ui/dialogue/portraitCache';
 import { missionArchetypes, preloadMissionPortraits, type PortraitPreload } from './ui/dialogue/portraitPreload';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
-import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
+import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, onePerPoll, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
 import { settings } from './core/settings';
 import { createHud } from './ui/hud/hud';
 import { ratOverlaps } from './ui/hud/layout';
@@ -741,21 +741,21 @@ async function boot(): Promise<void> {
     game.setScene('title');
     title?.show();
   }
-  // Escape, P and Start all fire `pause`, and Escape also fires `ui_cancel`: one handler, de-duplicated within a frame.
-  let lastBackAt = -1000;
+  // Escape, P and Start all fire `pause`, and Escape also fires `ui_cancel`: one handler, de-duplicated within a poll
+  // (P2-183: by poll serial, never a time window, so a quick second press is never eaten).
+  const backGuard = onePerPoll(() => input.pollSerial);
   const pauseOrBack = (opens: boolean): void => {
-    const now = performance.now();
-    if (now - lastBackAt < 60) return;
+    if (backGuard.takenThisPoll) return;
     // P2-026: Escape, B or Start on Ginko's card goes back a page or closes it (never opens the pause menu over it).
     if (hub.cardVisible) {
-      lastBackAt = now;
+      backGuard.take();
       hub.back();
       return;
     }
     // P2-016: Escape or Start over the cooking opens the pause menu (its clock stops under it); B does nothing there.
     if (cooking.visible && !pause.visible) {
       if (!opens) return;
-      lastBackAt = now;
+      backGuard.take();
       if (game.scene === 'test') openPause();
       else cooking.close();
       return;
@@ -763,11 +763,11 @@ async function boot(): Promise<void> {
     if (game.scene !== 'test' || resultsScreen.shell.visible || loading.visible || chapterCards.visible || retryFlow.active) return;
     if (!pause.visible) {
       if (!opens) return;
-      lastBackAt = now;
+      backGuard.take();
       openPause();
       return;
     }
-    lastBackAt = now;
+    backGuard.take();
     if (pause.capturing) return;
     if (pause.stack.cancel() === 'root') closePause();
   };

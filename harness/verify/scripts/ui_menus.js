@@ -210,9 +210,16 @@ try {
   await key('Enter'); // colorblind detection icons on (P2-012)
   if (item('colorblind').value !== true) return fail('colorblind detection icons did not turn on');
   await uiShot('ui_settings_access');
-  await key('Escape');
-  await key('Escape');
-  if (page() !== 'pause') return fail(`expected pause root, got ${page()}`);
+  // P2-183: a fast double tap (each Escape one frame down, one frame up, about 33 ms apart) goes back two pages. The
+  // pause handler dedupes per input poll (Escape fires pause and ui_cancel together), never in a time window.
+  for (let i = 0; i < 2; i++) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
+    await S.frames(1);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape', bubbles: true }));
+    await S.frames(1);
+  }
+  await S.frames(1);
+  if (page() !== 'pause') return fail(`expected pause root after a fast double Escape, got ${page()}`);
   // Escape at the root resumes.
   await key('Escape');
   if (ui().screen !== 'play' || ui().paused) return fail(`Escape at the root should resume: ${ui().screen} ${ui().paused}`);

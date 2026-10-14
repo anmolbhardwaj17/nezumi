@@ -723,6 +723,7 @@ decisions.md 2026-10-09 "P2-075". Every prompt draws the button of the device us
 
 | Module | Role |
 |---|---|
+| `src/core/input/onePerPoll.ts` | `onePerPoll(serial)`: a guard that takes one press per `InputManager` poll (`take()`, `takenThisPoll`). The pause menu's `pauseOrBack` uses it so Escape (`pause` plus `ui_cancel`) acts once, while a fast second press on a later poll always counts (P2-183). |
 | `src/core/input/padFamily.ts` | Pure: `parsePadId(id)` (Chrome `Vendor: xxxx Product: yyyy`, Firefox `xxxx-yyyy-name`, Safari name only) and `padFamily(id)`: `xbox`, `playstation` or `generic`. `PromptDevice` = `keyboard` or a family. Tested on real id strings. |
 | `src/core/input/gamepad.ts` | `GamepadDevice` merges every connected pad into the frame (strongest source wins) and tracks the active pad (last fresh press or stick push): `activePadIdString()`, `activePad()` (fresh Gamepad, for rumble). Takes an injectable pad list for tests. |
 | `src/core/input/manager.ts` | `promptDevice`, `padFamily` (last pad, Xbox until one is seen), `padId`, `promptKey` (changes with the device, the family or the bindings; live prompts redraw on it), `promptChangedAt` (poll serial of the last change). |
