@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T04:37:26.918Z",
+  "updated": "2026-10-14T04:51:39.037Z",
   "phases": [
     {
       "id": "P0",
@@ -2494,7 +2494,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-175: the M10 stool footrest ring has no collider, the tail can pass through it in m10_stool_air (close-up only)."
+      ],
       "created": "2026-10-08T03:32:44.831Z"
     },
     {
@@ -6360,13 +6362,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-172: the trigger audit (src/missions/audit/triggerAudit.ts, node harness/bin/triggers.mjs) now fails on M10 until M10 declares spots for m10_candle, m10_salt, m10_sake and m10_home; declare them and add M10 to AUDITED as part of this task."
       ],
       "created": "2026-10-14T03:08:34.496Z",
-      "started": "2026-10-14T03:33:33.798Z"
+      "started": "2026-10-14T03:33:33.798Z",
+      "done": "2026-10-14T04:51:38.985Z",
+      "summary": "Generic lip catch (ledge.ts senseLip, player.ts catchLip): a rising jump that would pass under a thin overhang is held at the rim so the ledge grab catches it; only when the stick points where the rat faces and the arc would pass under. Stool now reachable from 0.25 to 0.70 m walking and 0.25 to 0.80 m running from W, SW and S (was 15 cm window); M10 hint names the grab; M10 in the trigger audit; hood underside lit. Verifier on 56cb880: stoolProbe 4/4, m10_stool ok, M10 2/2, triggers OK, movement scenarios and m01_flood ok, M01/M02/M07 pass, side-pass jumps do not stick, 1837 tests.",
+      "commit": "95307d2"
     }
   ]
 }
