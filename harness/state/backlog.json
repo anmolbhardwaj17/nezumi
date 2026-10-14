@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T18:29:50.949Z",
+  "updated": "2026-10-14T18:31:05.638Z",
   "phases": [
     {
       "id": "P0",
@@ -7518,6 +7518,21 @@
       "notes": [],
       "created": "2026-10-14T18:29:47.946Z",
       "started": "2026-10-14T18:29:50.948Z"
+    },
+    {
+      "id": "P2B-100",
+      "phase": "P2B",
+      "title": "Use Anmol's keyart_og_share for the share image with the NEZUMI title overlaid; recheck chapter cards on the new key art",
+      "desc": "keyart_og_share was delivered (approved, no text in the image by design). The P2B-001 plugin uses it at build, but the share card needs the NEZUMI logo and tagline drawn over it like the placeholder (sharecard.mjs). Render og-image.jpg from keyart_og_share plus the title overlay (1200x630, under 1 MB), keep the placeholder as fallback. Also: keyart_chapter1 to 5 were re-uploaded; re-shoot chapter_card_shots and m10_cut_card_* and confirm the chapter text reads over the new art. Accept: headcheck --build OK; og-image.jpg Read (title readable, art from keyart_og_share); chapter card shots Read; typecheck, test, quick pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T18:31:05.638Z"
     }
   ]
 }

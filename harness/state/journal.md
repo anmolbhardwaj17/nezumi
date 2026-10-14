@@ -866,3 +866,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 22:46 mentor message mmv8dfylv handled: Doing the no-quality-loss ones: full mission set in verify for movement, camera and loading changes (decision recorded), art and sound requests run ahead for Chapter 2 now, and the next builder always starts while the last one is verified. No scope cuts.
 - 2026-10-14 23:59 [P2B-099] added: Art pass 216a6f5 broke materials.test and artBench/plan.test: new textures, decals and portrait lack materials.json and PORTRAIT_VARIANT entries
 - 2026-10-14 23:59 [P2B-099] start (attempt 1): Art pass 216a6f5 broke materials.test and artBench/plan.test: new textures, decals and portrait lack materials.json and PORTRAIT_VARIANT entries
+- 2026-10-15 00:01 [P2B-100] added: Use Anmol's keyart_og_share for the share image with the NEZUMI title overlaid; recheck chapter cards on the new key art
