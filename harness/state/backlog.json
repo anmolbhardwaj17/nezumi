@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T04:51:39.037Z",
+  "updated": "2026-10-14T05:52:32.457Z",
   "phases": [
     {
       "id": "P0",
@@ -6372,6 +6372,21 @@
       "done": "2026-10-14T04:51:38.985Z",
       "summary": "Generic lip catch (ledge.ts senseLip, player.ts catchLip): a rising jump that would pass under a thin overhang is held at the rim so the ledge grab catches it; only when the stick points where the rat faces and the arc would pass under. Stool now reachable from 0.25 to 0.70 m walking and 0.25 to 0.80 m running from W, SW and S (was 15 cm window); M10 hint names the grab; M10 in the trigger audit; hood underside lit. Verifier on 56cb880: stoolProbe 4/4, m10_stool ok, M10 2/2, triggers OK, movement scenarios and m01_flood ok, M01/M02/M07 pass, side-pass jumps do not stick, 1837 tests.",
       "commit": "95307d2"
+    },
+    {
+      "id": "P2-176",
+      "phase": "P2",
+      "title": "Flake: M10 step 39 retry timed out waiting for focus m10_take_salt",
+      "desc": "verify --mission M10 failed once in 6 runs (P2-035 builder, after P2-175 lip catch) at the salt shelf: 'step 39 retry: timed out waiting for focus m10_take_salt', then passed with no code change. Find why the salt pickup focus sometimes never arrives (approach pose, lip catch holding the rat, prompt radius) and make the route deterministic. Accept: verify --mission M10 passes 5 runs in a row.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T05:52:32.457Z"
     }
   ]
 }
