@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { beginReflectionFrame, capReflections, mayReflect, reflectionTurn } from './puddle';
+import * as THREE from 'three';
+import { REFLECT_REACH, SCISSOR_PAD, beginReflectionFrame, reflectionScissor, capReflections, mayReflect, reflectionEdge, reflectionTurn, reflectsIn, scaleReflections } from './puddle';
 
 describe('planar reflection cap', () => {
   it('picks the stalest first, ties in order', () => {
@@ -32,5 +33,58 @@ describe('planar reflection cap', () => {
     const [a, b] = [{}, {}] as unknown as Reflector[];
     beginReflectionFrame();
     expect(mayReflect(a!) && mayReflect(b!)).toBe(true);
+  });
+});
+
+describe('planar reflection scope (P2B-003)', () => {
+  const area = { minX: -1 - REFLECT_REACH, maxX: 1 + REFLECT_REACH, minZ: -0.5 - REFLECT_REACH, maxZ: 0.5 + REFLECT_REACH, y: 0.004 };
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  it('keeps what reaches within REFLECT_REACH of the puddles across the floor and above their plane', () => {
+    expect(reflectsIn(area, v(0, 0.3, 0), 0.2)).toBe(true);
+    expect(reflectsIn(area, v(1 + REFLECT_REACH + 0.1, 0.3, 0), 0.2)).toBe(true); // its sphere reaches in
+    expect(reflectsIn(area, v(1 + REFLECT_REACH + 0.5, 0.3, 0), 0.2)).toBe(false);
+    expect(reflectsIn(area, v(4.5, 0.5, 4.5), 0.3)).toBe(false); // off a corner
+    expect(reflectsIn(area, v(0, -0.5, 0), 0.2)).toBe(false); // wholly under the plane
+    expect(reflectsIn(area, v(30, 2, 0), 40)).toBe(true); // a big merged wall mesh
+  });
+
+  it('scales the reflection target edge and restores it', () => {
+    expect(reflectionEdge(512)).toBe(512);
+    const off = scaleReflections(0.5);
+    expect(reflectionEdge(512)).toBe(256);
+    off();
+    expect(reflectionEdge(1024)).toBe(1024);
+  });
+});
+
+describe('planar reflection scissor (P2B-003)', () => {
+  const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.01, 100);
+  cam.position.set(0, 0.15, 0);
+  cam.lookAt(0, 0.1, -3);
+  cam.updateMatrixWorld();
+  const floor = (x0: number, x1: number, z0: number, z1: number) => new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 0.004, z1));
+  it('is the puddles\' screen box mirrored left to right, padded', () => {
+    // A puddle off to the camera's right (+x) lands on the LEFT of the reflection target.
+    const r = reflectionScissor(floor(0.6, 1.2, -2.4, -1.8), cam, 512, 512);
+    expect(r).not.toBeNull();
+    expect(r!.x + r!.w).toBeLessThan(256);
+    expect(r!.w * r!.h).toBeLessThan(512 * 512 * 0.25);
+    // The projected corners sit inside the box with the pad round them.
+    const c = new THREE.Vector3(0.9, 0.002, -2.1).project(cam);
+    const u = (0.5 - 0.5 * c.x) * 512;
+    const v = (0.5 + 0.5 * c.y) * 512;
+    expect(u).toBeGreaterThan(r!.x + SCISSOR_PAD * 512);
+    expect(u).toBeLessThan(r!.x + r!.w - SCISSOR_PAD * 512);
+    expect(v).toBeGreaterThan(r!.y);
+    expect(v).toBeLessThan(r!.y + r!.h);
+  });
+
+  it('clips a puddle set reaching behind the lens to the part in front; one wholly behind draws nothing', () => {
+    const r = reflectionScissor(floor(-2, 2, -3, 3), cam, 512, 512);
+    expect(r).not.toBeNull();
+    // The floor in front of the camera is below the horizon: the bottom of the target, never above the middle.
+    expect(r!.y).toBe(0);
+    expect(r!.y + r!.h).toBeLessThanOrEqual(Math.ceil((0.5 + SCISSOR_PAD) * 512) + 2);
+    expect(reflectionScissor(floor(-1, 1, 1, 2), cam, 512, 512)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
   });
 });

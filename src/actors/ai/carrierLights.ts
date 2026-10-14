@@ -10,18 +10,38 @@ import type { LightSource } from '../../systems/light';
  * (it costs one recompile, at a load it is free).
  *
  * The STYLE_BIBLE limit stays: one spot light per carrier, no shadow.
+ *
+ * P2B-003: the pooled lights are built hidden. Two spot lights at intensity 0 still cost every lit pixel their whole
+ * evaluation (4.3 ms of GPU in the arcade at DPR 2 on Medium, measured), so they are shown only for a load whose mission
+ * brings a carried light (`showCarrierLights` before the warm up or the trip's compile; `RegionRuntime.setCarrierForecast`).
+ * A guard that takes one from a hidden pool shows the whole pool (one recompile, debug spawns only).
  */
 export const CARRIER_TAG = 'carrierLight';
 
-/** Builds `n` carrier lights under a region's root (intensity 0, no shadow, ignored by `collectRegionLights`). */
-export function addCarrierLights(root: THREE.Object3D, n: number): THREE.SpotLight[] {
+/**
+ * Builds `n` carrier lights under a region's root (intensity 0, no shadow, ignored by `collectRegionLights`), hidden
+ * unless `shown` (a lab that builds them only when it uses them).
+ */
+export function addCarrierLights(root: THREE.Object3D, n: number, opts: { shown?: boolean } = {}): THREE.SpotLight[] {
   const out: THREE.SpotLight[] = [];
   for (let i = 0; i < n; i++) {
     const l = makeCarrierLight(`carrier_${i}`);
+    l.visible = opts.shown === true;
     root.add(l, l.target);
     out.push(l);
   }
   return out;
+}
+
+/** Shows a region's pooled carrier lights (before the load's warm up compiles the scene). Returns how many it showed. */
+export function showCarrierLights(root: THREE.Object3D): number {
+  let n = 0;
+  for (const l of findCarrierLights(root)) {
+    if (l.visible) continue;
+    l.visible = true;
+    n++;
+  }
+  return n;
 }
 
 function makeCarrierLight(name: string): THREE.SpotLight {
@@ -59,7 +79,7 @@ export class CarrierLights implements CarrierHost {
 
   constructor(
     private readonly scene: THREE.Object3D,
-    pooled: readonly THREE.SpotLight[],
+    private readonly pooled: readonly THREE.SpotLight[],
     private readonly registerFn: ((src: LightSource) => () => void) | null,
   ) {
     this.free = [...pooled];
@@ -67,7 +87,11 @@ export class CarrierLights implements CarrierHost {
 
   take(): THREE.SpotLight {
     const l = this.free.pop();
-    if (l) return l;
+    if (l) {
+      // P2B-003: a hidden pool (no carried light was forecast for this load) is shown whole: one light count change.
+      if (!l.visible) for (const p of this.pooled) p.visible = true;
+      return l;
+    }
     // None left: a new one (a recompile if the scene is already drawn). Regions with carried lights pool enough.
     const m = makeCarrierLight(`carrier_extra_${this.n++}`);
     this.scene.add(m, m.target);

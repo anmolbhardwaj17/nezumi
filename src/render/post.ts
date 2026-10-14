@@ -165,6 +165,16 @@ export class PostStack {
     this.composer.setSize(w, h);
   }
 
+  /** Debug only (P2B-003 cost ablation): turns the SMAA pass or the bloom off and on. */
+  debugToggle(opts: { smaa?: boolean; bloom?: boolean }): void {
+    if (this.smaaPass && typeof opts.smaa === 'boolean') {
+      this.smaaPass.enabled = opts.smaa;
+      this.mainPass.renderToScreen = !opts.smaa;
+      this.smaaPass.renderToScreen = opts.smaa;
+    }
+    if (typeof opts.bloom === 'boolean') this.bloom.blendMode.opacity.value = opts.bloom ? 1 : 0;
+  }
+
   render(dt: number): void {
     this.composer.render(dt);
   }

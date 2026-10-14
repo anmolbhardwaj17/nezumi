@@ -24,7 +24,7 @@ import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
 import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
-import { findCarrierLights } from '../actors/ai/carrierLights';
+import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import type { LeaderFrame } from '../actors/ai/follower';
@@ -41,11 +41,12 @@ import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { parseVariant, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
-import { captureDrawStats } from '../debug/drawStats';
-import { recentCpuMs } from '../debug/frameProbe';
-import type { QualityLevel } from '../render/quality';
+import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats';
+import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
+import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
+import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
-import { clearOccluder, installOccluderDither, occluderState } from '../render/occluderDither';
+import { clearOccluder, ditherVariant, installOccluderDither, occluderState, pinDitherVariant } from '../render/occluderDither';
 import { DrawnOccluders } from '../render/drawnOccluders';
 import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { REGION_DEFS } from '../data/regions';
@@ -550,6 +551,8 @@ export class RegionRuntime {
     if (background) this.leftBehind.push(...this.retiredModels.splice(0));
     else for (const r of this.retiredModels.splice(0)) r.dispose();
     if (this.leftBehind.length > 0) void nextFrame().then(nextFrame).then(() => this.disposeLeft());
+    // P2B-003: the pooled carrier lights are hidden unless the mission brings a carried light here (shown before the warm up).
+    if (this.carrierForecast?.(id)) showCarrierLights(built.root);
     // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
     if (!this.prewarmed.has(built)) {
       ratModel?.setFade(0.5);
@@ -580,6 +583,10 @@ export class RegionRuntime {
   private drawnIndexMs = 0;
   /** Frames until the next occluder dither sweep (patches materials added after the load: spawned props, actors). */
   private occluderSweep = 0;
+  /** Debug (P2B-003): the remover of a `region('renderScale')` render scale. */
+  private debugScaleOff: (() => void) | null = null;
+  /** Debug (P2B-003): the remover of a `region('reflectScale')` reflection scale. */
+  private debugReflectOff: (() => void) | null = null;
   private sceneSetup: Parameters<RenderSystem['setScene']>[2] = null;
 
   /**
@@ -1523,6 +1530,8 @@ export class RegionRuntime {
     // and its draw pass (after the wetness, as things added after a load have none), then leave it again.
     this.dropPrebuilt();
     const arrival = this.arrivalForecast?.(id) ?? null;
+    // P2B-003: carried lights forecast for this region: the hidden carrier pool is shown before the compile below.
+    if (this.carrierForecast?.(id)) showCarrierLights(built.root);
     // P7-098: one body a frame (the cook is about 27 ms), then the stand-ins, so no frame of the trip carries them all.
     const looks: GuardLook[] = [];
     for (const spec of arrival?.actors ?? []) {
@@ -1635,6 +1644,13 @@ export class RegionRuntime {
   setArrivalForecast(fn: ((region: string) => RegionArrival | null) | null): void {
     this.arrivalForecast = fn;
   }
+
+  /** P2B-003: whether a load of `region` brings a carried light (the mission runtime): its carrier pool is shown. */
+  setCarrierForecast(fn: ((region: string) => boolean) | null): void {
+    this.carrierForecast = fn;
+  }
+
+  private carrierForecast: ((region: string) => boolean) | null = null;
 
   /** P7-098: the rat model built with the next region in the background, taken by its player at the load. */
   private prebuiltRat: { built: BuiltRegion; model: RatModel } | null = null;
@@ -2221,6 +2237,40 @@ export class RegionRuntime {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
       return captureDrawStats(this.world.scene, this.world.camera);
     }
+    if (cmd === 'perfSamples') return lastPerfSamples();
+    // Debug (P2B-003 cost ablation): `{smaa, bloom}` booleans turn those post passes off and on.
+    if (cmd === 'postToggle') {
+      this.render.debugPost({ ...(typeof a['smaa'] === 'boolean' ? { smaa: a['smaa'] } : {}), ...(typeof a['bloom'] === 'boolean' ? { bloom: a['bloom'] } : {}) });
+      return true;
+    }
+    // Debug (P2B-003): each frame drawn `n` times (1 to 6; 1 is normal), so `debug.perf` GPU ms / n is the cost at full clock.
+    if (cmd === 'gpuStress') return (this.render.gpuStress = Math.max(1, Math.min(6, Math.round(Number(a['n'] ?? 1)))));
+    if (cmd === 'drawToggle' && this.world) {
+      // Debug (P2B-003): hide draws whose drawStats label matches `match` (visible false) or show them again (visible true).
+      return toggleDraws(this.world.scene, String(a['match'] ?? '^$'), a['visible'] === true);
+    }
+    // Debug (P2B-003): the planar reflection scissor on or off (A/B), and what the last reflection drew.
+    if (cmd === 'reflectScissor') {
+      if (typeof a['on'] === 'boolean') scissorReflections(a['on']);
+      return { ...reflectStats };
+    }
+    // Debug (P2B-003): the planar reflection target scale (`{k}`, 1 lifts it), as the den hub sets.
+    if (cmd === 'reflectScale') {
+      this.debugReflectOff?.();
+      this.debugReflectOff = Number(a['k'] ?? 1) < 1 ? scaleReflections(Number(a['k'])) : null;
+      return reflectionEdge(1000) / 1000;
+    }
+    // Debug (P2B-003): a render scale for one preset (`{level, k}`; k 1 lifts it), as the den hub sets for High.
+    if (cmd === 'renderScale') {
+      const level = String(a['level'] ?? 'high');
+      if (!isQualityLevel(level)) return null;
+      this.debugScaleOff?.();
+      this.debugScaleOff = Number(a['k'] ?? 1) < 1 ? scaleRender(level, Number(a['k'])) : null;
+      return renderScaleFor(level);
+    }
+    // Debug (P2B-003): pins the see-through dither's discard programs on or off (`on` null: the fade drives them again).
+    if (cmd === 'ditherVariant') return pinDitherVariant(typeof a['on'] === 'boolean' ? a['on'] : null);
+    if (cmd === 'lightToggle' && this.world) return toggleLights(this.world.scene, typeof a['match'] === 'string' ? a['match'] : null, a['visible'] === true);
     if (cmd === 'drawnTop') {
       // Read only (P2-114): the highest drawn opaque surface of the region (the rat and see-through films excluded) under
       // `n` points on a ring of radius `r` round (x, z), cast down from `from` m. Soft props without colliders (a nest rim).
@@ -2498,6 +2548,7 @@ export class RegionRuntime {
       /** The see-through dither strength right now (0 off, up to OCCLUDER.maxFade) and whether it is fading in. */
       dither: Number(occluderState.on.toFixed(3)),
       ditherOn: occluderState.target > 0,
+      ditherVariant: ditherVariant(),
       /** P2-108: a drawn mesh without a collider blocks the line to the rat's back or head (it is dithered), the index size and build time. */
       drawn: { blocked: p.drawnBlocked, triangles: p.drawnOccluders?.triangles ?? 0, buildMs: Number(this.drawnIndexMs.toFixed(1)) },
       /** P2-157: the drawn mesh with a triangle within 1.5 near planes of the camera (about the near plane's corner: the view cuts into it), or null. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUALITY_PRESETS, effectivePixelRatio, readQualityLevel } from './quality';
+import { QUALITY_PRESETS, effectivePixelRatio, readQualityLevel, renderScaleFor, scaleRender } from './quality';
 import { DEFAULT_VARIANT, LIGHTING_PRESETS, parseVariant, resolveLook, TIMES, WEATHERS } from './look';
 import { practicalLevel, wetState, WET_DEFAULT } from './materials';
 import { puddleGeometry, puddleShape } from './puddle';
@@ -29,6 +29,16 @@ describe('quality presets', () => {
     }
     // never below 1, even for a huge window
     expect(effectivePixelRatio(2, medium, 7680, 4320)).toBe(1);
+  });
+  it('P2B-003: a place may draw one preset at a lower render scale, never under ratio 1', () => {
+    const high = QUALITY_PRESETS.high;
+    const off = scaleRender('high', 0.75);
+    expect(renderScaleFor('high')).toBe(0.75);
+    expect(renderScaleFor('medium')).toBe(1);
+    expect(effectivePixelRatio(2, high, 1280, 720, renderScaleFor('high'))).toBe(1.5);
+    expect(effectivePixelRatio(1, high, 1280, 720, renderScaleFor('high'))).toBe(1);
+    off();
+    expect(renderScaleFor('high')).toBe(1);
   });
   it('reads url, then storage, then defaults to medium', () => {
     expect(readQualityLevel('?quality=low')).toBe('low');

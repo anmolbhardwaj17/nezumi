@@ -9,6 +9,14 @@ import * as THREE from 'three';
  *
  * The parameters are one shared set of uniforms: `installOccluderDither(root)` patches the materials under a root once
  * (onBeforeCompile plus a program cache key), `OCCLUDER.update(...)` drives them every frame.
+ *
+ * P2B-003: the dither's `discard` is compiled only into the programs drawn while the dither is in use (`ditherVariant`).
+ * A shader that may discard turns off the Apple GPU's hidden surface removal for every draw that uses it, so with the
+ * discard in every world program each covered pixel was shaded once per surface over it (measured 1.5 to 2.4 ms of GPU
+ * on the den, the den hub and the arcade at DPR 2). Every patched material has two programs: the plain one and the
+ * discard one; `updateOccluder` switches all of them to the discard one the frame the fade starts and back after the
+ * fade has been off for `VARIANT_HOLD` s. Both are compiled and drawn ahead (`RenderSystem.warm` and `precompile` draw
+ * the discard variant too, `takeDitherWarmups` compiles it for materials patched later), so a switch never compiles.
  */
 export const OCCLUDER = {
   /** Cone radius near the rat (m), enough to show the whole 20 cm body side on; it narrows to 55% at the camera. */
@@ -41,6 +49,108 @@ const uniforms = {
 
 const patched = new WeakSet<THREE.Material>();
 const KEY = 'occ1';
+/** Patched materials still alive (a material's dispose drops it). */
+const live = new Set<THREE.Material>();
+/** Patched materials whose two programs are not both compiled yet, with an object that draws each (for the warm up). */
+const unwarmed = new Map<THREE.Material, THREE.Object3D>();
+/** Every patched program has the discard compiled in (the dither is in use). */
+let variantOn = false;
+/** Debug pin (`region('ditherVariant', {on})`): true or false holds the variant, null lets the fade drive it. */
+let variantPin: boolean | null = null;
+/** Warm ups: every patched material (`all`) or some (`some`) compiled with (true) or without the discard for a moment. */
+let forcedAll: boolean | null = null;
+const forced = new Map<THREE.Material, boolean>();
+/** Seconds the fade has been off (the variant switches back after `VARIANT_HOLD`). */
+let offFor = 0;
+/** The discard variant stays this long after the fade ends, so a camera brushing past a post does not flip every frame. */
+export const VARIANT_HOLD = 1.5;
+
+const withDiscard = (m: THREE.Material): boolean => forced.get(m) ?? forcedAll ?? variantOn;
+
+function setVariant(on: boolean): void {
+  if (variantOn === on) return;
+  variantOn = on;
+  if (forcedAll === null) for (const m of live) m.needsUpdate = true;
+}
+
+/** Whether the patched programs draw with the discard now (debug reads, tests). */
+export function ditherVariant(): boolean {
+  return variantOn;
+}
+
+/** Debug only: pins the variant on or off (null: the fade drives it again). Returns the variant now. */
+export function pinDitherVariant(on: boolean | null): boolean {
+  variantPin = on;
+  if (on !== null) setVariant(on);
+  return variantOn;
+}
+
+/**
+ * Runs `fn` with every patched material (or only `mats`) compiled with the discard (`on`) or without it, then selects
+ * back what was there before. For warm ups: `fn` compiles or draws, once each way, so both programs exist whatever the
+ * dither is doing at the time (a trip through a pipe runs with the discard on; the region it prepares needs both).
+ */
+export function withDitherVariant<T>(fn: () => T, on = true, mats?: Iterable<THREE.Material>): T {
+  if (!mats) {
+    const was = forcedAll;
+    const before = was ?? variantOn;
+    forcedAll = on;
+    if (before !== on) for (const m of live) m.needsUpdate = true;
+    try {
+      return fn();
+    } finally {
+      forcedAll = was;
+      if ((was ?? variantOn) !== on) for (const m of live) m.needsUpdate = true;
+    }
+  }
+  const now: THREE.Material[] = [];
+  for (const m of mats) {
+    if (!patched.has(m) || forced.has(m)) continue;
+    const before = withDiscard(m);
+    forced.set(m, on);
+    if (before !== on) m.needsUpdate = true;
+    now.push(m);
+  }
+  try {
+    return fn();
+  } finally {
+    for (const m of now) {
+      forced.delete(m);
+      if (withDiscard(m) !== on) m.needsUpdate = true;
+    }
+  }
+}
+
+/** Marks materials as having both programs (a warm up drew or compiled them each way). */
+export function ditherWarmed(mats?: Iterable<THREE.Material>): void {
+  if (!mats) {
+    unwarmed.clear();
+    return;
+  }
+  for (const m of mats) unwarmed.delete(m);
+}
+
+/**
+ * Up to `n` patched materials whose two programs are not both compiled yet, each with an object that draws it (guards,
+ * cats and mission props patched after the load). The caller compiles them both ways with `withDitherVariant`.
+ */
+export function takeDitherWarmups(n: number, scene: THREE.Object3D): Array<{ material: THREE.Material; object: THREE.Object3D }> {
+  const out: Array<{ material: THREE.Material; object: THREE.Object3D }> = [];
+  if (unwarmed.size === 0) return out;
+  for (const [material, object] of unwarmed) {
+    if (out.length >= n) break;
+    let top = object;
+    while (top.parent) top = top.parent;
+    // Not in the drawn scene: a region being prepared in the background (its `precompile` draws both programs) or gone.
+    if (top !== scene) {
+      if (!object.parent) unwarmed.delete(material);
+      continue;
+    }
+    unwarmed.delete(material);
+    if (live.has(material)) out.push({ material, object });
+  }
+  return out;
+}
 
 const VERT_DECL = 'varying vec3 vOccW;\n';
 const VERT_BODY = `
@@ -88,19 +198,27 @@ function patchable(m: THREE.Material): boolean {
 }
 
 /** Adds the dither to one material (idempotent). Returns true when it was patched now. */
-export function patchOccluderMaterial(m: THREE.Material): boolean {
+export function patchOccluderMaterial(m: THREE.Material, drawnBy?: THREE.Object3D): boolean {
   if (patched.has(m) || !patchable(m)) return false;
   patched.add(m);
+  live.add(m);
+  if (drawnBy) unwarmed.set(m, drawnBy);
+  m.addEventListener('dispose', () => {
+    live.delete(m);
+    unwarmed.delete(m);
+    forced.delete(m);
+  });
   const prev = m.onBeforeCompile;
   const prevKey = m.customProgramCacheKey;
   m.onBeforeCompile = function (shader, renderer) {
     prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = VERT_DECL + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${VERT_BODY}`);
-    shader.fragmentShader = FRAG_DECL + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FRAG_BODY}`);
+    // P2B-003: the discard only in the variant drawn while the dither is in use (the cache key below says which).
+    shader.fragmentShader = FRAG_DECL + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${withDiscard(this) ? FRAG_BODY : ''}`);
   };
   m.customProgramCacheKey = function () {
-    return `${prevKey.call(this)}|${KEY}`;
+    return `${prevKey.call(this)}|${KEY}${withDiscard(this) ? 'd' : ''}`;
   };
   m.needsUpdate = true;
   return true;
@@ -113,7 +231,7 @@ export function installOccluderDither(root: THREE.Object3D, skip: Array<THREE.Ob
   const visit = (o: THREE.Object3D): void => {
     if (skipSet.has(o)) return;
     const mat = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).material : undefined;
-    if (mat) for (const m of Array.isArray(mat) ? mat : [mat]) if (patchOccluderMaterial(m)) n++;
+    if (mat) for (const m of Array.isArray(mat) ? mat : [mat]) if (patchOccluderMaterial(m, o)) n++;
     for (const c of o.children) visit(c);
   };
   visit(root);
@@ -138,6 +256,10 @@ export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY:
   occluderState.on += (occluderState.target - occluderState.on) * k;
   if (occluderState.on < 0.004 && !blocked) occluderState.on = 0;
   uniforms.uOccOn.value = occluderState.on;
+  // P2B-003: the discard programs from the first frame of a fade until it has been off for VARIANT_HOLD s.
+  if (occluderState.on > 0 || occluderState.target > 0) offFor = 0;
+  else offFor += Math.max(0, dt);
+  if (variantPin === null) setVariant(offFor < VARIANT_HOLD && (occluderState.on > 0 || occluderState.target > 0 || variantOn));
 }
 
 /** Turns the dither off at once (manual camera, region change). */
@@ -145,4 +267,6 @@ export function clearOccluder(): void {
   occluderState.on = 0;
   occluderState.target = 0;
   uniforms.uOccOn.value = 0;
+  offFor = VARIANT_HOLD;
+  if (variantPin === null) setVariant(false);
 }

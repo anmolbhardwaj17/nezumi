@@ -286,7 +286,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
 
   if (opts.flashlight) anchors['torch_post'] = { pos: new THREE.Vector3(LAB.torchPost.x, 0, LAB.torchPost.z), yaw: LAB.torchPost.yaw };
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
-  if (opts.flashlight) addCarrierLights(root, 1);
+  if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
   const actors: ActorSpawn[] = opts.cat ? [] : opts.flashlight ? [
     {
       id: 'officer',

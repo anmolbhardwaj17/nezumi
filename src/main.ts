@@ -273,6 +273,8 @@ async function boot(): Promise<void> {
 
   // P2-164: a connector trip builds and compiles what the running mission adds on arrival together with the next region.
   regions.setArrivalForecast((id) => missions.arrivalFor(id));
+  // P2B-003: a region's pooled carrier lights are shown only for a load whose mission brings a carried light.
+  regions.setCarrierForecast((id) => missions.needsCarriedLights(id));
 
   // P2-017: the dish buff in the save works only while a mission runs (it waits in the den, it is used up when the mission
   // is completed): the rat's tuning and the guards' sight follow it after every load, mission event and save change.

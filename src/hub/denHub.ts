@@ -2,7 +2,8 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import type { SaveStore } from '../meta/save';
 import { loadDialogue, loadDialogueFile } from '../narrative/dialogueData';
 import type { ColliderDesc } from '../physics/colliders';
-import { capReflections, skipInReflections } from '../render/puddle';
+import { capReflections, scaleReflections, skipInReflections } from '../render/puddle';
+import { scaleRender } from '../render/quality';
 import type { Interactable } from '../systems/interact';
 import { createBriefingCard, type BriefingCard } from '../ui/den/briefingCard';
 import { createDenHud, type DenHud } from '../ui/den/denHud';
@@ -23,6 +24,13 @@ import { briefingFor, DEN_EVENT_DELAY, denStoryEvents, finishedMissions, firstGi
 export const HUB_SPAWN = 'hub_spawn';
 
 /** What the den hub needs from the game (main.ts wires it; nothing here touches the loop or the regions directly). */
+/**
+ * P2B-003: High's pixel ratio share while the den hub is open (DPR 2: 2.0 becomes 1.5, Medium's pixel count; High keeps
+ * its planar puddle, 2048 px shadows and rain). The den's lit walls and floor are most of the hub's GPU time (about 8 ms
+ * of it at DPR 2), and they scale with the pixels.
+ */
+export const HUB_HIGH_RENDER_SCALE = 0.75;
+
 export interface DenHubHost {
   bus: EventBus<GameEvents>;
   save: SaveStore;
@@ -481,6 +489,10 @@ export class DenHub {
     // With the clan in view, two puddles reflecting the den still came to 1.06 M triangles on High: one reflection a frame
     // (the puddles take turns) keeps the hub under the 1.0 M budget.
     this.removers.push(capReflections(1));
+    // P2B-003: the hub sat in the GPU warning band on High at DPR 2 (17 to 21 ms): its puddle reflection at half the
+    // target edge and High's pixel ratio a little lower while the hub is open (the clan's fur is the most pixels).
+    this.removers.push(scaleReflections(0.5));
+    this.removers.push(scaleRender('high', HUB_HIGH_RENDER_SCALE));
     // P2-144: the crate lid over the drain (den/layout.ts HUB_PLANK), so the walk to Miso does not drop into the trench.
     this.host.bus.emit('den:plank', { on: true });
     this.removers.push(() => this.host.bus.emit('den:plank', { on: false }));

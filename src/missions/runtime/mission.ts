@@ -261,6 +261,17 @@ export class MissionRuntime {
     return this.run?.def.id ?? null;
   }
 
+  /**
+   * P2B-003: whether the running mission brings a carried light (a flashlight or a bike headlight) into `region`: one of its
+   * actors or of the script's arrival there has one. The region then shows its pooled carrier lights before the warm up.
+   */
+  needsCarriedLights(region: string): boolean {
+    const run = this.run;
+    if (!run) return false;
+    const lit = (s: ActorSpawn): boolean => Boolean(s.flashlight) || Boolean(s.bike);
+    return (run.def.carriedLights ?? []).includes(region) || (run.def.actors ?? []).some(lit) || (this.arrivalFor(region)?.actors ?? []).some(lit);
+  }
+
   /** P2-164: what the running mission's script adds as soon as `region` loads (`MissionScript.arrivalFor`). */
   arrivalFor(region: string): RegionArrival | null {
     if (this.status !== 'running') return null;

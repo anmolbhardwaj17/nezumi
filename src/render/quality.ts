@@ -29,11 +29,31 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
   high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800 },
 };
 
-/** The renderer pixel ratio for a window of `cssW` x `cssH` CSS pixels on a display with `devicePixelRatio`. */
-export function effectivePixelRatio(devicePixelRatio: number, preset: QualityPreset, cssW: number, cssH: number): number {
+/**
+ * The renderer pixel ratio for a window of `cssW` x `cssH` CSS pixels on a display with `devicePixelRatio`. `scale`
+ * (P2B-003, `renderScaleFor`) lowers it for one place (never under 1).
+ */
+export function effectivePixelRatio(devicePixelRatio: number, preset: QualityPreset, cssW: number, cssH: number, scale = 1): number {
   const byCap = Math.min(devicePixelRatio, preset.pixelRatioCap);
   const area = Math.max(1, cssW * cssH);
-  return Math.max(1, Math.min(byCap, Math.sqrt(preset.maxPixels / area)));
+  return Math.max(1, Math.min(byCap, Math.sqrt(preset.maxPixels / area)) * scale);
+}
+
+/** P2B-003: a render scale for one preset while a place asks for it (the den hub on High), else 1. */
+let scaled: { level: QualityLevel; k: number } | null = null;
+
+/** Draws `level` at `k` of its pixel ratio until the remover runs (RenderSystem picks it up on the next frame). */
+export function scaleRender(level: QualityLevel, k: number): () => void {
+  const mine = { level, k: Math.min(1, Math.max(0.5, k)) };
+  scaled = mine;
+  return () => {
+    if (scaled === mine) scaled = null;
+  };
+}
+
+/** The render scale for `level` now (1 unless `scaleRender` asked for less). */
+export function renderScaleFor(level: QualityLevel): number {
+  return scaled && scaled.level === level ? scaled.k : 1;
 }
 
 export function isQualityLevel(v: unknown): v is QualityLevel {

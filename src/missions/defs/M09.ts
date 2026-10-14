@@ -79,6 +79,8 @@ export const M09_MISSION: MissionDef = {
   travelGate: () => false,
   // The script spawns Mori and the officer: their bark portraits are preloaded with the dialogue portraits (P2-134).
   barkers: [MORI_ID, OFFICER_ID],
+  // P2B-003: the bike patrol's headlight (and in M09 Mori's flashlight) in the arcade: its carrier lights are shown.
+  carriedLights: ['shotengai'],
   onEvent: (e, api) => {
     if (e.type === 'capsule_seen') api.fail(CAPSULE_SEEN);
     else if (e.type === EV.never) api.markOptional(NEVER_SUSPICIOUS);

@@ -73,6 +73,8 @@ export const M04_MISSION: MissionDef = {
   },
   // The bicycle officer is spawned by the script: his bark portrait is preloaded with the dialogue portraits (P2-134).
   barkers: ['officer'],
+  // P2B-003: the bike patrol's headlight (and in M09 Mori's flashlight) in the arcade: its carrier lights are shown.
+  carriedLights: ['shotengai'],
   onEvent: (e, api) => {
     if (e.type === 'capsule_seen') api.fail(CAPSULE_SEEN);
   },

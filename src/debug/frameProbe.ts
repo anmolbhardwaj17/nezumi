@@ -79,6 +79,9 @@ const recentCpu: Array<Record<string, number>> = [];
 /** Debug: the CPU ms of the last 120 frames (total and parts), newest last. */
 export const recentCpuMs = (): Array<Record<string, number>> => [...recentCpu];
 
+/** Debug (P2B-003, `region('perfSamples')`): the GPU and CPU ms of every frame of the last `debug.perf` window, in order. */
+export const lastPerfSamples = (): { gpu: number[]; cpu: number[] } => ({ gpu: gpu.map((v) => Math.round(v * 100) / 100), cpu: cpu.map((v) => Math.round(v * 100) / 100) });
+
 export function startRecording(): void {
   if (!timer && gl) timer = GpuTimer.forContext(gl);
   cpu.length = 0;

@@ -18,6 +18,12 @@ const set = async (q) => {
   return D.ui('state').applied.quality;
 };
 let base = null;
+// P2B-003: every patched material has two programs (with and without the see-through dither's discard), and a material
+// keeps the programs of each preset it was drawn in, so the count is about twice the old one. A leak is growth after the
+// first round of the three presets: from the second round on, each preset must come back to its first round count.
+const PROGRAM_CAP = 200;
+const firstRound = {};
+let i = 0;
 for (const q of ['low', 'high', 'medium', 'low', 'high', 'medium', 'low', 'high', 'medium']) {
   const applied = await set(q);
   if (applied !== q) return fail(`quality ${q} not applied, got ${applied}`);
@@ -25,7 +31,10 @@ for (const q of ['low', 'high', 'medium', 'low', 'high', 'medium', 'low', 'high'
   log.push(`${q} ${JSON.stringify(m)}`);
   if (base === null) base = m;
   if (m.geo !== base.geo) return fail(`geometry count drifted: ${m.geo} vs ${base.geo}`);
-  if (m.prog > 100) return fail(`program count grew: ${m.prog}`);
+  if (m.prog > PROGRAM_CAP) return fail(`program count grew: ${m.prog} (cap ${PROGRAM_CAP})`);
+  if (i < 3) firstRound[q] = m.prog;
+  else if (m.prog > firstRound[q]) return fail(`program count grew after the first round: ${q} ${m.prog} vs ${JSON.stringify(firstRound)}`);
+  i++;
   if (q === 'low') await S.shot('ui_quality_low');
 }
 return { ok: true, log };

@@ -4,9 +4,10 @@ import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { beginReflectionFrame } from './puddle';
+import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDither';
 import { waitGpuIdle } from './gpuFence';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
-import { QUALITY_PRESETS, effectivePixelRatio, type QualityLevel, type QualityPreset } from './quality';
+import { QUALITY_PRESETS, effectivePixelRatio, renderScaleFor, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 
@@ -35,6 +36,12 @@ export interface SceneLookSetup {
  * Owns the WebGL renderer, the post stack, and (for regions) the lighting rig, rain and wet-material state.
  * Scenes without a look setup (the P0 test scene) are just rendered through the post stack.
  */
+/** The materials an object draws with (none for a group). */
+function materialsOf(o: THREE.Object3D): THREE.Material[] {
+  const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+  return m ? (Array.isArray(m) ? m : [m]) : [];
+}
+
 export class RenderSystem {
   readonly renderer: THREE.WebGLRenderer;
   quality: QualityPreset;
@@ -54,11 +61,20 @@ export class RenderSystem {
   private flash = 0;
   private nextFlash = 6;
   private size = new THREE.Vector2(1, 1);
+  /** Debug only (P2B-003 cost ablation): the post stack's SMAA or bloom off and on. */
+  debugPost(opts: { smaa?: boolean; bloom?: boolean }): void {
+    this.post?.debugToggle(opts);
+  }
+
+  /** Debug (P2B-003): draw each frame this many times (1 normally); see `renderInner`. */
+  gpuStress = 1;
+  /** The render scale the drawing buffer was sized with (P2B-003, `scaleRender`). */
+  private scaleNow = 1;
 
   constructor(parent: HTMLElement, level: QualityLevel) {
     this.quality = QUALITY_PRESETS[level];
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, window.innerWidth, window.innerHeight));
+    this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, window.innerWidth, window.innerHeight, renderScaleFor(this.quality.level)));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -220,7 +236,7 @@ export class RenderSystem {
   setQuality(level: QualityLevel): void {
     if (this.quality.level === level) return;
     this.quality = QUALITY_PRESETS[level];
-    this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, this.size.x, this.size.y));
+    this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, this.size.x, this.size.y, renderScaleFor(this.quality.level)));
     this.renderer.setSize(this.size.x, this.size.y);
     this.post?.dispose();
     this.post = null;
@@ -237,7 +253,8 @@ export class RenderSystem {
 
   setSize(w: number, h: number): void {
     this.size.set(w, h);
-    const ratio = effectivePixelRatio(window.devicePixelRatio, this.quality, w, h);
+    this.scaleNow = renderScaleFor(this.quality.level);
+    const ratio = effectivePixelRatio(window.devicePixelRatio, this.quality, w, h, this.scaleNow);
     if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h);
     this.post?.setSize(w, h);
@@ -346,7 +363,15 @@ export class RenderSystem {
         if (!stillOurs()) return;
         const t0 = performance.now();
         offscreen(() => {
-          while (i < list.length && performance.now() - t0 < 4) collect(r.compile(list[i++] as THREE.Object3D, camera, staging));
+          while (i < list.length && performance.now() - t0 < 4) {
+            const o = list[i++] as THREE.Object3D;
+            // P2B-003: the programs without and with the see-through dither's discard (one for unpatched materials),
+            // whatever the dither does on the trip now (it is on in a pipe).
+            const mats = materialsOf(o);
+            collect(withDitherVariant(() => r.compile(o, camera, staging), false, mats));
+            collect(withDitherVariant(() => r.compile(o, camera, staging), true, mats));
+            ditherWarmed(mats);
+          }
         });
         this.precompileState = { phase: 'compile', done: i, of: list.length };
         await frame();
@@ -503,7 +528,9 @@ export class RenderSystem {
             if (shown[i]) {
               o.visible = true;
               o.frustumCulled = false;
-              r.render(staging, camera);
+              const mats = materialsOf(o);
+              withDitherVariant(() => r.render(staging, camera), false, mats);
+              withDitherVariant(() => r.render(staging, camera), true, mats);
               o.visible = false;
               meshes++;
             }
@@ -641,7 +668,11 @@ export class RenderSystem {
       }
     });
     try {
-      this.render(0, this.simTime);
+      // P2B-003: once without and once with the see-through dither's discard, whatever the dither does now, so neither
+      // its first use nor its end compiles anything.
+      withDitherVariant(() => this.render(0, this.simTime), false);
+      withDitherVariant(() => this.render(0, this.simTime), true);
+      ditherWarmed();
     } finally {
       for (const o of culled) o.frustumCulled = true;
     }
@@ -692,12 +723,44 @@ export class RenderSystem {
       const oy = Math.sin(simTime * 7.3 + 1) * 1.1;
       camera.setViewOffset(s.x, s.y, ox, oy, s.x, s.y);
     }
+    // P2B-003: a place that asked for another render scale (the den hub on High) gets it on its next frame.
+    if (renderScaleFor(this.quality.level) !== this.scaleNow) this.setSize(this.size.x, this.size.y);
+    this.warmDitherVariants(scene, camera);
     this.renderer.info.reset();
+    // Debug (P2B-003, `region('gpuStress', {n})`): the frame drawn n times, so the GPU runs flat out at its top clock and
+    // `debug.perf` GPU ms over n is what one frame costs (at 60 fps a light frame lets the GPU clock down and its ms say little).
+    for (let i = 1; i < this.gpuStress; i++) {
+      beginReflectionFrame();
+      if (this.post) this.post.render(0);
+      else this.renderer.render(scene, camera);
+    }
     beginReflectionFrame();
     if (this.post) this.post.render(dt);
     else this.renderer.render(scene, camera);
     if (gateWeave) camera.clearViewOffset();
     return true;
+  }
+
+  /**
+   * P2B-003: materials patched after the load (guards, cats, mission props) get the see-through dither's discard program
+   * compiled a couple per frame, in the post pipeline's variant, so the dither's first use does not compile them.
+   */
+  private warmDitherVariants(scene: THREE.Scene, camera: THREE.Camera): void {
+    const list = takeDitherWarmups(2, scene);
+    if (list.length === 0) return;
+    const r = this.renderer;
+    this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(this.post?.composer.inputBuffer ?? this.compileTarget);
+    try {
+      for (const { material, object } of list) {
+        withDitherVariant(() => r.compile(object, camera, scene), false, [material]);
+        withDitherVariant(() => r.compile(object, camera, scene), true, [material]);
+        ditherWarmed([material]);
+      }
+    } finally {
+      r.setRenderTarget(prev);
+    }
   }
 
   private updateLightning(dt: number): void {

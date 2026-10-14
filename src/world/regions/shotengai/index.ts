@@ -719,7 +719,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // P2-020: pooled carrier lights for the bicycle patrol's headlight (spawned by M04, M05, M09 or a scenario) and, P2-033,
   // Inspector Mori's flashlight (M09): built here at intensity 0 so the load's warm up compiles every shader with them; a
-  // carrier only changes its intensity.
+  // carrier only changes its intensity. P2B-003: built hidden; a load whose mission brings a carried light shows them
+  // before the warm up (`showCarrierLights`).
   addCarrierLights(root, 2);
 
   /**

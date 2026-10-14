@@ -56,6 +56,12 @@ export interface MissionDef {
    */
   barkers?: string[];
   /**
+   * P2B-003: regions where its script spawns a guard with a carried light (a flashlight or a bike headlight) that is not in
+   * `actors` or an `arrivalFor`. Those loads show the region's hidden carrier lights before the warm up, so the spawn
+   * changes no light count (a hidden pool shown on the spawn recompiles every lit program in that frame).
+   */
+  carriedLights?: readonly string[];
+  /**
    * Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every
    * link in `regions` is open. `now.carrying` (P2-021) is the prop id in the rat's mouth (M04: the noren opens only with the
    * capsule), null when the mouth is empty or the host cannot tell.

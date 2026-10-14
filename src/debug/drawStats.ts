@@ -21,7 +21,7 @@ export interface DrawStats {
 
 type Drawable = THREE.Mesh | THREE.Points | THREE.Line;
 
-function labelOf(o: THREE.Object3D, material: THREE.Material | null): string {
+export function labelOf(o: THREE.Object3D, material: THREE.Material | null): string {
   const names: string[] = [];
   for (let p: THREE.Object3D | null = o; p && names.length < 3; p = p.parent) if (p.name) names.push(p.name);
   const mat = material ? `${material.type}${material.name ? `:${material.name}` : ''}` : '?';
@@ -104,4 +104,57 @@ export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, f
     };
     requestAnimationFrame(tick);
   });
+}
+
+/**
+ * GPU cost ablation (P2B-003, debug only: `region('drawToggle', {match, visible})`): hides every drawable whose drawStats
+ * label (`labelOf`, with its first material) matches the RegExp source `match`, or shows the ones hidden before when
+ * `visible` is true. Pair with `debug.perf` to see what a group of draws costs on the GPU. Returns the labels changed.
+ */
+const toggledOff = new Set<THREE.Object3D>();
+export function toggleDraws(scene: THREE.Scene, match: string, visible: boolean): string[] {
+  const re = new RegExp(match);
+  const out: string[] = [];
+  if (visible) {
+    for (const o of toggledOff) {
+      const mat = Array.isArray((o as THREE.Mesh).material) ? ((o as THREE.Mesh).material as THREE.Material[])[0] ?? null : ((o as THREE.Mesh).material as THREE.Material | undefined) ?? null;
+      const label = labelOf(o, mat);
+      if (!re.test(label)) continue;
+      o.visible = true;
+      toggledOff.delete(o);
+      out.push(label);
+    }
+    return out;
+  }
+  scene.traverse((o) => {
+    const d = o as Drawable;
+    if (!(d as THREE.Mesh).isMesh && !(d as THREE.Points).isPoints && !(d as THREE.Line).isLine) return;
+    if (!o.visible) return;
+    const m = (d as THREE.Mesh).material;
+    const mat = Array.isArray(m) ? (m[0] ?? null) : (m ?? null);
+    const label = labelOf(o, mat);
+    if (!re.test(label)) return;
+    o.visible = false;
+    toggledOff.add(o);
+    out.push(label);
+  });
+  return out;
+}
+
+/**
+ * Debug only (P2B-003, `region('lightToggle', {match, visible})`): the scene's lights as `type:name intensity shadow`, and
+ * with `match` hides (visible false) or shows the lights whose line matches. Changing the light count recompiles every
+ * lit program: use it only to measure what a light costs, never in play.
+ */
+export function toggleLights(scene: THREE.Scene, match: string | null, visible: boolean): string[] {
+  const re = match ? new RegExp(match) : null;
+  const out: string[] = [];
+  scene.traverse((o) => {
+    const l = o as THREE.Light;
+    if (!l.isLight) return;
+    const line = `${l.type}:${l.name || l.parent?.name || '?'} ${l.intensity.toFixed(2)}${l.castShadow ? ' shadow' : ''}${l.visible ? '' : ' hidden'}`;
+    if (re && re.test(line)) l.visible = visible;
+    out.push(line);
+  });
+  return out;
 }

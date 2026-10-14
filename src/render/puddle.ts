@@ -126,6 +126,26 @@ export function capReflections(n: number | null): () => void {
   };
 }
 
+/**
+ * P2B-003: planar reflection targets are drawn at this share of their built edge (1, the default: as built). The den hub
+ * draws them at half: one puddle a frame, seen past the clan, did not need 512 px.
+ */
+let reflectionScale = 1;
+
+/** Sets the planar reflection target scale (0.25..1); returns the remover (back to 1). */
+export function scaleReflections(k: number): () => void {
+  reflectionScale = Math.min(1, Math.max(0.25, k));
+  const set = reflectionScale;
+  return () => {
+    if (reflectionScale === set) reflectionScale = 1;
+  };
+}
+
+/** The target edge in px for a reflection built at `res` under the current scale. Exported for the unit test. */
+export function reflectionEdge(res: number): number {
+  return Math.max(64, Math.round(res * reflectionScale));
+}
+
 /** RenderSystem calls this once per frame before drawing (the reflection turn order counts frames). */
 export function beginReflectionFrame(): void {
   frame++;
@@ -161,20 +181,179 @@ export function reflectionTurn<T>(items: readonly T[], drawnAt: (t: T) => number
 }
 
 /**
- * Wraps a Reflector's render: under a cap it may skip a frame (keeping its last texture and matrix), and the
- * `notReflected` objects are hidden while it draws (as the Reflector hides itself).
+ * P2B-003: a planar reflection draws only what comes within this many metres (across the floor) of its puddles and
+ * reaches above their plane. Each reflection rendered the whole region again (about 85 draws on High); a wall or prop
+ * further off shows in a puddle only as a few dim pixels at the far rim, under the film and its tint.
  */
-function wrapReflector(refl: Reflector): void {
+export const REFLECT_REACH = 3;
+
+/** Debug: how many drawables the last reflection kept and left out (`REFLECT_REACH`), and the share of its target it drew. */
+export const reflectStats = { kept: 0, culled: 0, share: 1 };
+
+/** The puddles' area on the floor (world x and z, grown by `reach`) and their plane's height. */
+export interface ReflectArea {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  y: number;
+}
+
+/**
+ * Whether a drawable with the world bounding sphere (`c`, `r`) can show in a planar reflection of `area`: some of it
+ * above the plane and within the grown area across the floor. Exported for the unit test.
+ */
+export function reflectsIn(area: ReflectArea, c: THREE.Vector3, r: number): boolean {
+  if (c.y + r < area.y) return false;
+  const dx = Math.max(area.minX - c.x, 0, c.x - area.maxX);
+  const dz = Math.max(area.minZ - c.z, 0, c.z - area.maxZ);
+  return dx * dx + dz * dz <= r * r;
+}
+
+const _box = new THREE.Box3();
+const _sphere = new THREE.Sphere();
+const _corner = new THREE.Vector3();
+const _corners = Array.from({ length: 8 }, () => new THREE.Vector3());
+const _clipped = Array.from({ length: 8 + 12 }, () => new THREE.Vector3());
+/** The 12 edges of a box by corner index (bit 0 x, bit 1 y, bit 2 z). */
+const BOX_EDGES: ReadonlyArray<readonly [number, number]> = [
+  [0, 1], [2, 3], [4, 5], [6, 7],
+  [0, 2], [1, 3], [4, 6], [5, 7],
+  [0, 4], [1, 5], [2, 6], [3, 7],
+];
+
+/**
+ * P2B-003: a planar reflection draws only the part of its target the puddles can sample. The target is sampled at each
+ * puddle fragment's position seen by the reflection camera, the main camera mirrored in the plane: for points on the
+ * plane that is the main camera's screen position with x flipped (the mirror turns the camera's right axis round). So
+ * the puddles' screen box, flipped and padded, is a scissor for the reflection render: no visible change, and the
+ * texels outside it are never read. Debug switch for A/B: `scissorReflections(false)`.
+ */
+let reflectScissor = true;
+export function scissorReflections(on: boolean): void {
+  reflectScissor = on;
+}
+/** Share of the target edge added round the scissor box on each side (the one frame lag of a puddle that waits its turn). */
+export const SCISSOR_PAD = 0.04;
+
+/**
+ * The reflection target's scissor box (target pixels, origin bottom left) for puddles inside the world box `box` seen by
+ * `camera` (the part of the box in front of the lens), or null for the whole target. Exported for the unit test.
+ */
+export function reflectionScissor(box: THREE.Box3, camera: THREE.Camera, w: number, h: number): { x: number; y: number; w: number; h: number } | null {
+  // The box in view space (looking down -z), clipped to the near side of the lens: corners in front, and where an edge
+  // between a corner in front and one behind crosses a plane just in front of the lens.
+  const near = Math.max(1e-3, (camera as THREE.PerspectiveCamera).near ?? 0.01);
+  for (let i = 0; i < 8; i++) {
+    const p = _corners[i] as THREE.Vector3;
+    p.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(camera.matrixWorldInverse);
+  }
+  let n = 0;
+  const add = (v: THREE.Vector3): void => {
+    (_clipped[n++] as THREE.Vector3).copy(v);
+  };
+  for (let i = 0; i < 8; i++) if ((_corners[i] as THREE.Vector3).z < -near) add(_corners[i] as THREE.Vector3);
+  if (n === 0) return { x: 0, y: 0, w: 1, h: 1 }; // all behind the lens: nothing to sample
+  for (const [i, j] of BOX_EDGES) {
+    const a = _corners[i] as THREE.Vector3;
+    const b = _corners[j] as THREE.Vector3;
+    if (a.z < -near === b.z < -near) continue;
+    const t = (-near - a.z) / (b.z - a.z);
+    add(_corner.copy(a).lerp(b, t));
+  }
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (let k = 0; k < n; k++) {
+    const p = (_clipped[k] as THREE.Vector3).applyMatrix4(camera.projectionMatrix);
+    // applyMatrix4 divides by w: NDC. The reflection camera sees the plane mirrored left to right.
+    const u = 0.5 - 0.5 * p.x;
+    const v = 0.5 + 0.5 * p.y;
+    x0 = Math.min(x0, u);
+    x1 = Math.max(x1, u);
+    y0 = Math.min(y0, v);
+    y1 = Math.max(y1, v);
+  }
+  const pad = SCISSOR_PAD;
+  const px0 = Math.max(0, Math.floor((x0 - pad) * w) - 2);
+  const px1 = Math.min(w, Math.ceil((x1 + pad) * w) + 2);
+  const py0 = Math.max(0, Math.floor((y0 - pad) * h) - 2);
+  const py1 = Math.min(h, Math.ceil((y1 + pad) * h) + 2);
+  if (px1 <= px0 || py1 <= py0) return { x: 0, y: 0, w: 1, h: 1 };
+  return { x: px0, y: py0, w: px1 - px0, h: py1 - py0 };
+}
+
+/** The world bounding sphere of a drawable, or null when it has none ready (never computed here: a skinned mesh would skin on the CPU). */
+function worldSphere(o: THREE.Object3D, out: THREE.Sphere): THREE.Sphere | null {
+  const m = o as THREE.Mesh & { boundingSphere?: THREE.Sphere | null };
+  const local = (m as THREE.InstancedMesh).isInstancedMesh || (m as unknown as THREE.BatchedMesh).isBatchedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh ? (m.boundingSphere ?? null) : (m.geometry?.boundingSphere ?? null);
+  if (!local) return null;
+  return out.copy(local).applyMatrix4(o.matrixWorld);
+}
+
+/**
+ * Wraps a Reflector's render: under a cap it may skip a frame (keeping its last texture and matrix), the
+ * `notReflected` objects are hidden while it draws (as the Reflector hides itself), and so is every drawable that cannot
+ * show in it (`REFLECT_REACH`, P2B-003).
+ */
+function wrapReflector(refl: Reflector, res: number): void {
   const draw = refl.onBeforeRender;
   const hidden: THREE.Object3D[] = [];
+  refl.geometry.computeBoundingBox();
+  const area: ReflectArea = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, y: 0 };
   refl.onBeforeRender = function (this: Reflector, ...args: Parameters<THREE.Object3D['onBeforeRender']>) {
     if (!mayReflect(this)) return;
-    if (notReflected.size === 0) return draw.apply(this, args);
+    const edge = reflectionEdge(res);
+    const target = this.getRenderTarget();
+    if (target.width !== edge) target.setSize(edge, edge);
     hidden.length = 0;
     for (const o of notReflected) {
       if (!o.visible) continue;
       o.visible = false;
       hidden.push(o);
+    }
+    const scene = args[1];
+    const geoBox = this.geometry.boundingBox;
+    if (geoBox) {
+      _box.copy(geoBox).applyMatrix4(this.matrixWorld);
+      area.minX = _box.min.x - REFLECT_REACH;
+      area.maxX = _box.max.x + REFLECT_REACH;
+      area.minZ = _box.min.z - REFLECT_REACH;
+      area.maxZ = _box.max.z + REFLECT_REACH;
+      area.y = _box.min.y;
+      let kept = 0;
+      let culled = 0;
+      scene.traverseVisible((o) => {
+        const d = o as THREE.Mesh;
+        if (!(d.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) || o === this) return;
+        // Only leaves with a ready bounding sphere that frustum culling also trusts (rain and sky follow the camera).
+        if (o.children.length > 0 || !o.frustumCulled) return;
+        const sph = worldSphere(o, _sphere);
+        if (!sph) return;
+        if (reflectsIn(area, sph.center, sph.radius)) {
+          kept++;
+          return;
+        }
+        culled++;
+        hidden.push(o);
+      });
+      // Hidden after the walk (traverseVisible would skip a hidden object's children, and the walk must see them all).
+      for (let i = hidden.length - culled; i < hidden.length; i++) (hidden[i] as THREE.Object3D).visible = false;
+      reflectStats.kept = kept;
+      reflectStats.culled = culled;
+    }
+    // The part of the target the puddles can sample (P2B-003), from the box of this frame's camera.
+    if (geoBox) {
+      const r = reflectScissor ? reflectionScissor(_box.copy(geoBox).applyMatrix4(this.matrixWorld), args[2], target.width, target.height) : null;
+      if (r && r.w * r.h < target.width * target.height) {
+        target.scissor.set(r.x, r.y, r.w, r.h);
+        target.scissorTest = true;
+        reflectStats.share = +((r.w * r.h) / (target.width * target.height)).toFixed(3);
+      } else {
+        target.scissorTest = false;
+        reflectStats.share = 1;
+      }
     }
     try {
       draw.apply(this, args);
@@ -266,7 +445,7 @@ function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: Pud
     refl.rotation.x = -Math.PI / 2; // the Reflector plane is local XY with normal +Z
     refl.position.y = y;
     refl.name = 'puddle:planar';
-    wrapReflector(refl);
+    wrapReflector(refl, res);
     return refl;
   }
   geo.rotateX(-Math.PI / 2);
