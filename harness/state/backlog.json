@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T21:58:17.786Z",
+  "updated": "2026-10-14T21:58:22.909Z",
   "phases": [
     {
       "id": "P0",
@@ -6747,7 +6747,8 @@
       "status": "todo",
       "attempts": 1,
       "notes": [
-        "attempt 1 failed: Work landed (dither program variant, reflection cull and scissor, carrier lights, hub scale; street_high -27%, shotengai_west medium -22%, hub texture memory 310 to 247 MB; criteria 2-5 pass) but criterion 1 is unproven: den_high and den_hub_high GPU p95 swing 12 to 20 ms run to run with GPU clock scaling, so -15% cannot be shown. Next attempt: after P2B-102 (stable GPU metric), re-measure against perf_before re-taken with that metric, and cut more on den High and the hub only if still needed."
+        "attempt 1 failed: Work landed (dither program variant, reflection cull and scissor, carrier lights, hub scale; street_high -27%, shotengai_west medium -22%, hub texture memory 310 to 247 MB; criteria 2-5 pass) but criterion 1 is unproven: den_high and den_hub_high GPU p95 swing 12 to 20 ms run to run with GPU clock scaling, so -15% cannot be shown. Next attempt: after P2B-102 (stable GPU metric), re-measure against perf_before re-taken with that metric, and cut more on den High and the hub only if still needed.",
+        "Do not retry before P2B-102 is done."
       ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 30,
@@ -7566,10 +7567,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T19:58:59.526Z"
+      "created": "2026-10-14T19:58:59.526Z",
+      "started": "2026-10-14T21:58:22.909Z"
     },
     {
       "id": "P2B-102",
