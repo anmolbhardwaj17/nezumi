@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T12:43:52.692Z",
+  "updated": "2026-10-14T12:51:53.874Z",
   "phases": [
     {
       "id": "P0",
@@ -6426,7 +6426,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2-181: CH1_intro s4 'tiny paw waves' under the door not staged (needs a cast rat at the doorway gap); noren can say ほたる once added to words.json; s3 Tetsu's rump and tail touch the right edge."
+        "From P2-181: CH1_intro s4 'tiny paw waves' under the door not staged (needs a cast rat at the doorway gap); noren can say ほたる once added to words.json; s3 Tetsu's rump and tail touch the right edge.",
+        "From P2-181 verifier: s3 Haru's body cropped at the left edge; s7 Mori's left coat flap reads as a flat wedge from the low angle; teal round shape between Mori's knees under the coat split; s8 still borderline dim (lift 1.25 a bit more); flashlight beam hard-banded."
       ],
       "created": "2026-10-14T06:03:42.763Z"
     },
@@ -6520,7 +6521,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-181: shotengai_west_medium_dpr2 GPU p95 moved from ok (16.2 ms) to warn (17.2 to 18.7 ms) after the noren and steam; watch in the perf pass."
+      ],
       "created": "2026-10-14T09:57:01.010Z"
     },
     {
@@ -6552,11 +6555,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T10:44:36.518Z",
-      "started": "2026-10-14T11:56:48.379Z"
+      "started": "2026-10-14T11:56:48.379Z",
+      "done": "2026-10-14T12:51:53.782Z",
+      "summary": "CH1_end s3 re-staged (Tetsu sits up with the red cap, sake stream into the thimble, side-on camera, no floating lid), cast rat facing flip fixed, Mori's coat bends at the knee (4 lower coat bones, Mori only), per-shot exposure on the arcade, Hotaru noren as 4 swaying cloth panels with warm shoji and a 1-draw-call steam plume. Verifier on debb36f: shots read (night, day, rain), ch1_intro, cutscene_test, M10, human_lab ok, other humans unchanged, 1871 tests.",
+      "commit": "7c68092"
     }
   ]
 }
