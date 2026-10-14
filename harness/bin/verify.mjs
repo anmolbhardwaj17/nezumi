@@ -5,6 +5,7 @@
 //   node harness/bin/verify.mjs --all              everything: checks, scenarios incl. perf, every mission with a solution script
 //   node harness/bin/verify.mjs --only a,b*        typecheck + tests + build + boot + only the named scenarios (prefix* allowed); for iterating on one feature
 //   --quick --dry [--changed a,b] prints the quick set and why each mapped scenario is in it, runs nothing (--changed pretends those files changed)
+//   --all --dry (or --only a,b --dry) prints the run order (perf scenarios first and alone, the pool, the art bench, missions)
 // Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
 //   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
 //   --query "move=balanced" (extra page URL params for the mission pages, e.g. another movement preset; P2-106)
@@ -18,11 +19,11 @@ import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 import { pickQuick, describePick, changedScenarioNames } from './quickset.mjs';
-import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable } from './perfgate.mjs';
+import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable, runOrder } from './perfgate.mjs';
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 11).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
+  const head = (await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 12).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
   console.log(head);
   process.exit(0);
 }
@@ -176,14 +177,38 @@ function powerInfo() {
 }
 
 // Parallel scenarios (P2-044). Scenarios that do not measure fps or memory run in a small pool of pages of the same browser
-// (each page is its own context, so localStorage and the game state are isolated). A scenario runs ALONE, after the pool,
-// when it measures perf (fps and memory budgets), or is the art bench (317 shots, one long page). --jobs N or NEZUMI_JOBS sets the pool size (default 4, 1 = fully serial).
+// (each page is its own context, so localStorage and the game state are isolated). A scenario runs ALONE when it measures
+// perf (fps and memory budgets): those run FIRST, right after boot, on a GPU no other page has used yet (P2-182, `runOrder`
+// in perfgate.mjs); the art bench (317 shots, one long page) runs alone after the pool. --jobs N or NEZUMI_JOBS sets the
+// pool size (default 4, 1 = fully serial).
 const JOBS = Math.max(1, Number(args.jobs || process.env.NEZUMI_JOBS || 4) | 0);
 const TIMINGS_FILE = path.join(PATHS.reports || path.dirname(PATHS.reportLatest), 'timings.json');
 
 // --only measures every picked perf scenario (P2-118: frame time checks need it), --quick never does.
 function measuresPerf(sc) { return !!(sc.perf && (mode === 'all' || mode === 'only')); }
 function runsAlone(sc) { return measuresPerf(sc) || sc.name === 'art_bench'; }
+const orderOf = (list) => runOrder(list, { measures: measuresPerf, solo: runsAlone });
+
+/** The scenarios this mode picks, in scenarios.json order (before the run order is applied). */
+function pickScenarios() {
+  const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
+  const all = (readJSON(file, { scenarios: [] }).scenarios || []);
+  let list = all.filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
+  if (mode === 'quick' && !args.full) list = quickPick(all, list);
+  return list;
+}
+
+// --all --dry / --only ... --dry (P2-182): the run order without running anything.
+if (args.dry && (mode === 'all' || mode === 'only')) {
+  const o = orderOf(pickScenarios());
+  console.log(`verify ${mode} --dry: run order`);
+  console.log(`  1. perf, alone and first, on an idle GPU (${o.perf.length}): ${o.perf.map((s) => s.name).join(' ') || '-'}`);
+  console.log(`  2. pool, ${JOBS} page(s) side by side (${o.pool.length}): ${o.pool.map((s) => s.name).join(' ') || '-'}`);
+  console.log(`  3. alone after the pool (${o.after.length}): ${o.after.map((s) => s.name).join(' ') || '-'}`);
+  const ms = missionList();
+  if (ms.length) console.log(`  4. missions, one at a time (${ms.length}): ${ms.join(' ')}`);
+  process.exit(0);
+}
 
 async function runScenario(browser, base, sc, solo) {
   const scT0 = Date.now();
@@ -277,17 +302,20 @@ async function runScenario(browser, base, sc, solo) {
 }
 
 async function runScenarios(browser, base) {
-  const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
-  const all = (readJSON(file, { scenarios: [] }).scenarios || []);
-  let list = all.filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
-  if (mode === 'quick' && !args.full) list = quickPick(all, list);
+  let list = pickScenarios();
 
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
   if (REPEAT) list = list.flatMap((s) => runsAlone(s) ? [s] : Array.from({ length: REPEAT }, (_, k) => ({ ...s, name: `${s.name}#${k + 1}`, baseName: s.name })));
   const hints = readJSON(TIMINGS_FILE, {});
-  const pool = list.filter((s) => !runsAlone(s));
-  const alone = list.filter(runsAlone);
+  const { perf, pool, after } = orderOf(list);
   const done = new Map();
+  // P2-182: perf scenarios first, one at a time, before any other page has used the GPU (after the pool and the art bench
+  // three DPR 2 scenarios read 3 to 4 times the GPU time they read alone).
+  if (perf.length) console.log(`  perf first, alone (${perf.length}): ${perf.map((s) => s.name).join(' ')}`);
+  const perfT0 = Date.now();
+  for (const sc of perf) done.set(sc.name, await runScenario(browser, base, sc, true));
+  report.perfFirstMs = Date.now() - perfT0;
+  report.runOrder = { perf: perf.map((s) => s.name), pool: pool.length, after: after.map((s) => s.name) };
   // Longest first (times of the last runs) so the pool ends together instead of one worker running a 40 s scenario last.
   // Repeats run round by round (every scenario once, then again), so load from the other pages is spread over all of them.
   const hint = (s) => hints[s.baseName || s.name] || 0;
@@ -303,8 +331,8 @@ async function runScenarios(browser, base) {
   };
   await Promise.all(Array.from({ length: jobs }, worker));
   report.poolMs = Date.now() - poolT0; report.jobs = jobs;
-  // Perf, overlay and art bench scenarios: one at a time with nothing else running.
-  for (const sc of alone) done.set(sc.name, await runScenario(browser, base, sc, true));
+  // The art bench: alone, after the pool (it measures nothing, it is just one long page).
+  for (const sc of after) done.set(sc.name, await runScenario(browser, base, sc, true));
   // Fold results into the report in scenarios.json order, so the report does not depend on which page finished first.
   for (const sc of list) {
     const d = done.get(sc.name);
@@ -332,7 +360,12 @@ function printSlowest() {
 // A timeout is not swallowed: it is recorded as a warning in the report (the shot that follows may be a black frame).
 async function settleFade(page, what = 'shot') {
   try {
-    await page.waitForFunction(() => { const f = document.getElementById('fade-overlay'); return !f || parseFloat(getComputedStyle(f).opacity) < 0.04; }, null, { timeout: 3000, polling: 50 });
+    // P2-182: and the held last frame of a quick region swap (#freeze-frame) has dissolved.
+    await page.waitForFunction(() => {
+      const f = document.getElementById('fade-overlay');
+      const z = document.getElementById('freeze-frame');
+      return (!f || parseFloat(getComputedStyle(f).opacity) < 0.04) && (!z || z.style.display === 'none');
+    }, null, { timeout: 3000, polling: 50 });
   } catch {
     const msg = `settleFade: fade overlay still visible after 3 s before ${what}`;
     report.warnings.push(msg);

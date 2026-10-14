@@ -102,4 +102,49 @@ describe('loading director decisions (P2-125)', () => {
     expect(view.shows).toEqual([0]);
     expect(d.last).toMatchObject({ predictedQuick: true, upfront: false, late: true, shown: true });
   });
+
+  it('P2-182: a quick walk holds the last frame instead of the black fade, and lets it go after the load', async () => {
+    const est = new LoadEstimator();
+    est.record('test_room', 600);
+    est.record('test_room', 40); // warm and quick: no screen
+    const view = fakeView();
+    const fades: number[] = [];
+    const calls: string[] = [];
+    const d = new LoadingDirector({
+      view,
+      fade: { to: async (o) => void fades.push(o) },
+      freeze: {
+        active: false,
+        hold: async () => (calls.push('hold'), true),
+        release: async (ms) => void calls.push(`release ${ms}`),
+      },
+      tips: new TipPicker(),
+      estimator: est,
+      reducedMotion: () => false,
+      travelInfo: (region) => ({ title: region, chapter: null }),
+    });
+    await d.run({ kind: 'travel', region: 'test_room', title: 'Test', chapter: null }, async () => void calls.push('load'));
+    expect(calls).toEqual(['hold', 'load', 'release 240']);
+    expect(fades).toEqual([]);
+    expect(d.fadeApi.freeze).toBeDefined();
+  });
+
+  it('P2-182: without a held frame (no frame drawn) the walk falls back to the black fade', async () => {
+    const est = new LoadEstimator();
+    est.record('test_room', 600);
+    est.record('test_room', 40);
+    const view = fakeView();
+    const fades: number[] = [];
+    const d = new LoadingDirector({
+      view,
+      fade: { to: async (o) => void fades.push(o) },
+      freeze: { active: false, hold: async () => false, release: async () => undefined },
+      tips: new TipPicker(),
+      estimator: est,
+      reducedMotion: () => false,
+      travelInfo: (region) => ({ title: region, chapter: null }),
+    });
+    await d.run({ kind: 'travel', region: 'test_room', title: 'Test', chapter: null }, async () => undefined);
+    expect(fades).toEqual([1, 0]);
+  });
 });

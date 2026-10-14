@@ -4,6 +4,7 @@ import type { LoadingView } from './loadingScreen';
 import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS } from './policy';
 import type { TipPicker } from './tips';
 import { painted, wait } from './inkScreen';
+import type { FreezeApi } from '../freezeFrame';
 
 /** One region change the director covered (debug.ui('state').loadingLast and loadingLog; the verify report reads them). */
 export interface LoadRecord {
@@ -48,8 +49,10 @@ export interface LoadRequest {
 
 export interface DirectorDeps {
   view: LoadingView;
-  /** The plain black overlay (src/ui/fade.ts): quick walks between regions keep it. */
+  /** The plain black overlay (src/ui/fade.ts): the fallback for quick walks between regions. */
   fade: FadeApi;
+  /** P2-182: holds the last frame over a quick walk between regions instead of the black (src/ui/freezeFrame.ts). */
+  freeze?: FreezeApi;
   tips: TipPicker;
   estimator?: LoadEstimator;
   reducedMotion: () => boolean;
@@ -86,6 +89,7 @@ export class LoadingDirector {
   get fadeApi(): FadeApi {
     return {
       to: (o, ms) => this.deps.fade.to(o, ms),
+      ...(this.deps.freeze ? { freeze: this.deps.freeze } : {}),
       cover: {
         run: (info, work) => {
           const t = this.deps.travelInfo(info.region);
@@ -129,6 +133,7 @@ export class LoadingDirector {
     let shown = view.visible;
     let late = false;
     let plainFade = false;
+    let held = false;
     const info = (): { title: string; chapter: Chapter | null; tip: ReturnType<TipPicker['pick']> } => ({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) });
     this.busy = true;
     if (!shown && upfront) {
@@ -140,8 +145,12 @@ export class LoadingDirector {
       await painted();
       fadeInMs += performance.now() - t0;
     } else if (!shown && req.kind === 'travel') {
-      plainFade = true;
-      await this.deps.fade.to(1, reduced ? 0 : 160);
+      // P2-182: a quick walk holds the last frame (no plain black); the black fade only when no frame can be held.
+      held = (await this.deps.freeze?.hold()) === true;
+      if (!held) {
+        plainFade = true;
+        await this.deps.fade.to(1, reduced ? 0 : 160);
+      }
     }
     let yieldMs = 0;
     const loadStart = performance.now();
@@ -161,6 +170,9 @@ export class LoadingDirector {
     let result: T;
     try {
       result = await work(progress);
+    } catch (e) {
+      if (held) void this.deps.freeze?.release(0);
+      throw e;
     } finally {
       this.busy = false;
     }
@@ -179,6 +191,7 @@ export class LoadingDirector {
       void view.hide(reduced ? 0 : FADE_OUT_MS);
     }
     if (plainFade) void this.deps.fade.to(0, reduced ? 0 : 240);
+    if (held) void this.deps.freeze?.release(reduced ? 0 : 240);
     const rec: LoadRecord = {
       kind: req.kind,
       region: req.region,

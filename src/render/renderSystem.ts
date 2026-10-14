@@ -626,7 +626,13 @@ export class RenderSystem {
   /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
   render(dt: number, simTime: number): void {
     const t0 = performance.now();
-    this.renderInner(dt, simTime);
+    const drawn = this.renderInner(dt, simTime);
+    // P2-182: callbacks that need the frame just drawn (the freeze frame copies the canvas in this same task).
+    if (drawn && this.afterRender.length > 0) {
+      const list = this.afterRender;
+      this.afterRender = [];
+      for (const cb of list) cb(this.renderer.domElement);
+    }
     // Debug (P2-076): the wall ms of the last 120 renders, newest last (`region('renderTimes')`).
     this.renderTimes.push(Math.round((performance.now() - t0) * 10) / 10);
     if (this.renderTimes.length > 120) this.renderTimes.shift();
@@ -634,10 +640,23 @@ export class RenderSystem {
 
   readonly renderTimes: number[] = [];
 
-  private renderInner(dt: number, simTime: number): void {
+  private afterRender: Array<(canvas: HTMLCanvasElement) => void> = [];
+
+  /**
+   * P2-182: calls `cb` right after the next frame is drawn, in the same task (the drawing buffer still holds the frame, so
+   * the canvas can be copied). Returns a cancel function.
+   */
+  afterNextRender(cb: (canvas: HTMLCanvasElement) => void): () => void {
+    this.afterRender.push(cb);
+    return () => {
+      this.afterRender = this.afterRender.filter((x) => x !== cb);
+    };
+  }
+
+  private renderInner(dt: number, simTime: number): boolean {
     const scene = this.scene;
     const camera = this.camera;
-    if (!scene || !camera) return;
+    if (!scene || !camera) return false;
     this.simTime = simTime;
     this.updateLightning(dt);
     this.rig?.follow(camera);
@@ -654,6 +673,7 @@ export class RenderSystem {
     if (this.post) this.post.render(dt);
     else this.renderer.render(scene, camera);
     if (gateWeave) camera.clearViewOffset();
+    return true;
   }
 
   private updateLightning(dt: number): void {

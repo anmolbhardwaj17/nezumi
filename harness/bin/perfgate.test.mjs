@@ -126,3 +126,18 @@ describe('perf summary and table', () => {
     expect(lines[3]).toMatch(/gpu: gpu timer unavailable/);
   });
 });
+
+describe('runOrder (P2-182)', () => {
+  it('runs perf scenarios first and alone, the pool next and the art bench last', async () => {
+    const { runOrder } = await import('./perfgate.mjs');
+    const list = [{ name: 'a' }, { name: 'art_bench' }, { name: 'den_high_dpr2', perf: true }, { name: 'b' }, { name: 'test_scene', perf: true }];
+    const o = runOrder(list, { measures: (s) => !!s.perf, solo: (s) => !!s.perf || s.name === 'art_bench' });
+    expect(o.perf.map((s) => s.name)).toEqual(['den_high_dpr2', 'test_scene']);
+    expect(o.pool.map((s) => s.name)).toEqual(['a', 'b']);
+    expect(o.after.map((s) => s.name)).toEqual(['art_bench']);
+    // --quick measures no perf: perf scenarios join the pool.
+    const q = runOrder(list, { measures: () => false, solo: (s) => s.name === 'art_bench' });
+    expect(q.perf).toEqual([]);
+    expect(q.pool.map((s) => s.name)).toEqual(['a', 'den_high_dpr2', 'b', 'test_scene']);
+  });
+});

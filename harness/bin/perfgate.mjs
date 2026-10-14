@@ -119,3 +119,18 @@ export function perfTable(rows) {
   const notes = [...new Set(rows.map(({ perf }) => (perf && !perf.gpuMs && perf.gpuNote) || null).filter(Boolean))].map((n) => `    gpu: ${n}`);
   return [head, ...lines, ...notes];
 }
+
+/**
+ * P2-182: the order verify runs its scenarios in. `perf` (scenarios that measure frame time and GPU memory) run FIRST, one
+ * at a time, right after boot: an idle GPU that no other page has used yet. In GATE P2 run 2 they ran after the pool and
+ * the 133 s art bench and three DPR 2 scenarios read 57 to 79 ms of GPU time that each read under 22 ms alone. `pool` runs
+ * side by side after them, and `after` (long solo scenarios that measure nothing, the art bench) last. Same total time.
+ * `measures(sc)` says whether a scenario measures perf in this mode, `solo(sc)` whether it must run alone anyway.
+ */
+export function runOrder(list, { measures, solo }) {
+  return {
+    perf: list.filter((s) => measures(s)),
+    pool: list.filter((s) => !measures(s) && !solo(s)),
+    after: list.filter((s) => !measures(s) && solo(s)),
+  };
+}

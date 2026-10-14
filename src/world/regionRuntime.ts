@@ -58,6 +58,7 @@ import { RatBodyBox, ratBoxCorners, type RatScreenRect } from '../ui/hud/ratBox'
 import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
+import type { FreezeApi } from '../ui/freezeFrame';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -70,6 +71,11 @@ export type LoadProgress = (fraction: number, stage: string) => Promise<void> | 
 export interface FadeApi {
   /** Animates the overlay to `opacity` (0 clear, 1 black) over `ms`; resolves when done. */
   to(opacity: number, ms: number): Promise<void>;
+  /**
+   * P2-182: holds the last drawn frame over the canvas instead of a dip to black (src/ui/freezeFrame.ts). Quick swaps
+   * (connector trips, quick walks) hold it, swap under it and dissolve it into the new region's first frame.
+   */
+  freeze?: FreezeApi;
   cover?: {
     run<T>(info: { kind: 'travel'; region: string }, work: (progress: LoadProgress) => Promise<T>): Promise<T>;
   };
@@ -123,6 +129,8 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
 
 /** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
 const PASS_MIN_SEC = 0.25;
+/** P2-182: what covers a quick region swap: the held last frame, or the black fade. */
+type SwapCover = 'freeze' | 'black';
 
 /** P2-151: a step count within 1e-6 of a whole number is that whole number (sim time differences are exact on the step grid). */
 const onGrid = (k: number): number => {
@@ -1359,13 +1367,17 @@ export class RegionRuntime {
     const variant = this.lastVariant ?? this.render.variant;
     const seen = this.saveStore?.get().eventsSeen.includes(connectorSeenKey(route.def.id)) ?? false;
     const mode = tripMode(seen, modeOverride);
+    let cover: SwapCover | null = null;
     try {
       // Built and its shaders compiled while the rat is still at the mouth (a moment, no long frame), then a short fade.
       await this.manager.preload(route.def.id, this.manager.variantFor(route.def.id, variant));
       await this.prewarm(route.def.id, variant);
-      await this.fade?.to(1, 160);
+      cover = await this.coverSwap(160);
       this.tripLoading = true;
       await this.load(route.def.id, undefined, { spawn: tripSpawn(route.from, mode) });
+    } catch (e) {
+      if (cover) void this.uncoverSwap(cover, 0);
+      throw e;
     } finally {
       this.tripLoading = false;
       this.travelling = false;
@@ -1376,7 +1388,7 @@ export class RegionRuntime {
     // P2-164: the next region's background work (a build when it is not preloaded, its compile, a mission's guards) waits
     // for the fade in: started in the swap task it made the frames under the black longer (the fade in is CSS and keeps
     // going, but the connector's first frames and the screen behind it waited).
-    const shown = this.fade?.to(0, 240) ?? Promise.resolve();
+    const shown = cover ? this.uncoverSwap(cover, 240) : Promise.resolve();
     const exit = this.anchorPos(route.to.exit) ?? [0, 0, 0];
     const record: TripRecord = { id: route.def.id, from, to: route.to.region, mode, style, seconds: null, readyAfter: null, hits: 0, swapMs: null, result: 'running' };
     this.lastTrip = record;
@@ -1489,8 +1501,11 @@ export class RegionRuntime {
 
   /** P2-076: the far end of a connector: a short fade, the swap to the (already built) next region, its link anchor. */
   private async handOver(trip: ActiveTrip): Promise<void> {
-    await this.fade?.to(1, 140);
-    if (this.trip !== trip) return;
+    const cover = await this.coverSwap(140);
+    if (this.trip !== trip) {
+      void this.uncoverSwap(cover, 0);
+      return;
+    }
     const to = trip.route.to;
     const t0 = performance.now();
     this.tripLoading = true;
@@ -1498,12 +1513,14 @@ export class RegionRuntime {
       await this.load(to.region, undefined, { from: trip.fromRegion, ...(to.arrive ? { spawn: to.arrive } : {}) });
     } catch (e) {
       this.tripLoading = false;
+      void this.uncoverSwap(cover, 0);
       this.endTrip('aborted');
       throw e;
     }
     this.tripLoading = false;
     trip.record.swapMs = Math.round(performance.now() - t0);
-    void this.fade?.to(0, 260);
+    // P2-182: the held frame (or the black) dissolves into the next region's first drawn frame.
+    void this.uncoverSwap(cover, 260);
     const spawn = to.arrive ?? (this.built ? (this.manager.arrivalAnchor(this.built, trip.fromRegion) ?? null) : null);
     // A first full walk through marks the connector crossed: the next trips are short.
     if (trip.mode === 'full' && trip.style === 'walk' && this.saveStore) {
@@ -1511,6 +1528,23 @@ export class RegionRuntime {
       if (!this.saveStore.get().eventsSeen.includes(key)) this.saveStore.update((d) => void d.eventsSeen.push(key));
     }
     this.endTrip('arrived', { from: trip.fromRegion, to: to.region, spawn, connector: trip.record });
+  }
+
+  /**
+   * P2-182: covers a quick swap. The last drawn frame is held over the canvas (`FadeApi.freeze`), so the player never sees a
+   * plain black screen; without a freeze (tests) or when no frame comes (a hidden tab) it is the black fade of `ms`.
+   */
+  private async coverSwap(ms: number): Promise<SwapCover> {
+    const freeze = this.fade?.freeze;
+    if (freeze && (await freeze.hold())) return 'freeze';
+    await this.fade?.to(1, ms);
+    return 'black';
+  }
+
+  /** P2-182: takes a `coverSwap` away over `ms` (a held frame waits for the new region's first frame, then dissolves). */
+  private uncoverSwap(cover: SwapCover, ms: number): Promise<void> {
+    if (cover === 'freeze') return this.fade?.freeze?.release(ms) ?? Promise.resolve();
+    return this.fade?.to(0, ms) ?? Promise.resolve();
   }
 
   private endTrip(result: 'arrived' | 'aborted', value: TravelResult | null = null): void {

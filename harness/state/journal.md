@@ -840,3 +840,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 18:56 mentor message mmv8582y8 handled: Right, index.html has only the title. Added P2B-001 (priority 1, first after the P2 gate): favicon, meta description, Open Graph and Twitter card with a placeholder share image rendered from the game; art requests icon_favicon and keyart_og_share are on the dashboard if you want to make real ones.
 - 2026-10-14 19:16 [P2-182] added: Flakes in GATE P2 --all: loading_m01_m02 black 208 ms; DPR 2 perf scenarios fail after heavy scenarios
 - 2026-10-14 19:16 [P2-182] start (attempt 1): Flakes in GATE P2 --all: loading_m01_m02 black 208 ms; DPR 2 perf scenarios fail after heavy scenarios
+- 2026-10-14 19:22 mentor message mmv866k8b handled: About 2 to 4 more tasks by midnight (24 done today so far): P2-182 gate flakes, then the P2 gate rerun and Chapter 1 closed (about 22:00 if it passes), P2B planned, then P2B-001 favicon and meta tags.

@@ -38,6 +38,7 @@ import { initRapier } from './physics/rapier';
 import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
+import { createFreezeFrame } from './ui/freezeFrame';
 import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
@@ -90,9 +91,12 @@ async function boot(): Promise<void> {
   const tips = new TipPicker(undefined, automated ? 0x7195 : Date.now() >>> 0);
   // The plain black overlay: quick walks between regions and the caught flow (P2-113) share it.
   const blackFade = createFade(uiRoot);
+  // P2-182: quick region swaps hold the last drawn frame over the canvas instead of a dip to black.
+  const freezeFrame = createFreezeFrame(gameRoot, (cb) => render.afterNextRender(cb));
   const loading = new LoadingDirector({
     view: loadingView,
     fade: blackFade,
+    freeze: freezeFrame,
     tips,
     reducedMotion: prefersReducedMotion,
     // A walk between regions names the region it goes to; the chapter is the running mission's.
@@ -972,6 +976,8 @@ async function boot(): Promise<void> {
                 fade: Number(getComputedStyle(document.getElementById('fade-overlay') ?? document.body).opacity),
                 // P2-139: the overlay's own animation clock per fade call (clockMs, timeline start and end, how it ended).
                 fadeRuns: blackFade.runs().map((r) => ({ ...r })),
+                // P2-182: the held last frame over quick region swaps (state, opacity now, the last holds).
+                freeze: freezeFrame.describe(),
                 chapterCard: chapterCards.describe(),
                 cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted },
                 save: { cardsSeen: save.get().cardsSeen },
