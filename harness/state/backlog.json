@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T16:44:52.256Z",
+  "updated": "2026-10-14T16:44:55.081Z",
   "phases": [
     {
       "id": "P0",
@@ -6682,14 +6682,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From GATE P2 run 3: one 148 ms frame in den at pipe trip start (main-thread gap 145 ms, GPU 21 ms, 51 fresh), felt as a short hitch entering the pipe; street_high_dpr2 GPU p95 18.3 ms warn at load 5.4 (real).",
         "P2B tier: verifier for the frames, self-check numbers. Accept: (1) connector_kitchen_pipe and a den pipe trip: no frame over 50 ms of page work at the trip start (the 148 ms gap from GATE P2 run 3 is gone, max main thread gap under 50 ms in 5 runs); (2) the first kitchen frame after the hand-over costs at most 16.6 ms of page work on an idle machine (rat settle, M02 arrival, cook first step and physics first step pre-run or spread over later frames; swap itself at most 8 ms); (3) the P2B-010 grade cross fade and the P2B-006 bake loads are not added into the swap frame (load them in the background build); (4) the old street_high_dpr2 GPU warn is handled by P2B-003, not here; (5) npm run typecheck && npm test && verify --quick pass."
       ],
       "created": "2026-10-14T15:06:22.127Z",
-      "order": 10
+      "order": 10,
+      "started": "2026-10-14T16:44:55.081Z"
     },
     {
       "id": "P2B-002",
