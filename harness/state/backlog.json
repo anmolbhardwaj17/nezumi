@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T18:47:28.416Z",
+  "updated": "2026-10-14T18:51:53.834Z",
   "phases": [
     {
       "id": "P0",
@@ -6450,7 +6450,8 @@
         "From P2-181: CH1_intro s4 'tiny paw waves' under the door not staged (needs a cast rat at the doorway gap); noren can say ほたる once added to words.json; s3 Tetsu's rump and tail touch the right edge.",
         "From P2-181 verifier: s3 Haru's body cropped at the left edge; s7 Mori's left coat flap reads as a flat wedge from the low angle; teal round shape between Mori's knees under the coat split; s8 still borderline dim (lift 1.25 a bit more); flashlight beam hard-banded.",
         "From GATE P2 run 3: m10_cut_s1_clan has a clan rat cut off at the left edge and a white blob (near rat) at the bottom right; Mori's forearm and hand chunky with an odd phone grip and a detached-looking second hand in m10_cut_s8_mori and m09_cut_frown; M09_01_objective_complete is shot during the cutscene (same frame as m09_cut_frown).",
-        "2026-10-14 P2B plan: the lighting items (finale s8 rain streaks and dim lift, flashlight beam banding, Ginko teal from the hatch light) move to P2B-023. This task keeps the staging, framing and character items."
+        "2026-10-14 P2B plan: the lighting items (finale s8 rain streaks and dim lift, flashlight beam banding, Ginko teal from the hatch light) move to P2B-023. This task keeps the staging, framing and character items.",
+        "From P2B-100: chapter 5 card at 1280x720, the last kana of 溝の誓い ends just left of the white cat's paws (tightest of the five); placeholder share jpg still drawn on the old chapter 1 art (fallback only)."
       ],
       "created": "2026-10-14T06:03:42.763Z"
     },
@@ -7539,11 +7540,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T18:31:05.638Z",
-      "started": "2026-10-14T18:39:08.082Z"
+      "started": "2026-10-14T18:39:08.082Z",
+      "done": "2026-10-14T18:51:53.769Z",
+      "summary": "Build crops keyart_og_share to 1200x630 and lays the committed og_share_overlay.png (logo, tagline, soft ink pool) on top with sharp; placeholder stays as fallback. chapter_card_shots now covers chapters 1 to 5. Self-check: dist/og-image.jpg read (Anmol's art, title clear in the dark band, rat clear of the text), builder headcheck OK, 1916 tests, chapter card shots read for all five, M10 ok, quick OK.",
+      "commit": "317f553"
     }
   ]
 }
