@@ -831,3 +831,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 15:27 [P7-097] added: Dim cutscene and end-card shots (lightcheck WARN)
 - 2026-10-14 16:14 [P2-180] added: GATE P2 fail: P2-168 wall-back camera broke camera_poses and stealth_lab_escape; M07 flake under load
 - 2026-10-14 16:14 [P2-181] added: GATE P2: M10 pour shot unreadable, Mori bend pose broken, ramen shopfront placeholder in CH1 intro
+- 2026-10-14 16:14 [P2-180] start (attempt 1): GATE P2 fail: P2-168 wall-back camera broke camera_poses and stealth_lab_escape; M07 flake under load
