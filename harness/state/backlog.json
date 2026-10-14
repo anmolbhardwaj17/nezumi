@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T08:00:41.180Z",
+  "updated": "2026-10-14T08:18:44.817Z",
   "phases": [
     {
       "id": "P0",
@@ -6398,11 +6398,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T05:52:32.457Z",
-      "started": "2026-10-14T06:39:24.322Z"
+      "started": "2026-10-14T06:39:24.322Z",
+      "done": "2026-10-14T08:18:44.620Z",
+      "summary": "Lip catch fixed in the player: senseLip no longer holds over a floor 5 cm or more above the take-off floor (LIP.stepUp), and lipCarry gives back the speed the hold took once the feet clear the rim, so the low spice board jump never perches and slides. m10Routes test (24 timings). Verifier on 52a99e1: M10 3/3, m10_stool ok, stoolProbe ok, movement rows ok, 1851 tests.",
+      "commit": "8d4d3fc"
     },
     {
       "id": "P7-095",
@@ -6429,11 +6432,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T06:39:13.663Z",
-      "started": "2026-10-14T06:39:24.363Z"
+      "started": "2026-10-14T06:39:24.363Z",
+      "done": "2026-10-14T08:18:44.673Z",
+      "summary": "caught_flow_fade.png varies with where the cook catches the rat, not fade timing; per-shot darkOkShots exemption with its reason, fade asserted at 0.5 +-0.01, other m02_caught shots still judged. Verifier on 52a99e1: m02_caught 3/3.",
+      "commit": "8d4d3fc"
     },
     {
       "id": "P7-096",
@@ -6462,11 +6468,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T07:09:49.377Z",
-      "started": "2026-10-14T07:41:39.788Z"
+      "started": "2026-10-14T07:41:39.788Z",
+      "done": "2026-10-14T08:18:44.726Z",
+      "summary": "Same lip-catch cause as P2-176 (corner perch on the back shelf hop slid the rat onto counter A). Verifier on 52a99e1: dialogue_pace 3/3, M02 ok.",
+      "commit": "8d4d3fc"
     },
     {
       "id": "P2-179",
@@ -6478,10 +6487,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-14T07:41:39.988Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "From P2-176 verifier: also add a small unit test that a jump passing alongside a rim is not held by the lip catch."
+      ],
+      "created": "2026-10-14T07:41:39.988Z",
+      "started": "2026-10-14T08:18:44.817Z"
     }
   ]
 }
