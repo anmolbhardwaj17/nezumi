@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T14:36:11.073Z",
+  "updated": "2026-10-14T15:06:22.127Z",
   "phases": [
     {
       "id": "P0",
@@ -6629,13 +6629,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also from P2-183: chapter_card flake 'the card was not marked skipped' in --quick, passes alone. The card's hold runs on the wall clock and runs out during a slow __shot under load (shown 3603 ms, left 4.7 s before the skip press). Pause the hold while a shot is taken, or shoot after the skip check. Accept also: flakecheck chapter_card --runs 5 --load 2 clean."
       ],
       "created": "2026-10-14T14:34:09.822Z",
-      "started": "2026-10-14T14:36:11.073Z"
+      "started": "2026-10-14T14:36:11.073Z",
+      "done": "2026-10-14T15:06:22.064Z",
+      "summary": "Hand-over 129 ms traced: swap frame page work 9 to 15 ms, GPU 1.5 to 6, no compile; the long frame was the machine stalling at load 40 to 100. Limit kept at 100 ms; a frame over it passes only with page work and GPU each under 50 ms and nothing compiled, reported as handOverOutside (decision recorded). loading_shots needs the key art img in the DOM, loaded and decoded. Chapter card hold runs on drawn frames (capped 100 ms per frame, paused when the tab is hidden), also a player fix. Builder flakechecks: loading_m01_m02 10/10 at load 2 and 12/12 at load 4, loading_shots 5/5, chapter_card 5/5; quick OK. Self-check: typecheck, ui tests 132/132, --only chapter_card,loading_m01_m02,loading_shots OK.",
+      "commit": "0132ebd"
+    },
+    {
+      "id": "P7-098",
+      "phase": "P7",
+      "title": "Trim the region swap frame and the first frame after it",
+      "desc": "From P2-184: the first kitchen frame after the pipe hand-over costs about 17 ms CPU (rat settle 4.5, M02 arrival 3, cook first step 2.6, physics first step 2), about 30 ms under load; the swap itself is 7 to 11 ms (player build 1.7, commit 1.5, warm 1.1, setScene 0.5 to 1.1). Pre-run or spread these so the hand-over stays under one 60 Hz frame of page work.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:06:22.127Z"
     }
   ]
 }
