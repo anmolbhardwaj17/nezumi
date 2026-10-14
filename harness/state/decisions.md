@@ -606,3 +606,6 @@ Why: a perched rat facing away from the top slid off while it turned (Rapier cre
 - Decision: verify keeps a script's `summary` in the report even without `metrics` (look_proof returns the camera of every shot there).
 - Poses that differ from the brief's names: den hub third pose is Obaa Miso's stove (the hub spawn view had no readable practical); shotengai dawn and night clear use noren and vending_row (same places as other variants, so times of day compare), M10 "arcade" is shotengai night clear; connector exit is the shelf under the kitchen grate, 0.43 m from the exit anchor (outside the 0.35 m zone).
 
+
+## 2026-10-14 Orchestrator: catch knock-on breakage in the same cycle
+Decision: when a task changes movement (src/actors/player/**), the camera rig, region loading or transitions, or the autopilot, its verifier also runs --mission on every playable core mission (M01 M02 M04 M05 M07 M09 M10, more as chapters land), not only the targeted scenarios. Why: on 2026-10-14 the P2-175 lip catch and the P2-168 wall-back camera passed their targeted checks but broke M02/M10 and two lab scenarios, found hours later by the sweep and the gate (about 5 hours of fix tasks). Running the mission set in the verify step costs about 10 minutes and finds it at once. No quality change, only earlier.
