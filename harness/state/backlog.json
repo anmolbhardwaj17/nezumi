@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T13:26:23.414Z",
+  "updated": "2026-10-14T13:46:43.639Z",
   "phases": [
     {
       "id": "P0",
@@ -6580,6 +6580,22 @@
         "Asset ids: icon_favicon and keyart_og_share (not ui_og_image)."
       ],
       "created": "2026-10-14T13:26:17.887Z"
+    },
+    {
+      "id": "P2-182",
+      "phase": "P2",
+      "title": "Flakes in GATE P2 --all: loading_m01_m02 black 208 ms; DPR 2 perf scenarios fail after heavy scenarios",
+      "desc": "Gate P2 run 2 at a0aa926. (1) loading_m01_m02: 'pipe to kitchen: plain black for 208 ms (limit 200)', passes 3/3 alone. Make the pipe-to-kitchen handoff hold the last frame or the loading card until the kitchen's first frame is drawn (a real player fix, not a looser limit), or measure black time by frames if wall time is the noise. (2) den_high_dpr2 (GPU p95 56.9), den_hub_high_dpr2 (79.3), shotengai_west_medium_dpr2 (72.2) fail in --all when they run late after art_bench, pass alone at 60 fps. Make verify --all run perf scenarios on an idle GPU (order them first, or no parallel jobs while a perf scenario measures). Accept: verify --only loading_m01_m02 --repeat 5 under load (flakecheck --load 2) clean; the perf ordering change shown in verify.mjs and a dry listing; typecheck, test, quick pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-14T13:46:43.596Z",
+      "started": "2026-10-14T13:46:43.639Z"
     }
   ]
 }
