@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T19:58:59.527Z",
+  "updated": "2026-10-14T21:58:17.786Z",
   "phases": [
     {
       "id": "P0",
@@ -6744,9 +6744,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Work landed (dither program variant, reflection cull and scissor, carrier lights, hub scale; street_high -27%, shotengai_west medium -22%, hub texture memory 310 to 247 MB; criteria 2-5 pass) but criterion 1 is unproven: den_high and den_hub_high GPU p95 swing 12 to 20 ms run to run with GPU clock scaling, so -15% cannot be shown. Next attempt: after P2B-102 (stable GPU metric), re-measure against perf_before re-taken with that metric, and cut more on den High and the hub only if still needed."
+      ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 30,
       "started": "2026-10-14T18:51:57.914Z"
@@ -6871,7 +6873,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-003: kitchen High builds one 1024 px reflection per puddle; merge them (createPuddleSet)."
+      ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 80
     },
@@ -7509,7 +7513,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-003: the before set (phase-P2) predates Anmol's 2026-10-15 texture uploads and P7-098; shotengai is about R+4 B-4 warmer at HEAD (lookproof diff up to 4.97). Re-shoot a before set at phase-P2 code with current art, or judge the final diff knowing this drift."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
@@ -7564,6 +7570,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-14T19:58:59.526Z"
+    },
+    {
+      "id": "P2B-102",
+      "phase": "P2B",
+      "title": "Stable GPU cost metric for perf gates (GPU clock scaling makes p95 swing 12 to 20 ms)",
+      "desc": "From P2B-003: on the M2 Pro the GPU lowers its clock on light frames, so GPU p95 on the same build swings about 12 to 20 ms run to run, and the perf gate and P2B budgets cannot prove a 15 percent cut. Build a stable measure: gpuStress-based cost (fixed heavy load so the clock stays up) or the median of several windows with a warm-up, reported next to raw p95; perfgate and lookproof --perf use it; document in TECH.md and VERIFY.md. Accept: same build measured 5 times gives a spread under 10 percent on den_high_dpr2, den_hub_high_dpr2, street_high_dpr2, shotengai_west_medium_dpr2; perf_before re-measured with the new metric at tag phase-P2 (in a worktree) so later tasks compare like with like; tests; quick.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T21:58:17.666Z"
     }
   ]
 }
