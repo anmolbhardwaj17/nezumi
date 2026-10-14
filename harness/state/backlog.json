@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T02:38:45.911Z",
+  "updated": "2026-10-14T03:08:34.497Z",
   "phases": [
     {
       "id": "P0",
@@ -2218,7 +2218,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
@@ -2229,7 +2229,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 170,
-      "started": "2026-10-14T01:18:12.363Z"
+      "started": "2026-10-14T01:18:12.363Z",
+      "done": "2026-10-14T03:08:34.347Z",
+      "summary": "M10 built: candle, salt (kitchen route 1) and the sake drop from the seated cook's cup (GuardSeat, Guard.sit, look-away cycle), first in-mission cooking at the den stove (season, plate tips), placeholder ceremony at tetsu_mat; reward 50 cheese, rank courier, gold chain, sake rice ball. Verifier on 09c6a4d: --mission M10 3/3 (205 s, 0 detections, grade A), m10_cup suspicious before the sake, pickups 0.2 to 0.28 m with prompts, cooking screen usable with tips, M02/M07 pass, labs ok, quick FRESH, 1824 tests.",
+      "commit": "27a072a"
     },
     {
       "id": "P2-035",
@@ -6336,6 +6339,25 @@
       "done": "2026-10-13T23:01:04.332Z",
       "summary": "Cause: P2-066 raised the den dais 40 to 70 cm, so TEST_cut s2's camera rose and Haru sank under the subtitle box (not a flake: failed on an idle machine). Fix: cutscene shots with lines tip the view (cutsceneFrame.ts liftOverSubtitle) so the rat stays above the box; cutscene_test now checks it itself. Self-check: flakecheck cutscene_test 5/5 at jobs 3 load 2 (s2 tilt 0.071 rad), hud_off_rat and m01_subtitles 1/1, quick OK 0 console errors, 1732 tests; orchestrator read cutscene_test_s2.png: Haru above the box, only the tail tip touches it.",
       "commit": "986ec15"
+    },
+    {
+      "id": "P2-175",
+      "phase": "P2",
+      "title": "M10: stool jump window is only about 15 cm; add a take-off cue or a wider catch",
+      "desc": "From the P2-034 verifier, probing as a human: the jump onto the round stool cushion works only from a run-up take-off 0.5 to 0.65 m west of the cushion centre (0.35 m fails, the rat ends under the stool). Our mentor gets stuck on narrow windows. Widen the catch (ledge grab on the cushion rim, a lower rung or footrest on the stool to climb) or add a visible take-off cue (hint plus a mark), and check from several take-off distances and angles with plain inputs. Also: the upper right of m10_beat1_salt is a flat black void above the tile wall when the camera looks up from the spice shelf.",
+      "accept": [
+        "Headless or scenario probe: plain-input approaches from at least 5 take-off distances (0.3 to 0.8 m) and 3 angles reach the cushion, or the failing ones get a visible hint",
+        "--mission M10 passes",
+        "Shot of the stool approach and of the spice shelf look-up (Read them)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T03:08:34.496Z"
     }
   ]
 }
