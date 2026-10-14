@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T01:33:43.398Z",
+  "updated": "2026-10-14T02:38:45.911Z",
   "phases": [
     {
       "id": "P0",
@@ -6283,12 +6283,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2-033 verify (M09, add M09 to this pass): the arcade 'E Drop' prompt shows at the coin cup right after taking the capsule and through the carry, so a double tap of E drops it under Mori's light: hide it in M09 (mission switch for region interactables). In the shutter-gap hide the rat's hindquarters and tail stick out while the HUD says HIDDEN: deepen the gap or pull the tail in. Start view faces a wall with Mori out of frame while Haru talks about him: yaw the M09 start camera west."
       ],
-      "created": "2026-10-13T20:48:41.679Z"
+      "created": "2026-10-13T20:48:41.679Z",
+      "started": "2026-10-14T02:38:45.911Z"
     },
     {
       "id": "P2-173",
