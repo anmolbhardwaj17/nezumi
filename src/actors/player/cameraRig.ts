@@ -176,8 +176,15 @@ export const CAMERA = {
    * pitch is never steeper than `maxView` rad, whatever the lift, the anchoring or the framing guard want (also while the
    * camera is still behind the rat, before the swing or right after look input). Not hiding, squeezed, in a tunnel or a
    * tube, a cutscene, rear up or a ledge drop; only on a support.
+   * P2-168: (1) back to a wall with no drop ahead (plain floor, a counter nook): a still rat (under `wallSwing.minSpeed`)
+   * gets the same swing to the side and every rat there the same view cap, but no view turn, tilt or yaw stop (a rat
+   * walking away from a wall keeps its camera). (2) The yaw stop follows a turning rat at most `yawRate` rad/s (eased
+   * with `yawTau`; was instant: the stick held forward whipped the camera 70 degrees in 0.3 s); look input pushing into the
+   * wall is still stopped at once. (3) The tilt yields to look input: raising the view takes the tilt off first (then the
+   * orbit pitch), lowering it puts the tilt back first. (4) On a narrow screen the view turn keeps at least `narrow` of
+   * the half width (portrait 390 x 800 had none).
    */
-  overlook: { behind: 0.3, ahead: 0.3, drop: 0.2, radius: 0.02, tau: 0.2, side: 0.5, edge: 0.32, tilt: 0.3, maxView: -0.88, front: [2.0, 2.6], out: Math.PI / 16 },
+  overlook: { behind: 0.3, ahead: 0.3, drop: 0.2, radius: 0.02, tau: 0.2, side: 0.5, edge: 0.32, narrow: 0.5, tilt: 0.3, maxView: -0.88, front: [2.0, 2.6], out: Math.PI / 16, yawRate: 2.0, yawTau: 0.25 },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -492,6 +499,12 @@ export class CameraRig {
   private overOn = false;
   private overS = 0;
   private sideS = 0;
+  /** P2-168: back to a wall (with or without a drop ahead) on this step and its smoothed weight (the view cap). */
+  private backOn = false;
+  private backS = 0;
+  /** P2-168: share of the overlook tilt still on (look input raising the view takes it off), and the look yaw since the last step. */
+  private tiltK = 1;
+  private lookYaw = 0;
   /** Aspect of the camera the rig was last applied to (the overlook's view turn keeps the rat inside a narrow frame). */
   private aspect = 16 / 9;
 
@@ -527,8 +540,18 @@ export class CameraRig {
     } else {
       this.moveRef.look(d.dyaw);
       this.yaw = wrapAngle(this.yaw + d.dyaw);
+      this.lookYaw += Math.abs(d.dyaw);
     }
-    this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + d.dpitch));
+    // P2-168: in a ledge overlook the look moves its tilt first (raising the view takes it off, lowering puts it back),
+    // then the orbit pitch: the player can always lift the view (the den to kitchen shelf's grate overhead).
+    let dp = d.dpitch;
+    if (this.overS > 0 && dp !== 0) {
+      const T = CAMERA.overlook.tilt;
+      const take = dp < 0 ? -Math.min(this.tiltK * T, -dp) : Math.min((1 - this.tiltK) * T, dp);
+      this.tiltK = Math.min(1, Math.max(0, this.tiltK + take / T));
+      dp -= take;
+    }
+    this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, this.pitch + dp));
   }
 
   /** The yaw move input (stick x right, y forward) is relative to this step: the camera yaw, locked while a direction is held. */
@@ -629,6 +652,10 @@ export class CameraRig {
     this.apexS = this.apexFovS = 0;
     this.overOn = false;
     this.overS = this.sideS = 0;
+    this.backOn = false;
+    this.backS = 0;
+    this.tiltK = 1;
+    this.lookYaw = 0;
     this.shakeAge = 9;
     // P2-151: every eased value starts from the same place, so a respawn frames bit for bit the same whatever came before
     // (the settle's 40 steps leave a residue of the old value, and move_feel's runs after it read it).
@@ -816,7 +843,14 @@ export class CameraRig {
     }
     // Ledge overlook (CAMERA.overlook, last step's state): the camera cannot go round behind the rat into the wall; the yaw
     // (look input included) stops at the side, `out` rad toward the front where that arm is clear, else straight at the side.
-    if (this.overOn && input.facing !== undefined && !this.shot) this.yaw = this.overlookYaw(this.yaw, input.feet, input.facing);
+    // P2-168: eased at `yawRate` as the limit moves with a turning rat; look input into the wall is undone at once.
+    if (this.overOn && input.facing !== undefined && !this.shot) {
+      const O = CAMERA.overlook;
+      const diff = wrapAngle(this.overlookYaw(this.yaw, input.feet, input.facing) - this.yaw);
+      const d = Math.min(Math.abs(diff), Math.max(this.lookYaw, Math.min(O.yawRate * step, Math.abs(diff) * (1 - Math.exp(-step / O.yawTau)))) + (step > 0 ? 0 : Math.abs(diff)));
+      this.yaw = wrapAngle(this.yaw + Math.sign(diff) * d);
+    }
+    this.lookYaw = 0;
     this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
     if (input.avoid && hide > 0.3 && tight < 0.5) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
@@ -1053,9 +1087,19 @@ export class CameraRig {
     else if (path > 0) this.dropOn = true;
     this.dropS = approach(this.dropS, this.dropOn ? 1 : 0, step, this.dropOn ? CAMERA.drop.tauIn : CAMERA.drop.tauOut);
     // Ledge overlook (CAMERA.overlook, P2-163): on a ledge with the back to a wall, facing a drop.
-    this.overOn = !!m && m.supported && m.free && !this.shot && !tube && hide < 0.02 && sq < 0.05 && rear < 0.5 && !this.dropOn && input.facing !== undefined && this.ledgeOverlook(input.feet, input.facing);
+    // P2-168: back to a wall without a drop ahead (`backOn` alone): the swing for a still rat and the view cap only. Also
+    // under a low ceiling that is no squeeze gap (tunnel framing from `tightHide.ceiling`: the counter A nook under the
+    // spice board, its back to the range's riser, lifted the camera over the riser to a -1.5 view).
+    const squeezed = (input.squeeze ?? 0) >= 0.05;
+    this.backOn = !!m && m.supported && m.free && !this.shot && !tube && hide < 0.02 && !squeezed && rear < 0.5 && !this.dropOn && input.facing !== undefined && this.wallBehind(input.feet, input.facing);
+    this.overOn = this.backOn && sq < 0.05 && this.dropAhead(input.feet, input.facing as number);
     this.overS = approach(this.overS, this.overOn ? 1 : 0, step, CAMERA.overlook.tau);
-    if (this.overS < 1e-4) this.overS = 0;
+    if (this.overS < 1e-4) {
+      this.overS = 0;
+      this.tiltK = 1;
+    }
+    this.backS = approach(this.backS, this.backOn ? 1 : 0, step, CAMERA.overlook.tau);
+    if (this.backS < 1e-4) this.backS = 0;
     // In a tunnel the small sphere along the level arm comes first: a 9 cm slot only fits the 2.2 cm sphere, and lifting
     // straight up the face of the furniture would win otherwise (the camera popping up over the chest as the rat comes out).
     const tunnelArm = (): { lift: number; len: number } | null => {
@@ -1145,8 +1189,11 @@ export class CameraRig {
       const f = input.facing;
       const o = CAMERA.overlook.out;
       const H = Math.PI / 2;
-      const prefer = this.overOn && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
-      this.wallSwing(step, swingArm, cramped || (this.overOn && steepArm), hide, sq, m, input.follow ?? 'off', prefer);
+      // P2-168: back to a wall on plain floor, the same for a still rat (a moving one keeps the nearest open direction).
+      const still = !m || Math.hypot(m.vx, m.vz) <= CAMERA.wallSwing.minSpeed;
+      const side = this.overOn || (this.backOn && still);
+      const prefer = side && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
+      this.wallSwing(step, swingArm, cramped || (side && steepArm), hide, side ? 0 : sq, m, input.follow ?? 'off', prefer);
     }
     // Held out past a thin thing last step (see the final sweep): no lift while it passes, it is dithered.
     // (Not when the rate cap held it: then the arm lifts over the thing as it closes in.)
@@ -1294,14 +1341,14 @@ export class CameraRig {
       if (this.overS > 0 && input.facing !== undefined) {
         const d = wrapAngle(input.facing - this.sYaw);
         const half = Math.atan(Math.tan((this.fov * Math.PI) / 360) * this.aspect);
-        const room = Math.max(0, Math.min(O.side, half - O.edge));
+        const room = Math.max(0, Math.min(O.side, Math.max(half - O.edge, half * O.narrow)));
         const front = Math.min(1, Math.max(0, (O.front[1] - Math.abs(d)) / (O.front[1] - O.front[0])));
         want = Math.sign(d) * Math.min(Math.abs(d), room) * front * this.overS;
       }
       this.sideS = this.fresh ? want : approach(this.sideS, want, step, O.tau);
       if (Math.abs(this.sideS) < 1e-5 && want === 0) this.sideS = 0;
     }
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS - CAMERA.overlook.tilt * this.overS, this.sYaw + Math.PI + this.tubeLookS + this.sideS, 0, 'YXZ');
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS - CAMERA.overlook.tilt * this.tiltK * this.overS, this.sYaw + Math.PI + this.tubeLookS + this.sideS, 0, 'YXZ');
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
     // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.
@@ -1392,9 +1439,10 @@ export class CameraRig {
       }
     }
     // Ledge overlook (CAMERA.overlook): never steeper than `maxView`, whatever the lift, the anchoring or the guard want.
-    if ((this.overOn || this.overS > 0) && !this.shot) {
+    // P2-168: also with the back to a wall on plain floor (`backOn`, weight `backS`).
+    if ((this.backOn || this.backS > 0) && !this.shot) {
       // On: the cap at once (a camera that was already top down when the state began, a teleport onto the ledge); easing out: blended.
-      const lim = this.overOn ? CAMERA.overlook.maxView : -Math.PI / 2 + (CAMERA.overlook.maxView + Math.PI / 2) * this.overS;
+      const lim = this.backOn ? CAMERA.overlook.maxView : -Math.PI / 2 + (CAMERA.overlook.maxView + Math.PI / 2) * this.backS;
       if (this.euler.x < lim) {
         this.euler.x = lim;
         s.quaternion.setFromEuler(this.euler);
@@ -1716,15 +1764,23 @@ export class CameraRig {
 
   /**
    * P2-163 (CAMERA.overlook): true when the rat with feet at `feet`, facing `facing`, stands with its back to a wall (a hit
-   * within `behind` m behind the pivot, level) and a drop ahead (nothing within `ahead` m in front, and no ground within
-   * `drop` m under the feet's height there).
+   * within `behind` m behind the pivot, level).
    */
-  private ledgeOverlook(feet: { x: number; y: number; z: number }, facing: number): boolean {
+  private wallBehind(feet: { x: number; y: number; z: number }, facing: number): boolean {
+    const O = CAMERA.overlook;
+    const p = { x: feet.x, y: feet.y + CAMERA.pivotHeight, z: feet.z };
+    return this.probe.castSphere(p, { x: -Math.sin(facing), y: 0, z: -Math.cos(facing) }, O.behind, O.radius) !== null;
+  }
+
+  /**
+   * P2-163 (CAMERA.overlook): true when the rat with feet at `feet` has a drop ahead along `facing` (nothing within `ahead`
+   * m in front, and no ground within `drop` m under the feet's height there).
+   */
+  private dropAhead(feet: { x: number; y: number; z: number }, facing: number): boolean {
     const O = CAMERA.overlook;
     const fx = Math.sin(facing);
     const fz = Math.cos(facing);
     const p = { x: feet.x, y: feet.y + CAMERA.pivotHeight, z: feet.z };
-    if (this.probe.castSphere(p, { x: -fx, y: 0, z: -fz }, O.behind, O.radius) === null) return false;
     if (this.probe.castSphere(p, { x: fx, y: 0, z: fz }, O.ahead, O.radius) !== null) return false;
     const q = { x: p.x + fx * O.ahead, y: p.y, z: p.z + fz * O.ahead };
     return this.probe.castSphere(q, { x: 0, y: -1, z: 0 }, CAMERA.pivotHeight + O.drop, O.radius) === null;
@@ -1748,9 +1804,12 @@ export class CameraRig {
     return yaw;
   }
 
-  /** P2-163 (probe): the ledge overlook is on this step, its weight and the view's turn toward the facing (rad). */
-  get overlookInfo(): { on: boolean; weight: number; side: number } {
-    return { on: this.overOn, weight: this.overS, side: this.sideS };
+  /**
+   * P2-163 (probe): the ledge overlook is on this step, its weight and the view's turn toward the facing (rad); P2-168: the
+   * back to a wall state (with or without a drop ahead) and the share of the overlook tilt still on.
+   */
+  get overlookInfo(): { on: boolean; weight: number; side: number; back: boolean; tilt: number } {
+    return { on: this.overOn, weight: this.overS, side: this.sideS, back: this.backOn, tilt: this.tiltK };
   }
 
   /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */

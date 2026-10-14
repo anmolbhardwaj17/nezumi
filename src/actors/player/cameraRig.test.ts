@@ -934,4 +934,87 @@ describe('ledge overlook on a shelf against a wall (P2-163)', () => {
     expect(rig.overlookInfo.on).toBe(false);
     expect(rig.overlookInfo.side).toBe(0);
   });
+
+  it('P2-168: back to a wall on plain floor, still: never steeper than the cap, swings to the side, no view turn', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: 1.5, y: 0, z: -1.93 };
+    let steepest = 0;
+    let s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    for (let i = 0; i < 120; i++) {
+      s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+      steepest = Math.min(steepest, view(s));
+    }
+    expect(steepest).toBeGreaterThanOrEqual(CAMERA.overlook.maxView - 1e-3);
+    expect(rig.overlookInfo.back).toBe(true);
+    expect(rig.overlookInfo.on).toBe(false);
+    expect(rig.overlookInfo.side).toBe(0);
+    expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
+    expect(s.length).toBeGreaterThanOrEqual(CAMERA.minArm);
+    expect(view(s)).toBeGreaterThan(-0.6);
+  });
+
+  it('P2-168: in the overlook, looking up takes the tilt off first, then lowers the orbit', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    let s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    for (let i = 0; i < 120; i++) s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    expect(rig.overlookInfo.on).toBe(true);
+    const v0 = view(s);
+    const cam = { ...defaultSettings().camera, invertX: false, invertY: false, sensitivity: 1 };
+    // 0.2 rad of look up: all of it goes into the tilt (the orbit pitch stays).
+    for (let i = 0; i < 10; i++) {
+      rig.applyLook({ x: 0, y: -0.02 }, cam);
+      s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    }
+    expect(rig.pitch).toBeCloseTo(CAMERA.pitch.default, 6);
+    expect(rig.overlookInfo.tilt).toBeCloseTo(1 - 0.2 / CAMERA.overlook.tilt, 6);
+    // 0.3 rad more: the tilt is gone and the rest lowers the orbit.
+    for (let i = 0; i < 15; i++) {
+      rig.applyLook({ x: 0, y: -0.02 }, cam);
+      s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    }
+    for (let i = 0; i < 40; i++) s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    expect(rig.overlookInfo.tilt).toBe(0);
+    expect(rig.pitch).toBeCloseTo(CAMERA.pitch.default - 0.2, 6);
+    expect(view(s) - v0).toBeGreaterThan(0.35);
+    // Looking down puts the tilt back first.
+    rig.applyLook({ x: 0, y: 0.1 }, cam);
+    expect(rig.overlookInfo.tilt).toBeCloseTo(0.1 / CAMERA.overlook.tilt, 6);
+    expect(rig.pitch).toBeCloseTo(CAMERA.pitch.default - 0.2, 6);
+  });
+
+  it('P2-168: a rat turning in the overlook moves the yaw stop at a capped rate (no whip)', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    for (let i = 0; i < 120; i++) rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    expect(rig.overlookInfo.on).toBe(true);
+    // The rat turns 1.2 rad toward the camera's side in 0.25 s (a stick held forward along the view).
+    const sgn = Math.sign(rig.yaw);
+    let last = rig.yaw;
+    let fastest = 0;
+    for (let i = 1; i <= 30; i++) {
+      const facing = sgn * 1.2 * Math.min(1, i / 15);
+      rig.update(DT, { feet, motion: still, follow: 'strong', facing });
+      fastest = Math.max(fastest, Math.abs(rig.yaw - last) / DT);
+      last = rig.yaw;
+    }
+    expect(fastest).toBeLessThanOrEqual(CAMERA.overlook.yawRate + 1e-6);
+  });
+
+  it('P2-168: a narrow portrait screen keeps some view turn', () => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(0, CAMERA.pitch.default);
+    rig.applyTo(new THREE.PerspectiveCamera(62, 390 / 800, 0.02, 100));
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    for (let i = 0; i < 120; i++) rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    expect(rig.overlookInfo.on).toBe(true);
+    expect(Math.abs(rig.overlookInfo.side)).toBeGreaterThan(0.1);
+  });
 });

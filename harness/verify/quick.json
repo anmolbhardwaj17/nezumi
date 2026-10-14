@@ -8,7 +8,7 @@
     "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "tight_spaces", "teleport_pose"
   ],
   "areas": [
-    { "path": "src/actors/player/camera", "scenarios": ["camera_ledge_overlook", "camera_walkoff", "camera_den", "camera_m01_jump", "move_seq_camera_follow", "move_seq_w_camera_start", "move_seq_w_camera_land", "camera_chest", "camera_channel", "camera_tube_look", "camera_actors", "look_up_shots", "camera_walls_w", "move_seq_camera_back", "move_seq_camera_jump"] },
+    { "path": "src/actors/player/camera", "scenarios": ["camera_ledge_overlook", "camera_wall_back", "camera_walkoff", "camera_den", "camera_m01_jump", "move_seq_camera_follow", "move_seq_w_camera_start", "move_seq_w_camera_land", "camera_chest", "camera_channel", "camera_tube_look", "camera_actors", "look_up_shots", "camera_walls_w", "move_seq_camera_back", "move_seq_camera_jump"] },
     { "path": "src/actors/player/moveTuning", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_snag", "move_seq_w_gait_walk", "move_seq_w_stop", "move_seq_w_jump_gather", "move_seq_jump"] },
     { "path": "src/actors/player/movePresets", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "ui_settings_persist", "ui_gamepad", "move_seq_w_gait_run"] },
     { "path": "src/actors/player/motion", "scenarios": ["move_feel", "move_snag", "move_seq_w_reverse", "move_seq_w_stop", "move_seq_w_pivot", "move_seq_w_turn_in_place", "move_seq_w_bank", "move_seq_w_air_reverse", "move_seq_w_jump_fall", "bulky_squeeze"] },

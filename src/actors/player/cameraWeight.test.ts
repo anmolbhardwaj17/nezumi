@@ -159,7 +159,9 @@ describe('wall hugging framing (P2-108)', () => {
   it('keeps still for a rat standing by the wall (like auto follow)', () => {
     const w = wallWorld();
     const rig = new CameraRig(w, Math.PI / 2);
-    for (let i = 0; i < 60; i++) rig.update(DT, { feet: { x: -0.968, y: 0, z: 0 }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, follow: 'strong', facing: Math.PI / 2 });
+    // Facing along the wall, the camera on the wall side. (P2-168: a still rat with its BACK to the wall, facing PI/2 here,
+    // does swing to the side: cameraRig.test.ts "back to a wall on plain floor".)
+    for (let i = 0; i < 60; i++) rig.update(DT, { feet: { x: -0.968, y: 0, z: 0 }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, follow: 'strong', facing: 0 });
     expect(rig.yaw).toBeCloseTo(Math.PI / 2, 6);
   });
 
