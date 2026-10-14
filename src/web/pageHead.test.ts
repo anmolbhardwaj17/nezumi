@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { buildHeadFiles } from '../../build/webHeadPlugin.mjs';
+import { buildHeadFiles, shareImageSource } from '../../build/webHeadPlugin.mjs';
 import {
   HEAD_FILES,
   PAGE,
@@ -99,5 +99,42 @@ describe('head files (the build plugin)', () => {
     expect([m.format, m.width, m.height]).toEqual(['jpeg', PAGE.ogImage.w, PAGE.ogImage.h]);
     expect(og.byteLength).toBeLessThan(1_000_000);
     expect(JSON.parse(new TextDecoder().decode(files[HEAD_FILES.manifest]!)).name).toBe('NEZUMI');
+  });
+});
+
+describe('share image (P2B-100)', () => {
+  const overlay = path.join(ROOT, 'src', 'web', 'og_share_overlay.png');
+
+  it('the title overlay is a 1200x630 PNG, clear at the corners and drawn in the middle', async () => {
+    const m = await sharp(overlay).metadata();
+    expect([m.format, m.width, m.height, m.hasAlpha]).toEqual(['png', PAGE.ogImage.w, PAGE.ogImage.h, true]);
+    const alpha = async (left: number, top: number): Promise<number> =>
+      // stats() reads the whole input, so cut the patch to a buffer first.
+      (await sharp(await sharp(overlay).extract({ left, top, width: 60, height: 60 }).png().toBuffer()).stats()).channels[3]!.mean;
+    expect(await alpha(0, 0)).toBeLessThan(5);
+    expect(await alpha(PAGE.ogImage.w - 60, PAGE.ogImage.h - 60)).toBeLessThan(5);
+    expect(await alpha(570, 180)).toBeGreaterThan(200); // the wordmark
+  });
+
+  it('uses keyart_og_share with the overlay once both exist, else the placeholder', () => {
+    const src = shareImageSource(ROOT);
+    const art = path.join(ROOT, 'public', 'assets', 'keyart', 'keyart_og_share.webp');
+    if (fs.existsSync(art)) expect(src).toEqual({ kind: 'art', art, overlay });
+    expect(shareImageSource(ROOT, {}).kind).toBe('placeholder');
+    expect(shareImageSource(ROOT, { images: { keyart_og_share: { path: 'assets/keyart/nope.webp' } } }).kind).toBe('placeholder');
+  });
+
+  it('the built share image is the art (a corner matches the cropped art) with the title on top', async () => {
+    const src = shareImageSource(ROOT);
+    if (src.kind !== 'art') return;
+    const og = (await buildHeadFiles(ROOT))[HEAD_FILES.ogImage]!;
+    const { w, h } = PAGE.ogImage;
+    const corner = async (img: sharp.Sharp): Promise<number[]> =>
+      (await sharp(await img.extract({ left: 0, top: 0, width: 120, height: 120 }).png().toBuffer()).stats()).channels.slice(0, 3).map((c) => c.mean);
+    const a = await corner(sharp(await sharp(src.art).resize(w, h, { fit: 'cover' }).toBuffer()));
+    const b = await corner(sharp(Buffer.from(og)));
+    for (let i = 0; i < 3; i++) expect(Math.abs(a[i]! - b[i]!)).toBeLessThan(6);
+    const placeholder = fs.readFileSync(path.join(ROOT, 'src', 'web', 'og_share_placeholder.jpg')).toString('base64');
+    expect(Buffer.from(og).toString('base64')).not.toBe(placeholder);
   });
 });

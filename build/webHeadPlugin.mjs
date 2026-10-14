@@ -4,6 +4,9 @@
 // Real art wins when it is ingested (public/assets/manifest.json): icon_favicon for every icon, keyart_og_share for the
 // share image. Without it the icons come from the procedural rat head SVG and the share image from the committed
 // src/web/og_share_placeholder.jpg (re-render it with node harness/bin/sharecard.mjs).
+// P2B-100: keyart_og_share has no text by design; the title (logo plus tagline) is the committed transparent
+// src/web/og_share_overlay.png (node harness/bin/sharecard.mjs --overlay), laid over the art here with sharp. Without the
+// overlay the build keeps the placeholder, so the share card never goes out without the title.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -11,6 +14,8 @@ import { loadEnv } from 'vite';
 import { HEAD_FILES, PAGE, PAGE_COLORS, PNG_ICONS, faviconSvg, injectHead, resolveSiteUrl, webManifest } from '../src/web/pageHead.ts';
 
 const OG_MAX_BYTES = 1_000_000;
+const OG_OVERLAY = ['src', 'web', 'og_share_overlay.png'];
+const OG_PLACEHOLDER = ['src', 'web', 'og_share_placeholder.jpg'];
 
 const readManifest = (root) => {
   try {
@@ -28,11 +33,33 @@ const artFile = (root, manifest, id) => {
   return fs.existsSync(f) ? f : null;
 };
 
+/**
+ * Where the share image comes from: the delivered keyart_og_share with the title overlay (both must exist), else the
+ * committed placeholder (which has the title drawn in).
+ */
+export function shareImageSource(root, manifest = readManifest(root)) {
+  const art = artFile(root, manifest, 'keyart_og_share');
+  const overlay = path.join(root, ...OG_OVERLAY);
+  if (art && fs.existsSync(overlay)) return { kind: 'art', art, overlay };
+  return { kind: 'placeholder', placeholder: path.join(root, ...OG_PLACEHOLDER) };
+}
+
+/** The art cropped to 1200x630 (cover) with the transparent title overlay on top, as a JPEG under 1 MB. */
+export async function composeShareImage(artPath, overlayPath) {
+  const { w, h } = PAGE.ogImage;
+  const base = await sharp(artPath).resize(w, h, { fit: 'cover' }).flatten({ background: PAGE_COLORS.ink }).toBuffer();
+  const title = await sharp(overlayPath).resize(w, h, { fit: 'fill' }).png().toBuffer();
+  const raw = await sharp(base).composite([{ input: title }]).png().toBuffer();
+  let q = 86;
+  let jpg = await sharp(raw).jpeg({ quality: q, mozjpeg: true }).toBuffer();
+  while (jpg.length > OG_MAX_BYTES * 0.9 && q > 50) jpg = await sharp(raw).jpeg({ quality: (q -= 8), mozjpeg: true }).toBuffer();
+  return jpg;
+}
+
 /** Every head file as { name: Buffer }. */
 export async function buildHeadFiles(root) {
   const manifest = readManifest(root);
   const iconArt = artFile(root, manifest, 'icon_favicon');
-  const ogArt = artFile(root, manifest, 'keyart_og_share');
   const svg = Buffer.from(faviconSvg());
   // Render twice the target size and downsample, so the edges are smooth at 32 px.
   const icon = (size) =>
@@ -54,19 +81,12 @@ export async function buildHeadFiles(root) {
       )
     : svg;
   files[HEAD_FILES.manifest] = Buffer.from(`${JSON.stringify(webManifest(), null, 2)}\n`);
-  if (ogArt) {
-    const { w, h } = PAGE.ogImage;
-    let q = 86;
-    let jpg = await sharp(ogArt).resize(w, h, { fit: 'cover' }).flatten({ background: PAGE_COLORS.ink }).jpeg({ quality: q, mozjpeg: true }).toBuffer();
-    while (jpg.length > OG_MAX_BYTES * 0.9 && q > 50) {
-      q -= 8;
-      jpg = await sharp(ogArt).resize(w, h, { fit: 'cover' }).flatten({ background: PAGE_COLORS.ink }).jpeg({ quality: q, mozjpeg: true }).toBuffer();
-    }
-    files[HEAD_FILES.ogImage] = jpg;
+  const src = shareImageSource(root, manifest);
+  if (src.kind === 'art') {
+    files[HEAD_FILES.ogImage] = await composeShareImage(src.art, src.overlay);
   } else {
-    const placeholder = path.join(root, 'src', 'web', 'og_share_placeholder.jpg');
-    if (!fs.existsSync(placeholder)) throw new Error('src/web/og_share_placeholder.jpg is missing: run node harness/bin/sharecard.mjs');
-    files[HEAD_FILES.ogImage] = fs.readFileSync(placeholder);
+    if (!fs.existsSync(src.placeholder)) throw new Error('src/web/og_share_placeholder.jpg is missing: run node harness/bin/sharecard.mjs');
+    files[HEAD_FILES.ogImage] = fs.readFileSync(src.placeholder);
   }
   return files;
 }

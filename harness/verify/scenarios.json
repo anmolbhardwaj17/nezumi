@@ -8032,7 +8032,7 @@
      "wait": 600
     },
     {
-     "eval": "(window.__cardShots = [{chapter: 1, name: 'chapter_card_1_1280x720'}, {chapter: 1, kind: 'complete', name: 'chapter_card_1_complete'}, {chapter: 2, name: 'chapter_card_2'}], true)"
+     "eval": "(window.__cardShots = [{chapter: 1, name: 'chapter_card_1_1280x720'}, {chapter: 1, kind: 'complete', name: 'chapter_card_1_complete'}, {chapter: 2, name: 'chapter_card_2'}, {chapter: 3, name: 'chapter_card_3'}, {chapter: 4, name: 'chapter_card_4'}, {chapter: 5, name: 'chapter_card_5'}], true)"
     },
     {
      "script": "harness/verify/scripts/chapter_card_shots.js"

@@ -19,7 +19,7 @@ export const PAGE = {
   description:
     'A 3D stealth adventure in your browser. You are Haru, a young courier rat who carries secret messages for the yakuza through the rainy night streets of Kurohama.',
   themeColor: PAGE_COLORS.ink,
-  ogImageAlt: 'The NEZUMI logo over a rat in a dark ramen kitchen at night, wet tiles glowing orange.',
+  ogImageAlt: 'The NEZUMI logo over a rat on a wet street at night, lanterns and neon reflected in the puddles.',
   ogImage: { path: 'og-image.jpg', w: 1200, h: 630 },
 } as const;
 
