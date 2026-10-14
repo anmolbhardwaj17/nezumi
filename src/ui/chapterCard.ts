@@ -5,6 +5,7 @@ import { actionGlyph } from './glyphs/spec';
 import { glyphEl } from './glyphs/draw';
 import { inkBackdrop, loadGlyphs, painted, prefersReducedMotion, wait } from './loading/inkScreen';
 import { createLogo, LOGO_GLYPHS } from './logo/logo';
+import { FrameHold } from './frameHold';
 
 export type ChapterCardKind = 'start' | 'complete';
 
@@ -26,6 +27,8 @@ export interface ChapterCards {
   /** Ends the card now (the confirm button does this). */
   skip(): void;
   tick(): void;
+  /** Debug (P2-184): while on, the card's hold does not run (a verify shot of the card takes seconds under load). */
+  setDebugHold(on: boolean): void;
   describe(): Record<string, unknown>;
 }
 
@@ -33,7 +36,9 @@ export interface ChapterCards {
  * The in game chapter card (P2-111): the chapter's key art full screen (framed by `KEYART_FRAMES`, the same crop as the
  * title and the art bench), "Chapter 1" or "Chapter 1 complete", the Japanese title large (from the signage word list)
  * and the English title under it. 3.6 s with a fade in and out; confirm (or a click) skips it; reduced motion gives plain
- * cuts. Shares the ink look of the loading screen (`.ink-*` rules in styles.css).
+ * cuts. Shares the ink look of the loading screen (`.ink-*` rules in styles.css). P2-184: the hold between the fades runs
+ * on drawn frames (`FrameHold`, each frame counts at most 100 ms), so a hidden tab or a stalled browser does not use up the
+ * player's time to read the card.
  */
 export function createChapterCards(parent: HTMLElement, deps: { input: InputManager; imageUrl: (id: string) => string | null }): ChapterCards {
   const root = el('div', 'ink-screen chapter-card');
@@ -62,6 +67,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   let leftAt: number | null = null;
   let promptKey = '';
   const history: { chapter: number; kind: ChapterCardKind; skipped: boolean; ms: number }[] = [];
+  const hold = new FrameHold();
 
   const drawSkip = (): void => {
     promptKey = deps.input.promptKey;
@@ -120,7 +126,8 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
       }
       opts.onShown?.();
       const holdFor = CARD.total - (reduced ? 0 : CARD.fadeIn + CARD.fadeOut);
-      if (!skipped) await Promise.race([wait(holdFor), skipPromise]);
+      if (!skipped) await Promise.race([hold.start(holdFor), skipPromise]);
+      hold.cancel();
       skipRequest = null;
       phase = 'out';
       leftAt = performance.now();
@@ -140,7 +147,11 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     },
     skip,
     tick() {
+      hold.tick(performance.now(), typeof document !== 'undefined' && document.hidden);
       if (phase !== 'hidden' && deps.input.promptKey !== promptKey) drawSkip();
+    },
+    setDebugHold(on) {
+      hold.paused = on;
     },
     describe() {
       return {
@@ -160,6 +171,8 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
         skippedAt: skippedAt === null ? null : Math.round(skippedAt),
         leftAt: leftAt === null ? null : Math.round(leftAt),
         goneAt: goneAt === null ? null : Math.round(goneAt),
+        holdLeftMs: Math.round(hold.remainingMs),
+        holdPaused: hold.paused,
         skipHint: skipHint.textContent,
         history: [...history],
       };

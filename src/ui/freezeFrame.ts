@@ -50,6 +50,8 @@ export interface FreezeRun {
   firstFrameAt: number | null;
   releasedAt: number | null;
   ms: number;
+  /** Wall ms the copy of the drawn frame took (P2-184: logged to rule it in or out of a long swap frame; 0.1 to 0.3 ms). */
+  captureMs: number | null;
   result: 'running' | 'released' | 'no frame' | 'replaced';
 }
 
@@ -78,7 +80,7 @@ export class FreezeFrame implements FreezeApi {
     if (prev && prev.result === 'running') prev.result = 'replaced';
     const gen = ++this.gen;
     this.state = 'capturing';
-    const run: FreezeRun = { heldAt: null, firstFrameAt: null, releasedAt: null, ms: 0, result: 'running' };
+    const run: FreezeRun = { heldAt: null, firstFrameAt: null, releasedAt: null, ms: 0, captureMs: null, result: 'running' };
     this.runs.push(run);
     if (this.runs.length > 8) this.runs.shift();
     return new Promise<boolean>((resolve) => {
@@ -90,9 +92,11 @@ export class FreezeFrame implements FreezeApi {
         settled = true;
         cancelTimer();
         if (gen !== this.gen) return resolve(false);
+        const c0 = this.now();
         this.deps.surface.capture(canvas);
         this.state = 'held';
         run.heldAt = this.now();
+        run.captureMs = Math.round((run.heldAt - c0) * 10) / 10;
         resolve(true);
       };
       const onTimeout = (): void => {

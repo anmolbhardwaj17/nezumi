@@ -34,7 +34,17 @@ try {
   const started = () => D.events().slice(ev0).find((e) => e.type === 'start' && e.data && e.data.id === 'M01');
   if (started() || ms().status === 'running') return fail('M01 started under the card');
   if (ui().title !== null) return fail('the title menu is still up under the card');
-  await window.__shot('chapter_card_newgame_1280x720');
+  // P2-184: the card's hold is stopped while the shot is taken (a shot under load took over 4 s, longer than the hold, and
+  // the card had left before the skip press below). The skip is then pressed with the hold still running.
+  D.ui('chapterCardHold', { on: true });
+  try {
+    await window.__shot('chapter_card_newgame_1280x720');
+  } finally {
+    D.ui('chapterCardHold', { on: false });
+  }
+  const before = ui().chapterCard;
+  note(`after the shot: phase ${before.phase}, hold left ${before.holdLeftMs} ms`);
+  if (before.phase !== 'hold') return fail(`the card left its hold before the skip press (phase ${before.phase}, shown ${before.shownAt}, left ${before.leftAt})`);
   // Skip with confirm: the card must be leaving within 0.2 s of the key press.
   const t0 = performance.now();
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));

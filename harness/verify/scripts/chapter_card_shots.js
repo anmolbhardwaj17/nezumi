@@ -35,7 +35,13 @@ try {
     const ratio = img ? img.getBoundingClientRect().width / img.getBoundingClientRect().height : null;
     log.push(`${want.name}: ${c.kicker} ${c.ja} ${c.en} (${c.art}), image box ratio ${ratio && ratio.toFixed(3)} (art 1.5)`);
     if (ratio && Math.abs(ratio - 2560 / 1707) > 0.02) return fail(`the key art is stretched: ${ratio}`);
-    await window.__shot(want.name);
+    // P2-184: the card's hold is stopped while the shot is taken (under load a shot can outlast the hold).
+    D.ui('chapterCardHold', { on: true });
+    try {
+      await window.__shot(want.name);
+    } finally {
+      D.ui('chapterCardHold', { on: false });
+    }
     document.getElementById('chapter-card').click(); // skip to the next
   }
   return { ok: true, log };

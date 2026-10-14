@@ -985,6 +985,10 @@ async function boot(): Promise<void> {
                 portraits: { cache: portraitCache.describe(), preload: portraitPreload },
               };
             }
+            case 'chapterCardHold':
+              // Debug (P2-184): {on: true} stops the chapter card's hold (a shot of the card under load), {on: false} goes on.
+              chapterCards.setDebugHold(args['on'] === true);
+              return true;
             case 'chapterCard': {
               // Debug: show a chapter card ({chapter, kind}); resolves at once, the card runs on its own.
               const n = Number(args['chapter'] ?? 1);
