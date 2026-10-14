@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T18:31:05.638Z",
+  "updated": "2026-10-14T18:39:08.082Z",
   "phases": [
     {
       "id": "P0",
@@ -6050,7 +6050,8 @@
       "notes": [
         "Also from P2-076 attempt 2: tail hairpin fold near the lens in the squeeze with visible dither (conn_up_squeeze.png); screen-door dither visible on the tail base; lighter rectangle on the slab underside (vq_crawl_lookright.png); conn_look_bend_p5 borderline dark.",
         "From P2-171 verify: pale chunks on the ceiling underside by the grate hole look pasted on; shelf light pool very white and flat; add a natural follow-camera shot from the plank and a plain-input leg from the footing over the conduit.",
-        "From P2-153: the wardrobe route marker floats over the drawer face; lower it a little so it sits on the slot opening."
+        "From P2-153: the wardrobe route marker floats over the drawer face; lower it a little so it sits on the slot opening.",
+        "From P2B-099: art bench wall_rat_night shows the wall decal decal_wanted_poster_blank lying on the ground (bench behaviour); decal_beer_puddle reads bright amber on asphalt, try brightness about 0.8 once gadoshita is built."
       ],
       "created": "2026-10-13T05:03:47.861Z"
     },
@@ -7513,11 +7514,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T18:29:47.946Z",
-      "started": "2026-10-14T18:29:50.948Z"
+      "started": "2026-10-14T18:29:50.948Z",
+      "done": "2026-10-14T18:39:07.977Z",
+      "summary": "materials.json rows for 7 textures and 7 decals (sizes from the delivered decals), takoyaki vendor portrait mapped to null (human); new assetwiring.mjs and a repo-wide test list any image request with no code entry and print the file and a starter entry; assets.mjs add and assets:sync print WIRING lines; test messages name the file. Self-check: data, artBench and assetwiring tests 30/30, builder full npm test 1913/1913 and quick OK, art bench decal sheet read.",
+      "commit": "cf6396d"
     },
     {
       "id": "P2B-100",
@@ -7529,10 +7533,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T18:31:05.638Z"
+      "created": "2026-10-14T18:31:05.638Z",
+      "started": "2026-10-14T18:39:08.082Z"
     }
   ]
 }
