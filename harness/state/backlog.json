@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T09:31:06.192Z",
+  "updated": "2026-10-14T09:57:01.011Z",
   "phases": [
     {
       "id": "P0",
@@ -3261,7 +3261,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found.",
@@ -3275,7 +3275,10 @@
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 180,
-      "started": "2026-10-14T08:44:24.682Z"
+      "started": "2026-10-14T08:44:24.682Z",
+      "done": "2026-10-14T09:57:00.948Z",
+      "summary": "Movement rework closed: move_feel 172/172 enforced rows in range (8 unbuilt-move rows pending until P3), 3 Snappy/Balanced rows retargeted with decisions, Snappy run gather 1.8 mm, rear up head levelled, new move_seq_rear_up, ARCHITECTURE.md movement and rig module map. Verifier on 4dfc57a: 62/62 sequence scenarios, sheets read (no clipping, no camera bob), rat_gait and rear_crate numbers inside GAME.md, M01 M02 M04 M05 M07 M09 M10 pass, 1862 tests.",
+      "commit": "43da70b"
     },
     {
       "id": "P7-006",
@@ -6500,6 +6503,21 @@
       "done": "2026-10-14T08:44:21.642Z",
       "summary": "perch.ts: with no floor under the feet point but a top around it, the player raises speed toward the top (0.45 m/s with stick toward it, 0.15 m/s settle with none) until the feet are 1.5 cm in; LIP.square 0.6 so jumps beside a rim are not held. Self-check (movement block rule): typecheck, 1862 tests incl. perch probe (on top in 0.08 to 0.28 s from 5 facings) and side-pass test; builder --only move_feel, snag, ledge, jump, stool scenarios and M02/M10 2/2 ok, quick OK; my run rat_seq_ledge_hang OK; perch_3_on_top.png read (rat on the board).",
       "commit": "f62717e"
+    },
+    {
+      "id": "P7-097",
+      "phase": "P7",
+      "title": "Dim cutscene and end-card shots (lightcheck WARN)",
+      "desc": "From P2-069 verifier: borderline too-dim WARN on m10_cut_s7_arcade, m10_cut_s8_mori, M10_end, M02_end, M04_end, m04_beat3_line, m09_cut_frown, M09_01_objective_complete, M09_end. Lift night cutscene key light and end-card backdrop a little. Also: a permanent contact-sheet tool for move_seq frames.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T09:57:01.010Z"
     }
   ]
 }
