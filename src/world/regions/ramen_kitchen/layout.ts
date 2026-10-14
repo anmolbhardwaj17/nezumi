@@ -64,6 +64,13 @@ export const MOP_BUCKET = { x: -2.1, z: 1.62 } as const;
 export const DRAIN = { x: -1.2, z: 0.85, size: 0.3 } as const;
 export const CLOG = { x: 0.95, z: 1.78 } as const;
 export const DOOR_MAT = { x0: -0.45, x1: 0.65, z0: 1.4, z1: 1.95 } as const;
+/**
+ * M07 (P2-030): Kobu's glue trap (library `glue_trap`, long axis along x) behind the island from the range, 13 cm south of
+ * it (north of the cloth door mat: gnawing from the mat would be quiet, the footing sets the gnaw noise), and the cage trap the mission sets over the floor drain (library `cage_trap`, long axis along x,
+ * door end east). Placed by the M07 script, not dressed: the kitchen's own glue traps stay where they are.
+ */
+export const M07_TRAP = { x: 0.4, z: 1.0, w: 0.2, d: 0.14 } as const;
+export const M07_CAGE = { x: DRAIN.x, z: DRAIN.z } as const;
 /** The gnawed mouse hole in the east wall between the steel shelf and the sacks (P2-048, `open_hole_plaster`). */
 export const MOUSE_HOLE = { x: 2.5, z: 0.85 } as const;
 
@@ -165,6 +172,15 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   a_rack: A(RACK.postX, 0, RACK.postZ + 0.17, Math.PI),
   rack_top: A(RACK.cx, RACK.top, 0.35, Math.PI),
   fridge_top: A(ROUTE_RACK.fridgeTop[0], FRIDGE.height, ROUTE_RACK.fridgeTop[1], Math.PI),
+  // M07 helpers (P2-030): Kobu's glue trap, where Haru gnaws its paper (south of it, facing north), the spot a restart after
+  // freeing him puts her on (east of the trap, facing the drain), where she gnaws the cage's string (west of the cage,
+  // facing east), and the cook's two stops: at the range (back to the room) and at the island's north side (facing south).
+  kobu_trap: A(M07_TRAP.x, 0, M07_TRAP.z, HALF_PI),
+  m07_gnaw: A(M07_TRAP.x, 0, M07_TRAP.z + M07_TRAP.d / 2 + 0.15, Math.PI),
+  m07_freed: A(M07_TRAP.x + 0.45, 0, M07_TRAP.z + 0.2, -HALF_PI),
+  m07_string: A(M07_CAGE.x - 0.3, 0, M07_CAGE.z, HALF_PI),
+  cook_range: A(0.25, 0, -0.95, Math.PI),
+  cook_island: A(0.4, 0, -0.2, 0),
 };
 
 /** The power strip cord (radius 1 cm, its middle 1.8 cm off the counter front): a pole (P2-062) climbed on the room side, topping out on counter A. */

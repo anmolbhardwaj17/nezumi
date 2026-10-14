@@ -13,6 +13,7 @@ import type { SaveStore } from '../meta/save';
 import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
 import { STAMINA } from '../systems/stamina';
 import type { Interactable } from '../systems/interact';
+import type { Gnawable } from '../systems/gnaw';
 import type { Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
@@ -265,6 +266,8 @@ export class RegionRuntime {
   }
   /** Fixed interactables of the current region plus the ones missions add (talk spots). The player reads this array every step. */
   private liveInteractables: Interactable[] = [];
+  /** P2-030: the region's gnawables plus the ones a mission added (`addGnawable`), the list the player reads. */
+  private liveGnawables: Gnawable[] = [];
 
   /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */
   applyCosmetics(): void {
@@ -285,6 +288,19 @@ export class RegionRuntime {
     list.push(i);
     return () => {
       const k = list.indexOf(i);
+      if (k >= 0) list.splice(k, 1);
+    };
+  }
+
+  /**
+   * P2-030 mission hook: a gnawable (M07's glue trap paper, the cage's string) in the current region. Returns the remover
+   * (a no-op once the region changed: that list went with it).
+   */
+  addGnawable(g: Gnawable): () => void {
+    const list = this.liveGnawables;
+    list.push(g);
+    return () => {
+      const k = list.indexOf(g);
       if (k >= 0) list.splice(k, 1);
     };
   }
@@ -505,6 +521,7 @@ export class RegionRuntime {
     const props = new PropWorld(physics, this.game.bus, built.root);
     this.props = props;
     this.liveInteractables = [...(built.interactables ?? [])];
+    this.liveGnawables = [...(built.gnawables ?? [])];
     this.water = new WaterZones(built.water ?? []);
     const ctx: VerbContext = {
       bus: this.game.bus,
@@ -512,7 +529,7 @@ export class RegionRuntime {
       poles: built.poles ?? [],
       balanceLines: built.balanceLines ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
-      gnawables: built.gnawables ?? [],
+      gnawables: this.liveGnawables,
       interactables: this.liveInteractables,
       props,
       hideSpots: built.hideSpots ?? [],

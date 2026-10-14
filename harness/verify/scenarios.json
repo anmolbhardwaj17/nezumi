@@ -9014,6 +9014,68 @@
     }
    ],
    "_note": "P2-029: Kobu stops within 0.5 s when Haru sneaks and moves again within 0.5 s after; left over 3 m behind he squeaks (escort:squeak, the HUD hint, shot escort_squeak); pacing in lamp A's pool he is seen by the cook and the alert raises mission:event escort_spotted (shot escort_spotted)."
+  },
+  {
+   "name": "m07_cage",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M07",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M07' && window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m07_cage.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-030: M07 from cp_freed (Kobu free, the cage over the drain armed). Input only: sneaking round the south of the island to the cage's open door, then walking in: the door slams (cage_snapped) and the run fails with reason caught through the caught flow: no results page, toast Caught, control back within 2 s at cp_freed, Times caught 1, Kobu free behind Haru again. Shots m07_cage_door, m07_cage_snap, m07_cage_caught."
+  },
+  {
+   "name": "m07_gnaw_noise",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M07",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M07' && window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m07_gnaw_noise.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-030: M07 from cp_kitchen. Input only: sneaking to the glue trap's south edge; 1.5 s of gnawing while the cook works at the range with his back turned is not heard (meter stays 0); gnawing while he stands at the island facing the trap makes him suspicious from the noise (ai:state reason heard), the mission event gnaw_noise and Ginko's M07_110. Shots m07_gnaw_quiet, m07_gnaw_heard."
   }
  ]
 }

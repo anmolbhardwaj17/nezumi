@@ -1,4 +1,5 @@
 import type { GuardInfo } from '../../actors/ai/guard';
+import type { EscortInfo } from '../../actors/ai/escort';
 import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
 import { cookBot } from './cook';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
@@ -62,6 +63,7 @@ export class Pilot {
       events: () => d.events(),
       anchor: (name) => this.anchorOf(name),
       guard: (id) => this.guardOf(id),
+      escort: () => (d.region('escort') as EscortInfo | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -182,6 +184,12 @@ export class Pilot {
         const g = this.guardOf(step.id);
         if (!g) throw new PilotFail(`no guard ${step.id} to face`);
         return this.face([g.pos[0], g.pos[2]], step.timeout ?? 8);
+      }
+      case 'faceEscort': {
+        // P2-030: turn the camera to look at the escort (Kobu), as a player looks back to check on him.
+        const k = this.d.region('escort') as EscortInfo | null;
+        if (!k) throw new PilotFail('no escort to face');
+        return this.face([k.pos[0], k.pos[2]], step.timeout ?? 8);
       }
       case 'retry':
         return this.retry(step);

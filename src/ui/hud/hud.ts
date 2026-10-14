@@ -235,7 +235,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let promptLifted = false;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
-  let focus: { id: string; verb: string; pos: Vec3Tuple } | null = null;
+  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' } | null = null;
   let cheeseUntil = 0;
   let toastUntil = 0;
   let cheeseText = '';
@@ -302,7 +302,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
   const offs = [
     src.bus.on('interact:focus', (e) => {
-      focus = e.id && e.prompt && e.pos ? { id: e.id, verb: e.prompt, pos: e.pos } : null;
+      focus = e.id && e.prompt && e.pos ? { id: e.id, verb: e.prompt, pos: e.pos, action: e.action ?? 'interact' } : null;
     }),
     // A new region has a new player with no focus, and the player only emits a focus change: the old region's prompt
     // (the den hub's "Talk to Ginko") would otherwise stay up. The load emits this before the new player's first step.
@@ -583,7 +583,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const carrying = (p as HudPlayer).carrying ?? null;
     let promptAt: { x: number; y: number } | null = null;
     let verb = '';
+    let action: 'interact' | 'gnaw' = 'interact';
     if (focus) {
+      action = focus.action;
       const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);
       if (pt.onScreen) promptAt = pt;
       verb = focus.verb;
@@ -594,11 +596,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     prompt.hidden = !promptAt;
     if (promptAt) {
-      if (verb !== prompt.dataset['verb'] || key !== promptKeyDrawn) {
+      if (verb !== prompt.dataset['verb'] || action !== prompt.dataset['action'] || key !== promptKeyDrawn) {
         prompt.dataset['verb'] = verb;
+        prompt.dataset['action'] = action;
         promptKeyDrawn = key;
         promptDevice = glyphs.promptDevice;
-        promptGlyph = actionGlyph(glyphs.getBindings(), 'interact', promptDevice, glyphs.padFamily);
+        promptGlyph = actionGlyph(glyphs.getBindings(), action, promptDevice, glyphs.padFamily);
         promptLabel = `${promptGlyph.label} ${verb}`;
         promptSerial = src.inputSerial?.() ?? -1;
         prompt.replaceChildren(promptPill(promptGlyph, verb));

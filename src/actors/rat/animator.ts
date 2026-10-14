@@ -32,6 +32,8 @@ export interface RatMotion {
    * `TAIL_BALANCE_LINE`, countering the lean. Null or left out: off.
    */
   balance?: { on: number; half: number } | null;
+  /** P2-030: 0..1 the `cower` pose (Kobu frozen while Haru sneaks: hunched into a ball, ears flat), eased here. */
+  cower?: number;
   /** Reared up on the hind legs (P2-056): the rear_up clip holds while true, and the nose twitches. */
   rear?: boolean;
   /** Climbing (P2-056): the surface the rat is on, or null. The body turns onto it (`CLIMB_POSE`). */
@@ -177,6 +179,8 @@ export const TAIL_WAVE_FULL = 1.0;
 
 /** Skid pose fade in and out (s, linear in weight; 6 frames in is under the clips' 0.15 rad per frame rule). */
 export const SKID_FADE = { in: 0.1, out: 0.18 } as const;
+/** P2-030: the cower pose eases in and out with this time constant (s): a flinch, quicker than the balance stance. */
+export const COWER_TAU = 0.08;
 
 /** Tail stiffness multiplier while it follows a surface (P2-081). */
 const SURFACE_TAIL_HOLD = 30;
@@ -244,6 +248,8 @@ export class RatAnimator {
   private readonly tailAirNow = { base: TAIL_AIR.rise.base, tip: TAIL_AIR.rise.tip };
   /** P2-061: the balance line weight 0..1 (eased with `TAIL_BALANCE_LINE.tau`). */
   balanceW = 0;
+  /** P2-030: the cower weight 0..1 (eased with `COWER_TAU`). */
+  cowerW = 0;
   private sinceChange = 0;
   private rearOn = false;
   /** Seconds standing idle, and when the next sniff is due (idle seconds). */
@@ -327,6 +333,7 @@ export class RatAnimator {
     this.first2 = true;
     this.state0 = null;
     this.balanceW = 0;
+    this.cowerW = 0;
     this.sinceChange = STATE_FADE;
     this.turnS = 0;
     this.leanNow = 0;
@@ -579,6 +586,11 @@ export class RatAnimator {
     }
     // P2-061: the balance pose (an additive clip on the gait), driven by the balance weight on the gait clock.
     if (this.balanceW > 0 || this.clips.weightOf('balance') > 0) this.clips.drive('balance', this.balanceW, ct);
+    // P2-030: the cower (Kobu frozen), eased in and out, trembling on the free clock.
+    const cw = Math.min(1, Math.max(0, m.cower ?? 0));
+    this.cowerW = this.first ? cw : this.cowerW + (cw - this.cowerW) * (1 - Math.exp(-h / COWER_TAU));
+    if (this.cowerW < 1e-4) this.cowerW = 0;
+    if (this.cowerW > 0 || this.clips.weightOf('cower') > 0) this.clips.drive('cower', this.cowerW, this.time % 0.24);
     // Climbing: the wall or pole clip, driven with the same clock; it fades out when the rat leaves the surface. On a
     // surface transition (P2-081) the climb pose comes in as the body bends onto the wall, before the climb starts.
     const bentWant = this.surface.bent;

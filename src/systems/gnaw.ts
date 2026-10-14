@@ -15,6 +15,11 @@ export interface Gnawable {
   time: number;
   /** Runs once when chewed through. */
   onDone?: () => void;
+  /**
+   * P2-030: horizontal reach (m) from the feet for this one (default `GNAW.reach`). A mission gnaw spot a player must find
+   * by eye (M07's glue trap paper, the cage's string) is a little wider; the HUD shows a Gnaw prompt in reach.
+   */
+  reach?: number;
 }
 
 export const GNAW = {
@@ -42,7 +47,7 @@ export function findGnawable(list: readonly Gnawable[], progress: ReadonlyMap<st
   for (const g of list) {
     if (progress.get(g.id)?.done) continue;
     const d = Math.hypot(g.pos[0] - feet[0], g.pos[2] - feet[2]);
-    if (d > GNAW.reach || Math.abs(g.pos[1] - feet[1]) > GNAW.heightReach) continue;
+    if (d > (g.reach ?? GNAW.reach) || Math.abs(g.pos[1] - feet[1]) > GNAW.heightReach) continue;
     if (d < bestD) {
       bestD = d;
       best = g;

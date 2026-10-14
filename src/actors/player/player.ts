@@ -41,6 +41,9 @@ const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const PLAYER_SPEED = MOVE.speed;
 /** Speed factor while a bulky or any item is held in the mouth. */
 export const CARRY_SPEED_MUL = MOVE.carryMul;
+/** P2-030: the HUD prompt of a gnawable (a pseudo interactable at the bite point; the HUD draws the gnaw button). */
+const gnawFocus = (g: Gnawable, prompt: string): Interactable => ({ id: `gnaw:${g.id}`, kind: 'generic', pos: g.pos, radius: g.reach ?? 0.13, prompt });
+
 /** rad/s the body turns on its own in a verb (a landing roll along its run, gnaw toward the bite point). */
 const VERB_TURN_RATE = MOVE.verbTurnRate;
 /** Seconds after leaving the ground in which a jump still works and the ground mode holds. */
@@ -356,6 +359,8 @@ export class PlayerSystem {
   private squeakCooldown = 0;
   private focusId: string | null = null;
   private focusPrompt: string | null = null;
+  /** P2-030: the gnawable in reach this step (the HUD shows "Gnaw" over it when nothing to interact with is). */
+  private gnawSeen: Gnawable | null = null;
   private readonly steps = new StepCounter();
   private style: MoveStyle = 'walk';
   /** Smoothed 0..1 flatten amount while squeezing. */
@@ -590,6 +595,7 @@ export class PlayerSystem {
         gnawTarget = findGnawable(world.gnawables, this.gnawProgress, feet);
         sense.gnawTarget = gnawTarget !== null;
       }
+      this.gnawSeen = this.carried === null ? gnawTarget : null;
       if (this.mode === 'ground' || this.mode === 'air') {
         if (this.climbLock <= 0) climbTarget = findClimbable(world.climbables, feet, moveDir);
         // P2-062: a free standing pole (from the floor, a prop under its foot, or grabbed from the air).
@@ -753,6 +759,11 @@ export class PlayerSystem {
       // Tucked in: the only prompt is the way out (interact leaves, see `runHide`).
       const i = this.hideSpotPrompt(this.hiding.spot);
       this.setFocus({ ...i, kind: 'generic' });
+    } else if (this.mode === 'gnaw' && this.gnawing) {
+      // P2-030: while gnawing, the prompt stays over the bite point with how far through it the teeth are.
+      const g = this.gnawing;
+      const pct = Math.min(99, Math.floor((this.gnawProgress.get(g.id)?.amount ?? 0) * 20) * 5);
+      this.setFocus(gnawFocus(g, `Gnaw ${pct}%`), 'gnaw');
     } else if (this.focusId !== null) this.setFocus(null);
   }
 
@@ -1526,21 +1537,23 @@ export class PlayerSystem {
     return this.hiding?.spot.id === h.id ? { ...i, prompt: 'Leave' } : i;
   }
 
-  private setFocus(f: Interactable | null): void {
+  private setFocus(f: Interactable | null, action?: 'gnaw'): void {
     const id = f?.id ?? null;
     const prompt = f?.prompt ?? null;
     if (id === this.focusId && prompt === this.focusPrompt) return;
     this.focusId = id;
     this.focusPrompt = prompt;
-    this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : null, ...(f ? { pos: f.pos } : {}) });
+    this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : null, ...(f ? { pos: f.pos } : {}), ...(f && action ? { action } : {}) });
   }
 
   private interactAndSqueak(feet: Vec3Tuple): void {
     const w = this.ctx;
     if (!w) return;
     const focus = pickFocus(this.interactables(), feet, forwardOf(this.facing), this.carried !== null);
-    // While carrying, the prompt for dropping shows when nothing else is in reach.
-    this.setFocus(focus);
+    // While carrying, the prompt for dropping shows when nothing else is in reach. P2-030: with nothing to use in reach, a
+    // gnawable in reach shows the Gnaw prompt (the gnaw button's glyph): a player sees where the teeth work.
+    if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, 'Gnaw'), 'gnaw');
+    else this.setFocus(focus);
     if (this.input.pressed('interact') && this.interactFresh && !this.interactSpent) {
       this.interactFresh = false;
       this.useInteract(focus, feet);

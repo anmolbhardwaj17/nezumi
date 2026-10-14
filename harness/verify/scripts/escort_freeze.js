@@ -172,11 +172,13 @@ try {
   const pace = [[-0.3, -0.5], [-0.9, -0.5], [-0.9, -0.1], [-0.3, -0.1]];
   let pi = 0;
   let seenKobu = 0;
+  let kobuRate = 0;
   let shotSpotted = false;
   const t1 = now();
   while (now() - t1 < 90) {
     const g = guard();
     if (g.escort && g.escort.sees) seenKobu++;
+    if (g.escort) kobuRate = Math.max(kobuRate, g.escort.rate);
     if (g.state === 'alert') break;
     const t = pace[pi % pace.length];
     const target = [pool[0] + t[0], pool[2] + t[1]];
@@ -189,7 +191,7 @@ try {
   const spotted = since(eB).filter((e) => e.type === 'escort_spotted');
   const k = kobu();
   const g = guard();
-  note(`pool: cook ${g.state} meter ${g.meter} focus ${g.focus}, saw Kobu ${seenKobu} frames, Kobu light ${k.light} at ${JSON.stringify(k.pos)}, escort_spotted x${spotted.length}`);
+  note(`pool: cook ${g.state} meter ${g.meter} focus ${g.focus}, saw Kobu ${seenKobu} frames, Kobu light ${k.light} at ${JSON.stringify(k.pos)}, escort_spotted x${spotted.length}, Kobu's peak sight rate ${kobuRate.toFixed(3)}`);
   if (g.state !== 'alert') return fail(`the cook never went alert in the pool (${why()})`);
   if (seenKobu === 0) return fail('the cook never had Kobu in sight in the pool');
   if (spotted.length === 0) return fail('no mission:event escort_spotted when the cook went alert with Kobu in sight');

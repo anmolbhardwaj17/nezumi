@@ -19,7 +19,7 @@ const MAX_STEP = 0.15;
 const FIXED_FADE_FROM: Record<string, readonly string[]> = { flip: ['air'], land_roll: ['air', 'walk', 'run'], crouch_land: ['air', 'idle', 'walk', 'sneak'], hard_land: ['air', 'idle', 'walk'] };
 const FIXED_FADE_STEP = 0.6;
 /** Held additive clips the animator drives by weight (never played): P2-061 balance. */
-const DRIVEN: ReadonlySet<string> = new Set(['balance']);
+const DRIVEN: ReadonlySet<string> = new Set(['balance', 'cower']);
 
 const RIGS = {
   haru: rigInfo(buildRatSkeleton(resolveRatParams('haru'))),

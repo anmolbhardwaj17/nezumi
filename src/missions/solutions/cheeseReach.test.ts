@@ -19,12 +19,14 @@ import { M01_MISSION } from '../defs/M01';
 import { M02_MISSION } from '../defs/M02';
 import { M04_MISSION } from '../defs/M04';
 import { M05_MISSION } from '../defs/M05';
+import { M07_MISSION } from '../defs/M07';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
 import { driveRoute } from './headless';
 import { routeALine, routeAUp } from './m04Routes';
 import { onAc2, routeOverFlood } from './m05Routes';
+import { pantryUp, pipeToNest } from './m07Routes';
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 120_000 });
 
@@ -160,9 +162,18 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // On the external stairs' landing: from the first step (where the flood's sweep puts a rat), up the treads.
     cheese_landing: { region: 'back_alley', start: 'w_reset', steps: () => [...stairHops(), onto(at(M05_MISSION, 'cheese_landing'))] },
   },
+  M07: {
+    // On top of Miso's pantry: the den's pantry shelf run's first leg (a jump and a ledge grab) from the mission start; the
+    // pull up lands on it.
+    cheese_pantry: { region: 'den', start: 'a_pipe_foot', steps: () => [...pantryUp(), onto(at(M07_MISSION, 'cheese_pantry'), 6)] },
+    // Behind the kitchen's mop bucket: from the drain (cp_kitchen) along the west wall.
+    cheese_mop: { region: 'ramen_kitchen', start: 'floor_drain', steps: () => [goto([-2.36, 1.2], { tol: 0.08, timeout: 20 }), onto(at(M07_MISSION, 'cheese_mop'))] },
+    // By the west wall behind Haru's nest: from the kitchen pipe's foot (cp_den) through the drawer slot, the walk home.
+    cheese_nest: { region: 'den', start: 'a_pipe_out', steps: () => [...pipeToNest(), onto(at(M07_MISSION, 'cheese_nest'), 20)] },
+  },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION];
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

@@ -262,20 +262,64 @@ describe('Escort follower replay (P2-029)', () => {
     expect(z).toBeLessThan(2 - 0.3 + 1e-6);
   });
 
-  it('keeps 0.3 m (trail) or more behind a leader pacing back and forth (no shortcut onto him)', () => {
+  it('never walks onto a leader pacing back and forth (no shortcut onto him; P2-030: he stops when she is close in a straight line)', () => {
     const legs: Leg[] = [{ mode: 'ground', to: [0, 0, 1.2], speed: 1.1, hold: 1 }];
     for (let i = 0; i < 12; i++) legs.push({ mode: 'ground', to: [0, 0, i % 2 ? 1.2 : 0.95], speed: 0.8 });
-    let minGap = Infinity;
-    run([0, 0, 0], legs, (o, _l, t) => {
-      if (t > 2) minGap = Math.min(minGap, o.gap);
+    let minDist = Infinity;
+    let closing = 0;
+    let last: Vec3Tuple | null = null;
+    run([0, 0, 0], legs, (o, l, t) => {
+      if (t > 2) minDist = Math.min(minDist, flat(o.pos, l.pos));
+      // How far one step of his brings him toward her while she is inside the near stop: walking would be 1.3 cm a step;
+      // only the sidestep easing back onto his trail (a millimetre or two) may.
+      if (last && t > 2 && flat(o.pos, l.pos) < ESCORT.nearStop - 0.01) closing = Math.max(closing, flat(last, l.pos) - flat(o.pos, l.pos));
+      last = [...o.pos];
     });
-    expect(minGap).toBeGreaterThanOrEqual(ESCORT.minGap - 0.02);
+    expect(minDist).toBeGreaterThanOrEqual(0.1);
+    expect(closing).toBeLessThan(0.004);
   });
 
   it('is put back with Haru after a teleport', () => {
     const f = new EscortFollower();
     f.start([0, 0, 0], 0, [0, 0, 0.45]);
     const o = f.step(DT, { pos: [3, 0, 3], yaw: 0, mode: 'ground', speed: 0, sneaking: false, sprinting: false, airJumps: 1, hidden: false });
-    expect(flat(o.pos, [3, 0, 3])).toBeLessThan(1e-9);
+    // No world hooks: on her spot (and already starting to step out of her way, P2-030).
+    expect(flat(o.pos, [3, 0, 3])).toBeLessThan(0.03);
+  });
+
+  it('P2-030: after a teleport stands behind Haru where the world has room, not on her', () => {
+    const f = new EscortFollower();
+    f.world = { place: (_l, want) => want, free: () => true };
+    f.start([0, 0, 0], 0, [0, 0, 0.45]);
+    const lead = { pos: [3, 0, 3] as [number, number, number], yaw: 0, mode: 'ground', speed: 0, sneaking: false, sprinting: false, airJumps: 1, hidden: false };
+    let o = f.step(DT, lead);
+    for (let i = 0; i < 60; i++) o = f.step(DT, lead);
+    const d = flat(o.pos, lead.pos);
+    expect(d).toBeGreaterThan(ESCORT.teleportBack - 0.05);
+    // Behind her (she faces +z): at smaller z.
+    expect(o.pos[2]).toBeLessThan(lead.pos[2] - 0.25);
+  });
+
+  it('P2-030: steps aside when Haru walks onto him (no collider), only where the world says it is free', () => {
+    const f = new EscortFollower();
+    f.world = { free: () => true };
+    f.start([0, 0, 0], 0, null);
+    const at = (p: [number, number, number]) => ({ pos: p, yaw: Math.PI, mode: 'ground', speed: 0.3, sneaking: false, sprinting: false, airJumps: 1, hidden: false });
+    // Haru walks back from 0.5 m ahead straight through his spot.
+    let o = f.step(DT, at([0, 0, 0.5]));
+    let minD = Infinity;
+    for (let i = 0; i < 120; i++) {
+      const z = Math.max(-0.02, 0.5 - i * 0.01);
+      f.trail.record(at([0.01, 0, z]), DT);
+      o = f.step(DT, at([0.01, 0, z]));
+      if (i > 60) minD = Math.min(minD, flat(o.pos, [0.01, 0, z]));
+    }
+    expect(minD).toBeGreaterThan(ESCORT.personal * 0.7);
+    // A wall on every side: he stays put (on his trail, under her).
+    const g = new EscortFollower();
+    g.world = { free: () => false };
+    g.start([0, 0, 0], 0, null);
+    for (let i = 0; i < 60; i++) o = g.step(DT, at([0, 0, 0]));
+    expect(flat(o.pos, [0, 0, 0])).toBeLessThan(1e-6);
   });
 });

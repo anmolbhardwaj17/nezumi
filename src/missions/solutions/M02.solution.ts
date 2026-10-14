@@ -12,7 +12,7 @@ const at = (name: string): P => [KITCHEN_ANCHORS[name]?.pos[0] ?? 0, KITCHEN_ANC
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The steel island is 0.9 m high and the cook's eyes are at 1.55 m: a rat close behind it (from where he stands) is hidden from him. */
-function behindIsland(g: GuardInfo, pt: P): boolean {
+export function behindIsland(g: GuardInfo, pt: P): boolean {
   const eye = 1.55;
   const ground = 0.06;
   for (let t = 0.05; t < 1; t += 0.05) {
@@ -29,7 +29,7 @@ function behindIsland(g: GuardInfo, pt: P): boolean {
  * (10 degrees wider than the real one, up to 6.5 m) or his short peripheral round. Geometry only: walls and counters are ignored,
  * apart from the steel island (the one thing in the middle of the room that hides a rat from him), so the bot is more careful than it has to be. The HUD shows the same cone on the floor.
  */
-function eyesReach(g: GuardInfo, pt: P): boolean {
+export function eyesReach(g: GuardInfo, pt: P): boolean {
   const dx = pt[0] - g.pos[0];
   const dz = pt[1] - g.pos[2];
   const d = Math.hypot(dx, dz);

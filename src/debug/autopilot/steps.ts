@@ -50,6 +50,9 @@ export const face = (toward: Target | { yaw: number }, o: { timeout?: number } =
 /** Turn the camera toward guard `id` as he stands now (a shot with him in it, a look at where he is going). Needs the guard to exist. */
 export const faceGuard = (id: string, o: { timeout?: number } = {}): Step => ({ kind: 'faceGuard', id, ...o });
 
+/** P2-030: turn the camera to the escort (Kobu), as a player looks back to check he is following. */
+export const faceEscort = (o: { timeout?: number } = {}): Step => ({ kind: 'faceEscort', ...o });
+
 /** Play `steps`; if a step fails or `until` does not hold afterwards, play them again (up to `tries`, default 3). */
 export const retry = (steps: Step[], until: (w: World) => boolean, o: { tries?: number; soft?: boolean } = {}): Step => ({ kind: 'retry', steps, until, ...o });
 

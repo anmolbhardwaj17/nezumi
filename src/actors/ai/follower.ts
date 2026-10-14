@@ -122,9 +122,37 @@ export const ESCORT = {
   barkSame: 8,
   /** Most trail kept (samples, 60 s at 60 Hz). */
   maxSamples: 3600,
+  /**
+   * P2-030: he has no collider, so Haru closer than `personal` (m, feet to feet) nudges him aside (at most `sideMax` m off
+   * his trail, easing at `sideEase` 1/s); once Haru is `personal` x `sideBack` away he walks back onto his trail.
+   */
+  personal: 0.13,
+  sideMax: 0.16,
+  sideEase: 9,
+  sideBack: 1.6,
+  /** P2-030: after a teleport he is put this far (m) behind Haru (where the owner's `place` hook finds room), not on him. */
+  teleportBack: 0.35,
+  /**
+   * P2-030: on a walk he also stops when Haru is this close in a straight line (m, feet to feet), whatever the trail says:
+   * a trail that loops back (Haru turned round at a spot) is long while she stands right in front of his nose.
+   */
+  nearStop: 0.27,
 } as const;
 
+/**
+ * P2-030: the owner's world checks (the follower is pure). `place(leader, want)` returns where he can stand near `want`
+ * (behind Haru after a teleport), or null for Haru's own spot; `free(from, to)` says whether he may step from `from` to
+ * `to` (no wall between, floor under it at the same height): a sidestep away from Haru only goes where it is free.
+ */
+export interface FollowerWorld {
+  place?(leader: Vec3Tuple, want: Vec3Tuple): Vec3Tuple | null;
+  free?(from: Vec3Tuple, to: Vec3Tuple): boolean;
+}
+
 const DT_JOIN = 1 / 60;
+
+/** P2-030: a sidestep only off a walk sample (never in a climb, a squeeze, a jump or on a line). */
+const tr0Walk = (v: TrailVerb): boolean => v === 'walk';
 
 export function verbOf(mode: string): TrailVerb | null {
   switch (mode) {
@@ -314,6 +342,10 @@ export class EscortFollower<P = unknown> {
   private pendingStart = false;
   /** Sideways offset (x, z) from the trail while tucked in beside Haru. */
   private readonly tuck: [number, number] = [0, 0];
+  /** P2-030: the sidestep (x, z) out of Haru's way (he has no collider). */
+  private readonly side: [number, number] = [0, 0];
+  /** P2-030: world checks for the teleport placement and the sidestep (none: Haru's spot, no sidestep checks). */
+  world: FollowerWorld = {};
 
   /** Starts at `pos` with a straight walk to the leader (a spawn). `stuck` starts him in a trap. */
   start(pos: Vec3Tuple, yaw: number, leader: Vec3Tuple | null, o: { stuck?: boolean; payload?: P } = {}): void {
@@ -483,6 +515,49 @@ export class EscortFollower<P = unknown> {
     return Math.min(verb === 'walk' ? ESCORT.maxRate : ESCORT.maxVerb, Math.max(ESCORT.minRate, r));
   }
 
+  /**
+   * P2-030: he has no collider, so a Haru walking back into him would overlap: within `personal` m of her feet he is
+   * nudged straight away from her (on the ground, not stuck, not tucked in), at most `sideMax` m off his trail and only
+   * where the owner's `free` check allows; once she is `sideBack` x `personal` away he eases back onto his trail.
+   */
+  private stepAside(base: Vec3Tuple, leader: LeaderFrame<P> | null, dt: number): void {
+    const k = 1 - Math.exp(-ESCORT.sideEase * dt);
+    let tx = 0;
+    let tz = 0;
+    const can = !!leader && !this.stuck && !this.tucked && Math.abs(leader.pos[1] - base[1]) < 0.06 && verbOf(leader.mode) === 'walk' && tr0Walk(this.trail.at(this.idx).verb);
+    if (can && leader) {
+      const cx = base[0] + this.side[0];
+      const cz = base[2] + this.side[1];
+      const dx = cx - leader.pos[0];
+      const dz = cz - leader.pos[2];
+      const d = Math.hypot(dx, dz);
+      if (d < ESCORT.personal) {
+        // Away from her; standing exactly on him, to her left.
+        const ux = d > 1e-4 ? dx / d : Math.cos(leader.yaw);
+        const uz = d > 1e-4 ? dz / d : -Math.sin(leader.yaw);
+        tx = this.side[0] + ux * (ESCORT.personal - d);
+        tz = this.side[1] + uz * (ESCORT.personal - d);
+        const len = Math.hypot(tx, tz);
+        if (len > ESCORT.sideMax) {
+          tx *= ESCORT.sideMax / len;
+          tz *= ESCORT.sideMax / len;
+        }
+        const to: Vec3Tuple = [base[0] + tx, base[1], base[2] + tz];
+        if (this.world.free && !this.world.free([cx, base[1], cz], to)) {
+          tx = this.side[0];
+          tz = this.side[1];
+        }
+      } else if (flat(base, leader.pos) < ESCORT.personal * ESCORT.sideBack) {
+        // She is still close to his trail spot: he holds where he stepped to.
+        tx = this.side[0];
+        tz = this.side[1];
+      }
+    }
+    this.side[0] += (tx - this.side[0]) * k;
+    this.side[1] += (tz - this.side[1]) * k;
+    if (Math.hypot(this.side[0], this.side[1]) < 1e-4) this.side[0] = this.side[1] = 0;
+  }
+
   /** One sim step. `leader` is Haru this step (already recorded with `trail.record`), or null when there is none. */
   step(dt: number, leader: LeaderFrame<P> | null): FollowerOut<P> {
     this.clock += dt;
@@ -494,7 +569,12 @@ export class EscortFollower<P = unknown> {
 
     // A teleport (a respawn, a checkpoint): he is put back with Haru.
     if (leader && this.lastLeader && dist3(leader.pos, this.lastLeader) > ESCORT.teleport && !this.stuck) {
-      tr.reset(leader.pos, leader.yaw, leader.payload);
+      // P2-030: behind Haru where there is room (the owner's `place`), walking up to him; else on his spot as before.
+      const want: Vec3Tuple = [leader.pos[0] - Math.sin(leader.yaw) * ESCORT.teleportBack, leader.pos[1], leader.pos[2] - Math.cos(leader.yaw) * ESCORT.teleportBack];
+      const at = this.world.place?.(leader.pos, want) ?? null;
+      if (at && flat(at, leader.pos) > 0.05) tr.join(at, leader.pos, leader.payload);
+      else tr.reset(leader.pos, leader.yaw, leader.payload);
+      this.side[0] = this.side[1] = 0;
       this.cursorTo(tr.first);
       this.advance(this.tau);
       this.rate = 0;
@@ -548,11 +628,20 @@ export class EscortFollower<P = unknown> {
         // In a climb or a squeeze he keeps going (no hanging on a ladder or lying in a slot because Haru stopped just past
         // it); only the trail's `minGap` short of Haru holds him there.
         const through = here.verb === 'climb' || here.verb === 'squeeze';
+        const near = here.verb === 'walk' && leader.mode === 'ground' && dist3(this.outPos, leader.pos) < ESCORT.nearStop;
+        // Right behind her while the trail says he is far back (she looped round to him): the loop is skipped, he starts
+        // over from a straight trail to her (and so is caught up).
+        if (near && gap > ESCORT.goGap && Math.abs(leader.pos[1] - this.outPos[1]) < 0.06) {
+          this.rejoin(leader.pos);
+          gap = this.gapTo(leader.pos);
+        }
         if (this.tucked) this.moving = gap >= ESCORT.goGap;
         else if (through && gap > ESCORT.minGap + 0.02) this.moving = true;
-        else if (this.moving && gap <= ESCORT.stopGap) this.moving = false;
-        else if (!this.moving && gap >= ESCORT.goGap) this.moving = true;
+        else if (this.moving && (gap <= ESCORT.stopGap || near)) this.moving = false;
+        else if (!this.moving && gap >= ESCORT.goGap && !near) this.moving = true;
         target = this.moving ? this.paceFor(gap, here.verb) : 0;
+        // Right at her: he stops at once (no slowing down into her).
+        if (near) this.rate = 0;
       }
       const d = target - this.rate;
       this.rate += Math.max(-ESCORT.decel * dt, Math.min(ESCORT.accel * dt, d));
@@ -610,7 +699,9 @@ export class EscortFollower<P = unknown> {
     const k = 1 - Math.exp(-ESCORT.hideEase * dt);
     this.tuck[0] += (ox - this.tuck[0]) * k;
     this.tuck[1] += (oz - this.tuck[1]) * k;
-    const pos: Vec3Tuple = [this.outPos[0] + this.tuck[0], this.outPos[1], this.outPos[2] + this.tuck[1]];
+    const base: Vec3Tuple = [this.outPos[0] + this.tuck[0], this.outPos[1], this.outPos[2] + this.tuck[1]];
+    this.stepAside(base, leader, dt);
+    const pos: Vec3Tuple = [base[0] + this.side[0], base[1], base[2] + this.side[1]];
     return { pos, yaw: this.outYaw, sample: tr.at(this.idx), state: next, rate: this.rate, gap, hidden: this.tucked, events };
   }
 }

@@ -212,6 +212,8 @@ async function boot(): Promise<void> {
       placePlayer: (anchor) => regions.respawn(anchor),
       addInteractable: (i) => regions.addInteractable(i),
       addObject: (o) => regions.addObject(o),
+      addGnawable: (g) => regions.addGnawable(g),
+      addColliders: (descs, tag) => regions.addColliders(descs, tag),
       spawnActors: (list) => regions.spawnActors(list),
       addProps: (specs) => regions.addProps(specs),
       carryProp: (spec) => regions.carryProp(spec),

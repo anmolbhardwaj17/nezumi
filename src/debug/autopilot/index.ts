@@ -9,7 +9,8 @@ export type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step,
 export * from './steps';
 
 // moveMetrics is the read only movement probe (it records and summarises, it never changes the game).
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics']);
+// escort (P2-030) is the escort's read only snapshot: any `op` (spawn, stick, free, remove) is refused below.
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -23,6 +24,8 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
     events: () => d.events(),
     region: (cmd, args) => {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
+      const op = (args as { op?: unknown } | undefined)?.op;
+      if (cmd === 'escort' && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region escort op ${String(op)}`);
       return d.region(cmd, args);
     },
     mission: (cmd) => {

@@ -9,6 +9,8 @@ import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { Interactable } from '../../systems/interact';
+import type { Gnawable } from '../../systems/gnaw';
+import type { ColliderDesc } from '../../physics/colliders';
 import type { Object3D } from 'three';
 import type { CheckpointDef } from './checkpoints';
 import type { ObjectiveNode } from './graph';
@@ -58,7 +60,7 @@ export interface MissionDef {
    * link in `regions` is open. `now.carrying` (P2-021) is the prop id in the rat's mouth (M04: the noren opens only with the
    * capsule), null when the mouth is empty or the host cannot tell.
    */
-  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null }): boolean;
+  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null; escort?: EscortInfo | null }): boolean;
   /**
    * P2-116: dialogue id to the objective ids during which it may start. A started dialogue is never cut mid sentence; its
    * flavour lines may finish under a later objective. The runtime logs a listed dialogue that starts outside them
@@ -121,6 +123,13 @@ export interface MissionScriptHost {
   carrying?(): string | null;
   addObject(o: Object3D): () => void;
   addInteractable(i: Interactable): () => void;
+  /**
+   * P2-030: a gnawable in the current region (M07's glue trap paper and the cage's string); returns the remover. Its
+   * `onDone` runs when the rat chews through it (also the bus event `gnaw:done`). Optional so script tests need none.
+   */
+  addGnawable?(g: Gnawable): () => void;
+  /** P2-030: static colliders under one tag in the current region (M07's cage trap walls); returns the remover. */
+  addColliders?(descs: readonly ColliderDesc[], tag: string): () => void;
   /**
    * P2-173: remembers a fact for the whole mission run. The script is remade on every checkpoint restart, so a flag in a
    * script local is forgotten there; a kept fact is carried over every restart (as Times caught) and never stored in a

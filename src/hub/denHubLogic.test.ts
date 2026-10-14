@@ -3,6 +3,7 @@ import missionsJson from '../../harness/data/missions.json';
 import m02File from '../data/dialogue/M02.json';
 import m04File from '../data/dialogue/M04.json';
 import m05File from '../data/dialogue/M05.json';
+import m07File from '../data/dialogue/M07.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
@@ -19,7 +20,7 @@ const saveWith = (done: string[], last: string | null = null): SaveData => {
 const built = (id: string): boolean => getMissionDef(id) !== undefined;
 const info = (id: string): { firstObjective: string | null; built: boolean; ginkoLine: string | null } => {
   const def = getMissionDef(id);
-  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : null;
+  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : id === 'M07' ? m07File : null;
   return { firstObjective: def?.objectives[0]?.text ?? null, built: def !== undefined, ginkoLine: firstGinkoLine(file) };
 };
 
@@ -80,9 +81,13 @@ describe('den hub rules', () => {
     // The next one after M04 is M05 (built since P2-025): its first objective and Ginko's first line from M05.json.
     const d = briefingFor(saveWith(['M01', 'M02', 'M04']), info);
     expect(d).toMatchObject({ id: 'M05', built: true, firstObjective: getMissionDef('M05')?.objectives[0]?.text, ginko: 'The arcade is being hosed down. Sweepers. You cannot cross it.' });
-    // The one after M05 (M07) is not built yet: no objective, Start says coming soon.
+    // The one after M05 is M07 (built since P2-030): its first objective and Ginko's first line from M07.json.
     const e = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05']), info);
-    expect(e).toMatchObject({ id: 'M07', built: false, firstObjective: null });
+    expect(e).toMatchObject({ id: 'M07', built: true, firstObjective: getMissionDef('M07')?.objectives[0]?.text, ginko: 'Kobu is missing. His bed is cold.' });
+    // The one after M07 is not built yet: no objective, Start says coming soon.
+    const f = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07']), info);
+    expect(f.id).not.toBe('M07');
+    expect(f).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });
 

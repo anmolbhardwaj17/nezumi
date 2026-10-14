@@ -165,6 +165,14 @@ export interface GuardInfo {
 }
 
 const BODY_RADIUS = 0.22;
+/**
+ * P2-030: when an alert counts as the escort spotted: the meter filled from him (the focus), or he was seen clearly beside
+ * the rat (his own sight rate at least `rate` per second: Kobu in a lamp pool 1.5 m in front of the cook reads about 0.19).
+ * A glimpse at the edge of the cone or in the dark (under 0.1) is not. A clear sight in the last `memory` seconds counts
+ * (the alert comes when the meter tops out, a moment after his best look at the pup).
+ */
+export const ESCORT_SEEN = { rate: 0.15, memory: 1.5 } as const;
+
 const escortSight = (p: Perception): NonNullable<GuardInfo['escort']> => {
   const sees = p.reason === 'seen' && p.rate >= NOTICE_FLOOR;
   return { sees, zone: sees ? p.zone : 'none', blind: p.reason, rate: Number(p.rate.toFixed(4)) };
@@ -201,6 +209,8 @@ export class Guard {
   /** P2-029: what the eyes made of the escort this step (null without one), and which target the meter last filled from. */
   private escortPerception: Perception | null = null;
   private focus: 'player' | 'escort' = 'player';
+  /** P2-030: guard age (s) when he last saw the escort clearly (`ESCORT_SEEN.rate`). */
+  private escortClearAt = -Infinity;
   private mode: Locomotion = 'idle';
   private turn = 0;
   readonly attack = new Attack();
@@ -464,6 +474,7 @@ export class Guard {
         { light: ev.light, occluded: env.occluded },
       );
       this.escortPerception = per;
+      if (per.reason === 'seen' && per.rate >= ESCORT_SEEN.rate) this.escortClearAt = this.age;
       if (per.rate >= NOTICE_FLOOR && (!sight || per.rate > sight.rate)) {
         sight = { rate: per.rate, pos: [ev.pos[0], ev.pos[1], ev.pos[2]] };
         this.heard = false;
@@ -698,9 +709,12 @@ export class Guard {
         this.bus.emit('sfx:play', { id: 'sfx_stinger_detected', pos: [this.pos[0], this.pos[1] + 1, this.pos[2]] });
         this.onAlert?.(this, pv ? [pv.pos[0], pv.pos[1], pv.pos[2]] : (this.meter.lastKnown ?? this.pos));
       }
-      // P2-029: the escort was in sight when he went alert: the pup was spotted (M07's optional "Kobu is never spotted").
+      // P2-029: the pup was spotted (M07's optional "Kobu is never spotted"). P2-030: only a real sighting of him counts: he
+      // is in sight and it was his sight that filled the meter (the focus), not any alert while he happened to be in view.
+      // A clear sight of him beside the rat in the last moments counts too (his own rate at least `ESCORT_SEEN.rate`).
       const ep = this.escortPerception;
-      if (ep && ep.reason === 'seen' && ep.rate >= NOTICE_FLOOR) this.bus.emit('mission:event', { type: 'escort_spotted', data: { by: this.spec.id } });
+      const clear = (ep !== null && ep.reason === 'seen' && ep.rate >= NOTICE_FLOOR && this.focus === 'escort') || this.age - this.escortClearAt <= ESCORT_SEEN.memory;
+      if (clear) this.bus.emit('mission:event', { type: 'escort_spotted', data: { by: this.spec.id } });
     }
     // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
     if (t.from === 'search' && t.to === 'return') this.meter.calm(0.1);

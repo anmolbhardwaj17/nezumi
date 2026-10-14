@@ -6,6 +6,8 @@ import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
+import type { Gnawable } from '../../systems/gnaw';
+import type { ColliderDesc } from '../../physics/colliders';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
@@ -62,6 +64,9 @@ export interface MissionHost {
   escortInfo?(): EscortInfo | null;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
+  /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
+  addGnawable?(g: Gnawable): () => void;
+  addColliders?(descs: readonly ColliderDesc[], tag: string): () => void;
   /** P2-021: adds a prop straight into the rat's mouth (`MissionScriptHost.carryProp`); returns the remover. Optional so tests need none. */
   carryProp?(spec: PropSpec): () => void;
   /** P2-021: id of the prop in the rat's mouth, or null. Optional so tests need none. */
@@ -729,6 +734,8 @@ export class MissionRuntime {
       carrying: () => host.carrying?.() ?? null,
       addObject: (o) => host.addObject(o),
       addInteractable: (i) => host.addInteractable(i),
+      addGnawable: (g) => host.addGnawable?.(g) ?? (() => undefined),
+      addColliders: (descs, tag) => host.addColliders?.(descs, tag) ?? (() => undefined),
       guards: () => host.guardInfo?.() ?? [],
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
       spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),
@@ -973,7 +980,7 @@ export class MissionRuntime {
     for (const id of cheeseInReach(run.cheeseSpots, run.cheeseFound, feet)) this.collectCheese(run, id);
     for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
     const gate = run.def.travelGate;
-    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null }) : undefined);
+    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null, escort: this.deps.host.escortInfo?.() ?? null }) : undefined);
     if (link) {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });

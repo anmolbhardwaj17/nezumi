@@ -45,6 +45,13 @@ export interface EscortSpec {
   freeOn?: string;
   /** Dialogue prefix of his barks (default `M07`: `M07_bark_kobu_<state>`). */
   barkPrefix?: string;
+  /**
+   * P2-030: start this far (m) behind the player instead of at `at` (a region load mid escort: the den after the pipe),
+   * where there is room (else beside or on the player, as after a teleport).
+   */
+  behind?: number;
+  /** P2-030: with `behind`, turned this far (rad, + to the player's left) off straight behind: out of the follow camera's line. */
+  behindTurn?: number;
 }
 
 export interface EscortEnv {
@@ -124,6 +131,7 @@ export class EscortSystem {
   private squeaks = 0;
   private spotted = 0;
   private haruScale = 1;
+  private scaredFace = false;
 
   constructor(
     spec: EscortSpec,
@@ -158,13 +166,21 @@ export class EscortSystem {
       if (m.isMesh) m.castShadow = false;
     });
     env.scene.add(this.object);
+    // P2-030: world checks for the pure follower: room behind Haru after a teleport, and a free sidestep out of her way.
+    this.follower.world = { place: (l, want) => this.placeNear(l, want), free: (a, b) => this.freeStep(a, b) };
     const leader = env.leader();
-    this.follower.start(spec.at, spec.yaw, leader?.pos ?? null, { stuck: spec.stuck === true });
-    this.prev = [...spec.at];
-    this.cur = [...spec.at];
+    let at: Vec3Tuple = [...spec.at];
+    if (spec.behind !== undefined && leader) {
+      const a = leader.yaw + Math.PI - (spec.behindTurn ?? 0);
+      const want: Vec3Tuple = [leader.pos[0] + Math.sin(a) * spec.behind, leader.pos[1], leader.pos[2] + Math.cos(a) * spec.behind];
+      at = this.placeNear(leader.pos, want) ?? [...leader.pos];
+    }
+    this.follower.start(at, spec.yaw, leader?.pos ?? null, { stuck: spec.stuck === true });
+    this.prev = [...at];
+    this.cur = [...at];
     this.prevYaw = spec.yaw;
     this.curYaw = this.follower.yaw;
-    this.object.position.set(...spec.at);
+    this.object.position.set(...at);
     this.object.rotation.y = this.curYaw;
     this.object.updateMatrixWorld(true);
     const freeOn = spec.freeOn ?? 'escort_free';
@@ -181,6 +197,33 @@ export class EscortSystem {
 
   get state(): EscortState {
     return this.follower.state;
+  }
+
+  /**
+   * P2-030: can he step from `a` to `b` (a sidestep)? No wall between them at his body's height, and floor under `b` within
+   * 3 cm of `a`'s (no stepping off a shelf or into a trench).
+   */
+  private freeStep(a: Vec3Tuple, b: Vec3Tuple): boolean {
+    const ph = this.env.physics;
+    const dx = b[0] - a[0];
+    const dz = b[2] - a[2];
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-4) return true;
+    const wall = ph.raycastWorld({ x: a[0], y: a[1] + 0.03, z: a[2] }, { x: dx / len, y: 0, z: dz / len }, len + 0.04, false);
+    if (wall) return false;
+    const floor = ph.raycastWorld({ x: b[0], y: a[1] + 0.06, z: b[2] }, { x: 0, y: -1, z: 0 }, 0.12, false);
+    return !!floor && Math.abs(floor.point.y - a[1]) < 0.03;
+  }
+
+  /** P2-030: a spot near `want` (behind Haru after a teleport) he can stand on and walk to Haru from, or null. */
+  private placeNear(leader: Vec3Tuple, want: Vec3Tuple): Vec3Tuple | null {
+    const yaw = Math.atan2(want[0] - leader[0], want[2] - leader[2]);
+    const r = Math.hypot(want[0] - leader[0], want[2] - leader[2]);
+    for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
+      const p: Vec3Tuple = [leader[0] + Math.sin(yaw + turn) * r, leader[1], leader[2] + Math.cos(yaw + turn) * r];
+      if (this.freeStep(leader, p)) return p;
+    }
+    return null;
   }
 
   /** A trap holds him (until `free` or the free event). */
@@ -277,7 +320,8 @@ export class EscortSystem {
     const pl = s.payload;
     const k = 1 - Math.exp(-14 * animDt);
     this.flatten += ((s.verb === 'squeeze' ? 1 : 0) - this.flatten) * k;
-    this.tuck += ((o.hidden ? 1 : this.follower.isStuck ? 0.35 : 0) - this.tuck) * (1 - Math.exp(-9 * animDt));
+    // P2-030: stuck in the glue he cowers and tugs (below), never the low tuck: that read as a rat lying dead on the trap.
+    this.tuck += ((o.hidden ? 1 : 0) - this.tuck) * (1 - Math.exp(-9 * animDt));
     const sc = this.model.params.scale;
     const ratio = sc / Math.max(0.1, this.haruScale);
     const climb = pl?.climb ? { ...pl.climb, ...(pl.climb.lift !== undefined ? { lift: pl.climb.lift * ratio } : {}) } : null;
@@ -294,9 +338,12 @@ export class EscortSystem {
     } else if (this.looking) this.anim.look.target = null;
     this.looking = near;
     const ground = s.verb === 'walk' || s.verb === 'jump' || s.verb === 'balance';
+    const stuck = this.follower.isStuck;
+    const cowering = (o.state === 'freeze' || stuck) && o.rate === 0 && s.verb === 'walk';
     const motion: RatMotion = {
       speed: this.speed,
-      sneak: s.sneak,
+      // Cowering stands on the plain idle (the cower pose goes on top), not on the low sneak crouch.
+      sneak: s.sneak && !cowering,
       sprint: s.sprint,
       airborne: s.verb === 'jump',
       turn: this.turn,
@@ -310,7 +357,16 @@ export class EscortSystem {
       lean: 0,
       vy: this.vy,
       fall: s.verb === 'jump' ? (pl?.fall ?? 0) : 0,
+      // P2-030: frozen while Haru sneaks he cowers (hunched into a ball, ears flat), never the flat sneak crouch.
+      // Stuck, the cower eases off and back in: a little pull against the glue every second or so.
+      cower: cowering ? (stuck ? 0.7 + 0.3 * Math.cos(this.anim.time * 5.2) : 1) : 0,
     };
+    // Scared face while he cowers or is stuck in the glue; his own cheerful face otherwise.
+    const scared = o.state === 'freeze' || o.state === 'stuck';
+    if (scared !== this.scaredFace) {
+      this.scaredFace = scared;
+      this.anim.face.setPreset(scared ? 'scared' : 'neutral');
+    }
     if (this.settle) {
       this.settle = false;
       for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { ...motion, speed: 0 });

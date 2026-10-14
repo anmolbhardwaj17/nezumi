@@ -587,6 +587,31 @@ const balance: ClipDef = {
   keys: [key(0, BALANCE_POSE(0.02)), key(0.5, BALANCE_POSE(-0.02)), key(1, BALANCE_POSE(0.02))],
 };
 
+/**
+ * Cower (P2-030): Kobu frozen while Haru sneaks, a small rat making himself smaller. Additive over the stand: the back
+ * hunched up into a ball, the chin tucked, the front paws drawn in under the chest, the haunches folded, ears flat back,
+ * the tail pulled in low; a small fast tremble of the shoulders. It must read as scared and alert, never as a rat lying
+ * flat (the sneak crouch read like a fallen rat in a lamp pool, P2-029 verifier). A held, driven additive like `balance`
+ * (clips.test.ts `DRIVEN`), driven by `RatMotion.cower` on the free clock.
+ */
+const COWER_POSE = (roll: number): PoseDef => ({
+  bones: merge({ hips: [-0.14, 0, 0], lumbar: [0.2, 0, 0], chest: [-0.06, 0, roll], head: [0.1, 0, -roll], upperArm: [0.12, 0, 0.04], forearm: [-0.12, 0, 0], thigh: [0.16, 0, 0.04], shin: [-0.18, 0, 0] }, EARS_BACK(1)),
+  offset: [0, -0.001, -0.003],
+  tail: { lift: -0.2 },
+  whisker: 0,
+  plant: { front: true, hind: true },
+});
+const cower: ClipDef = {
+  name: 'cower',
+  mode: 'additive',
+  end: 'loop',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive cower (Kobu frozen): back hunched into a ball, chin tucked, paws in, ears flat, a small shoulder tremble (driven)',
+  keys: [key(0, COWER_POSE(0.025)), key(0.12, COWER_POSE(-0.025), 'inOut'), key(0.24, COWER_POSE(0.025), 'inOut')],
+};
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -608,6 +633,7 @@ export const CLIPS = {
   skid,
   push_off: pushOff,
   balance,
+  cower,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

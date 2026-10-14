@@ -70,7 +70,7 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
   // The only UI command the bot may call is the read only cooking state (P2-016): never cookingDemo, den, setting ...
   [/\.ui\s*\(\s*(?!['"`]cooking['"`]\s*\))/, 'ui command other than the read only cooking state'],
-  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics)'],
+  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`]escort['"`]\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort without arguments)'],
 ];
 
 /** The one place that forwards a variable command: it checks the whitelist itself (asserted below). */
@@ -107,6 +107,9 @@ describe('autopilot anti-cheat guard', () => {
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('simHold', { at: 1 })")))).toBe(true);
     // Other region commands stay forbidden, the AI ones too: nothing may spawn, move or edit a guard.
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('aiSpawn', {})")))).toBe(true);
+    // P2-030: the escort's snapshot is read only without arguments; any op (spawn, free) is a write.
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('escort')")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('escort', { op: 'free' })")))).toBe(true);
     expect(strip("const a = 'x//y'; // gone")).toBe("const a = 'x//y'; ");
     expect(FORBIDDEN.some(([re]) => re.test(strip("cooking: () => d.ui('cooking')")))).toBe(false);
   });
@@ -124,6 +127,6 @@ describe('autopilot anti-cheat guard', () => {
   }
   it('only reads the region and mission command channels it whitelists', () => {
     const src = strip(readFileSync(join(DIRS[0] as string, 'index.ts'), 'utf8'));
-    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics'])");
+    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort'])");
   });
 });
