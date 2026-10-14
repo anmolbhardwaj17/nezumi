@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T08:44:21.700Z",
+  "updated": "2026-10-14T08:44:24.683Z",
   "phases": [
     {
       "id": "P0",
@@ -3260,8 +3260,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Per decisions.md 'Faster movement block' (2026-10-09): this audit is the full visual verifier pass for the whole movement block, since some tasks in it were self-checked on numbers only. Read every rat_seq_*, move_seq_* and corner frame sequence and every camera framing shot of the block, and fail any rubric item (10, 13 to 17) found.",
         "From the P2-079 verifier: den_verbs failed once under heavy machine load ('sneaking should make small noise rings (got 0.28)', 1 step in 23 s), not reproduced in 4 reruns; if it recurs, log mode and grounded during the hatch goto in den_verbs.js.",
@@ -3273,7 +3273,8 @@
         "From P2-103: a walk-off under about 0.25 m lands inside coyote time, so no land(), squash or landing noise (land_noise_020 unmeasurable); pivot push-off reads long and low (steady Weighty walk eye height 0.052 m); Balanced ear and tail rows slightly over; tail stands straight up in mid-air in the 0.4 m drop; stop tail flick arcs well above the back for 0.1 s."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "order": 180
+      "order": 180,
+      "started": "2026-10-14T08:44:24.682Z"
     },
     {
       "id": "P7-006",
