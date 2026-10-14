@@ -8693,6 +8693,58 @@
       "priority": 1,
       "batch": "B9b key art style test",
       "created": "2026-10-13T11:36:03.923Z"
+    },
+    {
+      "id": "icon_favicon",
+      "kind": "icon",
+      "intent": "Browser tab favicon and app icon: a tiny rat head silhouette, readable at 16 and 32 px, ink black on warm sodium orange",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_favicon.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "index.html"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-14T13:26:17.929Z"
+    },
+    {
+      "id": "keyart_og_share",
+      "kind": "keyart",
+      "intent": "Link share image (Open Graph) for the game page: NEZUMI title and logo over a rat on a rainy night street, 1200x630, text inside the central safe area",
+      "prompt": null,
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1200,
+        "h": 630,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_og_share.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "index.html"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-14T13:26:23.373Z"
     }
   ]
 }
