@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T15:49:34.999Z",
+  "updated": "2026-10-14T15:50:25.308Z",
   "phases": [
     {
       "id": "P0",
@@ -60,7 +60,7 @@
     {
       "id": "P2",
       "name": "Chapter 1: Gutter Born",
-      "status": "active",
+      "status": "done",
       "missions": [
         "M02",
         "M10"
@@ -72,8 +72,22 @@
         "Chapter 1 voice and asset requests registered",
         "playtest checklist written"
       ],
-      "playtest": [],
-      "planned": true
+      "playtest": [
+        "START (about 5 min): Pick New Game. Watch the CH1_intro, about 83 s. Does Tetsu's story read, and do the rats, props and the Hotaru ramen shopfront look right? Then hold confirm on a second New Game to check it skips straight to the Chapter 1 card, and that Continue never replays it.",
+        "M01 Rain on Tin (5 to 6 min): The Weighty feel is the main test. Do the trot, gallop, stops, skid turns and committed jumps feel heavy but fair? Does the camera ever look straight down, for example when you stand still with your back to a wall? Can you find the next step in each beat without hunting: ladder, dais, double jump, ledge grab, drawer, pipe balance, rear up to see the pups? Find the 3 hidden cheese.",
+        "M02 Kitchen After Close (6 to 8 min): Is the night cook's vision cone and the light gem readable from the first sight? Is it clear when to hide under the fridge, and does getting caught feel fair? Do the three scraps and the drain drop work without any guessing? Find the hidden cheese.",
+        "M04 Paper in a Capsule (6 to 8 min): This is the connector route test. Go den to kitchen by the pipe balance line, the vent stack, the shelf, then the teal exit light. Can you see each step before you need it, and does standing in the light take you through? Then the arcade: is the bicycle officer's timing fair on the first try, and can you hear loud (wet tile, tin) against quiet (cardboard, cloth)? Find the hidden cheese. Is there a second way past him you did not need Ginko to tell you?",
+        "M05 Grates and Gutters (5 to 7 min): Does the sweeper's hose push feel fair and not annoying? Is the AC unit and laundry line route clear, and does the sleeping cat's wake meter tell you how close you are? Is there a quiet way past the cat? Do you meet Denki without getting lost? Find the hidden cheese.",
+        "M07 The Night Cook's Trap (7 to 9 min): Can you tell where Kobu's squeaks come from? Is the glue trap gnawing, which is noisy in pulses, fair to time against the cook's back? Is the cage string on the drain easy to find? Does Kobu follow you, freeze when you sneak and stay out of sight? Find the hidden cheese.",
+        "M09 The Watcher (6 to 8 min): Is Mori's moving flashlight cone easy to read in the heavy rain? Do the umbrella stand and the shutter gap read as hides? Is the bicycle officer plus Mori too much at once, or just right? Can you escape to the noren without a guess? Find the hidden cheese.",
+        "M10 Sakazuki (6 to 8 min): Can you find the candle, the salt and the sake drop from the cook's cup without help? Is the stool jump, which is the lip catch, forgiving from a walk and from a run, and does the hint make the take-off clear? Is the rice ball cooking readable? Then the finale: does the cutscene land (Tetsu's pour, the gold chain, Mori at the chewed capsule)? Do the Chapter 1 complete card and the Chapter 2 card both show, and do you want to keep playing?",
+        "DEN HUB between missions: Does Ginko's briefing card tell you what to do next, and is Start clear? Open the shop at Obaa Miso's stall and buy one cosmetic. Does the wardrobe hint and lantern marker lead you through the drawer chest to the wardrobe? Does the hint stop once you open it? Then cook at the stove: is the cooking minigame (chop, heat, season) clear on the first try?",
+        "SETTINGS worth a try (2 min): Under Controls, switch Movement feel between Weighty, Balanced and Snappy. Do the three feel different, and does Weighty still feel the best default? Try Camera follow Off, and say which you prefer. Then turn on Reduce motion in your system settings and reload: do the cards and fades become plain cuts, and does the game still look good?",
+        "OVERALL: Which mission was the most fun, and which was the most annoying? Did you ever get stuck, lost or caught unfairly? Were there any dark, blurry or ugly screens? Did any prompt, hint or objective text confuse you?",
+        "HOW TO REPORT: Type your notes in this terminal, one thing per message if you can. Name the mission (for example M04 pipe line) and say what you did and what you expected. Each message goes to the inbox and becomes a task. A short note is fine. Skip mission cutscenes with confirm if you are short on time, and replay any mission from mission select."
+      ],
+      "planned": true,
+      "doneAt": "2026-10-14T15:50:25.308Z"
     },
     {
       "id": "P2B",
@@ -81,7 +95,7 @@
       "goal": "Cinematic lighting, atmosphere, living world and sound on all Chapter 1 regions, written into STYLE_BIBLE and TECH as the standard for every later region",
       "exit": [],
       "missions": [],
-      "status": "planned",
+      "status": "active",
       "playtest": [],
       "planned": false
     },
