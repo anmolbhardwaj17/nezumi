@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T17:18:06.708Z",
+  "updated": "2026-10-14T18:29:47.949Z",
   "phases": [
     {
       "id": "P0",
@@ -7502,6 +7502,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-099",
+      "phase": "P2B",
+      "title": "Art pass 216a6f5 broke materials.test and artBench/plan.test: new textures, decals and portrait lack materials.json and PORTRAIT_VARIANT entries",
+      "desc": "The orchestrator's art pass commit 216a6f5 registered 7 textures (tex_wall_plaster_nicotine, tex_wood_counter_izakaya, tex_floor_grating_metal, tex_grill_ash_charcoal, tex_wall_station_beige, tex_wall_pachinko_glitter, tex_fluorescent_diffuser), 7 decals and portrait_human_takoyaki_vendor with no materials.json entries or PORTRAIT_VARIANT mapping, so materials.test.ts and artBench/plan.test.ts fail. Add the entries (placeholder materials, sensible surfaces, the vendor's 3D variant or a documented pending mapping). Also make the art pass safe: assets.mjs add (or assets:sync) should print what else a new texture, decal or portrait needs, or a test message should say exactly which file to edit. Accept: npm test fully green; typecheck; quick.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T18:29:47.946Z"
     }
   ]
 }
