@@ -851,3 +851,10 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 20:36 [P7-098] added: Trim the region swap frame and the first frame after it
 - 2026-10-14 21:20 PHASE P2 DONE: Chapter 1: Gutter Born. Next: P2B Look and life
 - 2026-10-14 21:20 [P2B-001] start (attempt 1): Web page head: favicon, meta description, Open Graph and Twitter card with share image
+- 2026-10-14 21:28 added 33 tasks: P2B-002, P2B-003, P2B-004, P2B-005, P2B-006, P2B-007, P2B-008, P2B-009, P2B-010, P2B-011, P2B-012, P2B-013, P2B-014, P2B-015, P2B-016, P2B-017, P2B-018, P2B-019, P2B-020, P2B-021, P2B-022, P2B-023, P2B-024, P2B-025, P2B-026, P2B-027, P2B-028, P2B-029, P2B-030, P2B-031, P2B-032, P2B-033, P2B-034
+- 2026-10-14 21:28 [P7-098] moved P7 -> P2B, priority 2
+- 2026-10-14 21:28 [P7-097] moved P7 -> P2B, priority 2
+- 2026-10-14 21:28 [P7-098] deps now: P2B-002
+- 2026-10-14 21:28 [P7-097] deps now: P2B-010
+- 2026-10-14 21:28 order set: P7-098, P2B-002, P2B-003, P2B-004, P2B-005, P2B-006, P2B-007, P2B-008, P2B-009, P2B-010, P7-097
+- 2026-10-14 21:28 phase P2B planned

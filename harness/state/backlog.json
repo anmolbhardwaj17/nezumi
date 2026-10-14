@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T15:50:29.855Z",
+  "updated": "2026-10-14T15:58:33.477Z",
   "phases": [
     {
       "id": "P0",
@@ -97,7 +97,7 @@
       "missions": [],
       "status": "active",
       "playtest": [],
-      "planned": false
+      "planned": true
     },
     {
       "id": "P3",
@@ -3722,7 +3722,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "2026-10-14 P2B plan: light shafts and dust motes (P2B-024), drips, steam and camera raindrops (P2B-025) and subtle glare (P2B-032, stretch) are done for Chapter 1 in P2B. Still here: sun flare on day missions, the scripted weather change step (setWeather), and the same effects for later chapters' regions."
+      ],
       "created": "2026-10-08T21:07:23.094Z"
     },
     {
@@ -4090,7 +4092,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "2026-10-14 P2B plan: Chapter 1 slices moved to P2B: flicker and light sweeps (P2B-026), wind (P2B-027), moths and cockroaches (P2B-028), loose clutter (P2B-029), human idle layers (P2B-031, stretch). Still here: depth of field, motion blur toggle, letterbox, composed shots, pigeons and rooftop creatures, and the same living world slices for later chapters."
+      ],
       "created": "2026-10-09T17:41:57.052Z"
     },
     {
@@ -6442,7 +6446,8 @@
       "notes": [
         "From P2-181: CH1_intro s4 'tiny paw waves' under the door not staged (needs a cast rat at the doorway gap); noren can say ほたる once added to words.json; s3 Tetsu's rump and tail touch the right edge.",
         "From P2-181 verifier: s3 Haru's body cropped at the left edge; s7 Mori's left coat flap reads as a flat wedge from the low angle; teal round shape between Mori's knees under the coat split; s8 still borderline dim (lift 1.25 a bit more); flashlight beam hard-banded.",
-        "From GATE P2 run 3: m10_cut_s1_clan has a clan rat cut off at the left edge and a white blob (near rat) at the bottom right; Mori's forearm and hand chunky with an odd phone grip and a detached-looking second hand in m10_cut_s8_mori and m09_cut_frown; M09_01_objective_complete is shot during the cutscene (same frame as m09_cut_frown)."
+        "From GATE P2 run 3: m10_cut_s1_clan has a clan rat cut off at the left edge and a white blob (near rat) at the bottom right; Mori's forearm and hand chunky with an odd phone grip and a detached-looking second hand in m10_cut_s8_mori and m09_cut_frown; M09_01_objective_complete is shot during the cutscene (same frame as m09_cut_frown).",
+        "2026-10-14 P2B plan: the lighting items (finale s8 rain streaks and dim lift, flashlight beam banding, Ginko teal from the hatch light) move to P2B-023. This task keeps the staging, framing and character items."
       ],
       "created": "2026-10-14T06:03:42.763Z"
     },
@@ -6526,20 +6531,24 @@
     },
     {
       "id": "P7-097",
-      "phase": "P7",
+      "phase": "P2B",
       "title": "Dim cutscene and end-card shots (lightcheck WARN)",
       "desc": "From P2-069 verifier: borderline too-dim WARN on m10_cut_s7_arcade, m10_cut_s8_mori, M10_end, M02_end, M04_end, m04_beat3_line, m09_cut_frown, M09_01_objective_complete, M09_end. Lift night cutscene key light and end-card backdrop a little. Also: a permanent contact-sheet tool for move_seq frames.",
       "accept": [],
-      "deps": [],
+      "deps": [
+        "P2B-010"
+      ],
       "agent": "builder",
-      "priority": 3,
+      "priority": 2,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2-181: shotengai_west_medium_dpr2 GPU p95 moved from ok (16.2 ms) to warn (17.2 to 18.7 ms) after the noren and steam; watch in the perf pass."
+        "From P2-181: shotengai_west_medium_dpr2 GPU p95 moved from ok (16.2 ms) to warn (17.2 to 18.7 ms) after the noren and steam; watch in the perf pass.",
+        "P2B tier: verifier. Accept: (1) all nine shots named in the description (m10_cut_s7_arcade, m10_cut_s8_mori, M10_end, M02_end, M04_end, m04_beat3_line, m09_cut_frown, M09_01_objective_complete, M09_end) are at mean luminance 0.09 or higher and lightcheck prints no WARN for them, Read, without lifting gameplay shots by more than 0.02; (2) end card backdrop keeps the Chapter art readable (Read); (3) the permanent contact sheet tool for move_seq frames exists (node harness/bin/seqsheet.mjs documented in VERIFY.md) or is noted as already present; (4) the shotengai GPU warn note is handled by P2B-003, not here; (5) npm run typecheck && npm test && verify --quick pass. The remaining cutscene lighting items of P7-095 (finale rain streaks, flashlight beam banding, Ginko teal) are done in P2B-023."
       ],
-      "created": "2026-10-14T09:57:01.010Z"
+      "created": "2026-10-14T09:57:01.010Z",
+      "order": 110
     },
     {
       "id": "P2-180",
@@ -6658,20 +6667,828 @@
     },
     {
       "id": "P7-098",
-      "phase": "P7",
+      "phase": "P2B",
       "title": "Trim the region swap frame and the first frame after it",
       "desc": "From P2-184: the first kitchen frame after the pipe hand-over costs about 17 ms CPU (rat settle 4.5, M02 arrival 3, cook first step 2.6, physics first step 2), about 30 ms under load; the swap itself is 7 to 11 ms (player build 1.7, commit 1.5, warm 1.1, setScene 0.5 to 1.1). Pre-run or spread these so the hand-over stays under one 60 Hz frame of page work.",
       "accept": [],
-      "deps": [],
+      "deps": [
+        "P2B-002"
+      ],
       "agent": "builder",
-      "priority": 3,
+      "priority": 2,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From GATE P2 run 3: one 148 ms frame in den at pipe trip start (main-thread gap 145 ms, GPU 21 ms, 51 fresh), felt as a short hitch entering the pipe; street_high_dpr2 GPU p95 18.3 ms warn at load 5.4 (real)."
+        "From GATE P2 run 3: one 148 ms frame in den at pipe trip start (main-thread gap 145 ms, GPU 21 ms, 51 fresh), felt as a short hitch entering the pipe; street_high_dpr2 GPU p95 18.3 ms warn at load 5.4 (real).",
+        "P2B tier: verifier for the frames, self-check numbers. Accept: (1) connector_kitchen_pipe and a den pipe trip: no frame over 50 ms of page work at the trip start (the 148 ms gap from GATE P2 run 3 is gone, max main thread gap under 50 ms in 5 runs); (2) the first kitchen frame after the hand-over costs at most 16.6 ms of page work on an idle machine (rat settle, M02 arrival, cook first step and physics first step pre-run or spread over later frames; swap itself at most 8 ms); (3) the P2B-010 grade cross fade and the P2B-006 bake loads are not added into the swap frame (load them in the background build); (4) the old street_high_dpr2 GPU warn is handled by P2B-003, not here; (5) npm run typecheck && npm test && verify --quick pass."
       ],
-      "created": "2026-10-14T15:06:22.127Z"
+      "created": "2026-10-14T15:06:22.127Z",
+      "order": 10
+    },
+    {
+      "id": "P2B-002",
+      "phase": "P2B",
+      "title": "Look proof baseline: fixed camera poses, before shots, fps per preset",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09: proof of the phase is before and after shots from the SAME camera poses, plus fps per preset. Build that tool first, on the tree as it is today (tag phase-P2). (1) `harness/verify/scripts/look_proof.js` and an allOnly scenario `look_proof`: for each view below it loads the region with its variant, places the camera at rat height with the rat in frame (region camera poses or `cameraPlace`) and shoots 3 poses: den M01 night rain (spawn_nest, ladder, shrine), den hub (talk two-shot, clan row), ramen_kitchen night rain (spawn, under counter, fridge), shotengai_west night rain (M04 start, lantern_line, noren), shotengai_west heavy rain (M09), shotengai_west dawn clear (M06), shotengai_west night clear (M10 arcade), back_alley heavy rain (M05 start, crates, kitchen door), connector conn_den_kitchen (entry, middle, exit). Medium, DPR 1, HUD hidden, same pose coordinates every run (poses live in `harness/look_proof/poses.json`). (2) `node harness/bin/lookproof.mjs --set before|after` runs the scenario into `harness/look_proof/<set>/<view>_<pose>.png` (downscaled to 960 px wide, committed, total under 6 MB), prints `lightcheck` mean and near-black per shot, and `--sheet` writes one contact sheet per region (before left, after right, 1600 px wide, under 2 MB) to harness/reports/look/. (3) `harness/look_proof/perf_before.json`: for den, den hub, ramen_kitchen, shotengai_west and back_alley at DPR 2 on low, medium and high: cpu and gpu p50 and p95, rAF p95, average fps, draw calls, triangles, textureMB, power source, battery percent and machine load (NEZUMI_PERF_STRICT=1, only when load is under 2; else re-run later and note it). Produce the before set now, commit it.",
+      "accept": [
+        "node harness/bin/lookproof.mjs --set before writes at least 27 PNGs under harness/look_proof/before/ (9 views x 3 poses), each 960 px wide, total under 6 MB",
+        "Running it twice gives the same pose coordinates (poses.json) and the two sets differ by at most 1.0 mean per channel per shot (same build rerun noise)",
+        "lookproof.mjs --sheet writes one before/after sheet per region to harness/reports/look/ (before on both sides for now); the sheet for den and shotengai is Read and shows the rat, the floor around it and a lit practical in every pose",
+        "harness/look_proof/perf_before.json has 15 rows (5 regions x 3 presets) with cpu and gpu p95, fps, calls, triangles, textureMB and the load and power fields; rows over a TECH budget are listed in the summary",
+        "lookproof.mjs and look_proof.js have a unit or script test that fails when poses.json names an unknown region or pose",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 20
+    },
+    {
+      "id": "P2B-003",
+      "phase": "P2B",
+      "title": "GPU headroom before lighting: den hub reflection, planar pass scope, street and arcade GPU warns",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). From next_phase_notes (P2-119, P2-026), P7-097 and P7-098 notes: den High has little GPU headroom (p95 about 18.6 ms at load 6.8), the den hub on High DPR 2 sits in the GPU warning band (17.4 to 20.9 ms vs 13.7 outside the hub), street_high_dpr2 p95 18.3 ms warn, shotengai_west_medium_dpr2 moved from 16.2 ms to 17.2 to 18.7 ms after the noren and steam. Cut GPU cost BEFORE any lighting is added: (a) planar puddle pass drawn with a layer mask or cull so it only draws props and walls within 3 m of a puddle (about 85 calls on High today); (b) lower the hub reflection resolution and the High render scale in the hub if needed; (c) far clan members in the hub get no shadows and lower poly; (d) the shotengai steam and noren overdraw and any full scene overdraw on the glass roof; (e) check `frameProbe` for the worst region first with `region('drawStats')`. No visible change at rat height: compare against the before set.",
+      "accept": [
+        "On an idle machine (load under 2, plugged in) with NEZUMI_PERF_STRICT=1: den_high_dpr2, den_hub_high_dpr2, street_high_dpr2 and shotengai_west_medium_dpr2 gpu p95 are each at most 16.6 ms, or at least 15 percent lower than perf_before.json when the machine cannot be idle (state which)",
+        "Draw calls and triangles on den_high_dpr2 and den_hub_high_dpr2 are not higher than perf_before.json",
+        "lookproof --set after on the den, den hub, shotengai and street poses differs from the before set by at most 2.0 mean per channel and the planar puddle still mirrors the vending machine in test_street_high_night_rain (shot Read)",
+        "Perf scenarios den_medium_dpr2, ramen_kitchen_medium_dpr2, shotengai_west_medium_dpr2, back_alley_medium_dpr2 (and den_high_dpr2 when the task touches High) stay inside the TECH.md budgets (medium 250 calls and 600k triangles, high 500 and 1.0M, texture memory 256 MB medium and 384 MB high at DPR 2); the GPU p95 change against harness/look_proof/perf_before.json is printed in the summary",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-002"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 30
+    },
+    {
+      "id": "P2B-004",
+      "phase": "P2B",
+      "title": "Lighting approach spike: pick the AO, baked light and probe method, record it as the standard",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09 scope: precomputed global illumination for static region geometry (lightmaps or irradiance probes generated at build time; pick what fits Three.js and record why), ambient occlusion, light probes for moving characters. Spike in the den at DPR 2 on medium and high and compare: (a) screen-space AO in the post stack (pmndrs `postprocessing` SSAOEffect or the `n8ao` package; npm deps inside the repo are allowed), (b) build-time vertex baked AO and bounce on the merged static meshes (rays through the region colliders or three-mesh-bvh; stored as a quantized colour attribute, no extra textures or draw calls), (c) a lightmap atlas with UV2 (estimate only, note why it fits or not with `mergeStaticMeshes`), (d) a per-region probe grid (ambient cube or SH L1) for the rat and humans. Measure GPU ms, region build ms, memory and file size, and take one rat height shot of each option at the same pose. Default expectation if nothing surprises: SSAO half res on medium and full res on high, vertex baked AO plus bounce for static geometry, an ambient cube probe grid for characters, all stored per region and time of day. Write the choice, the numbers and the reasons into decisions.md, and a first section \"Lighting standard (P2B)\" into TECH.md (approach names, file paths, the per preset budget table: Low none of it, Medium AO half res plus bake plus probes, High everything; maximum GPU cost per feature). High is the ceiling (no separate Ultra preset; record that).",
+      "accept": [
+        "decisions.md has an entry with a table of the four options: GPU ms (medium and high, DPR 2), build ms, MB, file size, and a one line reason for the pick",
+        "One rat height shot per option at the same den pose is saved under harness/look_proof/spike/ and the entry names them",
+        "TECH.md has the section \"Lighting standard (P2B)\" with the chosen approach, file paths for later tasks, and the per preset budget table with a GPU ms cap per feature (AO, bake, probes, reflections, grade, shafts)",
+        "The spike code is either deleted or kept behind a flag that is off; verify --quick is unchanged from before the spike",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-002"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 40
+    },
+    {
+      "id": "P2B-005",
+      "phase": "P2B",
+      "title": "Ambient occlusion in the post stack (Low off, Medium half res, High full res)",
+      "desc": "TIER: verifier (visual). Build the screen-space AO chosen in the spike into `src/render/post.ts` and `quality.ts` (new field `ao: \"off\" | \"half\" | \"full\"`). It must darken corners, under counters, behind pipes and under the rat, never ring the rat or leave halos on thin things (whiskers, tail, wires, the balance lines), never touch emissives, bloom, the HUD or the light check floor (night shots stay inside the Readability floor: AO strength is part of the preset and tuned so mean luminance of the before poses drops by at most 0.02). Radius and bias in meters (rat scale: radius 0.15 m, not 1 m). Respect the see-through occluder dither. The AO must be off in `art_bench` stills unless a flag asks for it, and off for `era: past` flashback (sepia look).",
+      "accept": [
+        "quality.ts has `ao` per preset (low off, medium half, high full) with a unit test; Low builds no AO targets (texture memory on a low page is not higher than before)",
+        "Shots from look_proof poses in den (spawn_nest, ladder), ramen_kitchen (under counter, fridge) and shotengai (noren) on medium and high are Read: corners and contact lines are darker, there is no dark halo around the rat or the tail, no banding, no flicker between two held frames (a frame diff of two consecutive held shots is under 0.5 mean)",
+        "Mean luminance of every look_proof pose drops by at most 0.02 against the before set and lightcheck has no new WARN or FAIL",
+        "AO GPU cost measured with the gpu timer on den_medium_dpr2 and den_high_dpr2 is at most the cap in TECH \"Lighting standard\" and printed",
+        "Perf scenarios den_medium_dpr2, ramen_kitchen_medium_dpr2, shotengai_west_medium_dpr2, back_alley_medium_dpr2 (and den_high_dpr2 when the task touches High) stay inside the TECH.md budgets (medium 250 calls and 600k triangles, high 500 and 1.0M, texture memory 256 MB medium and 384 MB high at DPR 2); the GPU p95 change against harness/look_proof/perf_before.json is printed in the summary",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-004"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 50
+    },
+    {
+      "id": "P2B-006",
+      "phase": "P2B",
+      "title": "Baked light for static geometry: bake tool, runtime attribute, den and den hub",
+      "desc": "TIER: verifier (visual). Build the baked AO and bounce chosen in the spike. `node harness/bin/bakelight.mjs <region> --time night` computes, for the region's merged static meshes, a quantized colour per vertex: AO from rays through the region colliders and bounce light from the region's practical lights (warm near sodium and lantern, cyan near vending and the drain grate), written to a committed file under `src/data/bake/<region>.<time>.bin` (or json) at most 400 KB, with a layout hash. Runtime (`src/render/bake.ts`, `mergeStaticMeshes`/`SurfaceKit`) multiplies it into the static materials as a vertex attribute: no new textures, no new draw calls, same shader count. A stale hash (layout changed) is ignored at runtime and `npm test` fails with the bake command to run. Weather does not change the bake; time of day does (night and dawn baked where used, day falls back to AO only). Dynamic and moving things (props with colliders, actors, doors, water) are excluded. `?bake=0` turns it off for A/B shots. Bake the den (both eras are the same geometry: bake present) and let the hub use it. Stealth must not change: `systems/light.ts` reads light sources, never vertex colours.",
+      "accept": [
+        "bakelight.mjs den --time night produces src/data/bake/den.night.* under 400 KB; a unit test fails when the layout hash is stale and passes after a rebake; the test names the command to run",
+        "A/B shots (?bake=0 vs on) at den poses spawn_nest, ladder and hub two-shot are Read: soft contact shadows under the pantry, drawers and nest rim, warm bounce near the lantern, cool bounce near the drain grate; no seams between merged meshes, no visible vertex banding on the big wall and floor triangles (add subdivision or a per surface minimum density if banding shows)",
+        "state().player.light sampled at 8 fixed den positions (den_light_gem scenario positions) is identical with bake on and off (max difference 0.0)",
+        "Draw calls and shader program count on den_medium_dpr2 are unchanged from perf_before.json; texture memory unchanged; region build time grows by at most 40 ms (printed)",
+        "den_light, den_light_gem, den_hub_shots, camera_den and M01 mission still pass (verify --only and --mission M01)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-005"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 60
+    },
+    {
+      "id": "P2B-007",
+      "phase": "P2B",
+      "title": "Light probes for characters: rat and humans pick up the pools around them",
+      "desc": "TIER: verifier (visual). Use the probe grid from the spike. The bake tool also writes a per region probe grid (ambient cube of 6 colours or SH L1; 1 m horizontal and 0.5 m vertical spacing is enough for Chapter 1 spaces, stored in the same bake file or beside it). At runtime `src/render/probes.ts` samples it at each actor's position (trilinear, smoothed over 0.15 s) and feeds the fur, skin and cloth shaders (the rat fur shader, human parts materials) as an ambient term in place of the flat hemisphere term, so Haru under the pantry reads darker, in the lantern pool warmer and next to the drain grate cooler. Humans too (the night cook under the tubes, the officer by the vending glow). Cost: one sample per actor per frame on the CPU and no new draw calls. Stealth is untouched (the light gem and perception read `systems/light.ts`). Low keeps the old flat ambient.",
+      "accept": [
+        "probes.test.ts: trilinear sampling is continuous across cell edges, no NaN at region bounds, a sample at a lit cell centre equals the stored value; a smoothing test shows 90% of a step in 0.15 s plus or minus 0.03",
+        "Den: the drawn rat's fur mean luminance (region('ratDrawn') crop) in the lantern pool at the nest is at least 1.6 times the value under the pantry shelf, and the hue differs by at least 15 degrees between the lantern pool and the drain grate; numbers printed",
+        "Shots of Haru in four places (lantern pool, pantry shadow, drain grate, kitchen under a tube) and of the night cook and the officer are Read: lit like the world around them, no flat grey ambient, no pops when walking across a probe cell (a 20 frame walk sequence has no luminance jump over 0.03 between frames)",
+        "Rat proportions and fur read the same as before in an open floor shot (rubric 15); state().player.light unchanged at the 8 den positions",
+        "Added CPU cost per frame is at most 0.3 ms in the den hub with 6 actors (frameProbe, printed); BUDGET numbers unchanged",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 70
+    },
+    {
+      "id": "P2B-008",
+      "phase": "P2B",
+      "title": "PBR roughness variation: roughness maps from ingest, patchy wet surfaces",
+      "desc": "TIER: verifier (visual). Anmol 2026-10-09: PBR materials with roughness variation, roughness maps generated in `harness/bin/ingest.mjs`. For every texture id used by the Chapter 1 regions (den, kitchen, shotengai, alley, connector; list them in the task notes) generate a roughness map from the albedo (luminance, edge wear, a per material range from `src/data/materials.json`: `roughnessRange`, `roughnessInvert`, `roughnessContrast`), and PACK it so texture memory does not grow past the budget (use the free channel of the existing normal map or an ORM-style pack; do not add a separate full size texture per id). Wet variants (`setWetness`) lower roughness through a low frequency world space noise mask so wet floors get patches of mirror and patches of dull, not a uniform sheen. Placeholders (procedural textures) get the same field from their pattern. Textures stay referenced by id only. Mark art requests unchanged: Anmol's uploads get roughness at ingest automatically.",
+      "accept": [
+        "ingest.mjs writes roughness for each listed Chapter 1 texture id (a unit test checks the packed channel exists, the mean is inside the material range and the standard deviation is above 0.04 for floors); re-running ingest is idempotent (same bytes)",
+        "Texture memory at DPR 2 on den_medium_dpr2, den_high_dpr2, street_high_dpr2 grows by at most 12 MB and stays under 256 MB medium and 384 MB high; numbers printed",
+        "Rat height shots Read: shotengai wet tile floor under a sign shows broken, patchy highlights (no uniform sheen), kitchen steel counters show brushed variation, den concrete is dull with a few wet streaks; no purple or teal blotches (rubric 16), no tiling grid at 1 m or more",
+        "The den floor, kitchen tile, shotengai tile and alley asphalt are each shot before and after at the same pose; lightcheck mean differs by at most 0.02",
+        "Perf scenarios den_medium_dpr2, ramen_kitchen_medium_dpr2, shotengai_west_medium_dpr2, back_alley_medium_dpr2 (and den_high_dpr2 when the task touches High) stay inside the TECH.md budgets (medium 250 calls and 600k triangles, high 500 and 1.0M, texture memory 256 MB medium and 384 MB high at DPR 2); the GPU p95 change against harness/look_proof/perf_before.json is printed in the summary",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-005"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 80
+    },
+    {
+      "id": "P2B-009",
+      "phase": "P2B",
+      "title": "Wet surface reflections: screen-space on High, sign reflection cards on Medium",
+      "desc": "TIER: verifier (visual). Anmol 2026-10-09: reflections on wet surfaces (screen-space, plus planar for hero puddles). High: half resolution screen-space reflections on wet materials only (wet floor tiles, wet asphalt, wet steel), roughness masked using the roughness maps from the previous task, at most 24 ray steps, fade at screen edges and with distance, hierarchical or binary refinement chosen for cost; the planar hero puddle pass stays. Medium: no SSR; instead emissive signs, vending machines, lanterns and the noren glow register a \"reflection card\" (a blurred, vertically smeared copy of their colour, placed mirrored under them on the floor, faded with roughness) so the neon reads in wet floors at rat height at almost no cost; Low: none. Never reflect what is behind opaque geometry from the camera view; never reflect the rat wrongly (a rat in SSR is fine, a floating rat copy is not). Rain streak and splash particles stay unreflected. Weather drives wetness: dry day variants show none.",
+      "accept": [
+        "Shotengai rat height shot at the same pose on low, medium and high is Read: low has no reflection, medium shows the vending machine and lantern colours smeared on the wet tiles, high shows a recognisable mirrored vending machine and sign; day or dry variants of the same pose show none (wetness 0)",
+        "Alley (back_alley heavy rain) and den (hub puddles) shots on medium and high show wet reflections of the sodium lamp or drain light, no ghost copies, no seams at screen edges, no smear over the rat",
+        "GPU cost of SSR on street_high_dpr2 and shotengai high at DPR 2 is at most the cap in TECH \"Lighting standard\"; if it cannot fit, SSR is limited to a 3 m radius around the camera focus and that is written in the TECH section; numbers printed",
+        "Medium reflection cards add at most 6 draw calls per region (printed) and shotengai_west_medium_dpr2 stays inside budget; Low builds none",
+        "Light check: no new FAIL; night shots still pass rubric 11 (reflection does not bloom into a large glow)",
+        "Perf scenarios den_medium_dpr2, ramen_kitchen_medium_dpr2, shotengai_west_medium_dpr2, back_alley_medium_dpr2 (and den_high_dpr2 when the task touches High) stay inside the TECH.md budgets (medium 250 calls and 600k triangles, high 500 and 1.0M, texture memory 256 MB medium and 384 MB high at DPR 2); the GPU p95 change against harness/look_proof/perf_before.json is printed in the summary",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-008"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 90
+    },
+    {
+      "id": "P2B-010",
+      "phase": "P2B",
+      "title": "Colour grade system: filmic tone map and a procedural 3D LUT per region, time and weather",
+      "desc": "TIER: verifier (visual). Anmol 2026-10-09: filmic tone mapping and a colour grade per region. Add `src/render/grade.ts` and data `src/data/grades.json`: a grade is `{lift, gamma, gain, saturation, contrast, shadowTint, highlightTint, toe, shoulder}`; the module builds a 32x32x32 3D LUT from it procedurally (no art needed) and applies it in the post stack after the ACES tone map (pmndrs `LUT3DEffect`, replacing the per time saturation hack where equal). Defaults per time of day (night, dusk, dawn, day) plus an override per `(region, time, weather)` key and the existing flashback sepia kept. Cross fade the LUT over 1.2 s on a region swap and 3 s on a weather change, never a pop. Start values for Chapter 1: den warm shadows with teal highs near the grate, kitchen cool green shadows with amber highs, shotengai night magenta shadows and cyan highs, shotengai dawn cold blue shadows with a warm sun, alley heavy rain desaturated with a sodium tint. Low: no LUT (tone mapping only). Probe `debug.region('grade')` returns the active key and blend.",
+      "accept": [
+        "grade.test.ts: a neutral grade makes an identity LUT (max error 1/255); luminance is monotone along the grey axis for every grade in grades.json; blending two grades is continuous (no step over 0.02 per frame at 60 fps over 1.2 s); a missing key falls back to the time of day default",
+        "Every grade in grades.json keeps near-black fraction within 5 percentage points of the before set on the look_proof poses of its region, and mean luminance within 0.03 (a script `lookproof.mjs --grades` prints the table and fails above those limits)",
+        "Shots Read: den, kitchen, shotengai night, shotengai dawn and alley at one pose each, before and after: the grade reads as a different mood per region, stays inside the STYLE_BIBLE palette family (no off palette tints), and skin and fur tones stay believable",
+        "A region swap through the kitchen pipe connector shows a smooth grade blend (3 frames at 0, 0.6 and 1.2 s Read) and no frame over 100 ms; Low shows no LUT (probe)",
+        "GPU cost of the LUT pass on den_medium_dpr2 is at most 0.3 ms (gpu timer, printed); BUDGET numbers unchanged",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-005"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.215Z",
+      "order": 100
+    },
+    {
+      "id": "P2B-011",
+      "phase": "P2B",
+      "title": "Audio probe and meter: debug.audio contract, headless audio, verify scenarios",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Sound cannot be heard by the verifier, so make it measurable first. (1) `window.__nezumi.debug.audio(cmd, args)` (read only, allowed for the autopilot): `state` returns the context state, listener position and orientation, every playing loop `{id, gain, pan, distance, occlusion, send}`, one shots played in the last 5 s `{id, t, gain, pos, surface?}`, the reverb `{space, wet, decay}`, the music `{track, layers: [{id, gain}]}` and the master meter; `log` returns and clears an event log of every `sfx:play`, ambience start or stop and music change with sim time; `meter` returns RMS and peak dBFS over the last 1 s from an AnalyserNode on the master bus. Where `AudioContext` cannot start (no user gesture), the probe says `suspended` and the logic still runs, so scenarios work either way; add the Chromium launch flag `--autoplay-policy=no-user-gesture-required` to verify.mjs and shoot.mjs so the meter is real. (2) Document the contract in VERIFY.md \"Debug API contract\". (3) Scenario `audio_probe` (quick set candidate): loads den, ramen_kitchen, shotengai_west and back_alley in turn, waits 3 s of sim in each and asserts the probe answers and the context is running with the flag; a negative control (`NEZUMI_MUTE=1` or `volume master 0`) makes the meter read under -80 dBFS. The probe must never change gameplay.",
+      "accept": [
+        "debug.audio(\"state\"), (\"log\") and (\"meter\") return the documented fields; a vitest covers the pure parts (log ring buffer, meter math) and the VERIFY.md contract lists every field",
+        "Scenario audio_probe passes in verify --only audio_probe: running context with the autoplay flag, meter above -90 dBFS with the existing blips when a footstep plays, and under -80 dBFS with master volume 0",
+        "The log shows an sfx:play event for a rat footstep and for a pickup in the den (scenario step walks and grabs) with ids and positions",
+        "No new console error; verify --quick still passes; audio_probe added to harness/verify/quick.json core or a mapped area for src/audio/",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-012",
+      "phase": "P2B",
+      "title": "Ambience mixer: positional loops from region data, procedural placeholders, Ambience slider",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Today `BuiltRegion.ambience` is data only and the bus has no ambience mixer. Build `src/audio/ambience.ts`: the region runtime hands the active region's `AmbienceSpec[]` to the mixer, which starts one loop per spec through the bus, positioned in 3D (equal power or HRTF panner, inverse distance rolloff reaching silence at `radius`, listener = camera position and yaw each frame), fades in and out over 0.8 s, cross fades two regions at a swap and a connector hand-over, and stops everything on quit to title. A source farther than its radius costs nothing (not started). Bed sources (rain on the glass roof, distance 30) are non positional beds with slow pan. A missing file uses a procedural placeholder by id class, NOT the generic blip: `src/audio/placeholders.ts` synthesises a looping buffer (filtered noise for rain, wind and crowd; low hum plus harmonics for fridge, AC, vending, neon buzz; bubbling filtered noise for pot simmer; sparse clicks for drips), generated once per id on first use, 2 to 4 s long, seamless. Add the Settings slider \"Ambience\" (settings v3 migration, default 0.7, ui_menus row count updated) and bind it to the ambience channel. Register any new sfx ids with `node harness/bin/assets.mjs add` (placeholder hint set) and run assets:sync.",
+      "accept": [
+        "ambience.test.ts: distance to gain curve (full inside 20 percent of radius, 0 at radius), a source outside its radius is not started, a region swap cross fade sums to constant power within 1 dB, stop on quit removes every loop",
+        "placeholders.test.ts: each placeholder class loops seamlessly (end to start sample step under 0.05 of peak), has the expected spectral tilt (rain above 1 kHz energy share over 0.5, hum below 300 Hz over 0.6) and is under 400 KB of memory",
+        "Scenario audio_mix: in ramen_kitchen the probe lists fridge_hum, pot_simmer and rain_on_window loops with gains in the right order by distance when the rat stands by the fridge and then by the stove (fridge gain higher at the fridge, pot gain higher at the stove, both differences at least 6 dB)",
+        "Settings: an Ambience slider exists and moves the probe gain of every loop proportionally (0 gives silence, meter under -80 dBFS); settings from v2 saves load with the default",
+        "New sfx ids are registered with placeholders and assets:sync is clean",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-011"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-013",
+      "phase": "P2B",
+      "title": "Reverb per space: procedural impulse responses, sends and region cross fade",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09: reverb per space. `src/audio/reverb.ts` builds convolution impulse responses procedurally (decaying shaped noise with early reflections, pre-delay and a damping filter) for space types: `kitchen` (small tiled steel room, RT60 about 0.7 s, bright), `vault` (the den, concrete, RT60 about 1.6 s, dark), `arcade` (long covered hall with a glass roof, about 1.3 s, with a flutter), `alley` (narrow, open to rain, about 0.5 s, slap echo), `pipe` (connector, about 0.9 s, metallic and short pre-delay). Regions declare `reverb` in their data (add the field to `RegionModule`/`BuiltRegion` and regions.json notes). Every sfx and ambience source has a send (footsteps and impacts 0.25 to 0.4, voices 0.15, ambience 0.1, music none), the wet bus cross fades over 1.0 s on a region swap and over 0.6 s at a connector, and the footprint is one ConvolverNode at a time plus one fading out. Low uses one shared short reverb and no cross fade. Generating an IR must cost under 30 ms (do it once per type on first need, lazily, off the first frame of a region swap).",
+      "accept": [
+        "reverb.test.ts: each space type generates an IR whose measured RT60 (energy decay of the offline buffer) is inside plus or minus 20 percent of its table value, early reflections arrive after the pre-delay, the IR has no DC offset and is normalised; generating one takes under 30 ms",
+        "Probe `reverb` is {space, wet, decay} and scenario audio_reverb loads den, kitchen, shotengai_west, back_alley and the pipe connector and reads the expected space and send in each; during the kitchen pipe trip the wet value moves monotonically from vault to pipe to kitchen with no step over 0.2 per 0.1 s",
+        "Offline render check (OfflineAudioContext in a vitest or a page script): a click through the kitchen reverb has a longer tail than through the alley reverb, ratio within plus or minus 25 percent of the RT60 ratio",
+        "Low preset uses the single shared reverb (probe) and no second convolver; no frame over 40 ms at a region swap in connector_kitchen_pipe",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-012"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-014",
+      "phase": "P2B",
+      "title": "Sound occlusion behind walls: filtered and quieter through geometry",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09: occlusion behind walls. For each positional loop and each `sfx:play` with a position, cast a ray from the listener (camera) to the source through the physics world (wall, shutter, counter, fridge, door colliders; ignore props under 0.3 m and the rat) and set a low pass filter (cutoff 20 kHz open to 700 Hz fully blocked) and a gain drop (0 to -9 dB) from the blocked thickness; smooth over 0.15 s. Budget: at most 8 rays per frame, spread across the sources round robin, loops re-tested every 0.25 s, one shots tested at start; Low tests loops every 0.5 s. Chapter 1 cases to make true: the kitchen fridge hum and pot heard from the dining side through the noren wall; the shotengai ramen shop interior heard from the arcade through the shutters; the back alley TV hum behind a wall; the den kitchen_above ambience through the vault ceiling; guard footsteps (`sfx_human_step_*`) heard through a wall are filtered. Noise for stealth is NOT changed (guards hear by `systems/noise.ts`; this is only what the player hears). A partial gap (the noren doorway, a drain, a gap under a shutter) lets some sound through: use 3 rays in a small fan and average.",
+      "accept": [
+        "occlusion.test.ts: thickness to cutoff and gain curves are monotone, a clear line is 20 kHz and 0 dB, a full wall is 700 Hz or lower and at least 6 dB down; the fan average of one blocked and two clear rays is between the two; smoothing reaches 90 percent in 0.15 s plus or minus 0.03",
+        "Scenario audio_occlusion in ramen_kitchen: the probe occlusion of the dining side loop is above 0.7 when the rat stands behind the wall and below 0.1 in the doorway line, and the filter cutoff differs by at least a factor of 4; in shotengai_west the same for a shop interior loop behind its shutter",
+        "The ray cost is measured: at most 8 rays a frame, added CPU at most 0.2 ms on shotengai_west with all loops (frameProbe, printed)",
+        "Noise and hearing: noise.test.ts and the stealth_lab scenarios are unchanged; verify --only shotengai_noise passes",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-012"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-015",
+      "phase": "P2B",
+      "title": "Claw foley per surface: foot plants, landings, skids, climbs and wading with synthesized placeholders",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09: rat claw foley per surface (placeholders until his audio arrives). Today the noise table names a step id per surface (`systems/noise.ts` SURFACES) and the generic blip plays by id hash. Make the rat's feet sound like the floor: (1) play a step sfx from each real foot plant of the gait (the foot IK plant event, not a timer), with the surface under that foot (tile, metal, wood, concrete, gravel, cloth, cardboard, paper, water, wet variants), gain from the speed class (sneak 0.35, walk 0.7, gallop 1.0) and a little random pitch and gain, never the same sample twice in a row (round robin over 3 variants); (2) landings by fall height, skid and skid-turn scuffs, claws on pole and towel (one per second), wall climb and ledge pull up, balance line, puddle and flood wading splash, gnawing, squeeze and crawl rustle; (3) a surface aware placeholder synth in `src/audio/placeholders.ts` replaces the id hash blip for foley ids: tile a short dry tick with a tiny ring, metal a ping with a ring, wood a soft knock, concrete and gravel a scratch, cloth and cardboard a rustle, water a splash. Register missing foley ids through assets.mjs (variants `_a`, `_b`, `_c`). Delivered files replace the placeholder automatically. The footstep sound rate must match the gait cadence.",
+      "accept": [
+        "Scenario audio_foley walks the rat sneak, walk and gallop for 3 s over tile, metal, cloth, cardboard and shallow water in the shotengai or kitchen and the probe log shows: step ids matching the surface table in every case, the step count within plus or minus 1 of the gait foot plants, gains ordered sneak < walk < gallop by at least 3 dB each, and no id repeated twice in a row",
+        "A landing from 0.2 m, 1.0 m and 2.5 m and a skid stop each log one event with gain rising with fall height; climbing a pole logs one scuff per second; wading logs water ids",
+        "Surface placeholders are distinguishable: a unit test measures the spectral centroid of each class and requires metal above tile above wood above cloth by at least 15 percent each",
+        "Footsteps do not play while the rat is airborne, held by the sim (simHold) or in a cutscene; the noise radius and every move_feel noise row are unchanged (move_feel noise rows green)",
+        "Added CPU at the gait step and sound start is at most 0.1 ms per step (printed); new ids registered, assets:sync clean",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-012"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-016",
+      "phase": "P2B",
+      "title": "Music director: stealth reactive layers, scene tracks, ducking and master limiter",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09: music layers that react to stealth state. `src/audio/music.ts`: a director that owns the registered music ids (`mus_title`, `mus_den_theme`, `mus_stealth_ch1`, `mus_tension_layer`, `mus_chase`, `mus_cooking`, `mus_flashback`, `mus_ending`, `mus_sakazuki`) and picks tracks by scene (title, den hub, mission, cooking minigame, results, cutscene, flashback). In a mission it plays the chapter stealth bed plus layers from the worst AI state in view: calm (bed only), suspicious (tension layer in over 1.5 s), investigating (tension full, bed ducked 3 dB), alert and chase (chase track in over 0.6 s, bed out over 1 s), hidden again (back to bed over 3 s, tension tail 4 s); sync layers at a bar boundary when both are loops (bar length from the track data, default 8 s for placeholders). Stingers for caught, mission complete and chapter card. Add a mix section: music ducks 6 dB while a dialogue line (voice) plays, ambience ducks 3 dB under a stinger, sfx never ducks, and a `DynamicsCompressor` limiter on the master (threshold -3 dB, ratio 12) so nothing clips. `AudioBus.music(id, {layer})` is implemented for real (the unused `_opts.layer` today) with per layer gain. `music` channel volume and the existing sliders still work. Settings: no new slider.",
+      "accept": [
+        "music.test.ts: the state to layer table (calm, suspicious, investigating, alert, chase, hidden) gives the documented target gains; transitions follow their times within plus or minus 15 percent and sync to the bar boundary; the ducking returns to 0 dB within 0.5 s after a voice line ends",
+        "Scenario audio_music in the stealth_lab or kitchen: driving a guard from unaware to suspicious to alert to lost (the stealth lab hooks) shows the probe music layers moving to those targets in order; a dialogue line ducks the music probe gain by 6 dB plus or minus 1",
+        "Scenes: title, den hub, a mission, the cooking minigame, results and a cutscene each report the expected track in the probe; quitting to title stops the mission tracks",
+        "The master meter never exceeds -1 dBFS peak in a loud case (a chase plus a landing plus a stinger scripted together); numbers printed",
+        "The director only reads state (AI state, scene, dialogue events); the stealth_lab and mission scenarios are unchanged",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-012"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-017",
+      "phase": "P2B",
+      "title": "Procedural placeholder music: den theme, stealth bed, tension, chase and cooking stems",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Music files do not exist yet, so the director would be silent. Build `src/audio/placeholderMusic.ts`: small generative stems in Web Audio that sound intentional for a Japanese neon noir (lo-fi jazz noir, per STYLE_BIBLE and GAME.md \"Audio\"), used only while a music id has no delivered file: (1) `mus_den_theme` warm and slow, soft electric piano chords with a low bass and brush noise, 70 bpm, 8 bar loop; (2) `mus_stealth_ch1` sparse: low pad, a muted bass walk and a rare high note in a minor pentatonic scale, 8 bar loop, quiet; (3) `mus_tension_layer` a pulse and a high drone that fit over the bed in the same key and tempo; (4) `mus_chase` a fast kick-like thump and a rising bass line, 150 bpm; (5) `mus_cooking` a playful plucked loop; (6) `mus_title` slow pad with a koto-like pluck. All in the same root key so layers stack, deterministic from a seed (so the probe and tests are stable), looping on a bar grid, CPU light (under 0.5 ms per frame average, no per note allocation churn) and quiet by default (peak under -12 dBFS before the music channel gain). Stingers: caught (low falling tone), complete (rising major arpeggio), chapter (low bell). Register no new music ids (they exist); a delivered file replaces the stem automatically.",
+      "accept": [
+        "placeholderMusic.test.ts renders each stem offline (OfflineAudioContext) for 2 loops: deterministic (same seed gives identical samples), loop length equals the bar grid within 1 sample, peak under -12 dBFS, no DC offset, and every stem has energy in the expected band (bass stem below 300 Hz share over 0.5; tension above 2 kHz share over 0.3)",
+        "Layer sum: bed plus tension plus chase rendered together stay under -3 dBFS peak after the master limiter, and the three are in the same key (the dominant pitch classes of bed and tension match)",
+        "Scenario audio_music_audible: in a Chapter 1 mission scene the master meter is above -50 dBFS with only music playing and music channel at 0.6; with the music channel at 0 it is under -80 dBFS",
+        "Average added CPU per frame of the stems is under 0.5 ms (frameProbe, printed); a mission start and a region swap do not exceed the 100 ms frame limit",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-016"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-018",
+      "phase": "P2B",
+      "title": "Ambience layers for every Chapter 1 region: beds, spots, random one shots, weather linked",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Author the real ambience data for the Chapter 1 regions on top of the mixer, reverb and occlusion (regions.json ambience lists the intent). Each region gets a bed (non positional or wide), 3 to 6 positioned spots and a random one shot scheduler (`src/audio/oneShots.ts`: id, min and max interval, position box, gain range, only when the player is within a radius, never two at once from one id): den (drips into the drain, distant traffic through the vault, kitchen above with a faint clatter, the drain water, the candle), ramen_kitchen (fridge hum, pot simmer, the failing tube buzz, rain on the window, a far dish clink, an exhaust fan), shotengai (rain on the glass roof with drips at the two broken panes, vending and neon hum, pachinko from the far end, a distant train every 40 to 70 s with a low rumble swell, a far bicycle bell, shutters rattling in heavy rain), back_alley (AC hum, rain in the gutter and on metal, the TV murmur behind a wall, a dripping pipe, an alley cat mew far away, thunder in heavy rain), conn_den_kitchen pipe (echoing drips, a distant clank, wind in the pipe). Rain loops scale with the weather variant (clear off, rain 0.6, heavy_rain 1.0) and follow the weather change smoothly. Time of day: dawn adds birds and fewer neon hums, clear night removes rain. Register new ids with assets.mjs (placeholder hints) so placeholders play. Keep under 12 live loops in a region (budget on Low 6).",
+      "accept": [
+        "ambience.json or the region data lists, per Chapter 1 region and variant, the beds, spots and one shots; a test fails when a listed id is not registered in sfx.json or a region exceeds 12 live loops (6 on Low)",
+        "Scenario audio_regions loads each Chapter 1 region in its mission variants (den night rain, kitchen night rain, shotengai night rain, heavy rain, dawn clear and night clear, alley heavy rain, the pipe) and the probe shows the expected loop sets; rain loop gain is 0 in clear, about 0.6 in rain and 1.0 in heavy rain (plus or minus 0.1)",
+        "One shots: in a 120 s sim run of shotengai_west at least 2 train passes and 3 other one shots are logged with intervals inside their ranges, none overlapping from the same id; the train rumble loop swells and fades over 8 to 14 s",
+        "Meter per region with only ambience: between -45 and -18 dBFS in every region variant (not silent, not loud), printed in a table; no region has a bare silence gap longer than 4 s in a 60 s run",
+        "No frame over 40 ms from audio scheduling in a 60 s run (frameProbe max), region swaps keep the 100 ms rule",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-013",
+        "P2B-014"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-019",
+      "phase": "P2B",
+      "title": "Look pass: den and den hub (candle and drain light, bake, grade, reflections, readability)",
+      "desc": "TIER: verifier (visual). Bring the den and the den hub up to the standard with the new systems: run the grade for the den (warm shadows, teal highs by the grate), set the AO and bake (from the bake task), the probes, the roughness on the concrete and wood, the wet reflections on the drain and puddles, and retune the lights and fog so the picture is cinematic and still fair: warm candle and lantern pools, the cold drain grate light, the hatch rim light, the clan lanterns in the hub, the M01 teal flood light (must still read from far away in the flood beat). Keep the den test cap of 9 point lights (tint the follow rim, add none), keep the light gem fair (no change to the light sources that feed `systems/light.ts` except by design), keep VERIFY rubric 11 (bloom on small emissives only) and the readability floor. The den hub talk two-shots stay readable (faces of Tetsu, Ginko, Miso, Denki). Update STYLE_BIBLE \"Chapter 1 look sheet\" with a \"Den and hub\" lighting paragraph.",
+      "accept": [
+        "lookproof --set after for the den and den hub poses (spawn_nest, ladder, shrine, talk two-shot, clan row) vs before: sheets Read; each pose has mean luminance between 0.10 and 0.25 and lightcheck is OK or better than before; the rat, the floor around it and the next objective are clearly visible",
+        "M01 beats (spawn, ladder, flood warning, pipe) shots Read: the teal flood light reads from far, the bake and grade do not hide the objective marker",
+        "den_light, den_light_gem, den_routes, camera_den, den_hub_flow, den_hub_shots and M01 pass; light gem values at the 8 fixed positions are unchanged within 0.02",
+        "den_medium_dpr2, den_high_dpr2 and den_hub_high_dpr2: draw calls and triangles inside budget, GPU p95 no worse than perf_before.json plus 1.5 ms on medium and plus 2.5 ms on high, printed; point lights at most 9",
+        "STYLE_BIBLE has the den and hub lighting paragraph",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-006",
+        "P2B-007",
+        "P2B-008",
+        "P2B-009",
+        "P2B-010"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-020",
+      "phase": "P2B",
+      "title": "Look pass: ramen kitchen (tubes, pilot, steel, haze, bake and grade)",
+      "desc": "TIER: verifier (visual). Bring the ramen kitchen to the standard: run the bake and probes for the kitchen, the grade (cool green shadows, amber highs), roughness on `tex_steel_brushed` and the wet floor near the mop bucket, reflections of the tubes and pilot on steel and wet tile, and retune the lights per the STYLE_BIBLE kitchen sheet (two cool tubes with one failing, the blue pilot glow, the amber leak under the fridge, the red exit sign). Under the counters is shadow but never black (lightcheck applies). The tubes never light the hood underside (P2-175 filters stay). Guards (the night cook) are lit by the probes and read their silhouette against the lit alcove. Add a \"Ramen kitchen\" lighting paragraph to STYLE_BIBLE.",
+      "accept": [
+        "lookproof --set after for ramen_kitchen poses (spawn, under counter, fridge) and the M02 and M07 beats: sheets Read; mean luminance 0.10 to 0.25 on each lit pose and under the counter at least 0.07 (never black); steel and tile read as wet and metal, no warm haze washing the far wall",
+        "The kitchen light gem values at the stealth stations (ramen_kitchen_stealth scenarios) are unchanged within 0.02; ramen_kitchen_* scenarios, M02, M03, M07 and M10 pass",
+        "The cook silhouette is readable against the alcove in a rat height shot, and the failing tube still flickers (frame diff of two held frames 0.3 s apart on the tube above 2 mean)",
+        "ramen_kitchen_medium_dpr2: draw calls, triangles and texture memory inside budget; GPU p95 no worse than perf_before.json plus 1.5 ms, printed",
+        "STYLE_BIBLE has the ramen kitchen lighting paragraph",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-019"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-021",
+      "phase": "P2B",
+      "title": "Look pass: shotengai arcade (night rain, heavy rain, dawn, clear night)",
+      "desc": "TIER: verifier (visual). Bring shotengai_west to the standard in all four Chapter 1 variants: night rain (M04, M08), heavy rain (M09), dawn clear (M06) and night clear (M10, the arcade at the end). Bake night and dawn, run the grade for each (night magenta and cyan, dawn cold blue with a warm low sun, heavy rain desaturated), wet tile reflections (sign cards on Medium, SSR on High), roughness on `tex_shutter_painted` and the tile, glass roof with rain drumming and the two dripping panes, the lantern line, the Hotaru noren lit warm from inside, one sodium lamp per 10 m, vending and neon. The teal tobacco drop accent still reads from far away. Dawn: soft sun through the roof glass, mist near the floor, neon off or fading. Bike patrol headlight cone still reads. Add a \"Shotengai arcade\" lighting paragraph to STYLE_BIBLE for all four variants. Fold in P7-090 only where it is lighting (shutter tints at night: shutters read near black).",
+      "accept": [
+        "lookproof --set after for the 4 shotengai variants (2 poses each, plus lantern_line and noren) vs before: sheets Read; night variants mean luminance 0.10 to 0.25, dawn 0.18 to 0.35, shutters no longer near black (shutter patch mean luminance at least 0.06)",
+        "The teal drop accent and the objective marker read from 20 m in the M04 start shot (Read); the bike headlight cone is visible and the officer reads in the rain",
+        "shotengai_west_night_views, shotengai_heavy_rain, shotengai_high_puddle, shotengai_routes, shotengai_bike_patrol, shotengai_noise and M04, M06, M08, M09, M10 pass",
+        "shotengai_west_medium_dpr2 and the high variant: draw calls, triangles, texture memory inside budget; GPU p95 no worse than perf_before.json plus 1.5 ms medium and 2.5 ms high, printed (the GPU warn from the P2-181 noren note must not get worse)",
+        "STYLE_BIBLE has the shotengai lighting paragraph covering night, heavy rain, dawn and clear night",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-020"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-022",
+      "phase": "P2B",
+      "title": "Look pass: back alley (sodium door lamp, AC LEDs, TV window, flood water)",
+      "desc": "TIER: verifier (visual). Bring back_alley to the standard in heavy rain (M05, M09) and the other variants it supports: bake and probes, the grade (desaturated cold with a sodium door lamp), roughness on `tex_concrete_wet`, `tex_asphalt_wet`, `tex_corrugated_metal` and rust, wet reflections of the sodium lamp, the green AC LEDs and the warm high window in the flooded floor, the cold blue TV window light (static now; its flicker is the living world task), the police junction box blue tag. The flood water shows moving dark water with foam (existing); keep it readable at grazing angles (P7-091 note: only the light and reflection part here). Tall vertical space: the upper floors fade into dark with a little rim, not black. Add a \"Back alley\" lighting paragraph to STYLE_BIBLE.",
+      "accept": [
+        "lookproof --set after for back_alley poses (M05 start, crates, kitchen door) and the heavy rain M09 view vs before: sheets Read; mean luminance 0.10 to 0.25; the sodium lamp pool, the green LEDs and the warm window are distinct light colours; no black upper walls (near-black under 55 percent)",
+        "The flooded floor shows reflections of the sodium lamp on Medium (card) and High (SSR) in a rat height shot (Read), no ghost copies",
+        "back_alley scenarios (back_alley_shots and the route, flood and wading ones) and M05 and M09 pass; the light gem is unchanged within 0.02 at the stealth stations",
+        "back_alley_medium_dpr2: draw calls, triangles and texture memory inside budget; GPU p95 no worse than perf_before.json plus 1.5 ms, printed",
+        "STYLE_BIBLE has the back alley lighting paragraph",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-021"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-023",
+      "phase": "P2B",
+      "title": "Look pass: connectors and cutscene lighting (pipe trip grade, dim shots, rain in the finale)",
+      "desc": "TIER: verifier (visual). Two parts. (1) Connector conn_den_kitchen and every other Chapter 1 link listed in `src/world/connectors/defs.ts`: bake and grade for the pipe (dark teal, slab fill light, stronger exit grate glow from P7-092), the grade cross fades into the next region with no pop, probe samples for the rat in the pipe. (2) Cutscene lighting, taking the lighting parts of P7-095 (which stays open for staging): the finale s8 has no rain streaks though it is in the rain (add them from the weather system), the finale s8 is borderline dim (lift a little more), the flashlight beam is hard banded (soften with noise or a gradient), Ginko reads teal from the hatch light (tint the practical), and the night cutscene key light and end card backdrops in P7-097 (this task depends on it). Cutscene shots use the same grade as their region plus a cutscene key light that never exceeds the gameplay look by more than 20 percent exposure.",
+      "accept": [
+        "conn_den_kitchen shots (entry, middle, exit) Read: teal pipe interior with a lit rat, the exit glow stronger than at the before pose; connector_kitchen_pipe and connector_exit_approach pass; the swap frame stays under 100 ms",
+        "Finale s8 shows rain streaks and reads at mean luminance at least 0.09; the flashlight beam has no visible banding (no step over 8 grey levels across the beam in a 1D profile); Ginko is neutral silver in the hatch shot (hue within 20 degrees of the before cast minus the teal tint, Read)",
+        "The P7-097 shots (m10_cut_s7_arcade, m10_cut_s8_mori, M10_end, M02_end, M04_end, m04_beat3_line, m09_cut_frown, M09_01_objective_complete, M09_end) are all at mean 0.09 or higher (lightcheck prints no WARN for them)",
+        "Cutscene exposure is within 20 percent of the gameplay look in the same region (measured mean luminance ratio), and the cutscene scenarios for M01, M02, M04, M09, M10 pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-022",
+        "P7-097"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-024",
+      "phase": "P2B",
+      "title": "Atmosphere: light shafts and dust motes in Chapter 1 light volumes",
+      "desc": "TIER: verifier (visual). Chapter 1 slice of P2-083 (shafts and motes). Authored light volumes (`BuiltRegion.volumes`: a cone or box, colour, strength, noise scroll) drawn as cheap additive volumes with a soft depth fade (no ray marching): the den hatch and drain grate, the kitchen window and the fridge gap, the shotengai glass roof (daylight at dawn, lamp cones at night), the lamp over the alley kitchen door, and the bicycle headlight when it moves. Dust motes are one `Points` or instanced draw that only show inside the volume (a shader mask), drifting slowly, at most 300 per region on High, 120 Medium, none on Low. Volumes respect rubric 11 (no big blown out glow; strength capped so the volume never raises a frame mean by more than 0.03), the light check and the see-through dither, and the no-flashing setting. Light volumes have no effect on stealth. Add the `volumes` data and test to the region contract (TECH \"RegionModule\" line).",
+      "accept": [
+        "Shots Read: a shaft from the den drain grate, one through the kitchen window, the shotengai roof at dawn and one night lamp cone, and the alley door lamp, each with visible motes at rat height; no hard cone edges, no clipping through walls (the shaft stops at geometry)",
+        "Probe `region(\"volumes\")` lists the volumes; Low shows none and Medium at most 40 percent of the High mote count (probe numbers); a unit test checks the cap per preset",
+        "Mean luminance rises by at most 0.03 per shot against the pose without volumes; lightcheck no new WARN; rubric 11 holds in the shotengai night shot (Read)",
+        "Added draw calls at most 6 per region; GPU p95 on den_high_dpr2 and shotengai_west_medium_dpr2 within the TECH cap for shafts, printed",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-023"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-025",
+      "phase": "P2B",
+      "title": "Atmosphere: drips and splashes, steam, rain on the camera lens with a setting",
+      "desc": "TIER: verifier (visual). Chapter 1 slice of P2-083 (drips, steam, raindrops). (1) Drips: gutter, awning, broken glass pane, pipe and AC drip emitters (`BuiltRegion.drips`: position, rate, height), instanced falling drops with a small splash ring and a `sfx_drip_*` hook that logs through the audio probe and is positioned (so the ambience one shots and the visual drip agree where they can); the den drain drip, the two shotengai broken panes, alley gutters and AC units. (2) Steam: the kitchen pots and range, the shotengai ramen shop vent and noren, the alley vents; one instanced soft sprite pool per region, lit by nearby lights (no flat white). (3) Camera raindrops: in heavy_rain and storm a few drops form on the lens at the screen edges, slide and fade, with a screen-space distortion; a Settings toggle \"Camera raindrops\" (Accessibility or Graphics page, default on, off for reduced motion), off on Low. Everything respects the no-flashing setting and the particle caps in `QUALITY_PRESETS` (rainStreaks and rainSplashes get siblings for drips and steam).",
+      "accept": [
+        "Shots Read: a drip mid fall and its splash ring under the shotengai broken pane, the kitchen steam over a pot and the alley vent steam, heavy rain lens drops in back_alley (M05 start) and none in a clear shotengai shot",
+        "Settings: the Camera raindrops toggle exists, saves and loads, is off on Low and under reduced motion; the ui_menus row counts are updated; settings migration test passes",
+        "Particle caps by preset are in quality.ts with a unit test (Low at most 30 percent of High); probe `region(\"particles\")` returns live counts that stay at or under the caps over a 10 s run in each region",
+        "Added draw calls at most 5 per region; BUDGET numbers inside; no frame over 40 ms from spawning (frameProbe max in a 30 s run)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-024"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-026",
+      "phase": "P2B",
+      "title": "Living world: motivated flicker, TV glow and passing light sweeps",
+      "desc": "TIER: verifier (visual). Chapter 1 slice of P7-084 (flicker, TV glow, distant trains and traffic sweeps). Motivated light motion from the STYLE_BIBLE sheets: flickering neon signs (shotengai: irregular 2 to 6 Hz buzz drops, never a strobe), the failing kitchen tube (exists, keep), the vending machine flicker, the alley second floor TV with a cold blue flicker (colour and brightness vary like a screen), the candle in the den (exists, keep), and slow light sweeps: car headlights crossing the den vault ceiling and the alley mouth every 25 to 60 s (a soft moving gradient from a spot or an emissive card), and the distant train sweep through the shotengai roof glass synced with the train rumble one shot from the ambience task (audio probe event time and light peak within 0.5 s). The no-flashing and reduced motion settings turn flicker to a steady value and sweeps to a fade; photosensitive safe rule: no brightness swing over 0.15 of exposure at more than 3 Hz. These lights are not stealth lights (they do not feed the light gem or perception).",
+      "accept": [
+        "Unit test of the flicker generator: brightness steps stay within the range, rate under 6 Hz, no change over 0.15 of exposure at more than 3 Hz over 60 s of simulated output; the no-flashing setting yields a constant value",
+        "Probe `region(\"lightMotion\")` lists the active flickers and sweeps; two shots 0.4 s apart show the alley TV window changing colour and a den ceiling sweep moving (frame difference over 2 mean in the affected region of the frame; Read)",
+        "The train sweep in shotengai_west peaks within 0.5 s of the audio probe train event (scenario step reads both)",
+        "The light gem and perception do not change: den_light_gem and stealth_lab scenarios pass unchanged; lightcheck no new WARN at any flicker phase (the shots are taken at the darkest phase too)",
+        "Perf scenarios den_medium_dpr2, ramen_kitchen_medium_dpr2, shotengai_west_medium_dpr2, back_alley_medium_dpr2 (and den_high_dpr2 when the task touches High) stay inside the TECH.md budgets (medium 250 calls and 600k triangles, high 500 and 1.0M, texture memory 256 MB medium and 384 MB high at DPR 2); the GPU p95 change against harness/look_proof/perf_before.json is printed in the summary",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-018",
+        "P2B-024"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-027",
+      "phase": "P2B",
+      "title": "Living world: wind on noren, laundry, lanterns, paper and awnings",
+      "desc": "TIER: verifier (visual). Chapter 1 slice of P7-084 (wind on cloth and paper). A small `src/render/wind.ts`: one global wind value (gust noise, stronger in heavy rain, calmer inside the kitchen and den) drives a cheap vertex shader sway (or CPU rotation of a few groups) on the noren (split strips), the alley laundry line clothes, shotengai paper lanterns, hanging flyers and awnings, cloth mats and tied cardboard flaps, the den hatch towel and cloth. Rain and wind gusts correlate with the rain ambience loop gain. Only visual: colliders do not move, balance lines and swing points are untouched, the climbable towels stay fixed. Reduced motion halves the amplitude. Low keeps the sway but at 30 Hz updates. Include the P7-090 note that the noren is a stiff flat panel: make it 2 or 3 split cloth strips (add ほたる to words.json with its glyph test if still missing).",
+      "accept": [
+        "Frame pairs 0.5 s apart in shotengai heavy rain (lantern line, noren) and the alley (laundry line) are Read: the cloth and paper have moved by different amounts per object; two held frames in the kitchen show the noren calmer than in the arcade (probe `region(\"wind\")` strength per region)",
+        "wind.test.ts: gust output is bounded, deterministic from a seed, and strength scales calm < rain < heavy_rain; reduced motion halves the amplitude",
+        "Colliders and balance line positions are unchanged (region_anchors and shotengai_routes scenarios pass); the climbable towel and laundry grab points do not move more than 1 cm",
+        "The noren is split strips (shot Read) and the glyph test for ほたる passes if the word was added",
+        "Added draw calls 0 per object (instanced or existing meshes); BUDGET numbers inside",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-023"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-028",
+      "phase": "P2B",
+      "title": "Living world: moths at lamps, scattering cockroaches and background small creatures",
+      "desc": "TIER: verifier (visual). Chapter 1 slice of P7-084 (small creatures). Cosmetic life with no gameplay effect: moths circling the shotengai sodium lamps, the alley door lamp and the den bench lamp (an instanced Points or small sprite flock, 6 to 10 per lamp, orbiting with noise, drawn bright on the lamp and dim away from it); cockroaches in the kitchen and alley that wander, then scatter away from the rat or a light within 0.4 m (instanced low poly or sprites on the floor, 6 per region, on the floor plane only, never climbing), and gather back; optional distant clan rat squeaks are audio only. Creatures never enter the human navmesh perception, never make noise that guards hear, never block the rat and never affect the light gem; cats and AI actors ignore them. Caps by preset: High 100 percent, Medium 60 percent, Low 20 percent. Respect reduced motion (slower, no scatter bursts). Add the creature sounds as placeholders (tiny wing flutter and skitter) only through the audio probe event log, at very low gain.",
+      "accept": [
+        "Shots Read: moths around the shotengai lamp and the alley lamp, a cockroach mid scatter on the kitchen floor with the rat 0.3 m away (the scatter sequence of 6 frames shows motion away from the rat)",
+        "creatures.test.ts: cockroaches stay on the floor plane, never inside colliders, and scatter speed and range are bounded; counts follow the preset caps",
+        "Stealth is unchanged: stealth_lab scenarios, the kitchen light gem values and M02 and M07 solutions pass; `state().noise` log shows no event from creatures; the human navmesh and perception use no creature data (grep and a test)",
+        "Draw calls added at most 3 per region; BUDGET numbers inside; no frame over 40 ms when a scatter triggers",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-023"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-029",
+      "phase": "P2B",
+      "title": "Living world: loose clutter reacts to the rat (caps, coins, receipts, butts, scallion offcuts)",
+      "desc": "TIER: verifier (visual). Chapter 1 slice of P7-084 (physics-reactive small props). The small-detail scatter (bottle caps, coins, cigarette butts, receipts, scallion offcuts, chopstick wrappers, rubber bands, pull tabs) gets a light reaction when the rat brushes or lands near it: a cap or coin rolls and settles, a receipt or wrapper slides and flutters, a butt tumbles a short way. Implementation: a small pool of at most 24 simple bodies per region promoted from the scatter instances only within 1.2 m of the rat (an instanced mesh swap, no per prop collider unless it is in the pool), put to sleep after 3 s or 4 m from the rat, written back to the instance matrices, no persistence. A reaction makes a tiny quiet tick sound (`sfx_clutter_*` placeholders, gain by speed) and a very small noise (radius at most 0.5 m, so it never alerts a guard unless the guard is within 0.5 m; add it to the TECH stealth table and `noise.ts`). It must not push the rat, never block a route, and never move mission items or cheese. Budget: physics step cost at most 0.3 ms with a full pool.",
+      "accept": [
+        "clutter.test.ts: pool cap 24, promotion within 1.2 m only, sleep after 3 s, instance write back keeps the matrix finite, no body ever moves a mission item or cheese (id filter test)",
+        "Scenario clutter_react in the kitchen and the shotengai: the rat walks through a coin and a receipt cluster; the probe shows promoted bodies moving, then asleep within 4 s; a 6 frame sequence Read shows a cap rolling and a receipt sliding; the audio log shows the tick events",
+        "Noise: noise.test.ts has the new row (radius at most 0.5 m); a guard 2 m away stays unaware while the rat brushes clutter (stealth scenario assert); move_feel noise rows unchanged",
+        "Physics step cost with a full pool at most 0.3 ms (frameProbe, printed); no route solution changes (shotengai_routes, kitchen routes and M02, M04 solutions pass)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-023",
+        "P2B-015"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-030",
+      "phase": "P2B",
+      "title": "Sound requests for Anmol: ambience, foley and music prompts from the new ids, ordered by impact",
+      "desc": "TIER: self-check (files parse). After the sound tasks, the new ids in harness/requests/sfx.json and music.json have only placeholder hints. Write final ElevenLabs style prompts for every new ambience loop, spot, one shot and rat foley id added by the P2B sound tasks (and any Chapter 1 music stem still without text), following the audio rules already used in those files: loop length, seamless loop wording, no voices unless asked, the surface and space (tile, steel, wet concrete, glass roof, narrow alley, pipe), duration and loudness hint. Order the requests so Anmol makes the most useful ones first: rat footsteps on tile, metal and cloth; rain on the glass roof; the kitchen bed; the den bed; the alley bed; the distant train; then music stems (den theme, stealth bed, tension, chase). Keep the dashboard text plain, no em dashes. Never block anything: the game already plays placeholders.",
+      "accept": [
+        "harness/requests/sfx.json and music.json parse (node -e JSON.parse) and every id added in P2B has a final prompt, a duration and a priority; node harness/bin/assets.mjs lists them in the order above",
+        "No prompt contains an em dash; every ambience loop prompt says seamless loop and a length of 10 to 30 s",
+        "assets:sync is clean and npm run typecheck passes"
+      ],
+      "deps": [
+        "P2B-018",
+        "P2B-017",
+        "P2B-015"
+      ],
+      "agent": "art-director",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-031",
+      "phase": "P2B",
+      "title": "Living world: human idle layers (cook wipes and stirs, shopkeeper sweeps, officer adjusts cap)",
+      "desc": "TIER: verifier (visual). STRETCH. Chapter 1 slice of P7-084 (human idle routines), body and arms only so stealth stays identical. When a human is in a calm stand, pause or patrol dwell, the animator layers small idle motions on the upper body and arms: the night cook wipes the counter with the towel at his waist, stirs a pot, scratches his neck; the shopkeeper sweeps a little dust or lights a cigarette (the cigarette item exists in humans items); the officer adjusts his cap at a bike stop. Head yaw, pitch, eyes, the vision cone origin and facing are NOT changed by an idle (the head stays on the AI look target), the idle is skipped in suspicious, investigating, alert and chase, and fades out in 0.2 s when the state changes. No new colliders. Perception timings must be bit for bit the same: record guard perception logs of M02, M04 and M07 with and without idles and compare.",
+      "accept": [
+        "Perception log of the night cook, officer and shopkeeper in M02, M04 and M07 solution runs is identical with idles on and off (a test compares meter and state timelines, max difference 0.0)",
+        "Frame sequences Read: the cook wiping, the shopkeeper sweeping and the officer adjusting his cap; arms and towel do not pass through the body or the counter (rubric 6), feet do not slide",
+        "Idles are skipped in suspicious, investigating, alert and chase (a unit test on the idle picker) and fade out within 0.2 s",
+        "human_lab perf budget (human_lab_dpr2) inside; M02, M04, M07 solutions pass; stealth_lab scenarios unchanged",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-023",
+        "P2B-028"
+      ],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-032",
+      "phase": "P2B",
+      "title": "Atmosphere: subtle glare on bright lamps and the dawn sun",
+      "desc": "TIER: verifier (visual). STRETCH. Chapter 1 slice of P2-083 (glare and flare). Subtle screen-space glare and a faint lens ghost when the camera looks toward a bright lamp (sodium lamps, the dawn sun through the shotengai roof, the bicycle headlight), occlusion tested with the depth buffer so it fades behind geometry, strength capped so it never washes out the frame (rubric 11), no flicker (respects no-flashing), High only with a fainter Medium version (no ghosts), none on Low. The scripted weather change part of P2-083 (rain starting and stopping in a mission) stays in P7; add a note to P2-083 saying which slices moved here. After this task, run `lookproof --set after` again so the final proof set includes it.",
+      "accept": [
+        "Shots Read: looking at a sodium lamp in the alley, the dawn roof in M06 and the headlight: a faint glare, not a blown out glow; the same pose with the lamp behind a pole shows the glare fading (occlusion)",
+        "Mean luminance of each shot rises by at most 0.03 against the pose with glare off; lightcheck no new WARN; rubric 11 holds",
+        "Low shows none and Medium has no ghosts (probe flags); the no-flashing setting yields a steady glare; GPU cost within the TECH cap, printed",
+        "Perf scenarios den_medium_dpr2, ramen_kitchen_medium_dpr2, shotengai_west_medium_dpr2, back_alley_medium_dpr2 (and den_high_dpr2 when the task touches High) stay inside the TECH.md budgets (medium 250 calls and 600k triangles, high 500 and 1.0M, texture memory 256 MB medium and 384 MB high at DPR 2); the GPU p95 change against harness/look_proof/perf_before.json is printed in the summary",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-024"
+      ],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-033",
+      "phase": "P2B",
+      "title": "Write the Look and life standard: STYLE_BIBLE, TECH, VERIFY rubrics, ARCHITECTURE, READ_MAP",
+      "desc": "TIER: self-check (numbers, probes and tests; no screenshot judgment needed). Anmol 2026-10-09: the lighting and sound results are written into STYLE_BIBLE and TECH as the standard for every later region. Consolidate what the tasks built into the docs: STYLE_BIBLE gets a \"Look and life standard\" section (the per preset feature table; how a new region gets AO, bake, probes, reflection cards, grade, volumes, drips, wind, creatures and clutter in a few lines of region data; the grade table with the five Chapter 1 grades as starting points for later chapters; the lighting paragraphs the region tasks added stay); TECH gets \"Lighting standard (P2B)\" finished with measured costs, the new \"Audio standard\" (mixer, ambience data format, reverb space types and RT60 table, occlusion, foley surface table, music layers and the state table, ducking and limiter numbers, preset scaling) and the updated performance budget table (per feature GPU ms, per preset), plus the RegionModule contract lines (`reverb`, `volumes`, `drips`, `ambience`, bake and grade keys); VERIFY gets new rubric items: 18 AO halos and banding, 19 grade stays on palette and readable, 20 shafts and glare never blow out the frame, 21 reflections have no ghost copies, and the `debug.audio` contract and the `lookproof` proof workflow; ARCHITECTURE gets the module map rows (grade, bake, probes, ambience, reverb, occlusion, music, placeholders, wind, creatures, clutter); docs/READ_MAP.md gets a \"Look and life\" area. Also add a short \"New region checklist: look and sound\" to GAME.md or TECH so a builder of a later region does it in one pass. Plain English, no em dashes.",
+      "accept": [
+        "STYLE_BIBLE.md has \"Look and life standard\" with the per preset table and the Chapter 1 grade table; TECH.md has both \"Lighting standard (P2B)\" and \"Audio standard\"; VERIFY.md has rubric items 18 to 21 and the debug.audio and lookproof sections (grep each heading)",
+        "ARCHITECTURE.md has rows for every new module path under src/render and src/audio and docs/READ_MAP.md has a \"Look and life\" area listing them; every path named in these docs exists (a script check)",
+        "No em dash in any text added (grep for the em dash character in the diff returns nothing)",
+        "The new region checklist exists and names the data fields a region sets; a spot check that den, kitchen, shotengai and alley each set them",
+        "npm run typecheck && npm test pass"
+      ],
+      "deps": [
+        "P2B-019",
+        "P2B-020",
+        "P2B-021",
+        "P2B-022",
+        "P2B-023",
+        "P2B-024",
+        "P2B-025",
+        "P2B-026",
+        "P2B-027",
+        "P2B-028",
+        "P2B-029",
+        "P2B-018",
+        "P2B-017"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
+    },
+    {
+      "id": "P2B-034",
+      "phase": "P2B",
+      "title": "Look and life proof: after shots from the same poses, fps per preset, new gate scenarios",
+      "desc": "TIER: verifier (visual). Anmol 2026-10-09 proof: before and after screenshots from the same camera poses in den, ramen_kitchen, shotengai and back_alley, plus fps per preset. (1) `lookproof --set after` on the final tree, `--sheet` for all regions to harness/reports/look/, copy the downscaled after set to `harness/look_proof/after/` (committed). (2) `harness/look_proof/perf_after.json` for the same 15 rows as perf_before.json and a table of the difference; Low must be no slower than before and no feature on it; Medium inside the TECH budgets with GPU p95 within the TECH caps; High at least 45 fps average at DPR 2 on the real GPU. (3) Add allOnly gate scenarios so the standard cannot rot: `look_proof` (all poses shot and lightcheck OK), `audio_regions` and `audio_probe` stay in the sweep, and a `grade_all` check; update harness/verify/quick.json with a mapped area for `src/render/grade`, `bake`, `probes`, `src/audio/`. (4) A one page summary in the journal for Anmol (plain English, the 4 best before and after pairs and the fps table). Re-run after the stretch tasks if they landed; refresh the after set once more then.",
+      "accept": [
+        "harness/look_proof/after/ has the same 27 plus poses as before/, each 960 px wide; sheets for den, den hub, ramen_kitchen, shotengai (4 variants) and back_alley are Read; each sheet shows a clearly richer picture (AO contact shadows, grade, reflections, shafts) with the rat, floor and objective visible",
+        "perf_after.json has 15 rows; the difference table is in the journal: Low no slower than before (gpu p95 not higher by more than 0.5 ms), Medium GPU p95 and calls and texture memory inside the TECH budgets, High average fps at least 45 at DPR 2 on the real GPU (idle machine, plugged in; state load and power)",
+        "Every look_proof pose has lightcheck OK (no FAIL, no new WARN against before); Light gem and stealth stations unchanged within 0.02 (the den_light_gem and stealth_lab scenarios pass)",
+        "The new gate scenarios run in verify --only look_proof,audio_probe,audio_regions,audio_music,audio_foley and pass; quick.json mapping test (quickset.test.mjs) passes with the new areas",
+        "node harness/bin/verify.mjs --quick passes and the journal has the summary with the fps table",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass (builder runs --quick once, at the end)"
+      ],
+      "deps": [
+        "P2B-033"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T15:58:05.216Z"
     }
   ]
 }

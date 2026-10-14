@@ -74,3 +74,5 @@ The wardrobe lists an owned cosmetic with no 3D model as "Not ready yet" (`WEARA
 - P5 (Chapter 4): foil_tooth (mouth, M40, reward only).
 - P6 (Chapter 5): aviators_gold (eyes, M41; reuse the sunglasses wrap shades with gold rims and flat lenses), silent_bell (neck, M49, reward only, a collar with a stuffed bell).
 - Each item also needs its shop icon (`icon_<id>`) checked against the model once it exists (art-reviewer FIT RECHECK).
+
+Status 2026-10-14: P2B is planned (plan file harness/state/plan_P2B.json, tasks P2B-002 to P2B-034, P7-097 and P7-098 moved in). Do not add these again. See decisions.md "P2B plan: Look and life".
