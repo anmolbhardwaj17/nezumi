@@ -810,3 +810,7 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 11:33 [P2-121] done: New Game plays CH1_intro (83 s, cast rats, props, staged humans via cutsceneCast.ts), then the Chapter 1 card, then M01; hold confirm skips to the card, Continue never plays it; camera hand-over 4.9 deg behind the card. Verifier on da813c4: ch1_intro, chapter_card, cutscene_test ok, M01 ok, 20 shots lightcheck clean, 1845 tests.
 - 2026-10-14 11:33 [P2-035] done: M10 ends on CH1_end: clan at Tetsu's mat, thimble and sake pour, exact STORY.md line, gold chain on Haru (kept on skip), Mori finds the chewed capsule at the arcade, then Chapter 1 complete (溝生まれ) and Chapter 2 (提灯) cards. Verifier on da813c4: M10 3 runs in a row with the cutscene, m10_cut shots readable (arcade dim WARN), glyphs clean. Salt focus flake tracked as P2-176.
 - 2026-10-14 11:33 [P7-095] added: Chapter 1 cutscene polish (intro and finale)
+- 2026-10-14 12:09 [P2-177] added: Flake: lightcheck FAIL on caught_flow_fade.png (m02_caught mid-fade shot)
+- 2026-10-14 12:09 [P7-096] added: Camera polish: riser shelf bracket and counter A nook framing
+- 2026-10-14 12:09 [P2-176] start (attempt 1): Flake: M10 step 39 retry timed out waiting for focus m10_take_salt
+- 2026-10-14 12:09 [P2-177] start (attempt 1): Flake: lightcheck FAIL on caught_flow_fade.png (m02_caught mid-fade shot)

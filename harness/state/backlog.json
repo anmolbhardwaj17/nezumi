@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T06:03:42.763Z",
+  "updated": "2026-10-14T06:39:24.364Z",
   "phases": [
     {
       "id": "P0",
@@ -6390,10 +6390,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T05:52:32.457Z"
+      "created": "2026-10-14T05:52:32.457Z",
+      "started": "2026-10-14T06:39:24.322Z"
     },
     {
       "id": "P7-095",
@@ -6409,6 +6410,37 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-14T06:03:42.763Z"
+    },
+    {
+      "id": "P2-177",
+      "phase": "P2",
+      "title": "Flake: lightcheck FAIL on caught_flow_fade.png (m02_caught mid-fade shot)",
+      "desc": "From P2-168 builder: verify --quick failed lightcheck on caught_flow_fade.png (m02_caught) once, then passed with no code change. The shot is taken mid-fade so its brightness depends on timing. Make the shot deterministic (wait for a fixed fade value or exempt the fade frame from lightcheck with a reason). Accept: --only m02_caught passes 5 runs in a row.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-14T06:39:13.663Z",
+      "started": "2026-10-14T06:39:24.363Z"
+    },
+    {
+      "id": "P7-096",
+      "phase": "P7",
+      "title": "Camera polish: riser shelf bracket and counter A nook framing",
+      "desc": "From P2-168: (1) on the range riser under the hood (rat walking east, camera between the spice boards) a shelf bracket with no collider sits on the camera line, is not dithered, and hides half the rat. (2) Counter A under the spice board facing the corner: tunnel framing puts the camera 0.36 m behind, with the tail filling the lens. Both pre-existing.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T06:39:13.708Z"
     }
   ]
 }
