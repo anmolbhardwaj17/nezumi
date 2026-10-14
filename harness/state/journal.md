@@ -833,3 +833,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 16:14 [P2-181] added: GATE P2: M10 pour shot unreadable, Mori bend pose broken, ramen shopfront placeholder in CH1 intro
 - 2026-10-14 16:14 [P2-180] start (attempt 1): GATE P2 fail: P2-168 wall-back camera broke camera_poses and stealth_lab_escape; M07 flake under load
 - 2026-10-14 17:20 mentor message mmv81tp85 handled: About 6 to 9 more tasks by midnight at today's pace (22 done since 00:00). Plan: P2-180 camera fix, P2-181 cutscene visuals, P2 gate rerun, Chapter 1 closed and tagged, then P2B planned and its first 3 to 5 tasks.
+- 2026-10-14 17:26 [P2-181] start (attempt 1): GATE P2: M10 pour shot unreadable, Mori bend pose broken, ramen shopfront placeholder in CH1 intro

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T10:44:39.229Z",
+  "updated": "2026-10-14T11:56:48.380Z",
   "phases": [
     {
       "id": "P0",
@@ -6460,7 +6460,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2-168 verifier: on the den-kitchen connector shelf east spot, looking up shows only the duct's bottom edge; the grate hole is not in frame (only west is asserted in camera_wall_back.js). Raise the east look-up a little and add an east assert."
+        "From P2-168 verifier: on the den-kitchen connector shelf east spot, looking up shows only the duct's bottom edge; the grate hole is not in frame (only west is asserted in camera_wall_back.js). Raise the east look-up a little and add an east assert.",
+        "From P2-180: with Camera follow Off, a rat backed into a wall keeps the camera high behind it and the -0.88 cap puts the rat at the bottom edge (camera_rat_solid). Also move the m07_string marker 5 cm west, off the drain link's zone edge, for players."
       ],
       "created": "2026-10-14T06:39:13.708Z"
     },
@@ -6545,10 +6546,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T10:44:36.518Z"
+      "created": "2026-10-14T10:44:36.518Z",
+      "started": "2026-10-14T11:56:48.379Z"
     }
   ]
 }
