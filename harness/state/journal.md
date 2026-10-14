@@ -819,3 +819,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 13:11 [P2-178] start (attempt 1): Sweep c45ca69: dialogue_pace times out, M02 never finishes (rat stuck at -0.33,0.9,-1.94 in ramen kitchen)
 - 2026-10-14 13:11 [P2-179] added: Rat perched on a corner 2 cm past the edge cannot walk on and slides off
 - 2026-10-14 13:11 [P2-153] start (attempt 1): Den hub: a hint and route to the wardrobe once something is owned; makers for missing cosmetics
+- 2026-10-14 13:30 [P2-153] done: Wardrobe nudge (src/hub/wardrobeNudge.ts, denHub.ts): after buying a cosmetic the corner hint and lantern marker lead through the drawer chest to Haru's room and the wardrobe; opening it marks the item seen. next_phase_notes.md lists the 11 missing cosmetic makers by phase and mission. Verifier on 4b1e43c: den_wardrobe_hint shots read, den hub/shop/cook scenarios ok, M01 ok, 1856 tests.

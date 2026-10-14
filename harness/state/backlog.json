@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T07:41:40.027Z",
+  "updated": "2026-10-14T08:00:41.180Z",
   "phases": [
     {
       "id": "P0",
@@ -5739,13 +5739,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Core 30 (2026-10-13): the first cosmetics now unlock after M04 (not M06), so the wardrobe hint first matters after M04."
       ],
       "created": "2026-10-10T14:29:02.055Z",
-      "started": "2026-10-14T07:41:40.026Z"
+      "started": "2026-10-14T07:41:40.026Z",
+      "done": "2026-10-14T08:00:41.118Z",
+      "summary": "Wardrobe nudge (src/hub/wardrobeNudge.ts, denHub.ts): after buying a cosmetic the corner hint and lantern marker lead through the drawer chest to Haru's room and the wardrobe; opening it marks the item seen. next_phase_notes.md lists the 11 missing cosmetic makers by phase and mission. Verifier on 4b1e43c: den_wardrobe_hint shots read, den hub/shop/cook scenarios ok, M01 ok, 1856 tests.",
+      "commit": "4b1e43c"
     },
     {
       "id": "P2-154",
@@ -6020,7 +6023,8 @@
       "attempts": 0,
       "notes": [
         "Also from P2-076 attempt 2: tail hairpin fold near the lens in the squeeze with visible dither (conn_up_squeeze.png); screen-door dither visible on the tail base; lighter rectangle on the slab underside (vq_crawl_lookright.png); conn_look_bend_p5 borderline dark.",
-        "From P2-171 verify: pale chunks on the ceiling underside by the grate hole look pasted on; shelf light pool very white and flat; add a natural follow-camera shot from the plank and a plain-input leg from the footing over the conduit."
+        "From P2-171 verify: pale chunks on the ceiling underside by the grate hole look pasted on; shelf light pool very white and flat; add a natural follow-camera shot from the plank and a plain-input leg from the footing over the conduit.",
+        "From P2-153: the wardrobe route marker floats over the drawer face; lower it a little so it sits on the slot opening."
       ],
       "created": "2026-10-13T05:03:47.861Z"
     },
