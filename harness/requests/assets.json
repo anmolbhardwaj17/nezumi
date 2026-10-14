@@ -5844,7 +5844,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.118Z"
+      "created": "2026-10-08T19:06:12.118Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.059Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:15:34.255Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_ice_crushed",
@@ -5871,7 +5879,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.163Z"
+      "created": "2026-10-08T19:06:12.163Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.101Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:16:04.238Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_tarp_blue",
@@ -5899,7 +5915,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.207Z"
+      "created": "2026-10-08T19:06:12.207Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.149Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:21:43.827Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_rubber_mat_ribbed",
@@ -5926,7 +5950,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.248Z"
+      "created": "2026-10-08T19:06:12.248Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.191Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:21:39.744Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_roof_tar_gravel",
@@ -5954,7 +5986,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.290Z"
+      "created": "2026-10-08T19:06:12.290Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.235Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:21:23.338Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_roof_tile_kawara",
@@ -5982,7 +6022,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.335Z"
+      "created": "2026-10-08T19:06:12.335Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.585Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:21:29.933Z",
+        "fit": "ok",
+        "fitNote": "art bench floor and wall: reads as roof tiles at rat height, repeat is natural for tiles"
+      }
     },
     {
       "id": "tex_water_tank_steel",
@@ -6009,13 +6057,21 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.378Z"
+      "created": "2026-10-08T19:06:12.378Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.280Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:23:31.348Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_laundry_cloth",
       "kind": "texture",
       "intent": "Hanging laundry cloth, mixed faded sheets and towels. Tile 1 m.",
-      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, faded cotton cloth fabric, soft weave, mixed muted blues, creams and grey-greens with tiny irregular stitched patches and faint water stains spread evenly,, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no huge color blobs, every piece different, scattered irregularly, never in a row or column, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Flat top-down orthographic view of faded woven laundry cloth, mixed sheets and towels in muted blue-grey and cream, even fine weave, evenly distributed soft wear and stains, no single standout patch, no seams, no folds, no objects, seamless tileable texture, painterly gritty, stylized game texture, 1:1 square, no text",
       "generate": "square 1024x1024",
       "target": {
         "w": 1024,
@@ -6037,7 +6093,19 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.422Z"
+      "created": "2026-10-08T19:06:12.422Z",
+      "redo": {
+        "at": "2026-10-14T20:37:46.931Z",
+        "note": "The wall shows a clear grid: the same pale patches repeat every tile. Make the cloth even, with no single standout patch."
+      },
+      "promptAt": "2026-10-14T20:37:46.931Z",
+      "review": {
+        "at": "2026-10-14T20:37:46.931Z",
+        "verdict": "redo",
+        "note": "The wall shows a clear grid: the same pale patches repeat every tile. Make the cloth even, with no single standout patch.",
+        "ingestedAt": "2026-10-14T19:16:08.890Z",
+        "removed": false
+      }
     },
     {
       "id": "tex_billboard_panel",
@@ -6064,7 +6132,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.467Z"
+      "created": "2026-10-08T19:06:12.467Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.324Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:15:29.474Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_wood_hinoki_shrine",
@@ -6092,7 +6168,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.514Z"
+      "created": "2026-10-08T19:06:12.514Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.368Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:23:43.398Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_moss_stone_path",
@@ -6120,7 +6204,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.558Z"
+      "created": "2026-10-08T19:06:12.558Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.412Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:16:14.038Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_wood_locker",
@@ -6147,7 +6239,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.604Z"
+      "created": "2026-10-08T19:06:12.604Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.455Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:23:48.221Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_tile_bathhouse_blue",
@@ -6174,7 +6274,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.646Z"
+      "created": "2026-10-08T19:06:12.646Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.498Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:22:48.317Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_towel_terry",
@@ -6201,7 +6309,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.691Z"
+      "created": "2026-10-08T19:06:12.691Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.540Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:23:21.141Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_tatami_aged_sepia",
@@ -6229,7 +6345,15 @@
       ],
       "priority": 4,
       "batch": "B21 textures: Chapter 3",
-      "created": "2026-10-08T19:06:12.733Z"
+      "created": "2026-10-08T19:06:12.733Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.630Z",
+        "verdict": "ok",
+        "note": "Reads more like plain wood grain than tatami, fine for a sepia flashback",
+        "ingestedAt": "2026-10-14T19:21:48.183Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_fish_scales",
@@ -6255,7 +6379,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:12.776Z"
+      "created": "2026-10-08T19:06:12.776Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.673Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:40.323Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_fish_scrap_pile",
@@ -6282,7 +6414,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:12.820Z"
+      "created": "2026-10-08T19:06:12.820Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.717Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:44.857Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_ice_melt_puddle",
@@ -6308,7 +6448,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:12.863Z"
+      "created": "2026-10-08T19:06:12.863Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.761Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:28:20.239Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_gull_feathers",
@@ -6335,7 +6483,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:12.906Z"
+      "created": "2026-10-08T19:06:12.906Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.804Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:28:10.549Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_hose_water_trail",
@@ -6361,7 +6517,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:12.947Z"
+      "created": "2026-10-08T19:06:12.947Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.850Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:28:16.067Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_crow_shiny_things",
@@ -6388,7 +6552,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:12.990Z"
+      "created": "2026-10-08T19:06:12.990Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.894Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:26.607Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_bird_dropping_roof",
@@ -6414,7 +6586,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.035Z"
+      "created": "2026-10-08T19:06:13.035Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.936Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:21.844Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_ema_plaques",
@@ -6440,7 +6620,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.075Z"
+      "created": "2026-10-08T19:06:13.075Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.981Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:36.568Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_offering_rice",
@@ -6468,7 +6656,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.114Z"
+      "created": "2026-10-08T19:06:13.114Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.026Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:29:46.532Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_fox_pawprints_wet",
@@ -6497,7 +6693,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.155Z"
+      "created": "2026-10-08T19:06:13.155Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.069Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:56.518Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_soap_suds",
@@ -6524,7 +6728,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.219Z"
+      "created": "2026-10-08T19:06:13.219Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.114Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:30:24.658Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_steam_drips",
@@ -6550,7 +6762,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.258Z"
+      "created": "2026-10-08T19:06:13.258Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.157Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:30:10.747Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_wet_footprints_bare",
@@ -6577,13 +6797,21 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.297Z"
+      "created": "2026-10-08T19:06:13.297Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.201Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:30:15.733Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_cut_cable_sparks",
       "kind": "decal",
       "intent": "Frayed cut cable ends with sparks. Decal about 20 cm.",
-      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, three frayed cut electric cable ends with exposed copper strands and small painted yellow-white spark bursts at the tips,, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Top-down view of two short frayed cut cable ends lying close together with small yellow sparks between them, the whole subject centered and fully inside the frame with generous empty margin on all sides, nothing touching the image edges, flat painterly style, dark ink outlines, on a fully transparent background, no backdrop, no floor, no shadow, no text",
       "generate": "square 1024x1024",
       "target": {
         "w": 512,
@@ -6604,7 +6832,19 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.338Z"
+      "created": "2026-10-08T19:06:13.338Z",
+      "redo": {
+        "at": "2026-10-14T20:37:47.016Z",
+        "note": "The cables run off the edge of the image, so the decal would show hard cut lines. Keep everything inside the frame with empty space around it."
+      },
+      "promptAt": "2026-10-14T20:37:47.016Z",
+      "review": {
+        "at": "2026-10-14T20:37:47.016Z",
+        "verdict": "redo",
+        "note": "The cables run off the edge of the image, so the decal would show hard cut lines. Keep everything inside the frame with empty space around it.",
+        "ingestedAt": "2026-10-14T19:27:30.759Z",
+        "removed": false
+      }
     },
     {
       "id": "decal_flood_silt",
@@ -6631,7 +6871,15 @@
       ],
       "priority": 4,
       "batch": "B22 decals: Chapter 3",
-      "created": "2026-10-08T19:06:13.382Z"
+      "created": "2026-10-08T19:06:13.382Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.246Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:27:51.865Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_kit_shiro",
@@ -6659,7 +6907,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.428Z"
+      "created": "2026-10-08T19:06:13.428Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.288Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:35:25.570Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_priest",
@@ -6687,7 +6943,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.470Z"
+      "created": "2026-10-08T19:06:13.470Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.332Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:35:05.245Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_shrine_helper",
@@ -6714,7 +6978,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.515Z"
+      "created": "2026-10-08T19:06:13.515Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.374Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:35:15.045Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_market_worker",
@@ -6741,7 +7013,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.559Z"
+      "created": "2026-10-08T19:06:13.559Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.419Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:34:53.012Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_forklift_driver",
@@ -6768,7 +7048,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.604Z"
+      "created": "2026-10-08T19:06:13.604Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.466Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:34:42.264Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_old_cook",
@@ -6795,7 +7083,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.649Z"
+      "created": "2026-10-08T19:06:13.649Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.510Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:34:59.142Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_attendant",
@@ -6822,7 +7118,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.698Z"
+      "created": "2026-10-08T19:06:13.698Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.553Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:34:23.436Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_bather",
@@ -6849,7 +7153,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.748Z"
+      "created": "2026-10-08T19:06:13.748Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.594Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:34:30.905Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_technician",
@@ -6876,7 +7188,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.820Z"
+      "created": "2026-10-08T19:06:13.820Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.632Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:35:20.307Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_dogcatcher",
@@ -6904,7 +7224,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.864Z"
+      "created": "2026-10-08T19:06:13.864Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.670Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:34:36.095Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_market_cat",
@@ -6931,7 +7259,15 @@
       ],
       "priority": 4,
       "batch": "B23 portraits: Chapter 3 (one chat)",
-      "created": "2026-10-08T19:06:13.907Z"
+      "created": "2026-10-08T19:06:13.907Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.707Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:35:31.152Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_katsuobushi",
@@ -6957,7 +7293,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:13.947Z"
+      "created": "2026-10-08T19:06:13.947Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.745Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:49:26.251Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_inari_skin",
@@ -6983,7 +7327,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:13.990Z"
+      "created": "2026-10-08T19:06:13.990Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.783Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:49:18.985Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_dashi_drop",
@@ -7009,7 +7361,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.034Z"
+      "created": "2026-10-08T19:06:14.034Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.820Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:48:45.405Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_ginger_sliver",
@@ -7035,7 +7395,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.074Z"
+      "created": "2026-10-08T19:06:14.074Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.857Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:48:55.162Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_fish_scrap",
@@ -7062,7 +7430,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.115Z"
+      "created": "2026-10-08T19:06:14.115Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.894Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:48:50.349Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_tail_meter",
@@ -7089,13 +7465,21 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.156Z"
+      "created": "2026-10-08T19:06:14.156Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.931Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:52:09.863Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_slow_gnaw",
       "kind": "icon",
       "intent": "HUD icon for slow gnaw mode (M26). 40 px.",
-      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, two gentle gnawing front teeth on a thin strip of paper, with a tiny pulse ring around the teeth, neon cyan accent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "prompt": "Game HUD icon: a single large rat incisor tooth biting into a small wooden stick, three small curved slow-motion arcs beside it, thick ink outline, flat cel colors with bone white tooth, sodium orange stick, neon cyan accent, consistent 3/4 angle, centered, on a fully transparent background, no backdrop, no floor, no shadow, no text, readable at 40 px",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -7116,7 +7500,19 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.198Z"
+      "created": "2026-10-08T19:06:14.198Z",
+      "redo": {
+        "at": "2026-10-14T20:37:46.974Z",
+        "note": "This is a medical caduceus with wings, not a gnawing icon. Draw a rat tooth biting a small stick with slow motion lines instead."
+      },
+      "promptAt": "2026-10-14T20:37:46.975Z",
+      "review": {
+        "at": "2026-10-14T20:37:46.975Z",
+        "verdict": "redo",
+        "note": "This is a medical caduceus with wings, not a gnawing icon. Draw a rat tooth biting a small stick with slow motion lines instead.",
+        "ingestedAt": "2026-10-14T19:53:52.250Z",
+        "removed": false
+      }
     },
     {
       "id": "icon_sneeze",
@@ -7143,7 +7539,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.244Z"
+      "created": "2026-10-08T19:06:14.244Z",
+      "review": {
+        "at": "2026-10-14T20:37:48.968Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:52:04.007Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_pup_carry",
@@ -7170,7 +7574,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.286Z"
+      "created": "2026-10-08T19:06:14.286Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.007Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:49:52.185Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_notebook_page",
@@ -7197,7 +7609,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.328Z"
+      "created": "2026-10-08T19:06:14.328Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.044Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:49:36.933Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_shiny_ring",
@@ -7224,7 +7644,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.370Z"
+      "created": "2026-10-08T19:06:14.370Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.080Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:51:51.699Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_shiny_bottlecap",
@@ -7251,7 +7679,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.414Z"
+      "created": "2026-10-08T19:06:14.414Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.115Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:49:56.465Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_shiny_pachinko_ball",
@@ -7278,7 +7714,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.456Z"
+      "created": "2026-10-08T19:06:14.456Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.152Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:50:00.632Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "icon_kitten_bell",
@@ -7305,7 +7749,15 @@
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",
-      "created": "2026-10-08T19:06:14.499Z"
+      "created": "2026-10-08T19:06:14.499Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.195Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:49:31.307Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "keyart_m23_shiro_fox",
@@ -7333,7 +7785,15 @@
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.542Z",
-      "promptAt": "2026-10-08T19:34:42.550Z"
+      "promptAt": "2026-10-08T19:34:42.550Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.236Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:54:11.287Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "keyart_m30_tell_tetsu",
@@ -7361,7 +7821,15 @@
       "priority": 4,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.584Z",
-      "promptAt": "2026-10-08T19:34:42.618Z"
+      "promptAt": "2026-10-08T19:34:42.618Z",
+      "review": {
+        "at": "2026-10-14T20:37:49.278Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T19:54:16.566Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_junk_cans_crushed",
