@@ -9393,6 +9393,23 @@
     }
    ],
    "_note": "P2-172: M09's start camera looks west with Mori in frame (m09p_start); after taking the capsule a double tap of E at the cup does not drop it (no Drop prompt, the tobacco machine's region Drop spot is muted in M09; m09p_cup_taken); hidden in the pawn shop's shutter gap the whole rat (head, hips, tail) is inside the pocket (m09p_gap_hidden, m09p_gap_outside)."
+  },
+  {
+   "name": "look_proof",
+   "allOnly": true,
+   "quality": "medium",
+   "lockstep": true,
+   "_note": "P2B-002 look proof: the fixed camera poses of harness/look_proof/poses.json (9 views x 3 poses: den M01 night rain, the den hub, ramen kitchen night rain, shotengai west in night rain, heavy rain, dawn and night clear, back alley heavy rain, the den kitchen connector) at Medium, DPR 1, HUD hidden; shots look_<view>_<pose>. Run it through node harness/bin/lookproof.mjs --set before|after (it downscales the shots into harness/look_proof/<set>/ and prints the light check), never alone in --quick.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/look_proof.js",
+     "data": "harness/look_proof/poses.json",
+     "timeout": 420000
+    }
+   ]
   }
  ]
 }

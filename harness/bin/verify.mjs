@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash } from './lib.mjs';
+import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash, powerInfo } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
@@ -166,15 +166,6 @@ const PRESET_BUDGET = {
   medium: { drawCalls: 250, triangles: 600_000, fail: false },
 };
 
-// Power source and battery percent (macOS `pmset -g batt`), so a battery run, which throttles the GPU, is visible in the report.
-function powerInfo() {
-  try {
-    const out = execSync('pmset -g batt', { encoding: 'utf8', timeout: 4000 });
-    const source = /'(.+?)'/.exec(out)?.[1] || 'unknown';
-    const pct = /(\d+)%/.exec(out)?.[1];
-    return { source, batteryPct: pct === undefined ? null : Number(pct) };
-  } catch { return { source: 'unknown', batteryPct: null }; }
-}
 
 // Parallel scenarios (P2-044). Scenarios that do not measure fps or memory run in a small pool of pages of the same browser
 // (each page is its own context, so localStorage and the game state are isolated). A scenario runs ALONE when it measures
@@ -235,7 +226,9 @@ async function runScenario(browser, base, sc, solo) {
     if (inputBox === false && sc.showInput === true) { res.ok = false; res.errors.push('showInput is set but the debug input box is missing'); }
     if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
     // Measuring scripts (move_feel) report numbers: `metrics` (id -> measured value, range, ok), `pending` (rows not measurable yet).
-    if (ctx.scriptResult && ctx.scriptResult.metrics) { res.metrics = ctx.scriptResult.metrics; res.pending = ctx.scriptResult.pending || []; if (ctx.scriptResult.summary) res.summary = ctx.scriptResult.summary; }
+    if (ctx.scriptResult && ctx.scriptResult.metrics) { res.metrics = ctx.scriptResult.metrics; res.pending = ctx.scriptResult.pending || []; }
+    // A script's `summary` is kept with or without metrics (P2B-002: look_proof returns the camera of every shot).
+    if (ctx.scriptResult && ctx.scriptResult.summary) res.summary = ctx.scriptResult.summary;
     if (measuresPerf(sc)) {
       const power = powerInfo();
       const r = await measurePerf(ctx);

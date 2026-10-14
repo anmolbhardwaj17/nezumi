@@ -145,3 +145,14 @@ export function treeHash(root = ROOT) {
     return execFileSync('git', ['write-tree'], { cwd: root, env, encoding: 'utf8' }).trim();
   } catch { return null; } finally { try { fs.unlinkSync(idx); } catch { /* none */ } }
 }
+
+// Power source and battery percent (macOS `pmset -g batt`), so a battery run, which throttles the GPU, is visible in a perf
+// report (verify.mjs, lookproof.mjs).
+export function powerInfo() {
+  try {
+    const out = execSync('pmset -g batt', { encoding: 'utf8', timeout: 4000 });
+    const source = /'(.+?)'/.exec(out)?.[1] || 'unknown';
+    const pct = /(\d+)%/.exec(out)?.[1];
+    return { source, batteryPct: pct === undefined ? null : Number(pct) };
+  } catch { return { source: 'unknown', batteryPct: null }; }
+}
