@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T08:44:24.683Z",
+  "updated": "2026-10-14T09:31:06.192Z",
   "phases": [
     {
       "id": "P0",
@@ -2499,7 +2499,8 @@
       "attempts": 0,
       "notes": [
         "From P2-175: the M10 stool footrest ring has no collider, the tail can pass through it in m10_stool_air (close-up only).",
-        "From P2-179: on a board's outside corner, a rat 1.5 cm past both edges is slid off by Rapier before the perch helps; at 1 cm it settles slowly (about 0.75 s)."
+        "From P2-179: on a board's outside corner, a rat 1.5 cm past both edges is slid off by Rapier before the perch helps; at 1 cm it settles slowly (about 0.75 s).",
+        "From P2-069 audit: slow walk-off camera holds high after the 1.0 m pillar; ramen counter diagonal walk-off shows the counter over half the screen for one frame; tail tip about 35 px headroom at jump apex; tail stands up mid-air in the 0.4 m drop; stop tail flick arcs above the back for 0.1 s; downhill hind shin fur knob; whiskers brush the slope 0.5 mm sneaking downhill; lab climb-in-place 175 degree tail hairpin."
       ],
       "created": "2026-10-08T03:32:44.831Z"
     },
