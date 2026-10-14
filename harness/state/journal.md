@@ -802,3 +802,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 08:38 [P2-175] added: M10: stool jump window is only about 15 cm; add a take-off cue or a wider catch
 - 2026-10-14 09:03 [P2-175] start (attempt 1): M10: stool jump window is only about 15 cm; add a take-off cue or a wider catch
 - 2026-10-14 09:16 [P2-172] done: Trigger audit (triggerAudit.ts, test enforces no unprompted zone under 0.25 m, harness/bin/triggers.mjs table): 31 zones were too small. Widened: M01 reach 25 to 35 cm, all 18 cheese 14 to 25, links 20 to 30-70 (alley_mouth 70, gated to M05, 0.8 m off arcade lanes), pickups 13 to 18, M04/M09 exits 45; link re-arm fix. M09: holdCarry (no Drop while carrying, M09 only), lengthwise shutter hide, west-facing start with hint. Verifier on 48546de: triggers OK, M01/M02/M04/M05/M07/M09 pass, trigger_spots 49 shots, m09_playability ok, region_travel and connector_exit_approach ok, 1829 tests.
+- 2026-10-14 10:07 [P2-121] start (attempt 1): Chapter 1 intro: play CH1_intro before M01 on New Game
+- 2026-10-14 10:07 [P2-035] start (attempt 1): Chapter 1 finale cutscene and chapter cards
