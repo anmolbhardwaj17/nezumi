@@ -220,6 +220,7 @@ async function boot(): Promise<void> {
       carrying: () => regions.carryingId(),
       guardInfo: () => regions.aiInfo(),
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),
+      actGuard: (id, act) => regions.actGuard(id, act),
       spawnCats: (list) => regions.spawnCats(list),
       catInfo: () => regions.catInfo(),
       spawnEscort: (spec) => regions.spawnEscort(spec),

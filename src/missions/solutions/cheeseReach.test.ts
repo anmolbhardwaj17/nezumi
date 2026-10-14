@@ -20,6 +20,7 @@ import { M02_MISSION } from '../defs/M02';
 import { M04_MISSION } from '../defs/M04';
 import { M05_MISSION } from '../defs/M05';
 import { M07_MISSION } from '../defs/M07';
+import { M09_MISSION } from '../defs/M09';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
@@ -27,6 +28,7 @@ import { driveRoute } from './headless';
 import { routeALine, routeAUp } from './m04Routes';
 import { onAc2, routeOverFlood } from './m05Routes';
 import { pantryUp, pipeToNest } from './m07Routes';
+import { binUp, cupToUmbrella } from './m09Routes';
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 120_000 });
 
@@ -171,9 +173,17 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // By the west wall behind Haru's nest: from the kitchen pipe's foot (cp_den) through the drawer slot, the walk home.
     cheese_nest: { region: 'den', start: 'a_pipe_out', steps: () => [...pipeToNest(), onto(at(M07_MISSION, 'cheese_nest'), 20)] },
   },
+  M09: {
+    // On the floor behind the bike rack, the strip the solution sneaks along: from the cover (cp_cover), west.
+    cheese_rack: { region: 'shotengai', start: 'm09_cover', steps: () => [sneak(true), onto(at(M09_MISSION, 'cheese_rack'), 20)] },
+    // On the cans bin's lid: route B's first move from the coin return (a jump and a pull up).
+    cheese_bin: { region: 'shotengai', start: 'drop_tobacco_machine', steps: () => [...binUp(), onto(at(M09_MISSION, 'cheese_bin'), 6)] },
+    // Beside the umbrella stand (beat 3's other hiding place): from the coin return west along the vending row.
+    cheese_umbrella: { region: 'shotengai', start: 'drop_tobacco_machine', steps: () => [...cupToUmbrella(), onto(at(M09_MISSION, 'cheese_umbrella'), 15)] },
+  },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION];
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

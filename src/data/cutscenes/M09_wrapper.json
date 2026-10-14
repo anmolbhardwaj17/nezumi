@@ -1,0 +1,105 @@
+{
+  "id": "M09_wrapper",
+  "mission": "M09",
+  "note": "P2-033: M09 beat 1, Inspector Mori's first appearance. In engine, two shots at rat height by the tobacco machine; the M09 script stages Mori (actGuard): he bends for the chewed wrapper on the cardboard, takes it in his right hand, straightens and studies it over his notebook, frowning. Haru stays at her cover behind the bike rack (not in frame).",
+  "region": "shotengai",
+  "letterbox": true,
+  "shots": [
+    {
+      "id": "M09_wrapper_s1",
+      "place": {
+        "region": "shotengai",
+        "anchor": "mori_post"
+      },
+      "framing": "Rat height on the wet cardboard: polished shoes and the long coat hem, the flashlight comes down into frame and lights the chewed wrapper, the teal coin return behind. A slow push in.",
+      "camera": {
+        "from": {
+          "at": [
+            8.12,
+            0.08,
+            2.86
+          ],
+          "look": {
+            "at": [
+              9.0,
+              0.16,
+              3.0
+            ]
+          },
+          "fov": 60
+        },
+        "to": {
+          "at": [
+            8.2,
+            0.08,
+            2.88
+          ],
+          "look": {
+            "at": [
+              9.0,
+              0.15,
+              3.0
+            ]
+          },
+          "fov": 58
+        },
+        "ease": "inOut"
+      },
+      "duration": 2.7,
+      "actors": [
+        {
+          "who": "mori",
+          "action": "bends for the chewed wrapper on the cardboard, flashlight low, and takes it (staged by the M09 script)"
+        }
+      ]
+    },
+    {
+      "id": "M09_wrapper_s2",
+      "place": {
+        "region": "shotengai",
+        "anchor": "mori_post"
+      },
+      "framing": "Medium from the arcade, a little below his eyes and to his left: Mori has turned from the machine into the light and frowns at the wrapper laid on his notebook, the flashlight low in the other hand; the teal coin return glows behind him. A slow drift in.",
+      "camera": {
+        "from": {
+          "at": [
+            8.52,
+            1.02,
+            1.66
+          ],
+          "look": {
+            "at": [
+              9.2,
+              1.42,
+              2.72
+            ]
+          },
+          "fov": 52
+        },
+        "to": {
+          "at": [
+            8.6,
+            1.06,
+            1.78
+          ],
+          "look": {
+            "at": [
+              9.2,
+              1.45,
+              2.72
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      },
+      "dialogue": "M09_wrapper",
+      "actors": [
+        {
+          "who": "mori",
+          "action": "studies the wrapper in his flashlight hand, frowns: Hm... kore wa. Nezumi no shiwaza ka."
+        }
+      ]
+    }
+  ]
+}

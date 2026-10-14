@@ -65,9 +65,10 @@ export const shot = (name: string): Step => ({ kind: 'shot', name });
 /**
  * P2-032: let a cutscene play out (`skip: true`: hold confirm until it skips, like a player). Waits up to `start` sim
  * seconds (default 3) for one to begin; with none it does nothing. The runner also waits out any cutscene that is playing
- * when a step starts, so a solution only needs this step to skip.
+ * when a step starts, so a solution only needs this step to skip. P2-033: `shots` asks for screenshots while it plays, each
+ * once the cutscene's clock reaches `at` seconds (a mission's cutscene still, M09's wrapper).
  */
-export const cutscene = (o: { skip?: boolean; start?: number; timeout?: number } = {}): Step => ({ kind: 'cutscene', ...o });
+export const cutscene = (o: { skip?: boolean; start?: number; timeout?: number; shots?: Array<{ name: string; at: number }> } = {}): Step => ({ kind: 'cutscene', ...o });
 
 /**
  * P2-016: cook the dish on the open cooking minigame, aiming for `grade` (S, A, B or C), and close its final card. It reads

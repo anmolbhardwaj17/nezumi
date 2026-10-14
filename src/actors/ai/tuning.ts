@@ -32,8 +32,10 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   officer: { eyeHeight: 1.6, visionHalfAngleDeg: 50, visionRange: 10, peripheralHalfAngleDeg: 95, peripheralRange: 3.5, fillRate: 1.9, lightFloor: 0.06, hearing: 1.1, decayPerSec: 0.16, decayDelay: 1.0 },
   // Officer on a bicycle: sees far down the street but is moving fast, so a tighter cone and quicker to lose you.
   officer_bike: { eyeHeight: 1.5, visionHalfAngleDeg: 40, visionRange: 12, peripheralHalfAngleDeg: 80, peripheralRange: 3, fillRate: 1.7, lightFloor: 0.06, hearing: 0.7, decayPerSec: 0.22, decayDelay: 0.6 },
-  // Inspector Mori: the best human senses in the game (a boss). Wide long cone, quick fill, slowest to forget (every archetype is back to unaware within 6 s, tested).
-  mori: { eyeHeight: 1.68, visionHalfAngleDeg: 60, visionRange: 12, peripheralHalfAngleDeg: 110, peripheralRange: 4, fillRate: 2.3, lightFloor: 0.08, hearing: 1.3, decayPerSec: 0.17, decayDelay: 1.0 },
+  // Inspector Mori: the best human senses in the game (a boss). P2-033: a detective's look, slow and methodical: a longer, narrower
+  // cone than anyone (he looks where he points his flashlight), quick fill, sharp ears, slowest to forget (every archetype is back
+  // to unaware within 6 s, tested). His pace (slow walk, long looks, a thorough search) is `ARCHETYPE_PACE.mori`.
+  mori: { eyeHeight: 1.68, visionHalfAngleDeg: 40, visionRange: 15, peripheralHalfAngleDeg: 95, peripheralRange: 3.5, fillRate: 2.3, lightFloor: 0.08, hearing: 1.3, decayPerSec: 0.17, decayDelay: 1.0 },
   // Street sweeper: hat brim and a hose, looks at the ground ahead, hears little over the water.
   sweeper: { eyeHeight: 1.55, visionHalfAngleDeg: 45, visionRange: 6, peripheralHalfAngleDeg: 85, peripheralRange: 2.5, fillRate: 1.3, lightFloor: 0.05, hearing: 0.7, decayPerSec: 0.25, decayDelay: 0.6 },
   // Shopkeeper: knows every corner of the shop, so a rat is noticed quickly at short range, but his attention is on customers.
@@ -46,6 +48,22 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
+
+/**
+ * How an archetype goes about its work when it differs from the default brain (`BRAIN`) and walk (`FOLLOW.walkSpeed`):
+ * walking speed (m/s), the look around at the end of an investigation (s), the look at each search spot (s) and the longest
+ * search (s). P2-033: Inspector Mori is slow and methodical: he walks at 0.8 m/s, looks round a noise point for 5 s and
+ * searches three spots for 3.5 s each (the default brain looks 2 s and gives up after 10 s, two spots at most).
+ */
+export interface ArchetypePace {
+  walkSpeed?: number;
+  lookAround?: number;
+  searchDwell?: number;
+  searchMax?: number;
+}
+export const ARCHETYPE_PACE: Partial<Record<ArchetypeId, ArchetypePace>> = {
+  mori: { walkSpeed: 0.8, lookAround: 5, searchDwell: 3.5, searchMax: 24 },
+};
 
 /** Vertical gaze band (degrees below and above horizontal at eye height): a rat outside it is not seen by either cone. */
 export interface GazeBand {

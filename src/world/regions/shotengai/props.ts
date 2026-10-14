@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
-import { AWNING_RAMEN, AWNING_TOBACCO, AWNING_TOP, BIKES, RECYCLE_BIN, SG, TOBACCO, UMBRELLA_STAND, VENDING } from './layout';
+import { AWNING_RAMEN, AWNING_TOBACCO, AWNING_TOP, BIKES, CAN_CRATE, RECYCLE_BIN, SG, TOBACCO, UMBRELLA_STAND, VENDING } from './layout';
 
 /**
  * Shotengai only props (P2-019). Same rules as the shared library: real meters, origin on the floor at the middle of the
@@ -322,6 +322,30 @@ function crateStack(b: PartBuilder): void {
   }
 }
 
+/**
+ * P2-033: an upturned wooden crate (its slatted bottom on top, a flat table for empty cans): corner posts, four rows of side
+ * slats with gaps, three top boards with 1 cm gaps, a stencilled band. Pale weathered pine so it reads on the dark tile.
+ */
+function canCrate(b: PartBuilder): void {
+  const W = CAN_CRATE.w;
+  const D = CAN_CRATE.d;
+  const H = CAN_CRATE.h;
+  const top = 0.018;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box('wood', 0xcdb898, [0.04, H - top, 0.04], { at: [sx * (W / 2 - 0.02), (H - top) / 2, sz * (D / 2 - 0.02)] });
+  for (let i = 0; i < 4; i++) {
+    const y = 0.04 + i * 0.07;
+    const tone = i % 2 ? 0xe2d2b4 : 0xc9b48f;
+    for (const sz of [-1, 1]) b.box('wood', tone, [W, 0.05, 0.012], { at: [0, y, sz * (D / 2 - 0.006)] });
+    for (const sx of [-1, 1]) b.box('wood', tone, [0.012, 0.05, D - 0.02], { at: [sx * (W / 2 - 0.006), y, 0] });
+  }
+  // The bottom boards, now the top: three planks along x with 1 cm gaps, a cross batten under them.
+  const plank = (D - 0.02) / 3;
+  for (let k = 0; k < 3; k++) b.box('wood', k === 1 ? 0xd9c7a6 : 0xd0bc99, [W, top, plank - 0.01], { at: [0, H - top / 2, -D / 2 + 0.01 + plank * (k + 0.5)] });
+  for (const sx of [-1, 1]) b.box('wood', 0xb8a27e, [0.05, 0.02, D - 0.03], { at: [sx * (W / 2 - 0.07), H - top - 0.01, 0] });
+  // A faded stencil band on the long faces (paint, a darker red brown).
+  for (const sz of [-1, 1]) b.box('paint', 0x7a3a2a, [0.22, 0.03, 0.002], { at: [0.06, 0.18, sz * (D / 2 + 0.001)] });
+}
+
 export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
   def({ id: 'sg_vending', label: 'drink vending machine with a 9 cm slot under it', family: 'furniture', size: [0.932, 1.837, 0.818], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: vendingMachine, colliders: vendingColliders }),
   def({
@@ -381,5 +405,6 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
   def({ id: 'sg_sodium_lamp', label: 'sodium pendant lamp', family: 'utility', size: [0.52, 3.1, 0.52], usedBy: ['shotengai'], surface: 'metal', shadow: false, build: sodiumLamp }),
   def({ id: 'sg_cables_west', label: 'overhead cable bundles (west half)', family: 'utility', size: [19.52, 3.61, 7.78], usedBy: ['shotengai'], surface: 'cloth', shadow: false, build: cablesWest }),
   def({ id: 'sg_cables_east', label: 'overhead cable runs (east half)', family: 'utility', size: [19.5, 3.41, 7.66], usedBy: ['shotengai'], surface: 'cloth', shadow: false, build: cablesEast }),
+  def({ id: 'sg_can_crate', label: 'upturned wooden crate, a table for empty cans', family: 'container', size: [CAN_CRATE.w, CAN_CRATE.h, CAN_CRATE.d], usedBy: ['shotengai'], surface: 'wood', shadow: true, build: canCrate, colliders: () => [box([CAN_CRATE.w / 2, CAN_CRATE.h / 2, CAN_CRATE.d / 2], [0, CAN_CRATE.h / 2, 0])] }),
   def({ id: 'sg_crates', label: 'two stacked beer crates', family: 'container', size: [0.5, 0.62, 0.36], usedBy: ['shotengai'], surface: 'cloth', shadow: true, build: crateStack, colliders: () => [box([0.23, 0.31, 0.16], [0, 0.31, 0])] }),
 ];

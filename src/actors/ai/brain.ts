@@ -34,6 +34,8 @@ export interface BrainConfig {
   mode?: 'loop' | 'pingpong';
   /** Where an idle guard stands and where a route-less guard returns to. */
   home: { pos: Vec3Tuple; yaw: number };
+  /** P2-033: this guard's own pace (Mori is slow and thorough); missing fields take `BRAIN`'s. */
+  pace?: { lookAround?: number; searchDwell?: number; searchMax?: number };
 }
 
 export const BRAIN = {
@@ -123,11 +125,19 @@ export class Brain {
   private searchT = 0;
   private searchDone = false;
   /** Seconds a search may last (`BRAIN.searchMax`, longer for a scripted tip off). */
-  private searchLimit: number = BRAIN.searchMax;
+  private searchLimit: number;
+  /** P2-033: the look around, search dwell and search length of this guard (`BrainConfig.pace` over `BRAIN`). */
+  private readonly lookAroundT: number;
+  private readonly searchDwellT: number;
+  private readonly searchMaxT: number;
   readonly command: BrainCommand;
   private serial = 0;
 
   constructor(readonly cfg: BrainConfig) {
+    this.lookAroundT = cfg.pace?.lookAround ?? BRAIN.lookAround;
+    this.searchDwellT = cfg.pace?.searchDwell ?? BRAIN.searchDwell;
+    this.searchMaxT = cfg.pace?.searchMax ?? BRAIN.searchMax;
+    this.searchLimit = this.searchMaxT;
     this.state = cfg.route.length > 0 ? 'patrol' : 'idle';
     this.command = { state: this.state, goal: null, face: null, lookAround: false, chase: false, searchAt: null, goalSerial: 0 };
     this.enter(this.state, null, null);
@@ -159,7 +169,7 @@ export class Brain {
    * A tip off (a mission script, not a stimulus): go and search exactly these spots, as if he had lost the rat there. Returns the
    * transition, or null when he is already alert (a chase is not interrupted).
    */
-  beginSearch(spots: readonly Vec3Tuple[], s: BrainSense, maxSeconds: number = BRAIN.searchMax): Transition | null {
+  beginSearch(spots: readonly Vec3Tuple[], s: BrainSense, maxSeconds: number = this.searchMaxT): Transition | null {
     if (this.state === 'alert' || spots.length === 0) return null;
     const from = this.state;
     this.state = 'search';
@@ -281,7 +291,7 @@ export class Brain {
         this.spotIdx = 0;
         this.dwell = null;
         this.searchT = 0;
-        this.searchLimit = BRAIN.searchMax;
+        this.searchLimit = this.searchMaxT;
         this.searchDone = this.spots.length === 0;
         c.searchAt = this.spots[0] ?? null;
         this.setGoal(this.spots[0] ?? null);
@@ -334,7 +344,7 @@ export class Brain {
         }
         if (this.lookT === null) {
           if (s.arrived) {
-            this.lookT = BRAIN.lookAround;
+            this.lookT = this.lookAroundT;
             c.goal = null;
             c.lookAround = true;
             c.face = this.target ? bearing(s.pos, this.target) : null;
@@ -360,7 +370,7 @@ export class Brain {
         this.searchT += dt;
         if (this.dwell === null) {
           if (s.arrived) {
-            this.dwell = BRAIN.searchDwell;
+            this.dwell = this.searchDwellT;
             c.goal = null;
             c.lookAround = true;
             const spot = this.spots[this.spotIdx];

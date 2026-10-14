@@ -25,6 +25,7 @@ import {
   AWNING_TOBACCO,
   BIKES,
   BROKEN_PANES,
+  CAN_CRATE,
   DRAIN_A,
   DRAIN_B,
   FLOOR_SURFACES,
@@ -427,6 +428,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('sg_bike_rack', (BIKES.rail.x0 + BIKES.rail.x1) / 2, 0, BIKES.rail.z, 0);
   BIKES.xs.forEach((x, i) => at('bicycle', x, 0, BIKES.z, [0.04, -0.03, 0.02, -0.05][i] ?? 0));
   at('sg_recycle_bin', (RECYCLE_BIN.x0 + RECYCLE_BIN.x1) / 2, 0, (RECYCLE_BIN.z0 + RECYCLE_BIN.z1) / 2, Math.PI);
+  at('sg_can_crate', CAN_CRATE.x, 0, CAN_CRATE.z, 0);
   at('sg_awning_ramen', (AWNING_RAMEN.x0 + AWNING_RAMEN.x1) / 2, 0, -SG.front, 0);
   at('sg_awning_tobacco', (AWNING_TOBACCO.x0 + AWNING_TOBACCO.x1) / 2, 0, SG.front, Math.PI);
   for (let k = 0; k <= 10; k++) at('sg_truss', k * SG.bay, 0, 0);
@@ -694,9 +696,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Coloured spill from the neon signs that have one (the izakaya's pink onto the tile in front of it).
   for (const s of SHOTENGAI_SIGNS) if (s.spill) addLight(`spill_${s.id}`, [s.pos[0] + s.spill.offset[0], s.pos[1] + s.spill.offset[1], s.pos[2] + s.spill.offset[2]], new THREE.Color(s.spec.color).getHex(), s.spill.intensity, s.spill.distance, 0.04);
 
-  // P2-020: one pooled carrier light for the bicycle patrol's headlight (spawned by M04 or a scenario): built here at
-  // intensity 0 so the load's warm up compiles every shader with it; the patrol only changes its intensity.
-  addCarrierLights(root, 1);
+  // P2-020: pooled carrier lights for the bicycle patrol's headlight (spawned by M04, M05, M09 or a scenario) and, P2-033,
+  // Inspector Mori's flashlight (M09): built here at intensity 0 so the load's warm up compiles every shader with them; a
+  // carrier only changes its intensity.
+  addCarrierLights(root, 2);
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];

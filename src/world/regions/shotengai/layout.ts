@@ -99,6 +99,13 @@ export const UMBRELLA_STAND = { x: 2.6, z: 3.62, r: 0.14, h: 0.5 } as const;
 /** The pawn shop's shutter (N3) is bent up at the bottom: an 11 cm gap the rat hides under. */
 export const SHUTTER_GAP = { x0: 13.4, x1: 14.2, h: 0.11 } as const;
 
+/**
+ * P2-033: an upturned wooden crate east of the parked bikes, its bottom boards on top (a flat 32 cm table the bike owners leave
+ * their empty cans on: M09's knockable cans). A full jump lands on it. It stands clear of route B (the rail's end drop to the
+ * alley mouth runs 0.45 m south of it) and of the patrol's lane (0.9 m north).
+ */
+export const CAN_CRATE = { x: 16.0, z: 3.0, w: 0.5, d: 0.35, h: 0.32 } as const;
+
 /** The alley mouth (S4): a 1.4 m gap between buildings leading south to the back alley. */
 export const ALLEY = { x0: 17.5, x1: 18.9, depth: 2.6 } as const;
 
@@ -242,6 +249,15 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   m05_mouth_out: A((ALLEY.x0 + ALLEY.x1) / 2, 0, 3.2, Math.PI, 0.2),
   /** P2-025: the floor in the sweeper's lane (staging for the m05_hose scenario). */
   m05_lane: A(16.5, 0, -1.0, HALF_PI, 0.25),
+  /**
+   * P2-033 (M09): Mori's post in front of the tobacco machine (facing it, the flashlight in the coin return), the cover on the
+   * floor behind the bike rack's east end (between the rail and the shutters, watching him through the wheels), the can crate's
+   * top, and the tile a step out of the pawn shop's shutter gap (M09's last checkpoint, facing west to the noren).
+   */
+  mori_post: A(TOBACCO.x + 0.1, 0, TOBACCO_FRONT - 0.7, 0, 0.2),
+  m09_cover: A(15.05, 0, 3.77, -HALF_PI, 0.2),
+  m09_crate: A(CAN_CRATE.x, CAN_CRATE.h, CAN_CRATE.z, -HALF_PI, 0.2),
+  m09_gap_out: A((SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front + 0.4, -HALF_PI, 0.2),
   /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
   ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),
 };
@@ -259,8 +275,9 @@ export const VENDING_GAPS: SqueezeGap[] = VENDING.xs.map((x, i) => ({
 
 export const SHOTENGAI_HIDE_SPOTS: HideSpot[] = [
   ...VENDING.xs.map((x, i): HideSpot => ({ id: `hide_vending_${i}`, kind: 'under', pos: [x, 0, VENDING_FRONT + 0.23], radius: 0.2 })),
-  { id: 'hide_umbrella_stand', kind: 'cloth', pos: [UMBRELLA_STAND.x + 0.05, 0, SG.front - 0.06], radius: 0.12 },
-  { id: 'hide_shutter_gap', kind: 'under', pos: [(SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front - 0.03], radius: 0.16 },
+  // P2-033: both are wide (wet umbrellas against the shutter, an 80 cm bent shutter): a rat carrying the capsule fits.
+  { id: 'hide_umbrella_stand', kind: 'cloth', pos: [UMBRELLA_STAND.x + 0.05, 0, SG.front - 0.06], radius: 0.12, roomy: true },
+  { id: 'hide_shutter_gap', kind: 'under', pos: [(SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front - 0.03], radius: 0.16, roomy: true },
 ];
 
 /** The deliver point: the tobacco machine's coin return cup (teal). Missions take what is carried here (`acceptsCarry`). */
@@ -298,6 +315,7 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [12.1, 1.8], max: [15.9, 4] },
   { min: [RECYCLE_BIN.x0 - 0.05, RECYCLE_BIN.z0 - 0.05], max: [RECYCLE_BIN.x1, 4] },
   { min: [UMBRELLA_STAND.x - 0.25, UMBRELLA_STAND.z - 0.25], max: [UMBRELLA_STAND.x + 0.25, 4] },
+  { min: [CAN_CRATE.x - CAN_CRATE.w / 2 - 0.3, CAN_CRATE.z - CAN_CRATE.d / 2 - 0.45], max: [CAN_CRATE.x + CAN_CRATE.w / 2 + 0.2, 4] },
   { min: [DRAIN_A.x - 0.45, DRAIN_A.z - 0.25], max: [DRAIN_A.x + 0.45, DRAIN_A.z + 0.25] },
   { min: [RAMEN.door.x0 - 0.1, -4], max: [RAMEN.door.x1 + 0.1, -3.5] },
   { min: [DRAINPIPE.x - 0.15, -4], max: [DRAINPIPE.x + 0.15, -3.5] },

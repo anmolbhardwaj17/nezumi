@@ -115,6 +115,25 @@ function notebook(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   add(P, side, f, 'matte', 0x30343a, boxGeo([0.004, 0.16, 0.01], add3(g, [0, 0.034, 0.05]), [-0.55, 0, 0]));
 }
 
+/**
+ * P2-033: a spot on the notebook's page (the open face the notebook shows forward in its hold) in the hand socket's frame
+ * (bone space, the bind pose, as `handMount`): `lift` m off the page, `along` m up the page from its middle. The rotation
+ * turns an object lying in its own XZ plane (local +y up) flat onto the page, its +y out of the page. M09's wrapper lies here.
+ */
+export function notebookPageMount(side: 'L' | 'R', hold: ArmHold, lift = 0.006, along = 0): { pos: THREE.Vector3; quat: THREE.Quaternion } {
+  const f = holdFrame(side, hold);
+  const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.55);
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(tilt);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(tilt);
+  const p = new THREE.Vector3(f.grip[0], f.grip[1] + 0.034, f.grip[2] + 0.054).addScaledVector(normal, lift).addScaledVector(up, along);
+  // Hold pose to bind pose (`toRest`), then into the socket, which sits 4 cm below the wrist (the hand hanging down).
+  const toBind = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), f.beta);
+  const pos = p.sub(new THREE.Vector3(...f.wrist)).applyQuaternion(toBind).add(new THREE.Vector3(0, 0.04, 0));
+  const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  const quat = toBind.clone().multiply(tilt).multiply(flat);
+  return { pos, quat };
+}
+
 /** A small cup of tea in a hand held near the chest. */
 function cup(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const g = f.grip;

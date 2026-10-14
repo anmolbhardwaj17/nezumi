@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import type { GuardInfo } from '../../actors/ai/guard';
+import type { GuardAct, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
@@ -75,6 +75,8 @@ export interface MissionHost {
   guardInfo?(): GuardInfo[];
   /** Sends a guard to search these spots (a scripted tip off); false when there is no such guard or it is busy. */
   tipGuard?(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
+  /** P2-033: a staged act on a guard (`MissionScriptHost.actGuard`). */
+  actGuard?(id: string, act: GuardAct | null): boolean;
   /**
    * P2-032: plays a cutscene by id (the sequencer); resolves when it ends or is skipped. Null when there is no such
    * cutscene file (the node then falls back to its dialogue or a short beat). Optional so tests need none.
@@ -738,6 +740,7 @@ export class MissionRuntime {
       addColliders: (descs, tag) => host.addColliders?.(descs, tag) ?? (() => undefined),
       guards: () => host.guardInfo?.() ?? [],
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
+      actGuard: (id, act) => host.actGuard?.(id, act) ?? false,
       spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),
       cats: () => host.catInfo?.() ?? [],
       spawnEscort: (spec) => host.spawnEscort?.(spec) ?? (() => undefined),

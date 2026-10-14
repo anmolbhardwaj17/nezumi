@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { hideSpotAt, type HideSpot } from './hide';
+import { hideFits, hideSpotAt, type HideSpot } from './hide';
 
 const spots: HideSpot[] = [
   { id: 'a', kind: 'cloth', pos: [0, 0, 0], radius: 0.2 },
   { id: 'b', kind: 'cans', pos: [0.3, 0, 0], radius: 0.2 },
   { id: 'up', kind: 'under', pos: [2, 0.4, 2], radius: 0.3 },
 ];
+
+describe('hideFits (P2-033)', () => {
+  it('a bulky carry fits only a roomy spot; an empty mouth fits every spot', () => {
+    const pocket: HideSpot = { id: 'p', kind: 'under', pos: [0, 0, 0], radius: 0.2 };
+    const wide: HideSpot = { ...pocket, id: 'w', roomy: true };
+    expect(hideFits(pocket, false)).toBe(true);
+    expect(hideFits(pocket, true)).toBe(false);
+    expect(hideFits(wide, true)).toBe(true);
+  });
+});
 
 describe('hideSpotAt', () => {
   it('finds the spot whose circle holds the feet, nearest centre first', () => {

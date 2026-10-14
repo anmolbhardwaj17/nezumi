@@ -16,7 +16,15 @@ export interface HideSpot {
   pos: Vec3Tuple;
   /** Radius (m) around `pos` where the rat counts as inside it. */
   radius: number;
+  /**
+   * P2-033: wide enough to tuck in with a bulky carry in the mouth (behind an umbrella stand, under a long bent shutter).
+   * Default false: a pocket behind a slot or under a cloth takes the rat alone (the M04 capsule rule).
+   */
+  roomy?: boolean;
 }
+
+/** P2-033: whether a rat may tuck into `spot` with this in its mouth (a bulky carry only fits a roomy spot). */
+export const hideFits = (spot: HideSpot, carryingBulky: boolean): boolean => !carryingBulky || spot.roomy === true;
 
 export const HIDE = {
   /** The Hide prompt shows within the spot's radius plus this (m) of the rat's feet. */

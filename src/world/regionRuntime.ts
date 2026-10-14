@@ -28,7 +28,7 @@ import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../a
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
-import { buildGuardLook, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
+import { buildGuardLook, type GuardAct, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival } from './arrival';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
@@ -341,6 +341,11 @@ export class RegionRuntime {
   /** Mission hook: sends guard `id` to search these spots. */
   tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
     return this.guards?.tipOff(id, spots, maxSeconds) ?? false;
+  }
+
+  /** Mission hook (P2-033): plays a staged act on guard `id` (M09's wrapper cutscene), null ends it. */
+  actGuard(id: string, a: GuardAct | null): boolean {
+    return this.guards?.act(id, a) ?? false;
   }
 
   /** Mission hook: adds an object (hidden cheese) to the current scene. Returns the remover. */

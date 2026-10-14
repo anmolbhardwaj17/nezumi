@@ -25,7 +25,7 @@ import { facesPoint, perceive, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ResolvedSpawn } from './spawn';
-import { ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
  * P2-164: what a guard draws (his body, the sight cone, the stomp shadow), apart from his brain and body in the physics world,
@@ -165,6 +165,21 @@ export interface GuardInfo {
 }
 
 const BODY_RADIUS = 0.22;
+
+/**
+ * P2-033: a staged act a mission plays on a guard (M09's wrapper cutscene: Mori bends to the floor, picks something up and
+ * studies it). While an act runs the guard stands where he is: no perception, no brain, no path; the meter cools. `state`
+ * and `amount`/`target` drive the body like any motion (`HumanMotion`, `reach` bends to a floor point ahead, `peer` crouches),
+ * `yaw` turns him on the spot. `hold` puts an object in a hand (null takes it back out; missing keeps what he holds).
+ * `act(null)` ends it and he goes on with what his brain was doing.
+ */
+export interface GuardAct {
+  state: 'idle' | 'look' | 'reach' | 'peer';
+  amount?: number;
+  target?: { z: number; y: number };
+  yaw?: number;
+  hold?: { side: 'L' | 'R'; object: THREE.Object3D; pos?: Vec3Tuple; rot?: Vec3Tuple } | null;
+}
 /**
  * P2-030: when an alert counts as the escort spotted: the meter filled from him (the focus), or he was seen clearly beside
  * the rat (his own sight rate at least `rate` per second: Kobu in a lamp pool 1.5 m in front of the cook reads about 0.19).
@@ -257,7 +272,8 @@ export class Guard {
     const variant = HUMAN_VARIANTS[spec.archetype];
     const { walkSpeed, ...senses } = spec.overrides;
     this.tuning = { ...ARCHETYPES[variant.archetype], ...senses };
-    this.walkSpeed = walkSpeed ?? FOLLOW.walkSpeed;
+    const pace = ARCHETYPE_PACE[variant.archetype];
+    this.walkSpeed = walkSpeed ?? pace?.walkSpeed ?? FOLLOW.walkSpeed;
     const parts = look && look.key === guardLookKey(spec) ? look : buildGuardLook(spec, bus);
     if (parts !== look) look?.dispose();
     this.actor = parts.actor;
@@ -312,7 +328,7 @@ export class Guard {
     const first = spec.route[0]?.pos;
     this.arrived = !first || hypot2(first, this.pos) < 0.35;
     this.meter = new DetectionMeter(variant.archetype, this.tuning);
-    this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw } });
+    this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw }, ...(pace ? { pace } : {}) });
     this.cone = parts.cone;
     this.body = physics ? physics.createKinematicCylinder(this.pos, BODY_RADIUS, 1.7) : null;
     if (this.bike) {
@@ -391,6 +407,58 @@ export class Guard {
     return this.brain.state;
   }
 
+  /** P2-033: the staged act running now (a mission's cutscene), or null. */
+  private acting: GuardAct | null = null;
+  private held: { side: 'L' | 'R'; object: THREE.Object3D } | null = null;
+
+  /** P2-033: plays a staged act (see `GuardAct`), or ends it (null). Not while he holds a catch or rides. False when refused. */
+  act(a: GuardAct | null): boolean {
+    if (a && (this.caught || this.bike)) return false;
+    this.acting = a;
+    if (a && a.hold !== undefined) this.hold(a.hold);
+    if (!a) {
+      // Back to his brain: replan the goal he had and let the meter run again.
+      this.serial = -1;
+      this.arrived = false;
+    }
+    return true;
+  }
+
+  /** P2-033: an object in his left or right hand (its own position and turn in the hand socket's frame), or nothing. */
+  private hold(h: GuardAct['hold']): void {
+    if (this.held) this.held.object.removeFromParent();
+    this.held = null;
+    if (!h) return;
+    const socket = h.side === 'L' ? this.actor.model.sockets.handL : this.actor.model.sockets.handR;
+    h.object.position.set(...(h.pos ?? [0, 0, 0]));
+    h.object.rotation.set(...(h.rot ?? [0, 0, 0]));
+    socket.add(h.object);
+    this.held = { side: h.side, object: h.object };
+  }
+
+  /** P2-033: one step of a staged act: he stands, turns to its yaw, sees and thinks nothing; the meter cools. */
+  private stepAct(dt: number, a: GuardAct): void {
+    this.meter.update(dt, null);
+    this.perception = null;
+    this.prev = [...this.pos];
+    let turn = 0;
+    // Turning to the act's yaw steps on the spot first (the turn gait); the act's own pose plays once he faces it.
+    const turning = a.yaw !== undefined && Math.abs(wrapAngle(a.yaw - this.yaw)) > 0.05;
+    if (a.yaw !== undefined) {
+      const r = turnToward(this.yaw, a.yaw, FOLLOW.turnRate * 0.6, dt);
+      this.yaw = r.yaw;
+      turn = r.turn;
+    }
+    this.mode = turning ? 'turn' : 'idle';
+    this.turn = turn;
+    this.place();
+    this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+    const motion: HumanMotion = turning ? { state: 'turn', turn } : { state: a.state, turn, ...(a.amount !== undefined ? { amount: a.amount } : {}), ...(a.target ? { target: a.target } : {}) };
+    this.actor.update(dt, motion);
+    this.updateTorch();
+    this.cone.step(this.pos, this.gaze(), this.brain.state, () => false, this.band().down);
+  }
+
   /** World yaw the eyes point along: the body plus the sweep of pelvis, spine, chest and head (a walking head cancels out). */
   gaze(): number {
     const p = this.actor.anim.pose;
@@ -420,6 +488,7 @@ export class Guard {
     this.age += dt;
     this.maskingZones = env.masking();
     if (this.bike?.ride.away) return this.stepAway(dt);
+    if (this.acting) return this.stepAct(dt, this.acting);
     const a = this.senses();
     const pv = env.player();
     if (this.caught) {

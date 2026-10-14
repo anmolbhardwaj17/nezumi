@@ -3,7 +3,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
-import type { GuardInfo } from '../../actors/ai/guard';
+import type { GuardAct, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
@@ -144,6 +144,11 @@ export interface MissionScriptHost {
   setMarker(pos: Vec3Tuple | null): void;
   /** Sends guard `id` to search these spots (positions in the current region), for `maxSeconds` at most. False when it cannot. */
   tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
+  /**
+   * P2-033: plays a staged act on guard `id` (a cutscene: M09's Mori bends for the chewed wrapper and studies it): he stands,
+   * sees and thinks nothing while it runs; null ends it. False when it cannot. Optional so script tests need none.
+   */
+  actGuard?(id: string, act: GuardAct | null): boolean;
   /** P2-025: adds cats to the current region (M05's alley cat); returns the remover. Optional so script tests need none. */
   spawnCats?(list: readonly CatSpawn[]): () => void;
   /** P2-025: read only snapshot of the cats of the current region. */

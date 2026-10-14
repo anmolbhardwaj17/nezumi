@@ -33,6 +33,20 @@ export function cupCapsuleQuat(): THREE.Quaternion {
   return yaw.multiply(pitch);
 }
 
+/**
+ * P2-170: the delivered capsule as it sits in the coin return (a still mesh from `kit`: no glint, pushed in end first, the
+ * front cap over the cup's lip). M09 (P2-033) finds it there.
+ */
+export function cupCapsuleMesh(kit: CapsuleKit): THREE.Object3D {
+  const mesh = kit.spec([0, 0, 0], 0).mesh;
+  mesh.getObjectByName('m04_capsule_glint')?.removeFromParent(); // the glint is the floor's, never the cup's
+  mesh.quaternion.copy(cupCapsuleQuat());
+  const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion);
+  mesh.position.set(...CUP_CAPSULE.back).addScaledVector(dir, CAPSULE.length / 2);
+  mesh.name = 'm04_capsule_in_cup';
+  return mesh;
+}
+
 const CARRYING = [M04.noren, M04.row, M04.drop] as const;
 const IN_ARCADE = [M04.row, M04.drop, M04.back] as const;
 
@@ -152,13 +166,7 @@ export function createM04Script(host: MissionScriptHost): MissionScript {
     if (inCup) return;
     inCup = true;
     const cupKit = createCapsuleKit();
-    const mesh = cupKit.spec([0, 0, 0], 0).mesh;
-    mesh.getObjectByName('m04_capsule_glint')?.removeFromParent(); // the glint is the floor's, never the cup's
-    mesh.quaternion.copy(cupCapsuleQuat());
-    const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion);
-    mesh.position.set(...CUP_CAPSULE.back).addScaledVector(dir, CAPSULE.length / 2);
-    mesh.name = 'm04_capsule_in_cup';
-    const off = host.addObject(mesh);
+    const off = host.addObject(cupCapsuleMesh(cupKit));
     removers.push(() => {
       off();
       cupKit.dispose();

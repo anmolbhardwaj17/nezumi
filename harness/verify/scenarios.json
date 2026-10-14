@@ -9076,6 +9076,68 @@
     }
    ],
    "_note": "P2-030: M07 from cp_kitchen. Input only: sneaking to the glue trap's south edge; 1.5 s of gnawing while the cook works at the range with his back turned is not heard (meter stays 0); gnawing while he stands at the island facing the trap makes him suspicious from the noise (ai:state reason heard), the mission event gnaw_noise and Ginko's M07_110. Shots m07_gnaw_quiet, m07_gnaw_heard."
+  },
+  {
+   "name": "m09_lure",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M09",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M09' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m09_lure.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-033: M09 from cp_cover (behind the bike rack, Mori at his post at the tobacco machine). Input only: a squeak from the cover sends Mori to investigate (reason heard) 3 m or more from the machine (mori_lured, the lure objective done, Ginko's M09_240); after a checkpoint restart, a jump onto the can crate east of the bikes and a walk into a can on its north edge: the can rings on the tile (a knock from m09_can_*), Mori goes to look 3 m or more from the machine, mori_lured by knock. Shots m09_lure_squeak, m09_lure_crate, m09_lure_knock."
+  },
+  {
+   "name": "m09_found",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M09",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M09' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m09_found.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2-033: M09 from cp_cover. Input only: the squeak lure, behind the bikes to the coin return, the capsule taken; then the rat stays in the open by the machine (no hiding place): Mori comes back, searches round the machine and finds it (detected by mori), the run fails through the caught flow (capsule_seen, a catch: Times caught 1), toast 'Seen with the capsule', control back within 2 s at cp_cover, the capsule back in the cup, no results page. Shots m09_found_open, m09_found_caught."
   }
  ]
 }

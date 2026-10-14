@@ -36,6 +36,11 @@ export interface PropSpec {
   carry?: PropCarry;
   /** Counts as a knock noise when it hits something at speed. Default true. */
   noisy?: boolean;
+  /**
+   * P2-033: how much farther its knocks carry than the plain rule (`knockRadius`), default 1. An empty drink can rings on
+   * tile: a tipped can lands at under 1 m/s (it rolls off the edge), which the plain rule makes a 4 m tap.
+   */
+  ring?: number;
 }
 
 export interface Prop {
@@ -114,7 +119,7 @@ export class PropWorld {
       p.cooldown = Math.max(0, p.cooldown - dt);
       if (p.spec.noisy !== false && p.cooldown <= 0 && lost > PROPS.impactDelta) {
         const surface: Surface = this.physics.surfaceBelow(t.x, t.y - p.halfHeight, t.z);
-        this.bus.emit('noise:emit', { kind: 'knock', pos: [t.x, t.y - p.halfHeight, t.z], radius: knockRadius(lost, surface), surface, source: p.spec.id });
+        this.bus.emit('noise:emit', { kind: 'knock', pos: [t.x, t.y - p.halfHeight, t.z], radius: knockRadius(lost, surface) * (p.spec.ring ?? 1), surface, source: p.spec.id });
         this.bus.emit('sfx:play', { id: 'sfx_can_knock', pos: [t.x, t.y, t.z] });
         p.cooldown = PROPS.impactCooldown;
       }

@@ -357,6 +357,46 @@ describe('Brain tip off (a mission sends him to search)', () => {
   });
 });
 
+describe('Brain pace (P2-033: Mori is slow and thorough)', () => {
+  const sense = (r: Rig): BrainSense => ({ meter: r.meter, lastKnown: r.lastKnown, heard: r.heard, pos: r.pos, arrived: false, unseenFor: 0 });
+
+  it('his own look round, search dwell and search length replace the defaults', () => {
+    const lookAt = (pace?: BrainConfig['pace']): number => {
+      const r = new Rig(new Brain(cfg(pace ? { pace } : {})));
+      r.run(0.5);
+      r.meter = 0.62;
+      r.heard = true;
+      r.lastKnown = [1, 0, 0];
+      r.until(() => r.brain.command.lookAround && r.brain.state === 'investigate');
+      const t0 = r.time;
+      r.meter = 0;
+      r.until(() => r.brain.state !== 'investigate', 30);
+      return r.time - t0;
+    };
+    expect(lookAt()).toBeLessThan(BRAIN.lookAround + 0.3);
+    expect(lookAt({ lookAround: 5 })).toBeGreaterThan(4.8);
+
+    // A tipped search of three spots: 3.5 s at each (the default 2 s), all three inside his 24 s.
+    const r = new Rig(new Brain(cfg({ pace: { searchDwell: 3.5, searchMax: 24 } })), 0.8);
+    r.run(0.5);
+    const spots: Vec3Tuple[] = [[1, 0, 0], [2, 0, 0], [3, 0, 0]];
+    r.brain.beginSearch(spots, sense(r));
+    r.arrived = false;
+    let looking = 0;
+    const visited = new Set<string>();
+    while (r.brain.state === 'search' && r.time < 60) {
+      r.step();
+      if (r.brain.command.lookAround) {
+        looking += 0.1;
+        visited.add(JSON.stringify(r.brain.command.searchAt));
+      }
+    }
+    expect(visited.size).toBe(3);
+    expect(looking).toBeGreaterThan(3 * 3.5 - 0.4);
+    expect(r.brain.state).toBe('return');
+  });
+});
+
 describe('Brain with the real meter and a lure', () => {
   it('a lure noise sends a patrolling guard to investigate that spot', () => {
     const meter = new DetectionMeter('night_cook');

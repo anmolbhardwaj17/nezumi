@@ -4,7 +4,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
 import { COMBAT } from './combat';
-import { Guard, guardLookKey, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
+import { Guard, guardLookKey, type GuardAct, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
 import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
 
@@ -101,6 +101,11 @@ export class GuardSystem {
   /** A mission tips guard `id` off: search these spots. */
   tipOff(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
     return this.list.get(id)?.tipOff(spots, maxSeconds) ?? false;
+  }
+
+  /** P2-033: plays a staged act on guard `id` (null ends it); false when there is no such guard or he refuses. */
+  act(id: string, a: GuardAct | null): boolean {
+    return this.list.get(id)?.act(a) ?? false;
   }
 
   get(id: string): Guard | undefined {

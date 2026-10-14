@@ -64,7 +64,7 @@ export type Step =
   | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string }
-  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number }
+  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: Array<{ name: string; at: number }> }
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number };
 
 /** A mission solution: an ordered list of steps. */

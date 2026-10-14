@@ -8,7 +8,7 @@ import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbStickAxes, climbStickLatch, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
-import { HIDE, nearestHuman, hideIdle, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
+import { HIDE, nearestHuman, hideIdle, hideFits, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
@@ -659,7 +659,7 @@ export class PlayerSystem {
     }
     if (this.mode === 'squeeze') sense.squeezeDone = this.squeezing?.p.done != null;
     // Hide: a spot picked with interact last step; leaving by moving or any action (after the keys that started it were let go).
-    sense.hideEntry = this.hideRequest !== null && this.carried?.spec.carry?.bulky !== true;
+    sense.hideEntry = this.hideRequest !== null && hideFits(this.hideRequest, this.carried?.spec.carry?.bulky === true);
     if (this.mode !== 'ground') this.hideRequest = null;
     if (this.mode === 'hide' && this.hiding) {
       // The slide into the spot is driven (no ground contact signal while it runs).
@@ -1565,9 +1565,9 @@ export class PlayerSystem {
     const w = this.ctx;
     if (!w) return;
     if (focus?.kind === 'hide') {
-      // The mode changes at the next decision; a bulky carry cannot be tucked in with.
+      // The mode changes at the next decision; a bulky carry fits only a roomy spot (P2-033).
       const spot = w.hideSpots?.find((h) => hideInteractable(h).id === focus.id) ?? null;
-      if (spot && this.carried?.spec.carry?.bulky !== true) this.hideRequest = spot;
+      if (spot && hideFits(spot, this.carried?.spec.carry?.bulky === true)) this.hideRequest = spot;
       return;
     }
     if (focus?.kind === 'pickup') {

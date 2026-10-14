@@ -57,6 +57,30 @@ describe('guard looks built ahead (P2-164)', () => {
     g.dispose();
   });
 
+  it('P2-033: a staged act holds him in place: no perception, the pose and the held object; null hands him back to his brain', () => {
+    const bus = new EventBus<GameEvents>();
+    const { spawn } = resolveSpawn({ id: 'mori', archetype: 'mori', at: 'a', route: [{ anchor: 'a', wait: 5, look: true }] }, anchor);
+    if (!spawn) throw new Error('spawn did not resolve');
+    const g = new Guard(spawn, bus, null, null, null);
+    // Mori's pace: slow (ARCHETYPE_PACE).
+    expect(g.walkSpeed).toBeCloseTo(0.8);
+    const paper = new THREE.Object3D();
+    expect(g.act({ state: 'reach', amount: 1, target: { z: 0.4, y: 0.1 }, hold: { side: 'R', object: paper } })).toBe(true);
+    const seen = { pos: [1, 0, 4.5] as [number, number, number], movement: 'walk' as const, hidden: false, scale: 1, reared: false };
+    const lit = { player: () => seen, light: () => 1, occluded: () => false, masking: () => [] };
+    for (let i = 0; i < 30; i++) g.step(1 / 60, lit);
+    expect(g.info().pos).toEqual([1, 0, 2]);
+    expect(g.info().meter).toBe(0);
+    expect(g.actor.anim.state).toBe('reach');
+    expect(paper.parent).toBe(g.actor.model.sockets.handR);
+    g.act(null);
+    for (let i = 0; i < 30; i++) g.step(1 / 60, lit);
+    expect(g.info().meter).toBeGreaterThan(0);
+    // The held object stays in his hand after the act.
+    expect(paper.parent).toBe(g.actor.model.sockets.handR);
+    g.dispose();
+  });
+
   it('the key follows the spawn id, the body and the senses (a resolved spawn keys like its spec)', () => {
     const { spawn } = resolveSpawn(COOK, anchor);
     expect(spawn && guardLookKey(spawn)).toBe(guardLookKey(COOK));

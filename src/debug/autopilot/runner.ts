@@ -672,6 +672,12 @@ export class Pilot {
       }
       return;
     }
+    // P2-033: stills while it plays, each once the cutscene's clock reaches its time.
+    for (const s of [...(step.shots ?? [])].sort((a, b) => a.at - b.at)) {
+      const clock = (): number => (this.d.state().cutscene as { t?: number } | undefined)?.t ?? Infinity;
+      await this.waitFor(`the cutscene at ${s.at} s`, () => !playing() || clock() >= s.at, step.timeout ?? 240);
+      if (playing()) await this.shot(s.name);
+    }
     await this.waitFor('the cutscene to end', () => !playing(), step.timeout ?? 240);
   }
 
