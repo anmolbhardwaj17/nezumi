@@ -1,7 +1,10 @@
 {
   "id": "CH1_end",
   "mission": "M10",
-  "note": "In engine cutscene after the rice ball is served. Letterbox on. Subtitles on. Camera poses are anchor based and the sequencer falls back to a safe pose if a pose is blocked.",
+  "note": "In engine cutscene after the rice ball is served. Letterbox on. Subtitles on. Camera poses are anchor based and the sequencer falls back to a safe pose if a pose is blocked. P2-035: played as M10's last objective (a cutscene node). The clan, the thimble, the sake cap, the tea tin lid with the chain and the candle stub are the cast; Haru gets the gold chain for keeps (also on a skip). Mori is a staged human at his post in the arcade (rain), the chewed capsule from the coin cup in his hand. freeRegions: the cut to the arcade loads it inside the mission, which ends with the cutscene.",
+  "region": "den",
+  "letterbox": true,
+  "freeRegions": true,
   "shots": [
     {
       "id": "CH1_end_s1",
@@ -12,6 +15,123 @@
       "framing": "Wide, low angle from the den floor. The whole clan sits in a half circle around Tetsu's mat. A single candle stub flickers. Warm light, rain sounds above.",
       "duration": 5,
       "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "thimble",
+          "do": "prop",
+          "prop": "thimble",
+          "at": [
+            3.63,
+            0.075,
+            1.0
+          ]
+        },
+        {
+          "who": "candle",
+          "do": "prop",
+          "prop": "candle_stub",
+          "at": [
+            3.45,
+            0.075,
+            1.02
+          ]
+        },
+        {
+          "who": "lid",
+          "do": "prop",
+          "prop": "tin_lid",
+          "at": [
+            3.86,
+            0.075,
+            1.12
+          ]
+        },
+        {
+          "who": "chain",
+          "do": "prop",
+          "prop": "chain_coil",
+          "at": [
+            3.86,
+            0.083,
+            1.12
+          ]
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "a_pups"
+        },
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "hub_at_tetsu",
+          "t": 0.6
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.06,
+              0.86
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "face": "sad"
+        },
         {
           "who": "tetsu",
           "action": "sits on the mat, hands folded, haori glinting"
@@ -31,7 +151,40 @@
       ],
       "lines": [
         "M10_180"
-      ]
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.98,
+            0.15,
+            0.28
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 56
+        },
+        "to": {
+          "at": [
+            3.92,
+            0.14,
+            0.36
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 54
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s2",
@@ -42,6 +195,17 @@
       "framing": "Medium shot over Haru's shoulder. Tetsu is lit warm from the candle, cloudy eye toward the camera.",
       "duration": 6,
       "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.16,
+              1.2
+            ]
+          }
+        },
         {
           "who": "tetsu",
           "action": "looks at Haru, a faint smile"
@@ -55,7 +219,40 @@
         "M10_190",
         "M10_200",
         "M10_210"
-      ]
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.97,
+            0.14,
+            0.9
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.15,
+              1.27
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            3.93,
+            0.14,
+            0.94
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.15,
+              1.27
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s3",
@@ -68,10 +265,93 @@
       "actors": [
         {
           "who": "tetsu",
+          "do": "pose",
+          "rear": true,
+          "state": "idle"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.09,
+              1.0
+            ]
+          }
+        },
+        {
+          "who": "cap",
+          "do": "prop",
+          "prop": "sake_cap",
+          "at": [
+            3.63,
+            0.122,
+            1.032
+          ],
+          "rot": [
+            -0.9,
+            0,
+            0
+          ]
+        },
+        {
+          "who": "pour",
+          "do": "prop",
+          "prop": "sake_stream",
+          "at": [
+            3.63,
+            0.098,
+            1.014
+          ],
+          "t": 0.6,
+          "scale": 0.6
+        },
+        {
+          "who": "pour",
+          "do": "prop",
+          "hide": true,
+          "t": 3.4
+        },
+        {
+          "who": "tetsu",
           "action": "pours sake into the thimble, steady hands"
         }
       ],
-      "lines": []
+      "lines": [],
+      "camera": {
+        "from": {
+          "at": [
+            3.41,
+            0.115,
+            0.97
+          ],
+          "look": {
+            "at": [
+              3.64,
+              0.105,
+              1.04
+            ]
+          },
+          "fov": 42
+        },
+        "to": {
+          "at": [
+            3.43,
+            0.112,
+            0.98
+          ],
+          "look": {
+            "at": [
+              3.64,
+              0.1,
+              1.04
+            ]
+          },
+          "fov": 40
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s4",
@@ -82,6 +362,45 @@
       "framing": "Two shot, level with the rats, Tetsu on the left and Haru on the right, thimble between them. Slow push in.",
       "duration": 9,
       "actors": [
+        {
+          "who": "cap",
+          "do": "prop",
+          "hide": true
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "idle"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.06,
+              0.9
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.09,
+              1.0
+            ]
+          },
+          "t": 3.0
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "smug",
+          "t": 6.5
+        },
         {
           "who": "tetsu",
           "action": "lifts the thimble and holds it out to Haru"
@@ -95,7 +414,40 @@
         "M10_220",
         "M10_230"
       ],
-      "key_line": "Drink, Haru. From tonight the gutter is your family, and your family is the gutter."
+      "key_line": "Drink, Haru. From tonight the gutter is your family, and your family is the gutter.",
+      "camera": {
+        "from": {
+          "at": [
+            3.95,
+            0.13,
+            0.55
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.1,
+              1.05
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            3.9,
+            0.125,
+            0.6
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.1,
+              1.05
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s5",
@@ -106,6 +458,36 @@
       "framing": "Close on the gold chain as Tetsu lifts it from a tea tin lid. The chain swings, catches the candle, then settles on Haru's chest.",
       "duration": 7,
       "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.0,
+              0.95
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "surprised"
+        },
+        {
+          "who": "chain",
+          "do": "prop",
+          "hide": true,
+          "t": 2.0
+        },
+        {
+          "who": "haru",
+          "do": "equip",
+          "slot": "neck",
+          "cosmetic": "chain",
+          "keep": true,
+          "t": 2.0
+        },
         {
           "who": "tetsu",
           "action": "lifts the gold chain and hangs it around Haru's neck"
@@ -123,7 +505,40 @@
         "M10_250",
         "M10_260",
         "M10_270"
-      ]
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.27,
+            0.26,
+            0.42
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.05,
+              0.93
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            3.3,
+            0.25,
+            0.46
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.05,
+              0.93
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s6",
@@ -134,6 +549,51 @@
       "framing": "Wide again, a gentle crane up. The clan gathers around Haru. Pups bounce, Miso cries into her apron, Ginko allows a very small smile. Denki waves from the back.",
       "duration": 6,
       "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": null
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "smug"
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.06,
+              0.86
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.06,
+              0.86
+            ]
+          }
+        },
+        {
+          "who": "denki",
+          "do": "pose",
+          "rear": true,
+          "state": "idle"
+        },
+        {
+          "who": "kobu",
+          "do": "pose",
+          "rear": true,
+          "state": "idle",
+          "t": 1.0
+        },
         {
           "who": "miso",
           "action": "hugs Haru, sobbing happily"
@@ -153,34 +613,187 @@
       ],
       "lines": [
         "M10_240",
-        "M10_280"
-      ]
+        "M10_280",
+        "M10_300",
+        "M10_310"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.3,
+            0.14,
+            0.2
+          ],
+          "look": {
+            "at": [
+              3.68,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            3.25,
+            0.55,
+            0.0
+          ],
+          "look": {
+            "at": [
+              3.66,
+              0.08,
+              1.05
+            ]
+          },
+          "fov": 54
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s7",
       "place": {
         "region": "shotengai",
-        "anchor": "drop_tobacco_machine"
+        "anchor": "drop_tobacco_machine",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
       },
       "framing": "Hard cut to rain at street level. Low angle: polished shoes and a long coat hem beside the tobacco machine. The den sounds fade out.",
-      "duration": 3,
+      "duration": 3.4,
       "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "alley_mouth"
+        },
+        {
+          "who": "mori",
+          "do": "human",
+          "archetype": "mori",
+          "anchor": "mori_post",
+          "flashlight": true
+        },
+        {
+          "who": "capsule",
+          "do": "prop",
+          "prop": "capsule_chewed",
+          "at": [
+            9.34,
+            0.115,
+            3.38
+          ],
+          "yaw": 1.5708
+        },
+        {
+          "who": "mori",
+          "do": "act",
+          "act": {
+            "state": "reach",
+            "amount": 0.78,
+            "target": {
+              "z": 0.42,
+              "y": 0.12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "who": "mori",
+          "do": "act",
+          "t": 1.8,
+          "act": {
+            "state": "reach",
+            "amount": 0.78,
+            "target": {
+              "z": 0.42,
+              "y": 0.12
+            },
+            "yaw": 0,
+            "hold": {
+              "side": "R",
+              "prop": "capsule",
+              "pos": [
+                0,
+                -0.03,
+                0.04
+              ],
+              "rot": [
+                0.4,
+                0.3,
+                0.2
+              ]
+            }
+          }
+        },
         {
           "who": "mori",
           "action": "crouches at the tobacco machine's coin return, flashlight in hand"
         }
       ],
-      "lines": []
+      "lines": [],
+      "camera": {
+        "from": {
+          "at": [
+            8.0,
+            0.08,
+            1.75
+          ],
+          "look": {
+            "at": [
+              9.2,
+              0.42,
+              3.0
+            ]
+          },
+          "fov": 55
+        },
+        "to": {
+          "at": [
+            8.1,
+            0.08,
+            1.85
+          ],
+          "look": {
+            "at": [
+              9.2,
+              0.4,
+              3.0
+            ]
+          },
+          "fov": 52
+        },
+        "ease": "inOut"
+      }
     },
     {
       "id": "CH1_end_s8",
       "place": {
         "region": "shotengai",
-        "anchor": "drop_tobacco_machine"
+        "anchor": "drop_tobacco_machine",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
       },
       "framing": "Close on a gloved hand lifting a chewed capsule out of the coin return. Flashlight beam, rain drops. Rack focus up to Mori's frown.",
       "duration": 6,
       "actors": [
+        {
+          "who": "mori",
+          "do": "act",
+          "act": {
+            "state": "idle",
+            "yaw": 3.141592653589793,
+            "hold": {
+              "side": "L",
+              "prop": "capsule",
+              "mount": "notebook"
+            }
+          }
+        },
         {
           "who": "mori",
           "action": "holds up the chewed capsule, studies it, frowns"
@@ -188,7 +801,40 @@
       ],
       "lines": [
         "M10_290"
-      ]
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            8.6,
+            0.3,
+            1.8
+          ],
+          "look": {
+            "at": [
+              9.15,
+              0.95,
+              2.45
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            8.52,
+            1.02,
+            1.66
+          ],
+          "look": {
+            "at": [
+              9.2,
+              1.42,
+              2.72
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      }
     }
   ],
   "cards": [
@@ -201,7 +847,9 @@
         "en": "Gutter Born"
       },
       "heading": "Chapter 1 complete",
-      "text": "Chapter 1 complete: 溝生まれ Gutter Born"
+      "text": "Chapter 1 complete: 溝生まれ Gutter Born",
+      "chapter": 1,
+      "kind": "complete"
     },
     {
       "id": "CH1_card_next",
@@ -212,7 +860,10 @@
         "en": "Paper Lanterns"
       },
       "heading": "Chapter 2",
-      "text": "Chapter 2: 提灯 Paper Lanterns"
+      "text": "Chapter 2: 提灯 Paper Lanterns",
+      "chapter": 2,
+      "kind": "start",
+      "image": "keyart_chapter2"
     }
   ],
   "tetsu_line": "Drink, Haru. From tonight the gutter is your family, and your family is the gutter."

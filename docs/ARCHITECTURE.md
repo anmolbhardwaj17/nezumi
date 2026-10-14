@@ -840,6 +840,23 @@ Data driven cutscenes in `src/data/cutscenes/<id>.json` (CH1_intro, CH1_end, TES
 | `src/missions/defs/CUT.ts`, `solutions/CUT.solution.ts` | Debug mission: TEST_cut as a cutscene objective, then walk to the pups. |
 | Scenario `cutscene_test` | TEST_cut played (a shot per camera shot with bars and a subtitle, cameraInfo clear), skipped by holding confirm, TEST_still (pan shots, chapter card), the CUT objective on end and on the pause menu skip. |
 
+### Chapter 1 intro and finale cutscenes (P2-121, P2-035)
+
+The sequencer grew a cast, region loads behind a black dip, the follow camera hand over and a skip to the cards. CH1_intro plays once per save on New Game before M01; CH1_end is M10's last objective.
+
+| Path | What |
+|---|---|
+| `src/narrative/cutsceneCast.ts` | `CutsceneCast` over the current region (`CastWorld`: `addObject`, `spawnHuman`, `actHuman`): clan rats by variant name (`castLook`: tetsu, ginko, miso, denki, kobu ..., the variant outfit plus Tetsu's haori and Ginko's earring; idle, `sneak`, `rear`, `cower`, look at, face preset), props (`makeCastProp`: `thimble`, `sake_cap`, `sake_stream`, `tin_lid`, `chain_coil`, `candle_stub`, `map`, `capsule_chewed`) and staged humans (a guard spawned at an anchor and held in a `GuardAct`; a held prop by id, `mount: 'notebook'` on the open page). `warm(names)` meshes the looks at the start; `clear()` at the end and before the cutscene loads another region. |
+| `src/narrative/cutscene.ts` | Actor actions `face`, `remove`, `prop`, `human`, `act` (plus `place` at a point for the cast, `equip` with `keep`); `CameraPose.follow` (`back`, `up`, `subtitle`): the follow camera's framing of the rat (`pushBack`); `ShotDef.handover` (the subtitle tilt eases out after the shot's last line); `place.variant` / `CutsceneDef.variant` (the look of a loaded region); `CutsceneDef.freeRegions` (loads inside a mission); cards chain (`cardOf` reads chapter and kind from the heading). `castOf(def)`. |
+| `src/narrative/cutscenePlayer.ts` | `CastHost` and host hooks `painted`, `followPose`, `player.face`; a shot in another region: black on screen, cast cleared, load, picture back over `DIP_IN`; a shot's t 0 actions run before its camera; `skip()` (hold confirm, pause menu) jumps to the cutscene's remaining chapter cards with the player's actions applied (`stop()` ends at once: abandon, quit); `play(def, {from})` starts at a shot. `describe().shotT`. |
+| `src/main.ts` | `newGame()` (title New Game, `debug.startMission(id, {newGame: true})`): fresh save, `startStory(..., {intro: true})`: `playIntro` loads the intro's first region under the loading screen, starts CH1_intro (save `eventsSeen` `ch1_intro`), its last card's leave puts M01's loading cover up (`cutsceneCardLeave`), then M01. The cutscene host's `equip` with `keep` sets `cosmetics.equipped` (owning is the mission reward). `ui('cutscene', {id, from})`. |
+| `src/world/regionRuntime.ts` | `followCameraPose({subtitle})` (the rig settled on the rat, its opening arm; tipped by `CAMERA.subtitleTilt` for a line), `setPlayerFace(preset)`, `setCutsceneCamera(pose, {lines, tilt})` (tilt share of `liftOverSubtitle`). |
+| `src/missions/runtime/mission.ts` | A cutscene objective waits (up to `CUT_WAIT_LINE` 8 s) for a story line on screen to end before it starts. |
+| `src/missions/defs/M10.ts`, `m10/script.ts` | `m10_end` is the cutscene `CH1_end` (`FINALE_CUTSCENE`); the script removes its clan (and their colliders) at its start. |
+| `src/debug/autopilot/` | `Solution.intro` (`skip` or `watch`: a New Game start opens on the intro); cutscene stills by shot (`{name, shot, after, wait}`). `harness/bin/verify.mjs` starts the story's first mission the New Game way. |
+| Data | `src/data/cutscenes/CH1_intro.json` (still, arcade, kitchen, den: one load each; the last shot hands over on the follow framing with M01's subtitle tip), `CH1_end.json` (the ceremony round Tetsu's mat, the pour, the chain, Mori at the tobacco machine in the rain, the Chapter 1 complete and Chapter 2 cards). |
+| Scenario `ch1_intro` | New Game plays the intro (a still per shot, the card, M01 at the nest, the hand over within 8 cm and 6 degrees), a fresh New Game skipped by holding confirm (to the card), Continue never plays it. M10's bot run takes `m10_cut_*` stills. |
+
 
 ### Caught flow (P2-113)
 

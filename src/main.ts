@@ -9,7 +9,7 @@ import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { emptyMissionRecord, save } from './meta/save';
-import type { WardrobeSlot } from './meta/shop';
+import { WARDROBE_SLOTS, WEARABLE, type WardrobeSlot } from './meta/shop';
 import { buffEffects, newTips } from './meta/kitchen';
 import { dishById } from './systems/cooking';
 import { portraitUrlFor } from './ui/dialogue/portraits';
@@ -46,12 +46,13 @@ import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterSt
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
 import { LoadingDirector } from './ui/loading/director';
-import { prefersReducedMotion } from './ui/loading/inkScreen';
+import { painted, prefersReducedMotion } from './ui/loading/inkScreen';
 import { createLoadingView } from './ui/loading/loadingScreen';
 import { TipPicker } from './ui/loading/tips';
 import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
+import { CutsceneCast } from './narrative/cutsceneCast';
 import { findLines, loadDialogue } from './narrative/dialogueData';
 import { DenHub } from './hub/denHub';
 import { CookingScreen } from './ui/cooking/cookingScreen';
@@ -255,7 +256,7 @@ async function boot(): Promise<void> {
       preload: (id) => regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())),
       // P2-032: cutscene objectives play on the sequencer when a cutscene file exists.
       playCutscene: (id) => (hasCutscene(id) ? playCutscene(id) : null),
-      stopCutscene: () => cutscenes.skip(),
+      stopCutscene: () => cutscenes.stop(),
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),
     },
@@ -425,16 +426,32 @@ async function boot(): Promise<void> {
 
   // ---- Cutscenes (P2-032) ------------------------------------------------------------------------------------------
   const cutsceneView = createCutsceneView(uiRoot, { input });
+  // P2-121: clan rats, props and staged humans of the cutscene playing (cleared at its end and before its region loads).
+  const cutsceneCast = new CutsceneCast(() =>
+    regions.regionId
+      ? {
+          addObject: (o) => regions.addObject(o),
+          spawnHuman: (spec) => regions.spawnActors([spec]),
+          actHuman: (id, a) => regions.actGuard(id, a),
+        }
+      : null,
+  );
+  /** P2-121: the story flow's cover for the moment a cutscene's last chapter card leaves (the intro hands over to M01's load). */
+  let cutsceneCardLeave: (() => Promise<void>) | null = null;
   const cutscenes = new CutscenePlayer({
     bus: game.bus,
     regionId: () => regions.regionId,
-    // Another region only outside a mission (a mission owns its regions); otherwise the shot falls back to a painted still.
-    loadRegion: async (id) => {
-      if (missions.facts().status === 'running' || !regions.manager.has(id)) return false;
-      await regions.load(id, { ...regions.currentVariant() } as unknown as Record<string, string>);
+    // Another region only outside a mission (a mission owns its regions), unless the cutscene frees them (P2-035: the
+    // finale's cut to the arcade, the mission ends with it); otherwise the shot falls back to a painted still.
+    loadRegion: async (id, o) => {
+      if ((missions.facts().status === 'running' && !o?.free) || !regions.manager.has(id)) return false;
+      await regions.load(id, { ...regions.currentVariant(), ...(o?.variant ?? {}) } as unknown as Record<string, string>);
       world.resize(window.innerWidth, window.innerHeight);
       return true;
     },
+    painted: () => painted(),
+    followPose: (o) => regions.followCameraPose(o),
+    cast: cutsceneCast,
     regionExists: (id) => regions.manager.has(id),
     anchor: (name) => regions.anchorPose(name),
     probe: (pos, target) => regions.cameraProbe(pos, target),
@@ -446,8 +463,18 @@ async function boot(): Promise<void> {
       lookAt: (p) => {
         regions.lookOverride = p;
       },
-      equip: (slot, id) => regions.equipPlayer(slot, id),
+      equip: (slot, id, keep) => {
+        // `keep` (P2-035: Tetsu's gold chain): equipped in the save too, so it stays on (the save puts it on the rat). Owning it
+        // is the mission's reward (missions.json M10 unlocks gold_chain), so the results still list it.
+        if (keep && id !== null && (WARDROBE_SLOTS as readonly string[]).includes(slot) && Object.values(WEARABLE).includes(id as never)) {
+          save.update((s) => {
+            s.cosmetics.equipped[slot as WardrobeSlot] = id as (typeof s.cosmetics.equipped)[WardrobeSlot];
+          });
+        }
+        return regions.equipPlayer(slot, id);
+      },
       moveYaw: () => regions.moveYaw(),
+      face: (preset) => regions.setPlayerFace(preset),
     },
     input: {
       mute: (on) => input.setGameplayMuted(on),
@@ -474,11 +501,13 @@ async function boot(): Promise<void> {
       }
       return shot.lines ? findLines(shot.lines) : [];
     },
-    chapterCard: (n, kind) => {
+    chapterCard: (n, kind, o) => {
       // P2-160: a card a cutscene shows counts as seen, so the story flow does not show it again.
       const key = chapterCardKey(n, kind);
       if (!save.get().cardsSeen.includes(key)) save.update((s) => void s.cardsSeen.push(key));
-      return chapterCards.show(n, { kind });
+      // P2-121: the cutscene's last card hands over to what the story flow loads next (the intro's to M01).
+      const leave = o?.last ? cutsceneCardLeave : null;
+      return chapterCards.show(n, { kind, ...(leave ? { onLeave: leave } : {}) });
     },
     view: cutsceneView,
     hud: () => undefined, // the frame loop hides the HUD while `cutscenes.playing`
@@ -486,10 +515,10 @@ async function boot(): Promise<void> {
   });
   game.addSystem((dt) => cutscenes.step(dt));
   /** Plays a cutscene by id; resolves at its end or skip (at once with `missing` when there is no such file). */
-  const playCutscene = async (id: string): Promise<CutsceneResult> => {
+  const playCutscene = async (id: string, o: { from?: string } = {}): Promise<CutsceneResult> => {
     const def = await loadCutscene(id);
     if (!def) return { id, skipped: false, missing: true };
-    return cutscenes.play(def);
+    return cutscenes.play(def, o);
   };
   const shellCapture = (get: () => MenuShell | null) => (text: string, done: (source: string | null) => void): void => get()?.capture(text, done);
   const hasProgress = (): boolean => {
@@ -548,7 +577,41 @@ async function boot(): Promise<void> {
       storyBusy = false;
     }
   };
-  const startStory = (id: string | null | undefined, before?: () => void): Promise<void> =>
+  /**
+   * P2-121: the Chapter 1 intro (CH1_intro, about 80 s, narrated by Tetsu) plays once per save, on New Game before M01
+   * (Continue never plays it; save `eventsSeen`). Its first 3D place loads under the loading screen, its painted still
+   * covers the screen as that goes, it ends on Haru asleep in his nest framed as M01 opens, and its Chapter 1 card hands
+   * over to M01's load. A skip (hold confirm, the pause menu) jumps to the card.
+   */
+  const INTRO = { id: 'CH1_intro', mission: 'M01', seen: 'ch1_intro' } as const;
+  const introDue = (id: string): boolean => id === INTRO.mission && hasCutscene(INTRO.id) && !save.get().eventsSeen.includes(INTRO.seen);
+  const playIntro = async (): Promise<void> => {
+    const def = await loadCutscene(INTRO.id);
+    if (!def) return;
+    save.update((s) => {
+      if (!s.eventsSeen.includes(INTRO.seen)) s.eventsSeen.push(INTRO.seen);
+    });
+    const ch = chapterInfo(1) ?? null;
+    const first = def.shots.find((s) => s.place?.region && !s.place.image)?.place?.region ?? def.region;
+    let done: Promise<CutsceneResult> | null = null;
+    cutsceneCardLeave = () => loading.cover(missionCover(INTRO.mission), { instant: true, force: true });
+    try {
+      await loading.run({ kind: 'mission', region: first ?? 'den', title: ch?.en ?? 'Chapter 1', chapter: ch }, async (progress) => {
+        if (first) {
+          await regions.load(first, { ...(def.variant ?? {}) }, { onProgress: progress });
+          world.resize(window.innerWidth, window.innerHeight);
+        }
+        startGame();
+        done = cutscenes.play(def);
+        // The cutscene is up (its black, then the painted still) before the loading screen goes.
+        for (let i = 0; i < 120 && !cutscenes.playing; i++) await painted();
+      });
+      if (done) await done;
+    } finally {
+      cutsceneCardLeave = null;
+    }
+  };
+  const startStory = (id: string | null | undefined, before?: () => void, o: { intro?: boolean } = {}): Promise<void> =>
     storyFlow(async () => {
       if (!id || !getMissionDef(id)) {
         before?.();
@@ -556,10 +619,22 @@ async function boot(): Promise<void> {
         return;
       }
       await chapterEndCard();
+      if (o.intro && introDue(id)) {
+        before?.();
+        before = undefined;
+        await playIntro();
+        if (game.scene === 'title') return; // quit to the title during the intro
+      }
       if (!(await chapterCardFor(id))) await loading.cover(missionCover(id));
       before?.();
       await missions.start(id);
     });
+
+  /** New Game (the title, and `debug.startMission(id, {newGame: true})`): a fresh save, then the story from its start, intro included. */
+  const newGame = (): Promise<void> => {
+    if (hasProgress()) save.reset();
+    return startStory(firstStory(), undefined, { intro: true });
+  };
 
   /**
    * P2-026: the den hub between missions (results "Back to den", the title's Continue between missions). The loading screen
@@ -653,7 +728,7 @@ async function boot(): Promise<void> {
   function quitToTitle(): void {
     cooking.close();
     hub.exit();
-    cutscenes.skip();
+    cutscenes.stop();
     pause.hide();
     leaveResults();
     missions.abandon();
@@ -773,10 +848,7 @@ async function boot(): Promise<void> {
     touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
     keyartUrl: imageUrl('keyart_title'),
     hasSave: hasProgress,
-    onNewGame: () => {
-      if (hasProgress()) save.reset();
-      void startStory(firstStory());
-    },
+    onNewGame: () => newGame(),
     // P2-026: Continue resumes a mission left unfinished, else opens the den hub between missions.
     onContinue: () => {
       const t = continueTarget(save.get(), (id) => getMissionDef(id) !== undefined);
@@ -828,7 +900,12 @@ async function boot(): Promise<void> {
         now: () => game.loop.simTime,
         setLockstep: (on) => game.loop.setLockstep(on),
         clock: () => ({ t: game.loop.simTime, steps: game.loop.stepCount, frame: renderFrame, paused: game.loop.paused, lockstep: game.loop.lockstep, scale: game.loop.timeScale }),
-        startMission: (id, opts) => missions.start(id, opts),
+        startMission: async (id, opts) => {
+          if (!opts?.newGame) return missions.start(id, opts);
+          // P2-121: the New Game way (a fresh save, the intro, the chapter card): resolves once the intro plays or the mission runs.
+          void newGame();
+          for (let i = 0; i < 1200 && !cutscenes.playing && missions.facts().status !== 'running'; i++) await painted();
+        },
         missionCommand: (cmd, args) => missions.command(cmd, args),
         uiCommand: (cmd, args = {}) => {
           const describeShell = (sh: MenuShell | null): unknown =>
@@ -979,7 +1056,8 @@ async function boot(): Promise<void> {
               }
               const id = String(args['id'] ?? '');
               if (!hasCutscene(id)) return false;
-              void playCutscene(id);
+              // P2-121: {from: shot id} starts at that shot (iteration and stills).
+              void playCutscene(id, typeof args['from'] === 'string' ? { from: args['from'] } : {});
               return true;
             }
             case 'hudOverlap': {
@@ -1058,7 +1136,11 @@ async function boot(): Promise<void> {
               return undefined;
           }
         },
-        cutsceneFacts: () => (cutscenes.playing ? { id: cutscenes.id ?? '', shot: (cutscenes.describe()['shot'] as string | null) ?? null, t: Number(cutscenes.describe()['t'] ?? 0) } : null),
+        cutsceneFacts: () => {
+          if (!cutscenes.playing) return null;
+          const c = cutscenes.describe();
+          return { id: cutscenes.id ?? '', shot: (c['shot'] as string | null) ?? null, t: Number(c['t'] ?? 0), shotT: Number(c['shotT'] ?? 0) };
+        },
         missionFacts: () => {
           const f = missions.facts();
           return { id: f.id, status: f.status, objective: f.objective ? `${f.objective.id}: ${f.objective.text}` : null };

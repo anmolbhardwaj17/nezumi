@@ -18,6 +18,8 @@ import { candleCollider, M10KitchenKit, m10Colliders } from './props';
  * season tip on the cooking card), and the three lines the cooking card shows (season and plate tips, the grade A line).
  */
 export const FINALE_ID = 'M10_end_final';
+/** P2-035: the Chapter 1 finale (src/data/cutscenes/CH1_end.json), M10's last objective. */
+export const FINALE_CUTSCENE = 'CH1_end';
 export const COMPOSED = { go: 'M10_cooking_go', season: 'M10_card_season', plate: 'M10_card_plate', grade: 'M10_card_grade' } as const;
 
 export function composeLines(file: unknown): DialogueDef[] {
@@ -148,8 +150,11 @@ export function createM10Script(host: MissionScriptHost): MissionScript {
   const beatNow = (): number => BEAT_OF[cur ?? ''] ?? 0;
   const done = (id: string): boolean => host.done().includes(id);
 
+  /** Collider removers of the clan members (their boxes go with them: the finale's cameras look across the mat). */
+  const clanColliders: Array<() => void> = [];
   const removeClan = (): void => {
     for (const c of clan.splice(0)) c.dispose();
+    for (const off of clanColliders.splice(0)) off();
     tetsu = null;
   };
 
@@ -169,7 +174,7 @@ export function createM10Script(host: MissionScriptHost): MissionScript {
     const m = new ClanMember(clanSpec(id, at));
     clan.push(m);
     removers.push(host.addObject(m.object));
-    removers.push(host.addColliders?.([m.collider()], `m10_clan_${id}`) ?? (() => undefined));
+    clanColliders.push(host.addColliders?.([m.collider()], `m10_clan_${id}`) ?? (() => undefined));
     return m;
   };
 
@@ -302,7 +307,7 @@ export function createM10Script(host: MissionScriptHost): MissionScript {
         fire('beat:4', beat);
         break;
       case M10.end:
-        // The placeholder finale (ceremony and closing lines) is played by the talk objective.
+        // The finale cutscene (CH1_end) plays the ceremony and closing lines.
         queue.clear();
         host.emit(EV.ceremony);
         if (host.kept?.(GRADE_A_KEY)) host.bus.emit('mission:event', { type: GRADE_A, data: { source: 'm10' } });
@@ -344,6 +349,12 @@ export function createM10Script(host: MissionScriptHost): MissionScript {
     }),
     host.bus.on('dialogue:line', (e) => {
       if (e.line === 'M10_360') stoveLineUp = true;
+    }),
+    // P2-035: the finale cutscene brings its own cast round Tetsu's mat (the clan of this run steps out for it).
+    host.bus.on('cutscene:start', (e) => {
+      if (e.id !== FINALE_CUTSCENE) return;
+      queue.clear();
+      removeClan();
     }),
   ];
 

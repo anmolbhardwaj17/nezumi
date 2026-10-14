@@ -1,5 +1,5 @@
 import type { AiState } from '../../actors/ai/brain';
-import type { MoveMode, Step, Target, World } from './types';
+import type { CutsceneStill, MoveMode, Step, Target, World } from './types';
 
 /** Solution script DSL (VERIFY.md). Steps are plain data; `runner.ts` plays them through the real input actions. */
 
@@ -68,7 +68,7 @@ export const shot = (name: string): Step => ({ kind: 'shot', name });
  * when a step starts, so a solution only needs this step to skip. P2-033: `shots` asks for screenshots while it plays, each
  * once the cutscene's clock reaches `at` seconds (a mission's cutscene still, M09's wrapper).
  */
-export const cutscene = (o: { skip?: boolean; start?: number; timeout?: number; shots?: Array<{ name: string; at: number }> } = {}): Step => ({ kind: 'cutscene', ...o });
+export const cutscene = (o: { skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] } = {}): Step => ({ kind: 'cutscene', ...o });
 
 /**
  * P2-016: cook the dish on the open cooking minigame, aiming for `grade` (S, A, B or C), and close its final card. It reads

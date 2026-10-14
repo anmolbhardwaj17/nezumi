@@ -80,6 +80,11 @@ function missionList() {
   return fs.readdirSync(dir).map((f) => (f.match(/^(TEST|M\d{2})\.solution\.ts$/) || [])[1]).filter(Boolean).sort();
 }
 
+/** The first mission of the story (missions.json chapter 1's first): New Game plays the intro before it. */
+function firstStoryMission() {
+  return readJSON(PATHS.missions, { chapters: [] }).chapters?.[0]?.missions?.[0] ?? null;
+}
+
 function missionTimeout(id) {
   const m = readJSON(PATHS.missions, { missions: [] }).missions.find((x) => x.id === id);
   const maxMin = m?.length_min?.[1] || 6;
@@ -346,7 +351,9 @@ async function runMission(browser, base, id) {
     // Solution scripts may ask for a screenshot at a beat (`shot('name')` in src/debug/autopilot/steps.ts).
     await page.exposeFunction('__shot', async (name) => { await runStep(ctx, { shot: String(name) }); return true; });
     ctx.shotExposed = true;
-    const st = await debugCall(page, 'startMission', [id], 90000);
+    // P2-121: the game's first mission starts the New Game way (a fresh save, the Chapter 1 intro its bot skips through input).
+    const newGame = id === firstStoryMission();
+    const st = await debugCall(page, 'startMission', newGame ? [id, { newGame: true }] : [id], 90000);
     if (!st.ok) throw new Error(`startMission: ${st.error}`);
     const pre = await debugCall(page, 'state', [], 5000);
     res.movePreset = pre.ok ? pre.value?.player?.movePreset ?? null : null;

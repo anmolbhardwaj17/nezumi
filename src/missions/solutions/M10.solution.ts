@@ -1,5 +1,5 @@
 import type { GuardInfo } from '../../actors/ai/guard';
-import { cook, face, goto, interact, optionally, retry, shot, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
+import { cook, cutscene, face, goto, interact, optionally, retry, shot, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { COOK_ID, CYCLE, LOOK_CUP, LOOK_RADIO, M10, TAKE } from '../m10/data';
 import { STOVE_COOK } from '../m10/script';
@@ -183,14 +183,27 @@ export const M10_SOLUTION: Solution = {
     shot('m10_beat3_stove'),
     retry([interact({ focus: STOVE_COOK.id, timeout: 20 }), cook({ grade: 'A' })], done(M10.cook), { tries: 2 }),
 
-    // Beat 4: across the lid to Tetsu on his mat; the ceremony (a placeholder talk).
+    // Beat 4: across the lid to Tetsu on his mat; the finale cutscene (P2-035), watched to its end with a still per shot and
+    // per chapter card (the cards hold the cutscene clock: their stills wait real time).
     waitUntil('the mat objective', objective(M10.mat), { timeout: 10 }),
     ...stoveToMat(),
-    waitUntil('the ceremony', objective(M10.end), { timeout: 10 }),
-    // The camera behind Haru (north of the mat), Tetsu facing her, Ginko beside him.
-    face({ yaw: 0 }),
-    wait(1.0),
-    shot('m10_beat4_mat'),
-    waitUntil('the ceremony to end', (w) => w.mission().status === 'complete', { timeout: 120 }),
+    // No step between: a cutscene playing when a step starts is watched to its end before that step.
+    cutscene({
+      start: 15,
+      timeout: 240,
+      shots: [
+        { name: 'm10_cut_s1_clan', shot: 'CH1_end_s1', after: 4.2 },
+        { name: 'm10_cut_s2_tetsu', shot: 'CH1_end_s2', after: 2.5 },
+        { name: 'm10_cut_s3_pour', shot: 'CH1_end_s3', after: 2.0 },
+        { name: 'm10_cut_s4_drink', shot: 'CH1_end_s4', after: 2.5 },
+        { name: 'm10_cut_s5_chain', shot: 'CH1_end_s5', after: 4.0 },
+        { name: 'm10_cut_s6_clan', shot: 'CH1_end_s6', after: 3.0 },
+        { name: 'm10_cut_s7_arcade', shot: 'CH1_end_s7', after: 2.4 },
+        { name: 'm10_cut_s8_mori', shot: 'CH1_end_s8', after: 4.0 },
+        { name: 'm10_cut_card_ch1_complete', shot: 'CH1_card_complete', after: 0, wait: 1.6 },
+        { name: 'm10_cut_card_ch2', shot: 'CH1_card_next', after: 0, wait: 1.6 },
+      ],
+    }),
+    waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 30 }),
   ],
 };

@@ -32,6 +32,16 @@ export function ease(name: EaseName | undefined, u: number): number {
  * anchor (or `look`) `look.height` m up. `at` / `look.at` are world points instead. `fov` in degrees.
  */
 export interface CameraPose {
+  /**
+   * P2-121: the follow camera's own framing of the player rat where it stands (where the game camera is when play
+   * starts), resolved by the host; `back` m further back along its line and `up` m higher (a push in starts there). A
+   * shot that ends on it hands over to play with no camera pop.
+   */
+  follow?: boolean;
+  back?: number;
+  up?: number;
+  /** With `follow`: the view tipped as the follow camera tips it while a subtitle is up (play opens on a line). */
+  subtitle?: boolean;
   anchor?: string;
   at?: Vec3;
   dist?: number;
@@ -55,12 +65,25 @@ export interface PanSpec {
   ease?: EaseName;
 }
 
-export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip';
+export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act';
+
+export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act'];
+
+/** A staged act of a cutscene human (the `GuardAct` of src/actors/ai/guard.ts, with a held prop named by its id). */
+export interface HumanActDef {
+  state: 'idle' | 'look' | 'reach' | 'peer';
+  amount?: number;
+  target?: { z: number; y: number };
+  yaw?: number;
+  /** A prop of this cutscene (`do: 'prop'`) in one hand; `mount: 'notebook'` lays it on the open notebook page. */
+  hold?: { side: 'L' | 'R'; prop: string; pos?: Vec3; rot?: Vec3; mount?: 'notebook' } | null;
+}
 
 /**
  * Something an actor does in a shot. Entries with a `do` are played; entries with only an `action` text are direction
- * notes for the writers (CH1_intro, CH1_end) and are skipped. Only the player rat (`haru`, `player`) is driven today.
- * `t` is seconds into the shot (default 0).
+ * notes for the writers (CH1_intro, CH1_end) and are skipped. `who` is the player rat (`haru`, `player`), a clan rat of
+ * the cast (P2-121: `tetsu`, `ginko`, `miso`, `denki`, `kobu` ... any rat variant, placed by `place`), a prop (`do: 'prop'`)
+ * or a human (`do: 'human'`, then `act`). `t` is seconds into the shot (default 0).
  */
 export interface ActorAction {
   who: string;
@@ -68,6 +91,25 @@ export interface ActorAction {
   do?: ActorDo;
   t?: number;
   anchor?: string;
+  /** `place` (cast rats), `prop`: a world point and a facing instead of an anchor. */
+  at?: Vec3;
+  yaw?: number;
+  /** `face`: a face preset (`sleepy` shuts the eyes) or null for neutral. */
+  face?: string | null;
+  /** `pose` on a cast rat: reared up on the hind legs. */
+  rear?: boolean;
+  /** `equip` on the player: also equipped in the save, so it stays on after the cutscene (owning it is a mission reward). */
+  keep?: boolean;
+  /** `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule_chewed`); `hide: true` takes it away. */
+  prop?: string;
+  rot?: Vec3;
+  scale?: number;
+  hide?: boolean;
+  /** `human`: the archetype and an optional flashlight. */
+  archetype?: string;
+  flashlight?: boolean;
+  /** `act`: the staged act (null hands him back to standing). */
+  act?: HumanActDef | null;
   /** `walk`: how it moves (default walk). */
   mode?: 'walk' | 'sneak' | 'sprint';
   /** `pose`: a rat state (`idle`, `sneak`, `sit` ...) or null to hand the pose back. */
@@ -81,8 +123,8 @@ export interface ActorAction {
 
 export interface ShotDef {
   id: string;
-  /** Where the shot is: a region and an anchor (3D), or an image asset id (a painted still). */
-  place?: { region?: string; anchor?: string; image?: string };
+  /** Where the shot is: a region and an anchor (3D), or an image asset id (a painted still); `variant` the look a load uses. */
+  place?: { region?: string; anchor?: string; image?: string; variant?: Record<string, string> };
   /** Minimum length in seconds; lines can make the shot longer. */
   duration?: number;
   camera?: CameraMove;
@@ -98,15 +140,27 @@ export interface ShotDef {
   card?: { chapter: number; kind?: 'start' | 'complete' };
   /** Director's note (not played). */
   framing?: string;
+  /**
+   * P2-121: the shot hands over to play (the intro's last shot, on the follow camera's framing): after its last line the
+   * subtitle tilt eases out, so its last frame is the camera play starts with.
+   */
+  handover?: boolean;
 }
 
-/** A chapter card after a shot (the CH1_intro form). */
+/** A chapter card after a shot (the CH1_intro form). Chapter and kind default from `heading` ("Chapter 1 complete"). */
 export interface CardDef {
   id?: string;
   after: string;
   chapter?: number;
   kind?: 'start' | 'complete';
+  heading?: string;
   duration?: number;
+}
+
+/** A card's chapter and kind: the fields, else read from its heading ("Chapter 2", "Chapter 1 complete"), else 1 and start. */
+export function cardOf(c: Pick<CardDef, 'chapter' | 'kind' | 'heading'>): { chapter: number; kind: 'start' | 'complete' } {
+  const m = c.heading ? /chapter\s+(\d+)/i.exec(c.heading) : null;
+  return { chapter: c.chapter ?? (m ? Number(m[1]) : 1), kind: c.kind ?? (c.heading && /complete/i.test(c.heading) ? 'complete' : 'start') };
 }
 
 export interface CutsceneDef {
@@ -117,6 +171,13 @@ export interface CutsceneDef {
   letterbox?: boolean;
   /** Region for shots that name none. */
   region?: string;
+  /** The look (time, weather) of every region a shot loads (a shot's `place.variant` wins). */
+  variant?: Record<string, string>;
+  /**
+   * P2-035: shots may load other regions while a mission runs (the M10 finale cuts from the den to the arcade; the mission
+   * ends with the cutscene). Without it a shot in another region shows a painted placeholder during a mission.
+   */
+  freeRegions?: boolean;
   shots: ShotDef[];
   cards?: CardDef[];
   /** Fade from black at the start and to black at the end (seconds). */
@@ -147,11 +208,19 @@ export function parseCutscene(raw: unknown): CutsceneDef | null {
   const shots = r.shots.filter((s): s is ShotDef => !!s && typeof (s as ShotDef).id === 'string');
   // A card listed `after` a shot (the CH1_intro form) becomes a card shot right after it.
   const out: ShotDef[] = [];
+  const cards = Array.isArray(r.cards) ? r.cards : [];
+  // A card may follow another card (CH1_end: Chapter 1 complete, then the Chapter 2 card).
+  const after = (id: string): void => {
+    for (const c of cards) {
+      if (!c || c.after !== id) continue;
+      const cid = c.id ?? `${id}_card`;
+      out.push({ id: cid, duration: 0, card: cardOf(c) });
+      if (cid !== id) after(cid);
+    }
+  };
   for (const s of shots) {
     out.push(s);
-    for (const c of Array.isArray(r.cards) ? r.cards : []) {
-      if (c && c.after === s.id) out.push({ id: c.id ?? `${s.id}_card`, duration: 0, card: { chapter: c.chapter ?? 1, kind: c.kind ?? 'start' } });
-    }
+    after(s.id);
   }
   return { ...r, id: r.id, shots: out } as CutsceneDef;
 }
@@ -166,11 +235,26 @@ export function validateCutscene(def: CutsceneDef): string[] {
     ids.add(s.id);
     if (!s.card && !s.place?.image && !s.place?.anchor && !s.camera) out.push(`${s.id}: no place, image or camera`);
     for (const a of s.actors ?? []) {
-      if (a.do && !['place', 'walk', 'pose', 'lookAt', 'equip'].includes(a.do)) out.push(`${s.id}: unknown actor action ${a.do}`);
-      if ((a.do === 'place' || a.do === 'walk') && !a.anchor) out.push(`${s.id}: ${a.do} needs an anchor`);
+      if (a.do && !ACTOR_DOS.includes(a.do)) out.push(`${s.id}: unknown actor action ${a.do}`);
+      if (a.do === 'walk' && !a.anchor) out.push(`${s.id}: walk needs an anchor`);
+      if (a.do === 'place' && !a.anchor && !(isCastName(a.who) && a.at)) out.push(`${s.id}: place needs an anchor${isCastName(a.who) ? ' or a point' : ''}`);
+      if (a.do === 'prop' && !a.hide && !a.prop) out.push(`${s.id}: prop ${a.who} needs a kind`);
+      if (a.do === 'human' && (!a.archetype || !a.anchor)) out.push(`${s.id}: human ${a.who} needs an archetype and an anchor`);
     }
   }
   return out;
+}
+
+/** The player rat's names in actor actions; any other `who` of a `place`, `pose`, `lookAt` or `face` is a cast rat. */
+export const PLAYER_NAMES: ReadonlySet<string> = new Set(['haru', 'player']);
+export const isPlayerName = (who: string): boolean => PLAYER_NAMES.has(who.toLowerCase());
+export const isCastName = (who: string): boolean => !isPlayerName(who);
+
+/** The cast rats a cutscene places (their looks are made ahead, at the start, so no shot builds a rat mid play). */
+export function castOf(def: CutsceneDef): string[] {
+  const out = new Set<string>();
+  for (const s of def.shots) for (const a of s.actors ?? []) if (a.do === 'place' && isCastName(a.who)) out.add(a.who.toLowerCase());
+  return [...out];
 }
 
 export interface TimedLine {
@@ -282,6 +366,15 @@ export function evalPose(p: CameraPose, anchor: (name: string) => AnchorPose | n
     target = [la.pos[0], la.pos[1] + lh, la.pos[2]];
   }
   return { pos, target, fov: p.fov ?? d.fov };
+}
+
+/** P2-121: a follow pose moved `back` m further back along its line (away from the target) and `up` m higher. */
+export function pushBack(p: CamPose, back = 0, up = 0): CamPose {
+  const dx = p.pos[0] - p.target[0];
+  const dy = p.pos[1] - p.target[1];
+  const dz = p.pos[2] - p.target[2];
+  const len = Math.hypot(dx, dy, dz) || 1;
+  return { ...p, pos: [p.pos[0] + (dx / len) * back, p.pos[1] + (dy / len) * back + up, p.pos[2] + (dz / len) * back], target: [...p.target] };
 }
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;

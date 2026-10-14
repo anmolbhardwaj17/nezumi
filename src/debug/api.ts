@@ -44,7 +44,7 @@ export interface DebugHost {
   /** The sim clock: seconds, steps, render frames, paused, lockstep, time scale. */
   clock(): SimClock;
   /** Starts a mission by id (loads its region, places the rat, starts the objective graph). Rejects for an unknown id. */
-  startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
+  startMission(id: string, opts?: { checkpoint?: number; seed?: number; newGame?: boolean }): Promise<void>;
   /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`, `lines`). */
   missionCommand(cmd: string, args?: Record<string, unknown>): unknown;
   /** UI commands: `state`, `demoObjective`, `light` (see main.ts). */
@@ -52,7 +52,7 @@ export interface DebugHost {
   /** Current mission id, status and objective for `state()`. */
   missionFacts(): { id: string | null; status: string; objective: string | null };
   /** P2-032: the cutscene playing (id, shot, seconds in), or null. */
-  cutsceneFacts?(): { id: string; shot: string | null; t: number } | null;
+  cutsceneFacts?(): { id: string; shot: string | null; t: number; shotT?: number } | null;
 }
 
 /** What the player system tells the debug API (a subset of PlayerSnapshot). */
@@ -138,7 +138,7 @@ export interface NezumiDebugState {
   /** Actions currently down or non-zero (from the action layer). */
   input?: string[];
   /** P2-032: a cutscene is playing (the autopilot waits for it or holds confirm to skip). */
-  cutscene?: { id: string; shot: string | null; t: number };
+  cutscene?: { id: string; shot: string | null; t: number; shotT?: number };
 }
 
 /** The sim clock as scripts see it (`debug.clock()`, `debug.frames(n)`). */
@@ -227,7 +227,7 @@ export interface NezumiApi {
     input(action: string, value: boolean | number | null | [number, number] | { x: number; y: number }): void;
     screenshotPoses(): string[];
     /** `checkpoint` is 1-based: start as if that checkpoint of the mission was reached. */
-    startMission(id: string, opts?: { checkpoint?: number; seed?: number }): Promise<void>;
+    startMission(id: string, opts?: { checkpoint?: number; seed?: number; newGame?: boolean }): Promise<void>;
     /** Mission control: `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`, `lines` (lines shown outside their objectives, P2-116). Returns the command's result. */
     mission(cmd: string, args?: Record<string, unknown>): unknown;
     /**
@@ -307,7 +307,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
           input: host.activeActions(),
           colliders: host.colliderDebug(),
           colliderCount: host.colliderCount(),
-          ...(host.cutsceneFacts?.() ? { cutscene: host.cutsceneFacts() as { id: string; shot: string | null; t: number } } : {}),
+          ...(host.cutsceneFacts?.() ? { cutscene: host.cutsceneFacts() as { id: string; shot: string | null; t: number; shotT?: number } } : {}),
           ...(p
             ? {
                 player: {

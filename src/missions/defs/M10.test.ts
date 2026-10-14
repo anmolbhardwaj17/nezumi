@@ -7,7 +7,7 @@ import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { BEAT_OF, DISH_ID, GRADE_A, M10 } from '../m10/data';
-import { composeLines, COMPOSED, FINALE_ID } from '../m10/script';
+import { composeLines, COMPOSED, FINALE_CUTSCENE, FINALE_ID } from '../m10/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -39,7 +39,8 @@ describe('M10 def (P2-034)', () => {
     expect(`${m.start.region}.${m.start.anchor}`).toBe(design?.start);
     const mat = m.objectives.find((o) => o.id === M10.mat);
     expect(mat && mat.type === 'reach' ? `${mat.region}.${mat.anchor}` : null).toBe(design?.end);
-    expect(m.objectives.at(-1)).toMatchObject({ id: M10.end, type: 'talk', dialogue: FINALE_ID, auto: true, region: 'den' });
+    // P2-035: the finale is the CH1_end cutscene (the ceremony, the chain, Mori, both chapter cards).
+    expect(m.objectives.at(-1)).toMatchObject({ id: M10.end, type: 'cutscene', cutscene: FINALE_CUTSCENE, region: 'den' });
     expect(m.reward).toBe(50);
     expect(m.reward).toBe(d?.reward);
     expect(design?.reward).toMatchObject({ cheese: 50, unlocks: ['gold_chain', 'sake_rice_ball'], rank: 'courier' });

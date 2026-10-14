@@ -1,0 +1,252 @@
+import { describe, expect, it } from 'vitest';
+import intro from '../data/cutscenes/CH1_intro.json';
+import ending from '../data/cutscenes/CH1_end.json';
+import ch1 from '../data/dialogue/CH1.json';
+import m10 from '../data/dialogue/M10.json';
+import { RAT_VARIANTS } from '../actors/rat/params';
+import { isKnownWord } from '../world/signage/words';
+import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
+import { buildTimeline, cardOf, castOf, isCastName, parseCutscene, pushBack, validateCutscene, type CutsceneDef } from './cutscene';
+import { liftOverSubtitle } from './cutsceneFrame';
+import { CutscenePlayer, type CastHost, type CutsceneHost } from './cutscenePlayer';
+import { defsFromFile } from './dialogueData';
+import type { DialogueLine } from './dialogue';
+
+/** The CAST_PROPS list of cutsceneCast.ts (kept here so this pure test does not build three objects). */
+const PROP_KINDS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule_chewed'];
+const allLines = new Map<string, DialogueLine>();
+for (const f of [ch1, m10]) for (const d of defsFromFile(f)) for (const l of d.lines) if (l.id) allLines.set(l.id, l);
+const linesOf = (s: CutsceneDef['shots'][number]): DialogueLine[] => (s.lines ?? []).map((id) => allLines.get(id)).filter((l): l is DialogueLine => !!l);
+
+describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
+  const i = parseCutscene(intro) as CutsceneDef;
+  const e = parseCutscene(ending) as CutsceneDef;
+
+  it('both validate; every cast rat is a rat variant and every prop a known kind; every line exists', () => {
+    for (const d of [i, e]) {
+      expect(validateCutscene(d)).toEqual([]);
+      for (const s of d.shots) {
+        for (const a of s.actors ?? []) {
+          if (a.do === 'place' && isCastName(a.who)) expect(a.who in RAT_VARIANTS, a.who).toBe(true);
+          if (a.do === 'prop' && !a.hide) expect(PROP_KINDS, a.prop).toContain(a.prop);
+        }
+        for (const id of s.lines ?? []) expect(allLines.has(id), id).toBe(true);
+      }
+    }
+    expect(castOf(i).sort()).toEqual(['denki', 'ginko', 'kobu', 'miso']);
+    expect(castOf(e).sort()).toEqual(['denki', 'ginko', 'kobu', 'miso', 'tetsu']);
+  });
+
+  it('the intro: a painted still, the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {
+    expect(i.shots[0]?.place?.image).toBe('keyart_chapter1');
+    const regions = i.shots.filter((s) => !s.card && !s.place?.image).map((s) => s.place?.region);
+    expect([...new Set(regions)]).toEqual(['shotengai', 'ramen_kitchen', 'den']);
+    const tl = buildTimeline(i, linesOf);
+    expect(tl.total).toBeGreaterThanOrEqual(60);
+    expect(tl.total).toBeLessThanOrEqual(90);
+    const last = i.shots.at(-2);
+    expect(last?.id).toBe('CH1_intro_s8');
+    expect(last?.handover).toBe(true);
+    expect(last?.camera?.to).toMatchObject({ follow: true });
+    expect(last?.actors?.find((a) => a.do === 'place' && a.who === 'haru')?.anchor).toBe('spawn_nest');
+    expect(i.shots.at(-1)?.card).toEqual({ chapter: 1, kind: 'start' });
+    // The last shot's lines end in time for the tilt to ease out (1.2 s) before the card.
+    const ts = tl.shots.find((s) => s.id === 'CH1_intro_s8');
+    expect((ts?.end ?? 0) - (ts?.lines.at(-1)?.end ?? 0)).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it('the finale: the key line, the gold chain kept, the cut to the arcade inside the mission, both chapter cards with real Japanese', () => {
+    expect(e.freeRegions).toBe(true);
+    const drink = e.shots.find((s) => s.lines?.includes('M10_220'));
+    expect(allLines.get('M10_220')?.text).toBe('Drink, Haru. From tonight the gutter is your family, and your family is the gutter.');
+    expect(drink?.id).toBe('CH1_end_s4');
+    const equip = e.shots.flatMap((s) => s.actors ?? []).find((a) => a.do === 'equip');
+    expect(equip).toMatchObject({ who: 'haru', slot: 'neck', cosmetic: 'chain', keep: true });
+    const arcade = e.shots.filter((s) => s.place?.region === 'shotengai');
+    expect(arcade.map((s) => s.id)).toEqual(['CH1_end_s7', 'CH1_end_s8']);
+    expect(arcade[0]?.actors?.find((a) => a.do === 'human')).toMatchObject({ who: 'mori', archetype: 'mori', anchor: 'mori_post' });
+    expect(e.shots.filter((s) => s.lines?.includes('M10_290')).map((s) => s.id)).toEqual(['CH1_end_s8']);
+    const cards = e.shots.filter((s) => s.card).map((s) => s.card);
+    expect(cards).toEqual([
+      { chapter: 1, kind: 'complete' },
+      { chapter: 2, kind: 'start' },
+    ]);
+    expect(isKnownWord('溝生まれ')).toBe(true);
+    expect(isKnownWord('提灯')).toBe(true);
+  });
+
+  it('a card reads its chapter and kind from its heading; a card may follow a card', () => {
+    expect(cardOf({ heading: 'Chapter 1 complete' })).toEqual({ chapter: 1, kind: 'complete' });
+    expect(cardOf({ heading: 'Chapter 2' })).toEqual({ chapter: 2, kind: 'start' });
+    expect(cardOf({ chapter: 3, kind: 'complete', heading: 'Chapter 1' })).toEqual({ chapter: 3, kind: 'complete' });
+    const d = parseCutscene({ id: 'X', shots: [{ id: 'a', place: { anchor: 'x' } }], cards: [{ id: 'c2', after: 'c1', heading: 'Chapter 2' }, { id: 'c1', after: 'a', heading: 'Chapter 1 complete' }] }) as CutsceneDef;
+    expect(d.shots.map((s) => s.id)).toEqual(['a', 'c1', 'c2']);
+  });
+
+  it('pushBack moves a pose back along its line and up; the subtitle lift scales', () => {
+    const p = { pos: [0, 0, 1] as Vec3Tuple, target: [0, 0, 0] as Vec3Tuple, fov: 50 };
+    expect(pushBack(p, 0.5, 0.1).pos).toEqual([0, 0.1, 1.5]);
+    const low = { pos: [0, 0.3, 1] as Vec3Tuple, target: [0, 0.3, 0] as Vec3Tuple, fov: 50 };
+    const box: Vec3Tuple[] = [
+      [0, 0, 0],
+      [0, 0.05, 0],
+    ];
+    const full = liftOverSubtitle(low, box, 16 / 9);
+    expect(full.tilt).toBeGreaterThan(0);
+    expect(liftOverSubtitle(low, box, 16 / 9, undefined, 0.5).tilt).toBeCloseTo(full.tilt * 0.5);
+    expect(liftOverSubtitle(low, box, 16 / 9, undefined, 0).tilt).toBe(0);
+  });
+});
+
+/** A fake host with a cast, a follow pose and a region loader that log what the sequencer asks for. */
+function rig(confirm = { down: false }) {
+  const calls: string[] = [];
+  const bus = new EventBus<GameEvents>();
+  let region = 'den';
+  const cast: CastHost = {
+    warm: (n) => void calls.push(`warm ${[...n].sort().join(',')}`),
+    place: (w, p, y) => !!calls.push(`cast place ${w} ${p.join(',')} ${y.toFixed(2)}`),
+    pose: (w, s, r) => !!calls.push(`cast pose ${w} ${s} ${r}`),
+    lookAt: (w) => !!calls.push(`cast look ${w}`),
+    face: (w, f) => !!calls.push(`cast face ${w} ${f}`),
+    remove: (w) => !!calls.push(`cast remove ${w}`),
+    prop: (id, k) => !!calls.push(`prop ${id} ${k}`),
+    hideProp: (id) => !!calls.push(`hide ${id}`),
+    human: (w, a, an) => !!calls.push(`human ${w} ${a} ${an}`),
+    act: (w, a) => !!calls.push(`act ${w} ${a?.state}`),
+    step: () => undefined,
+    clear: () => void calls.push('cast clear'),
+  };
+  const host: CutsceneHost = {
+    bus,
+    regionId: () => region,
+    regionExists: () => true,
+    loadRegion: async (id, o) => {
+      calls.push(`load ${id} ${JSON.stringify(o)}`);
+      region = id;
+      return true;
+    },
+    painted: async () => void calls.push('painted'),
+    followPose: (o) => {
+      calls.push(`follow ${JSON.stringify(o)}`);
+      return { pos: [0, 0.3, 1], target: [0, 0.2, 0.7], fov: 60 };
+    },
+    anchor: (n) => (n === 'a' || n === 'b' ? { pos: [1, 0, 1], yaw: 0 } : null),
+    probe: () => ({ inside: false, lineBlocked: false, hit: null }),
+    setCamera: (p, o) => void calls.push(p ? `cam ${p.pos.map((n) => n.toFixed(2)).join(',')} tilt ${o?.tilt ?? 1}` : 'cam off'),
+    player: {
+      feet: () => [0, 0, 0],
+      place: (a) => !!calls.push(`place ${a}`),
+      pose: (s) => !!calls.push(`pose ${s}`),
+      lookAt: () => undefined,
+      equip: (slot, id, keep) => !!calls.push(`equip ${slot} ${id} ${keep === true}`),
+      moveYaw: () => 0,
+      face: (f) => !!calls.push(`face ${f}`),
+    },
+    cast,
+    input: { mute: () => undefined, script: () => undefined, confirmDown: () => confirm.down },
+    dialogue: { play: async () => true, playLines: async () => true, stop: () => undefined, active: false, currentId: null },
+    linesFor: async () => [],
+    chapterCard: async (n, k, o) => void calls.push(`card ${n} ${k} last ${o?.last}`),
+    view: { show: () => undefined, hide: () => undefined, setBars: () => undefined, setFade: (a) => void (a >= 1 && calls.push('black')), setStill: () => undefined, setSkip: () => undefined },
+    hud: () => undefined,
+    imageUrl: () => null,
+  };
+  return { host, calls };
+}
+
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+const run = (p: CutscenePlayer, seconds: number): void => {
+  for (let i = 0; i < Math.round(seconds * 60); i++) {
+    p.step(1 / 60);
+    p.frame(1, 1 / 60);
+  }
+};
+
+const DEF: CutsceneDef = {
+  id: 'F',
+  region: 'den',
+  freeRegions: true,
+  variant: { time: 'night' },
+  shots: [
+    { id: 's1', place: { region: 'den', anchor: 'a' }, duration: 2, actors: [{ who: 'tetsu', do: 'place', anchor: 'a' }, { who: 'cup', do: 'prop', prop: 'thimble', at: [1, 0, 1] }, { who: 'tetsu', do: 'pose', rear: true, state: 'idle', t: 1 }] },
+    { id: 's2', place: { region: 'den', anchor: 'a' }, duration: 2, actors: [{ who: 'haru', do: 'equip', slot: 'neck', cosmetic: 'chain', keep: true, t: 1.5 }] },
+    { id: 's3', place: { region: 'shotengai', anchor: 'b', variant: { weather: 'rain' } }, duration: 2, actors: [{ who: 'mori', do: 'human', archetype: 'mori', anchor: 'b' }, { who: 'mori', do: 'act', act: { state: 'reach' }, t: 0.5 }] },
+    { id: 's4', place: { region: 'den', anchor: 'a' }, duration: 2, camera: { from: { follow: true, back: 0.3 }, to: { follow: true, subtitle: true } }, handover: true, actors: [{ who: 'haru', do: 'place', anchor: 'a' }, { who: 'haru', do: 'face', face: 'sleepy' }] },
+  ],
+  cards: [
+    { id: 'k1', after: 's4', chapter: 1, kind: 'complete' },
+    { id: 'k2', after: 'k1', chapter: 2, kind: 'start' },
+  ],
+};
+
+describe('CutscenePlayer cast, loads, follow framing and skips (P2-121, P2-035)', () => {
+  it('drives the cast, loads another region behind a black dip with its look, frames the follow camera and shows both cards', async () => {
+    const { host, calls } = rig();
+    const p = new CutscenePlayer(host);
+    let result: unknown = null;
+    void p.play(parseCutscene(DEF) as CutsceneDef).then((r) => (result = r));
+    await flush();
+    expect(calls).toContain('warm tetsu');
+    expect(calls).toContain('cast place tetsu 1,0,1 0.00');
+    expect(calls).toContain('prop cup thimble');
+    run(p, 1.2);
+    expect(calls).toContain('cast pose tetsu idle true');
+    run(p, 3.0);
+    expect(calls).toContain('equip neck chain true');
+    await flush();
+    const load = calls.findIndex((c) => c.startsWith('load shotengai'));
+    expect(calls[load]).toBe('load shotengai {"variant":{"weather":"rain"},"free":true}');
+    expect(calls.slice(0, load)).toContain('cast clear'); // the cast goes before its region does
+    expect(calls.slice(0, load)).toContain('painted'); // the black is on screen first
+    await flush();
+    run(p, 0.6);
+    expect(calls).toContain('human mori mori b');
+    expect(calls).toContain('act mori reach');
+    run(p, 1.6);
+    await flush();
+    expect(calls).toContain('follow {"subtitle":true}');
+    expect(calls).toContain('face sleepy');
+    run(p, 2.2);
+    await flush();
+    run(p, 0.1);
+    await flush();
+    expect(calls.filter((c) => c.startsWith('card'))).toEqual(['card 1 complete last false', 'card 2 start last true']);
+    expect(p.playing).toBe(false);
+    expect(result).toEqual({ id: 'F', skipped: false });
+    expect(calls.at(-1)).toBe('cam off');
+  });
+
+  it('a skip jumps to the cards (the chain still kept); stop() ends at once with no card', async () => {
+    const confirm = { down: false };
+    const { host, calls } = rig(confirm);
+    const p = new CutscenePlayer(host);
+    let result: unknown = null;
+    void p.play(parseCutscene(DEF) as CutsceneDef).then((r) => (result = r));
+    await flush();
+    run(p, 0.2);
+    confirm.down = true;
+    run(p, 1.1);
+    await flush();
+    expect(calls).toContain('equip neck chain true');
+    expect(calls.some((c) => c.startsWith('load'))).toBe(false); // no region is loaded for shots left out
+    run(p, 0.1);
+    await flush();
+    run(p, 0.1);
+    await flush();
+    expect(calls.filter((c) => c.startsWith('card'))).toEqual(['card 1 complete last false', 'card 2 start last true']);
+    expect(result).toEqual({ id: 'F', skipped: true });
+
+    const r2 = rig();
+    const p2 = new CutscenePlayer(r2.host);
+    let res2: unknown = null;
+    void p2.play(parseCutscene(DEF) as CutsceneDef).then((r) => (res2 = r));
+    await flush();
+    p2.stop();
+    await flush();
+    expect(r2.calls.some((c) => c.startsWith('card'))).toBe(false);
+    expect(res2).toEqual({ id: 'F', skipped: true });
+  });
+});

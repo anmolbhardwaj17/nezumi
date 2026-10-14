@@ -64,12 +64,23 @@ export type Step =
   | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string }
-  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: Array<{ name: string; at: number }> }
+  | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number };
+
+/**
+ * A still while a cutscene plays: at `at` seconds of its clock, or (P2-035) `after` seconds into its shot `shot`; `wait` real
+ * seconds more (a chapter card holds the cutscene clock).
+ */
+export type CutsceneStill = { name: string; at: number; wait?: number } | { name: string; shot: string; after?: number; wait?: number };
 
 /** A mission solution: an ordered list of steps. */
 export interface Solution {
   steps: Step[];
+  /**
+   * P2-121: the story intro that may be playing when the run begins (a New Game start): `skip` holds confirm like a player
+   * (the skip goes to its chapter card), `watch` lets it play; then the run waits for the mission to start.
+   */
+  intro?: 'skip' | 'watch';
 }
 
 export interface AutopilotResult {

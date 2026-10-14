@@ -2,17 +2,22 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import type { DialogueLine } from './dialogue';
 import {
   buildTimeline,
+  castOf,
   CUT,
   defaultMove,
   evalPose,
   fadeAt,
+  isPlayerName,
   panAt,
   panTransform,
+  pushBack,
   railAt,
   safePose,
   shotAt,
   SkipHold,
   type ActorAction,
+  type CameraPose,
+  type HumanActDef,
   type AnchorPose,
   type CamFallback,
   type CamPose,
@@ -27,23 +32,35 @@ import {
 export interface CutsceneHost {
   bus: EventBus<GameEvents>;
   regionId(): string | undefined;
-  /** Loads another region for a shot (absent or rejecting: the shot shows a painted placeholder instead). */
-  loadRegion?(id: string): Promise<boolean>;
+  /**
+   * Loads another region for a shot (absent or rejecting: the shot shows a painted placeholder instead). `variant` is the
+   * look the cutscene asks for; `free` (the cutscene's `freeRegions`) lets it load while a mission runs.
+   */
+  loadRegion?(id: string, o?: { variant?: Record<string, string>; free?: boolean }): Promise<boolean>;
+  /** Resolves once the frame on screen shows what the view was just set to (the black dip before a region load). */
+  painted?(): Promise<void>;
+  /** P2-121: the follow camera's framing of the player rat where it stands now (null without a player). */
+  followPose?(o?: { subtitle?: boolean }): CamPose | null;
   anchor(name: string): AnchorPose | null;
   probe(pos: Vec3, target: Vec3): ProbeResult;
   /**
    * The cutscene camera (null hands the camera back to the follow rig). `opts.lines`: the shot plays lines, so the host
    * keeps the rat above the subtitle box (P2-174, `liftOverSubtitle`).
    */
-  setCamera(pose: CamPose | null, opts?: { lines: boolean }): void;
+  setCamera(pose: CamPose | null, opts?: { lines: boolean; tilt?: number }): void;
   player: {
     feet(): Vec3Tuple | null;
     place(anchor: string): boolean;
     pose(state: string | null): boolean;
     lookAt(p: Vec3Tuple | null): void;
-    equip(slot: string, id: string | null): boolean;
+    /** `keep`: equipped in the save too, so it stays on after the cutscene. */
+    equip(slot: string, id: string | null, keep?: boolean): boolean;
     moveYaw(): number | null;
+    /** A face preset (`sleepy` shuts the eyes), null for neutral. */
+    face?(preset: string | null): boolean;
   };
+  /** P2-121: clan rats, props and staged humans (`CutsceneCast`); absent: only the player rat acts. */
+  cast?: CastHost;
   input: {
     mute(on: boolean): void;
     script(action: 'move' | 'sneak' | 'sprint', value: number | { x: number; y: number } | null): void;
@@ -58,7 +75,8 @@ export interface CutsceneHost {
   };
   /** The lines a shot will play (its dialogue, filtered by `lines`, or the `lines` looked up by id). */
   linesFor(shot: ShotDef): Promise<DialogueLine[]>;
-  chapterCard(chapter: number, kind: 'start' | 'complete'): Promise<void>;
+  /** The chapter card; `last`: nothing of the cutscene comes after it (the story flow may cover the screen as it leaves). */
+  chapterCard(chapter: number, kind: 'start' | 'complete', o?: { last: boolean }): Promise<void>;
   view: {
     show(letterbox: boolean): void;
     hide(): void;
@@ -71,6 +89,22 @@ export interface CutsceneHost {
   imageUrl(id: string): string | null;
   /** Regions that exist as modules (a shot in an unbuilt region shows a painted placeholder). */
   regionExists(id: string): boolean;
+}
+
+/** The cast as the sequencer sees it (src/narrative/cutsceneCast.ts implements it over the region). */
+export interface CastHost {
+  warm(names: readonly string[]): void;
+  place(who: string, pos: Vec3Tuple, yaw: number): boolean;
+  pose(who: string, state: string | null, rear?: boolean): boolean;
+  lookAt(who: string, p: Vec3Tuple | null): boolean;
+  face(who: string, preset: string | null): boolean;
+  remove(who: string): boolean;
+  prop(id: string, kind: string | undefined, pos: Vec3Tuple, yaw: number, rot?: Vec3Tuple, scale?: number): boolean;
+  hideProp(id: string): boolean;
+  human(who: string, archetype: string, anchor: string, flashlight: boolean): boolean;
+  act(who: string, a: HumanActDef | null): boolean;
+  step(dt: number): void;
+  clear(): void;
 }
 
 export interface CutsceneResult {
@@ -92,16 +126,21 @@ interface ShotState {
   dialogue: string | null;
 }
 
-const PLAYER_NAMES = new Set(['haru', 'player']);
 /** Bars slide in and out over this long (s). */
 const BAR_SEC = 0.4;
+/** P2-121: after a region load inside a cutscene the picture comes up from black over this long (real seconds). */
+const DIP_IN = 0.45;
+/** P2-121: a hand over shot's subtitle tilt eases out over this long (sim seconds) after its last line. */
+const HANDOVER_EASE = 1.2;
+
 
 /**
  * Plays data driven cutscenes (P2-032) on the sim clock: shot camera poses on anchors (checked against the world with a
  * safe fallback), painted stills with a pan, dialogue lines through the DialogueSystem (voice and subtitles), actor
- * actions on the player rat, letterbox bars, fades, the chapter card. The HUD hides and gameplay input is muted while it
- * runs; holding confirm for one second (or Skip in the pause menu) skips to the end, with the end state applied.
- * `step(dt)` runs in a fixed step; `frame(alpha, realDt)` per render frame.
+ * actions on the player rat and the cast (P2-121: clan rats, props, staged humans), letterbox bars, fades, the chapter
+ * card. The HUD hides and gameplay input is muted while it runs; holding confirm for one second (or Skip in the pause
+ * menu) skips to the cutscene's chapter cards (or the end when none are left), with the player's end state applied.
+ * A shot in another region loads it behind a black dip. `step(dt)` runs in a fixed step; `frame(alpha, realDt)` per render frame.
  */
 export class CutscenePlayer {
   private def: CutsceneDef | null = null;
@@ -118,6 +157,11 @@ export class CutscenePlayer {
   private readonly history: Array<{ id: string; skipped: boolean; at: number }> = [];
   private ending = false;
   private lineCache = new Map<string, DialogueLine[]>();
+  /** P2-121: a skip jumped to the cutscene's chapter cards (the result still says skipped). */
+  private skippedToCards = false;
+  /** The black dip of a region load: 1 while it loads, then (dipT counting real seconds) it eases out over `DIP_IN`. */
+  private dip = 0;
+  private dipT: number | null = null;
 
   constructor(private readonly host: CutsceneHost) {}
 
@@ -129,8 +173,11 @@ export class CutscenePlayer {
     return this.def?.id ?? null;
   }
 
-  /** Plays a cutscene; resolves when it ends or is skipped. A second play while one runs skips the first. */
-  async play(def: CutsceneDef): Promise<CutsceneResult> {
+  /**
+   * Plays a cutscene; resolves when it ends or is skipped. A second play while one runs skips the first. `from` (debug and
+   * shots) starts at that shot, with the earlier shots' actions in the same region applied first.
+   */
+  async play(def: CutsceneDef, o: { from?: string } = {}): Promise<CutsceneResult> {
     if (this.def) this.finish(true);
     // Lines first (async file loads), so the timeline knows every line's time before the first frame.
     this.lineCache = new Map();
@@ -143,27 +190,68 @@ export class CutscenePlayer {
     this.walk = null;
     this.ending = false;
     this.waiting = false;
+    this.skippedToCards = false;
+    this.dip = 0;
+    this.dipT = null;
+    this.pending = [];
     this.hold = new SkipHold();
     this.log.length = 0;
+    // The cast's looks are meshed now (under the screen that covers the start), never mid shot.
+    this.host.cast?.warm(castOf(def));
     this.host.input.mute(true);
     this.host.hud(false);
     this.host.view.show(def.letterbox !== false);
     this.host.bus.emit('cutscene:start', { id: def.id, shots: def.shots.length, seconds: Number(this.tl.total.toFixed(2)) });
     const done = new Promise<CutsceneResult>((r) => (this.resolve = r));
-    await this.enter(0);
+    let first = 0;
+    const from = o.from ? def.shots.findIndex((s) => s.id === o.from) : -1;
+    if (from > 0) {
+      first = from;
+      const region = this.regionOf(def.shots[from] as ShotDef);
+      this.applyShots(0, from, (s) => this.regionOf(s) === region);
+      this.t = this.prevT = this.tl.shots[from]?.start ?? 0;
+    }
+    await this.enter(first);
     return done;
   }
 
-  /** Skips to the end (the pause menu's Skip, the debug command). */
+  /**
+   * A player's skip (holding confirm, the pause menu's Skip cutscene): to the cutscene's chapter cards when some are still
+   * to come (the intro's Chapter 1 card, the finale's two cards), else to the end. The player's actions of every shot left
+   * out are applied (places, cosmetics: the finale's gold chain stays on).
+   */
   skip(): void {
+    const def = this.def;
+    const tl = this.tl;
+    if (!def || !tl || this.ending) return;
+    const cur = this.shot?.index ?? 0;
+    const next = this.shot?.def.card || this.waiting ? -1 : def.shots.findIndex((s, i) => i > cur && !!s.card);
+    if (next < 0) {
+      this.finish(true);
+      return;
+    }
+    this.skippedToCards = true;
+    this.applyShots(cur, next, () => true, true);
+    this.stopOurLines();
+    this.walk = null;
+    this.releaseInput();
+    this.shot = null;
+    this.t = this.prevT = tl.shots[next]?.start ?? this.t;
+    void this.enter(next);
+  }
+
+  /** Ends at once with nothing more shown (the run that started it is going: a restart, an abandon, a quit). */
+  stop(): void {
     if (this.def) this.finish(true);
   }
 
-  /** Fixed step: the clock, the shot changes, actor actions, the walking rat. */
+  /** Fixed step: the clock, the shot changes, actor actions, the walking rat, the cast's idle life. */
   step(dt: number): void {
     const def = this.def;
     const tl = this.tl;
-    if (!def || !tl || this.waiting) return;
+    if (!def || !tl) return;
+    this.host.cast?.step(dt);
+    if (this.waiting) return;
     this.prevT = this.t;
     let next = this.t + dt;
     const cur = this.shot;
@@ -190,14 +278,19 @@ export class CutscenePlayer {
     const cur = this.shot;
     if (!this.def || !tl) return;
     if (this.hold.update(this.host.input.confirmDown(), Math.min(0.1, realDt))) {
-      this.finish(true);
-      return;
+      this.skip();
+      if (!this.def) return;
     }
     this.host.view.setSkip(this.hold.progress);
     const t = this.waiting ? this.t : this.prevT + (this.t - this.prevT) * Math.min(1, Math.max(0, alpha));
     const lb = Math.min(1, t / BAR_SEC, Math.max(0, (tl.total - t) / BAR_SEC));
     this.host.view.setBars(this.def.letterbox === false ? 0 : Math.max(0, lb));
-    this.host.view.setFade(fadeAt(tl, t, this.def.fadeIn ?? CUT.fadeIn, this.def.fadeOut ?? CUT.fadeOut));
+    if (this.dipT !== null) {
+      this.dipT += Math.min(0.1, Math.max(0, realDt));
+      this.dip = Math.max(0, 1 - this.dipT / DIP_IN);
+      if (this.dip <= 0) this.dipT = null;
+    }
+    this.host.view.setFade(Math.max(this.dip, fadeAt(tl, t, this.def.fadeIn ?? CUT.fadeIn, this.def.fadeOut ?? CUT.fadeOut)));
     if (!cur) return;
     const ts = tl.shots[cur.index];
     const u = ts && ts.end > ts.start ? Math.min(1, Math.max(0, (t - ts.start) / (ts.end - ts.start))) : 1;
@@ -206,7 +299,11 @@ export class CutscenePlayer {
       const [cx, cy, z] = panAt(cur.def.pan, u);
       this.host.view.setStill({ id, url: cur.def.place?.image ? this.host.imageUrl(cur.def.place.image) : null, transform: panTransform(cx, cy, z) });
     } else if (cur.from) {
-      this.host.setCamera(railAt(cur.from, cur.to, u, cur.def.camera?.ease), { lines: (ts?.lines.length ?? 0) > 0 });
+      const lines = ts?.lines ?? [];
+      // P2-121: a hand over shot eases its subtitle tilt out after its last line, so it ends on the camera play starts with.
+      const last = lines[lines.length - 1];
+      const k = cur.def.handover && last ? 1 - Math.min(1, Math.max(0, (t - last.end) / HANDOVER_EASE)) : 1;
+      this.host.setCamera(railAt(cur.from, cur.to, u, cur.def.camera?.ease), { lines: lines.length > 0, tilt: k * k * (3 - 2 * k) });
     }
   }
 
@@ -219,7 +316,11 @@ export class CutscenePlayer {
       total: tl ? Number(tl.total.toFixed(3)) : null,
       shot: this.shot ? this.shot.def.id : null,
       shotIndex: this.shot?.index ?? null,
+      /** Seconds into the current shot (a bot's still at a shot). */
+      shotT: this.shot && tl ? Number(Math.max(0, this.t - (tl.shots[this.shot.index]?.start ?? 0)).toFixed(3)) : 0,
       waiting: this.waiting,
+      dip: Number(this.dip.toFixed(3)),
+      skippedToCards: this.skippedToCards,
       skipProgress: Number(this.hold.progress.toFixed(3)),
       timeline: tl ? tl.shots.map((s) => ({ id: s.id, start: Number(s.start.toFixed(3)), end: Number(s.end.toFixed(3)), lines: s.lines.map((l) => ({ id: l.id, start: Number(l.start.toFixed(3)), end: Number(l.end.toFixed(3)) })), card: s.card, still: s.still })) : null,
       shots: this.log.map((l) => ({ ...l })),
@@ -228,6 +329,12 @@ export class CutscenePlayer {
   }
 
   // ---- shots ------------------------------------------------------------------------------------------------------
+
+  /** The region a shot plays in (undefined: a painted still or a card). */
+  private regionOf(s: ShotDef): string | undefined {
+    if (s.card || s.place?.image) return undefined;
+    return s.place?.region ?? this.def?.region;
+  }
 
   private async enter(index: number): Promise<void> {
     const def = this.def;
@@ -238,23 +345,30 @@ export class CutscenePlayer {
     // Actions of the shot we leave that never ran (a short shot): run them now, so the end state is right.
     if (this.shot) this.runActions(Infinity);
     this.walk = null;
-    this.host.input.script('move', null);
-    this.host.input.script('sneak', null);
-    this.host.input.script('sprint', null);
-    const region = s.place?.region ?? (s.place?.image ? undefined : def.region);
+    this.releaseInput();
+    const region = this.regionOf(s);
     let still = !!s.place?.image;
     let fallback: ShotState['fallback'] = 'none';
-    // Another region: load it (the clock waits); an unbuilt one shows the painted placeholder instead.
+    // Another region: load it behind a black dip (the clock waits); an unbuilt one shows the painted placeholder instead.
     if (!still && region && region !== this.host.regionId()) {
       let ok = false;
       if (this.host.regionExists(region) && this.host.loadRegion) {
         this.waiting = true;
+        this.dip = 1;
+        this.dipT = null;
+        this.host.view.setFade(1);
+        await this.host.painted?.();
+        if (this.def !== def) return; // skipped meanwhile
+        // The cast lives in the region it was placed in: it goes before that region does.
+        this.host.cast?.clear();
+        const variant = s.place?.variant ?? def.variant;
         try {
-          ok = await this.host.loadRegion(region);
+          ok = await this.host.loadRegion(region, { ...(variant ? { variant } : {}), ...(def.freeRegions ? { free: true } : {}) });
         } catch {
           ok = false;
         }
         this.waiting = false;
+        this.dipT = 0;
         if (this.def !== def) return; // skipped while loading
       }
       if (!ok) {
@@ -262,25 +376,33 @@ export class CutscenePlayer {
         fallback = 'anchor';
       }
     }
+    this.shot = { index, def: s, from: null, to: null, fallback, still, clear: true, done: new Set(), dialogue: null };
+    // The shot's first actions before its camera: a follow framing (P2-121) is the follow camera on the rat where it is put.
+    this.runActions(0);
     let from: CamPose | null = null;
     let to: CamPose | null = null;
     let clear = true;
     if (!still && !s.card) {
       const move = s.camera ?? (s.place?.anchor ? defaultMove(s.place.anchor) : null);
       const look = (n: string): AnchorPose | null => this.host.anchor(n);
-      const rawFrom = move ? evalPose(move.from, look, s.place?.anchor) : null;
-      const rawTo = move?.to ? evalPose(move.to, look, s.place?.anchor) : null;
+      const sub = !!(move?.from.subtitle || move?.to?.subtitle);
+      const follow = move && (move.from.follow || move.to?.follow) ? (this.host.followPose?.(sub ? { subtitle: true } : {}) ?? null) : null;
+      const resolve = (p: CameraPose): CamPose | null => (p.follow ? (follow ? pushBack(follow, p.back ?? 0, p.up ?? 0) : null) : evalPose(p, look, s.place?.anchor));
+      // The follow framing itself is the game camera's (already clear of the world): it is kept as it is, so play takes over with no pop.
+      const exact = (p: CameraPose | undefined): boolean => !!p?.follow && !p.back && !p.up;
+      const rawFrom = move ? resolve(move.from) : null;
+      const rawTo = move?.to ? resolve(move.to) : null;
       if (!rawFrom) {
         // Unknown anchor: over the rat, looking down at it.
         const f = this.host.player.feet() ?? [0, 0, 0];
         from = { pos: [f[0], f[1] + 0.8, f[2] + 0.5], target: [f[0], f[1] + 0.05, f[2]], fov: CUT.pose.fov };
         fallback = 'anchor';
       } else {
-        const a = safePose(rawFrom, (p, q) => this.host.probe(p, q));
+        const a = exact(move?.from) ? { pose: rawFrom, fallback: 'none' as CamFallback } : safePose(rawFrom, (p, q) => this.host.probe(p, q));
         from = a.pose;
         fallback = a.fallback;
         if (rawTo) {
-          const b = safePose(rawTo, (p, q) => this.host.probe(p, q));
+          const b = exact(move?.to) ? { pose: rawTo, fallback: 'none' as CamFallback } : safePose(rawTo, (p, q) => this.host.probe(p, q));
           to = b.pose;
           if (b.fallback !== 'none' && fallback === 'none') fallback = b.fallback;
           // The middle of the rail must be clear too, else the shot holds on its first pose.
@@ -292,17 +414,20 @@ export class CutscenePlayer {
       const pf = this.host.probe(from.pos, from.target);
       clear = !pf.inside && !pf.lineBlocked;
     }
-    this.shot = { index, def: s, from, to, fallback, still, clear, done: new Set(), dialogue: null };
+    const shot = this.shot;
+    shot.from = from;
+    shot.to = to;
+    shot.fallback = fallback;
+    shot.clear = clear;
     this.log.push({ id: s.id, fallback, clear, still, cam: from, t: Number(ts.start.toFixed(3)) });
     this.host.view.setStill(null);
     if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 });
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
-    this.runActions(0);
     this.startLines(s);
     if (s.card) {
       this.waiting = true;
       try {
-        await this.host.chapterCard(s.card.chapter, s.card.kind ?? 'start');
+        await this.host.chapterCard(s.card.chapter, s.card.kind ?? 'start', { last: index === def.shots.length - 1 });
       } finally {
         this.waiting = false;
       }
@@ -358,8 +483,40 @@ export class CutscenePlayer {
     });
   }
 
+  /**
+   * Applies the actions not run yet of shots `from` (the current one: only what it has not done) up to `to` (excluded), of
+   * the shots `pick` keeps; `playerOnly` leaves the cast out (it is cleared at the end anyway).
+   */
+  private applyShots(from: number, to: number, pick: (s: ShotDef) => boolean, playerOnly = false): void {
+    const def = this.def;
+    if (!def) return;
+    for (let i = from; i < to; i++) {
+      const s = def.shots[i];
+      if (!s || !pick(s)) continue;
+      const doneHere = this.shot && this.shot.def === s ? this.shot.done : new Set<number>();
+      (s.actors ?? []).forEach((a, k) => {
+        if (!a.do || doneHere.has(k) || (playerOnly && !isPlayerName(a.who))) return;
+        doneHere.add(k);
+        this.act(a, true);
+      });
+    }
+  }
+
+  private where(a: ActorAction): { pos: Vec3Tuple; yaw: number } | null {
+    if (a.at) return { pos: [a.at[0], a.at[1], a.at[2]], yaw: a.yaw ?? 0 };
+    const an = a.anchor ? this.host.anchor(a.anchor) : null;
+    return an ? { pos: [an.pos[0], an.pos[1], an.pos[2]], yaw: a.yaw ?? an.yaw } : null;
+  }
+
+  private targetOf(a: ActorAction): Vec3Tuple | null {
+    const tg = a.target;
+    if (!tg) return null;
+    const at = tg.at ?? (tg.anchor ? this.host.anchor(tg.anchor)?.pos : undefined);
+    return at ? [at[0], at[1] + (tg.height ?? 0), at[2]] : null;
+  }
+
   private act(a: ActorAction, instant: boolean): void {
-    if (!PLAYER_NAMES.has(a.who.toLowerCase())) return; // only the player rat is an actor today
+    if (!isPlayerName(a.who)) return this.actCast(a);
     const p = this.host.player;
     switch (a.do) {
       case 'place':
@@ -377,15 +534,55 @@ export class CutscenePlayer {
       case 'pose':
         p.pose(a.state ?? null);
         return;
-      case 'lookAt': {
-        const tg = a.target;
-        if (!tg) return p.lookAt(null);
-        const at = tg.at ?? (tg.anchor ? this.host.anchor(tg.anchor)?.pos : undefined);
-        p.lookAt(at ? [at[0], at[1] + (tg.height ?? 0), at[2]] : null);
+      case 'lookAt':
+        return p.lookAt(this.targetOf(a));
+      case 'face':
+        p.face?.(a.face ?? null);
+        return;
+      case 'equip':
+        if (a.slot) p.equip(a.slot, a.cosmetic ?? null, a.keep === true);
+        return;
+      default:
+    }
+  }
+
+  /** P2-121: a clan rat, a prop or a staged human of the cast. */
+  private actCast(a: ActorAction): void {
+    const c = this.host.cast;
+    if (!c) return;
+    const who = a.who;
+    switch (a.do) {
+      case 'place': {
+        const w = this.where(a);
+        if (w) c.place(who, w.pos, w.yaw);
         return;
       }
-      case 'equip':
-        if (a.slot) p.equip(a.slot, a.cosmetic ?? null);
+      case 'pose':
+        c.pose(who, a.state ?? null, a.rear === true);
+        return;
+      case 'lookAt':
+        c.lookAt(who, this.targetOf(a));
+        return;
+      case 'face':
+        c.face(who, a.face ?? null);
+        return;
+      case 'remove':
+        c.remove(who);
+        return;
+      case 'prop': {
+        if (a.hide) {
+          c.hideProp(who);
+          return;
+        }
+        const w = this.where(a);
+        if (w) c.prop(who, a.prop, w.pos, w.yaw, a.rot ? [a.rot[0], a.rot[1], a.rot[2]] : undefined, a.scale);
+        return;
+      }
+      case 'human':
+        if (a.archetype && a.anchor) c.human(who, a.archetype, a.anchor, a.flashlight === true);
+        return;
+      case 'act':
+        c.act(who, a.act ?? null);
         return;
       default:
     }
@@ -407,9 +604,7 @@ export class CutscenePlayer {
     const d = Math.hypot(dx, dz);
     if (d < 0.06) {
       this.walk = null;
-      this.host.input.script('move', null);
-      this.host.input.script('sneak', null);
-      this.host.input.script('sprint', null);
+      this.releaseInput();
       return;
     }
     const wx = dx / d;
@@ -423,42 +618,49 @@ export class CutscenePlayer {
     this.host.input.script('sprint', w.mode === 'sprint' ? 1 : null);
   }
 
-  /** Ends the cutscene: on a skip every action not run yet is applied (places, poses, cosmetics), so the end state matches. */
+  private releaseInput(): void {
+    this.host.input.script('move', null);
+    this.host.input.script('sneak', null);
+    this.host.input.script('sprint', null);
+  }
+
+  /** Our lines stop with the cutscene (a bark or a mission line that is not ours is left alone). */
+  private stopOurLines(): void {
+    this.pending = [];
+    if (this.host.dialogue.active && this.host.dialogue.currentId !== null && this.started.has(this.host.dialogue.currentId)) this.host.dialogue.stop();
+  }
+
+  /** Ends the cutscene: on a skip the player's actions not run yet are applied (places, poses, cosmetics), so the end state matches. */
   private finish(skipped: boolean): void {
     const def = this.def;
     if (!def || this.ending) return;
     this.ending = true;
-    if (skipped) {
-      for (const s of def.shots.slice(this.shot ? this.shot.index : 0)) {
-        const doneHere = this.shot && this.shot.def === s ? this.shot.done : new Set<number>();
-        (s.actors ?? []).forEach((a, i) => {
-          if (a.do && !doneHere.has(i)) this.act(a, true);
-        });
-      }
-    } else this.runActions(Infinity);
-    this.pending = [];
-    // Our lines stop with the cutscene (a bark or a mission line that is not ours is left alone).
-    if (this.host.dialogue.active && this.host.dialogue.currentId !== null && this.started.has(this.host.dialogue.currentId)) this.host.dialogue.stop();
+    if (skipped) this.applyShots(this.shot ? this.shot.index : 0, def.shots.length, () => true, true);
+    else this.runActions(Infinity);
+    this.stopOurLines();
     this.started.clear();
-    this.host.input.script('move', null);
-    this.host.input.script('sneak', null);
-    this.host.input.script('sprint', null);
+    this.releaseInput();
+    this.host.cast?.clear();
     this.host.player.lookAt(null);
+    this.host.player.face?.(null);
     this.host.player.pose(null);
     this.host.setCamera(null);
     this.host.view.hide();
     this.host.input.mute(false);
     this.host.hud(true);
+    const result = { id: def.id, skipped: skipped || this.skippedToCards };
     this.def = null;
     this.tl = null;
     this.shot = null;
     this.walk = null;
     this.waiting = false;
-    this.history.push({ id: def.id, skipped, at: Number(this.t.toFixed(3)) });
-    this.host.bus.emit('cutscene:end', { id: def.id, skipped });
+    this.dip = 0;
+    this.dipT = null;
+    this.history.push({ id: def.id, skipped: result.skipped, at: Number(this.t.toFixed(3)) });
+    this.host.bus.emit('cutscene:end', result);
     const r = this.resolve;
     this.resolve = null;
     this.ending = false;
-    r?.({ id: def.id, skipped });
+    r?.(result);
   }
 }

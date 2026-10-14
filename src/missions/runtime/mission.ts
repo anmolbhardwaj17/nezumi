@@ -129,6 +129,9 @@ export interface MissionDeps {
 }
 
 /** `retrying`: a fail is being turned into a checkpoint restart (P2-113 caught flow); nothing of the run steps meanwhile. */
+/** P2-035: a cutscene objective waits at most this long (s) for a story line on screen to end. */
+const CUT_WAIT_LINE = 8;
+
 export type MissionStatus = 'idle' | 'starting' | 'running' | 'retrying' | 'complete' | 'failed';
 
 export interface MissionFacts {
@@ -175,6 +178,8 @@ interface Run {
   customDone: Set<string>;
   /** Talk and cutscene nodes whose dialogue already started (never replayed after a region change). */
   played: Set<string>;
+  /** P2-035: cutscene nodes waiting for a story line to end before they start. */
+  cutWait: Set<string>;
   /** Removers for things placed in the current region (interactables, cheese). */
   regionBound: Array<() => void>;
   cheeseSpots: Array<{ id: string; pos: Vec3Tuple; visual: Object3D | null; remove: () => void }>;
@@ -550,6 +555,7 @@ export class MissionRuntime {
       cheeseFound: new Set(),
       customDone: new Set(),
       played: new Set(),
+      cutWait: new Set(),
       regionBound: [],
       cheeseSpots: [],
       links: new LinkTrigger([]),
@@ -644,6 +650,21 @@ export class MissionRuntime {
     } else if (n.type === 'cutscene') {
       const done = (): void => void run.graph.handle({ type: 'cutscene', cutscene: n.cutscene });
       // P2-032: a cutscene file plays on the sequencer; the node completes when it ends or is skipped.
+      // P2-035: a story line still on screen finishes first (story lines are never cut mid sentence): the start waits for it
+      // (at most `CUT_WAIT_LINE` s), then binds the node again.
+      if (!run.played.has(n.id) && this.deps.host.playCutscene && this.deps.dialogue.active && !run.cutWait.has(n.id)) {
+        run.cutWait.add(n.id);
+        const token = run.token;
+        let waited = 0;
+        const stop = this.deps.host.addSystem((dt: number) => {
+          waited += dt;
+          if (this.run !== run || run.token !== token || run.token < 0) return void stop();
+          if (this.deps.dialogue.active && waited < CUT_WAIT_LINE) return;
+          stop();
+          if (run.graph.nodeStatus(n.id) === 'active') this.bindNode(run, n, this.deps.host.regionId());
+        });
+        return;
+      }
       if (!run.played.has(n.id)) {
         const playing = this.deps.host.playCutscene?.(n.cutscene) ?? null;
         if (playing) {

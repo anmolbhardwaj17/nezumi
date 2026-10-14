@@ -688,6 +688,24 @@ describe('MissionRuntime cutscene objectives (P2-032)', () => {
     expect(mr.facts().objective?.id).toBe('walk');
   });
 
+  it('P2-035: a story line still on screen finishes before the cutscene starts (at most 8 s)', async () => {
+    const { host, dlg, mr, calls } = withCutscenes();
+    dlg.active = true; // a line from the objective before is still up
+    await mr.start('CUTT');
+    expect(calls).toEqual([]);
+    host.tick(1);
+    expect(calls).toEqual([]);
+    dlg.active = false;
+    host.tick(0.1);
+    expect(calls).toEqual(['TEST_cut']);
+    // A line that never ends does not hold the cutscene for ever.
+    const r2 = withCutscenes();
+    r2.dlg.active = true;
+    await r2.mr.start('CUTT');
+    r2.host.tick(8.2);
+    expect(r2.calls).toEqual(['TEST_cut']);
+  });
+
   it('a restart stops the running cutscene and plays it again; a missing cutscene falls back to a short beat', async () => {
     const { host, mr, calls, stopped } = withCutscenes();
     await mr.start('CUTT');

@@ -43,6 +43,8 @@ export function liftOverSubtitle(
   points: readonly Vec3[],
   aspect: number,
   opts: { limit: number; top: number; maxTilt: number } = CUT_FRAME,
+  /** P2-121: share of the tilt applied (0..1): the last shot of the intro eases it out after its last line (`ShotDef.handover`). */
+  scale = 1,
 ): CutFrameResult {
   const none = { pose, tilt: 0 };
   if (points.length === 0) return none;
@@ -74,7 +76,7 @@ export function liftOverSubtitle(
   const want = below - Math.atan(-opts.limit * th);
   if (want <= 0) return none;
   const room = Math.atan(opts.top * th) - above;
-  const tilt = Math.min(want, Math.max(0, room), opts.maxTilt);
+  const tilt = Math.min(want, Math.max(0, room), opts.maxTilt) * Math.min(1, Math.max(0, scale));
   if (tilt <= 1e-5) return none;
   // Rotate the forward axis down about `right` by `tilt`. The aim point moves in to the rat's depth (never further than
   // it was): there the tipped axis passes over the rat's lowest point, so the aim stays in free space above the floor

@@ -53,6 +53,8 @@ export const LED_PAST: [number, number] = [LED_STRING.to[0] + LED_DIR[0] * 0.12,
  * The three cheese detours are optional (they may fail). Camera turns use the look input.
  */
 export const M01_SOLUTION: Solution = {
+  // P2-121: a New Game run (verify --mission M01) opens on the Chapter 1 intro: skipped through input, as a player would.
+  intro: 'skip',
   steps: [
     // Beat 1: wake up, walk to the ladder.
     shot('m01_beat1_wake'),

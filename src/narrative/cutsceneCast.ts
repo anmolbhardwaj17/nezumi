@@ -1,0 +1,431 @@
+import * as THREE from 'three';
+import type { Vec3Tuple } from '../core/events';
+import type { GuardAct } from '../actors/ai/guard';
+import type { ActorSpawn } from '../actors/ai/spawn';
+import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, isFacePreset, type CosmeticId, type RatVariantId, type SocketName } from '../actors/rat';
+import { notebookPageMount } from '../actors/human/items';
+import { HUMAN_VARIANTS, type HumanVariantId } from '../actors/human/params';
+import { createCapsuleKit, type CapsuleKit } from '../missions/m04/capsule';
+import type { HumanActDef } from './cutscene';
+
+/**
+ * The cast of a cutscene (P2-121, P2-035): clan rats posed at anchors or points (the shared rat model and animator, as the
+ * den hub's `ClanMember`), small props (the sakazuki thimble, the sake cap, the tea tin lid with the gold chain, Ginko's
+ * map, the chewed capsule) and staged humans (spawned through the region's guard system and held in a `GuardAct`, as M09's
+ * Mori). Everything here lives only while its cutscene plays in its region: a region load or the cutscene's end clears it.
+ */
+export interface CastWorld {
+  addObject(o: THREE.Object3D): () => void;
+  /** Spawns a guard (staged at once with an act, so his brain never runs); returns the remover. */
+  spawnHuman(spec: ActorSpawn): () => void;
+  actHuman(id: string, act: GuardAct | null): boolean;
+}
+
+/** A rat variant's outfit for the cast: the variant's own (Miso's apron, Denki's LED bead) plus Tetsu's haori and Ginko's earring. */
+const OUTFITS: Partial<Record<RatVariantId, ReadonlyArray<readonly [SocketName, CosmeticId]>>> = {
+  ...VARIANT_OUTFITS,
+  tetsu: [['body', 'haori']],
+  ginko: [['earL', 'earring']],
+};
+
+/** The rat variant a cast name draws (`tetsu`, `ginko`, `miso`, `denki`, `kobu` ...), or null for an unknown name. */
+export function castLook(who: string): RatVariantId | null {
+  const k = who.toLowerCase();
+  return k in RAT_VARIANTS && k !== 'haru' ? (k as RatVariantId) : null;
+}
+
+class CastRat {
+  readonly model: RatModel;
+  readonly anim: RatAnimator;
+  readonly object: THREE.Object3D;
+  state: 'idle' | 'sneak' = 'idle';
+  rear = false;
+  cower = 0;
+  private readonly lookAt = new THREE.Vector3();
+  private looking = false;
+
+  constructor(readonly who: string, look: RatVariantId, seed: number) {
+    this.model = new RatModel(look);
+    for (const [slot, c] of OUTFITS[look] ?? []) this.model.setCosmetic(slot, COSMETIC_MAKERS[c]());
+    this.anim = new RatAnimator(this.model, seed);
+    this.object = this.model.object;
+    this.object.name = `cast_${who}`;
+    // Small actors in candle light: no shadow casting (as the hub's clan and the pups).
+    this.object.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) m.castShadow = false;
+    });
+  }
+
+  place(pos: Vec3Tuple, yaw: number): void {
+    this.object.position.set(...pos);
+    this.object.rotation.y = yaw;
+    this.object.updateMatrixWorld(true);
+    this.anim.snap();
+    // Settle the idle pose (feet planted, tail down) before the first frame is drawn.
+    for (let i = 0; i < 40; i++) this.step(1 / 60);
+  }
+
+  look(p: Vec3Tuple | null): void {
+    if (p) {
+      this.lookAt.set(...p);
+      this.anim.look.target = this.lookAt;
+      this.looking = true;
+    } else if (this.looking) {
+      this.anim.look.target = null;
+      this.looking = false;
+    }
+  }
+
+  step(dt: number): void {
+    this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, ...(this.cower > 0 ? { cower: this.cower } : {}) });
+  }
+
+  dispose(): void {
+    this.object.removeFromParent();
+    this.model.dispose();
+  }
+}
+
+/** A cast prop: its object and how to free it. */
+interface CastProp {
+  object: THREE.Object3D;
+  dispose(): void;
+}
+
+const disposeTree = (o: THREE.Object3D): void => {
+  o.traverse((n) => {
+    const m = n as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.geometry.dispose();
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      const t = (mat as THREE.MeshStandardMaterial).map;
+      t?.dispose();
+      mat.dispose();
+    }
+  });
+};
+
+const std = (color: number, o: { rough?: number; metal?: number; emissive?: number; ei?: number; side?: THREE.Side } = {}): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.6, metalness: o.metal ?? 0, emissive: o.emissive ?? 0x000000, emissiveIntensity: o.ei ?? 1, ...(o.side !== undefined ? { side: o.side } : {}) });
+
+/** A paper sheet with a drawn street map (no lettering): Ginko's map. */
+function mapTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 96;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.fillStyle = '#e4d6b4';
+  g.fillRect(0, 0, 128, 96);
+  g.strokeStyle = 'rgba(70,50,30,0.7)';
+  g.lineWidth = 3;
+  for (const [x0, y0, x1, y1] of [
+    [6, 30, 122, 26],
+    [10, 70, 118, 74],
+    [40, 4, 46, 92],
+    [88, 6, 82, 90],
+  ] as const) {
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  }
+  g.strokeStyle = '#c8281f';
+  g.lineWidth = 2.5;
+  g.setLineDash([5, 4]);
+  g.beginPath();
+  g.moveTo(14, 84);
+  g.lineTo(42, 52);
+  g.lineTo(86, 46);
+  g.lineTo(112, 14);
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = '#c8281f';
+  g.beginPath();
+  g.arc(112, 14, 5, 0, Math.PI * 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * The props a cutscene can place, at rat scale (meters, y up from the floor point). Plain standard materials with a little
+ * emissive so each reads in candle light.
+ */
+export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp | null {
+  const g = new THREE.Group();
+  g.name = `cast_prop_${kind}`;
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, at: Vec3Tuple = [0, 0, 0], rot: Vec3Tuple = [0, 0, 0]): THREE.Mesh => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...at);
+    m.rotation.set(...rot);
+    m.castShadow = false;
+    m.receiveShadow = true;
+    g.add(m);
+    return m;
+  };
+  switch (kind) {
+    case 'thimble': {
+      // The sakazuki cup: a silver thimble upside up (2.4 cm), dimpled, sake to just under the rim.
+      const prof: Array<[number, number]> = [
+        [0.0001, 0],
+        [0.0062, 0.0004],
+        [0.0084, 0.003],
+        [0.0092, 0.012],
+        [0.0102, 0.0225],
+        [0.0108, 0.0238],
+        [0.0098, 0.0238],
+        [0.0091, 0.0225],
+        [0.0083, 0.012],
+        [0.0075, 0.004],
+        [0.0001, 0.0032],
+      ];
+      add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 18), std(0xd8d8e0, { rough: 0.35, metal: 0.45, emissive: 0x2a2a30 }));
+      add(new THREE.CircleGeometry(0.0094, 18), std(0xe9dcb0, { rough: 0.08, metal: 0, emissive: 0x6a5a2a, ei: 0.9 }), [0, 0.0205, 0], [-Math.PI / 2, 0, 0]);
+      break;
+    }
+    case 'sake_cap': {
+      // A bottle cap used as a pitcher: a crimped tin crown 2.6 cm across, red and gold, a drop of sake in it.
+      add(new THREE.CylinderGeometry(0.0132, 0.0138, 0.006, 20, 1, true), std(0xb8282a, { rough: 0.4, metal: 0.3, emissive: 0x3a0808, side: THREE.DoubleSide }), [0, 0.003, 0]);
+      add(new THREE.CircleGeometry(0.0132, 20), std(0xc9a24a, { rough: 0.35, metal: 0.4, emissive: 0x3a2a08, side: THREE.DoubleSide }), [0, 0.0002, 0], [-Math.PI / 2, 0, 0]);
+      add(new THREE.CircleGeometry(0.0118, 20), std(0xe9dcb0, { rough: 0.08, emissive: 0x5a4a20, ei: 0.8 }), [0, 0.0035, 0], [-Math.PI / 2, 0, 0]);
+      break;
+    }
+    case 'sake_stream': {
+      // The thin pour from the cap's lip into the thimble (4 cm, a translucent warm thread).
+      const m = new THREE.MeshStandardMaterial({ color: 0xf0e2b8, roughness: 0.1, emissive: 0x6a5a2a, emissiveIntensity: 0.8, transparent: true, opacity: 0.75 });
+      add(new THREE.CylinderGeometry(0.0009, 0.0013, 0.04, 6), m, [0, 0.02, 0]);
+      break;
+    }
+    case 'tin_lid': {
+      // A tea tin's lid as a tray: 6.4 cm, dark green lacquer with a gold rim.
+      add(new THREE.CylinderGeometry(0.032, 0.032, 0.008, 28), std(0x23402e, { rough: 0.45, metal: 0.2, emissive: 0x08140c }), [0, 0.004, 0]);
+      add(new THREE.TorusGeometry(0.031, 0.0016, 6, 28), std(0xc9a24a, { rough: 0.35, metal: 0.4, emissive: 0x3a2a08 }), [0, 0.0082, 0], [Math.PI / 2, 0, 0]);
+      break;
+    }
+    case 'chain_coil': {
+      // The gold chain lying coiled on the lid: two loose turns of links.
+      const mat = std(0xe0b04a, { rough: 0.3, metal: 0.55, emissive: 0x4a3008, ei: 1.1 });
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 13) * Math.PI * 2;
+        const r = 0.013 - i * 0.00022;
+        add(new THREE.TorusGeometry(0.0024, 0.0007, 4, 8), mat, [Math.cos(a) * r, 0.0012 + (i % 2) * 0.0004, Math.sin(a) * r], [Math.PI / 2 + (i % 2) * 1.2, 0, a]);
+      }
+      break;
+    }
+    case 'candle_stub': {
+      // The candle stub Haru brought from the kitchen: worn wax 1.4 cm across, a wick and a small flame (blooms a little).
+      add(new THREE.CylinderGeometry(0.0068, 0.0072, 0.016, 12), std(0xe8dcc0, { rough: 0.7, emissive: 0x5a4020, ei: 0.8 }), [0, 0.008, 0]);
+      add(new THREE.CylinderGeometry(0.0005, 0.0005, 0.004, 4), std(0x201810), [0, 0.018, 0]);
+      add(new THREE.SphereGeometry(0.0028, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffa040, emissiveIntensity: 3.2, roughness: 1 }), [0, 0.0225, 0]).scale.set(0.75, 1.7, 0.75);
+      break;
+    }
+    case 'map': {
+      const t = mapTexture();
+      add(new THREE.PlaneGeometry(0.11, 0.08), new THREE.MeshStandardMaterial({ color: t ? 0xffffff : 0xe4d6b4, ...(t ? { map: t, emissiveMap: t } : {}), emissive: 0x4a4436, emissiveIntensity: 0.9, roughness: 0.9, side: THREE.DoubleSide }), [0, 0.002, 0], [-Math.PI / 2, 0, 0]);
+      break;
+    }
+    case 'capsule_chewed': {
+      // M04's message capsule with its paper band chewed off (the band is the wrapper Mori found in M09): brass and red caps.
+      const kit = capsules();
+      const mesh = kit.spec([0, 0, 0], 0).mesh;
+      mesh.getObjectByName('m04_capsule_glint')?.removeFromParent();
+      mesh.position.set(0, 0, 0);
+      g.add(mesh);
+      return { object: g, dispose: () => g.removeFromParent() };
+    }
+    default:
+      return null;
+  }
+  return {
+    object: g,
+    dispose: () => {
+      g.removeFromParent();
+      disposeTree(g);
+    },
+  };
+}
+
+export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule_chewed'] as const;
+
+/** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
+export class CutsceneCast {
+  private readonly rats = new Map<string, CastRat>();
+  private readonly props = new Map<string, CastProp>();
+  private readonly humans = new Map<string, { archetype: HumanVariantId; remove: () => void }>();
+  private readonly removers = new Map<string, () => void>();
+  private capsuleKit: CapsuleKit | null = null;
+  private seed = 1;
+
+  constructor(private readonly world: () => CastWorld | null) {}
+
+  /** Makes the looks ahead (cached per look by the rat shape), so a shot never meshes a rat mid play. */
+  warm(names: readonly string[]): void {
+    for (const n of names) {
+      const look = castLook(n);
+      if (look) new RatModel(look).dispose();
+    }
+  }
+
+  place(who: string, pos: Vec3Tuple, yaw: number): boolean {
+    const w = this.world();
+    const look = castLook(who);
+    if (!w || !look) return false;
+    const key = who.toLowerCase();
+    let r = this.rats.get(key);
+    if (!r) {
+      r = new CastRat(key, look, this.seed++ * 3.7);
+      this.rats.set(key, r);
+      this.removers.set(`rat:${key}`, w.addObject(r.object));
+    }
+    r.place(pos, yaw);
+    return true;
+  }
+
+  pose(who: string, state: string | null, rear = false): boolean {
+    const r = this.rats.get(who.toLowerCase());
+    if (!r) return false;
+    r.state = state === 'sneak' ? 'sneak' : 'idle';
+    r.rear = rear;
+    r.cower = state === 'cower' ? 1 : 0;
+    return true;
+  }
+
+  lookAt(who: string, p: Vec3Tuple | null): boolean {
+    const r = this.rats.get(who.toLowerCase());
+    if (!r) return false;
+    r.look(p);
+    return true;
+  }
+
+  face(who: string, preset: string | null): boolean {
+    const r = this.rats.get(who.toLowerCase());
+    if (!r) return false;
+    r.anim.face.setPreset(preset && isFacePreset(preset) ? preset : 'neutral');
+    return true;
+  }
+
+  remove(who: string): boolean {
+    const key = who.toLowerCase();
+    const r = this.rats.get(key);
+    if (r) {
+      this.removers.get(`rat:${key}`)?.();
+      this.removers.delete(`rat:${key}`);
+      r.dispose();
+      this.rats.delete(key);
+      return true;
+    }
+    const h = this.humans.get(key);
+    if (h) {
+      h.remove();
+      this.humans.delete(key);
+      return true;
+    }
+    return this.hideProp(key);
+  }
+
+  /** Places (or moves) prop `id` of `kind`; an existing prop keeps its kind. */
+  prop(id: string, kind: string | undefined, pos: Vec3Tuple, yaw: number, rot?: Vec3Tuple, scale?: number): boolean {
+    const w = this.world();
+    if (!w) return false;
+    let p = this.props.get(id);
+    if (!p) {
+      if (!kind) return false;
+      const made = makeCastProp(kind, () => (this.capsuleKit ??= createCapsuleKit()));
+      if (!made) return false;
+      p = made;
+      this.props.set(id, p);
+    }
+    const o = p.object;
+    if (!o.parent || o.parent.type !== 'Scene') {
+      this.removers.get(`prop:${id}`)?.();
+      this.removers.set(`prop:${id}`, w.addObject(o));
+    }
+    o.position.set(...pos);
+    o.rotation.set(rot?.[0] ?? 0, yaw + (rot?.[1] ?? 0), rot?.[2] ?? 0, 'YXZ');
+    o.scale.setScalar(scale ?? 1);
+    o.visible = true;
+    o.updateMatrixWorld(true);
+    return true;
+  }
+
+  hideProp(id: string): boolean {
+    const p = this.props.get(id);
+    if (!p) return false;
+    p.object.visible = false;
+    return true;
+  }
+
+  propObject(id: string): THREE.Object3D | null {
+    return this.props.get(id)?.object ?? null;
+  }
+
+  /** A staged human at an anchor (a guard that never patrols: his act holds him from the first step). */
+  human(who: string, archetype: string, anchor: string, flashlight: boolean): boolean {
+    const w = this.world();
+    const key = who.toLowerCase();
+    if (!w || !(archetype in HUMAN_VARIANTS) || this.humans.has(key)) return false;
+    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], ...(flashlight ? { flashlight: true } : {}) });
+    this.humans.set(key, { archetype: archetype as HumanVariantId, remove });
+    w.actHuman(`cut_${key}`, { state: 'idle' });
+    return true;
+  }
+
+  /** A staged act on a cast human; a held prop is named by its id (`mount: 'notebook'` lays it on his open notebook page). */
+  act(who: string, a: HumanActDef | null): boolean {
+    const w = this.world();
+    const h = this.humans.get(who.toLowerCase());
+    if (!w || !h) return false;
+    if (!a) return w.actHuman(`cut_${who.toLowerCase()}`, { state: 'idle' });
+    let hold: GuardAct['hold'] = undefined;
+    if (a.hold === null) hold = null;
+    else if (a.hold) {
+      const o = this.propObject(a.hold.prop);
+      if (o) {
+        o.visible = true;
+        let pos = a.hold.pos;
+        let rot = a.hold.rot;
+        if (a.hold.mount === 'notebook') {
+          const v = HUMAN_VARIANTS[h.archetype];
+          const pose = (a.hold.side === 'L' ? v.holdL?.pose : v.holdR?.pose) ?? { arm: 0.5, ab: -0.25, elbow: 1.05 };
+          const m = notebookPageMount(a.hold.side, pose, 0.012, 0.01);
+          const e = new THREE.Euler().setFromQuaternion(m.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.5)));
+          pos = pos ?? [m.pos.x, m.pos.y, m.pos.z];
+          rot = rot ?? [e.x, e.y, e.z];
+        }
+        hold = { side: a.hold.side, object: o, ...(pos ? { pos } : {}), ...(rot ? { rot } : {}) };
+      }
+    }
+    const act: GuardAct = { state: a.state, ...(a.amount !== undefined ? { amount: a.amount } : {}), ...(a.target ? { target: a.target } : {}), ...(a.yaw !== undefined ? { yaw: a.yaw } : {}), ...(hold !== undefined ? { hold } : {}) };
+    return w.actHuman(`cut_${who.toLowerCase()}`, act);
+  }
+
+  step(dt: number): void {
+    for (const r of this.rats.values()) r.step(dt);
+  }
+
+  /** Everything off (the cutscene ended, or its region is going). Region objects go with the region; models are freed here. */
+  clear(): void {
+    for (const off of this.removers.values()) off();
+    this.removers.clear();
+    for (const r of this.rats.values()) r.dispose();
+    this.rats.clear();
+    for (const p of this.props.values()) p.dispose();
+    this.props.clear();
+    for (const h of this.humans.values()) h.remove();
+    this.humans.clear();
+    this.capsuleKit?.dispose();
+    this.capsuleKit = null;
+  }
+
+  describe(): Record<string, unknown> {
+    return {
+      rats: [...this.rats.values()].map((r) => ({ who: r.who, pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(r.object.rotation.y.toFixed(3)), state: r.state, rear: r.rear })),
+      props: [...this.props.entries()].map(([id, p]) => ({ id, visible: p.object.visible, pos: p.object.getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(3))) })),
+      humans: [...this.humans.keys()],
+    };
+  }
+}

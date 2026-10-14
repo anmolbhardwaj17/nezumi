@@ -8,7 +8,7 @@ import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING } from '../actors/player/moveTuning';
 import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
 import { settings, type CameraSettings } from '../core/settings';
-import { COSMETIC_MAKERS, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
+import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import type { SaveStore } from '../meta/save';
 import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
 import { STAMINA } from '../systems/stamina';
@@ -1121,13 +1121,13 @@ export class RegionRuntime {
    * plays lines (`opts.lines`) keeps the rat above the subtitle box (`liftOverSubtitle`: the view tips down, the camera
    * stays where the shot put it).
    */
-  setCutsceneCamera(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null, opts?: { lines?: boolean }): void {
+  setCutsceneCamera(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null, opts?: { lines?: boolean; tilt?: number }): void {
     const w = this.world;
     if (!w) return;
     this.cutsceneTilt = 0;
     if (pose && opts?.lines && this.player) {
       const o = this.player.object;
-      const lifted = liftOverSubtitle(pose, ratBoxCorners([o.position.x, o.position.y, o.position.z], o.rotation.y), w.camera.aspect || 16 / 9);
+      const lifted = liftOverSubtitle(pose, ratBoxCorners([o.position.x, o.position.y, o.position.z], o.rotation.y), w.camera.aspect || 16 / 9, undefined, opts.tilt ?? 1);
       pose = lifted.pose;
       this.cutsceneTilt = lifted.tilt;
     }
@@ -1163,6 +1163,36 @@ export class RegionRuntime {
     this.player.forcedState = state as RatState | null;
     return true;
   }
+
+  /** P2-121 cutscene action: a face preset on the player rat (`sleepy` shuts the eyes), null back to neutral. */
+  setPlayerFace(preset: string | null): boolean {
+    if (!this.player) return false;
+    this.player.animator.face.setPreset(preset && isFacePreset(preset) ? preset : 'neutral');
+    return true;
+  }
+
+  /**
+   * P2-121: where the follow camera frames the player rat where it stands now (the rig settled on the rat with its opening
+   * arm, as play starts): a cutscene shot that ends on it hands over to play with no camera pop. Null without a player.
+   */
+  followCameraPose(o: { subtitle?: boolean } = {}): { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null {
+    const p = this.player;
+    if (!p) return null;
+    p.rig.settle({ feet: p.sync(1, 0) }, 40);
+    const cam = this.followProbeCam;
+    cam.aspect = this.getAspect();
+    p.rig.applyTo(cam, 1);
+    // The aim a short way along the view (in free air: a point at the rat's depth can sit under the floor, which the shot's
+    // clear check would read as a blocked line).
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    // `subtitle`: the view tipped down as the rig tips it while a line is up (`CAMERA.subtitleTilt`): play that opens on a
+    // line (M01's wake line) starts on this framing.
+    if (o.subtitle) fwd.applyAxisAngle(new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), -CAMERA.subtitleTilt);
+    const t = cam.position.clone().addScaledVector(fwd, 0.3);
+    return { pos: [cam.position.x, cam.position.y, cam.position.z], target: [t.x, t.y, t.z], fov: cam.fov };
+  }
+
+  private readonly followProbeCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.02, 120);
 
   equipPlayer(slot: string, id: string | null): boolean {
     if (!this.player || !(SOCKET_NAMES as readonly string[]).includes(slot)) return false;

@@ -1,4 +1,4 @@
-// P2-111: New Game on a fresh save shows the Chapter 1 card before M01 control starts; confirm skips it within 0.2 s; a
+// P2-111: New Game on a fresh save shows the Chapter 1 card before M01 control starts (P2-121: after the intro, skipped here); confirm skips it within 0.2 s; a
 // second start of M01 (Quit to title, Continue) does not show it again. Input only (keyboard) for the flow. The Japanese
 // title's glyphs must be loaded from the bundled Noto Sans JP (document.fonts.check) when the card is drawn.
 const D = window.__nezumi.debug;
@@ -20,6 +20,11 @@ try {
   if (ui().title.focus !== 'new') return fail(`title focus ${ui().title.focus}`);
   const ev0 = D.events().length;
   await S.key('Enter');
+  // P2-121: New Game opens on the Chapter 1 intro; holding confirm a second skips it to the card (ch1_intro checks it played).
+  await S.until('the intro', () => ui().cutscene.playing && ui().cutscene.id === 'CH1_intro' && ui().cutscene.view.fade < 0.05, 30, { paused: true, wallMs: 60000 });
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+  await S.until('the skip to the card', () => ui().chapterCard.visible, 5, { paused: true, wallMs: 8000 });
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', bubbles: true }));
   await S.until('the chapter card to hold', () => ui().chapterCard.phase === 'hold', 3, { paused: true, wallMs: 10000 });
   const c = ui().chapterCard;
   note(`card: ${c.kicker} / ${c.ja} / ${c.en}, art ${c.image} (${c.art}), screen ${ui().screen}, skip hint "${c.skipHint}"`);

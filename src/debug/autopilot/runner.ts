@@ -77,6 +77,11 @@ export class Pilot {
     try {
       // `resumeAt` (P2-113): the mission is already running (back at a checkpoint after a catch): go on from that step.
       const resume = this.opts.resumeAt;
+      // P2-121: a New Game start plays the story intro first (then its chapter card and the mission's load).
+      if (!resume && solution.intro && d.state().cutscene) {
+        await this.cutscene({ kind: 'cutscene', start: 0, timeout: 240, ...(solution.intro === 'skip' ? { skip: true } : {}) });
+        await this.waitFor('the mission after the intro', () => d.state().mission === id && d.mission('state').status === 'running', 240);
+      }
       if (!resume && (d.state().mission !== id || d.mission('state').status !== 'running')) await d.startMission(id);
       this.retries0 = d.mission('state').retries ?? 0;
       d.timeScale(this.scale);
@@ -672,10 +677,15 @@ export class Pilot {
       }
       return;
     }
-    // P2-033: stills while it plays, each once the cutscene's clock reaches its time.
-    for (const s of [...(step.shots ?? [])].sort((a, b) => a.at - b.at)) {
-      const clock = (): number => (this.d.state().cutscene as { t?: number } | undefined)?.t ?? Infinity;
-      await this.waitFor(`the cutscene at ${s.at} s`, () => !playing() || clock() >= s.at, step.timeout ?? 240);
+    // P2-033: stills while it plays, each once the cutscene's clock reaches its time; P2-035: or a time into a named shot
+    // (listed in play order).
+    const stills = step.shots ?? [];
+    const timed = stills.every((s) => 'at' in s) ? [...stills].sort((a, b) => ('at' in a ? a.at : 0) - ('at' in b ? b.at : 0)) : stills;
+    for (const s of timed) {
+      const cut = (): { t?: number; shot?: string | null; shotT?: number } | undefined => this.d.state().cutscene as { t?: number; shot?: string | null; shotT?: number } | undefined;
+      if ('at' in s) await this.waitFor(`the cutscene at ${s.at} s`, () => !playing() || (cut()?.t ?? Infinity) >= s.at, step.timeout ?? 240);
+      else await this.waitFor(`the cutscene shot ${s.shot}`, () => !playing() || (cut()?.shot === s.shot && (cut()?.shotT ?? 0) >= (s.after ?? 1)), step.timeout ?? 240);
+      if (s.wait && playing()) await this.deps.sleep(s.wait * 1000);
       if (playing()) await this.shot(s.name);
     }
     await this.waitFor('the cutscene to end', () => !playing(), step.timeout ?? 240);

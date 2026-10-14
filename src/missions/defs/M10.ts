@@ -1,5 +1,5 @@
 import { COOK_SPAWN, DISH_ID, GRADE_A, M10, TAKE } from '../m10/data';
-import { createM10Script, FINALE_ID, M10_INSTRUCTIONS, M10_LINE_OBJECTIVES } from '../m10/script';
+import { createM10Script, FINALE_CUTSCENE, M10_INSTRUCTIONS, M10_LINE_OBJECTIVES } from '../m10/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -20,8 +20,8 @@ import type { MissionDef } from '../runtime/def';
  *                                                           (cook the Sake Rice Ball at her stove: the cook spot opens the
  *                                                           minigame, her season and plate tips show the first time)
  *  4 Ceremony cutscene: Tetsu pours the sake, gives      m10_mat (reach den.tetsu_mat: Tetsu sits on his mat, Ginko beside
- *    Haru the gold chain. Above, Mori finds a chewed        it), m10_end (talk: the ceremony and closing lines, a placeholder
- *    capsule                                                the finale cutscene task P2-035 replaces)
+ *    Haru the gold chain. Above, Mori finds a chewed        it), m10_end (the finale cutscene CH1_end, P2-035: the ceremony,
+ *    capsule                                                the chain for keeps, the cut to Mori, the chapter cards)
  * Start: den.tetsu_mat. End: den.tetsu_mat. Time night, weather clear (missions.json).
  *
  * Optional "Grade A rice ball." (custom): a cook graded A or S is kept for the run (`host.keep`) and marked at the end. Reward
@@ -50,7 +50,8 @@ export const M10_MISSION: MissionDef = {
     { id: M10.home, type: 'scripted', text: 'Take the offerings home: down the drain', marker: 'floor_drain', region: 'ramen_kitchen', after: [M10.sake] },
     { id: M10.cook, type: 'cook', text: "Cook the Sake Rice Ball at Obaa Miso's stove", hint: 'Press {interact} at the stove', dish: DISH_ID, marker: 'stove', region: 'den', after: [M10.home] },
     { id: M10.mat, type: 'reach', text: "Go to Tetsu-san's mat", anchor: 'tetsu_mat', radius: 0.6, region: 'den', after: [M10.cook] },
-    { id: M10.end, type: 'talk', text: 'The sakazuki', dialogue: FINALE_ID, auto: true, region: 'den', after: [M10.mat] },
+    // P2-035: the Chapter 1 finale cutscene (the ceremony, the gold chain, Mori at the tobacco machine, both chapter cards).
+    { id: M10.end, type: 'cutscene', text: 'The sakazuki', cutscene: FINALE_CUTSCENE, region: 'den', after: [M10.mat] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.
