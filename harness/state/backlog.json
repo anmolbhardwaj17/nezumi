@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T18:51:57.914Z",
+  "updated": "2026-10-14T19:58:59.527Z",
   "phases": [
     {
       "id": "P0",
@@ -7549,6 +7549,21 @@
       "done": "2026-10-14T18:51:53.769Z",
       "summary": "Build crops keyart_og_share to 1200x630 and lays the committed og_share_overlay.png (logo, tagline, soft ink pool) on top with sharp; placeholder stays as fallback. chapter_card_shots now covers chapters 1 to 5. Self-check: dist/og-image.jpg read (Anmol's art, title clear in the dark band, rat clear of the text), builder headcheck OK, 1916 tests, chapter card shots read for all five, M10 ok, quick OK.",
       "commit": "317f553"
+    },
+    {
+      "id": "P2B-101",
+      "phase": "P2B",
+      "title": "Sweep 6ab994a: camera_den subtitle covers the rat in camden_corner_weighty; m04_capsule_seen control back 2474 ms after fail (over 2 s)",
+      "desc": "SWEEP FAIL 6ab994a (71 min, load 3). (1) camera_den: camden_corner_weighty: subtitle box covers the rat (rat 395,354,664,632 box 250,620,1030,704 at 1280x720). Passed at the 93ec07d gate; likely from P2-180 wall-back swing (still rat in a corner) or P7-098. Bisect, fix the framing or lift the subtitle (cutsceneFrame liftOverSubtitle style) for gameplay subtitles too. (2) m04_capsule_seen: 'control came back 2474.4 ms after the fail (over 2 s)'. The retry path after a fail now takes longer; P7-098 changed region swaps, texture loading (whenLoaded, ImageBitmap) and dispose timing, which may delay the reload. Find the cause; the player must get control back within 2 s. Accept: --only camera_den and m04_capsule_seen pass 3 times each (flakecheck --load 2); caught_flow_reasons and m02_caught_flow ok; typecheck, test, quick.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T19:58:59.526Z"
     }
   ]
 }
