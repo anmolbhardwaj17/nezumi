@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T14:34:09.822Z",
+  "updated": "2026-10-14T14:36:11.073Z",
   "phases": [
     {
       "id": "P0",
@@ -6610,11 +6610,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T14:10:01.106Z",
-      "started": "2026-10-14T14:10:01.147Z"
+      "started": "2026-10-14T14:10:01.147Z",
+      "done": "2026-10-14T14:36:10.965Z",
+      "summary": "pauseOrBack dropped any press within 60 ms on the wall clock, eating a real fast second Escape under load or at 120 Hz; now dedupes per input poll (onePerPoll keyed on pollSerial), which still catches Escape firing pause and ui_cancel together. ui_menus now tests a fast double tap (fails on the old code). Self-check: typecheck, input tests 76/76, builder flakecheck ui_menus 10/10 under load and 1883 tests; my --only ui_menus,ui_gamepad OK.",
+      "commit": "fa65f22"
     },
     {
       "id": "P2-184",
@@ -6626,10 +6629,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-14T14:34:09.822Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Also from P2-183: chapter_card flake 'the card was not marked skipped' in --quick, passes alone. The card's hold runs on the wall clock and runs out during a slow __shot under load (shown 3603 ms, left 4.7 s before the skip press). Pause the hold while a shot is taken, or shoot after the skip check. Accept also: flakecheck chapter_card --runs 5 --load 2 clean."
+      ],
+      "created": "2026-10-14T14:34:09.822Z",
+      "started": "2026-10-14T14:36:11.073Z"
     }
   ]
 }
