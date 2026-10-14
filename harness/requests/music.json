@@ -186,6 +186,83 @@
       "priority": 1,
       "created": "2026-10-07T12:44:33.955Z",
       "promptAt": "2026-10-07T12:44:40.243Z"
+    },
+    {
+      "id": "mus_pachinko_floor",
+      "desc": "diegetic pachinko parlor music bed",
+      "prompt": "Loud chiptune casino jingles and a bright synth arpeggio over a pounding electronic beat, garish and busy, instrumental, seamless loop.",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "busy",
+      "used_by": [
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:38.347Z",
+      "batch": "B9-ch2-music",
+      "promptAt": "2026-10-14T17:17:38.381Z"
+    },
+    {
+      "id": "mus_stealth_ch2",
+      "desc": "chapter 2 stealth layer",
+      "prompt": "Quiet noir stealth cue, muted upright bass, brushed drums, sparse shamisen plucks and a faint vibraphone, tense, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "tense",
+      "used_by": [
+        "M11",
+        "M13",
+        "M15"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:38.416Z",
+      "batch": "B9-ch2-music",
+      "promptAt": "2026-10-14T17:17:38.450Z"
+    },
+    {
+      "id": "mus_festival_lanterns",
+      "desc": "festival fight cue",
+      "prompt": "Festival night energy: taiko drums, shakuhachi flute and a driving electric bass, playful then rising to a tense fight, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "festive",
+      "used_by": [
+        "M19"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:38.483Z",
+      "batch": "B9-ch2-music",
+      "promptAt": "2026-10-14T17:17:38.522Z"
+    },
+    {
+      "id": "mus_koban_sleepy",
+      "desc": "koban low cue",
+      "prompt": "Very quiet late night cue, soft piano notes and a slow low synth pad with a ticking clock feel, sleepy but uneasy, instrumental, seamless loop.",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "sleepy",
+      "used_by": [
+        "M15"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:38.559Z",
+      "batch": "B9-ch2-music",
+      "promptAt": "2026-10-14T17:17:38.596Z"
+    },
+    {
+      "id": "mus_ambush_chase",
+      "desc": "chapter 2 finale chase",
+      "prompt": "Fast urgent chase cue, pounding taiko, distorted electric guitar riff and driving bass, rain-soaked and desperate, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "urgent",
+      "used_by": [
+        "M20"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:38.633Z",
+      "batch": "B9-ch2-music",
+      "promptAt": "2026-10-14T17:17:38.670Z"
     }
   ]
 }

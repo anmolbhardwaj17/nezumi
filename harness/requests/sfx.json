@@ -1543,7 +1543,7 @@
     {
       "id": "sfx_kobu_squeak",
       "desc": "a small rat pup calling out: two or three short high squeaks, thin and a little tearful, close",
-      "prompt": null,
+      "prompt": "A tiny baby rat pup calling out, two or three short high-pitched squeaks, thin and slightly tearful, close to the microphone, dry with no reverb, about 1.2 seconds, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -1551,7 +1551,570 @@
         "M07"
       ],
       "priority": 2,
-      "created": "2026-10-13T22:03:52.854Z"
+      "created": "2026-10-13T22:03:52.854Z",
+      "promptAt": "2026-10-14T17:16:42.701Z"
+    },
+    {
+      "id": "sfx_rat_claw_tile",
+      "desc": "tiny rat claws ticking on hard tile",
+      "prompt": "Very small rat claws ticking and scrabbling quickly on a hard glazed tile floor, four light taps in a row, close to the microphone, dry, no reverb, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "all"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:35.871Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:35.907Z"
+    },
+    {
+      "id": "sfx_rat_claw_wood",
+      "desc": "rat claws on wood",
+      "prompt": "Tiny rat claws scratching and tapping on dry wooden boards, soft dull light ticks, close, dry, no reverb, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "all"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:35.944Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:35.981Z"
+    },
+    {
+      "id": "sfx_rat_claw_metal",
+      "desc": "rat claws on metal",
+      "prompt": "Tiny rat claws clicking on thin sheet metal, bright light metallic ticks with a faint tin ring, close, dry, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "all"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:36.016Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:36.054Z"
+    },
+    {
+      "id": "sfx_rat_claw_cardboard",
+      "desc": "rat claws on cardboard",
+      "prompt": "Tiny rat claws scratching and scuffing across dry corrugated cardboard, papery scraping with soft taps, close, dry, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "all"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.091Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:36.125Z"
+    },
+    {
+      "id": "sfx_rat_claw_fabric",
+      "desc": "rat claws on cloth",
+      "prompt": "Tiny rat claws snagging and padding across thick cloth or carpet, very soft muffled pats with faint thread pulls, close, dry, 0.7 seconds, one-shot.",
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.158Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:36.191Z"
+    },
+    {
+      "id": "sfx_rat_claw_climb_wall",
+      "desc": "claw scrabble up a wall",
+      "prompt": "A small rat scrabbling quickly up a rough concrete wall, rapid light claw scratches with a little grit falling, close, dry, 1.0 second, one-shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "all"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.223Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:36.256Z"
+    },
+    {
+      "id": "sfx_rat_fur_brush",
+      "desc": "fur brushing past a surface",
+      "prompt": "Soft fur brushing past rough cloth and cardboard as a small animal squeezes through a gap, quiet dry whisper, close, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "all"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.288Z",
+      "batch": "B6-claw-foley",
+      "promptAt": "2026-10-14T17:17:36.321Z"
+    },
+    {
+      "id": "sfx_room_tone_tiled_small",
+      "desc": "reverberant small tiled room tone",
+      "prompt": "Empty small tiled room tone, faint hollow air with a very quiet distant drip, strongly reverberant with a long damp tail, steady and low, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "bathhouse",
+        "konbini"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:36.354Z",
+      "batch": "B7-reverb-spaces",
+      "promptAt": "2026-10-14T17:17:36.387Z"
+    },
+    {
+      "id": "sfx_room_tone_pipe_tunnel",
+      "desc": "long concrete pipe tunnel reverb tone",
+      "prompt": "Long concrete pipe tunnel room tone, low hollow rumble and faint wind, occasional far echoing water drop, large reverb, far, steady, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "drains",
+        "den"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:36.419Z",
+      "batch": "B7-reverb-spaces",
+      "promptAt": "2026-10-14T17:17:36.453Z"
+    },
+    {
+      "id": "sfx_room_tone_hall_large",
+      "desc": "large empty hall tone",
+      "prompt": "Large empty indoor hall room tone, soft wide low air and faint distant ventilation, big airy reverb, far, steady, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko",
+        "koban"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.485Z",
+      "batch": "B7-reverb-spaces",
+      "promptAt": "2026-10-14T17:17:36.519Z"
+    },
+    {
+      "id": "sfx_room_tone_close_dry",
+      "desc": "small cramped space tone",
+      "prompt": "Very small cramped cupboard space tone, close muffled air, almost silent hush with faint cloth rustle, completely dry, steady, 12 seconds, seamless loop.",
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "hiding"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.558Z",
+      "batch": "B7-reverb-spaces",
+      "promptAt": "2026-10-14T17:17:36.595Z"
+    },
+    {
+      "id": "sfx_impulse_clap_tile",
+      "desc": "reverb test: a single sharp clap in a tiled hall",
+      "prompt": "A single sharp hand clap in an empty tiled hall, clear dry attack followed by a long reverberant tail, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "tooling"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:36.630Z",
+      "batch": "B7-reverb-spaces",
+      "promptAt": "2026-10-14T17:17:36.666Z"
+    },
+    {
+      "id": "sfx_amb_pachinko_jingle_loop",
+      "desc": "pachinko jingle layer",
+      "prompt": "Pachinko parlor electronic jingles and flashing machine chimes layered with endless steel ball cascades, loud, bright, busy, no voices, medium distance, slightly reverberant, 30 seconds, seamless loop.",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko",
+        "M11"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:36.701Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:36.738Z"
+    },
+    {
+      "id": "sfx_amb_gadoshita_chatter",
+      "desc": "izakaya chatter under tracks",
+      "prompt": "Murmur of drunk men chatting and laughing at an izakaya under a railway arch, muddy unintelligible voices, clinking glasses, medium distance, slight echo off concrete, 30 seconds, seamless loop.",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "gadoshita",
+        "M12"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:36.772Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:36.806Z"
+    },
+    {
+      "id": "sfx_amb_grill_sizzle",
+      "desc": "yakitori grill sizzle",
+      "prompt": "Charcoal yakitori grill with fat dripping and sizzling on hot coals, soft crackle of embers, close, dry, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "gadoshita",
+        "M12"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.839Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:36.874Z"
+    },
+    {
+      "id": "sfx_train_pass_overhead",
+      "desc": "train passing overhead on elevated tracks",
+      "prompt": "A commuter train passing over an elevated steel railway above, rising rumble, rhythmic wheel clacks and rattle shaking dust, peak loudness in the middle, fading, large reverb under a concrete arch, 8 seconds, one-shot.",
+      "duration_s": 8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gadoshita",
+        "M12"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:36.908Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:36.943Z"
+    },
+    {
+      "id": "sfx_shelf_rattle_items",
+      "desc": "shelf items rattling and falling",
+      "prompt": "Glass bottles and tin cans rattling on a shelf from vibration, then two bottles tipping and rolling, close, dry, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gadoshita",
+        "M12"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:36.977Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.014Z"
+    },
+    {
+      "id": "sfx_amb_konbini_fluorescent",
+      "desc": "konbini room tone",
+      "prompt": "Convenience store interior at night, high pitched fluorescent tube buzz, faint refrigerator hum and a distant freezer motor, no voices, steady, close to medium, dry, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "konbini",
+        "M13"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:37.048Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.082Z"
+    },
+    {
+      "id": "sfx_door_auto_slide",
+      "desc": "automatic sliding door",
+      "prompt": "An automatic glass sliding door opening with a short motor whine and soft rubber seal, then closing, medium distance, dry, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "konbini",
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.114Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.148Z"
+    },
+    {
+      "id": "sfx_fridge_door_open",
+      "desc": "refrigerator door opening",
+      "prompt": "A heavy chilled display fridge door opening with a magnetic seal pop and a rush of cold air, then a soft thud closed, close, dry, 2.5 seconds, one-shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "konbini",
+        "M13"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.179Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.212Z"
+    },
+    {
+      "id": "sfx_oden_bubble_loop",
+      "desc": "oden pot simmering",
+      "prompt": "A big oden stew pot gently simmering with slow soft bubbles and quiet steam hiss, close, dry, 15 seconds, seamless loop.",
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "konbini",
+        "M13"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:37.245Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.278Z"
+    },
+    {
+      "id": "sfx_cctv_servo_sweep",
+      "desc": "security camera motor sweep",
+      "prompt": "A small security camera turning on a motorized mount, soft electric servo whine with quiet gear ticks, panning slowly left then right, medium distance, dry, 4 seconds, one-shot.",
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "konbini",
+        "M13"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.311Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.345Z"
+    },
+    {
+      "id": "sfx_amb_koban_radio",
+      "desc": "police radio chatter and fan",
+      "prompt": "Police box interior at night, faint radio static with muffled dispatcher voices (unintelligible), a slow ceiling fan hum and a ticking wall clock, close to medium, dry, 25 seconds, seamless loop.",
+      "duration_s": 25,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M15"
+      ],
+      "priority": 1,
+      "created": "2026-10-14T17:17:37.377Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.412Z"
+    },
+    {
+      "id": "sfx_radio_crackle_burst",
+      "desc": "radio crackle burst",
+      "prompt": "A short burst of police radio static crackle with a muffled squelch and a faint unintelligible voice, medium distance, dry, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M15"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.444Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.476Z"
+    },
+    {
+      "id": "sfx_typing_office_loop",
+      "desc": "office typing",
+      "prompt": "Someone typing slowly on an old office keyboard with long pauses, quiet clicks, a distant paper shuffle, medium distance, a little room reverb, 15 seconds, seamless loop.",
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "koban"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:37.509Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.544Z"
+    },
+    {
+      "id": "sfx_drawer_rummage_metal",
+      "desc": "metal desk drawer rummage",
+      "prompt": "A heavy metal desk drawer being slid open stiffly, rattling contents of keys and coins, then pushed shut with a clunk, close, dry, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M15"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.581Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.619Z"
+    },
+    {
+      "id": "sfx_amb_festival_crowd",
+      "desc": "festival crowd and drums",
+      "prompt": "Japanese summer festival street at night, crowd murmur and shuffling feet, distant taiko drum beats and flute, vendors calling indistinctly, medium to far, open air, 30 seconds, seamless loop.",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "M19"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.654Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.692Z"
+    },
+    {
+      "id": "sfx_crowd_feet_shuffle",
+      "desc": "crowd of feet",
+      "prompt": "Many pairs of sandals and shoes shuffling and stepping on wet pavement in a crowd, close at ground level, dry, 6 seconds, seamless loop.",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M19"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.727Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.762Z"
+    },
+    {
+      "id": "sfx_takoyaki_sizzle",
+      "desc": "takoyaki griddle",
+      "prompt": "Takoyaki cast iron griddle sizzling with batter, soft pops and a metal pick scraping, close, dry, 10 seconds, seamless loop.",
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M19"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:37.796Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.831Z"
+    },
+    {
+      "id": "sfx_van_engine_idle",
+      "desc": "pest control van idling",
+      "prompt": "A white work van with a diesel engine idling and rumbling, a faint rattling panel, medium distance outdoors in light rain, 15 seconds, seamless loop.",
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "alley",
+        "M16"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.864Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.898Z"
+    },
+    {
+      "id": "sfx_gas_spray_hiss",
+      "desc": "exterminator gas spray",
+      "prompt": "A pressurized pest control sprayer releasing gas with a long hiss and a soft puff, medium distance, dry, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "alley",
+        "M16"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:37.932Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:37.968Z"
+    },
+    {
+      "id": "sfx_van_door_slam",
+      "desc": "van door slam",
+      "prompt": "A metal van sliding door slamming shut with a heavy boom and rattle, medium distance outdoors, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "alley",
+        "M16"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:38.000Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:38.036Z"
+    },
+    {
+      "id": "sfx_thread_line_zip",
+      "desc": "thread line zip",
+      "prompt": "A thin cable line zipping fast through a small pulley with a rising high whistle and a soft click at the end, close, dry, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M18"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:38.069Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:38.104Z"
+    },
+    {
+      "id": "sfx_steel_ball_roll_single",
+      "desc": "single steel ball rolling",
+      "prompt": "One small steel ball rolling across a hard floor, slowly slowing down with a soft rattle, then a tiny stop click, close, dry, 2 seconds, one-shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko",
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:38.137Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:38.173Z"
+    },
+    {
+      "id": "sfx_duct_crawl_metal",
+      "desc": "crawling in a metal duct",
+      "prompt": "A small animal crawling through a thin metal ventilation duct, hollow soft thuds and tinny flexing, medium close, strong metallic reverb, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko",
+        "koban"
+      ],
+      "priority": 2,
+      "created": "2026-10-14T17:17:38.207Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:38.244Z"
+    },
+    {
+      "id": "sfx_keypad_beep",
+      "desc": "evidence keypad beep",
+      "prompt": "Electronic door keypad: three short button beeps then a low rejected buzz, close, dry, 2 seconds, one-shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "koban"
+      ],
+      "priority": 3,
+      "created": "2026-10-14T17:17:38.279Z",
+      "batch": "B8-ch2-ambience",
+      "promptAt": "2026-10-14T17:17:38.314Z"
     }
   ]
 }
