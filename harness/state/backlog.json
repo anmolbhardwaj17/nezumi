@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T12:20:18.723Z",
+  "updated": "2026-10-14T12:43:52.692Z",
   "phases": [
     {
       "id": "P0",
@@ -6425,7 +6425,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-181: CH1_intro s4 'tiny paw waves' under the door not staged (needs a cast rat at the doorway gap); noren can say ほたる once added to words.json; s3 Tetsu's rump and tail touch the right edge."
+      ],
       "created": "2026-10-14T06:03:42.763Z"
     },
     {
