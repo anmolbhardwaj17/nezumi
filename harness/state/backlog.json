@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T16:03:34.698Z",
+  "updated": "2026-10-14T16:44:52.256Z",
   "phases": [
     {
       "id": "P0",
@@ -6708,12 +6708,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 20,
-      "started": "2026-10-14T16:03:34.698Z"
+      "started": "2026-10-14T16:03:34.698Z",
+      "done": "2026-10-14T16:44:52.198Z",
+      "summary": "lookproof.mjs plus look_proof scenario and poses.json: 9 views x 3 poses at fixed sim slots, 27 before PNGs (960 px, 5.4 MB), rerun diff 0.005 max; --sheet per region; perf_before.json 15 rows at load under 2, AC power. Over budget (GPU p95): den medium 16.7, ramen high 17.4, shotengai medium 20.7 and high 27.1, back_alley high 17.6. Self-check: 27 files and 15 rows counted, lookproof tests 8/8, den sheet read (rat, floor, lit practical in each pose); builder 1905 tests, quick OK.",
+      "commit": "803c64e"
     },
     {
       "id": "P2B-003",
@@ -7174,7 +7177,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-002: shotengai at dawn looks almost the same as night (sg_dawn_noren vs sg_night_clear_noren); sg_heavy_rain_m09_start baseline is dim (mean 0.085, 51% near black)."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
