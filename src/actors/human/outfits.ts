@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BODY, type HumanVariant, type HumanVariantId } from './params';
 import { type FinishOpts, type FinishedHuman, HumanParts, type LoftLevel, type PartGroup, type V3, type Shade, ballGeo, boxGeo, cylBetween, cylGeo, domeRing, loft, pchip, ringLoft, roundRectRing, tubeGeo } from './parts';
 import { addHeldItem } from './items';
-import { armChain, bone, flapChain, legChain } from './skeleton';
+import { armChain, bone, flapChain, legChain, longFlapChain, type Bind } from './skeleton';
 import { type BodyOut, armAt, armBend, body, legAt, lerp, levelsDown, shoulderLevel, skullLevel, smooth } from './body';
 
 /**
@@ -165,7 +165,7 @@ function band(P: HumanParts, color: number, y: number, h: number, grow = 0.006, 
 }
 
 /** Cloth panel: an open arc with gentle folds that grow toward the hem. */
-function panel(P: HumanParts, color: number, lv: LoftLevel[], arc: [number, number], bind: ReturnType<typeof flapChain>, amp: number, freq: number, phase = 0, n = 14, grow = 0, shade?: Shade, detail = 1): void {
+function panel(P: HumanParts, color: number, lv: LoftLevel[], arc: [number, number], bind: Bind, amp: number, freq: number, phase = 0, n = 14, grow = 0, shade?: Shade, detail = 1): void {
   const fixed = grow ? lv.map((l) => ({ ...l, rx: l.rx + grow, rz: l.rz + grow })) : lv;
   P.add(
     'matte',
@@ -551,10 +551,10 @@ function mori(P: HumanParts, v: HumanVariant): void {
     { y: 0.3, rx: 0.254, rz: 0.176 },
   ];
   const coatShade = dirt(0.9, 0.15);
-  panel(P, coat, lv, [0.3, 1.46], flapChain('coatFL', true), 0.02, 7, 0, 14, 0, coatShade, 1.2);
-  panel(P, coat, lv, [-1.76, 1.46], flapChain('coatFR', true), 0.02, 7, 2.1, 14, 0.002, coatShade, 1.2);
-  panel(P, coatDark, lv, [Math.PI / 2 + 0.1, 1.32], flapChain('coatBL', true), 0.022, 6, 0.7, 12, 0.003, coatShade, 1.2);
-  panel(P, coatDark, lv, [-Math.PI + 0.1, 1.32], flapChain('coatBR', true), 0.022, 6, 1.9, 12, 0.003, coatShade, 1.2);
+  panel(P, coat, lv, [0.3, 1.46], longFlapChain('coatFL'), 0.02, 7, 0, 14, 0, coatShade, 1.2);
+  panel(P, coat, lv, [-1.76, 1.46], longFlapChain('coatFR'), 0.02, 7, 2.1, 14, 0.002, coatShade, 1.2);
+  panel(P, coatDark, lv, [Math.PI / 2 + 0.1, 1.32], longFlapChain('coatBL'), 0.022, 6, 0.7, 12, 0.003, coatShade, 1.2);
+  panel(P, coatDark, lv, [-Math.PI + 0.1, 1.32], longFlapChain('coatBR'), 0.022, 6, 1.9, 12, 0.003, coatShade, 1.2);
   // Belt of the trousers between the panels, with a buckle.
   P.add('matte', 0x4a3426, loft(levelsDown(1.06, 0.99, 0.0175, (y) => { const [rx, rz] = B.torso(y); return { y, rx: rx + 0.004, rz: rz + 0.004 }; }), { n: 26, step: 0 }), bone('pelvis'), undefined, { detail: 0.4 });
   P.add('gloss', 0x9a9a98, boxGeo([0.03, 0.026, 0.008], [0, 1.025, B.torso(1.025)[1] + 0.008], Z0, 0.004), bone('pelvis'), undefined, { detail: 0 });

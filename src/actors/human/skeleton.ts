@@ -5,12 +5,19 @@ export const BONE_NAMES = [
   'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR',
   'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR',
   'coatFL', 'coatFR', 'coatBL', 'coatBR',
+  'coatFL2', 'coatFR2', 'coatBL2', 'coatBR2',
 ] as const;
 export type BoneName = (typeof BONE_NAMES)[number];
 
 export const boneIndex = (n: BoneName): number => BONE_NAMES.indexOf(n);
 
 type V = [number, number, number];
+
+/**
+ * P2-181: a long coat panel bends once, at this height (rest, model space): the upper flap follows the thigh or the seat,
+ * the lower one (`coatFL2` ...) hangs from it under gravity, so a crouch drapes instead of opening a rigid tent.
+ */
+export const COAT_KNEE_Y = BODY.hipY - 0.34;
 
 const sx = BODY.shoulderX;
 const hx = BODY.hipHalf;
@@ -39,6 +46,10 @@ export const REST: Record<BoneName, V> = {
   coatFR: [0, BODY.hipY, 0],
   coatBL: [0, BODY.hipY, 0],
   coatBR: [0, BODY.hipY, 0],
+  coatFL2: [0, COAT_KNEE_Y, 0],
+  coatFR2: [0, COAT_KNEE_Y, 0],
+  coatBL2: [0, COAT_KNEE_Y, 0],
+  coatBR2: [0, COAT_KNEE_Y, 0],
 };
 
 export const PARENT: Record<BoneName, BoneName | null> = {
@@ -46,6 +57,7 @@ export const PARENT: Record<BoneName, BoneName | null> = {
   armL: 'chest', foreL: 'armL', handL: 'foreL', armR: 'chest', foreR: 'armR', handR: 'foreR',
   thighL: 'hips', shinL: 'thighL', footL: 'shinL', thighR: 'hips', shinR: 'thighR', footR: 'shinR',
   coatFL: 'pelvis', coatFR: 'pelvis', coatBL: 'pelvis', coatBR: 'pelvis',
+  coatFL2: 'coatFL', coatFR2: 'coatFR', coatBL2: 'coatBL', coatBR2: 'coatBR',
 };
 
 /** How a part is attached to the skeleton. A chain blends neighbouring bones by height around each joint. */
@@ -105,3 +117,10 @@ export const flapChain = (flap: BoneName, fromChest = false): Bind =>
   fromChest
     ? { chain: ['chest', 'pelvis', flap], ys: [BODY.chestY, BODY.hipY + 0.08], blends: [0.06, 0.08] }
     : { chain: ['pelvis', flap], ys: [BODY.hipY + 0.03], blends: [0.06] };
+
+/** P2-181: a long coat panel in two pieces: chest, pelvis, the upper flap to `COAT_KNEE_Y`, then the hanging lower flap. */
+export const longFlapChain = (flap: 'coatFL' | 'coatFR' | 'coatBL' | 'coatBR'): Bind => ({
+  chain: ['chest', 'pelvis', flap, `${flap}2` as BoneName],
+  ys: [BODY.chestY, BODY.hipY + 0.08, COAT_KNEE_Y],
+  blends: [0.06, 0.08, 0.07],
+});

@@ -406,6 +406,30 @@ const rearUp: ClipDef = {
 };
 
 /**
+ * Sit up (P2-181, cutscenes: Tetsu pours the sake): half reared on the haunches, the back leaning forward over the knees and
+ * both forepaws held out in front, low (about two thirds of the way down from a rear up), as a rat sits to hold something
+ * it works on. Held. The head is the gait's and the look at's (a cast rat looks at what it holds).
+ */
+const SIT_UP: PoseDef = {
+  bones: merge({ head: [0.3 / REAR_HEAD, 0, 0], hips: [-0.42, 0, 0], lumbar: [-0.55, 0, 0], chest: [0.3, 0, 0], upperArm: [-0.55, 0, 0.1], forearm: [-0.45, 0, 0], paw: [0.35, 0, 0], thigh: [1.15, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(0.2)),
+  offset: [0, 0.004, -0.014],
+  tail: { lift: 0.45 },
+  plant: { hind: true, reachHind: 0.008 },
+};
+const sitUp: ClipDef = {
+  name: 'sit_up',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.1,
+  fadeOut: 0.15,
+  mask: { head: REAR_HEAD },
+  grounded: true,
+  note: 'sit up on the haunches, forepaws held out low in front (cutscenes: holding and pouring), held',
+  keys: [key(0, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0 } }), key(0.3, SIT_UP, 'inOut')],
+  lab: { lift: 0.06 },
+};
+
+/**
  * A low, long crawl loop on the floor plane of the body (P2-071 `applyCrawl` over one sneak cycle): eight keys, the paws
  * planted and shuffling `reach` m in step with the sneak gait's leg phases. `wiggle` (rad) bends the back from side to
  * side with the steps (a rat working through a gap curls round its planted feet); `extra` adds bones on top.
@@ -627,6 +651,7 @@ export const CLIPS = {
   wall_kick: wallKick,
   swing,
   rear_up: rearUp,
+  sit_up: sitUp,
   crawl,
   climb_wall: climbWall,
   climb_pole: climbPole,

@@ -157,7 +157,7 @@ export class RenderSystem {
     const env = this.envFor(this.setup, l, variant);
     setWetness(this.scene, l.wetness, { map: env, scale: l.lighting.envIntensity });
     applyPracticals(this.setup.practicals, l.lighting.practicals);
-    this.renderer.toneMappingExposure = l.lighting.exposure;
+    this.renderer.toneMappingExposure = l.lighting.exposure * this.exposureScale;
     const rainTint = variant.time === 'day' || l.flashback ? 0x8e99a4 : 0xaecbe0;
     this.rain?.setAmount(l.rain);
     this.rain?.setWind(l.wind, rainTint, variant.time === 'day' || l.flashback ? 0.3 : 0.4);
@@ -165,6 +165,18 @@ export class RenderSystem {
   }
 
   private readability = 1;
+  private exposureScale = 1;
+
+  /**
+   * P2-181: a render only lift on the look's exposure (a cutscene shot's `exposure`; 1 is the look's own). Lights stay as
+   * they are, so the stealth light level never changes; a region load keeps the lift until it is set back to 1.
+   */
+  setExposureScale(k: number): void {
+    const v = Math.min(2, Math.max(0.5, Number.isFinite(k) ? k : 1));
+    if (v === this.exposureScale) return;
+    this.exposureScale = v;
+    if (this.scene && this.setup && this.rig) this.renderer.toneMappingExposure = this.look.lighting.exposure * v;
+  }
 
   /**
    * Debug: scales the readability fill and rim lights (0 switches them off without hiding them, so no shader recompiles).

@@ -105,3 +105,134 @@ export function streetBackdropPixels(seed: number, day: boolean, w = 128, h = 64
   }
   return out;
 }
+
+/**
+ * P2-181: warm shoji paper lit from inside, for the ramen front's lattice windows (the lattice bars are geometry): a soft
+ * glow from a lamp low in the middle that falls off to the frame, paper fibre, a little shade along every cell edge, a
+ * patched cell or two, and (`figure`) the soft shadow of a seated customer. `cells` is the lattice (columns, rows). sRGB.
+ */
+export function shojiPixels(seed: number, figure: boolean, cells: readonly [number, number] = [5, 4], w = 80, h = 96): Uint8Array {
+  const rng = createRng(seed);
+  const out = new Uint8Array(w * h * 4);
+  const [cx, cy] = cells;
+  const tone: number[] = [];
+  for (let i = 0; i < cx * cy; i++) tone.push(0.92 + rng() * 0.12);
+  const patch = new Set<number>([Math.floor(rng() * cx * cy), Math.floor(rng() * cx * cy)]);
+  const fx = 0.3 + rng() * 0.4;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      const v = (y + 0.5) / h; // 0 bottom .. 1 top
+      const ci = Math.min(cx - 1, Math.floor(u * cx));
+      const cj = Math.min(cy - 1, Math.floor(v * cy));
+      const cell = cj * cx + ci;
+      // Lamp glow low in the middle; darker toward the frame.
+      const d = Math.hypot((u - 0.5) * 1.1, (v - 0.38) * 0.9);
+      let k = 0.5 + 0.55 * Math.exp(-d * d * 4.5);
+      k *= 1 - 0.25 * Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) ** 2 * 4;
+      k *= tone[cell] ?? 1;
+      // Paper fibre and the shade along each cell edge (the bars hold the paper off the light a little).
+      k *= 0.95 + 0.05 * Math.sin(x * 2.7 + y * 0.9 + seed) * Math.sin(y * 1.7 - x * 0.3);
+      const eu = Math.abs(u * cx - Math.round(u * cx));
+      const ev = Math.abs(v * cy - Math.round(v * cy));
+      const edge = Math.min(eu, ev);
+      if (edge < 0.12) k *= 0.7 + 2.5 * edge;
+      if (patch.has(cell)) k *= 1.08;
+      // A seated figure's soft shadow: a head and shoulders on the lower cells.
+      if (figure) {
+        const head = Math.hypot((u - fx) / 0.09, (v - 0.5) / 0.1);
+        const body = Math.hypot((u - fx) / 0.2, (v - 0.18) / 0.26);
+        const sh = Math.min(head, body);
+        if (sh < 1.3) k *= 0.62 + 0.38 * Math.min(1, Math.max(0, (sh - 0.7) / 0.6));
+      }
+      const o = (y * w + x) * 4;
+      const warm = patch.has(cell) ? [255, 200, 140] : [255, 172, 96];
+      out[o] = Math.min(255, (warm[0] ?? 255) * k);
+      out[o + 1] = Math.min(255, (warm[1] ?? 190) * k);
+      out[o + 2] = Math.min(255, (warm[2] ?? 122) * k);
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
+
+/**
+ * P2-181: the dining room seen through the ramen doorway, on the alcove's back wall: warm plaster lit by a pendant lamp
+ * high in the middle, a row of paper menu tags on a dark rail (blank strokes, no lettering), a shelf of bowls, the wall
+ * darker low down behind the counter. Drawn in fractions of the picture with soft edges (it is seen close in the CH1
+ * intro). sRGB, 128 x 224, the picture's bottom is the floor.
+ */
+export function diningPixels(seed: number, w = 128, h = 224): Uint8Array {
+  const rng = createRng(seed);
+  const img = new Float32Array(w * h * 3);
+  const at = (x: number, y: number): number => (y * w + x) * 3;
+  /** Blends colour c over the box (fractions of the picture) with a soft edge of `soft` pixels. */
+  const box = (u0: number, v0: number, u1: number, v1: number, c: readonly [number, number, number], a = 1, soft = 1): void => {
+    for (let y = Math.max(0, Math.floor(v0 * h) - 2); y < Math.min(h, Math.ceil(v1 * h) + 2); y++) {
+      for (let x = Math.max(0, Math.floor(u0 * w) - 2); x < Math.min(w, Math.ceil(u1 * w) + 2); x++) {
+        const dx = Math.min(x + 0.5 - u0 * w, u1 * w - x - 0.5);
+        const dy = Math.min(y + 0.5 - v0 * h, v1 * h - y - 0.5);
+        const k = a * Math.max(0, Math.min(1, (Math.min(dx, dy) + 0.5) / soft));
+        if (k <= 0) continue;
+        const o = at(x, y);
+        for (let c3 = 0; c3 < 3; c3++) img[o + c3] = (img[o + c3] ?? 0) * (1 - k) + (c[c3] ?? 0) * k;
+      }
+    }
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      const v = (y + 0.5) / h;
+      const d = Math.hypot((u - 0.5) * 1.2, v - 0.8);
+      let k = 0.26 + 0.6 * Math.exp(-d * d * 5);
+      if (v < 0.42) k *= 0.55; // behind the counter
+      k *= 0.97 + 0.03 * Math.sin(x * 0.7 + y * 1.1);
+      const o = at(x, y);
+      img[o] = 196 * k;
+      img[o + 1] = 124 * k;
+      img[o + 2] = 68 * k;
+    }
+  }
+  // The menu rail and its paper tags, lit a little less than the lamp spot (short strokes stand for brush lines).
+  const railV = 0.66;
+  box(0.03, railV, 0.97, railV + 0.012, [48, 28, 16]);
+  for (let i = 0; i < 9; i++) {
+    const u0 = 0.05 + i * 0.1 + (rng() - 0.5) * 0.01;
+    box(u0, railV - 0.075, u0 + 0.06, railV, [188, 160, 116], 1, 1.5);
+    for (let s = 0; s < 3; s++) {
+      const sv = railV - 0.018 - s * 0.018 - rng() * 0.006;
+      box(u0 + 0.015, sv, u0 + 0.045 - rng() * 0.012, sv + 0.005, [92, 62, 40], 0.85, 1);
+    }
+  }
+  // A shelf with bowls at about half height.
+  const shelfV = 0.48;
+  box(0.05, shelfV, 0.95, shelfV + 0.01, [56, 34, 20]);
+  for (let i = 0; i < 5; i++) {
+    const u = 0.14 + i * 0.18;
+    const c: [number, number, number] = i % 2 ? [150, 136, 112] : [120, 52, 34];
+    box(u - 0.05, shelfV + 0.01, u + 0.05, shelfV + 0.025, c, 1, 1.5);
+    box(u - 0.035, shelfV + 0.025, u + 0.035, shelfV + 0.032, c, 1, 1.5);
+  }
+  // The pendant lamp: a cord and a paper shade high in the middle.
+  box(0.495, 0.9, 0.505, 1, [40, 24, 14]);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const e = ((x + 0.5) / w - 0.5) ** 2 / 0.0064 + ((y + 0.5) / h - 0.86) ** 2 / 0.0016;
+      if (e < 1.3) {
+        const k = Math.min(1, (1.3 - e) / 0.3);
+        const o = at(x, y);
+        img[o] = (img[o] ?? 0) * (1 - k) + 250 * k;
+        img[o + 1] = (img[o + 1] ?? 0) * (1 - k) + 214 * k;
+        img[o + 2] = (img[o + 2] ?? 0) * (1 - k) + 160 * k;
+      }
+    }
+  }
+  const out = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    out[i * 4] = Math.min(255, img[i * 3] ?? 0);
+    out[i * 4 + 1] = Math.min(255, img[i * 3 + 1] ?? 0);
+    out[i * 4 + 2] = Math.min(255, img[i * 3 + 2] ?? 0);
+    out[i * 4 + 3] = 255;
+  }
+  return out;
+}

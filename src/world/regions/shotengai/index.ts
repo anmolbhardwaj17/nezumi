@@ -17,7 +17,9 @@ import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
-import { streetBackdropPixels, vendingPixels } from './pixels';
+import { diningPixels, shojiPixels, streetBackdropPixels, vendingPixels } from './pixels';
+import { createNoren, type Noren } from '../../prefabs/noren';
+import { createSteam } from '../../prefabs/steam';
 import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import {
   ALLEY,
@@ -118,16 +120,28 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const steelDark = kit.surface({ color: 0x3a3e44, roughness: 0.5, metalness: 0.5, wet: false });
   const black = kit.surface({ color: 0x0a0b0d, roughness: 0.9, wet: false });
   const rope = kit.surface({ color: 0xc9b088, roughness: 1, wet: false });
-  // Warm paper behind the ramen front's lattice windows and the dining alcove's back wall (lit from inside).
-  const paperGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a120a, emissive: 0xffb36a, emissiveIntensity: 0.5, roughness: 1 }));
-  const diningGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2414, emissive: 0x9a5a28, emissiveIntensity: 0.45, roughness: 1 }));
+  // Warm paper behind the ramen front's lattice windows and the dining room past the noren, lit from inside (P2-181: painted
+  // pixel pictures, so the paper shows a lamp's falloff, fibre and a customer's shadow instead of a flat bright slab).
+  const glowTex = (px: Uint8Array, w: number, h: number): THREE.DataTexture => {
+    const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearFilter;
+    t.generateMipmaps = false;
+    t.needsUpdate = true;
+    textures.push(t);
+    return t;
+  };
+  const glowMat = (tex: THREE.Texture, k: number): THREE.MeshStandardMaterial => kit.track(new THREE.MeshStandardMaterial({ color: 0x140e08, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: k, roughness: 1 }));
+  const shojiGlow = [glowMat(glowTex(shojiPixels(31, true), 80, 96), 0.34), glowMat(glowTex(shojiPixels(57, false), 80, 96), 0.34)];
+  const diningGlow = glowMat(glowTex(diningPixels(11), 128, 224), 0.5);
   // The pachinko doors and the koban's front: bright cool glass lit from inside (kept under the bloom knee).
   const pachinkoGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xfff2d8, emissiveIntensity: 0.7, roughness: 0.2 }));
   const kobanGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xdceeff, emissiveIntensity: 0.6, roughness: 0.2 }));
   const redLamp = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a0806, emissive: 0xff2a1a, emissiveIntensity: 2.6, roughness: 0.4 }));
   practicals.push(
-    { material: paperGlow, emissiveBase: 0.5, minOn: 0.9 },
-    { material: diningGlow, emissiveBase: 0.45, minOn: 0.9 },
+    ...shojiGlow.map((material) => ({ material, emissiveBase: 0.34, minOn: 0.9 })),
+    { material: diningGlow, emissiveBase: 0.5, minOn: 0.9 },
     { material: pachinkoGlow, emissiveBase: 0.7, minOn: 0.9 },
     { material: kobanGlow, emissiveBase: 0.6, minOn: 0.9 },
     { material: redLamp, emissiveBase: 2.6, minOn: 0.3 },
@@ -272,8 +286,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       slab(xa, xb, W.y1, SG.shutterH + 0.25);
       slab(xa, w.x0, W.y0, W.y1);
       slab(w.x1, xb, W.y0, W.y1);
-      // The paper behind the lattice (lit), wooden lattice bars in front, a sill.
-      rowBox(row, w.x0, w.x1, W.y0, W.y1, zf + 0.01, zf + 0.03, paperGlow, 'ramen_window', 'wood');
+      // The paper behind the lattice (lit, a painted plane on the window box), wooden lattice bars in front, a sill.
+      rowBox(row, w.x0, w.x1, W.y0, W.y1, zf + 0.01, zf + 0.03, woodDark, 'ramen_window', 'wood');
+      const paper = shojiGlow[w === win[0] ? 0 : 1] ?? diningGlow;
+      mesh(new THREE.PlaneGeometry(w.x1 - w.x0, W.y1 - W.y0), paper, [(w.x0 + w.x1) / 2, (W.y0 + W.y1) / 2, row * (zf + 0.009)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true });
       for (let k = 1; k < 5; k++) rowBox(row, w.x0 + (k * (w.x1 - w.x0)) / 5 - 0.012, w.x0 + (k * (w.x1 - w.x0)) / 5 + 0.012, W.y0, W.y1, zf - 0.005, zf + 0.01, woodDark, 'lattice', null);
       for (let k = 1; k < 4; k++) rowBox(row, w.x0, w.x1, W.y0 + (k * (W.y1 - W.y0)) / 4 - 0.012, W.y0 + (k * (W.y1 - W.y0)) / 4 + 0.012, zf - 0.005, zf + 0.01, woodDark, 'lattice', null);
       rowBox(row, w.x0 - 0.04, w.x1 + 0.04, W.y0 - 0.04, W.y0, zf - 0.07, zf - 0.02, woodDark, 'ramen_sill', 'wood');
@@ -291,7 +307,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     rowBox(row, D.x0 - 0.2, D.x0, 0, D.h + 0.3, SG.wall, back, woodDark, 'alcove_w', 'wood');
     rowBox(row, D.x1, D.x1 + 0.2, 0, D.h + 0.3, SG.wall, back, woodDark, 'alcove_e', 'wood');
     rowBox(row, D.x0 - 0.2, D.x1 + 0.2, D.h + 0.3, D.h + 0.4, zf, back, woodDark, 'alcove_ceiling', null);
-    rowBox(row, D.x0 - 0.2, D.x1 + 0.2, 0, D.h + 0.3, back, back + 0.1, diningGlow, 'alcove_back', 'wood');
+    rowBox(row, D.x0 - 0.2, D.x1 + 0.2, 0, D.h + 0.3, back, back + 0.1, woodDark, 'alcove_back', 'wood');
+    mesh(new THREE.PlaneGeometry(D.x1 - D.x0 + 0.4, D.h + 0.3), diningGlow, [RAMEN_DOOR_X, (D.h + 0.3) / 2, row * (back - 0.001)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true });
     // A dining counter base and a stool leg row inside, so the doorway reads as a room.
     rowBox(row, D.x0 + 0.05, D.x1 - 0.05, 0, 0.95, back - 0.35, back - 0.05, wood, 'alcove_counter', 'wood', true);
   };
@@ -705,9 +722,40 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // carrier only changes its intensity.
   addCarrierLights(root, 2);
 
+  /**
+   * P2-181: the noren sign's flat face becomes split cloth (`createNoren`): four panels with folds hung from the rod, the
+   * sign's picture spread over them, warm light from the shop showing through the dye and the white lettering.
+   */
+  const clothNoren = (group: THREE.Group, width: number, height: number): Noren | null => {
+    const face = group.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh | undefined;
+    const mat = face?.material as THREE.MeshStandardMaterial | undefined;
+    if (!face || !mat) return null;
+    face.removeFromParent();
+    face.geometry.dispose();
+    mat.vertexColors = true;
+    mat.side = THREE.DoubleSide;
+    mat.roughness = 0.92;
+    mat.emissiveMap = mat.map;
+    mat.emissive.setHex(0xa86a3a);
+    mat.emissiveIntensity = 0.28;
+    mat.needsUpdate = true;
+    // The cloth starts at the rod (2 cm over the sign's top) and wraps it.
+    const n = createNoren(width, height + 0.02, mat, { panels: 4, gap: 0.012, fold: 0.008, seed: 3, v: [0.11, 0.89] });
+    n.group.position.set(0, height / 2 + 0.02, 0);
+    group.add(n.group);
+    disposers.push(() => n.dispose());
+    return n;
+  };
+
+  // Steam curling out of the ramen doorway over the noren and up under the awning (P2-181, CH1 intro "behind the steam").
+  const steam = createSteam({ count: 14, period: 5, rise: 0.75, drift: [0.05, 0, 0.5], spread: 0.2, size: [0.16, 0.6], color: day ? 0xb8b4ac : 0x9a8b7a, opacity: day ? 0.16 : 0.24, seed: 5 });
+  steam.mesh.position.set(RAMEN_DOOR_X, RAMEN.hangBottom + 0.05, -SG.front + 0.14);
+  halves.west.add(steam.mesh);
+  disposers.push(() => steam.dispose());
+
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
-  let norenSign: THREE.Group | null = null;
+  let noren: Noren | null = null;
   if (hasDom) {
     await ensureSignageFonts();
     for (const s of SHOTENGAI_SIGNS) {
@@ -717,7 +765,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       halves[halfOf(s.pos[0])].add(b.group);
       signs.push(b);
       if (b.practical) practicals.push(b.practical);
-      if (s.id === 'noren') norenSign = b.group;
+      if (s.id === 'noren') noren = clothNoren(b.group, s.spec.width, s.spec.height);
     }
   }
 
@@ -785,7 +833,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
     // The lanterns breathe a little (a candle like flutter in the paper), the noren sways in the draught.
     if (lanternLight?.light && lanternLight.lightBase !== undefined) lanternLight.light.intensity = lanternLight.lightBase * practicalLevel(lanternLight, look.lighting.practicals) * (0.94 + 0.06 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
-    if (norenSign) (norenSign as THREE.Group).rotation.x = Math.sin(t * 0.8) * 0.02;
+    (noren as Noren | null)?.update(t);
+    steam.update(t);
   };
 
   const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'chopsticks']);

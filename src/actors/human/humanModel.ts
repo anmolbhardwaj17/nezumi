@@ -322,6 +322,10 @@ export class HumanModel {
     b.coatFR.rotation.set(p.coatFR, p.coatYaw, p.coatRoll);
     b.coatBL.rotation.set(p.coatBL, p.coatYaw, p.coatRoll);
     b.coatBR.rotation.set(p.coatBR, p.coatYaw, p.coatRoll);
+    b.coatFL2.rotation.set(p.coatFL2, 0, 0);
+    b.coatFR2.rotation.set(p.coatFR2, 0, 0);
+    b.coatBL2.rotation.set(p.coatBL2, 0, 0);
+    b.coatBR2.rotation.set(p.coatBR2, 0, 0);
     if (this.glb) {
       this.hipsDelta.set(p.hipsX, p.hipsY, p.hipsZ).multiplyScalar(this.rigScale);
       this.glb.retarget(this.bones, this.hipsDelta);

@@ -18,6 +18,7 @@ import {
   type ActorAction,
   type CameraPose,
   type HumanActDef,
+  type HoldDef,
   type AnchorPose,
   type CamFallback,
   type CamPose,
@@ -48,6 +49,8 @@ export interface CutsceneHost {
    * keeps the rat above the subtitle box (P2-174, `liftOverSubtitle`).
    */
   setCamera(pose: CamPose | null, opts?: { lines: boolean; tilt?: number }): void;
+  /** P2-181: a shot's render only exposure lift (`ShotDef.exposure`), 1 when the shot has none and at the end. */
+  setExposure?(k: number): void;
   player: {
     feet(): Vec3Tuple | null;
     place(anchor: string): boolean;
@@ -103,6 +106,8 @@ export interface CastHost {
   hideProp(id: string): boolean;
   human(who: string, archetype: string, anchor: string, flashlight: boolean): boolean;
   act(who: string, a: HumanActDef | null): boolean;
+  /** P2-181: a prop in a cast rat's front paws (`item` null lets go), optionally pouring into a point. */
+  hold?(who: string, h: HoldDef): boolean;
   step(dt: number): void;
   clear(): void;
 }
@@ -377,6 +382,7 @@ export class CutscenePlayer {
       }
     }
     this.shot = { index, def: s, from: null, to: null, fallback, still, clear: true, done: new Set(), dialogue: null };
+    this.host.setExposure?.(still ? 1 : (s.exposure ?? 1));
     // The shot's first actions before its camera: a follow framing (P2-121) is the follow camera on the rat where it is put.
     this.runActions(0);
     let from: CamPose | null = null;
@@ -584,6 +590,9 @@ export class CutscenePlayer {
       case 'act':
         c.act(who, a.act ?? null);
         return;
+      case 'hold':
+        if (a.hold) c.hold?.(who, a.hold);
+        return;
       default:
     }
   }
@@ -645,6 +654,7 @@ export class CutscenePlayer {
     this.host.player.face?.(null);
     this.host.player.pose(null);
     this.host.setCamera(null);
+    this.host.setExposure?.(1);
     this.host.view.hide();
     this.host.input.mute(false);
     this.host.hud(true);

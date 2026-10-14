@@ -208,3 +208,30 @@ describe('other poses', () => {
     }
   });
 });
+
+describe('long coat drape (P2-181)', () => {
+  const hemH = (p: ReturnType<typeof neutralPose>, c: number, c2: number): number => {
+    const up = p.pelvisPitch + c;
+    return BODY.hipY + p.hipsY - 0.34 * Math.cos(up) - 0.25 * Math.cos(up + c2);
+  };
+  it('walking and standing keep each panel straight (no knee bend)', () => {
+    for (const p of [solveGait(neutralPose(), 0.3, 1), solveIdle(neutralPose(), 1.2)]) {
+      for (const k of ['coatFL2', 'coatFR2', 'coatBL2', 'coatBR2'] as const) expect(Math.abs(p[k])).toBeLessThan(1e-9);
+    }
+  });
+  it('a deep reach drapes: front flaps along the thighs, lower flaps hang, every hem off the floor', () => {
+    const p = solveReach(neutralPose(), 0.78, 0.5, { z: 0.42, y: 0.12 });
+    for (const [c, c2, th] of [[p.coatFL, p.coatFL2, p.thighL], [p.coatFR, p.coatFR2, p.thighR]] as const) {
+      // The upper flap follows the thigh (a rigid panel stayed 0.4 rad or more off it and opened a tent).
+      expect(Math.abs(p.pelvisPitch + c + th)).toBeLessThan(0.3);
+      expect(Math.abs(p.pelvisPitch + c + c2)).toBeLessThan(1.2);
+      expect(hemH(p, c, c2)).toBeGreaterThan(0.02);
+    }
+    for (const [c, c2] of [[p.coatBL, p.coatBL2], [p.coatBR, p.coatBR2]] as const) {
+      // The back hangs over the seat, then the lower flap tips out along the floor only as far as the hem needs.
+      expect(p.pelvisPitch + c).toBeLessThan(0.7);
+      expect(hemH(p, c, c2)).toBeGreaterThan(0.02);
+      expect(hemH(p, c, c2)).toBeLessThan(0.06);
+    }
+  });
+});

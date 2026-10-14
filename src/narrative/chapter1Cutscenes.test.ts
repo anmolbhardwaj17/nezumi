@@ -75,6 +75,29 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     expect(isKnownWord('提灯')).toBe(true);
   });
 
+  it('the pour (P2-181): Tetsu sits up with the cap in his paws, its pour runs into the thimble; the arcade cut is lifted a little', () => {
+    const s3 = e.shots.find((s) => s.id === 'CH1_end_s3');
+    const acts = s3?.actors ?? [];
+    expect(acts.find((a) => a.who === 'tetsu' && a.do === 'pose')).toMatchObject({ state: 'sit' });
+    const pour = acts.find((a) => a.do === 'hold' && a.hold?.pour);
+    expect(pour).toMatchObject({ who: 'tetsu', hold: { item: 'cap', pour: { prop: 'pour' } } });
+    const thimble = e.shots[0]?.actors?.find((a) => a.who === 'thimble');
+    // The stream ends on the sake in the thimble (its surface 2 cm over the cup's foot).
+    expect(pour?.hold?.pour?.to[0]).toBeCloseTo(thimble?.at?.[0] ?? 0, 3);
+    expect(pour?.hold?.pour?.to[2]).toBeCloseTo(thimble?.at?.[2] ?? 0, 3);
+    expect((pour?.hold?.pour?.to[1] ?? 0) - (thimble?.at?.[1] ?? 0)).toBeCloseTo(0.0207, 3);
+    // The next shot lets go and puts Tetsu back on four feet clear of the thimble.
+    const s4 = e.shots.find((s) => s.id === 'CH1_end_s4')?.actors ?? [];
+    expect(s4.find((a) => a.do === 'hold')).toMatchObject({ who: 'tetsu', hold: { item: null } });
+    expect((s4.find((a) => a.who === 'tetsu' && a.do === 'place')?.at?.[2] ?? 0) - (thimble?.at?.[2] ?? 0)).toBeGreaterThan(0.12);
+    const s7 = e.shots.find((s) => s.id === 'CH1_end_s7');
+    expect(s7?.exposure).toBeGreaterThan(1);
+    expect(validateCutscene({ id: 'x', shots: [{ id: 'a', camera: { from: { at: [0, 0, 0], look: { at: [1, 0, 0] } } }, exposure: 3, actors: [{ who: 'haru', do: 'hold', hold: { item: 'cap' } }] }] } as unknown as CutsceneDef)).toEqual([
+      'a: hold needs a cast rat and an item (or item null)',
+      'a: exposure 3 is outside 0.5 to 2',
+    ]);
+  });
+
   it('a card reads its chapter and kind from its heading; a card may follow a card', () => {
     expect(cardOf({ heading: 'Chapter 1 complete' })).toEqual({ chapter: 1, kind: 'complete' });
     expect(cardOf({ heading: 'Chapter 2' })).toEqual({ chapter: 2, kind: 'start' });

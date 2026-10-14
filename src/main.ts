@@ -456,6 +456,7 @@ async function boot(): Promise<void> {
     anchor: (name) => regions.anchorPose(name),
     probe: (pos, target) => regions.cameraProbe(pos, target),
     setCamera: (pose, opts) => regions.setCutsceneCamera(pose, opts),
+    setExposure: (k) => render.setExposureScale(k),
     player: {
       feet: () => regions.playerFeet(),
       place: (anchor) => regions.respawn(anchor),

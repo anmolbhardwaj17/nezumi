@@ -1,5 +1,6 @@
 import { BIKE } from './bikeSpec';
 import { BODY, type ArmHold, type IdleStyle } from './params';
+import { COAT_KNEE_Y } from './skeleton';
 
 /**
  * Procedural human poses. Pure functions: a state, a gait cycle, a clock and a style go in, a flat numeric pose comes
@@ -27,6 +28,7 @@ export const POSE_KEYS = [
   'armL', 'abL', 'elbowL',
   'armR', 'abR', 'elbowR',
   'coatFL', 'coatFR', 'coatBL', 'coatBR', 'coatYaw', 'coatRoll',
+  'coatFL2', 'coatFR2', 'coatBL2', 'coatBR2',
 ] as const;
 
 export type PoseKey = (typeof POSE_KEYS)[number];
@@ -336,16 +338,40 @@ export function solveGait(p: HumanPose, cycle: number, v: number, st: HumanStyle
  * Coat and apron panels drape: front panels follow the thighs and fold over them in a deep crouch, back panels hang
  * under the pelvis (they cancel most of its forward pitch) and lift behind a deep crouch so the hem does not sink into
  * the floor. A bone rotation about x is negative toward the front.
+ *
+ * P2-181: a long coat bends once more at `COAT_KNEE_Y` (`coatFL2` ...). Walking it stays straight (a shin swinging
+ * forward would cut a hanging lower flap); in a crouch the front flaps lie along the thighs and the lower flaps hang under
+ * gravity from the knee, tipped out along the floor only as far as the hem needs to stay off it.
  */
+const COAT_UPPER = BODY.hipY - COAT_KNEE_Y;
+/** The lower flap of the longest coat (Mori's, hem at 0.3 m) and the hem's clearance over the floor. */
+const COAT_LOWER = COAT_KNEE_Y - 0.3;
+const COAT_HEM_CLEAR = 0.03;
+
 function coat(p: HumanPose): void {
   const fold = (x: number): number => 0.45 * x + 0.5 * Math.max(0, x - 0.5);
-  const crouch = clamp((0.8 - (BODY.hipY + p.hipsY)) / 0.3, 0, 1);
-  const front = (th: number): number => clamp(-fold(th) - 0.3 * p.pelvisPitch, -1.3, 0.3);
-  const back = (th: number): number => clamp(-0.22 * th - 0.7 * p.pelvisPitch + 0.45 * crouch, -0.8, 0.5);
+  const hipH = BODY.hipY + p.hipsY;
+  const crouch = clamp((0.8 - hipH) / 0.3, 0, 1);
+  const P = p.pelvisPitch;
+  const front = (th: number): number => clamp(lerp(-fold(th) - 0.3 * P, -0.92 * th - P, crouch), -1.6, 0.3);
+  const back = (th: number): number => clamp(lerp(-0.22 * th - 0.7 * P + 0.45 * crouch, 0.5 - P, crouch), -0.8, 0.8);
+  /** The lower flap's angle on its upper flap (`c`, on the pelvis); `dir` -1 for a front panel, +1 for a back one. */
+  const lower = (c: number, dir: number): number => {
+    const up = P + c;
+    const kneeH = hipH - COAT_UPPER * Math.cos(up);
+    let w = lerp(up, dir * 0.1, crouch);
+    const need = Math.acos(clamp((kneeH - COAT_HEM_CLEAR) / COAT_LOWER, 0, 1));
+    if (need > 1e-3 && dir * w < need) w = dir * need;
+    return w - up;
+  };
   p.coatFL = front(p.thighL);
   p.coatFR = front(p.thighR);
   p.coatBL = back(p.thighL);
   p.coatBR = back(p.thighR);
+  p.coatFL2 = lower(p.coatFL, -1);
+  p.coatFR2 = lower(p.coatFR, -1);
+  p.coatBL2 = lower(p.coatBL, 1);
+  p.coatBR2 = lower(p.coatBR, 1);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

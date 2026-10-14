@@ -65,9 +65,21 @@ export interface PanSpec {
   ease?: EaseName;
 }
 
-export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act';
+export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold';
 
-export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act'];
+export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold'];
+
+/**
+ * P2-181: a cast rat holds a prop of this cutscene in its front paws (`do: 'hold'`): the prop follows the paws every step,
+ * `offset` (m, the rat's frame: x its left, y up, z forward) from between them, `rot` on the rat's facing. `pour` spans a
+ * `sake_stream` prop from the held prop's lowest rim point down to a world point (the thimble). `item: null` lets go.
+ */
+export interface HoldDef {
+  item: string | null;
+  offset?: Vec3;
+  rot?: Vec3;
+  pour?: { prop: string; to: Vec3 };
+}
 
 /** A staged act of a cutscene human (the `GuardAct` of src/actors/ai/guard.ts, with a held prop named by its id). */
 export interface HumanActDef {
@@ -119,6 +131,8 @@ export interface ActorAction {
   /** `equip`: a cosmetic slot and id (null takes it off). */
   slot?: string;
   cosmetic?: string | null;
+  /** `hold` on a cast rat (P2-181): a prop in its front paws. */
+  hold?: HoldDef;
 }
 
 export interface ShotDef {
@@ -140,6 +154,11 @@ export interface ShotDef {
   card?: { chapter: number; kind?: 'start' | 'complete' };
   /** Director's note (not played). */
   framing?: string;
+  /**
+   * P2-181: a render only lift on the region look's exposure for this shot (1 is the look's own; a night street close-up
+   * that reads too dark takes about 1.3). It never changes lights, so the stealth light level is untouched.
+   */
+  exposure?: number;
   /**
    * P2-121: the shot hands over to play (the intro's last shot, on the follow camera's framing): after its last line the
    * subtitle tilt eases out, so its last frame is the camera play starts with.
@@ -240,7 +259,9 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'place' && !a.anchor && !(isCastName(a.who) && a.at)) out.push(`${s.id}: place needs an anchor${isCastName(a.who) ? ' or a point' : ''}`);
       if (a.do === 'prop' && !a.hide && !a.prop) out.push(`${s.id}: prop ${a.who} needs a kind`);
       if (a.do === 'human' && (!a.archetype || !a.anchor)) out.push(`${s.id}: human ${a.who} needs an archetype and an anchor`);
+      if (a.do === 'hold' && (!a.hold || a.hold.item === undefined || isPlayerName(a.who))) out.push(`${s.id}: hold needs a cast rat and an item (or item null)`);
     }
+    if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= 2)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to 2`);
   }
   return out;
 }

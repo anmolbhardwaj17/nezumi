@@ -6,7 +6,7 @@ import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, 
 import { notebookPageMount } from '../actors/human/items';
 import { HUMAN_VARIANTS, type HumanVariantId } from '../actors/human/params';
 import { createCapsuleKit, type CapsuleKit } from '../missions/m04/capsule';
-import type { HumanActDef } from './cutscene';
+import type { HoldDef, HumanActDef } from './cutscene';
 
 /**
  * The cast of a cutscene (P2-121, P2-035): clan rats posed at anchors or points (the shared rat model and animator, as the
@@ -34,15 +34,34 @@ export function castLook(who: string): RatVariantId | null {
   return k in RAT_VARIANTS && k !== 'haru' ? (k as RatVariantId) : null;
 }
 
+/** P2-181: what a cast rat holds in its front paws, and the stream it pours (see `HoldDef`). */
+interface Held {
+  object: THREE.Object3D;
+  offset: THREE.Vector3;
+  rot: Vec3Tuple;
+  pour: { object: THREE.Object3D; to: THREE.Vector3 } | null;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/** The `sake_stream` geometry's length (m, along +y from its origin). */
+const STREAM_LEN = 0.04;
+
 class CastRat {
   readonly model: RatModel;
   readonly anim: RatAnimator;
   readonly object: THREE.Object3D;
   state: 'idle' | 'sneak' = 'idle';
   rear = false;
+  /** P2-181: sat up on the haunches, forepaws out (the `sit_up` clip; pose state `sit`). */
+  sit = false;
+  private sitOn = false;
   cower = 0;
+  held: Held | null = null;
   private readonly lookAt = new THREE.Vector3();
   private looking = false;
+  private readonly tmpA = new THREE.Vector3();
+  private readonly tmpB = new THREE.Vector3();
+  private readonly tmpE = new THREE.Euler();
 
   constructor(readonly who: string, look: RatVariantId, seed: number) {
     this.model = new RatModel(look);
@@ -59,9 +78,12 @@ class CastRat {
 
   place(pos: Vec3Tuple, yaw: number): void {
     this.object.position.set(...pos);
-    this.object.rotation.y = yaw;
+    // The whole euler (P2-181): once three re-derives it from the quaternion a half turn reads (PI, ~0, PI), and setting
+    // only y on that turned a re-placed Tetsu round to face away from Haru.
+    this.object.rotation.set(0, yaw, 0);
     this.object.updateMatrixWorld(true);
     this.anim.snap();
+    this.sitOn = false;
     // Settle the idle pose (feet planted, tail down) before the first frame is drawn.
     for (let i = 0; i < 40; i++) this.step(1 / 60);
   }
@@ -78,7 +100,36 @@ class CastRat {
   }
 
   step(dt: number): void {
+    if (this.sit !== this.sitOn) {
+      if (this.sit) this.anim.clips.play('sit_up');
+      else this.anim.clips.stop('sit_up');
+      this.sitOn = this.sit;
+    }
     this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, ...(this.cower > 0 ? { cower: this.cower } : {}) });
+    this.updateHeld();
+  }
+
+  /** Puts the held prop between the front paws (posed this step) and spans its pour from the rim's low point down. */
+  updateHeld(): void {
+    const h = this.held;
+    if (!h) return;
+    this.object.updateMatrixWorld(true);
+    const a = this.model.bone('pawL').getWorldPosition(this.tmpA);
+    const b = this.model.bone('pawR').getWorldPosition(this.tmpB);
+    a.add(b).multiplyScalar(0.5).add(b.copy(h.offset).applyQuaternion(this.object.quaternion));
+    const o = h.object;
+    o.position.copy(a);
+    o.rotation.copy(this.tmpE.set(h.rot[0], this.object.rotation.y + h.rot[1], h.rot[2], 'YXZ'));
+    o.updateMatrixWorld(true);
+    if (!h.pour) return;
+    const lip = rimLow(o, this.tmpA);
+    const s = h.pour.object;
+    const d = this.tmpB.copy(lip).sub(h.pour.to);
+    const len = d.length();
+    s.position.copy(h.pour.to);
+    s.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / Math.max(1e-6, len)));
+    s.scale.set(1, Math.max(1e-3, len) / STREAM_LEN, 1);
+    s.updateMatrixWorld(true);
   }
 
   dispose(): void {
@@ -108,6 +159,26 @@ const disposeTree = (o: THREE.Object3D): void => {
 
 const std = (color: number, o: { rough?: number; metal?: number; emissive?: number; ei?: number; side?: THREE.Side } = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.6, metalness: o.metal ?? 0, emissive: o.emissive ?? 0x000000, emissiveIntensity: o.ei ?? 1, ...(o.side !== undefined ? { side: o.side } : {}) });
+
+/**
+ * P2-181: the lowest point of a prop's rim in world space (`userData.rim` = {r, y}: a circle in its local frame, the sake
+ * cap's crimped edge), where a tipped cap pours from; the prop's origin when it has no rim.
+ */
+function rimLow(o: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 {
+  const rim = o.userData['rim'] as { r: number; y: number } | undefined;
+  if (!rim) return o.getWorldPosition(out);
+  const p = new THREE.Vector3();
+  let best = Infinity;
+  for (let i = 0; i < 24; i++) {
+    const t = (i / 24) * Math.PI * 2;
+    o.localToWorld(p.set(Math.cos(t) * rim.r, rim.y, Math.sin(t) * rim.r));
+    if (p.y < best) {
+      best = p.y;
+      out.copy(p);
+    }
+  }
+  return out;
+}
 
 /** A paper sheet with a drawn street map (no lettering): Ginko's map. */
 function mapTexture(): THREE.CanvasTexture | null {
@@ -192,12 +263,16 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
       add(new THREE.CylinderGeometry(0.0132, 0.0138, 0.006, 20, 1, true), std(0xb8282a, { rough: 0.4, metal: 0.3, emissive: 0x3a0808, side: THREE.DoubleSide }), [0, 0.003, 0]);
       add(new THREE.CircleGeometry(0.0132, 20), std(0xc9a24a, { rough: 0.35, metal: 0.4, emissive: 0x3a2a08, side: THREE.DoubleSide }), [0, 0.0002, 0], [-Math.PI / 2, 0, 0]);
       add(new THREE.CircleGeometry(0.0118, 20), std(0xe9dcb0, { rough: 0.08, emissive: 0x5a4a20, ei: 0.8 }), [0, 0.0035, 0], [-Math.PI / 2, 0, 0]);
+      g.userData['rim'] = { r: 0.0135, y: 0.006 };
       break;
     }
     case 'sake_stream': {
-      // The thin pour from the cap's lip into the thimble (4 cm, a translucent warm thread).
-      const m = new THREE.MeshStandardMaterial({ color: 0xf0e2b8, roughness: 0.1, emissive: 0x6a5a2a, emissiveIntensity: 0.8, transparent: true, opacity: 0.75 });
-      add(new THREE.CylinderGeometry(0.0009, 0.0013, 0.04, 6), m, [0, 0.02, 0]);
+      // The thin pour from the cap's lip into the thimble (4 cm along +y from the origin, a translucent warm thread that
+      // catches the candle), with a small ring where it meets the sake. A held cap's pour spans it lip to cup (`hold`).
+      const m = new THREE.MeshStandardMaterial({ color: 0xfff0c8, roughness: 0.05, metalness: 0.1, emissive: 0xc89a48, emissiveIntensity: 0.7, transparent: true, opacity: 0.6, depthWrite: false });
+      add(new THREE.CylinderGeometry(0.0007, 0.0009, STREAM_LEN, 8), m, [0, STREAM_LEN / 2, 0]);
+      // A bright core down the middle: the thread reads as liquid catching the candle, not as a straw.
+      add(new THREE.CylinderGeometry(0.00025, 0.00035, STREAM_LEN, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.9, depthWrite: false }), [0, STREAM_LEN / 2, 0]);
       break;
     }
     case 'tin_lid': {
@@ -290,6 +365,7 @@ export class CutsceneCast {
     if (!r) return false;
     r.state = state === 'sneak' ? 'sneak' : 'idle';
     r.rear = rear;
+    r.sit = state === 'sit' && !rear;
     r.cower = state === 'cower' ? 1 : 0;
     return true;
   }
@@ -401,6 +477,29 @@ export class CutsceneCast {
     }
     const act: GuardAct = { state: a.state, ...(a.amount !== undefined ? { amount: a.amount } : {}), ...(a.target ? { target: a.target } : {}), ...(a.yaw !== undefined ? { yaw: a.yaw } : {}), ...(hold !== undefined ? { hold } : {}) };
     return w.actHuman(`cut_${who.toLowerCase()}`, act);
+  }
+
+  /** P2-181: a prop of this cutscene in a cast rat's front paws (`item` null lets go); its pour spans down to `pour.to`. */
+  hold(who: string, h: HoldDef): boolean {
+    const r = this.rats.get(who.toLowerCase());
+    if (!r) return false;
+    if (h.item === null) {
+      r.held = null;
+      return true;
+    }
+    const o = this.propObject(h.item);
+    if (!o) return false;
+    o.visible = true;
+    const pour = h.pour ? this.propObject(h.pour.prop) : null;
+    if (pour) pour.visible = true;
+    r.held = {
+      object: o,
+      offset: new THREE.Vector3(...(h.offset ?? [0, 0, 0.01])),
+      rot: h.rot ? [h.rot[0], h.rot[1], h.rot[2]] : [0, 0, 0],
+      pour: pour && h.pour ? { object: pour, to: new THREE.Vector3(h.pour.to[0], h.pour.to[1], h.pour.to[2]) } : null,
+    };
+    r.updateHeld();
+    return true;
   }
 
   step(dt: number): void {

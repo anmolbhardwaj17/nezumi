@@ -34,6 +34,10 @@ export const MIXAMO_NAMES: Record<BoneName, string> = {
   coatFR: 'cloth_FR',
   coatBL: 'cloth_BL',
   coatBR: 'cloth_BR',
+  coatFL2: 'cloth_FL2',
+  coatFR2: 'cloth_FR2',
+  coatBL2: 'cloth_BL2',
+  coatBR2: 'cloth_BR2',
 };
 
 export interface FixtureOptions {
