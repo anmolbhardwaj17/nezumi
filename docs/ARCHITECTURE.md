@@ -666,6 +666,54 @@ TECH.md "Movement presets" (the As built line). Anmol's proof: the same input on
 | `harness/verify/scripts/move_proof.js` | Scenario `move_proof` (allOnly, lockstep, about 5.5 min): per preset the four moves (slalom with camera follow off, sprint reversal, sprint stop, full jump), each shot from a side view and the game camera, 12 frames at timeScale 0.25 on exact sim steps (`seq_proof_<preset>_<move>_<side|follow>_<n>`); the slalom side view tracks the rat's x. Both poses must run the same sim (feet within 2 mm). Extra runs at timeScale 4 for walk, turn rates and the 0.4 m landing. Returns `metrics` (`proof_<w|b|s>_<number>`, Weighty enforced against move_targets.json), `summary.tables` (one per preset), `summary.sheets`, `summary.files`. |
 | `harness/bin/seqsheet.mjs` | Contact sheet maker: `drawSheet(spec, dir)` (title, frame time header, labelled rows with optional crop, a plot strip of paths with equal axes or values over time), `drawAll(summary, dir)`; CLI redraws from a report (`--report`, `--scenario`). browser.mjs step `{sheets: true}` draws the last script's `summary.sheets` and writes `summary.files` into the shots folder. |
 
+## Movement and rig module map (P2-069 audit)
+
+The movement rework (P2-049 to P2-109, P2-150, P2-175 to P2-179) in one place: which module owns what, where the numbers and targets live and how each part is measured. The detailed sections above and below say how each part works.
+
+### Player movement (`src/actors/player/`)
+
+| Module | Owns |
+|---|---|
+| `moveTuning.ts` | Every number that is the same in every preset (`MOVE`: speeds, jump heights, coyote, buffer, gravity, landing bands, traversal speeds, noise). Change it with TECH.md "Movement feel" and `move_targets.json` together. |
+| `movePresets.ts` | Weighty (default), Balanced and Snappy as plain data (`ground`, `turn`, `air`, `body`, `cam`); `activeMove()` is read every step. Snappy's motion is the 2026-10-08 rule bit for bit (`movePresets.test.ts`). |
+| `motion.ts` | Pure rules: `stepVelocity` (Snappy ground and every preset's air), `stepGround` (facing driven ground: S curve speed, braking, skid-turn, pivot, turn in place), gravity and the release cut, landing classes, `simulateJump`. |
+| `bodyWeight.ts` | Bank, lean, run and jump gather, landing recovery and squash, tail and ear flick, on the sim step; the animator only draws it. |
+| `playerMode.ts` | The verb mode machine (`nextMode`): walk, air, climb, hang, mantle, balance, pole, squeeze, hide, carry and their reasons. |
+| `player.ts` | `PlayerSystem`: input on fixed steps (`preStep`, physics, `postStep`), modes, verbs, the lip catch (`catchLip`, `lipCarry`), `place` for every teleport, render interpolation. |
+| `ledge.ts` | `senseLedge`, `senseLedgeAhead` (jump grab, P2-109) and `senseLip` (thin overhang catch, P2-175, P2-176). |
+| `perch.ts` | A rat perched on a corner is stepped back onto the top (P2-179). |
+| `balance.ts` (+ `src/systems/balance.ts`) | Balance lines: snap on, step along `lineTop`, sway, leave at an end or by a jump (P2-061). |
+| `rear.ts` | Rear up: hold or tap to latch, move input drops it (P2-056). |
+| `noseStop.ts` | Holds the drawn body back at a wall so the snout stays out of it; physics unchanged (P2-150). |
+| `ratGround.ts`, `tailCollide.ts` | Ground rays for feet and tail; tail segment rays against walls. |
+| `cameraRig.ts`, `cameraFollow.ts` | The follow camera: lookahead, deadzone, auto follow, pull back, lag (P2-105), drop framing (P2-092, P2-132), overlook and wall back (P2-163, P2-168), collision and dither. |
+| `dust.ts` | Gallop dust puffs. |
+| `src/systems/climb.ts`, `squeeze.ts` | Climbable patches and squeeze gaps the verbs use; poles live in `BuiltRegion.poles` (P2-062). |
+
+### Rat rig and animation (`src/actors/rat/`)
+
+| Module | Owns |
+|---|---|
+| `skeleton.ts`, `skinning.ts`, `ratShape.ts`, `sdf.ts`, `ratModel.ts`, `params.ts` | The generated bone rig, the SDF body skinned onto it, per variant proportions; `RatModel.anatomy()` measures it. |
+| `gait.ts` | Pure gait poses per state (walk trot, run bound, sneak, climb, carry, air) and phase. |
+| `feet.ts`, `footIk.ts`, `locomotion.ts` | Foot planting on world points, the body adapting to them, the leg solver (P2-054, P2-055). |
+| `animator.ts` | `RatAnimator`: gait, clips, body weight, surface follow, foot IK, head look and tail in one frame, in that order. |
+| `clips/` | Pose clips (`library.ts`: flip, rolls, landings, pull up, hang, rear up, crawl, swing...), the layer player, planted legs, head look at, the pose probe (`probe.ts`). |
+| `spine/` | Surface following spine and tail on corners, walls, poles and tops (P2-081, P2-117). |
+| `poleWrap.ts` | Paws and feet closed round a pole (P2-062). |
+| `tail.ts` | The verlet tail. |
+| `lookTargets.ts` | What the head turns toward. |
+| `face/` | Face rig in shaders (P2-073). |
+
+### Targets and how they are measured
+
+| What | Where |
+|---|---|
+| Movement numbers (286 rows: 172 enforced, 8 pending for swing, slides, launchers and wall kick, the rest Balanced and Snappy rows that are reported) | `harness/verify/move_targets.json`, scenario `move_feel` (`harness/verify/scripts/move_feel.js`, about 5 min), probe `src/debug/moveMetrics.ts` on `move_course`. `move_feel_twice` checks two identical runs read the same. |
+| Anatomy numbers (foot slide, spine yaw in turns, gallop flex, tail, head look) | `harness/verify/anatomy_targets.json`, scenario `rat_gait`; rear up eye height in `rear_crate` and `rear.test.ts`. |
+| Frame sequences | `move_seq_*` (player on `move_course`, `seq_<move>_<pose>_<n>.png`) and `rat_seq_*` (rat lab clips and gait, `rat_seq_<move>_<view>_<n>.png`), 6 frames, side and three quarter. P2-069 added `move_seq_rear_up`. |
+| Preset proof | `move_proof` (P2-107): `proof_slalom`, `proof_reversal`, `proof_stop`, `proof_jump` sheets and `move_proof_table.md`. |
+
 ## Device aware prompts, rumble and fullscreen (P2-075)
 
 decisions.md 2026-10-09 "P2-075". Every prompt draws the button of the device used last, in code.

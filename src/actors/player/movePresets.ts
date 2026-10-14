@@ -155,7 +155,8 @@ const SNAPPY: MovePreset = {
     inPlaceGo: 45,
   },
   air: { control: 0.65, brake: 22 * 0.65, turn: 1 },
-  body: { gatherSteps: 0, jumpGatherMm: 0, runGatherMm: 0, bankSprint: 0, bankWalk: 0, bankLag: 0.02, leanAccel: 0, leanBrake: 0, landRecover: 0, squashRatio: 1, tailFlick: 0, earFlick: 0 },
+  // P2-069: a 1.8 mm hips dip on a walk start is Snappy's only body weight, so its first step shows (the next-frame rule).
+  body: { gatherSteps: 0, jumpGatherMm: 0, runGatherMm: 1.8, bankSprint: 0, bankWalk: 0, bankLag: 0.02, leanAccel: 0, leanBrake: 0, landRecover: 0, squashRatio: 1, tailFlick: 0, earFlick: 0 },
   cam: { pullTauIn: 0.4 / LN10, pullTauOut: 0.6 / LN10, lag: 0, shakeHard: 0.5, shakeRoll: 0, shakeImpact: 0 },
 };
 

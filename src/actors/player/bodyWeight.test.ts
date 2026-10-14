@@ -53,7 +53,9 @@ describe('body weight (P2-103)', () => {
   });
 
   it('a start from standing dips the hips more than 1 mm on the first step, back up by the end of the gather', () => {
-    expect(runEnvelope(DT) * W.body.runGatherMm).toBeGreaterThan(1);
+    // Every preset, Snappy too (P2-069): the next-frame rule needs a 1 mm dip on the first step; Snappy stays at 2 mm or less.
+    for (const p of Object.values(MOVE_PRESETS)) expect(runEnvelope(DT) * p.body.runGatherMm).toBeGreaterThan(1);
+    expect(S.body.runGatherMm).toBeLessThanOrEqual(2);
     expect(runEnvelope(BODY.runGatherPeak)).toBeCloseTo(1, 6);
     expect(runEnvelope(BODY.runGatherTime)).toBe(0);
     const b = newBodyWeight();

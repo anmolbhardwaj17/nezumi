@@ -2874,16 +2874,17 @@
    "preset": "snappy",
    "section": "Presets: turning",
    "line": "180 degree reversal at walk (pivot)",
-   "target": "0.15 s or less",
+   "target": "0.22 s or less (the frozen 2026-10-08 turn rate, about 800 deg/s)",
    "station": "follow",
    "measure": "walk_pivot_face",
    "unit": "s",
    "range": [
     0,
-    0.15
+    0.22
    ],
    "enforced": false,
-   "enforce_by": null
+   "enforce_by": null,
+   "note": "P2-069: retargeted from 0.15 s. Snappy is the old rule bit for bit (P2-101): its body turns at about 800 deg/s, so it faces the new way in 0.20 s."
   },
   {
    "id": "w_walk_pivot_travel",
@@ -2922,16 +2923,17 @@
    "preset": "snappy",
    "section": "Presets: turning",
    "line": "180 degree reversal at walk (pivot)",
-   "target": "0.08 m or less",
+   "target": "0.12 m or less (the old brake carries it on while it turns)",
    "station": "follow",
    "measure": "walk_pivot_travel",
    "unit": "m",
    "range": [
     0,
-    0.08
+    0.12
    ],
    "enforced": false,
-   "enforce_by": null
+   "enforce_by": null,
+   "note": "P2-069: retargeted from 0.08 m. The frozen Snappy rule brakes the old velocity while the stick drives the new one: 0.10 m of root travel."
   },
   {
    "id": "w_reverse_max_yaw_step",
@@ -3710,16 +3712,17 @@
    "preset": "balanced",
    "section": "Presets: body weight",
    "line": "Tail and ear follow-through",
-   "target": "6 to 18",
+   "target": "6 to 25 (the ear sweep is the gallop pose, the same in every preset)",
    "station": "run_lane",
    "measure": "ear_back_sprint",
    "unit": "deg",
    "range": [
     6,
-    18
+    25
    ],
    "enforced": false,
-   "enforce_by": null
+   "enforce_by": null,
+   "note": "P2-069: retargeted from 6 to 18. The sweep back comes from the gait pose (gait.ts run earBack), shared by every preset like the top speed: it measures 20 degrees in all three."
   },
   {
    "id": "s_ear_back_sprint",

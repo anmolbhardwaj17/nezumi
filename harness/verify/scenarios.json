@@ -8274,6 +8274,58 @@
    "_note": "P2-061 balance wire: from the start platform the rat walks onto the 4 m wire at 0.6 m (stick ahead, then 45 degrees right of it from 0.55 s): 6 frames every 150 ms of sim from 350 ms, close side and close three quarter (seq_balance_wire_close_side_<n>.png, seq_balance_wire_close_three_quarter_<n>.png): the paws close in on the wire, the body sits a little lower and leans into the stick, the tail is held out behind and swings against the lean; nothing through the wire (HUD hidden)."
   },
   {
+   "name": "move_seq_rear_up",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "rear_up",
+     "station": "rear_crate",
+     "frames": 6,
+     "every": 70,
+     "start": 150,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "rear",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "_note": "P2-069 rear up in the game: the player rears up behind the 0.12 m crate (rear held from 0 ms): 6 frames every 70 ms from 150 ms, side and three quarter (seq_rear_up_<pose>_<n>.png): up on the hind legs, forepaws at the chest, the snout about level over the crate (not pointing at the sky), the tail on the floor behind; nothing in the crate (HUD hidden)."
+  },
+  {
    "name": "rat_seq_wire_balance",
    "steps": [
     {

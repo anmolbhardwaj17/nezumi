@@ -298,7 +298,7 @@ As built (P2-107, scenario `move_proof`, the same input on each preset, measured
 | Turn rate at sprint | 180 deg/s (155 to 205) | 300 deg/s (255 to 345) | about 800 deg/s, measured | follow tile |
 | Sprint turn radius | 0.70 to 1.00 m | 0.42 to 0.60 m | 0.30 m or less | follow tile |
 | 180 degree reversal at sprint (skid-turn) | faces the new way (within 20 degrees) in 0.30 to 0.45 s; 50% of sprint speed the new way in 0.50 to 0.65 s; overshoot along the old line 0.20 to 0.40 m; path offset 0.04 to 0.25 m to one side (a U, not a line) | 0.20 to 0.30 s; 0.35 to 0.45 s; 0.12 to 0.25 m; 0.02 to 0.18 m | 50% within 0.25 s (old row) | follow tile |
-| 180 degree reversal at walk (pivot) | faces the new way in 0.22 to 0.32 s, root travel 0.10 m or less | 0.15 to 0.24 s, 0.08 m | 0.15 s or less | follow tile |
+| 180 degree reversal at walk (pivot) | faces the new way in 0.22 to 0.32 s, root travel 0.10 m or less | 0.15 to 0.24 s, 0.08 m | 0.22 s or less, 0.12 m or less (the frozen old rule turns at about 800 deg/s; P2-069) | follow tile |
 | No instant flip | 12 degrees of body yaw per sim step at most | 15 at most | 15 at most | probe, every reversal |
 
 ### Body weight
@@ -308,10 +308,10 @@ As built (P2-107, scenario `move_proof`, the same input on each preset, measured
 | Bank into turns | full stick turn at sprint 14 to 22 degrees, at walk 6 to 12, straight sprint 2 or less | 8 to 14, 3 to 8, 2 or less | measured | follow tile |
 | Bank lag through the spine | the hips reach 63% of their bank 0.04 to 0.10 s after the shoulders (the P2-081 chain carries it) | 0.02 to 0.07 s | measured | probe |
 | Lean on speed changes | forward 5 to 10 degrees in a sprint start; back 6 to 12 in a sprint skid, level within 0.3 s of stopping | 3 to 6; 3 to 7 | measured | run lane |
-| Run gather | hips drop 2 to 5 mm in the first 0.10 s of a walk start, the root already moving | 1 to 3 mm | measured | run lane |
+| Run gather | hips drop 2 to 5 mm in the first 0.10 s of a walk start, the root already moving | 1 to 3 mm | 1.8 mm, so the first step shows (P2-069), 2 mm or less | run lane |
 | Jump gather | take off 50 ms (3 steps) after the press, hips drop 2 to 6 mm; leaving the support during the gather takes off on that step | 33 ms (2 steps), 1 to 4 mm | 0 ms | jump wall, drop tower |
 | Landing recovery (normal landings) | under 0.25 m none; 0.25 to 0.6 m: speed capped at 60% for 0.05 to 0.11 s, linear in height (0.4 m drop: 0.06 to 0.10 s), jump allowed; squash depth at a 0.5 m drop at least 1.8x that at 0.2 m; roll, crouch, hard and knock out unchanged | 0.03 to 0.06 s at 0.4 m, 1.4x | none (as before) | drop tower |
-| Tail and ear follow-through | sprint stop: tail tip swings 10 to 30 degrees past rest and settles under 3 degrees within 0.5 s, swings outward in turns; ears 10 to 25 degrees back at a sprint, settle within 0.4 s of stopping | 6 to 20 degrees, 0.45 s; ears 6 to 18 | measured | run lane |
+| Tail and ear follow-through | sprint stop: tail tip swings 10 to 30 degrees past rest and settles under 3 degrees within 0.5 s, swings outward in turns; ears 10 to 25 degrees back at a sprint, settle within 0.4 s of stopping | 6 to 20 degrees, 0.45 s; ears 6 to 25 (the ear sweep is the gallop pose, the same in every preset; P2-069) | measured | run lane |
 | Next-frame response | 12 of 12 input changes show a visible change on the first sim step (rule above) | same | same | follow tile |
 
 Body weight is built in `src/actors/player/bodyWeight.ts` (P2-103), stepped on the sim step and drawn by the animator. Measuring notes: the squash ratio compares the full jump landing (0.5 m fall) with the tap jump landing (0.2 m), because a walk off the 0.2 m pillar lands inside the coyote time and makes no landing; the tail swing and settle compare the tail's line (root to tip, body frame) with where it rests 0.85 s after the stop (the idle tail sway waits 0.8 s after a stop); the ear angle is the drawn ear bone's sweep back. The gait itself also has more life for the player (P2-103, Anmol "feels too flat"): a stride bob and diagonal roll at a walk, the body rising in the gallop's flight, the head steadied against both (`GAIT_LIFE` in `animator.ts`).

@@ -378,10 +378,11 @@ const REAR_HEAD = 0.5;
 /**
  * Rear up (P2-056, GAME.md "Rat anatomy"): on the hind legs, the back nearly upright with the chest a little forward and
  * the forepaws held at the chest, so the eyes rise from 0.055 m to about 0.165 m (0.15 m or more within 0.35 s); held. The
- * rump sits just off the floor between the heels. The nose twitch is the animator's (`NOSE_TWITCH`), over the head.
+ * rump sits just off the floor between the heels. The nose twitch is the animator's (`NOSE_TWITCH`), over the head. The head
+ * key levels the snout to about 5 to 10 degrees up (P2-069: 1.0 left it about 20 degrees up, read as staring at the sky).
  */
 const REAR_TOP: PoseDef = {
-  bones: merge({ head: [1.0 / REAR_HEAD, 0, 0], hips: [-0.65, 0, 0], lumbar: [-1.1, 0, 0], chest: [0.15, 0, 0], upperArm: [-0.2, 0, 0.12], forearm: [-1.1, 0, 0], paw: [0.6, 0, 0], thigh: [1.4, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(-0.1)),
+  bones: merge({ head: [1.25 / REAR_HEAD, 0, 0], hips: [-0.65, 0, 0], lumbar: [-1.1, 0, 0], chest: [0.15, 0, 0], upperArm: [-0.2, 0, 0.12], forearm: [-1.1, 0, 0], paw: [0.6, 0, 0], thigh: [1.4, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(-0.1)),
   offset: [0, 0.007, -0.022],
   // The tail leaves the rump backward and lies on the floor behind the heels (a lower lift tucks it under the body).
   tail: { lift: 0.55 },
