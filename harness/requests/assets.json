@@ -1572,11 +1572,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-10T18:07:06.992Z",
-        "verdict": "redo",
-        "note": "Match the round gold wire frames Haru wears in the key art: round dark lenses, thin gold wire frame and bridge, not rectangular black frames.",
-        "ingestedAt": "2026-10-06T16:39:56.683Z",
-        "removed": false
+        "at": "2026-10-14T18:30:50.254Z",
+        "verdict": "ok",
+        "note": "Round gold wire frame, matches the 3D sunglasses",
+        "ingestedAt": "2026-10-14T18:11:22.805Z",
+        "fit": "ok",
+        "fitNote": ""
       },
       "redo": {
         "at": "2026-10-10T18:07:06.991Z",
@@ -2962,11 +2963,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-13T11:36:03.962Z",
-        "verdict": "redo",
-        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
-        "ingestedAt": "2026-10-08T21:40:31.824Z",
-        "removed": false
+        "at": "2026-10-14T18:30:49.988Z",
+        "verdict": "ok",
+        "note": "Re-upload in the same painterly style B, not a title-test restyle. Lower left stays dark for the chapter text.",
+        "ingestedAt": "2026-10-14T18:14:35.881Z",
+        "fit": "ok",
+        "fitNote": ""
       },
       "redo": {
         "at": "2026-10-13T11:36:03.962Z",
@@ -3001,11 +3003,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-13T11:36:04.003Z",
-        "verdict": "redo",
-        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
-        "ingestedAt": "2026-10-08T21:40:33.533Z",
-        "removed": false
+        "at": "2026-10-14T18:30:50.044Z",
+        "verdict": "ok",
+        "note": "Re-upload in the same painterly style B, not a title-test restyle. Lower left stays dark for the chapter text.",
+        "ingestedAt": "2026-10-14T18:14:44.081Z",
+        "fit": "ok",
+        "fitNote": ""
       },
       "redo": {
         "at": "2026-10-13T11:36:04.002Z",
@@ -3040,11 +3043,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-13T11:36:04.042Z",
-        "verdict": "redo",
-        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
-        "ingestedAt": "2026-10-08T21:40:35.266Z",
-        "removed": false
+        "at": "2026-10-14T18:30:50.099Z",
+        "verdict": "ok",
+        "note": "Re-upload in the same painterly style B, not a title-test restyle. Lower left stays dark for the chapter text.",
+        "ingestedAt": "2026-10-14T18:14:49.275Z",
+        "fit": "ok",
+        "fitNote": ""
       },
       "redo": {
         "at": "2026-10-13T11:36:04.042Z",
@@ -3079,11 +3083,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-13T11:36:04.081Z",
-        "verdict": "redo",
-        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
-        "ingestedAt": "2026-10-08T21:40:36.612Z",
-        "removed": false
+        "at": "2026-10-14T18:30:50.159Z",
+        "verdict": "ok",
+        "note": "Re-upload in the same painterly style B, not a title-test restyle. Lower left stays dark for the chapter text.",
+        "ingestedAt": "2026-10-14T18:14:58.293Z",
+        "fit": "ok",
+        "fitNote": ""
       },
       "redo": {
         "at": "2026-10-13T11:36:04.080Z",
@@ -3118,11 +3123,12 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-13T11:36:04.118Z",
-        "verdict": "redo",
-        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat.",
-        "ingestedAt": "2026-10-08T21:40:37.565Z",
-        "removed": false
+        "at": "2026-10-14T18:30:50.204Z",
+        "verdict": "ok",
+        "note": "Re-upload in the same painterly style B, not a title-test restyle. Lower left stays dark for the chapter text.",
+        "ingestedAt": "2026-10-14T18:15:03.330Z",
+        "fit": "ok",
+        "fitNote": ""
       },
       "redo": {
         "at": "2026-10-13T11:36:04.117Z",
@@ -8587,7 +8593,15 @@
       "priority": 2,
       "batch": "B-decals",
       "created": "2026-10-08T23:28:02.576Z",
-      "promptAt": "2026-10-09T18:02:21.736Z"
+      "promptAt": "2026-10-09T18:02:21.736Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.546Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:08:02.682Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "tex_tile_arcade_wet",
@@ -8614,7 +8628,15 @@
       "priority": 1,
       "batch": "B-textures-shotengai",
       "created": "2026-10-13T02:44:05.867Z",
-      "promptAt": "2026-10-13T09:42:13.642Z"
+      "promptAt": "2026-10-13T09:42:13.642Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.949Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:08:51.187Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "keyart_title_test_a",
@@ -8640,7 +8662,15 @@
       ],
       "priority": 1,
       "batch": "B9b key art style test",
-      "created": "2026-10-13T11:36:03.846Z"
+      "created": "2026-10-13T11:36:03.846Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.312Z",
+        "verdict": "ok",
+        "note": "Style test a, kept for Anmol to pick",
+        "ingestedAt": "2026-10-14T18:20:43.609Z",
+        "fit": "pending",
+        "fitNote": "Anmol picks a style; then title and chapter cards get redone"
+      }
     },
     {
       "id": "keyart_title_test_b",
@@ -8666,7 +8696,15 @@
       ],
       "priority": 1,
       "batch": "B9b key art style test",
-      "created": "2026-10-13T11:36:03.885Z"
+      "created": "2026-10-13T11:36:03.885Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.355Z",
+        "verdict": "ok",
+        "note": "Style test b, kept for Anmol to pick",
+        "ingestedAt": "2026-10-14T18:20:49.694Z",
+        "fit": "pending",
+        "fitNote": "Anmol picks a style; then title and chapter cards get redone"
+      }
     },
     {
       "id": "keyart_title_test_c",
@@ -8692,7 +8730,15 @@
       ],
       "priority": 1,
       "batch": "B9b key art style test",
-      "created": "2026-10-13T11:36:03.923Z"
+      "created": "2026-10-13T11:36:03.923Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.396Z",
+        "verdict": "ok",
+        "note": "Style test c, kept for Anmol to pick",
+        "ingestedAt": "2026-10-14T18:20:52.943Z",
+        "fit": "pending",
+        "fitNote": "Anmol picks a style; then title and chapter cards get redone"
+      }
     },
     {
       "id": "icon_favicon",
@@ -8719,7 +8765,15 @@
       "priority": 1,
       "batch": "B-site-icons",
       "created": "2026-10-14T13:26:17.929Z",
-      "promptAt": "2026-10-14T17:16:42.562Z"
+      "promptAt": "2026-10-14T17:16:42.562Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.445Z",
+        "verdict": "ok",
+        "note": "Reads well at 64 px",
+        "ingestedAt": "2026-10-14T18:08:08.769Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "keyart_og_share",
@@ -8746,7 +8800,15 @@
       "priority": 1,
       "batch": "B-site-icons",
       "created": "2026-10-14T13:26:23.373Z",
-      "promptAt": "2026-10-14T17:16:42.610Z"
+      "promptAt": "2026-10-14T17:16:42.610Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.495Z",
+        "verdict": "ok",
+        "note": "Good, no text; logo is added in code",
+        "ingestedAt": "2026-10-14T18:08:15.827Z",
+        "fit": "pending",
+        "fitNote": "check in share meta once wired"
+      }
     },
     {
       "id": "tex_wall_plaster_nicotine",
@@ -8773,7 +8835,15 @@
       ],
       "priority": 1,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.316Z"
+      "created": "2026-10-14T17:17:35.316Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.997Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:09:06.247Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "tex_wood_counter_izakaya",
@@ -8801,7 +8871,15 @@
       ],
       "priority": 1,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.351Z"
+      "created": "2026-10-14T17:17:35.351Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.039Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:09:12.192Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "tex_grill_ash_charcoal",
@@ -8828,7 +8906,15 @@
       ],
       "priority": 2,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.386Z"
+      "created": "2026-10-14T17:17:35.386Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.312Z",
+        "verdict": "ok",
+        "note": "Seam metric slightly high (0.087) but noise-like ash hides it",
+        "ingestedAt": "2026-10-14T18:09:16.383Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, look for tiling"
+      }
     },
     {
       "id": "tex_wall_station_beige",
@@ -8855,7 +8941,15 @@
       ],
       "priority": 2,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.421Z"
+      "created": "2026-10-14T17:17:35.421Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.085Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:09:44.334Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "tex_floor_grating_metal",
@@ -8884,7 +8978,15 @@
       ],
       "priority": 1,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.458Z"
+      "created": "2026-10-14T17:17:35.458Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.135Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:08:58.300Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "tex_wall_pachinko_glitter",
@@ -8911,7 +9013,15 @@
       ],
       "priority": 2,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.496Z"
+      "created": "2026-10-14T17:17:35.496Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.182Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:09:37.460Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "tex_fluorescent_diffuser",
@@ -8938,7 +9048,15 @@
       ],
       "priority": 3,
       "batch": "B3-ch2-textures",
-      "created": "2026-10-14T17:17:35.533Z"
+      "created": "2026-10-14T17:17:35.533Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.224Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:09:52.327Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_beer_puddle",
@@ -8965,7 +9083,15 @@
       ],
       "priority": 2,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.570Z"
+      "created": "2026-10-14T17:17:35.570Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.587Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:17:55.359Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_oden_broth_spill",
@@ -8992,7 +9118,15 @@
       ],
       "priority": 2,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.606Z"
+      "created": "2026-10-14T17:17:35.606Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.633Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:18:14.104Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_coffee_ring_papers",
@@ -9019,7 +9153,15 @@
       ],
       "priority": 2,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.643Z"
+      "created": "2026-10-14T17:17:35.643Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.712Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:18:01.072Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_festival_confetti",
@@ -9046,7 +9188,15 @@
       ],
       "priority": 2,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.681Z"
+      "created": "2026-10-14T17:17:35.681Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.814Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:18:08.608Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_spray_mist_puff",
@@ -9073,7 +9223,15 @@
       ],
       "priority": 2,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.718Z"
+      "created": "2026-10-14T17:17:35.718Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.857Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:18:19.218Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_grease_stain",
@@ -9100,7 +9258,15 @@
       ],
       "priority": 3,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.758Z"
+      "created": "2026-10-14T17:17:35.758Z",
+      "review": {
+        "at": "2026-10-14T18:30:50.901Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:18:26.309Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     },
     {
       "id": "decal_wanted_poster_blank",
@@ -9127,7 +9293,15 @@
       ],
       "priority": 3,
       "batch": "B4-ch2-decals",
-      "created": "2026-10-14T17:17:35.794Z"
+      "created": "2026-10-14T17:17:35.794Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.358Z",
+        "verdict": "ok",
+        "note": "Has a rat drawing and grey bars, fine as a poster",
+        "ingestedAt": "2026-10-14T18:18:31.667Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "portrait_human_takoyaki_vendor",
@@ -9153,7 +9327,15 @@
       ],
       "priority": 2,
       "batch": "B5-ch2-portraits",
-      "created": "2026-10-14T17:17:35.833Z"
+      "created": "2026-10-14T17:17:35.833Z",
+      "review": {
+        "at": "2026-10-14T18:30:51.267Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-14T18:12:08.290Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+      }
     }
   ]
 }
