@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T05:52:32.457Z",
+  "updated": "2026-10-14T05:52:50.882Z",
   "phases": [
     {
       "id": "P0",
@@ -6162,13 +6162,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2-163 verifier (pre-existing, same at 814177a): walking off the spice shelf east end onto counter A (about x -0.15, z -1.89) gives view -1.10 to -1.23 and arm 0.01 to 0.2 m for about 1 s. Include this corner nook. Polish: holding up from the overlook orbits the camera 70 deg in 0.3 s; ease it.",
         "From P2-171: on the den-kitchen connector shelf the ledge overlook (P2-163) tips the follow camera steeply down and look input does not raise it, so the grate hole above is out of frame. Let the player lift the view there (overlook must yield to look input)."
       ],
-      "created": "2026-10-13T13:59:41.393Z"
+      "created": "2026-10-13T13:59:41.393Z",
+      "started": "2026-10-14T05:52:50.881Z"
     },
     {
       "id": "P2-169",
