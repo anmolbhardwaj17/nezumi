@@ -147,9 +147,11 @@ export interface LipHit {
 
 /**
  * Lip catch numbers: how far ahead of the capsule the underside is looked for, the thickest lip, the hold short of the face,
- * and (P2-176) how far a floor under the rim must be over the take off floor to count as the step up the jump lands on.
+ * (P2-176) how far a floor under the rim must be over the take off floor to count as the step up the jump lands on, and
+ * (P2-179) how square on a new hold's jump must head at the face (cosine, about 53 degrees): one passing alongside a rim,
+ * its look ahead strip just under the rim, is not held (a held one goes on to the old 72 degrees).
  */
-export const LIP = { ahead: 0.03, thick: 0.25, gap: 0.004, stepUp: 0.05 } as const;
+export const LIP = { ahead: 0.03, thick: 0.25, gap: 0.004, stepUp: 0.05, square: 0.6 } as const;
 
 /** How the body is moving for `senseLip`. */
 export interface LipMotion {
@@ -207,7 +209,7 @@ export function senseLip(physics: PhysicsWorld, feet: Vec3Tuple, dir: [number, n
   const nl = Math.hypot(face.normal.x, face.normal.z);
   const nx = face.normal.x / nl;
   const nz = face.normal.z / nl;
-  if (nx * dir[0] + nz * dir[1] > -0.3) return null;
+  if (nx * dir[0] + nz * dir[1] > (holding ? -0.3 : -LIP.square)) return null;
   const sx = face.point.x - nx * 0.02;
   const sz = face.point.z - nz * 0.02;
   const startY = under + LIP.thick + 0.02;

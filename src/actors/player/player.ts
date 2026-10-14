@@ -24,6 +24,7 @@ import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn, GroundHit } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
 import { hangFeet, ledgeClimbable, ledgeTangent, senseLedge, senseLedgeAhead, senseLip, slideLedge, type LedgeHit, type LipHit } from './ledge';
+import { perchVelocity, sensePerch } from './perch';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
@@ -319,6 +320,8 @@ export class PlayerSystem {
    * corner with no speed (it then slid off a 14 cm spice board). Cleared on landing, a verb or a teleport.
    */
   private lipCarry: { top: number; normal: [number, number]; speed: number } | null = null;
+  /** P2-179: the way back onto the top while perched on its corner (`sensePerch`), or null. */
+  private perch: [number, number] | null = null;
   /**
    * The climb: the climbable (a pole's face toward the rat, P2-062) and where on it. On a pole `pole` holds the pole, its
    * state and the latched circling direction (`dir`, +1 when stick right turns theta up, 0 while the stick is centred);
@@ -894,6 +897,12 @@ export class PlayerSystem {
       const v = Math.hypot(this.vel[0], this.vel[1]);
       if (v > cap) this.vel = [(this.vel[0] * cap) / v, (this.vel[1] * cap) / v];
     }
+    // P2-179: perched on a corner (the centre past a top's edge), the stick toward the top steps the rat on at once, and a
+    // still rat settles back onto it, instead of turning in place or creeping off the round of the capsule.
+    if (!air && this.rollT <= 0 && this.gatherN === 0) {
+      this.perch = sensePerch(this.physics, this.controller.feetPosition(), this.perch);
+      if (this.perch) this.vel = perchVelocity(this.vel, this.perch, stick ? [dx / len, dz / len] : null, dt);
+    } else this.perch = null;
     // Push off (P2-103): a skid-turn or pivot that ends with the stick held plants and pushes (an additive pose).
     if (!air && (this.turnPrev === 'skid' || this.turnPrev === 'pivot') && this.turnKindNow === 'none' && stick) {
       this.animator.clips.play('push_off');
@@ -2330,7 +2339,7 @@ export class PlayerSystem {
    * feet inside a squeeze gap start the crawl there. `pitch` sets the camera's orbit pitch; the camera is settled.
    */
   place(feet: [number, number, number], yaw: number, pitch?: number): void {
-    this.lip = this.lipCarry = null;
+    this.lip = this.lipCarry = this.perch = null;
     if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (this.mode === 'hide') this.leaveHide();

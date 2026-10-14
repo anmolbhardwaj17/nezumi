@@ -68,6 +68,23 @@ describe('P2-175 lip catch (senseLip)', () => {
     expect(at(0.3)).not.toBeNull();
   });
 
+  it('P2-179: a jump passing alongside a rim (the look ahead under it, the body beside its face) is not held', () => {
+    const slab = world(boxFromBounds([-0.3, 0.4, 0.5], [0.3, 0.47, 0.9]));
+    // Running along the face (normal -z) at x -0.2, the capsule 5 mm off it, heading 0 to 30 degrees in toward it.
+    for (const z of [0.455, 0.465]) {
+      for (const deg of [0, 10, 20, 30]) {
+        const a = (deg * Math.PI) / 180;
+        for (const y of [0.06, 0.2]) {
+          const hit = senseLip(slab, [-0.2, y, z], [Math.cos(a), Math.sin(a)], MOVE.jump.v0 * 0.9, MOVE.jump.rise, { speed: 1.6, step: 0.027, holding: false });
+          expect(hit, `z ${z} heading ${deg} deg feet ${y}`).toBeNull();
+        }
+      }
+    }
+    // The same rim met square on, or 30 degrees off square, is still caught.
+    expect(senseLip(slab, [-0.2, 0.06, 0.43], [0, 1], MOVE.jump.v0 * 0.9, MOVE.jump.rise, { speed: 1.1, step: 0.02, holding: false })).not.toBeNull();
+    expect(senseLip(slab, [-0.2, 0.06, 0.43], [Math.sin(Math.PI / 6), Math.cos(Math.PI / 6)], MOVE.jump.v0 * 0.9, MOVE.jump.rise, { speed: 1.1, step: 0.02, holding: false })).not.toBeNull();
+  });
+
   it('a lip with no headroom over it (a slot under a shelf) is not caught', () => {
     expect(lipAt(world(boxFromBounds([-0.3, 0.4, 0.5], [0.3, 0.47, 0.9]), boxFromBounds([-0.3, 0.52, 0.45], [0.3, 1.0, 0.9])))).toBeNull();
   });
