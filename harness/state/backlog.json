@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T11:56:48.380Z",
+  "updated": "2026-10-14T12:20:18.723Z",
   "phases": [
     {
       "id": "P0",
@@ -6461,7 +6461,8 @@
       "attempts": 0,
       "notes": [
         "From P2-168 verifier: on the den-kitchen connector shelf east spot, looking up shows only the duct's bottom edge; the grate hole is not in frame (only west is asserted in camera_wall_back.js). Raise the east look-up a little and add an east assert.",
-        "From P2-180: with Camera follow Off, a rat backed into a wall keeps the camera high behind it and the -0.88 cap puts the rat at the bottom edge (camera_rat_solid). Also move the m07_string marker 5 cm west, off the drain link's zone edge, for players."
+        "From P2-180: with Camera follow Off, a rat backed into a wall keeps the camera high behind it and the -0.88 cap puts the rat at the bottom edge (camera_rat_solid). Also move the m07_string marker 5 cm west, off the drain link's zone edge, for players.",
+        "From P2-180 verifier: pantry front stands 0.27 m east of kitchen_pipe, inside its 0.3 m link zone, so a player dropping off the pantry front can start the pipe trip by accident; shrink that linkRadius."
       ],
       "created": "2026-10-14T06:39:13.708Z"
     },
@@ -6530,11 +6531,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T10:44:36.479Z",
-      "started": "2026-10-14T10:44:39.229Z"
+      "started": "2026-10-14T10:44:39.229Z",
+      "done": "2026-10-14T12:20:18.667Z",
+      "summary": "Wall-back side swing needs no move input as well as low speed and stops when input comes (fixed stealth_lab_escape); camera_poses fade checks run with follow Off plus a follow-on side view step (fade code unchanged); M07 bot route fixes (approach tol, gnaw spot outside the drain link zone, optional pipe walk); headless reads moveBase yaw. Verifier on 3d481b2: camera_poses, stealth_lab_escape, camera_wall_back, camera_ledge_overlook, move_feel ok; flakecheck 5/5 each under load; M02 M07 M10 ok; 1865 tests.",
+      "commit": "8505a54"
     },
     {
       "id": "P2-181",
