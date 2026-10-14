@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T16:44:55.081Z",
+  "updated": "2026-10-14T17:18:06.708Z",
   "phases": [
     {
       "id": "P0",
@@ -6603,7 +6603,8 @@
       "status": "done",
       "attempts": 1,
       "notes": [
-        "Asset ids: icon_favicon and keyart_og_share (not ui_og_image)."
+        "Asset ids: icon_favicon and keyart_og_share (not ui_og_image).",
+        "keyart_og_share prompt asks for no text in the image; when it arrives the page head must overlay the NEZUMI title in code (as the placeholder sharecard does)."
       ],
       "created": "2026-10-14T13:26:17.887Z",
       "started": "2026-10-14T15:50:29.855Z",
