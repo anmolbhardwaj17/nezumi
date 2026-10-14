@@ -61,6 +61,8 @@ export const COOK_SPAWN: ActorSpawn = {
  * stays clear of him: he has no collider), side on to the room (facing east along the trap), stuck.
  */
 export const KOBU_AT: Vec3Tuple = [M07_TRAP.x, 0, M07_TRAP.z - 0.03];
+/** Beat 1 is done with Haru on the floor within this distance (m) of the trap's middle (`KOBU_AT`): 0.35 m round the trap. */
+export const FIND_RADIUS = 0.35 + M07_TRAP.d / 2;
 export const KOBU_YAW = Math.PI / 2;
 
 /**

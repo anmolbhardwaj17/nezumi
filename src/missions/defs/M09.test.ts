@@ -28,12 +28,19 @@ describe('M09 def (P2-033)', () => {
     expect(m.objectives.filter((o) => o.optional)).toEqual([]);
   });
 
-  it('matches missions.json: title, night heavy rain present, start shotengai.alley_mouth, end shotengai.ramen_noren, reward 30', () => {
+  it('matches missions.json: title, night heavy rain present, start at shotengai.alley_mouth (m09_start), end shotengai.ramen_noren, reward 30', () => {
     const d = missionDesign('M09');
     expect(d?.title).toBe(m.title);
     expect(m.variant).toEqual({ time: 'night', weather: 'heavy_rain', era: 'present' });
     expect(d?.variant).toEqual(m.variant);
-    expect(design?.start).toBe(`${m.start.region}.${m.start.anchor}`);
+    // P2-172: the run starts on `m09_start`, the front edge of the same alley mouth, facing west (Mori in view).
+    expect(design?.start).toBe('shotengai.alley_mouth');
+    expect(m.start).toEqual({ region: 'shotengai', anchor: 'm09_start' });
+    const s0 = SHOTENGAI_ANCHORS['m09_start'];
+    const mouth = SHOTENGAI_ANCHORS['alley_mouth'];
+    expect(s0 && mouth ? flat(s0.pos, mouth.pos) : 9).toBeLessThan(1);
+    // Facing west, toward Mori's machine (yaw 0 faces +z).
+    expect(Math.sin(s0?.yaw ?? 0)).toBeLessThan(-0.95);
     const escape = m.objectives.find((o) => o.id === M09.escape);
     expect(escape && escape.type === 'scripted' ? `${escape.region}.${escape.marker}` : null).toBe(design?.end);
     expect(m.reward).toBe(30);

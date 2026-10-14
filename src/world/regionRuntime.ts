@@ -268,6 +268,8 @@ export class RegionRuntime {
   private liveInteractables: Interactable[] = [];
   /** P2-030: the region's gnawables plus the ones a mission added (`addGnawable`), the list the player reads. */
   private liveGnawables: Gnawable[] = [];
+  /** P2-172: prop ids a mission holds in the mouth (no Drop at will), see `holdCarry`. */
+  private heldCarry = new Set<string>();
 
   /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */
   applyCosmetics(): void {
@@ -289,6 +291,32 @@ export class RegionRuntime {
     return () => {
       const k = list.indexOf(i);
       if (k >= 0) list.splice(k, 1);
+    };
+  }
+
+  /**
+   * P2-172 mission hook: the rat cannot drop these props at will (no Drop prompt, interact does nothing with one in the mouth;
+   * a deliver spot still takes it). M09 holds the capsule: a double tap of E after the Take dropped it under Mori's light.
+   * Returns the remover.
+   */
+  holdCarry(ids: readonly string[]): () => void {
+    for (const id of ids) this.heldCarry.add(id);
+    return () => {
+      for (const id of ids) this.heldCarry.delete(id);
+    };
+  }
+
+  /**
+   * P2-172 mission hook: takes a region interactable out of the live list (no prompt, no use) until the remover puts it back
+   * (a no-op once the region changed: that list went with it). M09 mutes the tobacco machine's Drop spot.
+   */
+  muteInteractable(id: string): () => void {
+    const list = this.liveInteractables;
+    const k = list.findIndex((i) => i.id === id);
+    if (k < 0) return () => undefined;
+    const [it] = list.splice(k, 1);
+    return () => {
+      if (it && this.liveInteractables === list && !list.includes(it)) list.push(it);
     };
   }
 
@@ -386,11 +414,12 @@ export class RegionRuntime {
   }
 
   /** Links of the current region that have an anchor, with their positions (the mission walks the player through them). */
-  linkSpots(): Array<{ to: string; via: string; pos: Vec3Tuple }> {
-    const out: Array<{ to: string; via: string; pos: Vec3Tuple }> = [];
+  linkSpots(): Array<{ to: string; via: string; pos: Vec3Tuple; radius?: number }> {
+    const out: Array<{ to: string; via: string; pos: Vec3Tuple; radius?: number }> = [];
     for (const l of this.manager.links()) {
       const pos = this.anchorPos(l.via);
-      if (pos) out.push({ to: l.to, via: l.via, pos });
+      const radius = this.built?.linkRadius?.[l.via];
+      if (pos) out.push({ to: l.to, via: l.via, pos, ...(radius !== undefined ? { radius } : {}) });
     }
     return out;
   }
@@ -546,6 +575,7 @@ export class RegionRuntime {
       // No Hide prompt over a story line (barks keep it) or where nobody hostile is around (the den). A guard that is already on to
       // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
       hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
+      canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
       killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.

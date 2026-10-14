@@ -21,6 +21,32 @@ export interface HideSpot {
    * Default false: a pocket behind a slot or under a cloth takes the rat alone (the M04 capsule rule).
    */
   roomy?: boolean;
+  /**
+   * P2-172: a long low slot the rat fits only lengthwise (the pawn shop's shutter gap, 0.8 m wide and 18 cm deep): while it
+   * tucks in it turns to lie along this yaw (either way, the nearer one) and its feet sit `HIDE.alongShift` forward of `pos`,
+   * so the snout, the hindquarters and the tail all stay inside. Left out: the rat keeps the facing it came in with.
+   */
+  along?: number;
+  /**
+   * P2-172: the camera yaw (the way it looks) the hide framing turns to as the rat tucks in, for a slot whose own pocket has no
+   * room for the arm (the shutter gap is looked into from the arcade). Left out: the camera keeps its yaw.
+   */
+  view?: number;
+}
+
+/** P2-172: the yaw a rat tucking into `spot` ends at, from the yaw it came in with (the nearer end of `spot.along`). */
+export function hideYaw(spot: HideSpot, from: number): number {
+  if (spot.along === undefined) return from;
+  const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+  const a = wrap(spot.along);
+  const b = wrap(spot.along + Math.PI);
+  return Math.abs(wrap(a - from)) <= Math.abs(wrap(b - from)) ? a : b;
+}
+
+/** P2-172: where the feet end in `spot` for a rat ending at `yaw` (shifted forward along a lengthwise slot). */
+export function hideFeet(spot: HideSpot, yaw: number): Vec3Tuple {
+  if (spot.along === undefined) return spot.pos;
+  return [spot.pos[0] + Math.sin(yaw) * HIDE.alongShift, spot.pos[1], spot.pos[2] + Math.cos(yaw) * HIDE.alongShift];
 }
 
 /** P2-033: whether a rat may tuck into `spot` with this in its mouth (a bulky carry only fits a roomy spot). */
@@ -31,6 +57,11 @@ export const HIDE = {
   reach: 0.12,
   /** Seconds the rat takes to slide to the middle of the spot and tuck in. */
   tuck: 0.3,
+  /**
+   * P2-172: in a lengthwise slot (`HideSpot.along`) the feet sit this far (m) forward of the spot's middle: the snout reaches
+   * 0.16 m ahead of the feet, the rump and tail about 0.3 m behind, so the whole rat is centred on the slot.
+   */
+  alongShift: 0.07,
   /** Move input above this (0..1) leaves the spot. */
   leaveMove: 0.3,
   /** Short camera framing on the spot: arm length (m). */

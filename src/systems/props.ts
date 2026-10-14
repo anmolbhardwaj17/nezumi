@@ -64,7 +64,11 @@ export const PROPS = {
   angularDamping: 2.5,
   friction: 0.7,
   restitution: 0.15,
-  pickupRadius: 0.13,
+  /**
+   * Reach (m) from the feet for a carry prop's Pick up prompt. P2-172: 0.18 (was 0.13): the drawn snout is 0.156 m past the
+   * feet, so a prop under the nose shows its prompt; at 0.13 a human who stopped with the nose on it saw nothing.
+   */
+  pickupRadius: 0.18,
 } as const;
 
 export class PropWorld {

@@ -257,6 +257,11 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   mori_post: A(TOBACCO.x + 0.1, 0, TOBACCO_FRONT - 0.7, 0, 0.2),
   m09_cover: A(15.05, 0, 3.77, -HALF_PI, 0.2),
   m09_crate: A(CAN_CRATE.x, CAN_CRATE.h, CAN_CRATE.z, -HALF_PI, 0.2),
+  /**
+   * P2-172: M09's start, at the alley mouth's front edge facing west down the south row: the parked bikes (the cover), the can
+   * crate (the lure) and, behind the bikes, Mori at the tobacco machine are in frame (alley_mouth faced the north row's shutters).
+   */
+  m09_start: A(18.05, 0, 3.55, -HALF_PI - 0.06, 0.16),
   m09_gap_out: A((SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front + 0.4, -HALF_PI, 0.2),
   /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
   ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),
@@ -277,7 +282,10 @@ export const SHOTENGAI_HIDE_SPOTS: HideSpot[] = [
   ...VENDING.xs.map((x, i): HideSpot => ({ id: `hide_vending_${i}`, kind: 'under', pos: [x, 0, VENDING_FRONT + 0.23], radius: 0.2 })),
   // P2-033: both are wide (wet umbrellas against the shutter, an 80 cm bent shutter): a rat carrying the capsule fits.
   { id: 'hide_umbrella_stand', kind: 'cloth', pos: [UMBRELLA_STAND.x + 0.05, 0, SG.front - 0.06], radius: 0.12, roomy: true },
-  { id: 'hide_shutter_gap', kind: 'under', pos: [(SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front - 0.03], radius: 0.16, roomy: true },
+  // P2-172: the pocket under the bent slat is 18 cm deep and 80 cm wide, so the rat lies along it (`along`, east or west) in the
+  // middle of its depth: tucked in head on, its hindquarters and tail stuck out under the shutter while the HUD said HIDDEN.
+  // The hide view looks in from the arcade (`view`): the pocket has no room for the arm along it.
+  { id: 'hide_shutter_gap', kind: 'under', pos: [(SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front - 0.07], radius: 0.2, roomy: true, along: HALF_PI, view: Math.PI },
 ];
 
 /** The deliver point: the tobacco machine's coin return cup (teal). Missions take what is carried here (`acceptsCarry`). */

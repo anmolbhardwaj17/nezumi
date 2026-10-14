@@ -49,6 +49,14 @@ export const EV = {
 export const NEVER_SUSPICIOUS = 'mori_calm';
 export const SUSPICIOUS_KEY = 'm09_mori_suspicious';
 
+/**
+ * Beat 1 is done once the feet stand still (0.4 s) within this distance (m) of `m09_cover`, behind the bike rack's east end.
+ * P2-172: 0.45 (was 0.3), the whole east end behind the rail: a player stops where the cover is, not on its centre point.
+ */
+export const COVER_RADIUS = 0.45;
+/** Beat 4 is done within this distance (m) of `ramen_noren`: anywhere across the 0.9 m doorway (P2-172, was 0.35). */
+export const NOREN_RADIUS = 0.45;
+
 /** The coin return cup, where M04 left the capsule (P2-170 `CUP_CAPSULE`): the take prompt sits on it. */
 export const CUP_POS: Vec3Tuple = [TOBACCO_DROP.pos[0], TOBACCO_DROP.pos[1], TOBACCO_DROP.pos[2]];
 /** The tobacco machine's front middle on the floor (distances "from the machine" are measured from here). */

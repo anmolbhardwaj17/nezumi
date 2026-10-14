@@ -72,6 +72,22 @@ export interface MissionDef {
    * director skips a stale one at its line boundary; the runtime logs any shown outside them.
    */
   instructions?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * P2-172: places the script judges by itself (a `scripted` objective done by standing somewhere, M09's cover), declared for
+   * the trigger audit (`src/missions/audit`, `node harness/bin/triggers.mjs`). Every scripted objective needs an entry; one
+   * judged by state, not by a place ("hide until he gives up"), has `radius: null` and says so in `note`.
+   */
+  spots?: readonly MissionSpot[];
+  /**
+   * P2-172: region interactables that offer no prompt during this mission (M09: the tobacco machine's Drop spot, which would
+   * take the capsule straight back into the cup under Mori's light).
+   */
+  muteInteractables?: readonly string[];
+  /**
+   * P2-172: carried props the rat cannot drop at will in this mission (no Drop prompt; a deliver spot still takes them). M09
+   * holds the capsule: a double tap of E after the Take dropped it under Mori's light.
+   */
+  holdCarry?: readonly string[];
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**
@@ -80,6 +96,20 @@ export interface MissionDef {
    * through `MissionScriptHost`.
    */
   script?(host: MissionScriptHost): MissionScript;
+}
+
+/** P2-172: a place a mission script checks itself (see `MissionDef.spots`). */
+export interface MissionSpot {
+  /** The scripted objective it finishes. */
+  objective: string;
+  region: string;
+  /** Anchor of `region` the radius is measured from (for the audit's shots), when the place is an anchor. */
+  at?: string;
+  /** Radius (m) the feet must be within, or null when the objective is judged by state, not by a place. */
+  radius: number | null;
+  /** The button prompt shown there, when the place has one. */
+  prompt?: string;
+  note: string;
 }
 
 /** What a mission script may read and do. */

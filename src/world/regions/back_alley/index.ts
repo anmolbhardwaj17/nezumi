@@ -546,6 +546,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     climbables: BACK_ALLEY_CLIMBABLES,
     balanceLines: BACK_ALLEY_BALANCE,
     hideSpots: BACK_ALLEY_HIDE_SPOTS,
+    // P2-172: the arcade's back door is 0.9 m wide.
+    linkRadius: { arcade_back: 0.45 },
     water: flood ? [{ ...FLOOD_ZONE }] : [],
     ambience,
     practicals,

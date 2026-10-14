@@ -7,7 +7,7 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { M07_CAGE, M07_TRAP } from '../../world/regions/ramen_kitchen/layout';
 import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
-import { BEAT_OF, CONNECTOR_ID, COOK_ID, COOK_SPAWN, COOLDOWN, DEN_ID, EV, HOME_HARU, HOME_KOBU, KITCHEN_ID, KOBU_AT, KOBU_ID, KOBU_YAW, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING, STRING_POS } from './data';
+import { BEAT_OF, CONNECTOR_ID, COOK_ID, COOK_SPAWN, COOLDOWN, DEN_ID, EV, FIND_RADIUS, HOME_HARU, HOME_KOBU, KITCHEN_ID, KOBU_AT, KOBU_ID, KOBU_YAW, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING, STRING_POS } from './data';
 import { CageKit, cageColliders, GlueTrapKit, insideCage } from './traps';
 
 /** The closing dialogue: Miso, Kobu and Ginko (M07_end), and when Kobu was never spotted Haru's "Not one glance" after it. */
@@ -358,7 +358,7 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
         else if (ready !== null) teardown();
       }
       // Beat 1: found him (Haru within 0.35 m of the trap's middle, on the floor).
-      if (cur === M07.find && feet && ready === KITCHEN_ID && Math.hypot(feet[0] - KOBU_AT[0], feet[2] - KOBU_AT[2]) < 0.35 + M07_TRAP.d / 2 && feet[1] < 0.1) host.complete(M07.find);
+      if (cur === M07.find && feet && ready === KITCHEN_ID && Math.hypot(feet[0] - KOBU_AT[0], feet[2] - KOBU_AT[2]) < FIND_RADIUS && feet[1] < 0.1) host.complete(M07.find);
       if (ready === KITCHEN_ID) stepCage(feet, dt);
       // A freed or disarmed beat ends once its reaction lines are over (the next beat's instruction is then on time).
       if (finishing && cur === finishing.id && ((!queue.busy && !host.dialogue.active && now - finishing.since > 0.4) || now - finishing.since > REACTION_MAX)) {

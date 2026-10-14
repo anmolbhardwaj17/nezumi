@@ -63,7 +63,7 @@ export const M04_SOLUTION: Solution = {
     waitUntil('the capsule objective', objective(M04.capsule), { timeout: 10 }),
     face(CAPSULE_XZ),
     shot('m04_beat1_capsule'),
-    // A pickup is in reach within 0.13 m of the feet (PROPS.pickupRadius): walk at the capsule itself and creep on to it.
+    // A pickup is in reach within 0.18 m of the feet (PROPS.pickupRadius): walk at the capsule itself and creep on to it.
     retry([goto(CAPSULE_XZ, { tol: 0.08, timeout: 15 }), interact({ focus: CAPSULE.id, at: CAPSULE_XZ, timeout: 4 })], carrying, { tries: 3 }),
 
     // Beat 2: Ginko sends Haru out under the noren; Haru weighs the capsule. Across the empty kitchen, out of the doorway.

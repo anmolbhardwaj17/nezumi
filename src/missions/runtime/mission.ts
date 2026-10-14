@@ -21,7 +21,7 @@ import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
 import { countsAsCaught, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
-import { cheeseInReach, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
+import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
 /** Currency paid for each hidden cheese found for the first time (paid when the mission is completed). */
 export const CHEESE_PICKUP_VALUE = 2;
@@ -47,6 +47,10 @@ export interface MissionHost {
   links(): LinkSpot[];
   travel(via: string): Promise<unknown>;
   addInteractable(i: Interactable): () => void;
+  /** P2-172: hides a region interactable for this mission (`MissionDef.muteInteractables`); returns the remover. Optional so tests need none. */
+  muteInteractable?(id: string): () => void;
+  /** P2-172: props the rat cannot drop at will (`MissionDef.holdCarry`); returns the remover. Optional so tests need none. */
+  holdCarry?(ids: readonly string[]): () => void;
   addObject(o: Object3D): () => void;
   /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
   spawnActors?(list: readonly ActorSpawn[]): () => void;
@@ -445,12 +449,39 @@ export class MissionRuntime {
     }
   }
 
+  /**
+   * Read only (P2-172, `debug.mission('triggers')`): the places this mission reacts to in the current region, with their
+   * radius: every reach objective and declared script spot of the region (any status), the hidden cheese still lying, the
+   * walk-onto links. For rat height shots at each zone's edge (`trigger_spots.js`).
+   */
+  private liveTriggers(): { region: string | null; zones: Array<{ kind: string; id: string; pos: Vec3Tuple; radius: number }> } | null {
+    const run = this.run;
+    if (!run) return null;
+    const { host } = this.deps;
+    const here = host.regionId() ?? null;
+    const zones: Array<{ kind: string; id: string; pos: Vec3Tuple; radius: number }> = [];
+    for (const n of run.def.objectives) {
+      if (n.type !== 'reach' || (n.region ?? run.def.start.region) !== here) continue;
+      const pos = host.anchor(n.anchor);
+      if (pos) zones.push({ kind: 'reach', id: n.id, pos, radius: n.radius ?? DEFAULT_REACH_RADIUS });
+    }
+    for (const s of run.def.spots ?? []) {
+      const pos = s.region === here && s.at && s.radius !== null ? host.anchor(s.at) : null;
+      if (pos && s.radius !== null) zones.push({ kind: 'scripted', id: s.objective, pos, radius: s.radius });
+    }
+    for (const c of run.cheeseSpots) if (!run.cheeseFound.has(c.id)) zones.push({ kind: 'cheese', id: c.id, pos: c.pos, radius: CHEESE_PICKUP_RADIUS });
+    for (const l of host.links()) if (run.def.regions.includes(l.to)) zones.push({ kind: 'link', id: l.via, pos: l.pos, radius: l.radius ?? LINK_ENTER });
+    return { region: here, zones };
+  }
+
   /** Debug and scripted control (`debug.mission(cmd, args)`). */
   command(cmd: string, args: Record<string, unknown> = {}): unknown {
     const run = this.run;
     switch (cmd) {
       case 'state':
         return this.facts();
+      case 'triggers':
+        return this.liveTriggers();
       case 'complete': // force an active objective done
         return run ? run.graph.forceComplete(String(args['id'] ?? run.graph.current()?.id ?? '')) : false;
       case 'fail':
@@ -601,6 +632,8 @@ export class MissionRuntime {
       run.cheeseSpots.push({ id: c.id, pos, visual, remove });
     }
     run.links.setLinks(host.links().filter((l) => run.def.regions.includes(l.to)));
+    for (const id of run.def.muteInteractables ?? []) if (host.muteInteractable) run.regionBound.push(host.muteInteractable(id));
+    if (run.def.holdCarry?.length && host.holdCarry) run.regionBound.push(host.holdCarry(run.def.holdCarry));
   }
 
   private bindNode(run: Run, n: ObjectiveNode, here: string | undefined): void {

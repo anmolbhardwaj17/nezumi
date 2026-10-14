@@ -52,6 +52,11 @@ export const M02_MISSION: MissionDef = {
     { id: 'cp_hid', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M02.hide], face: 'scrap_rind' },
   ],
   // Three wedges: on the burlap sacks, behind the trash bin, and in the pocket under the fridge (the hide spot).
+  // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
+  spots: [
+    { objective: M02.lid, region: 'ramen_kitchen', radius: null, note: 'state: the lid falls and the cook comes; no place to stand' },
+    { objective: M02.hide, region: 'ramen_kitchen', radius: null, note: 'state: hidden when the cook gives up (hide_fridge has a Hide prompt, marker under_fridge)' },
+  ],
   cheese: [
     { id: 'cheese_sacks', region: 'ramen_kitchen', at: [2.12, 0.5, 1.6] },
     { id: 'cheese_bin', region: 'ramen_kitchen', at: [-0.9, 0, 1.97] },

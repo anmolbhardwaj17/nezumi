@@ -67,6 +67,8 @@ export interface HudPlayer {
   staminaMax?: number;
   exhausted?: boolean;
   carrying?: string | null;
+  /** P2-172: false while a mission holds the carry in the mouth (no Drop prompt). */
+  canDrop?: boolean;
   /** Tucked into a hide spot: the Hidden badge (icon_hide) shows. */
   hidden?: boolean;
 }
@@ -589,7 +591,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);
       if (pt.onScreen) promptAt = pt;
       verb = focus.verb;
-    } else if (carrying && ratRect) {
+    } else if (carrying && (p as HudPlayer).canDrop !== false && ratRect) {
       // "Drop" sits just above the rat's box, never on it.
       promptAt = { x: (ratRect.x0 + ratRect.x1) / 2, y: ratRect.y0 - RAT_GAP };
       verb = 'Drop';

@@ -12,8 +12,8 @@ import { CAPSULE, createCapsuleKit, type CapsuleKit } from '../m04/capsule';
 import { cupCapsuleMesh } from '../m04/script';
 import { createCansKit, type CansKit } from './cans';
 import {
-  ARCADE_ID, BEAT_OF, BIKE_CHECK, BIKE_CHECK_SECONDS, BIKE_SPAWN, COOLDOWN, CUP_POS, EV, LURE_MEMORY, LURE_MIN, M09, MACHINE, MACHINE_SEARCH, MACHINE_SEARCH_SECONDS,
-  MORI_ID, MORI_SPAWN, SUSPICIOUS_KEY, WRAPPER_AT, WRAPPER_CUT,
+  ARCADE_ID, BEAT_OF, BIKE_CHECK, BIKE_CHECK_SECONDS, BIKE_SPAWN, COOLDOWN, COVER_RADIUS, CUP_POS, EV, LURE_MEMORY, LURE_MIN, M09, MACHINE, MACHINE_SEARCH, MACHINE_SEARCH_SECONDS,
+  MORI_ID, MORI_SPAWN, NOREN_RADIUS, SUSPICIOUS_KEY, WRAPPER_AT, WRAPPER_CUT,
 } from './data';
 import { createWrapperKit, type WrapperKit } from './wrapper';
 import { notebookPageMount } from '../../actors/human/items';
@@ -128,7 +128,6 @@ const AT_WORK = new Set(['patrol', 'idle', 'return']);
 /** States that are Mori being suspicious of the rat (the optional) unless a lure sent him. */
 const WARY = new Set(['suspicious', 'investigate', 'alert']);
 /** The escape: the noren, within this (m) of its anchor with the capsule in the mouth. */
-const NOREN_RADIUS = 0.35;
 
 /**
  * M09 director (P2-033). The arcade at night in heavy rain: Inspector Mori at the tobacco machine (his flashlight in the coin
@@ -521,7 +520,7 @@ export function createM09Script(host: MissionScriptHost): MissionScript {
         const cover = host.anchor('m09_cover');
         const moved = still ? flat(feet, still.at) : Infinity;
         if (!still || moved > 0.01) still = { at: [...feet], since: now };
-        const there = cover !== null && flat(feet, cover) <= 0.3 && now - still.since >= 0.4;
+        const there = cover !== null && flat(feet, cover) <= COVER_RADIUS && now - still.since >= 0.4;
         if (there && ((!queue.busy && !host.dialogue.active) || now - enteredAt > 25)) host.complete(M09.watch);
       }
       // Beat 4: at the noren with the capsule in the mouth.

@@ -52,8 +52,8 @@ export const CONNECTORS: readonly ConnectorDef[] = [
       // stood in the light under the hole and nothing happened. The stack top (0.52 m east) stays outside it.
       { region: 'ramen_kitchen', via: 'floor_drain', spawn: 'from_kitchen', short: 'short_from_kitchen', exit: 'to_kitchen', exitRadius: 0.35 },
     ],
-    // The den exit is in the pipe (floor 0.21 m wide): any walk down it crosses a 0.2 m circle.
-    exitRadius: 0.2,
+    // The den exit is in the pipe (floor 0.21 m wide): any walk down it crosses the circle (P2-172: 0.25 m, the audit's floor).
+    exitRadius: 0.25,
     exitHeight: 0.2,
   },
 ];

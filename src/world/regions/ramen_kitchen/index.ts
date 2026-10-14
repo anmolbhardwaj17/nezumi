@@ -598,6 +598,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines: KITCHEN_BALANCE,
     squeezeGaps: [FRIDGE_GAP],
     hideSpots: KITCHEN_HIDE_SPOTS,
+    // P2-172: the dining room doorway is 0.9 m wide: walking out anywhere across it takes the link.
+    linkRadius: { noren_doorway: 0.45 },
     props,
     ambience,
     indoor: true,

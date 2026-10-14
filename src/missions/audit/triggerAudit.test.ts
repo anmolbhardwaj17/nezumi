@@ -1,0 +1,169 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
+import { initRapier } from '../../physics/rapier';
+import { QUALITY_PRESETS } from '../../render/quality';
+import type { Gnawable } from '../../systems/gnaw';
+import type { Interactable } from '../../systems/interact';
+import type { PropSpec } from '../../systems/props';
+import { CONNECTORS } from '../../world/connectors/defs';
+import type { BuiltRegion } from '../../world/region';
+import { REGION_LOADERS } from '../../world/regions/index';
+import regionsJson from '../../../harness/data/regions.json';
+import { MISSION_DEFS } from '../defs/index';
+import type { MissionDef, MissionScriptHost } from '../runtime/def';
+import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts, type ScriptAdds, type TriggerRow } from './triggerAudit';
+
+vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
+
+/**
+ * P2-172 trigger audit (`node harness/bin/triggers.mjs [M01,M02,...]` runs this file and prints the table). Lists every place the
+ * audited missions react to the rat, with its size, and fails on a zone with no prompt under 0.25 m (`TRIGGER_FLOOR`), a
+ * scripted objective whose place is not declared in `MissionDef.spots`, or a deliver objective with no spot.
+ *
+ * What the scripts add (interactables, gnawables, carry props) is recorded by running each script in a stub host once per
+ * objective and region: current objective set, every objective before it done, feet on the region's mission anchor.
+ *
+ * Env: `TRIGGERS_MISSIONS` (comma list, default `AUDITED`), `TRIGGERS_OUT` (json path to write the rows), `TRIGGERS_BEFORE`
+ * (an older json for the "size before" column). The markdown table goes to harness/reports/triggers/latest.md.
+ */
+export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09'] as const;
+
+const missions = (process.env['TRIGGERS_MISSIONS'] ?? AUDITED.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+const facts: Record<string, RegionFacts> = {};
+const built: Record<string, BuiltRegion> = {};
+
+interface RawRegion {
+  id: string;
+  links?: Array<{ to: string; via: string }>;
+}
+
+const tuple = (p: unknown): Vec3Tuple => {
+  const a = p as { pos?: { x: number; y: number; z: number }; x?: number; y?: number; z?: number };
+  const v = a.pos ?? (a as { x: number; y: number; z: number });
+  return [v.x, v.y, v.z];
+};
+
+beforeAll(async () => {
+  await initRapier();
+  const defs = missions.map((id) => MISSION_DEFS[id]).filter((d): d is MissionDef => !!d);
+  const ids = new Set(defs.flatMap((d) => d.regions));
+  for (const c of CONNECTORS) if (c.ends.every((e) => ids.has(e.region))) ids.add(c.id);
+  const raw = (regionsJson as unknown as { regions: RawRegion[] }).regions;
+  for (const id of ids) {
+    const load = REGION_LOADERS[id];
+    if (!load) continue;
+    const b = await (await load()).build({ quality: QUALITY_PRESETS.medium } as never, { time: 'night', weather: 'rain', era: 'present' });
+    built[id] = b;
+    const anchors: Record<string, Vec3Tuple> = {};
+    for (const [k, v] of Object.entries(b.anchors)) anchors[k] = tuple(v);
+    const links = [...(b.links ?? []), ...(raw.find((r) => r.id === id)?.links ?? [])];
+    facts[id] = {
+      id,
+      anchors,
+      links,
+      ...(b.linkRadius ? { linkRadius: b.linkRadius } : {}),
+      ...(b.interactables ? { interactables: b.interactables } : {}),
+      ...(b.hideSpots ? { hideSpots: b.hideSpots } : {}),
+      ...(b.climbables ? { climbables: b.climbables } : {}),
+      ...(b.poles ? { poles: b.poles } : {}),
+      ...(b.squeezeGaps ? { squeezeGaps: b.squeezeGaps } : {}),
+      ...(b.gnawables ? { gnawables: b.gnawables } : {}),
+      ...(b.checkpoints ? { checkpoints: b.checkpoints } : {}),
+    };
+  }
+});
+
+/** Where the feet stand while a script is recorded in `region`: the mission's start, a checkpoint there, else a spawn. */
+function feetFor(def: MissionDef, region: string): Vec3Tuple {
+  const a = facts[region]?.anchors ?? {};
+  const name = def.start.region === region ? def.start.anchor : (def.checkpoints.find((c) => c.region === region)?.anchor ?? Object.keys(a).find((k) => k === 'start' || k.startsWith('spawn')) ?? Object.keys(a)[0]);
+  return (name && a[name]) || [0, 0, 0];
+}
+
+/** Runs the mission's script for each objective in each of its regions and records what it adds. */
+async function recordScript(def: MissionDef): Promise<ScriptAdds[]> {
+  if (!def.script) return [];
+  const out: ScriptAdds[] = [];
+  const order = def.objectives.map((o) => o.id);
+  const regionsOf = [...def.regions, ...CONNECTORS.filter((c) => c.ends.every((e) => def.regions.includes(e.region))).map((c) => c.id)];
+  for (const objective of order) {
+    for (const region of regionsOf) {
+      const rec: ScriptAdds = { region, objective, interactables: [], gnawables: [], props: [] };
+      const bus = new EventBus<GameEvents>();
+      let t = 0;
+      const done = order.slice(0, order.indexOf(objective));
+      const kept = new Set<string>();
+      const feet = feetFor(def, region);
+      const host: MissionScriptHost = {
+        bus,
+        dialogue: { active: false, play: () => Promise.resolve(true) },
+        fresh: true,
+        feet: () => feet,
+        anchor: (n) => facts[region]?.anchors[n] ?? null,
+        placePlayer: () => true,
+        checkpointAnchor: () => def.start.anchor,
+        current: () => objective,
+        goalGap: () => null,
+        elapsed: () => t,
+        emit: (type, data = {}) => bus.emit('mission:event', { type, data: { ...data, source: 'mission' } }),
+        region: () => region,
+        done: () => done,
+        complete: () => undefined,
+        spawnActors: () => () => undefined,
+        addProps: (specs: readonly PropSpec[]) => (rec.props.push(...specs), () => undefined),
+        carryProp: () => () => undefined,
+        carrying: () => null,
+        addObject: () => () => undefined,
+        addInteractable: (i: Interactable) => (rec.interactables.push(i), () => undefined),
+        addGnawable: (g: Gnawable) => (rec.gnawables.push(g), () => undefined),
+        addColliders: () => () => undefined,
+        keep: (k) => void kept.add(k),
+        kept: (k) => kept.has(k),
+        guards: () => [],
+        setMarker: () => undefined,
+        tipGuard: () => false,
+        actGuard: () => false,
+        seatGuard: () => false,
+        openCooking: () => false,
+        spawnCats: () => () => undefined,
+        cats: () => [],
+        spawnEscort: () => () => undefined,
+        escort: () => null,
+        setWater: () => undefined,
+        removeWater: () => undefined,
+      };
+      const script = def.script(host);
+      bus.emit('mission:event', { type: 'objective_start', data: { id: objective, source: 'mission' } });
+      for (let i = 0; i < 20; i++) {
+        t += 1 / 30;
+        script.step(1 / 30);
+        await Promise.resolve();
+      }
+      script.dispose();
+      if (rec.interactables.length + rec.gnawables.length + rec.props.length > 0) out.push(rec);
+    }
+  }
+  return out;
+}
+
+describe('P2-172 trigger audit', () => {
+  it(`lists every trigger of ${missions.join(', ')}; no zone without a prompt is under ${TRIGGER_FLOOR} m`, async () => {
+    const rows: TriggerRow[] = [];
+    for (const id of missions) {
+      const def = MISSION_DEFS[id];
+      if (!def) throw new Error(`no mission def ${id}`);
+      rows.push(...auditMission(def, facts, await recordScript(def), CONNECTORS));
+    }
+    const beforePath = process.env['TRIGGERS_BEFORE'];
+    const before = beforePath ? (JSON.parse(readFileSync(beforePath, 'utf8')) as TriggerRow[]) : undefined;
+    mkdirSync('harness/reports/triggers', { recursive: true });
+    writeFileSync('harness/reports/triggers/latest.md', `# Trigger audit (${missions.join(', ')})\n\n${formatTable(rows, before)}\n`);
+    const outPath = process.env['TRIGGERS_OUT'];
+    if (outPath) writeFileSync(outPath, JSON.stringify(rows, null, 1));
+    // Every audited mission has its objective spots in the table.
+    for (const id of missions) expect(rows.some((r) => r.mission === id && (r.kind === 'reach' || r.kind === 'scripted'))).toBe(true);
+    const bad = violations(rows).map((r) => `${r.mission} ${r.region} ${r.kind} ${r.id}: ${r.size === null ? '-' : `${Math.round(r.size * 100)} cm`} ${r.note ?? ''}`);
+    expect(bad, `triggers a human misses (zones under ${TRIGGER_FLOOR} m with no prompt, or undeclared):\n${bad.join('\n')}`).toEqual([]);
+  });
+});

@@ -171,6 +171,11 @@ export interface BuiltRegion {
   killVolumes?: KillVolume[];
   /** Timed hazards (P2-076: a drip to time in a connector). */
   hazards?: RegionHazard[];
+  /**
+   * P2-172: walk-onto radius (m) of a link anchor (key: the link's `via`), when the default 0.3 m (`LINK_ENTER`) is smaller than
+   * the opening a player walks through (a 1.4 m alley mouth, a 0.9 m doorway).
+   */
+  linkRadius?: Record<string, number>;
   /** P2-171: context hints by place (the first box holding the feet wins). */
   hints?: RegionHint[];
   /**

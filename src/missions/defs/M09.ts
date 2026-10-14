@@ -1,5 +1,5 @@
 import { CAPSULE } from '../m04/capsule';
-import { M09, NEVER_SUSPICIOUS, WRAPPER_CUT, EV, MORI_ID, OFFICER_ID } from '../m09/data';
+import { COVER_RADIUS, M09, NEVER_SUSPICIOUS, NOREN_RADIUS, WRAPPER_CUT, EV, MORI_ID, OFFICER_ID } from '../m09/data';
 import { createM09Script, FINALE_ID, M09_INSTRUCTIONS, M09_LINE_OBJECTIVES } from '../m09/script';
 import type { MissionDef } from '../runtime/def';
 import { CAPSULE_SEEN } from '../runtime/retry';
@@ -7,7 +7,7 @@ import { CAPSULE_SEEN } from '../runtime/retry';
 /**
  * M09 "The Watcher" (chapter 1, night, heavy rain, present; play as Haru; the shotengai). Inspector Mori's first appearance.
  * The four beats of missions.json and the objectives that carry them:
- *  1 Watch Mori from cover; he picks up a chewed        m09_watch (scripted: start at shotengai.alley_mouth; done at the cover
+ *  1 Watch Mori from cover; he picks up a chewed        m09_watch (scripted: start at shotengai.m09_start; done at the cover
  *    wrapper and frowns (short cutscene)                  behind the bike rack's east end `m09_cover` once Ginko has named him),
  *                                                         m09_wrapper (the cutscene M09_wrapper: Mori bends for M04's chewed
  *                                                         wrapper on the cardboard, takes it, frowns over it)
@@ -24,7 +24,7 @@ import { CAPSULE_SEEN } from '../runtime/retry';
  *                                                         the capsule)
  *  4 Escape to the ramen noren                           m09_escape (scripted: at shotengai.ramen_noren with the capsule in the
  *                                                         mouth), m09_end (Ginko and Haru, talk)
- * Start: shotengai.alley_mouth. End: shotengai.ramen_noren. Time night, weather heavy_rain (missions.json).
+ * Start: shotengai.m09_start (the alley mouth, facing west). End: shotengai.ramen_noren. Time night, weather heavy_rain (missions.json).
  *
  * The capsule rule (decisions.md 2026-10-07, M04 on): an alert while Haru carries the capsule fails the run with
  * `capsule_seen` (the caught flow). The bicycle officer also passes, a lap a minute. Optional "Mori never becomes
@@ -35,10 +35,11 @@ export const M09_MISSION: MissionDef = {
   id: 'M09',
   title: 'The Watcher',
   regions: ['shotengai'],
-  start: { region: 'shotengai', anchor: 'alley_mouth' },
+  // P2-172: `m09_start` faces west, Mori in view while Haru talks about him (alley_mouth faced the north row's shutters).
+  start: { region: 'shotengai', anchor: 'm09_start' },
   variant: { time: 'night', weather: 'heavy_rain', era: 'present' },
   objectives: [
-    { id: M09.watch, type: 'scripted', text: 'Sneak behind the parked bikes and watch the man at the tobacco machine', hint: 'Hold {sneak} to sneak', marker: 'm09_cover', region: 'shotengai' },
+    { id: M09.watch, type: 'scripted', text: 'Sneak behind the parked bikes and watch the man at the tobacco machine', hint: 'Hold {sneak} to sneak  ·  Stop at the marker', marker: 'm09_cover', region: 'shotengai' },
     { id: M09.wrapper, type: 'cutscene', text: 'Watch him', cutscene: WRAPPER_CUT, region: 'shotengai', after: [M09.watch] },
     { id: M09.lure, type: 'scripted', text: 'Pull Mori away from the machine: squeak, or knock a can off the crate', hint: 'Press {squeak} to squeak', marker: 'm09_crate', region: 'shotengai', after: [M09.wrapper] },
     { id: M09.capsule, type: 'collect', text: 'Take the capsule from the coin return while he checks the bikes', hint: 'Press {interact} at the coin return', item: CAPSULE.itemId, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M09.lure] },
@@ -54,6 +55,17 @@ export const M09_MISSION: MissionDef = {
   ],
   // Three wedges: on the floor behind the bike rack (the way past Mori), on the cans bin's lid (route B's ledge grab) and
   // beside the umbrella stand (a hiding place of beat 3).
+  // P2-172: the tobacco machine's Drop spot would take the capsule straight back into the cup (a double tap of E under Mori's light).
+  muteInteractables: ['drop_tobacco'],
+  // P2-172: and the capsule cannot be dropped at will (the carry's own Drop prompt showed through the whole carry).
+  holdCarry: [CAPSULE.id],
+  // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
+  spots: [
+    { objective: M09.watch, region: 'shotengai', at: 'm09_cover', radius: COVER_RADIUS, note: 'at m09_cover, standing still 0.4 s' },
+    { objective: M09.lure, region: 'shotengai', radius: null, note: 'state: a squeak or a knocked can sends Mori 2 m or more from the machine' },
+    { objective: M09.hide, region: 'shotengai', radius: null, note: 'state: Mori gives up his search of the machine (hide spots have a Hide prompt)' },
+    { objective: M09.escape, region: 'shotengai', at: 'ramen_noren', radius: NOREN_RADIUS, note: 'at ramen_noren with the capsule' },
+  ],
   cheese: [
     { id: 'cheese_rack', region: 'shotengai', at: [13.9, 0, 3.78] },
     { id: 'cheese_bin', region: 'shotengai', at: [11.62, 0.62, 3.62] },

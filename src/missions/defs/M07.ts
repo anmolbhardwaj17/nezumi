@@ -1,4 +1,4 @@
-import { COOK_SPAWN, DRAIN_GAP, M07, NEVER_SPOTTED } from '../m07/data';
+import { COOK_SPAWN, DRAIN_GAP, FIND_RADIUS, HOME_HARU, M07, NEVER_SPOTTED, PAPER, STRING } from '../m07/data';
 import { createM07Script, FINALE_ID, M07_INSTRUCTIONS, M07_LINE_OBJECTIVES } from '../m07/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -51,6 +51,13 @@ export const M07_MISSION: MissionDef = {
   ],
   // Three wedges: on top of Miso's pantry (the first leg of the den's pantry shelf run, P2-066: a jump and a ledge grab),
   // behind the kitchen's mop bucket in the south west corner, and by the west wall behind Haru's nest.
+  // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
+  spots: [
+    { objective: M07.find, region: 'ramen_kitchen', at: 'kobu_trap', radius: FIND_RADIUS, note: 'round the glue trap (kobu_trap), on the floor' },
+    { objective: M07.free, region: 'ramen_kitchen', radius: PAPER.reach, prompt: 'Gnaw', note: 'the gnaw on the trap paper' },
+    { objective: M07.cage, region: 'ramen_kitchen', radius: STRING.reach, prompt: 'Gnaw', note: 'the gnaw on the cage string' },
+    { objective: M07.home, region: 'den', at: 'spawn_nest', radius: HOME_HARU, note: 'at spawn_nest, Kobu within 0.7 m too' },
+  ],
   cheese: [
     { id: 'cheese_pantry', region: 'den', at: [0.28, 0.53, -1.9] },
     { id: 'cheese_mop', region: 'ramen_kitchen', at: [-2.36, 0, 1.86] },

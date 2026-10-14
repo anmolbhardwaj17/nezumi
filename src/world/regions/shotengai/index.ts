@@ -248,6 +248,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       mesh(tiledBox(o.gap.x1 - o.gap.x0 - 0.04, 0.07, bz1 - bz0, tileForMaterial(mat)), mat, [(o.gap.x0 + o.gap.x1) / 2, o.gap.h + 0.03, (bz0 + bz1) / 2], { rot: [row * 0.35, 0, 0] });
       rowBox(row, o.gap.x0, o.gap.x1, 0, o.gap.h, SG.front + 0.15, SG.wall, black, 'pawn_pocket_back', 'metal');
       rowBox(row, o.gap.x0, o.gap.x1, 0, 0.002, SG.front - 0.03, SG.front + 0.15, black, 'pawn_pocket_floor', null);
+      // P2-172: the pocket's top and ends (the colliders already close them): the hide view looks straight into it, and the
+      // void behind the shutter faces showed through as a blue strip over the rat and a blue block at its west end.
+      rowBox(row, o.gap.x0, o.gap.x1, o.gap.h, o.gap.h + 0.02, SG.front - 0.01, SG.wall, black, 'pawn_pocket_top', null);
+      for (const [ea, eb] of [[o.gap.x0 - 0.02, o.gap.x0], [o.gap.x1, o.gap.x1 + 0.02]] as const) rowBox(row, ea, eb, 0, o.gap.h + 0.02, SG.front - 0.01, SG.wall, black, 'pawn_pocket_end', null);
     }
   };
 
@@ -796,6 +800,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines: SHOTENGAI_BALANCE,
     squeezeGaps: VENDING_GAPS,
     hideSpots: SHOTENGAI_HIDE_SPOTS,
+    // P2-172: the alley mouth is 1.4 m wide and the ramen doorway 0.9 m: walking in anywhere across them takes the link.
+    linkRadius: { alley_mouth: 0.7, ramen_noren: 0.45 },
     interactables: [TOBACCO_DROP],
     ambience,
     // Covered by the glass roof: no rain falls inside; the floor stays wet from the weather (wetness is the look's).

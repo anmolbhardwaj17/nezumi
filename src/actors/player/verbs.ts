@@ -25,6 +25,8 @@ export interface VerbContext {
   hideSpots?: readonly HideSpot[];
   /** False while the Hide prompt would only be noise (story dialogue up, or nobody awake and hostile in the region, like the den). Default true. */
   hideAvailable?: () => boolean;
+  /** P2-172: false for a carry the mission holds in the mouth (M09's capsule): no Drop prompt, interact does not drop it. Default true. */
+  canDrop?: (propId: string) => boolean;
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
   /** Boxes that knock the rat out when its feet enter one (P2-058: a drop into the void, a deep drain). */

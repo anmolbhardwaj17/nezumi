@@ -95,3 +95,38 @@ describe('nearestHuman', () => {
     expect(nearestHuman([], 0, 0, 1)).toBeNull();
   });
 });
+
+import { hideFeet, hideYaw } from './hide';
+import { SHOTENGAI_HIDE_SPOTS } from '../world/regions/shotengai/layout';
+import { SG, SHUTTER_GAP } from '../world/regions/shotengai/layout';
+
+describe('lengthwise hide spots (P2-172)', () => {
+  const slot: HideSpot = { id: 'slot', kind: 'under', pos: [0, 0, 0], radius: 0.2, along: Math.PI / 2 };
+  it('turns to the nearer end of the slot and shifts the feet forward along it', () => {
+    expect(hideYaw(slot, 0.3)).toBeCloseTo(Math.PI / 2);
+    expect(hideYaw(slot, -0.3)).toBeCloseTo(-Math.PI / 2);
+    expect(hideYaw(slot, Math.PI + 0.4)).toBeCloseTo(-Math.PI / 2);
+    const f = hideFeet(slot, Math.PI / 2);
+    expect(f[0]).toBeCloseTo(HIDE.alongShift);
+    expect(f[2]).toBeCloseTo(0);
+    // A plain spot keeps the facing and the middle.
+    const plain: HideSpot = { id: 'p', kind: 'cloth', pos: [1, 0, 2], radius: 0.2 };
+    expect(hideYaw(plain, 1.2)).toBe(1.2);
+    expect(hideFeet(plain, 1.2)).toEqual([1, 0, 2]);
+  });
+  it('the pawn shop shutter gap holds the whole rat: snout 0.16 m ahead, rump and tail 0.3 m behind, 3 cm each side, inside the pocket', () => {
+    const gap = SHOTENGAI_HIDE_SPOTS.find((h) => h.id === 'hide_shutter_gap');
+    expect(gap?.along).toBeDefined();
+    if (!gap) return;
+    for (const from of [0, Math.PI, Math.PI / 2, -Math.PI / 2, 2.5]) {
+      const yaw = hideYaw(gap, from);
+      const f = hideFeet(gap, yaw);
+      const xs = [f[0] + Math.sin(yaw) * 0.16, f[0] - Math.sin(yaw) * 0.3];
+      expect(Math.min(...xs)).toBeGreaterThan(SHUTTER_GAP.x0 + 0.02);
+      expect(Math.max(...xs)).toBeLessThan(SHUTTER_GAP.x1 - 0.02);
+      // North row: the shutter face is at z -front, the pocket's back wall at -(front + 0.15).
+      expect(f[2] + 0.03).toBeLessThan(-SG.front - 0.01);
+      expect(f[2] - 0.03).toBeGreaterThan(-SG.front - 0.15);
+    }
+  });
+});

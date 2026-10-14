@@ -8,7 +8,7 @@ import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbStickAxes, climbStickLatch, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
 import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
-import { HIDE, nearestHuman, hideIdle, hideFits, hideInteractable, leavesHide, type HideSpot } from '../../systems/hide';
+import { HIDE, nearestHuman, hideFeet, hideIdle, hideFits, hideInteractable, hideYaw, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import type { Prop } from '../../systems/props';
@@ -99,6 +99,8 @@ export interface PlayerSnapshot {
   /** Prop id in the mouth, or null. */
   carrying: string | null;
   carryingBulky: boolean;
+  /** P2-172: the carry can be dropped at will (false while a mission holds it in the mouth: no Drop prompt). */
+  canDrop: boolean;
   /** Seconds until the next squeak is allowed. */
   squeakCooldown: number;
   /** Interact prompt target id, or null. */
@@ -349,7 +351,7 @@ export class PlayerSystem {
   private carried: Prop | null = null;
   /** Hide verb: the spot chosen with interact (taken on the next mode decision), and the spot the rat is tucked into. */
   private hideRequest: HideSpot | null = null;
-  private hiding: { spot: HideSpot; t: number; from: Vec3Tuple; armed: boolean } | null = null;
+  private hiding: { spot: HideSpot; t: number; from: Vec3Tuple; armed: boolean; yaw0: number; yaw1: number } | null = null;
   /** Smoothed 0..1 tuck of the hide pose, and the same as the camera framing input. */
   private tuck = 0;
   /** An interact press is used up until a step sees the action released (a frame with several fixed steps keeps `pressed` true). */
@@ -1155,7 +1157,8 @@ export class PlayerSystem {
         break;
       case 'hide_in':
         if (this.hideRequest) {
-          this.hiding = { spot: this.hideRequest, t: 0, from: s.feet, armed: false };
+          this.hiding = { spot: this.hideRequest, t: 0, from: s.feet, armed: false, yaw0: this.facing, yaw1: hideYaw(this.hideRequest, this.facing) };
+          if (this.hideRequest.view !== undefined) this.rig.aim(this.hideRequest.view);
           this.sfx('sfx_hide_rustle');
           bus?.emit('player:hide', { hidden: true, spot: this.hideRequest.id, kind: this.hideRequest.kind });
         }
@@ -1510,7 +1513,15 @@ export class PlayerSystem {
     if (h.t < HIDE.tuck + dt) {
       const k = smooth(Math.min(1, h.t / HIDE.tuck));
       const [fx, fy, fz] = h.from;
-      this.controller.driveTo(fx + (h.spot.pos[0] - fx) * k, fy + (h.spot.pos[1] - fy) * k, fz + (h.spot.pos[2] - fz) * k);
+      const to = hideFeet(h.spot, h.yaw1);
+      this.controller.driveTo(fx + (to[0] - fx) * k, fy + (to[1] - fy) * k, fz + (to[2] - fz) * k);
+      // P2-172: a lengthwise slot turns the body to lie along it while it tucks in (shortest way round).
+      if (h.yaw1 !== h.yaw0) {
+        const turn = Math.atan2(Math.sin(h.yaw1 - h.yaw0), Math.cos(h.yaw1 - h.yaw0));
+        const next = h.yaw0 + turn * k;
+        this.turnRate = (next - this.facing) / dt;
+        this.facing = next;
+      }
     } else this.controller.step(dt, 0, 0);
   }
 
@@ -1592,7 +1603,12 @@ export class PlayerSystem {
       focus.use?.();
       return;
     }
-    if (this.carried) this.drop(feet);
+    if (this.carried && this.canDrop()) this.drop(feet);
+  }
+
+  /** P2-172: whether the carry may be dropped at will (a mission can hold it in the mouth, `VerbContext.canDrop`). */
+  private canDrop(): boolean {
+    return this.carried !== null && (this.ctx?.canDrop?.(this.carried.spec.id) ?? true);
   }
 
   private carry(prop: Prop): void {
@@ -2374,6 +2390,7 @@ export class PlayerSystem {
       exhausted: this.stamina.exhausted || !canSprint(this.stamina),
       carrying: this.carried?.spec.id ?? null,
       carryingBulky: this.carried?.spec.carry?.bulky === true,
+      canDrop: this.canDrop(),
       squeakCooldown: this.squeakCooldown,
       focus: this.focusId,
       speed: this.velocity,
