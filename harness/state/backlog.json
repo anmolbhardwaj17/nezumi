@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T21:58:22.909Z",
+  "updated": "2026-10-14T23:39:43.822Z",
   "phases": [
     {
       "id": "P0",
@@ -7583,10 +7583,26 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-14T21:58:17.666Z",
+      "started": "2026-10-14T23:39:43.821Z"
+    },
+    {
+      "id": "P2B-103",
+      "phase": "P2B",
+      "title": "Flake: connector_kitchen_pipe 166 to 250 ms hand-over frame to the den in a 4-page pool",
+      "desc": "From P2B-101: connector_kitchen_pipe fails 'a frame of 166 to 250 ms during the hand over to the den' when it shares a 4-page pool with region-cycling scenarios: the main thread waits on the GPU while the den uploads geometry in the background. Base code 1 of 9 pooled runs, after P2B-101 4 of 9; passes alone and under --load 2. Spread the den's background geometry and texture uploads over frames (upload budget per frame) so no frame stalls on the GPU, a player fix for slower GPUs too. Also from P2B-101: the P7-098 background hand-over defers the old region's dispose 2 frames, so its bus listeners (den pups) stay live meanwhile; unhook listeners at once and defer only GPU frees. Accept: connector_kitchen_pipe 10/10 in a pooled run with region_leak*, region_travel, loading_*; flakecheck --load 2 clean; typecheck, test, quick.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-14T21:58:17.666Z"
+      "created": "2026-10-14T23:39:43.785Z"
     }
   ]
 }
