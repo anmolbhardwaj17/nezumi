@@ -858,3 +858,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-14 21:28 [P7-097] deps now: P2B-010
 - 2026-10-14 21:28 order set: P7-098, P2B-002, P2B-003, P2B-004, P2B-005, P2B-006, P2B-007, P2B-008, P2B-009, P2B-010, P7-097
 - 2026-10-14 21:28 phase P2B planned
+- 2026-10-14 21:33 [P2B-001] done: pageHead.ts plus a Vite plugin (build/webHeadPlugin.mjs) write the head tags and favicon.svg, favicon-32, apple-touch 180, icon 192/512, site.webmanifest and og-image.jpg (1200x630, 127 KB) into dist; site URL from VITE_SITE_URL, then CF_PAGES_URL, then https://nezumi.pages.dev; swaps to icon_favicon and keyart_og_share when uploaded. headcheck.mjs and the web_head scenario guard it. Self-check: my headcheck --build OK (7 files, every tag), dist tags read, web_head_icons.png read (rat head at 16/32/180, share card with logo over key art); builder quick OK, 1897 tests.

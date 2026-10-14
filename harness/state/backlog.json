@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T15:58:33.477Z",
+  "updated": "2026-10-14T16:03:31.110Z",
   "phases": [
     {
       "id": "P0",
@@ -1146,7 +1146,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-001: set VITE_SITE_URL (or rely on CF_PAGES_URL) in the Cloudflare Pages deploy once the real address is known."
+      ],
       "created": "2026-10-07T11:20:18.368Z"
     },
     {
@@ -6598,13 +6600,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Asset ids: icon_favicon and keyart_og_share (not ui_og_image)."
       ],
       "created": "2026-10-14T13:26:17.887Z",
-      "started": "2026-10-14T15:50:29.855Z"
+      "started": "2026-10-14T15:50:29.855Z",
+      "done": "2026-10-14T16:03:31.047Z",
+      "summary": "pageHead.ts plus a Vite plugin (build/webHeadPlugin.mjs) write the head tags and favicon.svg, favicon-32, apple-touch 180, icon 192/512, site.webmanifest and og-image.jpg (1200x630, 127 KB) into dist; site URL from VITE_SITE_URL, then CF_PAGES_URL, then https://nezumi.pages.dev; swaps to icon_favicon and keyart_og_share when uploaded. headcheck.mjs and the web_head scenario guard it. Self-check: my headcheck --build OK (7 files, every tag), dist tags read, web_head_icons.png read (rat head at 16/32/180, share card with logo over key art); builder quick OK, 1897 tests.",
+      "commit": "c422517"
     },
     {
       "id": "P2-182",
