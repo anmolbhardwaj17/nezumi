@@ -166,7 +166,8 @@
     { "path": "src/missions/audit", "scenarios": [] },
     { "path": "src/missions/solutions", "scenarios": [] },
     { "path": "src/meta/", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_shop_wardrobe", "den_cook"] },
-    { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "results_next"] },
+    { "path": "src/hub/wardrobeNudge.ts", "scenarios": ["den_wardrobe_hint", "den_shop_wardrobe"] },
+    { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next"] },
 
     { "path": "src/core/input/", "scenarios": ["ui_gamepad", "ui_prompts", "ui_settings_persist", "den_shop_gamepad", "debug_input_overlay"] },
     { "path": "src/core/input/manager", "scenarios": ["cutscene_test", "ui_gamepad", "ui_prompts"] },

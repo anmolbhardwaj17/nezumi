@@ -66,3 +66,11 @@ Read docs/CORE_30.md first. missions.json marks each mission "core": true or fal
   Moved in: M43 briefing, Karasu tells Haru where the Kujo vans went. M44 is the first harbor visit (loading dock). M46 ends with Tetsu slipping away to face Shiro alone. M49 opens with a cutscene of Tetsu climbing to the Kurosawa roof; build only the kurosawa_hq rooftop. M50: the clan shares Miso's Oath Feast (oath_feast unlocks), Ginko says the ledger reached old Kurosawa; miso_dab goes on Miso's Chapter 5 shop list.
   Not needed for core: hitching, the container maze, shoe maze, koi, inverted escort. Dialogue for M41 to M50 is not written yet: write the core six only.
 - P7: P7-088 builds Ginko's side-job board and splits the 20 held-back missions into tasks. antidote_stew stays a side-job reward (M34).
+
+## Cosmetic makers still missing (P2-153, 2026-10-14)
+The wardrobe lists an owned cosmetic with no 3D model as "Not ready yet" (`WEARABLE` in src/meta/shop.ts maps items.json ids to rat cosmetic ids in `COSMETIC_MAKERS`, src/actors/rat/cosmetics.ts). Chapter 1 is complete (sunglasses, toothpick, gold chain). Each phase plan below needs one task that builds its chapter's makers before the unlocking mission: a maker in `COSMETIC_MAKERS`, the id in save.ts `COSMETIC_IDS`, the `WEARABLE` row, a rat_sockets shot and a den_shop_wardrobe style wardrobe shot. Every unlocking mission is core.
+- P3 (Chapter 2): cigarette (mouth, M11, unlit; a stub like the toothpick), scarf_knit (neck, M16), bandana_red (head, M17; `makeBandana` already defaults to red, only the `bandana` entry is the olive Dobu-kai one, so add a `bandanaRed` entry), hachimaki (head, M18, a white headband knotted at the back), fedora (head, M20, must clear the ears).
+- P4 (Chapter 3): eye_patch (eyes, M23), leather_vest (body, M27; cloth on the body field like the haori), haori_mini (body, M30; start from Tetsu's `makeHaori`, cut shorter for Haru).
+- P5 (Chapter 4): foil_tooth (mouth, M40, reward only).
+- P6 (Chapter 5): aviators_gold (eyes, M41; reuse the sunglasses wrap shades with gold rims and flat lenses), silent_bell (neck, M49, reward only, a collar with a stuffed bell).
+- Each item also needs its shop icon (`icon_<id>`) checked against the model once it exists (art-reviewer FIT RECHECK).

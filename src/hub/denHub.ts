@@ -16,6 +16,7 @@ import { createShopPage, type ShopPage } from '../ui/den/shopPage';
 import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
+import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
 import { briefingFor, DEN_EVENT_DELAY, denStoryEvents, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
@@ -155,6 +156,8 @@ export class DenHub {
   private pendingEvents: string[] = [];
   private enteredAt = 0;
   private readonly firedEvents: Array<{ event: string; dialogue: string; t: number }> = [];
+  /** P2-153: a cosmetic was bought on this visit (the wardrobe nudge then comes before Ginko's job). */
+  private boughtThisVisit = false;
   /** The shop or wardrobe camera in use (debug), or null. */
   private preview: { pose: ShotPose; yaw: number; index: number } | null = null;
 
@@ -310,12 +313,39 @@ export class DenHub {
     if (!on) return;
     const s = this.host.save.get();
     const b = this.briefing();
-    this.hud.update({ rank: rankOf(s).title, cheese: s.cheese, hint: b.id ? (b.built ? 'Talk to Ginko for your next job' : 'Next job coming soon') : null });
+    const nudge = this.wardrobeNudge();
+    const hint = nudge ? nudge.text : b.id ? (b.built ? 'Talk to Ginko for your next job' : 'Next job coming soon') : null;
+    this.hud.update({ rank: rankOf(s).title, cheese: s.cheese, hint });
   }
 
-  /** The world marker points at Ginko until the briefing has been opened once this visit (a new job is waiting). */
+  /**
+   * P2-153: the nudge toward the wardrobe (corner hint line and world marker), or null: something new to wear that has not
+   * been seen in the wardrobe, and no unopened job card comes first (unless it was bought on this visit). East of the
+   * drawer chest it points at the drawer slot (the way into Haru's room), past it at the wardrobe.
+   */
+  private wardrobeNudge(): WardrobeGuide | null {
+    if (!this.active) return null;
+    const s = this.host.save.get();
+    const b = this.briefing();
+    if (!nudgeWanted({ untried: untriedWearables(s).length, jobWaiting: !!b.id && !this.briefingOpened, boughtThisVisit: this.boughtThisVisit })) return null;
+    return wardrobeGuide(this.host.playerFeet());
+  }
+
+  /**
+   * The world marker points at Ginko until the briefing has been opened once this visit (a new job is waiting), or along
+   * the way to the wardrobe while the wardrobe nudge is on (P2-153).
+   */
   markerTarget(): Vec3Tuple | null {
-    if (!this.active || this.briefingOpened || this.card.visible) return null;
+    if (!this.active || this.cardVisible) return null;
+    const nudge = this.wardrobeNudge();
+    if (nudge) {
+      // At the wardrobe the Wardrobe prompt takes over; at the slot's mouth the marker would sit on Haru.
+      const feet = this.host.playerFeet();
+      const near = nudge.leg === 'room' ? WARDROBE_RADIUS : 0.15;
+      if (feet && Math.hypot(feet[0] - nudge.target[0], feet[2] - nudge.target[2]) < near) return null;
+      return nudge.target;
+    }
+    if (this.briefingOpened) return null;
     const g = this.clan.find((c) => c.spec.id === 'ginko');
     if (!g || !this.briefing().id) return null;
     // In talk reach the prompt takes over.
@@ -358,6 +388,9 @@ export class DenHub {
       stove: { spot: STOVE_SPOT, radius: STOVE_RADIUS, picker: this.picker.describe(), cooking: this.cooking, lastCook: this.lastCook, dishes: stoveDishes(s), pantry: { ...s.ingredients }, buff: s.buff, tipsSeen: [...s.tipsSeen] },
       shop: { spot: SHOP_SPOT, radius: SHOP_RADIUS, page: this.shop.describe(), purchases: this.purchases.slice(-12), owned: [...s.cosmetics.owned] },
       wardrobe: { spot: WARDROBE_SPOT, radius: WARDROBE_RADIUS, page: this.wardrobe.describe(), slots: wardrobeSlots(s).map((w) => ({ slot: w.slot, equipped: w.equipped, options: w.options.map((o) => o.item) })), equipped: { ...s.cosmetics.equipped }, preview: this.preview },
+      // P2-153: the wardrobe nudge (null when off) and the owned wearables not seen in the wardrobe yet.
+      wardrobeNudge: this.wardrobeNudge(),
+      untried: untriedWearables(s),
     };
   }
 
@@ -388,6 +421,7 @@ export class DenHub {
 
   private populate(): void {
     this.briefingOpened = false;
+    this.boughtThisVisit = false;
     this.pendingEvents = denStoryEvents(this.host.save.get()).map((e) => e.event);
     this.enteredAt = this.host.now();
     this.clan = CLAN.map((spec) => new ClanMember(spec));
@@ -647,7 +681,10 @@ export class DenHub {
     if (!r) return false;
     this.host.sfx?.('sfx_ui_purchase');
     this.purchases.push({ id, spent: r.spent, cheese: r.save.cheese, sfx: 'sfx_ui_purchase' });
-    if (r.kind === 'cosmetic') this.shopLine = MISO_SHOP_BOUGHT;
+    if (r.kind === 'cosmetic') {
+      this.shopLine = MISO_SHOP_BOUGHT;
+      this.boughtThisVisit = true;
+    }
     if (this.shop.visible) this.shop.refresh();
     return true;
   }
@@ -661,6 +698,8 @@ export class DenHub {
     const feet = this.host.playerFeet();
     this.frameMenu(feet ? faceAwayFrom(feet, [WARDROBE.cx, WARDROBE.cz]) : null, WARDROBE_SHOT);
     this.wardrobeLine = HARU_WARDROBE_LINE;
+    // P2-153: what the wardrobe lists now has been seen: the nudge stops until something new is owned.
+    if (untriedWearables(this.host.save.get()).length > 0) this.host.save.update((d) => void markWardrobeSeen(d));
     this.host.setCardOpen(true);
     this.wardrobe.show();
   }

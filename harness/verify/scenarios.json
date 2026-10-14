@@ -7857,6 +7857,20 @@
    "_note": "P2-027, keyboard: a debug save with 40 cheese and M01 to M06 done; at the stall E opens Obaa Miso's shop (both M06 cosmetics, the two Chapter 1 pantry goods, no reward only gold chain, 64 px icons); arrow keys and Enter buy the sunglasses: 10 cheese left, sfx_ui_purchase, the toothpick row (15) disabled with its price (shot shop_page); at the wardrobe E opens it, Haru turns into the room and a close camera frames him left of the card (shot wardrobe_page); the arrow keys put the sunglasses on (save and rat; shot wardrobe_preview_sunglasses). After a reload the save keeps them and M01 starts with them on the rat (shot shop_gameplay_sunglasses). At 390 x 800 the shop fits with no overflow (shot shop_page_390x800)."
   },
   {
+   "name": "den_wardrobe_hint",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_wardrobe_hint.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2-153, keyboard: a debug save with 40 cheese and M01 to M05 done, nothing owned. Before buying, the den corner names Ginko. At the stall E opens the shop and Enter buys the sunglasses; after Escape the corner hint says to crawl through the drawer chest to Haru's room and the marker sits on the drawer slot's east mouth (shot wardrobe_hint_route, looking west from the stall at the chest). In Haru's room the hint says the wardrobe and the marker sits on it (shot wardrobe_hint_room). At the wardrobe the prompt takes over; opening it marks the sunglasses seen (save eventsSeen wardrobe:sunglasses) and the hint goes back to Ginko."
+  },
+  {
    "name": "den_shop_gamepad",
    "lockstep": true,
    "steps": [
