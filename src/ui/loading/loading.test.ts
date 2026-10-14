@@ -78,6 +78,8 @@ describe('load policy', () => {
     expect(h).toBeGreaterThan(0);
     expect(h + 240).toBeLessThanOrEqual(MAX_ADDED_MS);
     expect(holdMs({ loadMs: 1100, visibleMs: 1100, tip: null, spentMs: 0 })).toBe(0);
+    // P2B-101: a quiet checkpoint reload (the caught flow) never holds for reading, however slow.
+    expect(holdMs({ loadMs: 1800, visibleMs: 300, tip, spentMs: 0, quiet: true })).toBe(0);
     expect(readMs('one two three')).toBe(1280);
   });
 });

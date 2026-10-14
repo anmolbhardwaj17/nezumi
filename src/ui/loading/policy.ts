@@ -60,10 +60,11 @@ export function readMs(text: string): number {
 
 /**
  * How long the screen stays after the region is ready. Never for a load of 1 s or less; otherwise until the tip has been
- * up its reading time, capped so fade in, repaints and the hold together stay within MAX_ADDED_MS.
+ * up its reading time, capped so fade in, repaints and the hold together stay within MAX_ADDED_MS. Never for a quiet
+ * checkpoint reload (P2B-101): the player is waiting to retry and must have control within 2 s of the catch.
  */
-export function holdMs(o: { loadMs: number; visibleMs: number; tip: string | null; spentMs: number }): number {
-  if (o.loadMs <= HOLD_ONLY_AFTER_MS || !o.tip) return 0;
+export function holdMs(o: { loadMs: number; visibleMs: number; tip: string | null; spentMs: number; quiet?: boolean }): number {
+  if (o.quiet || o.loadMs <= HOLD_ONLY_AFTER_MS || !o.tip) return 0;
   const want = readMs(o.tip) - o.visibleMs;
   return Math.max(0, Math.min(want, MAX_ADDED_MS - o.spentMs));
 }

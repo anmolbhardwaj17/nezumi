@@ -503,9 +503,15 @@ export class RegionRuntime {
     lap('teardown');
     // P7-098: a region made ready in the background (a connector hand over) is a swap under a held frame: the region left
     // behind (and the old rat and noise ring below) are disposed two frames later, not in the swap (1.5 ms of 7).
+    // P2B-101: every other load disposes the old region right after the warm up, not before it: disposing it first freed
+    // every shader program it shared with the new build, so a checkpoint reload of the same region recompiled them all
+    // (M04's arcade: warm 430 ms alone, 1.5 s under load, control back 2.5 s after a catch). Still in this same task,
+    // before `region:loaded`, so its bus listeners never hear the new region's events (a region's own dispose frees GPU
+    // state too, so it cannot run earlier than the meshes).
     const background = this.prewarmed.has(built);
-    const old = this.manager.commit(built, variant, background);
-    if (old) this.leftBehind.push(old);
+    const old = this.manager.commit(built, variant, true);
+    if (old && background) this.leftBehind.push(old);
+    const oldNow = old && !background ? old : null;
     lap('commit');
     this.lastVariant = requested;
 
@@ -560,6 +566,10 @@ export class RegionRuntime {
       ratModel?.setFade(1);
     }
     lap('warm');
+    if (oldNow) {
+      disposeRegion(oldNow);
+      lap('dispose');
+    }
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
     this.loadProfile = { region: id, texWaitMs, ...prof };
@@ -653,7 +663,9 @@ export class RegionRuntime {
       water: (f: Vec3Tuple) => this.water.sample(f),
     };
     for (const spec of built.props ?? []) props.add(spec);
-    built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => physics.removeStatics(tag), addStatics: (descs) => void physics.addStatics(descs) });
+    // P2B-101: a region left behind still listens on the bus until it is disposed; its physics world is freed by then.
+    const live = (): boolean => this.physics === physics;
+    built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => (live() ? physics.removeStatics(tag) : 0), addStatics: (descs) => void (live() && physics.addStatics(descs)) });
     this.checkpointsSeen = new Set();
     this.lights.clear();
     for (const src of collectRegionLights(built.root)) this.lights.add(src);
@@ -2545,6 +2557,8 @@ export class RegionRuntime {
       toRat: Math.hypot(c.x - p.object.position.x, c.y - p.object.position.y - 0.04, c.z - p.object.position.z),
       tunnel: st.tunnel,
       through: st.through,
+      /** P2B-101: the view tilts of the last step (rad): feet anchoring, framing guard, ledge drop weight, subtitle framing. */
+      framing: { anchor: Number(st.anchor.toFixed(4)), guard: Number(st.guard.toFixed(4)), drop: Number(st.drop.toFixed(4)), subtitle: p.rig.subtitleInfo },
       /** The see-through dither strength right now (0 off, up to OCCLUDER.maxFade) and whether it is fading in. */
       dither: Number(occluderState.on.toFixed(3)),
       ditherOn: occluderState.target > 0,

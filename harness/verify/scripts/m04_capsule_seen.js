@@ -115,7 +115,7 @@ try {
   const rec = ui().retry.last;
   await S.waitSim(0.2);
   const m1 = M();
-  note(`after the fail: rat ${flat(pos(), noren).toFixed(3)} m from ramen_noren, checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, timesCaught ${m1.timesCaught}, carrying ${player().carrying}, toast ${JSON.stringify(ui().hud.toast)}, toControlMs ${rec.toControlMs}`);
+  note(`after the fail: rat ${flat(pos(), noren).toFixed(3)} m from ramen_noren, checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, timesCaught ${m1.timesCaught}, carrying ${player().carrying}, toast ${JSON.stringify(ui().hud.toast)}, toControlMs ${rec.toControlMs} (load ${rec.loadMs} ms, fade ${rec.fadeMs} ms, unmute to frame ${rec.controlFrameAt !== null && rec.unmutedAt !== null ? Math.round(rec.controlFrameAt - rec.unmutedAt) : null} ms), swap ${JSON.stringify(D.region('loadProfile'))}`);
   if (resultsFrames) return fail('the results page opened on the capsule fail');
   if (flat(pos(), noren) > 0.15 || m1.checkpoint !== 'cp_arcade' || m1.objective?.id !== 'm04_row') return fail('the capsule fail did not restart at cp_arcade');
   if (m1.timesCaught !== 1) return fail(`a capsule sighting must count as a catch: timesCaught ${m1.timesCaught}`);

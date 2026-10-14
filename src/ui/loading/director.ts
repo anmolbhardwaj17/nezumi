@@ -184,7 +184,7 @@ export class LoadingDirector {
     if (shown) {
       view.progress(1, 'ready');
       const visibleMs = view.shownAt === null ? 0 : readyAt - view.shownAt;
-      hold = holdMs({ loadMs, visibleMs, tip: (view.describe()['tip'] as string | null) ?? null, spentMs: fadeInMs + yieldMs });
+      hold = holdMs({ loadMs, visibleMs, tip: (view.describe()['tip'] as string | null) ?? null, spentMs: fadeInMs + yieldMs, quiet });
       if (hold > 0) await wait(hold);
       if (this.debugHold) await this.debugHold.wait;
       leftAt = performance.now();

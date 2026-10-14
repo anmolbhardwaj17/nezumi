@@ -115,6 +115,35 @@ describe('subtitle framing', () => {
     expect(feetScreenY(open, feetAt(-1.5, 0))).toBeGreaterThan(0.6);
   });
 
+  it('P2B-101: frames the drawn body the nose stop holds back toward the camera, not the feet point', () => {
+    // A rat nosing a corner: the drawn body sits 0.14 m back from the feet (P2-150), toward the camera behind it. Its box
+    // (ratBoxCorners, what verify checks against the subtitle box) must stay above the box top (0.86 of 720 px).
+    const feet = feetAt(-1.5, 0);
+    const back = 0.14;
+    const body = feetAt(feet.x, feet.z - back);
+    const boxLow = (rig: CameraRig): number => {
+      const s = rig.last;
+      const cam = new THREE.PerspectiveCamera(s.fov, 16 / 9, 0.02, 50);
+      cam.position.copy(s.position);
+      cam.quaternion.copy(s.quaternion);
+      cam.updateMatrixWorld();
+      let low = 0;
+      for (const lx of [-0.045, 0.045]) for (const lz of [-0.13, 0.1]) low = Math.max(low, (1 - new THREE.Vector3(body.x + lx, 0, body.z + lz).project(cam).y) / 2);
+      return low;
+    };
+    const frame = (bodyBack: number | undefined): number => {
+      const rig = new CameraRig(makeWorld(), 0);
+      rig.snap(0, 0.44);
+      rig.setSubtitleFraming(true);
+      rig.settle({ feet, facing: 0, ...(bodyBack !== undefined ? { bodyBack } : {}) });
+      return boxLow(rig);
+    };
+    const onFeet = frame(undefined);
+    const onBody = frame(back);
+    expect(onBody).toBeLessThan(0.8);
+    expect(onBody).toBeLessThan(onFeet - 0.03);
+  });
+
   it('keeps the framing for a moment after the box hides, so the gap between two lines does not bob', () => {
     const w = makeWorld();
     const rig = new CameraRig(w, 0);

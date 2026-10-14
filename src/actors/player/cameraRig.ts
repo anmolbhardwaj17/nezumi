@@ -310,6 +310,11 @@ export interface CameraFrameInput {
   facing?: number;
   /** P2-136: the tail tip relative to the feet (m, world axes, from the last drawn pose); the guard keeps it in frame in the air. */
   tail?: { x: number; y: number; z: number };
+  /**
+   * P2B-101: how far the drawn body sits back from the feet along the facing (m, the P2-150 nose stop). The feet anchoring
+   * and the framing guard frame the drawn body, which is what the subtitle box must never cover.
+   */
+  bodyBack?: number;
 }
 
 export interface CameraFrameState {
@@ -410,6 +415,8 @@ export class CameraRig {
   private readonly shakeQ = new THREE.Quaternion();
   private readonly shakeE = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly anchorV = new THREE.Vector3();
+  /** P2B-101: the drawn body's point on the floor (the feet less the nose stop hold back). */
+  private readonly bodyV = new THREE.Vector3();
   private readonly anchorQ = new THREE.Quaternion();
   private readonly dir = new THREE.Vector3();
   private readonly pivot = new THREE.Vector3();
@@ -1368,6 +1375,11 @@ export class CameraRig {
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
     // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.
+    // P2B-101: the ring and the framing guard's box sit on the drawn body, which the nose stop holds back from the feet
+    // toward the camera (P2-150, up to 15 cm with the snout in a corner): on the feet, a rat nosing a corner left its tail
+    // end under the subtitle box (camera_den, camden_corner_weighty).
+    const bodyBack = input.facing !== undefined ? Math.max(0, input.bodyBack ?? 0) : 0;
+    const body = bodyBack > 0 ? this.bodyV.set(input.feet.x - Math.sin(input.facing as number) * bodyBack, input.feet.y, input.feet.z - Math.cos(input.facing as number) * bodyBack) : input.feet;
     {
       const a = CAMERA.anchor;
       const limit = this.subtitleHold > 0 ? a.withSubtitle : a.always;
@@ -1376,7 +1388,7 @@ export class CameraRig {
       let below = -Infinity;
       for (let k = 0; k < 8; k++) {
         const ang = (k / 8) * Math.PI * 2;
-        this.anchorV.set(input.feet.x + Math.cos(ang) * a.ring, input.feet.y, input.feet.z + Math.sin(ang) * a.ring).sub(s.position).applyQuaternion(this.anchorQ);
+        this.anchorV.set(body.x + Math.cos(ang) * a.ring, body.y, body.z + Math.sin(ang) * a.ring).sub(s.position).applyQuaternion(this.anchorQ);
         const depth = -this.anchorV.z;
         if (depth > 0.01) below = Math.max(below, Math.atan2(-this.anchorV.y, depth));
       }
@@ -1403,7 +1415,7 @@ export class CameraRig {
       for (let pass = 0; pass < 2; pass++) {
         this.euler.x = baseX + this.guardS;
         s.quaternion.setFromEuler(this.euler);
-        const c = this.ratCentreNdc(s.position, s.quaternion, input.feet, input.facing, th);
+        const c = this.ratCentreNdc(s.position, s.quaternion, body, input.facing, th);
         if (c === null) break;
         const ang = Math.atan(c * th);
         if (ang > lim) this.guardS += ang - lim;
@@ -1445,7 +1457,7 @@ export class CameraRig {
         const th = Math.tan((this.fov * Math.PI) / 360);
         const lim = Math.atan(CAMERA.drop.floorBand * th);
         for (let pass = 0; pass < 2; pass++) {
-          const c = this.ratCentreNdc(s.position, s.quaternion, input.feet, input.facing, th);
+          const c = this.ratCentreNdc(s.position, s.quaternion, body, input.facing, th);
           if (c === null) break;
           const ang = Math.atan(c * th);
           if (ang >= -lim) break;
@@ -1831,6 +1843,11 @@ export class CameraRig {
    * P2-163 (probe): the ledge overlook is on this step, its weight and the view's turn toward the facing (rad); P2-168: the
    * back to a wall state (with or without a drop ahead) and the share of the overlook tilt still on.
    */
+  /** P2B-101 (debug): the subtitle framing (box up, its eased weight, the hold left in s). */
+  get subtitleInfo(): { on: boolean; weight: number; hold: number } {
+    return { on: this.subtitleOn > 0, weight: Number(this.subtitleS.toFixed(4)), hold: Number(this.subtitleHold.toFixed(3)) };
+  }
+
   get overlookInfo(): { on: boolean; weight: number; side: number; back: boolean; tilt: number } {
     return { on: this.overOn, weight: this.overS, side: this.sideS, back: this.backOn, tilt: this.tiltK };
   }

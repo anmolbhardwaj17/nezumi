@@ -2178,7 +2178,7 @@ export class PlayerSystem {
       const hit = this.ctx.tubeAt([camFeet.x, camFeet.y, camFeet.z], { yaw: this.rig.tubeAim, dist: T.length * Math.cos(CAMERA.tunnel.pitch) });
       if (hit) tube = { heading: hit.heading ?? hit.yaw, ...(hit.rail ? { rail: hit.rail } : {}) };
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}) };
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */
