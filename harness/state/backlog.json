@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T16:03:31.110Z",
+  "updated": "2026-10-14T16:03:34.698Z",
   "phases": [
     {
       "id": "P0",
@@ -6708,11 +6708,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.215Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-14T16:03:34.698Z"
     },
     {
       "id": "P2B-003",
