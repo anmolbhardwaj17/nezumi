@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T00:09:34.812Z",
+  "updated": "2026-10-14T00:27:40.031Z",
   "phases": [
     {
       "id": "P0",
@@ -1180,7 +1180,8 @@
         "From P2-066 verify: the bench lamp turns the rat's fur pale cream (soften it); m01_flood_jump_short shot should be taken at the landing frame; den_route_pantry shot should show the rat on top of the pantry.",
         "From P2-067 verify: m02_beat2_cone shot does not always frame the floor cone (recheck cook facing just before the shot or aim the camera at the cone); rk_route1_back_shelf ceiling fills the top 40%; fridge top reads near black; M02 bot has an internal connector retry at about 206 s ('timed out waiting for a first trip down (on the shelf)', recovers on try 2).",
         "From P2-021 verify: the HUD 'E Drop' pill sits on the rat's ears (m04_beat3_line, m04_capsule_tight); m04_beat3_arcade shot taken mid region fade; the pharmacy cheese needs a faint glint; M04_end results backdrop very dim; autopilot logs optional recovery steps as 'try 1 failed' (reword).",
-        "From P2-030: den jar shelves have no colliders, a rat's snout can enter a jar on shelf 1 (colliders blocked the shelf walk line; needs thinner jar colliders set back from the walk line)."
+        "From P2-030: den jar shelves have no colliders, a rat's snout can enter a jar on shelf 1 (colliders blocked the shelf walk line; needs thinner jar colliders set back from the walk line).",
+        "From P2-030 verify: the F GNAW prompt stays up while the rat is inside the snapped cage (m07_cage_snap); Kobu on the glue trap is dark in close-ups under the island; after beat 2 the drain marker is off-screen left while the camera faces north (M07_04/05); M07_start duplicates m07_beat1_den; dialogue:line events carry no line id (add it for id-level checks)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -2069,7 +2070,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Mentor 2026-10-08: built on the new movement (P2-049 to P2-069). Where the mission's regions have traversal routes, the solution uses at least one and the acceptance names it.",
@@ -2080,7 +2081,10 @@
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 150,
-      "started": "2026-10-13T23:01:04.494Z"
+      "started": "2026-10-13T23:01:04.494Z",
+      "done": "2026-10-14T00:27:39.938Z",
+      "summary": "M07 built: Kobu stuck on a glue trap freed by timed gnawing (Gnaw prompt with progress), cage trap over the drain disarmed by gnawing its string, escort home to den.spawn_nest with Kobu sidestepping and a new cower pose; escort_spotted only on real sightings, kept across restarts. Verifier on 1c7ddfd: --mission M07 3/3 (167 to 172 s, 0 detections, cook never changed state), m07_cage caught flow ok, m07_gnaw_noise suspicious on a bad gnaw, human probes: gnaw prompts at 0.2 to 0.3 m from several sides, M01/M02/M04 pass, quick FRESH, 1759 tests.",
+      "commit": "caf0918"
     },
     {
       "id": "P2-031",
