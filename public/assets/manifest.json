@@ -406,7 +406,8 @@
       "h": 256,
       "normal": null,
       "kind": "icon",
-      "ingestedAt": "2026-10-06T16:39:56.683Z"
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:11:22.805Z"
     },
     "icon_toothpick": {
       "path": "assets/icons/icon_toothpick.webp",
@@ -682,9 +683,9 @@
       "normal": null,
       "kind": "keyart",
       "quality": 94,
-      "bytes": 742060,
+      "bytes": 722630,
       "upscale": "lanczos3",
-      "ingestedAt": "2026-10-08T21:40:31.824Z"
+      "ingestedAt": "2026-10-14T18:14:35.881Z"
     },
     "keyart_chapter2": {
       "path": "assets/keyart/keyart_chapter2.webp",
@@ -693,9 +694,9 @@
       "normal": null,
       "kind": "keyart",
       "quality": 94,
-      "bytes": 690462,
+      "bytes": 690752,
       "upscale": "lanczos3",
-      "ingestedAt": "2026-10-08T21:40:33.533Z"
+      "ingestedAt": "2026-10-14T18:14:44.081Z"
     },
     "keyart_chapter3": {
       "path": "assets/keyart/keyart_chapter3.webp",
@@ -704,9 +705,9 @@
       "normal": null,
       "kind": "keyart",
       "quality": 94,
-      "bytes": 620066,
+      "bytes": 853406,
       "upscale": "lanczos3",
-      "ingestedAt": "2026-10-08T21:40:35.266Z"
+      "ingestedAt": "2026-10-14T18:14:49.275Z"
     },
     "keyart_chapter4": {
       "path": "assets/keyart/keyart_chapter4.webp",
@@ -715,9 +716,9 @@
       "normal": null,
       "kind": "keyart",
       "quality": 94,
-      "bytes": 669560,
+      "bytes": 780680,
       "upscale": "lanczos3",
-      "ingestedAt": "2026-10-08T21:40:36.612Z"
+      "ingestedAt": "2026-10-14T18:14:58.293Z"
     },
     "keyart_chapter5": {
       "path": "assets/keyart/keyart_chapter5.webp",
@@ -726,9 +727,9 @@
       "normal": null,
       "kind": "keyart",
       "quality": 94,
-      "bytes": 637874,
+      "bytes": 680738,
       "upscale": "lanczos3",
-      "ingestedAt": "2026-10-08T21:40:37.565Z"
+      "ingestedAt": "2026-10-14T18:15:03.330Z"
     },
     "backdrop_city_night": {
       "path": "assets/backdrops/backdrop_city_night.webp",
@@ -1347,6 +1348,212 @@
       "bytes": 685740,
       "upscale": "lanczos3",
       "ingestedAt": "2026-10-08T21:40:39.585Z"
+    },
+    "decal_plaster_crumble_dust": {
+      "path": "assets/decals/decal_plaster_crumble_dust.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:08:02.682Z"
+    },
+    "icon_favicon": {
+      "path": "assets/icons/icon_favicon.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:08:08.769Z"
+    },
+    "keyart_og_share": {
+      "path": "assets/keyart/keyart_og_share.webp",
+      "w": 2560,
+      "h": 1344,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 675810,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-14T18:08:15.827Z"
+    },
+    "tex_tile_arcade_wet": {
+      "path": "assets/textures/tex_tile_arcade_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_tile_arcade_wet_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:08:51.187Z"
+    },
+    "tex_floor_grating_metal": {
+      "path": "assets/textures/tex_floor_grating_metal.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_floor_grating_metal_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:08:58.300Z"
+    },
+    "tex_wall_plaster_nicotine": {
+      "path": "assets/textures/tex_wall_plaster_nicotine.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_plaster_nicotine_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:09:06.247Z"
+    },
+    "tex_wood_counter_izakaya": {
+      "path": "assets/textures/tex_wood_counter_izakaya.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wood_counter_izakaya_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:09:12.192Z"
+    },
+    "tex_grill_ash_charcoal": {
+      "path": "assets/textures/tex_grill_ash_charcoal.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_grill_ash_charcoal_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:09:16.383Z"
+    },
+    "tex_wall_pachinko_glitter": {
+      "path": "assets/textures/tex_wall_pachinko_glitter.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_pachinko_glitter_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:09:37.460Z"
+    },
+    "tex_wall_station_beige": {
+      "path": "assets/textures/tex_wall_station_beige.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_station_beige_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:09:44.334Z"
+    },
+    "tex_fluorescent_diffuser": {
+      "path": "assets/textures/tex_fluorescent_diffuser.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_fluorescent_diffuser_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:09:52.327Z"
+    },
+    "portrait_human_takoyaki_vendor": {
+      "path": "assets/portraits/portrait_human_takoyaki_vendor.webp",
+      "w": 1024,
+      "h": 1536,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:12:08.290Z"
+    },
+    "decal_beer_puddle": {
+      "path": "assets/decals/decal_beer_puddle.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:17:55.359Z"
+    },
+    "decal_coffee_ring_papers": {
+      "path": "assets/decals/decal_coffee_ring_papers.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:18:01.072Z"
+    },
+    "decal_festival_confetti": {
+      "path": "assets/decals/decal_festival_confetti.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:18:08.608Z"
+    },
+    "decal_oden_broth_spill": {
+      "path": "assets/decals/decal_oden_broth_spill.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:18:14.104Z"
+    },
+    "decal_spray_mist_puff": {
+      "path": "assets/decals/decal_spray_mist_puff.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:18:19.218Z"
+    },
+    "decal_grease_stain": {
+      "path": "assets/decals/decal_grease_stain.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:18:26.309Z"
+    },
+    "decal_wanted_poster_blank": {
+      "path": "assets/decals/decal_wanted_poster_blank.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-14T18:18:31.667Z"
+    },
+    "keyart_title_test_a": {
+      "path": "assets/keyart/keyart_title_test_a.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 92,
+      "bytes": 1370956,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-14T18:20:43.609Z"
+    },
+    "keyart_title_test_b": {
+      "path": "assets/keyart/keyart_title_test_b.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 92,
+      "bytes": 1416818,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-14T18:20:49.694Z"
+    },
+    "keyart_title_test_c": {
+      "path": "assets/keyart/keyart_title_test_c.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 927076,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-14T18:20:52.943Z"
     }
   },
   "audio": {},
