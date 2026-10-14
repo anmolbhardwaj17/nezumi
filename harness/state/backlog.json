@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T15:50:25.308Z",
+  "updated": "2026-10-14T15:50:29.855Z",
   "phases": [
     {
       "id": "P0",
@@ -6589,12 +6589,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Asset ids: icon_favicon and keyart_og_share (not ui_og_image)."
       ],
-      "created": "2026-10-14T13:26:17.887Z"
+      "created": "2026-10-14T13:26:17.887Z",
+      "started": "2026-10-14T15:50:29.855Z"
     },
     {
       "id": "P2-182",
