@@ -4163,6 +4163,9 @@
   {
    "name": "m02_caught",
    "lockstep": true,
+   "darkOkShots": {
+    "caught_flow_fade.png": "P2-177: held half way to black on purpose (the overlay at exactly 0.5, asserted by the script), so it is half as bright as the stomp scene behind it, and that scene turns with where the searching cook catches the rat (mean 0.13 usually, 0.04 once); the readable stills of this beat are m02_caught_eye and m02_caught"
+   },
    "steps": [
     {
      "wait": 500

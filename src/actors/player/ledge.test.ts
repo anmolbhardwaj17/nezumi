@@ -55,6 +55,19 @@ describe('P2-175 lip catch (senseLip)', () => {
     expect(senseLip(slab, [0, 0.32, 0.465], [0, 1], 1.0, MOVE.jump.rise, { speed: 0.2, step: 0.004, holding: true })).not.toBeNull();
   });
 
+  it('P2-176: a rim with a floor under it higher than the take off (the high spice board over the low one) is not caught', () => {
+    // Two boards on a wall, like the kitchen's spice shelf 0.9 m lower: the low one's top at 0.30, the high one's at 0.65.
+    const p = world(boxFromBounds([-0.5, 0.275, 0.5], [0.5, 0.3, 0.64]), boxFromBounds([-0.5, 0.625, 0.5], [0.5, 0.65, 0.64]), boxFromBounds([-0.5, 0, 0.64], [0.5, 1.2, 0.7]));
+    // Rising past the low board's front corner, 3 cm short of the faces: without the take off floor the high rim is caught.
+    const at = (from?: number) => senseLip(p, [0, 0.34, 0.47], [0, 1], 1.92, MOVE.jump.rise, { speed: 0.86, step: 0.014, holding: false, ...(from !== undefined ? { from } : {}) });
+    expect(at()).not.toBeNull();
+    expect(at()!.ledge.top).toBeCloseTo(0.65, 2);
+    // Taken off from the floor (0): the low board under the high rim is where this jump lands.
+    expect(at(0)).toBeNull();
+    // A jump from the low board itself (the rim over the floor it left) is still caught.
+    expect(at(0.3)).not.toBeNull();
+  });
+
   it('a lip with no headroom over it (a slot under a shelf) is not caught', () => {
     expect(lipAt(world(boxFromBounds([-0.3, 0.4, 0.5], [0.3, 0.47, 0.9]), boxFromBounds([-0.3, 0.52, 0.45], [0.3, 1.0, 0.9])))).toBeNull();
   });

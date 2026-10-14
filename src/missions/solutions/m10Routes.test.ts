@@ -5,11 +5,11 @@ import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
 import { QUALITY_PRESETS } from '../../render/quality';
 import { boxFromBounds } from '../../physics/colliders';
-import { goto } from '../../debug/autopilot/steps';
+import { goto, wait } from '../../debug/autopilot/steps';
 import { den } from '../../world/regions/den/index';
 import { DEN_ANCHORS, HUB_PLANK } from '../../world/regions/den/layout';
 import { ramenKitchen } from '../../world/regions/ramen_kitchen/index';
-import { BACK_SHELF, COUNTER_H, KITCHEN_ANCHORS, SHELF } from '../../world/regions/ramen_kitchen/layout';
+import { BACK_SHELF, COUNTER_H, KITCHEN, KITCHEN_ANCHORS, SHELF } from '../../world/regions/ramen_kitchen/layout';
 import type { BuiltRegion } from '../../world/region';
 import { candleCollider, m10Colliders, STOOL_TOP } from '../m10/props';
 import { driveRoute, LOADED_TIMINGS } from './headless';
@@ -36,6 +36,8 @@ beforeAll(async () => {
 
 const where = (seed: number, scale: number, frame: number, c: Awaited<ReturnType<typeof driveRoute>>): string =>
   `seed ${seed} scale ${scale} frames up to ${frame} ms: ${c.r.reason ?? ''} path ${c.tr.path.join(' ')} end ${c.end.map((n) => n.toFixed(2))} landings ${JSON.stringify(c.tr.landings.map((l) => [l.kind, +l.height.toFixed(2)]))} t ${c.tr.t.toFixed(1)}`;
+/** The spice shelf's low board's front face (z): the board is SHELF.depth deep off the north wall. */
+const SHELF_FACE_Z = KITCHEN.z0 + SHELF.depth;
 const anchor = (a: Record<string, { pos: Vec3Tuple }>, n: string): Vec3Tuple => a[n]?.pos ?? [0, 0, 0];
 
 describe('M10 routes on a loaded page, headless (P2-034)', () => {
@@ -49,6 +51,23 @@ describe('M10 routes on a loaded page, headless (P2-034)', () => {
       expect(c.tr.maxY, w).toBeGreaterThan(BACK_SHELF.top - 0.01);
       expect(c.tr.maxY, w).toBeGreaterThan(SHELF.lowTop);
       expect(c.end[1], w).toBeLessThan(0.05);
+    }
+  });
+
+  it('P2-176: the jump onto the low board lands well onto it (never perched on its front corner) on any frame timing', async () => {
+    // Before P2-176 about 1 run in 8 landed with the centre over the corner (z -1.84, the board's face at -1.86) and, with
+    // the stick let go, slid back down onto counter A: the lip catch had held it at the high board's rim, or at the low
+    // board's face without giving the run back. Here the rat must stand on the board, 4 cm or more in from its face.
+    const front = SHELF_FACE_Z;
+    for (let seed = 1300; seed < 1324; seed++) {
+      const [scale, frame] = [...LOADED_TIMINGS, [4, 160] as const][seed % 4]!;
+      const c = await driveRoute([...saltUp(), wait(1.5)], { region: kitchen, anchors: KITCHEN_ANCHORS, start: [-1.3, 0, -0.75], yaw: Math.PI, seed, scale, maxFrameMs: frame });
+      const w = where(seed, scale, frame, c);
+      expect(c.r.ok, w).toBe(true);
+      expect(c.end[1], w).toBeCloseTo(SHELF.lowTop, 1);
+      expect(c.end[2], w).toBeLessThan(front - 0.04);
+      const landing = c.tr.landings.find((l) => Math.abs(l.at[1] - SHELF.lowTop) < 0.03);
+      if (landing) expect(landing.at[2], w).toBeLessThan(front - 0.04);
     }
   });
 

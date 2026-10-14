@@ -40,6 +40,8 @@ export interface DriveOptions {
   maxFrameMs: number;
   /** Fails the trace (`dipped`) when the feet go under `y` inside this x/z box (a drop the route must not take). */
   watch?: { x0: number; x1: number; z0: number; z1: number; y: number };
+  /** Called after every fixed step (a probe for tests that need the player's own state). */
+  probe?: (player: PlayerSystem, t: number) => void;
 }
 
 const DT = 1 / 60;
@@ -101,6 +103,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
       lastLanding = s.lastLanding;
       tr.landings.push({ height: s.lastLanding.height, kind: s.lastLanding.kind, at: [...s.pos] });
     }
+    o.probe?.(player, t);
     const w = o.watch;
     if (w && !tr.dipped && s.pos[0] > w.x0 && s.pos[0] < w.x1 && s.pos[2] > w.z0 && s.pos[2] < w.z1 && s.pos[1] < w.y) tr.dipped = [...s.pos];
   };

@@ -314,6 +314,12 @@ export class PlayerSystem {
   private lip: LipHit | null = null;
   private lipStick = false;
   /**
+   * P2-176: the run a lip hold took out (speed toward the rim's face, its top and outward normal), given back once the feet
+   * rise over the top with the stick still held, so the rat carries on onto the top instead of landing perched on its
+   * corner with no speed (it then slid off a 14 cm spice board). Cleared on landing, a verb or a teleport.
+   */
+  private lipCarry: { top: number; normal: [number, number]; speed: number } | null = null;
+  /**
    * The climb: the climbable (a pole's face toward the rat, P2-062) and where on it. On a pole `pole` holds the pole, its
    * state and the latched circling direction (`dir`, +1 when stick right turns theta up, 0 while the stick is centred);
    * `from` and `t` ease the feet from where the grab caught them onto the climb line (`CLIMB.catch`).
@@ -920,12 +926,13 @@ export class PlayerSystem {
     // A jump still gathering on the floor counts too, with the take off speed it is about to leave with (pressed with the
     // snout at the rim, the run carried the feet in under it before they left the floor).
     const gathering = !air && this.gatherN > 0 && this.mode === 'ground';
+    this.carryOverLip(air, gathering, holding);
     if (!(air || gathering) || !this.lipStick || this.ledgeLock > 0 || !this.ctx) return;
     const vy = gathering ? MOVE.jump.v0 : this.controller.verticalSpeed;
     const sp = Math.hypot(this.vel[0], this.vel[1]);
     if (vy <= 0 || sp < 0.05) return;
     const feet = this.controller.feetPosition();
-    const lip = senseLip(this.physics, feet, [this.vel[0] / sp, this.vel[1] / sp], vy, gathering ? MOVE.jump.rise : g, { speed: sp, step: sp * dt, holding, delay: gathering ? (this.gatherN - this.gatherK + 1) * dt : 0 });
+    const lip = senseLip(this.physics, feet, [this.vel[0] / sp, this.vel[1] / sp], vy, gathering ? MOVE.jump.rise : g, { speed: sp, step: sp * dt, holding, delay: gathering ? (this.gatherN - this.gatherK + 1) * dt : 0, from: gathering ? feet[1] : this.takeoffY });
     if (!lip) return;
     this.lip = lip;
     const [nx, nz] = lip.ledge.normal;
@@ -934,6 +941,28 @@ export class PlayerSystem {
     if (toward <= allowed) return;
     const cut = toward - allowed;
     this.vel = [this.vel[0] + nx * cut, this.vel[1] + nz * cut];
+    this.lipCarry = { top: lip.ledge.top, normal: [nx, nz], speed: Math.max(this.lipCarry?.speed ?? 0, toward) };
+  }
+
+  /**
+   * P2-176: after a lip hold, the feet up over the rim's top with the stick still held toward it: the speed toward the face
+   * the hold took out comes back (the jump goes on onto the top, as one that was never held). A hold that ends below the
+   * top (the ledge grab takes over, or the jump falls back) gives nothing back.
+   */
+  private carryOverLip(air: boolean, gathering: boolean, holding: boolean): void {
+    const c = this.lipCarry;
+    if (!c) return;
+    if (!(air || gathering) || !this.lipStick) {
+      this.lipCarry = null;
+      return;
+    }
+    if (!air || holding || this.controller.feetPosition()[1] < c.top - 0.005) return;
+    this.lipCarry = null;
+    const [nx, nz] = c.normal;
+    const toward = -(this.vel[0] * nx + this.vel[1] * nz);
+    if (toward >= c.speed) return;
+    const add = c.speed - toward;
+    this.vel = [this.vel[0] - nx * add, this.vel[1] - nz * add];
   }
 
   /** Counts down the landing aftermath (roll, crouch, stun) and the flip. */
@@ -972,7 +1001,7 @@ export class PlayerSystem {
     const bus = this.ctx?.bus;
     const reach = this.reachLedge;
     // P2-175: a lip hold lasts only through one free move (a grab, climb or any verb ends it).
-    if (r.mode !== 'air' && r.mode !== 'ground') this.lip = null;
+    if (r.mode !== 'air' && r.mode !== 'ground') this.lip = this.lipCarry = null;
     // Leaving a mode.
     if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
@@ -2301,7 +2330,7 @@ export class PlayerSystem {
    * feet inside a squeeze gap start the crawl there. `pitch` sets the camera's orbit pitch; the camera is settled.
    */
   place(feet: [number, number, number], yaw: number, pitch?: number): void {
-    this.lip = null;
+    this.lip = this.lipCarry = null;
     if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
     if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (this.mode === 'hide') this.leaveHide();

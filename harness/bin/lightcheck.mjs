@@ -8,6 +8,8 @@
 // 48% near-black pixels. The TEST mission shots Anmol flagged as unplayable have mean 0.02 with 87% near-black.
 // FAIL: mean < 0.06 or more than 70% of pixels near black (luminance < 0.05). WARN: mean < 0.09 or more than 55% near black.
 // A scenario that is dark on purpose (a blackout beat) sets "darkOk": "<reason>" in scenarios.json and is reported, not failed.
+// One shot that is dark on purpose (a frame held half way to black) is listed by file name in the scenario's
+// "darkOkShots": { "<name>.png": "<reason>" } (P2-176/P2-177): only that frame is exempt, the scenario's other shots are judged.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,8 +39,9 @@ export async function checkShots(files) {
 export function shotsFromReport(report) {
   const sc = readJSON(path.join(ROOT, 'harness', 'verify', 'scenarios.json'), { scenarios: [] }).scenarios || [];
   const darkOk = Object.fromEntries(sc.filter((s) => s.darkOk).map((s) => [s.name, s.darkOk]));
+  const darkShots = Object.fromEntries(sc.filter((s) => s.darkOkShots).map((s) => [s.name, s.darkOkShots]));
   const list = [];
-  for (const [name, r] of Object.entries(report.scenarios || {})) for (const f of r.shots || []) list.push({ f, from: name, darkOk: darkOk[name] || null });
+  for (const [name, r] of Object.entries(report.scenarios || {})) for (const f of r.shots || []) list.push({ f, from: name, darkOk: darkOk[name] || darkShots[name]?.[path.basename(f)] || null });
   for (const [name, r] of Object.entries(report.missions || {})) for (const f of r.shots || []) list.push({ f, from: name, darkOk: null });
   return list;
 }

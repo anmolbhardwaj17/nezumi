@@ -145,8 +145,11 @@ export interface LipHit {
   room: number;
 }
 
-/** Lip catch numbers: how far ahead of the capsule the underside is looked for, the thickest lip, the hold short of the face. */
-export const LIP = { ahead: 0.03, thick: 0.25, gap: 0.004 } as const;
+/**
+ * Lip catch numbers: how far ahead of the capsule the underside is looked for, the thickest lip, the hold short of the face,
+ * and (P2-176) how far a floor under the rim must be over the take off floor to count as the step up the jump lands on.
+ */
+export const LIP = { ahead: 0.03, thick: 0.25, gap: 0.004, stepUp: 0.05 } as const;
 
 /** How the body is moving for `senseLip`. */
 export interface LipMotion {
@@ -158,6 +161,11 @@ export interface LipMotion {
   holding: boolean;
   /** Seconds before the feet leave the floor (a jump still gathering), 0 in the air. */
   delay?: number;
+  /**
+   * P2-176: the height of the floor this jump left (the feet while still gathering). A floor under the rim higher than it
+   * is where the jump is going (the low spice board under the high one), so there is no rim to hold at.
+   */
+  from?: number;
 }
 
 /** Feet height `t` s from now for a jump rising at `vy` under `gravity` (falling at the fall gravity past the apex) after `delay`. */
@@ -186,6 +194,13 @@ export function senseLip(physics: PhysicsWorld, feet: Vec3Tuple, dir: [number, n
   const up = physics.raycastWorld({ x: px, y: feet[1] + 0.01, z: pz }, { x: 0, y: 1, z: 0 }, RAT_BODY.halfHeight * 2 + rise + 0.02, false);
   if (!up || up.normal.y > -0.7) return null;
   const under = up.point.y;
+  // P2-176: a floor under the rim, higher than the floor the jump left, is the landing this jump is making (from counter A
+  // onto the low spice board, the high board 33 cm over it): going in under that rim is the way onto it, never a hold. The
+  // hold there stopped the rat dead over the low board's front edge and it landed perched on the corner, then slid off.
+  if (m.from !== undefined && under - m.from > LIP.stepUp) {
+    const floor = physics.raycastWorld({ x: px, y: under - 0.005, z: pz }, { x: 0, y: -1, z: 0 }, under - 0.005 - m.from, true);
+    if (floor && floor.toi > 1e-4 && under - 0.005 - floor.toi > m.from + LIP.stepUp) return null;
+  }
   // The rim's face, just above the underside, from the body's centre line.
   const face = physics.raycastWorld({ x: feet[0], y: under + 0.01, z: feet[2] }, { x: dir[0], y: 0, z: dir[1] }, reach + 0.03, true);
   if (!face || face.toi <= 1e-4 || Math.abs(face.normal.y) > 0.3) return null;

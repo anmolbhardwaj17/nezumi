@@ -542,3 +542,11 @@ Why: content-writer run-ahead, keeps the Ch5 arc consistent with the earlier cal
 Decision: the overlook's wall test and drop test are split. A wall within 0.3 m behind a supported rat (`backOn`, also under a low ceiling that is no squeeze gap) caps the view pitch at -0.88 and, for a still rat (under 0.3 m/s), runs the side swing; it adds no view turn, tilt or yaw stop. The overlook (wall plus drop) keeps all of P2-163, but its yaw stop now moves at most 2 rad/s with a turning rat (look into the wall is still stopped at once), raising the view takes its 0.3 rad tilt off before the orbit pitch, and a portrait screen keeps half of the half width for the view turn.
 Why: a still rat facing away from a tall wall kept its camera behind it pushed up the wall (view -1.17 to -1.53, the counter A nook under the spice board was a low ceiling spot and had no swing at all); the yaw stop chased a turning rat (5.6 rad/s); on the den to kitchen shelf the tilt ate the player's look up, so the grate stayed out of frame. A yaw stop or swing for a moving rat was left out on purpose: a rat walking away from a wall must keep its camera behind it.
 
+## 2026-10-14 P2-176 lip catch: step-up floors and the run given back
+A lip hold (P2-175) is skipped when a floor under the rim stands 5 cm or more over the floor the jump left, and a hold gives the speed it took out back once the feet rise over the rim's top with the stick still held. Fixed in the player, not the M10 or M02 routes.
+Why: the hold fired on the spice shelf's high board while the rat was already landing on the low board, and on the low board's and back shelf's own faces it left the rat rising over the rim with no speed, so it landed perched on the corner and slid off when the stick was let go (M10 salt about 1 in 4, M02 in dialogue_pace). A player hits the same thing.
+
+## 2026-10-14 P2-177 per shot light check exemption
+`darkOkShots` in a scenario exempts single named shots from the light check (`caught_flow_fade.png`, held at exactly 0.5 black, asserted by the script); the rest of the scenario's shots are still judged.
+Why: the half black frame's brightness follows the stomp scene behind it, which turns with where the cook catches the rat; the fade value was already fixed, so the frame cannot be made deterministic without staging the catch.
+

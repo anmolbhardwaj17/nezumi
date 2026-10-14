@@ -176,7 +176,7 @@ Scenario `test_street_high_night_rain` (`allOnly`, `quality: high`) loads the st
 
 At the end of every `verify.mjs` run, each screenshot taken by scenarios and missions is measured with `harness/bin/lightcheck.mjs` (`checkShots`, `shotsFromReport`, `LIMITS`). The report gets an additive `visibility` map: `{ "<shot path>": { mean, dark, verdict, from } }`, verdict `ok`, `WARN`, `FAIL` or `dark-ok`.
 
-- FAIL (mean luminance below 0.06 or more than 70% near-black) fails the run, listed as `FAIL too dark: <shot>`. Exception: a scenario with `"darkOk": "<reason>"` in `scenarios.json` is `dark-ok`.
+- FAIL (mean luminance below 0.06 or more than 70% near-black) fails the run, listed as `FAIL too dark: <shot>`. Exception: a scenario with `"darkOk": "<reason>"` in `scenarios.json` is `dark-ok`; a single shot dark on purpose (a frame held half way to black) is listed in the scenario's `"darkOkShots": { "<file>.png": "<reason>" }` and only that shot is `dark-ok` (P2-177, `caught_flow_fade.png`).
 - WARN (mean below 0.09 or more than 55% near-black) prints `WARN too dim:` and does not fail. Verifiers should still look at WARN shots and report them.
 - Run it alone on the latest report: `node harness/bin/lightcheck.mjs` (prints `LIGHTCHECK: OK` or `FAIL`), or on files: `node harness/bin/lightcheck.mjs a.png b.png`.
 - Numbers and the lighting rules behind them: STYLE_BIBLE.md, "Readability floor".

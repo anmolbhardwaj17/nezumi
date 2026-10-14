@@ -107,11 +107,16 @@ try {
   // ---- C. The caught flow: never the results screen; the fade still, then back at the checkpoint.
   const retryEv = D.events().find((e) => e.type === 'retry' && e.t > eB);
   if (!retryEv || retryEv.data.reason !== 'caught' || retryEv.data.text !== 'Caught') return fail(`no caught retry event: ${JSON.stringify(retryEv)}`);
-  await until('the fade half way to black', () => ui().retry.phase === 'fade' && ui().fade >= 0.49, 4, { paused: true });
+  // P2-177: the still is taken with the overlay held at exactly 0.5 (the midfade hold), never on the way there or past it.
+  // It is half as bright as the scene behind it by design, so scenarios.json exempts this one frame from the light check
+  // (`darkOkShots`); the overlay value is what this beat proves, and it is asserted here before and after the shot.
+  const halfway = () => ui().retry.phase === 'fade' && ui().retry.holdAt === 'midfade' && Math.abs(ui().fade - 0.5) < 0.01;
+  await until('the fade held half way to black', halfway, 4, { paused: true });
   if (ui().screen === 'results' || ui().results) return fail('the results screen opened');
   await S.uiIdle('the half fade to settle');
   await S.shot('caught_flow_fade');
   note(`fade still: overlay ${ui().fade}, flow ${JSON.stringify(ui().retry)}`);
+  if (!halfway()) return fail(`the fade still was not held at 0.5: overlay ${ui().fade}, flow ${JSON.stringify(ui().retry)}`);
   D.ui('retryHold', { phase: null });
   await until('play after the caught flow', () => ui().retry.phase === 'idle' && missionState().status === 'running', 30, { paused: true });
   if (ui().screen !== 'play') return fail(`screen after the flow: ${ui().screen}`);
