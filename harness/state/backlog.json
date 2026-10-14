@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T14:10:01.147Z",
+  "updated": "2026-10-14T14:34:09.822Z",
   "phases": [
     {
       "id": "P0",
@@ -6591,11 +6591,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T13:46:43.596Z",
-      "started": "2026-10-14T13:46:43.639Z"
+      "started": "2026-10-14T13:46:43.639Z",
+      "done": "2026-10-14T14:34:09.717Z",
+      "summary": "Region swaps (connector trip both swaps, quick walks) hold the last drawn frame (freezeFrame.ts, afterNextRender, coverSwap/uncoverSwap) and dissolve into the new region; black fade only as a 250 ms fallback; caught fade unchanged. loading_m01_m02 measures black by screencast and drawn frames. verify --all runs perf scenarios first and alone. Verifier on fca9c8c: 0 black frames in 15 runs, strips read, DPR 2 perf ok at 60 fps, 15 transition scenarios ok, quick ok; builder M01/M02 ok.",
+      "commit": "d73de2b"
     },
     {
       "id": "P2-183",
@@ -6612,6 +6615,21 @@
       "notes": [],
       "created": "2026-10-14T14:10:01.106Z",
       "started": "2026-10-14T14:10:01.147Z"
+    },
+    {
+      "id": "P2-184",
+      "phase": "P2",
+      "title": "Flakes: loading_m01_m02 hand-over frame 129 ms (limit 100) under load; loading_shots keys shot before key art is in the DOM",
+      "desc": "From P2-182 verifier. (1) loading_m01_m02 failed 1 of 15 under flakecheck --load 2 on a heavily loaded machine: 'the hand over to the kitchen took a 129 ms frame (limit 100)' (HANDOVER_MS, loading_m01_m02.js:19). Not black. Known swap-frame residual (P2-164 to P2-169). Use the P2-169 per-frame wall and GPU logging to find what the long frame does (shader compile, texture upload, physics build) and spread or pre-warm it; do not raise the limit. (2) loading_shots: loading_screen_keys_1280x720 is shot before the key art img exists (imgsLoaded in loading_shots.js:15 is true for an empty list), about 1 in 3. Wait for at least one img or ui().loading.art === 'keyart'. Accept: flakecheck loading_m01_m02 --runs 10 --load 2 clean; flakecheck loading_shots --runs 5 clean with key art in every keys shot; typecheck, test, quick pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T14:34:09.822Z"
     }
   ]
 }
