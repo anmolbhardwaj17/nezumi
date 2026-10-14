@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T09:57:01.011Z",
+  "updated": "2026-10-14T10:44:36.519Z",
   "phases": [
     {
       "id": "P0",
@@ -6518,6 +6518,36 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-14T09:57:01.010Z"
+    },
+    {
+      "id": "P2-180",
+      "phase": "P2",
+      "title": "GATE P2 fail: P2-168 wall-back camera broke camera_poses and stealth_lab_escape; M07 flake under load",
+      "desc": "Gate P2 run at 7781b31, bisected to f6f760a (P2-168, cameraRig.ts backOn/wallBehind). (1) camera_poses: 'rat should be about half faded, arm 0.70 opacity 1': rat stands back to a wall, side view keeps the arm at 0.70 instead of pushing in to 0.09-0.125 with the rat half faded. Fails 3/3. (2) stealth_lab_escape: 'the rat was caught on the way into the slot (cook alert, attack none, crawl after never s)': rat waits still back to the partition; likely the side swing turns cameraYaw and camera-relative move (headless.ts:130) sends the dive the wrong way. Fails 3/3. (3) M07 failed in --all: 'step 4 goto a_pipe_foot: stuck 0.48 m from the target at 0.48,-0.10,-0.95' at 14 s, passed 3/3 alone; maybe the same cause. Fix: keep the side view out of push-in/fade cases; never let a camera swing flip the camera-relative move mid-move (freeze moveRef while there is move input, for players too). Keep P2-168's camera_wall_back passing. Accept: camera_poses, stealth_lab_escape, camera_wall_back, camera_ledge_overlook pass; flakecheck.mjs --runs 10 --load 2 on camera_poses, stealth_lab_escape and M07 clean; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T10:44:36.479Z"
+    },
+    {
+      "id": "P2-181",
+      "phase": "P2",
+      "title": "GATE P2: M10 pour shot unreadable, Mori bend pose broken, ramen shopfront placeholder in CH1 intro",
+      "desc": "From the P2 gate verifier. (1) m10_cut_s3_pour.png: no visible pour, a red lid floats above the straw roll, a cut-off rat snout and whiskers bottom left, Tetsu clipped at the right edge. Re-stage: Tetsu and thimble in frame, pour visible, lid on the bottle or in his hand, camera off the foreground rat. (2) m10_cut_s7_arcade.png: Mori's coat panels stay a rigid A-shaped tent when he bends; they must follow hips and torso (also dim, mean 0.082). (3) ch1_intro_s4.png and sg_rain_noren.png: the Hotaru Ramen noren is a flat untextured orange slab, shoji panels flat bright, no steam though the line says 'behind the steam'. Give the noren a cloth look (procedural), and add steam. Accept: shots re-read by the verifier; ch1_intro and M10 pass; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-14T10:44:36.518Z"
     }
   ]
 }
