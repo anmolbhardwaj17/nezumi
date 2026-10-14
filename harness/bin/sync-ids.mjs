@@ -4,6 +4,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { PATHS, ROOT, readJSON } from './lib.mjs';
+import { formatWiring, wiringReport } from './assetwiring.mjs';
 
 const assets = readJSON(PATHS.reqAssets, { requests: [] }).requests;
 const sfx = readJSON(PATHS.reqSfx, { requests: [] }).requests;
@@ -39,3 +40,5 @@ const file = resolve(ROOT, 'src/assets/ids.generated.ts');
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, out);
 console.log(`wrote ${file} (${Object.entries(ids).map(([k, v]) => `${k}:${v.length}`).join(' ')})`);
+// Textures, decals, portraits and backdrops also need entries in materials.json or the art bench plan (P2B-099).
+for (const line of formatWiring(wiringReport(ROOT))) console.log(line);

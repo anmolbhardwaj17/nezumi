@@ -80,11 +80,13 @@ describe('art bench plan', () => {
 
   it('every portrait and backdrop is mapped', () => {
     for (const id of Image_IDS.filter((i) => i.startsWith('portrait_'))) {
-      expect(id in PORTRAIT_VARIANT, id).toBe(true);
+      expect(id in PORTRAIT_VARIANT, `${id}: add \`${id}: null,\` (or its RAT_VARIANTS id) to PORTRAIT_VARIANT in src/world/artBench/plan.ts`).toBe(true);
       const v = PORTRAIT_VARIANT[id];
       if (v) expect(Object.keys(RAT_VARIANTS)).toContain(v);
     }
-    for (const id of Image_IDS.filter((i) => i.startsWith('backdrop_'))) expect(BACKDROP_LOOK[id], id).toBeDefined();
+    for (const id of Image_IDS.filter((i) => i.startsWith('backdrop_'))) {
+      expect(BACKDROP_LOOK[id], `${id}: add it with its look to BACKDROP_LOOK in src/world/artBench/plan.ts`).toBeDefined();
+    }
   });
 
   it('looks resolve to real time and weather values', () => {

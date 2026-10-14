@@ -636,6 +636,75 @@
       },
       "normalScale": 0.2,
       "note": "shotengai floor: 30 cm paving tiles, 4 x 4 per repeat (P2-019); wet from shoes and the roof drips, mirrors the vending glow"
+    },
+    "tex_wall_plaster_nicotine": {
+      "tile": 1.2,
+      "roughness": 0.9,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.25,
+      "note": "izakaya wall under the tracks, smoke stained plaster (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_wood_counter_izakaya": {
+      "tile": 0.8,
+      "roughness": 0.45,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "prop": {
+        "kind": "box",
+        "size": [
+          0.9,
+          0.05,
+          0.4
+        ],
+        "label": "izakaya counter top"
+      },
+      "note": "dark lacquered counter wood with ring marks, boards about 12 cm; footsteps: wood (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_floor_grating_metal": {
+      "tile": 0.5,
+      "roughness": 0.55,
+      "metalness": 0.5,
+      "wet": null,
+      "normalScale": 0.3,
+      "note": "duct and vent floor grating, slots about 2 cm; footsteps: metal (loud); metalness kept at 0.5 so it does not read black in a dim duct (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_grill_ash_charcoal": {
+      "tile": 0.8,
+      "roughness": 1,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.75,
+        "darken": 0.7,
+        "envBoost": 0.9
+      },
+      "normalScale": 0.3,
+      "note": "ash and charcoal bits under the yakitori grills, crumbs about 1 cm; footsteps: gravel (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_wall_station_beige": {
+      "tile": 1.5,
+      "roughness": 0.75,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.15,
+      "note": "koban interior wall, beige paint with a dark lower band; one repeat is a wall height, so tile it on walls only (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_wall_pachinko_glitter": {
+      "tile": 1,
+      "roughness": 0.5,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.15,
+      "note": "dark pachinko parlor wall panel with glitter speckles (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_fluorescent_diffuser": {
+      "tile": 0.6,
+      "roughness": 0.3,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.1,
+      "note": "konbini ceiling light panel plastic; the region adds the glow, the table keeps it plain (Chapter 2, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
@@ -983,6 +1052,48 @@
       "surface": "wall",
       "roughness": 0.8,
       "note": "Cat claw scratch marks on wood and plaster (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_beer_puddle": {
+      "size": 0.45,
+      "surface": "ground",
+      "roughness": 0.15,
+      "note": "spilled beer with a foam rim under the tracks, glossy; footsteps: water (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_oden_broth_spill": {
+      "size": 0.3,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "oden broth with a daikon slice (about 6 cm) and a fish cake; footsteps: water (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_coffee_ring_papers": {
+      "size": 0.45,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "two A4 sheets with coffee rings, on a desk or the floor; footsteps: paper (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_festival_confetti": {
+      "size": 0.35,
+      "surface": "ground",
+      "roughness": 0.85,
+      "note": "festival paper scraps and a snapped skewer (about 18 cm) (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_spray_mist_puff": {
+      "size": 0.6,
+      "surface": "ground",
+      "roughness": 1,
+      "note": "exterminator gas cloud sprite for the spray effect, not a floor stain; the bench shows it lying flat (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_grease_stain": {
+      "size": 0.35,
+      "surface": "ground",
+      "roughness": 0.3,
+      "note": "dark glossy grease splat from the yakitori grills (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_wanted_poster_blank": {
+      "size": 0.55,
+      "surface": "wall",
+      "roughness": 0.9,
+      "note": "A3 wanted poster with a rat silhouette, taped to a wall, no text (Chapter 2, size from the art request; tune when the region is built)"
     }
   }
 }

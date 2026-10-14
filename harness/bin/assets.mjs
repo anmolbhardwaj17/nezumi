@@ -3,7 +3,8 @@
 // Status of every request is derived from files on disk, so the dashboard never writes these JSONs.
 import fs from 'node:fs';
 import path from 'node:path';
-import { PATHS, readJSON, writeJSON, nowISO, parseArgs, splitList, manifest, manifestEntry, statusOf, withLock } from './lib.mjs';
+import { PATHS, ROOT, readJSON, writeJSON, nowISO, parseArgs, splitList, manifest, manifestEntry, statusOf, withLock } from './lib.mjs';
+import { formatWiring, wiringReport } from './assetwiring.mjs';
 
 const HELP = `NEZUMI asset requests
 
@@ -113,6 +114,9 @@ switch (cmd) {
         batch: str(args.batch) || null, created: nowISO(),
       });
       writeJSON(PATHS.reqAssets, data); print(`added ${id}`);
+      // P2B-099: say what else the id needs (materials.json row, art bench mapping), so npm test stays green.
+      for (const line of formatWiring(wiringReport(ROOT).filter((r) => r.id === id))) print(line);
+      print('next: npm run assets:sync (rewrites src/assets/ids.generated.ts and lists every missing entry)');
     });
     break;
   }

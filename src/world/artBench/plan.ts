@@ -129,6 +129,8 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_human_technician: null,
   portrait_human_dogcatcher: null,
   portrait_market_cat: null,
+  // Chapter 2 festival (B5-ch2-portraits, M19): a human, so no rat beside it; its 3D human comes with M19.
+  portrait_human_takoyaki_vendor: null,
 };
 
 /** Backdrop id to the look it belongs to (a night skyline is judged under night, a day one under day). */

@@ -16,7 +16,8 @@ describe('materials table (src/data/materials.json)', () => {
   it('has an entry for every texture id, so a new texture cannot ship without a world scale', () => {
     for (const id of Texture_IDS) {
       const m = TEXTURE_MATERIALS[id];
-      expect(m, id).toBeDefined();
+      // A new texture request needs a row here too: `npm run assets:sync` prints a starter entry (harness/bin/assetwiring.mjs).
+      expect(m, `${id}: add it under "textures" in src/data/materials.json (tile, roughness, metalness, wet, normalScale, note)`).toBeDefined();
       // Rat scale (STYLE_BIBLE): a repeat covers a few centimeters (burlap, mosaic) up to about 1.5 m (ground) and 2 m (shrine slabs).
       expect(m.tile, `${id} tile`).toBeGreaterThanOrEqual(0.1);
       expect(m.tile, `${id} tile`).toBeLessThanOrEqual(2.0);
@@ -35,7 +36,7 @@ describe('materials table (src/data/materials.json)', () => {
   it('has a real size and a surface for every decal id', () => {
     for (const id of Image_IDS.filter((i) => i.startsWith('decal_'))) {
       const d = DECAL_MATERIALS[id];
-      expect(d, id).toBeDefined();
+      expect(d, `${id}: add it under "decals" in src/data/materials.json (size in meters, surface ground or wall, roughness, note)`).toBeDefined();
       expect(d?.size ?? 0).toBeGreaterThan(0.03);
       expect(d?.size ?? 9).toBeLessThanOrEqual(1.5); // a trail of 27 cm human shoe prints needs about 1.2 m
       expect(['ground', 'wall']).toContain(d?.surface);
