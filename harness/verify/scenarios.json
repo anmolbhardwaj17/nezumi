@@ -9138,6 +9138,37 @@
     }
    ],
    "_note": "P2-033: M09 from cp_cover. Input only: the squeak lure, behind the bikes to the coin return, the capsule taken; then the rat stays in the open by the machine (no hiding place): Mori comes back, searches round the machine and finds it (detected by mori), the run fails through the caught flow (capsule_seen, a catch: Times caught 1), toast 'Seen with the capsule', control back within 2 s at cp_cover, the capsule back in the cup, no results page. Shots m09_found_open, m09_found_caught."
+  },
+  {
+   "name": "m10_cup",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M10",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M10' && window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m10_cup.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2-034: M10 from cp_salt (the salt taken, the cook drinking on his stool at counter B). Input only: across the north lane into the empty stool's lee while he listens to the radio (unseen, calm); he turns back to his cup; a jump and a grab onto the empty stool, a jump onto the counter, toward the cup: he sees the rat (ai:state suspicious or worse) before it takes the sake. Shot m10_cup_seen."
   }
  ]
 }

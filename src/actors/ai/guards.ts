@@ -4,7 +4,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
 import { COMBAT } from './combat';
-import { Guard, guardLookKey, type GuardAct, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
+import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
 import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
 
@@ -106,6 +106,11 @@ export class GuardSystem {
   /** P2-033: plays a staged act on guard `id` (null ends it); false when there is no such guard or he refuses. */
   act(id: string, a: GuardAct | null): boolean {
     return this.list.get(id)?.act(a) ?? false;
+  }
+
+  /** P2-034: gives guard `id` a seat he sits on while calm at home (null takes it away); false when there is no such guard. */
+  sit(id: string, seat: GuardSeat | null): boolean {
+    return this.list.get(id)?.sit(seat) ?? false;
   }
 
   get(id: string): Guard | undefined {

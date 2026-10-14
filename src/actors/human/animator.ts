@@ -19,6 +19,9 @@ export interface HumanMotion {
   /** Seated: stool seat height and counter top height (m). */
   seat?: number;
   counter?: number;
+  /** P2-034: seated, how far ahead of the hips the ankles and the hands are (m): a closed cabinet counter tucks the feet in. */
+  footZ?: number;
+  handZ?: number;
   /** P2-065: how far the head is pitched up (rad, + up, already eased): a guard looking up at a noise from above. The chest takes a share. */
   lookUp?: number;
 }
@@ -153,7 +156,7 @@ export class HumanAnimator {
         solveStomp(t, this.stateTime, this.style, m.stompZ);
         break;
       case 'sit':
-        solveSit(t, this.time, this.style, m.seat, m.counter);
+        solveSit(t, this.time, this.style, m.seat, m.counter, m.footZ, m.handZ);
         break;
       case 'ride':
         solveRide(t, this.cycle, this.time, this.style);

@@ -523,22 +523,26 @@ export function solveStomp(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STY
 // ---------------------------------------------------------------------------------------------------------------------
 // Seated and riding
 
-/** Sitting on a stool at a counter (seat top at `seat` m, counter top at `counter` m). The root is under the hips. */
-export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.92): HumanPose {
+/**
+ * Sitting on a stool at a counter (seat top at `seat` m, counter top at `counter` m). The root is under the hips. P2-034:
+ * `footZ` and `handZ` (m ahead of the hips) tuck the ankles in and reach the hands further, for a counter that is a closed
+ * cabinet (no room for the knees under it: the kitchen's steel counters); the defaults are the open counter's.
+ */
+export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.92, footZ = 0.44, handZ = 0.42): HumanPose {
   stand(p, st, t, 0);
   p.hipsY = seat + 0.08 - BODY.hipY;
   p.hipsX = 0;
   p.hipsZ = 0;
   legRoll(p);
-  setLeg(p, 'L', 0.44, BODY.ankleY, 0.05);
-  setLeg(p, 'R', 0.4, BODY.ankleY, 0.05);
+  setLeg(p, 'L', footZ, BODY.ankleY, 0.05);
+  setLeg(p, 'R', footZ - 0.04, BODY.ankleY, 0.05);
   p.pelvisPitch = -0.02;
   p.spinePitch = 0.14 + 0.02 * Math.sin(1.6 * t);
   p.chestPitch = 0.06;
   p.headPitch = 0.12 + 0.03 * Math.sin(0.5 * t);
   p.headYaw = 0.06 * Math.sin(0.4 * t);
-  setArm(p, 'L', 0.42, counter + 0.02, 0.12);
-  setArm(p, 'R', 0.4, counter + 0.02, 0.12);
+  setArm(p, 'L', handZ, counter + 0.02, 0.12);
+  setArm(p, 'R', handZ - 0.02, counter + 0.02, 0.12);
   coat(p);
   return p;
 }

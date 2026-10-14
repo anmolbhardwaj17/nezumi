@@ -21,6 +21,7 @@ import { M04_MISSION } from '../defs/M04';
 import { M05_MISSION } from '../defs/M05';
 import { M07_MISSION } from '../defs/M07';
 import { M09_MISSION } from '../defs/M09';
+import { M10_MISSION } from '../defs/M10';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
@@ -29,6 +30,7 @@ import { routeALine, routeAUp } from './m04Routes';
 import { onAc2, routeOverFlood } from './m05Routes';
 import { pantryUp, pipeToNest } from './m07Routes';
 import { binUp, cupToUmbrella } from './m09Routes';
+import { backShelfCheese, benchUp, saltUp } from './m10Routes';
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 120_000 });
 
@@ -181,9 +183,29 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // Beside the umbrella stand (beat 3's other hiding place): from the coin return west along the vending row.
     cheese_umbrella: { region: 'shotengai', start: 'drop_tobacco_machine', steps: () => [...cupToUmbrella(), onto(at(M09_MISSION, 'cheese_umbrella'), 15)] },
   },
+  M10: {
+    // On Denki's bench: from Tetsu's mat (the start), M01's bench hop.
+    cheese_bench: { region: 'den', start: 'tetsu_mat', steps: () => [...benchUp(), onto(at(M10_MISSION, 'cheese_bench'), 6)] },
+    // On the range's steel back shelf: kitchen route 1 up to the salt board, the short hop onto the steel, west to the wedge.
+    cheese_back_shelf: { region: 'ramen_kitchen', start: 'a_cord', steps: () => [...saltUp(), ...backShelfCheese(undefined, at(M10_MISSION, 'cheese_back_shelf')).slice(0, 1), onto(at(M10_MISSION, 'cheese_back_shelf'), 8)] },
+    // On top of the pantry sacks: up their burlap face (a cloth climbable) from in front of them.
+    cheese_sacks: {
+      region: 'ramen_kitchen',
+      start: 'floor_drain',
+      steps: () => {
+        const c = at(M10_MISSION, 'cheese_sacks');
+        const foot: P = [SACKS.x0 - 0.12, 1.6];
+        return [
+          goto([SACKS.x0 - 0.4, 1.6], { tol: 0.06, timeout: 25 }),
+          retry([goto(foot, { tol: 0.04, timeout: 10 }), face({ yaw: PI / 2 }), climb([SACKS.x0 + 0.3, 1.6], { timeout: 10 })], (w) => grounded(w) && y(w) > SACKS.height - 0.05, { tries: 3 }),
+          onto(c),
+        ];
+      },
+    },
+  },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION];
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

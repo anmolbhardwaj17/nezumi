@@ -49,6 +49,12 @@ export interface CookingOpenOptions {
   tips?: readonly string[];
   /** P2-017: a step tip went up (the host marks it seen on the save). */
   onTip?(kind: StepKind): void;
+  /**
+   * P2-034: a mission's own lines on the card: the dialogue id shown for a step kind's tip, and for a final grade, in place
+   * of Obaa Miso's Chapter 1 ones (`CH1_tip_<kind>`, `CH1_grade_<g>`). M10's season and plate tips and its grade A line.
+   */
+  tipLines?: Readonly<Partial<Record<string, string>>>;
+  gradeLines?: Readonly<Partial<Record<string, string>>>;
 }
 
 /** The longest frame the minigame takes at once (s): a hitch slows the cooking down instead of skipping a beat. */
@@ -272,14 +278,14 @@ export class CookingScreen {
   private updateTip(s: CookingRunState): void {
     let id = '';
     let kind: StepKind | null = null;
-    if (s.phase === 'done') id = s.grade ? gradeLineId(s.grade) : '';
+    if (s.phase === 'done') id = s.grade ? (this.opts?.gradeLines?.[s.grade] ?? gradeLineId(s.grade)) : '';
     else if (s.step) {
       const k = s.step.kind;
       const wanted = this.opts?.tips === undefined || this.opts.tips.includes(k);
       // The same step kind later in this recipe keeps the tip only while it is that first step.
       const firstOfKind = s.steps.indexOf(k) === s.index;
       if (wanted && (firstOfKind || !this.tipsShown.has(k))) {
-        id = tipLineId(k);
+        id = this.opts?.tipLines?.[k] ?? tipLineId(k);
         kind = k;
       }
     }

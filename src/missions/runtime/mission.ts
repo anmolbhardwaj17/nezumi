@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import type { GuardAct, GuardInfo } from '../../actors/ai/guard';
+import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
@@ -15,7 +15,7 @@ import { rankName, unlockName } from '../../meta/rewards';
 import { seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
-import type { MissionApi, MissionDef, MissionScript } from './def';
+import type { MissionApi, MissionDef, MissionScript, MissionCookOptions } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
@@ -77,6 +77,9 @@ export interface MissionHost {
   tipGuard?(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
   /** P2-033: a staged act on a guard (`MissionScriptHost.actGuard`). */
   actGuard?(id: string, act: GuardAct | null): boolean;
+  /** P2-034: a seat for a guard (`MissionScriptHost.seatGuard`) and a mission cook spot (`MissionScriptHost.openCooking`). */
+  seatGuard?(id: string, seat: GuardSeat | null): boolean;
+  openCooking?(dish: string, opts: MissionCookOptions): boolean;
   /**
    * P2-032: plays a cutscene by id (the sequencer); resolves when it ends or is skipped. Null when there is no such
    * cutscene file (the node then falls back to its dialogue or a short beat). Optional so tests need none.
@@ -741,6 +744,8 @@ export class MissionRuntime {
       guards: () => host.guardInfo?.() ?? [],
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
       actGuard: (id, act) => host.actGuard?.(id, act) ?? false,
+      seatGuard: (id, seat) => host.seatGuard?.(id, seat) ?? false,
+      openCooking: (dish, opts) => host.openCooking?.(dish, opts) ?? false,
       spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),
       cats: () => host.catInfo?.() ?? [],
       spawnEscort: (spec) => host.spawnEscort?.(spec) ?? (() => undefined),

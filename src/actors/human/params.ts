@@ -191,3 +191,13 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
 };
 
 export const humanVariant = (id: HumanVariantId): HumanVariant => HUMAN_VARIANTS[id];
+
+/**
+ * P2-034: a variant with nothing in its hands (M10's night cook drinking at the counter has put his mop away): plain arm holds
+ * on both sides, both arms swing, the plain idle (the cook's own idle leans on the mop).
+ */
+export function bareHanded(v: HumanVariant): HumanVariant {
+  const plain: ArmHold = { arm: 0, ab: 0.04, elbow: 0.12 };
+  const { idle: _idle, ...rest } = v;
+  return { ...rest, holdL: { pose: plain }, holdR: { pose: plain }, swing: { L: 1, R: 1 } };
+}

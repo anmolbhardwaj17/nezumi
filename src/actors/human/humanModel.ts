@@ -5,7 +5,7 @@ import type { HumanPose } from './gait';
 import { GlbHuman } from './glbRig';
 import { buildHumanArrays } from './outfits';
 import { FACE_GLSL, faceUniforms } from './face';
-import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, humanVariant } from './params';
+import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, bareHanded, humanVariant } from './params';
 import type { FinishedGroup, FinishedHuman } from './parts';
 import { BONE_NAMES, type BoneName, PARENT, REST } from './skeleton';
 
@@ -36,6 +36,8 @@ export const humanModelId = (id: HumanVariantId): string => `model_human_${id}`;
 export interface HumanModelOptions {
   /** Ignore a rigged GLB model even when the manifest lists one (lab comparisons). */
   procedural?: boolean;
+  /** P2-034: nothing in the hands (`bareHanded`: M10's cook at the counter without his mop). */
+  bareHands?: boolean;
 }
 
 const warned = new Set<string>();
@@ -143,7 +145,8 @@ export class HumanModel {
   private fade = 1;
 
   constructor(id: HumanVariantId, opts: HumanModelOptions = {}) {
-    const v = humanVariant(id);
+    const v = opts.bareHands ? bareHanded(humanVariant(id)) : humanVariant(id);
+    const arraysKey = opts.bareHands ? `${id}:bare` : id;
     this.variant = v;
     const scale = v.height / BODY.height;
     this.rigScale = scale;
@@ -196,7 +199,7 @@ export class HumanModel {
       let fxMesh: THREE.SkinnedMesh | null = null;
       let fxTris = 0;
       if (v.fx === 'beam') {
-        const arrays = buildHumanArrays(v);
+        const arrays = buildHumanArrays(v, arraysKey);
         const fx = arrays.groups.find((g) => g.group === 'fx');
         if (fx) {
           const geo = sliceGeometry(arrays, [fx]);
@@ -225,7 +228,7 @@ export class HumanModel {
       return;
     }
 
-    const arrays = buildHumanArrays(v);
+    const arrays = buildHumanArrays(v, arraysKey);
 
     const matte = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), wetMatte);
     const gloss = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.13, metalness: 0.15, side: THREE.DoubleSide }), wetGloss);

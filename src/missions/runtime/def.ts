@@ -3,7 +3,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
-import type { GuardAct, GuardInfo } from '../../actors/ai/guard';
+import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { FlowZone } from '../../systems/water';
@@ -149,6 +149,20 @@ export interface MissionScriptHost {
    * sees and thinks nothing while it runs; null ends it. False when it cannot. Optional so script tests need none.
    */
   actGuard?(id: string, act: GuardAct | null): boolean;
+  /**
+   * P2-034: gives guard `id` a seat he sits on while he is calm at home (M10's night cook drinking at the counter); his
+   * senses and brain run as usual (`GuardSeat`). Calling it again with a new yaw swivels him on the stool. Optional so
+   * script tests need none.
+   */
+  seatGuard?(id: string, seat: GuardSeat | null): boolean;
+  /**
+   * P2-034: opens the cooking minigame for `dish` over the paused game (a mission's stove cook spot, M10). Obaa Miso's
+   * step tips show for the step kinds the save has not seen yet (the host marks them seen). `tipLines` and `gradeLines`
+   * replace her Chapter 1 tip line of a step kind and her line for a final grade with the mission's own dialogue ids.
+   * `onDone` gets the result, or null when the cook was left. Nothing is paid or used from the pantry. False when it
+   * cannot open. Optional so script tests need none.
+   */
+  openCooking?(dish: string, opts: MissionCookOptions): boolean;
   /** P2-025: adds cats to the current region (M05's alley cat); returns the remover. Optional so script tests need none. */
   spawnCats?(list: readonly CatSpawn[]): () => void;
   /** P2-025: read only snapshot of the cats of the current region. */
@@ -166,6 +180,15 @@ export interface MissionScriptHost {
    */
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
+}
+
+/** P2-034: what a mission's cook spot asks of the cooking minigame (`MissionScriptHost.openCooking`). */
+export interface MissionCookOptions {
+  tipLines?: Readonly<Record<string, string>>;
+  gradeLines?: Readonly<Record<string, string>>;
+  /** A step tip went up on the card (the step kind). */
+  onTip?(kind: string): void;
+  onDone(result: { dish: string; grade: string; score: number } | null): void;
 }
 
 export interface MissionScript {

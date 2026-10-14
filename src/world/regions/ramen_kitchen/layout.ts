@@ -71,6 +71,25 @@ export const DOOR_MAT = { x0: -0.45, x1: 0.65, z0: 1.4, z1: 1.95 } as const;
  */
 export const M07_TRAP = { x: 0.4, z: 1.0, w: 0.2, d: 0.14 } as const;
 export const M07_CAGE = { x: DRAIN.x, z: DRAIN.z } as const;
+/**
+ * M10 (P2-034): the night cook drinks at counter B after closing, on a red round stool (`M10_SEAT`, his root under his hips,
+ * 0.47 m from the cabinet front: his feet tucked in, his hands on the counter's edge), facing the counter (north). His sake
+ * cup stands on the counter by his left hand (`M10_CUP`), the flask behind it. The empty stool beside him (`M10_STOOL`, west,
+ * 23 cm off the counter's front: room for a jump up from its cushion) is the rat's way up: a jump and a grab onto its cushion, a jump onto the counter. Now and then
+ * he swivels round (through the east, past the fridge: never sweeping the stool side) to the transistor radio on the steel
+ * rack (`M10_RADIO`).
+ * The candle stub stands on a saucer on the tile by the back door's clogs (`M10_CANDLE`); the salt is a morishio dish on
+ * the spice shelf's low board, west of where route 1's grab lands (`M10_SALT`). Placed by the M10 script, not dressed: the
+ * kitchen's own stool in the dining alcove stays where it is.
+ */
+export const M10_SEAT = { x: 1.45, z: -0.93 } as const;
+export const M10_STOOL = { x: 0.92, z: -1.0 } as const;
+export const M10_CUP = { x: 1.15, z: -1.5 } as const;
+export const M10_FLASK = { x: 1.34, z: -1.62 } as const;
+/** On the steel rack's second board (0.5 m), at its north end, its dial toward the cook. */
+export const M10_RADIO = { x: 2.28, y: 0.507, z: -0.15 } as const;
+export const M10_CANDLE = { x: 0.76, z: 1.48 } as const;
+export const M10_SALT = { x: -0.68, z: -1.945 } as const;
 /** The gnawed mouse hole in the east wall between the steel shelf and the sacks (P2-048, `open_hole_plaster`). */
 export const MOUSE_HOLE = { x: 2.5, z: 0.85 } as const;
 
@@ -181,6 +200,16 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   m07_string: A(M07_CAGE.x - 0.3, 0, M07_CAGE.z, HALF_PI),
   cook_range: A(0.25, 0, -0.95, Math.PI),
   cook_island: A(0.4, 0, -0.2, 0),
+  // M10 helpers (P2-034): the cook's stool (he sits facing the counter), the empty stool's cushion, the cup on the counter, the
+  // candle by the back door, the salt dish on the spice shelf's low board, a floor spot in the open west of the empty stool
+  // (the run up for its jump, facing it), and a restart spot in the shade of counter A's west half facing the stools.
+  m10_cook_seat: A(M10_SEAT.x, 0, M10_SEAT.z, Math.PI),
+  m10_stool: A(M10_STOOL.x, 0.47, M10_STOOL.z, Math.PI),
+  m10_cup: A(M10_CUP.x, COUNTER_H, M10_CUP.z, Math.PI),
+  m10_candle: A(M10_CANDLE.x, 0, M10_CANDLE.z, 0),
+  m10_salt: A(M10_SALT.x, SHELF.lowTop, M10_SALT.z, Math.PI),
+  m10_stool_west: A(M10_STOOL.x - 0.38, 0, M10_STOOL.z, HALF_PI),
+  m10_shade: A(-1.15, 0, -1.15, HALF_PI),
 };
 
 /** The power strip cord (radius 1 cm, its middle 1.8 cm off the counter front): a pole (P2-062) climbed on the room side, topping out on counter A. */
@@ -251,6 +280,9 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [DRAIN.x - 0.2, DRAIN.z - 0.2], max: [DRAIN.x + 0.2, DRAIN.z + 0.2] },
   { min: [DOOR_MAT.x0, DOOR_MAT.z0], max: [DOOR_MAT.x1, DOOR_MAT.z1] },
   { min: [MOUSE_HOLE.x - 0.2, MOUSE_HOLE.z - 0.14], max: [MOUSE_HOLE.x, MOUSE_HOLE.z + 0.14] },
+  // P2-034: where M10 puts the two stools by counter B and the candle stub by the clogs.
+  { min: [M10_STOOL.x - 0.22, -1.38], max: [M10_SEAT.x + 0.3, M10_SEAT.z + 0.4] },
+  { min: [M10_CANDLE.x - 0.12, M10_CANDLE.z - 0.12], max: [M10_CANDLE.x + 0.12, M10_CANDLE.z + 0.12] },
 ];
 
 /** Signs in the kitchen. Every text is a word from src/data/signage/words.json (the tests check it). */

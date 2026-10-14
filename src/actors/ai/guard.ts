@@ -42,18 +42,18 @@ export interface GuardLook {
   dispose(): void;
 }
 
-type LookSpec = Pick<ResolvedSpawn, 'id' | 'archetype'> & { overrides?: ResolvedSpawn['overrides'] };
+type LookSpec = Pick<ResolvedSpawn, 'id' | 'archetype'> & { overrides?: ResolvedSpawn['overrides']; bareHands?: boolean };
 
-/** What a guard's look depends on: his id (the gait's time offset), the body and the senses (the cone's reach). */
+/** What a guard's look depends on: his id (the gait's time offset), the body (P2-034: with or without what he holds) and the senses (the cone's reach). */
 export function guardLookKey(spec: LookSpec): string {
-  return `${spec.id}|${spec.archetype}|${JSON.stringify(spec.overrides ?? {})}`;
+  return `${spec.id}|${spec.archetype}|${JSON.stringify(spec.overrides ?? {})}${spec.bareHands ? '|bare' : ''}`;
 }
 
 /** Builds the drawn parts of a guard for `spec` (the same objects his constructor would make). */
 export function buildGuardLook(spec: LookSpec, bus: EventBus<GameEvents>): GuardLook {
   const variant = HUMAN_VARIANTS[spec.archetype];
   const { walkSpeed: _walk, ...senses } = spec.overrides ?? {};
-  const actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7);
+  const actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7, spec.bareHands ? { bareHands: true } : {});
   actor.object.name = `guard:${spec.id}`;
   const cone = new ConeView({ ...ARCHETYPES[variant.archetype], ...senses });
   const shadow = new StompShadow();
@@ -159,6 +159,8 @@ export interface GuardInfo {
   bike: { phase: BikePhase; lap: number; s: number; length: number; speed: number; nextStart: number } | null;
   /** Off stage (a bicycle patrol between laps): not drawn, sees and hears nothing, no HUD eye. */
   away: boolean;
+  /** P2-034: sitting on his seat now (`Guard.sit`): calm at home on the stool. */
+  seated?: boolean;
   /** P2-029: what he makes of the escort now (null without one), and which target the meter last filled from. */
   escort?: { sees: boolean; zone: Perception['zone']; blind: Perception['reason']; rate: number } | null;
   focus?: 'player' | 'escort';
@@ -180,6 +182,28 @@ export interface GuardAct {
   yaw?: number;
   hold?: { side: 'L' | 'R'; object: THREE.Object3D; pos?: Vec3Tuple; rot?: Vec3Tuple } | null;
 }
+
+/**
+ * P2-034: a seat a guard sits on while he is calm at home (M10's night cook drinking at the counter). Unlike an act he
+ * keeps his senses and his brain: whatever makes him suspicious gets him up and his brain takes over (he walks off the
+ * stool to look); calm and back home (within `SEAT.reach` of `pos`) he sits down again. `pos` is the stool (his root goes
+ * under his hips there), `yaw` where he faces on it (a mission turns him on the stool by setting a new yaw: he swivels at
+ * `turnRate`), `seat` and `counter` the heights of the stool top and the counter, `footZ`/`handZ` the sit pose's reach
+ * (`solveSit`). His eyes are lower while he sits (`SEAT.eye` over the seat).
+ */
+export interface GuardSeat {
+  pos: Vec3Tuple;
+  yaw: number;
+  seat: number;
+  counter: number;
+  footZ?: number;
+  handZ?: number;
+  /** Swivel rate on the stool (rad/s), default `SEAT.turnRate`. */
+  turnRate?: number;
+}
+
+/** P2-034 seat rules: how close to the stool he sits down, how fast he slides onto it and swivels, eye height over the seat. */
+export const SEAT = { reach: 0.3, settle: 6, turnRate: 1.5, eye: 0.74, hands: 4 } as const;
 /**
  * P2-030: when an alert counts as the escort spotted: the meter filled from him (the focus), or he was seen clearly beside
  * the rat (his own sight rate at least `rate` per second: Kobu in a lamp pool 1.5 m in front of the cook reads about 0.19).
@@ -344,6 +368,7 @@ export class Guard {
 
   /** The senses he has now: the archetype's, or the bicycle's while he rides (P2-020). */
   senses(): ArchetypeTuning {
+    if (this.seated && this.seatSenses) return this.seatSenses;
     return this.rideTuning && this.bike?.ride.mounted ? this.rideTuning : this.tuning;
   }
 
@@ -434,6 +459,58 @@ export class Guard {
     h.object.rotation.set(...(h.rot ?? [0, 0, 0]));
     socket.add(h.object);
     this.held = { side: h.side, object: h.object };
+  }
+
+  /** P2-034: the seat he sits on while calm at home (see `GuardSeat`), or none. Not on a bicycle. False when refused. */
+  private seatSpec: GuardSeat | null = null;
+  private seated = false;
+  /** The sit pose's hand reach and height now (eased, so a change of `handZ` or `counter` moves the arms, never snaps them). */
+  private seatHands = { z: 0, y: 0 };
+  private seatSenses: ArchetypeTuning | null = null;
+
+  sit(s: GuardSeat | null): boolean {
+    if (s && this.bike) return false;
+    const fresh = !this.seatSpec;
+    this.seatSpec = s ? { ...s, pos: [...s.pos] } : null;
+    this.seatSenses = s ? { ...this.tuning, eyeHeight: s.seat + SEAT.eye } : null;
+    if (!s) this.seated = false;
+    else if (fresh) this.seatHands = { z: s.handZ ?? 0.42, y: s.counter };
+    return true;
+  }
+
+  /** P2-034: sitting on his seat now. */
+  get isSeated(): boolean {
+    return this.seated;
+  }
+
+  /**
+   * P2-034: the seated motion, or null when he does not sit this step (no seat, not calm, away from home, walking). Calm and
+   * at the stool he slides onto it and sits; he swivels toward the seat's yaw, or toward a noise he looks up at.
+   */
+  private seatMotion(dt: number, c: BrainCommand): HumanMotion | null {
+    const s = this.seatSpec;
+    const calm = c.state === 'idle' || c.state === 'patrol' || c.state === 'return';
+    if (!s || !calm || this.caught) {
+      this.seated = false;
+      return null;
+    }
+    if (!this.seated) {
+      const walking = c.goal !== null && !this.follower.done;
+      if (walking || hypot2(this.pos, s.pos) > SEAT.reach) return null;
+      this.seated = true;
+    }
+    const k = 1 - Math.exp(-SEAT.settle * dt);
+    this.pos = [this.pos[0] + (s.pos[0] - this.pos[0]) * k, this.pos[1] + (s.pos[1] - this.pos[1]) * k, this.pos[2] + (s.pos[2] - this.pos[2]) * k];
+    const up = this.lookUp.at;
+    const want = up && hypot2(this.pos, up) > 0.05 ? bearing(this.pos, up) : s.yaw;
+    const r = turnToward(this.yaw, want, s.turnRate ?? SEAT.turnRate, dt);
+    this.yaw = r.yaw;
+    this.turn = Math.abs(wrapAngle(want - this.yaw)) > 0.02 ? r.turn : 0;
+    this.mode = 'idle';
+    const h = 1 - Math.exp(-SEAT.hands * dt);
+    this.seatHands.z += ((s.handZ ?? 0.42) - this.seatHands.z) * h;
+    this.seatHands.y += (s.counter - this.seatHands.y) * h;
+    return { state: 'sit', seat: s.seat, counter: this.seatHands.y, handZ: this.seatHands.z, ...(s.footZ !== undefined ? { footZ: s.footZ } : {}), turn: this.turn * 0.3 };
   }
 
   /** P2-033: one step of a staged act: he stands, turns to its yaw, sees and thinks nothing; the meter cools. */
@@ -611,7 +688,7 @@ export class Guard {
     // ---- Move.
     this.prev = [...this.pos];
     const engaged = !onBike && this.brain.state === 'alert' && visible && !!tv && hypot2(this.pos, tv.pos) <= COMBAT.standOff && tv.pos[1] - this.pos[1] <= COMBAT.maxRise;
-    const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(tv) : engaged && tv ? this.faceRat(dt, tv) : this.move(dt, c);
+    const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(tv) : engaged && tv ? this.faceRat(dt, tv) : (this.seatMotion(dt, c) ?? this.move(dt, c));
     motion.lookUp = this.lookUp.pitch;
     if (!onBike) this.stickToFloor();
     this.arrived = c.goal === null || this.follower.done;
@@ -842,6 +919,8 @@ export class Guard {
    */
   private stickToFloor(): void {
     if (!this.physics) return;
+    // P2-034: his stool stands where he sits (a ray down from his hips would land on its seat or post).
+    if (this.seatSpec && hypot2(this.pos, this.seatSpec.pos) < SEAT.reach + 0.1) return;
     const hit = this.physics.raycastWorld({ x: this.pos[0], y: this.pos[1] + 0.4, z: this.pos[2] }, { x: 0, y: -1, z: 0 }, 0.9, false);
     if (hit && Math.abs(hit.point.y - this.pos[1]) > 0.02) this.pos = [this.pos[0], hit.point.y, this.pos[2]];
   }
@@ -954,6 +1033,7 @@ export class Guard {
         ? { phase: this.bike.ride.phase, lap: this.bike.ride.lap, s: Number(this.bike.ride.s.toFixed(3)), length: Number(this.bike.lane.length.toFixed(3)), speed: Number(this.bike.ride.speed.toFixed(3)), nextStart: Number(this.bike.ride.nextStart.toFixed(3)) }
         : null,
       away: !!this.bike?.ride.away,
+      ...(this.seatSpec ? { seated: this.seated } : {}),
       escort: this.escortPerception ? escortSight(this.escortPerception) : null,
       focus: this.focus,
       ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),

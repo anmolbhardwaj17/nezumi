@@ -845,15 +845,18 @@ const FINISH: Record<HumanVariantId, FinishOpts> = {
   jogger: { headScale: 1.16, stoop: 0.012 },
 };
 
-const cache = new Map<HumanVariantId, FinishedHuman>();
+const cache = new Map<string, FinishedHuman>();
 
-/** Builds the skinned arrays of one variant (canonical rest pose, unscaled). Cached per variant: the arrays are only read. */
-export function buildHumanArrays(v: HumanVariant): FinishedHuman {
-  const hit = cache.get(v.id);
+/**
+ * Builds the skinned arrays of one variant (canonical rest pose, unscaled). Cached per variant (and per `key`: P2-034's bare
+ * handed cook is the same variant without its mop): the arrays are only read.
+ */
+export function buildHumanArrays(v: HumanVariant, key: string = v.id): FinishedHuman {
+  const hit = cache.get(key);
   if (hit) return hit;
   const P = new HumanParts();
   OUTFITS[v.id](P, v);
   const out = P.finish(FINISH[v.id]);
-  cache.set(v.id, out);
+  cache.set(key, out);
   return out;
 }

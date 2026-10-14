@@ -6,6 +6,7 @@ import { M04_SOLUTION } from './M04.solution';
 import { M05_SOLUTION } from './M05.solution';
 import { M07_SOLUTION } from './M07.solution';
 import { M09_SOLUTION } from './M09.solution';
+import { M10_SOLUTION } from './M10.solution';
 import { TEST_SOLUTION } from './TEST.solution';
 
 /** Autopilot solution scripts by mission id (VERIFY.md). Each story mission adds `Mxx.solution.ts` here. */
@@ -18,4 +19,5 @@ export const SOLUTIONS: Record<string, Solution> = {
   M05: M05_SOLUTION,
   M07: M07_SOLUTION,
   M09: M09_SOLUTION,
+  M10: M10_SOLUTION,
 };

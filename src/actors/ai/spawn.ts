@@ -38,6 +38,8 @@ export interface ActorSpawn {
    * water flow zone.
    */
   hose?: boolean;
+  /** P2-034: nothing in his hands (the night cook drinking at the counter has put his mop away). */
+  bareHands?: boolean;
 }
 
 /** A spawn with its anchors turned into positions. */
@@ -52,6 +54,7 @@ export interface ResolvedSpawn {
   flashlight?: ActorSpawn['flashlight'];
   bike?: { lane: Vec3Tuple[]; period: number; offset?: number; speed?: number };
   hose?: boolean;
+  bareHands?: boolean;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -98,6 +101,7 @@ export function resolveSpawn(spec: ActorSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.flashlight ? { flashlight: spec.flashlight } : {}),
       ...(spec.bike ? { bike: { lane, period: spec.bike.period, ...(spec.bike.offset !== undefined ? { offset: spec.bike.offset } : {}), ...(spec.bike.speed !== undefined ? { speed: spec.bike.speed } : {}) } } : {}),
       ...(spec.hose ? { hose: true } : {}),
+      ...(spec.bareHands ? { bareHands: true } : {}),
     },
     missing,
   };

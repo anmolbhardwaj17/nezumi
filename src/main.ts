@@ -10,7 +10,8 @@ import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { emptyMissionRecord, save } from './meta/save';
 import type { WardrobeSlot } from './meta/shop';
-import { buffEffects } from './meta/kitchen';
+import { buffEffects, newTips } from './meta/kitchen';
+import { dishById } from './systems/cooking';
 import { portraitUrlFor } from './ui/dialogue/portraits';
 import { PortraitCache } from './ui/dialogue/portraitCache';
 import { missionArchetypes, preloadMissionPortraits, type PortraitPreload } from './ui/dialogue/portraitPreload';
@@ -221,6 +222,27 @@ async function boot(): Promise<void> {
       guardInfo: () => regions.aiInfo(),
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),
       actGuard: (id, act) => regions.actGuard(id, act),
+      seatGuard: (id, seat) => regions.seatGuard(id, seat),
+      // P2-034: a mission's stove cook spot (M10): the minigame over the paused game, Miso's tips for step kinds the save
+      // has not seen (marked seen as they show), the mission's own tip and grade lines; nothing paid or used up.
+      openCooking: (dish, o) =>
+        cooking.open(dish, {
+          seed: Math.floor(gameRandom() * 0x100000000),
+          tips: newTips(dishById(dish)?.steps ?? [], save.get().tipsSeen),
+          ...(o.tipLines ? { tipLines: o.tipLines } : {}),
+          ...(o.gradeLines ? { gradeLines: o.gradeLines } : {}),
+          onTip: (kind) => {
+            save.update((d) => {
+              if (!d.tipsSeen.includes(kind)) d.tipsSeen.push(kind);
+            });
+            o.onTip?.(kind);
+          },
+          onDone: (r) => {
+            const res = r ? { dish: r.dish, grade: r.grade, score: r.score } : null;
+            if (res) game.bus.emit('cook:done', res);
+            o.onDone(res);
+          },
+        }),
       spawnCats: (list) => regions.spawnCats(list),
       catInfo: () => regions.catInfo(),
       spawnEscort: (spec) => regions.spawnEscort(spec),
