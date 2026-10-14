@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T13:46:43.639Z",
+  "updated": "2026-10-14T14:10:01.147Z",
   "phases": [
     {
       "id": "P0",
@@ -6596,6 +6596,22 @@
       "notes": [],
       "created": "2026-10-14T13:46:43.596Z",
       "started": "2026-10-14T13:46:43.639Z"
+    },
+    {
+      "id": "P2-183",
+      "phase": "P2",
+      "title": "Flake: ui_menus 'expected pause root, got settings' in --quick under load",
+      "desc": "From P2-182: ui_menus failed in verify --quick and passed alone with no code change. The second of two Escapes at the end of the accessibility page was probably dropped by the pause menu's 60 ms dedupe (pauseOrBack) under 4-page load. Find the real cause; if the dedupe can eat a real second key press, fix it for players too (dedupe only true duplicates, for example same event or keydown repeat), else make the script wait for each menu state. Accept: flakecheck.mjs ui_menus --runs 10 --load 2 clean; typecheck, test pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-14T14:10:01.106Z",
+      "started": "2026-10-14T14:10:01.147Z"
     }
   ]
 }
