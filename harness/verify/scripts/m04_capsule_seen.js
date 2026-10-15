@@ -113,15 +113,18 @@ try {
     return u.retry.phase === 'idle' && M().status === 'running';
   }, 10);
   const rec = ui().retry.last;
+  // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
+  // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
+  const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= retry.w), 5);
   await S.waitSim(0.2);
   const m1 = M();
-  note(`after the fail: rat ${flat(pos(), noren).toFixed(3)} m from ramen_noren, checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, timesCaught ${m1.timesCaught}, carrying ${player().carrying}, toast ${JSON.stringify(ui().hud.toast)}, toControlMs ${rec.toControlMs} (load ${rec.loadMs} ms, fade ${rec.fadeMs} ms, unmute to frame ${rec.controlFrameAt !== null && rec.unmutedAt !== null ? Math.round(rec.controlFrameAt - rec.unmutedAt) : null} ms), swap ${JSON.stringify(D.region('loadProfile'))}`);
+  note(`after the fail: rat ${flat(pos(), noren).toFixed(3)} m from ramen_noren, checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, timesCaught ${m1.timesCaught}, carrying ${player().carrying}, toast ${JSON.stringify(toastEv.data.text)} (on screen now ${JSON.stringify(ui().hud.toast)}), toControlMs ${rec.toControlMs} (load ${rec.loadMs} ms, fade ${rec.fadeMs} ms, unmute to frame ${rec.controlFrameAt !== null && rec.unmutedAt !== null ? Math.round(rec.controlFrameAt - rec.unmutedAt) : null} ms), swap ${JSON.stringify(D.region('loadProfile'))}`);
   if (resultsFrames) return fail('the results page opened on the capsule fail');
   if (flat(pos(), noren) > 0.15 || m1.checkpoint !== 'cp_arcade' || m1.objective?.id !== 'm04_row') return fail('the capsule fail did not restart at cp_arcade');
   if (m1.timesCaught !== 1) return fail(`a capsule sighting must count as a catch: timesCaught ${m1.timesCaught}`);
   if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the fail (over 2 s)`);
   await until('the capsule back in the mouth after the restart', () => player().carrying === CAPSULE, 3);
-  if (ui().hud.toast !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(ui().hud.toast)}`);
+  if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(toastEv.data.text)}`);
   await S.shot('m04_capsule_seen');
 
   // ---- B. Without the capsule an alert is only an alert.

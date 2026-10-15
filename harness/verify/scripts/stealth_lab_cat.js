@@ -242,12 +242,15 @@ try {
     },
     20,
   );
+  // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
+  // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
+  const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= retry.w), 5);
   await S.waitSim(0.2);
   const cp = D.region('anchorPos', { name: 'cat_lane_w' });
   const m1 = M();
-  note(`after the catch: rat ${flat(pos(), cp).toFixed(3)} m from cat_lane_w, checkpoint ${m1.checkpoint}, timesCaught ${m1.timesCaught}, toast ${JSON.stringify(ui().hud.toast)}, cat ${cat().state}`);
+  note(`after the catch: rat ${flat(pos(), cp).toFixed(3)} m from cat_lane_w, checkpoint ${m1.checkpoint}, timesCaught ${m1.timesCaught}, toast ${JSON.stringify(toastEv.data.text)}, cat ${cat().state}`);
   if (resultsSeen) return fail('C: the results page opened on the catch');
-  if (ui().hud.toast !== 'Caught') return fail(`C: the toast reads ${JSON.stringify(ui().hud.toast)}, not Caught`);
+  if (toastEv.data.text !== 'Caught') return fail(`C: the toast reads ${JSON.stringify(toastEv.data.text)}, not Caught`);
   if (flat(pos(), cp) > 0.12 || m1.checkpoint !== 'cp_lane' || m1.timesCaught !== 1) return fail('C: not back at cp_lane after the catch');
   if (cat().state !== 'asleep') return fail(`C: the cat is ${cat().state} after the checkpoint reload, not asleep`);
   await S.shot('stealth_lab_cat_caught');

@@ -109,15 +109,18 @@ try {
     return u.retry.phase === 'idle' && M().status === 'running';
   }, 10);
   const rec = ui().retry.last;
+  // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
+  // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
+  const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= retry.w), 5);
   await S.waitSim(0.2);
   const m1 = M();
-  result.caught = { checkpoint: m1.checkpoint, objective: m1.objective && m1.objective.id, timesCaught: m1.timesCaught, toControlMs: rec.toControlMs, toast: ui().hud.toast, at: flat(pos(), top) };
+  result.caught = { checkpoint: m1.checkpoint, objective: m1.objective && m1.objective.id, timesCaught: m1.timesCaught, toControlMs: rec.toControlMs, toast: toastEv.data.text, at: flat(pos(), top) };
   note(`after the catch: ${JSON.stringify(result.caught)}`);
   if (resultsFrames) return fail('the results page opened on the catch');
   if (result.caught.at > 0.15 || m1.checkpoint !== 'cp_line' || m1.objective?.id !== 'm05_cat') return fail('the catch did not restart at cp_line');
   if (m1.timesCaught !== 1) return fail(`timesCaught ${m1.timesCaught}`);
   if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the catch (over 2 s)`);
-  if (ui().hud.toast !== 'Caught') return fail(`toast reads ${JSON.stringify(ui().hud.toast)}`);
+  if (toastEv.data.text !== 'Caught') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   await S.shot('m05_cat_caught');
   return { ok: true, log, result };
 } catch (e) {

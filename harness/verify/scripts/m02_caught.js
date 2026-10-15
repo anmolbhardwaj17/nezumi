@@ -122,7 +122,10 @@ try {
   if (ui().screen !== 'play') return fail(`screen after the flow: ${ui().screen}`);
   await until('the rat on the ground', () => player() && player().grounded, 20);
   await S.waitSim(1.0);
-  if (ui().hud.toast !== 'Caught') return fail(`the toast reads ${JSON.stringify(ui().hud.toast)}`);
+  // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
+  // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
+  const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= retryEv.w), 5);
+  if (toastEv.data.text !== 'Caught') return fail(`the toast reads ${JSON.stringify(toastEv.data.text)}`);
   await S.shot('m02_caught');
   const m1 = missionState();
   const p1 = pos();

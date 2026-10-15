@@ -35,13 +35,16 @@ async function flowFor(label, e0, toastText) {
   const toasts = [...new Set(seen.map((f) => f.toast).filter(Boolean))];
   const maxFade = Math.max(...seen.map((f) => f.fade));
   const rec = ui().retry.last;
-  const out = { reason: ev.data.reason, text: ev.data.text, toasts, maxFade, fadeClockMs: rec.fadeClockMs, fadeState: rec.fadeState, fadePhaseWallMs: rec.fadeMs, loadMs: rec.loadMs, toControlMs: rec.toControlMs, resultsFrames: frames.filter((f) => f.results || f.screen === 'results').length };
+  // P2B-107: the toast is wall clock (1.5 s); a long frame on a loaded page can hide it from the frame samples. The HUD's
+  // own `hud:toast` event after this fail (by wall time, so a shifted event log is fine) is what the check reads.
+  const toastEv = await S.until(`the ${label} toast (hud:toast)`, () => D.events().find((e) => e.type === 'hud:toast' && e.w >= ev.w), 5);
+  const out = { reason: ev.data.reason, text: ev.data.text, toast: toastEv.data.text, toasts, maxFade, fadeClockMs: rec.fadeClockMs, fadeState: rec.fadeState, fadePhaseWallMs: rec.fadeMs, loadMs: rec.loadMs, toControlMs: rec.toControlMs, resultsFrames: frames.filter((f) => f.results || f.screen === 'results').length };
   note(`${label}: ${JSON.stringify(out)}`);
   if (out.resultsFrames) throw new Error(`${label}: the results page opened`);
   if (rec.fadeState !== 'finished' || typeof rec.fadeEndClock !== 'number') throw new Error(`${label}: the overlay did not reach black on its own clock (${rec.fadeState})`);
   if (!(rec.fadeEndClock <= rec.loadStartAt + 1)) throw new Error(`${label}: the reload started at ${rec.loadStartAt} before the overlay was black at ${rec.fadeEndClock}`);
   if (!(rec.fadeClockMs >= 300 && rec.fadeClockMs <= 600)) throw new Error(`${label}: the fade took ${rec.fadeClockMs} ms on the overlay's clock, not 300 to 600`);
-  if (ev.data.text !== toastText || !toasts.includes(toastText)) throw new Error(`${label}: toast ${JSON.stringify(toasts)}, event text ${ev.data.text}, want ${toastText}`);
+  if (ev.data.text !== toastText || toastEv.data.text !== toastText) throw new Error(`${label}: toast ${JSON.stringify(toasts)}, event text ${ev.data.text}, want ${toastText}`);
   return out;
 }
 
@@ -61,7 +64,7 @@ try {
   note(`after the capsule fail: rat ${flat(pos(), cp).toFixed(3)} m from squeak_spot, checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, timesCaught ${m1.timesCaught}, retries ${m1.retries}, toast ${JSON.stringify(ui().hud.toast)}`);
   if (flat(pos(), cp) > 0.1 || m1.checkpoint !== 'cp_crate' || m1.objective?.id !== 'reach_corner') return fail('the capsule fail did not restart at cp_crate with progress kept');
   if (m1.timesCaught !== 1) return fail(`a capsule sighting must count as a catch: timesCaught ${m1.timesCaught}`);
-  if (ui().hud.toast !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(ui().hud.toast)}`);
+  if (capsule.toast !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(capsule.toast)}`);
   await S.shot('caught_flow_capsule');
   await S.until('the toast to go', () => !ui().hud.toast, 4);
 
@@ -83,7 +86,7 @@ try {
   if (flat(pos(), cp) > 0.1 || m2.checkpoint !== 'cp_crate' || D.state().player.knockedOut) return fail('the knock out did not restart at cp_crate');
   if (m2.timesCaught !== 1 || m2.retries !== 2) return fail(`a knock out is a retry, not a catch: timesCaught ${m2.timesCaught}, retries ${m2.retries}`);
   // The free roam knock out message never shows in a mission: the flow names it.
-  if (frames.some((f) => f.toast && f.toast.startsWith('Knocked out.'))) return fail('the free roam knock out message showed in a mission');
+  if (frames.some((f) => f.toast && f.toast.startsWith('Knocked out.')) || D.events().some((e) => e.type === 'hud:toast' && e.data.text.startsWith('Knocked out.'))) return fail('the free roam knock out message showed in a mission');
   await S.shot('caught_flow_knockout');
   sampling = false;
   return { ok: true, log, reasons: { capsule, knockout: knock } };

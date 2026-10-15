@@ -87,6 +87,7 @@ try {
   if (!(await until('grounded again', grounded, 8))) return fail('no rat after retry');
 
   // A fail (P2-113): never a results screen; the caught flow fades, restarts at the checkpoint and names the reason.
+  const failW = performance.now() - 1;
   D.mission('fail', { reason: 'test' });
   let sawResults = false;
   if (!(await until('the caught flow to end', () => {
@@ -94,8 +95,12 @@ try {
     return ui().retry.phase === 'idle' && D.mission('state').status === 'running';
   }, 6, menu))) return fail('the caught flow did not end');
   if (sawResults) return fail('a fail opened the results screen');
-  if (ui().hud.toast !== 'Mission failed') return fail(`fail toast reads ${JSON.stringify(ui().hud.toast)}`);
-  log.push(`fail: toast ${ui().hud.toast}, flow ${JSON.stringify(ui().retry.last)}`);
+  // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed time on a loaded page: wait for the
+  // HUD's own `hud:toast` event after the fail (by wall time, so a shifted event log is fine).
+  const failToast = () => D.events().find((e) => e.type === 'hud:toast' && e.w >= failW);
+  if (!(await until('the fail toast (hud:toast)', failToast, 5))) return fail('no hud:toast after the fail');
+  if (failToast().data.text !== 'Mission failed') return fail(`fail toast reads ${JSON.stringify(failToast().data.text)}`);
+  log.push(`fail: toast ${failToast().data.text} (on screen now ${JSON.stringify(ui().hud.toast)}), flow ${JSON.stringify(ui().retry.last)}`);
   await S.shot('ui_fail_toast');
   // Quit to title from the pause menu (Restart checkpoint and Quit stay there).
   await key('Escape');

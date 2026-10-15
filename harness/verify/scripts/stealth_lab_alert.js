@@ -250,7 +250,10 @@ try {
 
   // ---- D. The caught flow: back at the checkpoint, the cook calm, the objective done.
   if (!(await until('play after the caught flow', () => ui().retry.phase === 'idle' && ui().screen === 'play' && !ui().paused && missionState().status === 'running', 20, { paused: true }))) return fail(`the flow did not resume play: ${ui().screen} ${missionState().status}`);
-  if (ui().hud.toast !== 'Caught') return fail(`the toast reads ${JSON.stringify(ui().hud.toast)}`);
+  // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
+  // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
+  const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= failEvent.w), 5);
+  if (toastEv.data.text !== 'Caught') return fail(`the toast reads ${JSON.stringify(toastEv.data.text)}`);
   await until('player on the ground', () => player() && player().grounded, 16);
   await S.waitSim(1.0);
   const p1 = pos();
