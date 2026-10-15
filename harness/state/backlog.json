@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T13:49:20.577Z",
+  "updated": "2026-10-15T14:04:55.147Z",
   "phases": [
     {
       "id": "P0",
@@ -6553,7 +6553,8 @@
         "From P7-098: hand-over frame (swap plus first step) is 14 to 18 ms page work under load, a little over 16.6 in 4 of 5 runs (summary.handOverPageMs); re-measure idle.",
         "From P2B-103: under a 4-page pool the den is ready 1.4 to 3 s into the short down trip (rat may wait up to about 1.5 s at the exit); alone about 1 s as before.",
         "From P2B-007 verifier: M07_end borderline WARN (mean 0.089) varies with the end camera frame; pin the end frame or lighten the end-card backdrop. probecheck 'box lum undefined' for the cook and officer (human box measurement broken); kitchen_cook on/off shots differ in cook pose.",
-        "From P2B-008: kitchen High roughness GPU delta about 0.45 ms of the 0.5 cap; normal maps grew 12.7 MB on disk (download size, not GPU)."
+        "From P2B-008: kitchen High roughness GPU delta about 0.45 ms of the 0.5 cap; normal maps grew 12.7 MB on disk (download size, not GPU).",
+        "From P2B-107: shots meant to show the toast (m02_caught, ui_fail_toast, m0x_*_caught) still depend on wall time; add a debug toast hold (like retryHold) if those shots must always show it."
       ],
       "created": "2026-10-14T09:57:01.010Z",
       "order": 110
@@ -7726,11 +7727,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-15T13:49:09.169Z",
-      "started": "2026-10-15T13:49:20.576Z"
+      "started": "2026-10-15T13:49:20.576Z",
+      "done": "2026-10-15T14:04:55.086Z",
+      "summary": "m05_cat_wakes, m07_cage, m02_caught, stealth_lab_cat, stealth_lab_alert, m04_capsule_seen, caught_flow_reasons and ui_hud_mission now wait for the first hud:toast event after the catch instead of reading the toast after a waitSim. Builder: flakecheck all 8 x3 at load 2 = 24/24, 2043 tests, quick OK; toast shots read.",
+      "commit": "358e6b4"
     }
   ]
 }
