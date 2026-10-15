@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T17:23:51.646Z",
+  "updated": "2026-10-15T18:24:16.787Z",
   "phases": [
     {
       "id": "P0",
@@ -6990,12 +6990,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-098 verifier: add to audio_probe an assert that no AudioContext exists before a user gesture and one runs after (AudioContext is now deferred to the first gesture)."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-15T18:24:16.786Z"
     },
     {
       "id": "P2B-012",
@@ -7246,7 +7247,8 @@
       "notes": [
         "From P2B-002: shotengai at dawn looks almost the same as night (sg_dawn_noren vs sg_night_clear_noren); sg_heavy_rain_m09_start baseline is dim (mean 0.085, 51% near black).",
         "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget.",
-        "From P2B-009 verifier: at grazing angles the High M04 reflection of the vending row is a streaky white column, not a crisp mirror; on Medium the lit vending panels nearly white-out the wet floor smear; alley and den look nearly the same on Medium and High."
+        "From P2B-009 verifier: at grazing angles the High M04 reflection of the vending row is a streaky white column, not a crisp mirror; on Medium the lit vending panels nearly white-out the wet floor smear; alley and den look nearly the same on Medium and High.",
+        "From P7-097: m04_beat3_line (gameplay shot, 0.096, 66% near black) still WARN: the shop facade across the lantern line sits under L 0.03; fix with facade light in this look pass (a grade toe would lift other shotengai shots 0.025 to 0.03, over the gameplay cap)."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
