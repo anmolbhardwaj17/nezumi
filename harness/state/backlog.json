@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T20:44:50.832Z",
+  "updated": "2026-10-15T22:01:43.595Z",
   "phases": [
     {
       "id": "P0",
@@ -7828,7 +7828,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Sweep f28a909 (load 10 to 37): audio_reverb failed 'a frame of 175 ms CPU round the hand over (want none over 40)', the same 170 to 200 ms size as this bug. Include audio_reverb in the acceptance: flakecheck audio_reverb --runs 5 --load 2 clean."
+      ],
       "created": "2026-10-15T20:44:32.743Z",
       "started": "2026-10-15T20:44:50.831Z"
     }
